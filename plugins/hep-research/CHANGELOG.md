@@ -5,6 +5,26 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix ROLKE-FLAT-PROFILE-END (S1, advisory SFA-2026-141; affected since 0.82.0): `rare_event_limits.py rolke` no longer
+  accepts a fit beside the minimum of a flat profile. **Changed results**, also printed ones with status ok: a Gaussian efficiency whose relative
+  width is just below 1 / z (0.608 at CL 0.90, 0.510 at 0.95), for example an upper end of 333940.2 instead of 143254.6 (n 100, b 2, efficiency
+  0.5 +- 0.3038, CL 0.9); and all trials passed at a high CL (4.3e10 instead of 7.5e7 at 1 of 1, n 30000, CL 0.9999999). Check any older result
+  with a Gaussian efficiency, or with all trials passed, whose upper end is above 2000 sqrt(n): in 3,524 compared inputs no other result changed.
+- sci-fix ROLKE-FIT-FAILED-CONVEX (S2, advisory SFA-2026-140; affected since 0.82.0): a Rolke fit that does not converge takes the exact
+  minimum of the convex problem. **Changed results**: 340 of the 3,465 inputs that failed now give an interval, and 36 now fail as unbounded, with
+  the reason; toy runs with no OFF event have no failed fits (152 before at 999 of 1000). The new output `replaced_fits` counts the replaced fits of
+  the asymptotic interval, of the toys' generation points and of the toy construction.
+- sci-fix ROLKE-KNOWN-BACKGROUND-FLOOR (S1, advisory SFA-2026-143; affected since 0.82.0): `rolke` uses a known `--b` below 0.001 as given,
+  not 0.001. **Changed results**: both ends move up by (0.001 - b) / e; n 1, b 0, CL 0.9 gives a lower end of 0.1057 instead of 0.1047. With
+  `--b 0` and events the lower end is above 0, also where it is tiny (2.7e-8 at n 1, CL 0.99999999): the scan now stops at a relative width,
+  which moves other ends by less than 1e-7. A toy row at signal 0 has `t_obs` null with a `note`.
+- sci-fix ROLKE-ENSEMBLE-CHECK-CONSTANT-AUX (S2, advisory SFA-2026-144; affected since 0.82.0): `rolke --toys` no longer fails on
+  `ensemble-consistency` because all inspected toys have equal auxiliary counts, when the declared ensemble gives such toys with probability 1e-3 or
+  more at every grid value (all trials passed with e = 1, a known background and efficiency, one toy). **Changed results**: such runs are `ok` (or
+  `incomplete` for another reason) instead of `failed`; the check is `not-checked` and states the probability. In that range a real mismatch is not
+  seen; elsewhere it still fails.
+
+The toy failures first recorded for efficiencies near 1 (49 of 50, 99 of 100) were already fixed in 0.91.0.
 - sci-fix GEANT4-TOLERANCE-SE-OWN-MEAN (S1, advisory SFA-2026-136; affected since 0.19.0): `geant4_benchmarks.py`, stopping-power, range and
   longitudinal-profile benchmarks: the statistical part of the tolerance (k x SE) is in units of the reference, as the difference
   it is compared with. **Changed results**: `tolerance`, the detection limit and verdicts next to the edge (a value 5.9 % above

@@ -3132,7 +3132,7 @@
   ],
   "location": "arXiv:physics/0403059v5 sec. 2.1 p. 4, sec. 2.2 p. 8, sec. 2.3 p. 9",
   "scope": {
-   "text": "rare_event_limits.py, Rolke interval (ROLKE-UNBOUNDED-END)"
+   "text": "rare_event_limits.py, Rolke interval (ROLKE-UNBOUNDED-END, ROLKE-KNOWN-BACKGROUND-FLOOR)"
   },
   "verification_strength": "page",
   "numeric_quotation_allowed": true,

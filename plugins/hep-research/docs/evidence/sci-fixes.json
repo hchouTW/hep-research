@@ -22904,6 +22904,1068 @@
      ]
     }
    ]
+  },
+  {
+   "id": "ROLKE-FIT-FAILED-CONVEX",
+   "title": "rare_event_limits.py rolke: global, conditional and toy fits that did not converge (a start at b = 0 with no OFF event, a stop beside a bound, a flat profile with 1 of 1 trials) failed the run or were counted as failed toys, although the problem is convex and has one minimum. Such a fit now takes the exact minimum (closed form in b, bisection of the score in e). The output counts the replaced fits (replaced_fits)",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_fit_takes_the_stationary_point_of_sympy_stats",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_end_without_events_closed_form",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_with_an_off_count_of_zero_have_no_failed_fit",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_fit_without_a_finite_minimum_stays_failed_and_counted",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_exact_minimum_against_scipy",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_data_fits_take_the_closed_form_global_fit",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_limit_at_infinite_signal_takes_the_exact_minimum",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_widths_beyond_a_double_keep_the_numerical_fit",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_every_replaced_fit_is_printed",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_generation_point_whose_fit_failed_stops_the_run"
+   ],
+   "oracle_kinds": [
+    "symbolic",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_fit_takes_the_stationary_point_of_sympy_stats",
+     "basis": "third-party",
+     "detail": "the stationary point in b of the sympy.stats Poisson densities (b = 1) and the sign of the slope in e of the sympy.stats binomial density (e = 1)",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "25826b22f898f56252ddb4ec31ff25c3ad6cc0a8",
+    "fix": "ba86b7d61f36b4b8ee45cbf613e1dce9f8e254d7",
+    "follow_up": [
+     "b30165b60724f2345e7f8525471c5c21032ecd3a",
+     "e63308864dcd96d64de53a2f041f7baf630724f2",
+     "4b87cf9f7fc13376c4ff790ecdabb266e5d508e2"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_fit_takes_the_stationary_point_of_sympy_stats",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_end_without_events_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_with_an_off_count_of_zero_have_no_failed_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_fit_without_a_finite_minimum_stays_failed_and_counted",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_exact_minimum_against_scipy",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_data_fits_take_the_closed_form_global_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_limit_at_infinite_signal_takes_the_exact_minimum",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_widths_beyond_a_double_keep_the_numerical_fit",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_every_replaced_fit_is_printed",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_generation_point_whose_fit_failed_stops_the_run",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.fit",
+     "mutation": "revert",
+     "detail": "no fit is replaced (the parent's behavior)",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_fit_takes_the_stationary_point_of_sympy_stats",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_end_without_events_closed_form",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_with_an_off_count_of_zero_have_no_failed_fit"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.fit",
+     "mutation": "other",
+     "detail": "a failed fit is not replaced, a converged one is",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_fit_takes_the_stationary_point_of_sympy_stats",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_end_without_events_closed_form",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_with_an_off_count_of_zero_have_no_failed_fit"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.fit",
+     "mutation": "other",
+     "detail": "an infinite exact minimum is accepted",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_fit_without_a_finite_minimum_stays_failed_and_counted"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.fit",
+     "mutation": "other",
+     "detail": "the event is not counted",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_with_an_off_count_of_zero_have_no_failed_fit"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem._background",
+     "mutation": "other",
+     "detail": "the quadratic in b without tau",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_fit_takes_the_stationary_point_of_sympy_stats",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_end_without_events_closed_form"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.exact_minimum",
+     "mutation": "other",
+     "detail": "b not refitted at fixed s",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_fit_takes_the_stationary_point_of_sympy_stats",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_end_without_events_closed_form",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_with_an_off_count_of_zero_have_no_failed_fit"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.exact_minimum",
+     "mutation": "other",
+     "detail": "global fit: s = n - b, not divided by e",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_data_fits_take_the_closed_form_global_fit",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_exact_minimum_against_scipy",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_limit_at_infinite_signal_takes_the_exact_minimum"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.exact_minimum",
+     "mutation": "other",
+     "detail": "global fit: b not refitted at s = 0",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_exact_minimum_against_scipy"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.exact_minimum",
+     "mutation": "other",
+     "detail": "Gaussian efficiency: width not squared",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_exact_minimum_against_scipy"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem._background",
+     "mutation": "other",
+     "detail": "Gaussian background: no clip at 0",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_failed_data_fits_take_the_closed_form_global_fit",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_exact_minimum_against_scipy"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem._background",
+     "mutation": "other",
+     "detail": "Gaussian background: the count ignored",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_exact_minimum_against_scipy"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.limit_at_infinite_s",
+     "mutation": "other",
+     "detail": "the engine's fit instead of the Rolke fit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_limit_at_infinite_signal_takes_the_exact_minimum"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.fit",
+     "mutation": "other",
+     "detail": "arithmetic errors of the exact minimum are not caught",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_widths_beyond_a_double_keep_the_numerical_fit"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.fit",
+     "mutation": "other",
+     "detail": "a point that is not finite is accepted",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_widths_beyond_a_double_keep_the_numerical_fit"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.model",
+     "mutation": "other",
+     "detail": "a failed generation fit falls back to the start values",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_generation_point_whose_fit_failed_stops_the_run"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.model",
+     "mutation": "other",
+     "detail": "replaced generation fits counted under another use",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_every_replaced_fit_is_printed",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_generation_point_whose_fit_failed_stops_the_run"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.limit_at_infinite_s",
+     "mutation": "other",
+     "detail": "the replaced fit is not counted",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_limit_at_infinite_signal_takes_the_exact_minimum"
+     ]
+    }
+   ],
+   "gaps": [
+    "the closed-form test (no event, 1 of 1 trials) is not counted as an independent kind: its formula was derived by the assistant",
+    "toys whose generation fails (no trial passed, a negative drawn background) still count as failed toys; not changed by decision",
+    "synthetic inputs only",
+    "replaced_fits is printed by runs that end with a result or as incomplete; a run that stops prints no counts",
+    "four changes of the exact minimum survive the tests without an effect that was found: the two early returns on a bound of e, the bound record of the returned fit, and a tolerance of 1e-9"
+   ],
+   "note": "The failures first recorded (HEPSTATS-FUP4-REUSE O9 and O10: k / m of 0.98 or more, n' <= b) were already fixed in 0.91.0 by ROLKE-BINOMIAL-EFFICIENCY-COORDINATE; the parent has 0 failed toys there. On this commit alone a flat profile can still print an end from a fit beside the minimum; ROLKE-FLAT-PROFILE-END, the next commit, closes that. Release both together. VALIDATION HEPSTATS-ROLKE-CONVEX-MINIMUM. Advisory SFA-2026-140."
+  },
+  {
+   "id": "ROLKE-FLAT-PROFILE-END",
+   "title": "rare_event_limits.py rolke: on a flat profile a conditional fit was accepted beside its minimum, so an end was wrong with no warning. Printed results with status ok were affected for a Gaussian efficiency, mainly with (e / sigma)^2 just above z^2 (n 100, b 2, efficiency 0.5 +- 0.3038, CL 0.9: 143254.6 instead of 333940.2), and k = m trials at a high CL (OFF 200 at tau 0.5, n 30000, CL 0.9999999: 7.5e7 instead of 4.3e10). A converged fit more than EDM_TOL (1e-5) in the NLL above the exact minimum now takes the exact minimum",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_end_against_scipy_densities",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_rises_with_ln_s_against_sympy_stats",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_converged_fits_are_kept",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_pre_fix_emulation_prints_an_end_inside_the_interval",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_saturating_gaussian_efficiency_end_against_scipy_densities"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_end_against_scipy_densities",
+     "basis": "third-party",
+     "detail": "the profile from scipy.stats Poisson, binomial and normal densities, minimized by scipy.optimize (Nelder-Mead in ln b and ln e), and its crossing of the chi2 quantile by brentq, for three inputs",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_rises_with_ln_s_against_sympy_stats",
+     "basis": "third-party",
+     "detail": "the rise of the sympy.stats binomial term with s at a fixed mean e s: exactly ln(s2 / s1)",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "ba86b7d61f36b4b8ee45cbf613e1dce9f8e254d7",
+    "fix": "58bd550d94e93b41ece7a9b7a9947d9bbab86b0f",
+    "follow_up": [
+     "1930e30b79980bea6732d135018f8416545ad90d",
+     "e63308864dcd96d64de53a2f041f7baf630724f2"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_end_against_scipy_densities",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_rises_with_ln_s_against_sympy_stats",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_converged_fits_are_kept",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_pre_fix_emulation_prints_an_end_inside_the_interval",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_saturating_gaussian_efficiency_end_against_scipy_densities",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.fit",
+     "mutation": "revert",
+     "detail": "only a failed fit is replaced (the parent's behavior)",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_end_against_scipy_densities",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_rises_with_ln_s_against_sympy_stats"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.fit",
+     "mutation": "other",
+     "detail": "every fit is replaced",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_converged_fits_are_kept"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.fit",
+     "mutation": "other",
+     "detail": "replacement only above 0.1 in the NLL",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_rises_with_ln_s_against_sympy_stats"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.exact_minimum",
+     "mutation": "other",
+     "detail": "the score in e without the count term",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_end_against_scipy_densities",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_rises_with_ln_s_against_sympy_stats"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_RolkeProblem.fit",
+     "mutation": "other",
+     "detail": "a converged fit is never replaced (Gaussian efficiency near saturation)",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_saturating_gaussian_efficiency_end_against_scipy_densities",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_flat_profile_end_against_scipy_densities"
+     ]
+    }
+   ],
+   "gaps": [
+    "both oracles were written by the assistant on third-party densities",
+    "a kept fit can lie up to 1e-5 in the NLL above the minimum: just above saturation that moved an end by 4e-5 relative in one case (n 100, efficiency 0.5 +- 0.497, CL 0.68)",
+    "the core fitter is not changed: core/stats/intervals.py profile has the same problem (a separate finding, VALIDATION); core/stats/matrix_element.py, propagation_fit.py and isotope_fraction.py have their own profile scans and were not tested",
+    "the rule U > 2000 sqrt(n) comes from 3,524 compared inputs and from the step of the fit (2e-4 in e); it is not proven",
+    "synthetic inputs only"
+   ],
+   "note": "S1: printed ends (exit 0, status ok) were wrong by factors up to 185, with no message. Of 3,524 inputs with a result on both versions 404 changed, 330 of them printed; every one had an upper end above 2000 sqrt(n) on the parent. VALIDATION HEPSTATS-ROLKE-CONVEX-MINIMUM. Advisory SFA-2026-141."
+  },
+  {
+   "id": "ROLKE-KNOWN-BACKGROUND-FLOOR",
+   "title": "rare_event_limits.py rolke held a known background --b below 0.001, 0 included, at 0.001, the start value meant for a fitted background. Both ends were too low by (0.001 - b) / e, and with b = 0 the lower end could be 0 although any event excludes s = 0. A known background is now used as given; the floor stays for the start of a fitted one",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_small_known_background_against_scipy_poisson",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_no_background_excludes_no_signal",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_without_background_reject_no_signal",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_background_start_values_keep_their_floor",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_small_known_background_ends_closed_form",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ends_in_the_mean_do_not_depend_on_the_known_background",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_known_background_from_the_floor_on_closed_form",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_pre_fix_emulation_shifts_the_ends_by_the_floor",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_lower_end_near_zero_keeps_its_digits"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "analytic",
+    "invariant",
+    "behavioral"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_small_known_background_against_scipy_poisson",
+     "basis": "third-party",
+     "detail": "the ends of the likelihood-ratio interval from scipy.stats' Poisson probabilities and brentq, for seven inputs with b from 0 to 0.002",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_small_known_background_ends_closed_form",
+     "basis": "locator",
+     "source_id": "scifix:S2524",
+     "locator_id": "scifix:C2538",
+     "detail": "the located interval rule (ends where -2 ln(lambda) rises by the chi-square percentile) for a known background and efficiency, solved by the Lambert W function: mu = -n W(-exp(-1 - z^2 / (2 n))) on both branches, s = (mu - b) / e; W evaluated by bisection in the test, for b = 0, 1e-4 and 5e-4",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    }
+   ],
+   "commits": {
+    "parent": "58bd550d94e93b41ece7a9b7a9947d9bbab86b0f",
+    "fix": "5c0f3b025b8d222f86bf2bf337aa01a4819df9cc",
+    "follow_up": [
+     "1930e30b79980bea6732d135018f8416545ad90d",
+     "791578f531c85ec9f3f448fa6f7d500ff50dd5a8"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_small_known_background_against_scipy_poisson",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_no_background_excludes_no_signal",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_without_background_reject_no_signal",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_background_start_values_keep_their_floor",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_small_known_background_ends_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ends_in_the_mean_do_not_depend_on_the_known_background",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_known_background_from_the_floor_on_closed_form",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_pre_fix_emulation_shifts_the_ends_by_the_floor",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_lower_end_near_zero_keeps_its_digits",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.__init__",
+     "mutation": "revert",
+     "detail": "the floor also for a known background",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_small_known_background_ends_closed_form",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ends_in_the_mean_do_not_depend_on_the_known_background",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_small_known_background_against_scipy_poisson",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_no_background_excludes_no_signal",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_background_start_values_keep_their_floor"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.__init__",
+     "mutation": "other",
+     "detail": "no floor for a fitted background either",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_background_start_values_keep_their_floor"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.model",
+     "mutation": "other",
+     "detail": "an infinite NLL at probability 0",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_small_known_background_against_scipy_poisson",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_no_background_excludes_no_signal",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_without_background_reject_no_signal"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::rolke",
+     "mutation": "other",
+     "detail": "the stand-in statistic is printed",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_toys_without_background_reject_no_signal"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_profile_crossing",
+     "mutation": "other",
+     "detail": "the scan stops at an absolute width of 1e-7",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_lower_end_near_zero_keeps_its_digits"
+     ]
+    }
+   ],
+   "gaps": [
+    "the closed form covers a known efficiency only; an uncertain efficiency with b = 0 rests on the grid comparison with SciPy (VALIDATION) and the lower-end sweep",
+    "the paper states the interval rule, not the Lambert W form, which is a derivation from it; the scope text of claim scifix:C2538 names only ROLKE-UNBOUNDED-END",
+    "the sweep over n = 1 to 12 checks only that the lower end is above 0 and is not counted as an independent kind",
+    "synthetic inputs only",
+    "the relative stop belongs to the older code and also moves ends with b above 0, by less than the old width of 1e-7"
+   ],
+   "note": "S1 by docs/maintenance.md (a wrong number without a message), although the shift is small: at most 0.001 / e, and below 2.3e-4 relative in the printed results of the grid. At s = b = 0 with events the likelihood is 0; the toy row prints t_obs null and a note. discovery and neutrino-fog need b > 0 and have no such floor; the Yellin subcommands take no background. VALIDATION HEPSTATS-ROLKE-CONVEX-MINIMUM. Advisory SFA-2026-143."
+  },
+  {
+   "id": "ROLKE-ENSEMBLE-CHECK-CONSTANT-AUX",
+   "title": "rare_event_limits.py rolke with toys: when the auxiliary counts of all inspected toys are equal, as with k = m and e = 1 or a known background and efficiency, the shared ensemble-consistency check took conditional-fluctuated-aux or unconditional-prior toys for another ensemble and failed a correct run. The check is now not-checked when the declared ensemble gives such toys with probability 1e-3 or more at every grid value, and states that probability",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_with_auxiliary_counts_that_cannot_vary",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_passes_where_the_counts_vary",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_mismatch_still_fails",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_against_the_scipy_probability",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_constant_auxiliary_probability",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_one_toy_does_not_decide_the_ensemble",
+    "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_undecided_ensemble_states_its_probability"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_against_the_scipy_probability",
+     "basis": "third-party",
+     "detail": "the probability from scipy.stats' binomial that 50 toys all have m of m passed: above 0.9 the check cannot decide, below 1e-6 it passes",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "5c0f3b025b8d222f86bf2bf337aa01a4819df9cc",
+    "fix": "1cab99dfa35c143d6470db3f909fba8db99ba0f2",
+    "follow_up": [
+     "ef5d6a353d83fa4703aac80be49e354038473275",
+     "4b87cf9f7fc13376c4ff790ecdabb266e5d508e2"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_with_auxiliary_counts_that_cannot_vary",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_passes_where_the_counts_vary",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_mismatch_still_fails",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_against_the_scipy_probability",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_constant_auxiliary_probability",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_one_toy_does_not_decide_the_ensemble",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_undecided_ensemble_states_its_probability",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-ROLKE-CONVEX-MINIMUM",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_DomainRun.context",
+     "mutation": "revert",
+     "detail": "the check is never undecidable",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_with_auxiliary_counts_that_cannot_vary",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_against_the_scipy_probability"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_DomainRun.context",
+     "mutation": "other",
+     "detail": "always undecidable",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_with_auxiliary_counts_that_cannot_vary",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_passes_where_the_counts_vary",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_mismatch_still_fails",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_against_the_scipy_probability"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.ensemble_undecidable",
+     "mutation": "other",
+     "detail": "constant counts are always undecidable",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_mismatch_still_fails",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_constant_auxiliary_probability"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.ensemble_undecidable",
+     "mutation": "other",
+     "detail": "varying generation points are ignored",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_constant_auxiliary_probability"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.ensemble_undecidable",
+     "mutation": "other",
+     "detail": "unconditional-prior without uncertain nuisances is decided",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_check_with_auxiliary_counts_that_cannot_vary"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup._ln_aux",
+     "mutation": "other",
+     "detail": "toys without a passed trial are not excluded",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_constant_auxiliary_probability"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.ensemble_undecidable",
+     "mutation": "other",
+     "detail": "unconditional-prior always undecidable",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_mismatch_still_fails"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.ensemble_undecidable",
+     "mutation": "other",
+     "detail": "unconditional-prior undecidable with a known background alone",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_mismatch_still_fails"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup._ln_aux",
+     "mutation": "other",
+     "detail": "a Gaussian background measurement can repeat",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_mismatch_still_fails"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup._ln_aux",
+     "mutation": "other",
+     "detail": "a Gaussian efficiency measurement can repeat",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_mismatch_still_fails"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_DomainRun.context",
+     "mutation": "other",
+     "detail": "only the first grid value is inspected",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_mismatch_still_fails",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_undecided_ensemble_states_its_probability"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::_DomainRun.context",
+     "mutation": "other",
+     "detail": "the least informative grid value is used",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_undecided_ensemble_states_its_probability"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.ensemble_undecidable",
+     "mutation": "other",
+     "detail": "the limit is 1e-6",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_ensemble_mismatch_still_fails",
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_constant_auxiliary_probability"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.ensemble_undecidable",
+     "mutation": "other",
+     "detail": "one toy decides",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_one_toy_does_not_decide_the_ensemble"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/rare_event_limits.py::RolkeSetup.ensemble_undecidable",
+     "mutation": "other",
+     "detail": "the limit is 1e-2",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_rare_event_limits.py::Rolke::test_constant_auxiliary_probability"
+     ]
+    }
+   ],
+   "gaps": [
+    "a real mismatch stays not-checked where the declared ensemble gives equal toys with probability 1e-3 or more at every grid value; a correct run fails with a probability below 1e-3",
+    "the limit 1e-3 is a choice; it was 1e-6 in the first commit, which let two mismatches pass that the toys showed",
+    "the shared check in core/stats/applicability.py is not changed; other tools that call it were not checked for the same false failure",
+    "synthetic inputs only"
+   ],
+   "note": "core/ is not changed. VALIDATION HEPSTATS-ROLKE-CONVEX-MINIMUM. Advisory SFA-2026-144."
   }
  ],
  "documentation_fixes": [
