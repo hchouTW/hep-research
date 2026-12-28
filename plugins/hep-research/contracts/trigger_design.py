@@ -109,9 +109,9 @@ DELTA_PLATEAU = 0.01
 ACCIDENTAL_VALIDITY = 0.01                # n R tau up to which the leading-order accidental formula is used
 VALIDITY_ROUNDING = 1e-9                  # the rounding of n R tau that still counts as the limit
 LIVE_FRACTION_NEGLIGIBLE = 0.99
-SIZE_FACTOR = 5.0                         # between the event size of a stream and that of its rates, from which TD3 warns
 MAX_COVER_CELLS = 200000
 MAX_BOXES = 500                           # alternatives of the logic of a path with its seeds that TD1 compares
+MAX_SETTINGS = 256                        # settings of the conditions that are no threshold which TD1 tries for the events a reference misses
 MAX_BOX_STEPS = 200000                    # comparisons of two boxes for one bootstrap plan
 MAX_OPEN_PRESCALES = 4                    # unknown prescales in one column of which TD1 tries every on and off
 SAME_VALUE = 1e-12
@@ -1054,7 +1054,8 @@ class RegionPair:
     def missed_in(self, variables: set) -> bool | None:
         """Whether the reference misses an event of the path because of its value of these variables: it accepts others with the
         same values of everything else. None: a condition that is no threshold may depend on them, or decides. The further conditions
-        of the reference are tried twice, all of them true and all of them false, for the events it accepts and for those it misses."""
+        of the reference are tried twice, all of them true and all of them false, for the events it accepts and for those it misses. A
+        mixture of true and false conditions may be impossible, so an event that is missed only there leaves the answer open."""
         free = {k for k in self.loose_only if not may_follow(k, variables) and not k[3]} - self.alike
         for of_path, answer in ((frozenset(), True), (self.tight_only, None)):
             for (true, false), holds in itertools.product(self.settings(), (free, frozenset()) if free else (free,)):
@@ -1064,7 +1065,23 @@ class RegionPair:
                 loose = self.when(self.loose, true | (self.loose_only - (free - holds)), (false - self.loose_only) | (free - holds))
                 if any(self.uncovered(box, loose) for box in self.common(tight, reached)):
                     return answer
-        return None if any(may_follow(k, variables) for k in self.shared | self.tight_only | self.loose_only) else False
+        mixed = sorted(self.shared | self.loose_only, key=str)
+        if any(may_follow(k, variables) for k in (*mixed, *self.tight_only)) or 2 ** len(mixed) > MAX_SETTINGS:
+            return None
+        steps, everywhere = self.steps, [{k: v for k, v in box.items() if not concerns(k, variables)} for box in self.loose]
+        try:
+            for holds in itertools.product((True, False), repeat=len(mixed)):
+                true = set(itertools.compress(mixed, holds))
+                false = set(mixed) - true
+                loose = self.when(self.loose, true, false)
+                if any(self.uncovered(box, loose) for box in self.common(
+                        self.when(self.tight, true | self.tight_only, false), self.when(everywhere, true, false))):
+                    return None
+        except TooManyBoxes:  # the other answers of this pair stand
+            return None
+        finally:  # the settings do not use up the comparisons of what follows, be it this pair or another column
+            self.steps = steps
+        return False
 
     def reaches_further(self, variable: str) -> bool | None:
         """Whether, at some values of everything else at which the path accepts events, the reference accepts a value of the variable
@@ -1112,8 +1129,7 @@ class DesignRules:
         self.samples = {s["id"]: s for s in ext.get("samples", [])}
         self.plans = {p["id"]: p for p in ext.get("efficiency_plan", [])}
         self.rates = ext.get("rate_estimate") or {}
-        self.informative = tuple(place for i, v in enumerate(ext.get("robustness", [])) if v["must_hold"] is False
-                                 for place in (f"robustness.{v['id']}.", f"robustness[{i}]."))
+        self.informative = False                      # whether rate_blocks() is at a variation that need not hold
         self.opened: dict = {}                        # {place: table} of the rate-table files, which only the project check opens
         self.views: dict = {}
         for name in ("sources", "prescales", "switched", "active_seeds", "with_seeds", "runs", "feeding", "seeds_feeding", "region",
@@ -1122,8 +1138,8 @@ class DesignRules:
             setattr(self, name, functools.lru_cache(maxsize=None)(getattr(self, name)))
 
     def add(self, rule: int, name: str, path: str, message: str, severity: str = "error") -> None:
-        informative = f"{path}.".startswith(self.informative) and name != "variation_without_numbers"  # without numbers it is no variation
-        if (self.illustrative and rule in ILLUSTRATIVE_WARNINGS) or (severity == "unresolved" and informative):
+        if (self.illustrative and rule in ILLUSTRATIVE_WARNINGS) or (
+                severity == "unresolved" and self.informative and name != "variation_without_numbers"):  # without numbers it is no variation
             severity = "warning"
         self.rep.add(severity, f"$.extension.{path}", f"trigger_design.td{rule}_{name}", message)
 
@@ -1181,7 +1197,8 @@ class DesignRules:
                 self.rep.add("error", path, "trigger_design.unresolved_not_listed",
                              f"'{marker}' is not named in unresolved_inputs: list every open input with its full path")
             else:
-                known_enough = td7.search(path) or f"{path.removeprefix('$.extension.')}.".startswith(self.informative)
+                row = re.match(r"\$\.extension\.robustness\[(\d+)\]", path)
+                known_enough = td7.search(path) or (row and self.ext["robustness"][int(row[1])]["must_hold"] is False)
                 self.rep.add("warning" if known_enough else "unresolved", path, "trigger_design.input_unresolved",
                              f"'{marker}': listed in unresolved_inputs")
 
@@ -1516,7 +1533,11 @@ class DesignRules:
         if self.rates:
             yield "rate_estimate", self.rates
         for variation in self.ext.get("robustness", []):
-            yield f"robustness.{variation['id']}", variation
+            self.informative = variation["must_hold"] is False
+            try:
+                yield f"robustness.{variation['id']}", variation
+            finally:
+                self.informative = False
 
     def prescales(self, column_id: str) -> dict:
         chosen = self.columns[column_id].get("prescales", {})
@@ -2388,7 +2409,6 @@ class DesignRules:
         """What a table says about the paths of its stage, inline or in a file."""
         self.table_paths(where, table, stage_id, column_id)
         self.table_rejected(where, table, stage_id, column_id)
-        self.event_sizes(where, table, stage_id)
 
     def table_rejected(self, where: str, table: dict, stage_id: str, column_id: str) -> None:
         """No event of a stage is without the path that takes everything."""
@@ -2405,25 +2425,6 @@ class DesignRules:
                      "the stage rejects nothing")
         elif left > RATE_TOLERANCE * total and (rounding == "unknown" or (left > largest * total and takes[name] is None)):
             self.unknown(3, where, f"patterns with {left:g} Hz that do not hold '{name}', which accepts every event")
-
-    def event_sizes(self, where: str, table: dict, stage_id: str) -> None:
-        """The mean event size of each stream in a stage that no other stage reads, against event_size_bytes: a warning at a large factor."""
-        if any(stage_id in s.get("after", []) for s in self.stages.values()):
-            return  # its bandwidth is what the next stage reads
-        sizes, streams = {s["id"]: s.get("event_size_bytes", "unknown") for s in self.ext["graph"]["streams"]}, self.path_streams()
-        found: dict = {}
-        for pattern in table["patterns"]:
-            written = sorted({s for p in pattern["paths"] for s in streams.get(p, ())})
-            by_stream = pattern.get("stream_bandwidth_Bps", {written[0]: pattern["bandwidth_Bps"]} if len(written) == 1 else {})
-            for stream, bandwidth in by_stream.items():
-                if "unknown" not in (bandwidth, pattern["rate_hz"]):
-                    rate, total = found.get(stream, (0.0, 0.0))
-                    found[stream] = rate + pattern["rate_hz"], total + bandwidth
-        other = [f"{stream}: {total / rate:.3g} B, stated {sizes[stream]:g} B" for stream, (rate, total) in sorted(found.items())
-                 if rate and sizes.get(stream) not in (None, 0, "unknown")
-                 and not 1.0 / SIZE_FACTOR <= total / rate / sizes[stream] <= SIZE_FACTOR]
-        if other:
-            self.add(3, "event_size_differs", where, f"bandwidth over rate is far from event_size_bytes ({'; '.join(other)})", "warning")
 
     def table_paths(self, where: str, table: dict, stage_id: str, column_id: str) -> None:
         """A table holds every path of its stage; one of rate 0 is a pattern of rate 0. A path that is off in the column, itself or with
@@ -2605,7 +2606,7 @@ class DesignRules:
         if dead_time["model"] == "none":
             return 1.0
         try:
-            times = [(name, row["wall_clock_s"]) for name, row in self.bins.items() if boxes_overlap(
+            times = [(name, known(row["wall_clock_s"])) for name, row in self.bins.items() if boxes_overlap(
                 row["intervals"], self.columns[column_id]["intervals"])]
             return math.fsum(t * live_fraction(dead_time, rows[stage["id"], name]) for name, t in times if t) / math.fsum(t for _, t in times)
         except (KeyError, UnknownInput, ZeroDivisionError):

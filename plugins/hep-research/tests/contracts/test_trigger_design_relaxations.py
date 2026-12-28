@@ -166,28 +166,6 @@ def live_mean(stage_id: str, name: str, limit: float, of_estimate: float = 0.9):
     return edit
 
 
-# ---- event sizes in the last stage; the stream 'main' has 1000 bytes for an event
-def sizes(monitor_bytes: float, jet_bytes: float, split: bool = True):
-    """monitor_bytes: size of the events of 'monitor', as stated for the stream; jet_bytes: that of the few events of sw_jet alone."""
-    def edit(ext: dict) -> None:
-        ext["graph"]["streams"][1]["event_size_bytes"] = monitor_bytes
-        stage(ext, "software")["budget"]["bandwidth_Bps"] = 1.0e8
-        for column in ext["rate_estimate"]["columns"]:
-            entry = column["stages"][1]
-            for row in entry["pattern_table"]["patterns"]:
-                rate, both = row["rate_hz"], "stream_bandwidth_Bps" in row
-                if both:
-                    row["stream_bandwidth_Bps"] = {"main": 1000.0 * rate, "monitor": monitor_bytes * rate}
-                    row["bandwidth_Bps"] = (1000.0 + monitor_bytes) * rate
-                    if not split:
-                        del row["stream_bandwidth_Bps"]
-                elif row["paths"] in (["sw_muon_loose"], ["sw_jet"]):
-                    row["bandwidth_Bps"] = rate * (monitor_bytes if row["paths"] == ["sw_muon_loose"] else jet_bytes)
-            entry["pattern_table"]["patterns"].sort(key=lambda row: row["paths"] == ["sw_jet"])  # the few large events come last
-            entry["bandwidth_Bps"] = sum(row["bandwidth_Bps"] for row in entry["pattern_table"]["patterns"] if row["paths"])
-    return edit
-
-
 # ---- a stage that takes every event, and a table in which some events are without its path
 def lost_events(share: float, rounding: float | None = None, passed: float | None = None):
     """passed: the part of the inflow that the path has, where the table does not add up to the inflow."""
@@ -312,12 +290,6 @@ CASES = {
     "a veto of the reference may depend on the measured variable": {
         "it does": (vetoed_reference("online_muon_pt", 5.0), {"unresolved td1_chain_not_decided"}),
         "another variable": (vetoed_reference("online_jet_et", 5.0), set())},
-    "the event size of a stream is that of all its patterns": {
-        "a few large events": (sizes(1000.0, 1.0e4), set()),
-        "large events that change the mean": (sizes(1000.0, 1.0e5), {"warning td3_event_size_differs"})},
-    "bandwidth of several streams without a split says nothing about one of them": {
-        "raw data in one of two streams, not split": (sizes(5.0e4, 5.0e4, split=False), {"warning td3_stream_bandwidth_not_stated"}),
-        "split": (sizes(5.0e4, 5.0e4), set())},
     "beside a path that takes every event only the declared rounding may be lost": {
         "0.5 % lost": (lost_events(0.005), {"error td3_passed_rate_differs"}),
         "0.5 % with a rounding of 1 %": (lost_events(0.005, rounding=0.01), set()),

@@ -14,12 +14,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "contracts")]
 from contracts.schema import Report  # noqa: E402
-from contracts.trigger_design import (PROJECT_CHECK, DesignRules, RegionPair, all_hold, check_project, intervals_overlap, node_region,  # noqa: E402
-                                      with_origin)
+from contracts.trigger_design import (PROJECT_CHECK, DesignRules, RegionPair, TooManyBoxes, all_hold, check_project, intervals_overlap,  # noqa: E402
+                                      node_region, with_origin)
 from contracts.validate import validate_artifact  # noqa: E402
 import trigger_design_fixtures  # noqa: E402
 from trigger_design_fixtures import accidentals, file_ref, independence, threshold, trigger_design  # noqa: E402
@@ -1271,6 +1272,17 @@ def one_layer(window: float | None) -> dict:
     return with_veto(layers(1, window))
 
 
+HALO = {"op": "external", "signal": "halo tagger", "cut_variables": ["halo_hit"]}
+
+
+def two_ways(low: float, high: float, *more: dict, veto: dict | None = HALO) -> dict:
+    """At `low` GeV with the crossing signal or at `high` without it, and a cut on a variable that nobody measures; more: further terms."""
+    signal = {"op": "external", "signal": "beam crossing", "cut_variables": ["bunch"]}
+    either_way = {"op": "or", "terms": [both_hold(threshold("online_muon_pt", low), signal), threshold("online_muon_pt", high)]}
+    logic = both_hold(either_way, threshold("muon_hits", 5.0), *more)
+    return with_veto(logic, veto) if veto else logic
+
+
 def crossing(eta: float) -> dict:
     """The reference of a bootstrap with a cut on eta, and a signal that the path does not ask for."""
     return both_hold(threshold("online_muon_pt", 10.0), cut_below("muon_eta", eta), {"op": "external", "signal": "beam crossing", "cut_variables": ["bunch"]})
@@ -1365,6 +1377,81 @@ def unknown_target(block: dict) -> None:
     block["targets"][0]["value"] = "unknown"
 
 
+def passed_twice(rate: float, bandwidth: float, first_has_path: bool = True):
+    """Behind the stage of behind_dead_time(), which copies the rates of the hardware stage, a stage without a path: these parts of them."""
+    def edit(ext: dict) -> None:
+        behind_dead_time(1.0, path=first_has_path)(ext)
+        ext["graph"]["stages"].append({"id": "third", "kind": "software", "after": ["event_copy"], "dead_time": {"model": "none"},
+                                       "budget": {"headroom": 0.0, "rate_hz": 1.0e5, "bandwidth_Bps": 1.0e8}})
+        for column in rate_columns(ext):
+            read = {k: v for k, v in named_stage(column, "event_copy").items() if k != "pattern_table"}
+            column["stages"].append({**read, "stage": "third", "or_rate_hz": rate * read["or_rate_hz"], "bandwidth_Bps": bandwidth * read["bandwidth_Bps"]})
+    return edit
+
+
+def beside_unselected_data(factor: float):
+    """A stage without paths reads the menu, 100 and 200 Hz, and a buffer with everything; it states `factor` times the rates of the menu."""
+    def edit(ext: dict) -> None:
+        stages, limit = ext["graph"]["stages"], {"headroom": 0.0, "rate_hz": 1.0e6, "bandwidth_Bps": 1.0e9}
+        stages += [{"id": "raw_buffer", "kind": "buffer", "after": ["front_end"], "dead_time": {"model": "none"}, "budget": limit},
+                   {"id": "builder", "kind": "software", "after": ["software", "raw_buffer"], "dead_time": {"model": "none"}, "budget": limit}]
+        for column in rate_columns(ext):
+            read = named_stage(column, "software")
+            for name, rate, bandwidth in (("front_end", 1.0e5, 1.0e8), ("raw_buffer", 1.0e5, 1.0e8),
+                                          ("builder", factor * read["or_rate_hz"], factor * read["bandwidth_Bps"])):
+                column["stages"].append({"stage": name, "or_rate_hz": rate, "or_rate_uncertainty_hz": 1.0, "bandwidth_Bps": bandwidth,
+                                         "bandwidth_uncertainty_Bps": 1.0})
+    return edit
+
+
+def events_of_another_path(share: float):
+    """This part of the events of the stage of later_stage() has a second path and not the one that accepts everything."""
+    def edit(ext: dict) -> None:
+        ext["paths"].append({"id": "copy_muons", "stage": "event_copy", "class": "event", "role": "monitoring", "prescale": 1, "seeds": ["sw_muon"],
+                             "streams": ["copies"], "logic": threshold("online_muon_pt", 30.0)})
+        for column in rate_columns(ext):
+            patterns = column["stages"][-1]["pattern_table"]["patterns"]
+            for i, (paths, part) in enumerate(((["copy_all"], 1.0 - share), (["copy_muons"], share))):
+                patterns[i:i + 1] = [{"paths": paths, "rate_hz": part * column["stages"][-1]["or_rate_hz"],
+                                      "bandwidth_Bps": part * column["stages"][-1]["bandwidth_Bps"]}]
+    return edit
+
+
+def two_variations(first: str, second: str, informative: int, *edits):
+    """Two variations with these ids, of which this one need not hold; the edits change the second one."""
+    def edit(ext: dict) -> None:
+        ext["robustness"] = [{**copy.deepcopy(ext["robustness"][0]), "id": name, "must_hold": i != informative}
+                             for i, name in enumerate((first, second))]
+        for change in edits:
+            change(ext["robustness"][1])
+    return edit
+
+
+def bin_time(value):
+    return lambda ext: ext["conditions"]["bins"][0].update(wall_clock_s=value)
+
+
+def shadow_path(own_stage: bool):
+    """A path that decides without acting: 300 Hz that no other path takes, in a stage of its own or in the software stage."""
+    def edit(ext: dict) -> None:
+        if own_stage:
+            ext["graph"]["stages"].append({"id": "shadow", "kind": "software", "after": ["hardware"], "dead_time": {"model": "none"},
+                                           "budget": "not-applicable"})
+        ext["paths"].append({"id": "sw_shadow", "stage": "shadow" if own_stage else "software", "class": "event", "role": "monitoring", "prescale": 1,
+                             "seeds": ["hw_muon"], "streams": [], "logic": threshold("online_muon_pt", 22.0)})
+        for entry in [] if own_stage else [c["stages"][1] for c in rate_columns(ext) if "pattern_table" in c["stages"][1]]:
+            entry["pattern_table"]["patterns"].append({"paths": ["sw_shadow"], "rate_hz": 300.0, "bandwidth_Bps": 0.0})
+    return edit
+
+
+def second_limit(value: float, minimum: float):
+    return lambda ext: ext["robustness"][0]["targets"].append({"name": "second limit of the rate", "value": value, "minimum": minimum})
+
+
+def halo_veto(path_id: str):
+    return lambda ext: named(ext["paths"], path_id)["logic"].update(veto=HALO, **VETO_LOSSES)
+
+
 def rejecting_gate(rate: float):
     """The first stage has a path that accepts every event, and a table with rejected ones."""
     def edit(ext: dict) -> None:
@@ -1384,26 +1471,6 @@ def dead_time_average(limit: float, fraction=0.5):
         stage["dead_time"]["live_fraction_target"] = 0.4
         stage["budget"].update(headroom=0.0, rate_hz=limit, averaged_over_columns=["rate_hz"])
         ext["objective"]["live_fraction"]["within_bin_term"] = 0.0005
-    return edit
-
-
-def stream_size(size: float, *names: str):
-    return lambda ext: [named(ext["graph"]["streams"], n).update(event_size_bytes=size) for n in names]
-
-
-def reduced_stream(bytes_per_event: float):
-    """The stream 'monitor' holds reduced events of 50 bytes; its patterns have this many."""
-    def edit(ext: dict) -> None:
-        stream_size(50.0, "monitor")(ext)
-        for column in rate_columns(ext):
-            entry = column["stages"][1]
-            for pattern in entry.get("pattern_table", {}).get("patterns", []):
-                if set(pattern["paths"]) & {"sw_muon_loose", "sw_jet"}:
-                    saved = (1000.0 - bytes_per_event) * pattern["rate_hz"]
-                    pattern["bandwidth_Bps"] -= saved
-                    entry["bandwidth_Bps"] -= saved
-                    if "stream_bandwidth_Bps" in pattern:
-                        pattern["stream_bandwidth_Bps"]["monitor"] -= saved
     return edit
 
 
@@ -1439,12 +1506,6 @@ THIRD_CORRECTIONS = {
         "live fraction not stated": (dead_time_average(830.0, None), {"error td4_live_time_missing", "unresolved td4_input_unknown"}),
         "live fraction unknown": (dead_time_average(830.0, "unknown"), {
             "error unresolved_not_listed", "unresolved td4_input_unknown", "unresolved td11_input_unknown"})},
-    "rates F5 event size of a stream": {
-        "right: four times the size": (stream_size(4000.0, "main"), set()),
-        "ten times the size": (stream_size(10000.0, "main"), {"warning td3_event_size_differs"}),
-        "a tenth of the size": (stream_size(100.0, "main"), {"warning td3_event_size_differs"}),
-        "right: a stream of reduced events": (reduced_stream(50.0), set()),
-        "full events in a stream of reduced ones": (reduced_stream(1000.0), {"warning td3_event_size_differs"})},
     "rates F7a raw bits without a seed": {
         "right: the seed is on": (raw_software(1), set()),
         "the seed is off": (raw_software(0), {"error td3_switched_off_path_fires"})},
@@ -1470,6 +1531,12 @@ THIRD_CORRECTIONS = {
         "a veto of the reference alone": (muon_reference(isolated(28.0), with_veto(threshold("online_muon_pt", 10.0))), {UNDECIDED, UNCUT, NOT_BOUND})},
     "logic F3 further signal of the reference": {
         "misses events by a probed variable": (muon_reference(CENTRAL, crossing(2.1), chain=True), {NOT_NESTED, UNCUT, NOT_BOUND}),
+        "misses them where the signal is absent and the veto is, too": (muon_reference(threshold("online_muon_pt", 28.0), two_ways(10.0, 35.0), chain=True), {
+            "unresolved td1_chain_not_nested", UNCUT}),
+        "the same without a veto": (muon_reference(threshold("online_muon_pt", 28.0), two_ways(10.0, 35.0, veto=None), chain=True), {
+            NOT_NESTED, UNCUT}),
+        "right: misses them by the other cut and the veto": (muon_reference(threshold("online_muon_pt", 28.0), two_ways(10.0, 20.0), chain=True), {
+            "warning td1_chain_not_nested", UNCUT}),
         "right: misses them by the signal only": (muon_reference(CENTRAL, crossing(2.4), chain=True), {NOT_DECIDED_CHAIN, UNCUT, NOT_BOUND})},
     "logic F5 count of one without a window": {
         "right: two channels": (count_reference(counted(2), one_of(None), reference_class="event"), {"warning td7_window_not_stated"}),
@@ -1516,7 +1583,37 @@ THIRD_CORRECTIONS = {
         "just below, two stages before": (behind_dead_time(0.958, second=0.8), {NOT_PASSED_ON}),
         "live fraction not stated": (behind_dead_time(0.9, fraction=None), {"error td4_live_time_missing", "unresolved td3_input_unknown"}),
         "above, live fraction not stated": (behind_dead_time(1.002, fraction=None), {"error td4_live_time_missing", NOT_PASSED_ON})},
+    "unknown time of a bin": {
+        "right: its live fraction is known": (steps(behind_dead_time(0.9), bin_time("unknown")), {"error unresolved_not_listed"}),
+        "the rate is wrong": (steps(behind_dead_time(0.898), bin_time("unknown")), {"error unresolved_not_listed", NOT_PASSED_ON})},
+    "stages that pass on what feeds them": {
+        "right: the second one contains the dead time in its rate": (passed_twice(0.9, 1.0), set()),
+        "the rate just below": (passed_twice(0.898, 1.0), {NOT_PASSED_ON}),
+        "right: both without a path": (passed_twice(0.9, 0.9, first_has_path=False), set()),
+        "the bandwidth behind a path": (passed_twice(0.9, 0.9), {NOT_PASSED_ON}),       # a known limit
+        "right: beside unselected data": (beside_unselected_data(1.0), set()),
+        "below the menu that it reads": (beside_unselected_data(0.9), {NOT_PASSED_ON})},
+    "events of another path": {
+        "a fifth": (steps(later_stage(streaming=True), events_of_another_path(0.2)), {NOT_PASSED_ON}),
+        "right: none": (steps(later_stage(streaming=True), events_of_another_path(0.0)), set())},
+    "forms that schema-decisions.md advises": {
+        "right: a path that only decides, in a stage of its own": (shadow_path(True), {"warning td0_no_output_stream"}),
+        "a path that only decides, in the acting stage": (shadow_path(False), {
+            "warning td0_no_output_stream", "error td3_or_rate_mismatch", "error td4_budget_exceeded"}),
+        "right: 90 Hz with a second limit of 100 Hz, as a margin": (second_limit(10.0, 0.0), set()),
+        "the use as the value and the limit as the minimum": (second_limit(90.0, 100.0), {"error td4_target_not_met"}),
+        "right: a veto on a path with seeds": (halo_veto("sw_jet"), set()),
+        "a veto on the threshold of a first stage": (halo_veto("hw_muon"), {"error td0_veto_not_allowed"})},
+    "ids of variations": {
+        "one starts like the other, with a dot": (two_variations("rate", "rate.up", 0, unknown_target), {
+            "error unresolved_not_listed", "unresolved td4_input_unknown"}),
+        "one starts like the other": (two_variations("rate", "rate_up", 0, unknown_target), {
+            "error unresolved_not_listed", "unresolved td4_input_unknown"}),
+        "right: the longer one need not hold": (two_variations("rate", "rate.up", 1, unknown_target), {
+            "error unresolved_not_listed", "warning td4_input_unknown"})},
     "variation that need not hold": {
+        "right: mean above the limit": (steps(dead_time_average(1600.0, 1.0), variation(False)), {"warning td4_budget_exceeded"}),
+        "mean above the limit, it must hold": (steps(dead_time_average(1600.0, 1.0), variation(True)), {"error td4_budget_exceeded"}),
         "right: mean above the limit, no live fraction": (steps(dead_time_average(1600.0, 1.0), variation(False, no_live_time)), {
             "warning td4_variation_not_complete", "warning td4_input_unknown"}),
         "it must hold": (steps(dead_time_average(1600.0, 1.0), variation(True, no_live_time)), {
@@ -1651,6 +1748,23 @@ class AcceptedDesigns(unittest.TestCase):
         rules = DesignRules({**trigger_design(), "extension": ext}, Report())
         self.assertAlmostEqual(rules.live_share(rules.stages["hardware"], block, "low_intensity"), 0.6)
         self.assertIsNone(rules.live_share(rules.stages["hardware"], {"live_time": block["live_time"][:1]}, "low_intensity"))
+        ext["conditions"]["bins"][1]["wall_clock_s"] = "unknown"  # not the time 0, which would leave the first bin alone
+        self.assertIsNone(rules.live_share(rules.stages["hardware"], block, "low_intensity"))
+        self.assertEqual(rules.live_range(rules.stages["hardware"], block, "low_intensity"), (0.5, 0.9))
+
+    def test_the_table_of_a_path_that_is_off_or_open(self):
+        """An unknown state of the table, or in raw bits an unknown prescale of the path itself, leaves open whether its rate counts."""
+        def table_state(ext: dict) -> None:
+            raw_software(0)(ext)
+            ext["rate_estimate"]["columns"][1]["stages"][1]["pattern_table"]["prescale_state"] = "unknown"
+
+        def own_prescale(ext: dict) -> None:
+            raw_software(0)(ext)
+            ext["prescale_columns"][1]["prescales"].update(sw_muon="unknown", sw_muon_tight=0, sw_muon_loose=0)
+        for edit in (table_state, own_prescale):
+            with self.subTest(edit=edit.__name__):
+                self.assertNotIn("error td3_switched_off_path_fires", findings(edit))
+        self.assertIn("error td3_switched_off_path_fires", findings(raw_software(0)))
 
     def test_the_live_range_of_a_column(self):
         """Without the times of its bins the live share is between those of the bins; without a live fraction it can be anything."""
@@ -1787,6 +1901,222 @@ class AcceptedDesigns(unittest.TestCase):
         for reference, nested in ((two, True), ({**two, "cut_variables": ["endcap_planes"]}, None)):
             with self.subTest(channels=reference["cut_variables"]):
                 self.assertIs(RegionPair(node_region(four, "path"), node_region(reference, "reference")).nested(), nested)
+
+    def test_an_open_input_after_a_variation_that_need_not_hold(self):
+        """Only what is open in the variation is a warning, not what the rules look at afterwards."""
+        def edit(ext: dict) -> None:
+            ext["robustness"][0]["must_hold"] = False
+            del named(ext["graph"]["stages"], "software")["budget"]
+            ext["objective"]["figure_of_merit"] = "unknown"
+        got = findings(edit)
+        self.assertIn("unresolved td4_budget_not_stated", got)
+        self.assertEqual({f for f in got if "td11" in f and f.startswith("warning")}, set())
+        rules = DesignRules(trigger_design(lambda _doc, ext: edit(ext)), Report())
+        self.assertEqual([rules.informative for _ in rules.rate_blocks()], [False, True])
+        self.assertIs(rules.informative, False)
+
+    def test_known_limits_of_conditions_that_depend_on_each_other(self):
+        """TD1 takes a count and a veto on the same counters, and coincidences of unlike signals, as independent. These verdicts are limits that
+        rule-inputs.md states, not the truth; "decided" is the form to use."""
+        def together(*names: str) -> dict:
+            terms = [{"op": "external", "signal": name, "cut_variables": [f"{name}_hit"]} for name in names]
+            return {"op": "k-of-n", "k": len(names), "n": len(names), "window_s": 1e-7, "terms": terms, "accidentals": accidentals(window_s=1e-7),
+                    "channel_independence": independence()}
+
+        def counters(least: int) -> dict:
+            return counted(least, variables=("cosmic_hit",))
+        high, low = threshold("online_muon_pt", 28.0), threshold("online_muon_pt", 10.0)
+        three, two = together("upper", "middle", "lower"), together("upper", "lower")
+        cases = {  # name -> path, reference, the findings about the reference in a bootstrap, and with an implied reference
+            "the path accepts nothing: a silent limit": (
+                with_veto(both_hold(high, counters(2)), counters(1)), both_hold(low, counters(2)), set(), set()),
+            "the same with a signal: decided in a bootstrap": (
+                with_veto(both_hold(high, HALO), HALO), both_hold(low, HALO), {"error td1_reference_not_looser"}, set()),
+            "the reference never fires with the path: a limit": (
+                both_hold(high, counters(2)), with_veto(low, counters(1)), {"unresolved td1_chain_not_decided"}, {"unresolved td1_implication_not_decided"}),
+            "right: without the veto": (both_hold(high, counters(2)), low, set(), set()),
+            "only an alternative that never fires with the path is looser: a silent limit": (
+                both_hold(high, counters(2)), {"op": "or", "terms": [high, both_hold(low, with_veto(two, counters(1)))]}, set(), set()),
+            "the seed implies the condition of the path: a silent limit": (
+                both_hold(high, two, three), both_hold(high, three), {"unresolved td1_chain_not_decided"}, set()),
+            "without the condition: decided": (
+                both_hold(high, three), both_hold(high, three), {"error td1_reference_not_looser"}, {"error td1_reference_not_looser"})}
+        names = ("reference_not", "chain_not", "implication_not", "input_unknown")
+        for name, (path, reference, *expected) in cases.items():
+            for chain, wanted in zip((True, False), expected, strict=True):
+                with self.subTest(name=name, chain=chain):
+                    self.assertEqual({f for f in findings(muon_reference(path, reference, chain=chain)) if any(f"td1_{n}" in f for n in names)}, wanted)
+
+    def test_known_limit_of_a_signal_that_only_the_reference_asks_for_and_vetoes(self):
+        """The reference misses events of the path by the hits only, yet the energy is named: a limit. Without the signal it is decided."""
+        def energy(value: float) -> dict:
+            return threshold("online_muon_pt", value)
+        tag, hits = {"op": "external", "signal": "tag", "cut_variables": ["tag_hit"]}, threshold("muon_hits", 5.0)
+        path = {"op": "or", "terms": [energy(28.0), both_hold(energy(24.0), tag)]}
+        both_ways = {"op": "or", "terms": [both_hold(energy(10.0), hits, tag), with_veto(energy(28.0), tag)]}
+        for reference, expected in ((both_ways, True), (both_hold(energy(10.0), hits), False)):
+            pair = RegionPair(node_region(path, "path"), node_region(reference, "reference"))
+            with self.subTest(expected=expected):
+                self.assertIs(pair.nested(), False)
+                self.assertIs(pair.missed_in({"online_muon_pt"}), expected)
+
+    def test_known_limit_of_a_loss_by_a_veto_on_the_counters_of_a_seed(self):
+        """Path: 3 of 4 layers, with 3 of 3 counters or a quiet coincidence. The reference fires at 3 GeV or when quiet and has a veto on any counter, so it
+        misses events by the veto only, yet the energy is named: a limit. With the counters as one signal the answer is open."""
+        layers = counted(3, 4, variables=("layer",))
+        noise, tagged = ({"op": "external", "signal": name, "cut_variables": [f"{name}_hit"]} for name in ("noise", "tagged"))
+        for seed, veto, expected in ((counted(3, 3, variables=("counter",)), counted(1, 3, variables=("counter",)), (False, True)),
+                                     (tagged, tagged, (None, None))):
+            path = both_hold(layers, {"op": "or", "terms": [seed, with_veto(HALO, noise)]})
+            fires = {"op": "or", "terms": [with_veto(layers, noise), threshold("online_muon_pt", 3.0)]}
+            reference = with_veto(both_hold(fires, {"op": "or", "terms": [seed, HALO]}), veto)
+            pair = RegionPair(node_region(path, "path"), node_region(reference, "reference"))
+            with self.subTest(seed=seed["op"]):
+                self.assertEqual((pair.nested(), pair.missed_in({"online_muon_pt"})), expected)
+
+    def test_a_mean_does_not_need_the_live_fraction_of_a_column_that_uses_nothing(self):
+        """Low column: rate 0 and an unknown live fraction. High column: 2000 Hz, live for half of the time, far above the mean limit."""
+        def edit(low_rate: float):
+            def change(ext: dict) -> None:
+                dead_time_average(100.0)(ext)
+                named(ext["paths"], "hw_muon")["budget_share"] = 0.01
+                for row in ext["rate_estimate"]["live_time"]:
+                    if row["condition_bin"] == "low":
+                        row["live_fraction"] = "unknown"
+                entry = ext["rate_estimate"]["columns"][0]["stages"][0]
+                entry.update(or_rate_hz=low_rate, bandwidth_Bps=1000.0 * low_rate)
+                entry["pattern_table"]["patterns"] = [{"paths": ["hw_muon"], "rate_hz": low_rate, "bandwidth_Bps": 1000.0 * low_rate}]
+            return change
+        mean, share = "rate_estimate.columns.mean.hardware", "paths.hw_muon"
+        for low_rate, expected in ((0.0, {("error", mean), ("warning", share)}), (1000.0, {("unresolved", mean)})):
+            found = validate_artifact(trigger_design(lambda _doc, ext, rate=low_rate: edit(rate)(ext))).findings
+            with self.subTest(low_rate=low_rate):
+                self.assertEqual({(f.severity, place) for f in found for place in (mean, share)
+                                  if f.path == f"$.extension.{place}" and re.search("td4_|td2_budget_share", f.code)}, expected)
+
+    def test_the_marker_of_an_open_input_belongs_to_its_own_variation(self):
+        """A listed unknown is a warning only where the variation that has it need not hold."""
+        for number, informative, unknown, severity in ((12, 1, 11, "unresolved"), (2, 0, 1, "unresolved"), (2, 1, 1, "warning")):
+            def edit(doc: dict, ext: dict) -> None:
+                ext["robustness"] = [{**copy.deepcopy(ext["robustness"][0]), "id": f"shift_{i}", "must_hold": i != informative} for i in range(number)]
+                unknown_target(ext["robustness"][unknown])
+                doc["unresolved_inputs"] = [f"robustness[{unknown}].targets[0].value"]
+            found = validate_artifact(trigger_design(edit)).findings
+            with self.subTest(number=number, informative=informative, unknown=unknown):
+                self.assertEqual({f.severity for f in found if f.code == "trigger_design.input_unresolved"}, {severity})
+
+    def test_rates_that_contradict_each_other_in_a_variation_that_need_not_hold(self):
+        def wrong(ext: dict) -> None:
+            for column in ext["robustness"][0]["columns"]:
+                named_stage(column, "event_copy")["or_rate_hz"] *= 0.5
+        self.assertEqual(findings(steps(behind_dead_time(0.9), variation(False))), set())
+        self.assertEqual(findings(steps(behind_dead_time(0.9), variation(False), wrong)), {NOT_PASSED_ON})
+
+    def test_an_unknown_source_class_in_a_variation_that_need_not_hold(self):
+        """TD10 judges the classes of all blocks together, so this one stays unresolved."""
+        got = findings(variation(False, lambda block: block["columns"][0].update(source_class="unknown")))
+        self.assertIn("unresolved td10_input_unknown", got)
+
+    def test_bins_without_time(self):
+        """Without any time the live fraction of a column is one of those of its bins; a column without time adds nothing to a mean."""
+        def times(low: float, high: float):
+            return lambda ext: [row.update(wall_clock_s=t) for row, t in zip(ext["conditions"]["bins"], (low, high), strict=True)]
+        idle = findings(steps(behind_dead_time(0.9), times(0.0, 0.0)))
+        self.assertEqual({f for f in idle if "number_out_of_range" in f or f == NOT_PASSED_ON}, set())
+        self.assertIn(NOT_PASSED_ON, findings(steps(behind_dead_time(0.898), times(0.0, 0.0))))
+        for limit, expected in ((500.0, {"error td4_budget_exceeded"}), (2500.0, set())):
+            got = findings(steps(dead_time_average(limit), times(0.0, 5.0)))
+            with self.subTest(limit=limit):
+                self.assertEqual({f for f in got if "budget_exceeded" in f or f == "unresolved td4_input_unknown"}, expected)
+
+    def test_mixed_settings_and_the_conditions_of_the_path(self):
+        """A signal of the path alone that may depend on x leaves the answer open. Where a signal of the path is false, the path loses nothing."""
+        def signal(name: str, variable: str) -> dict:
+            return {"op": "external", "signal": name, "cut_variables": [variable]}
+        def shaped(variable: str) -> dict:
+            return {"op": "or", "terms": [both_hold(threshold("x", 3.0), signal("shape", variable)), threshold("x", 4.0)]}
+        tag, high_y = signal("tag", "tag_hit"), threshold("y", 1.0)
+        with_tag = both_hold({"op": "or", "terms": [both_hold(threshold("x", 2.0), tag), threshold("x", 5.0)]}, high_y)
+        for name, path, reference, expected in (
+                ("follows x", shaped("x"), both_hold(threshold("x", 2.0), high_y), None),
+                ("does not", shaped("z"), both_hold(threshold("x", 2.0), high_y), False),
+                ("needs the tag", both_hold(threshold("x", 3.0), tag), with_tag, False)):
+            pair = RegionPair(node_region(path, "path"), node_region(reference, "reference"))
+            with self.subTest(name=name):
+                self.assertIs(pair.nested(), False)
+                self.assertIs(pair.missed_in({"x"}), expected)
+
+    def test_too_many_comparisons_in_the_mixed_settings(self):
+        """They leave this answer open, never False. With each answer the count is what it was before the settings, so what follows is not affected."""
+        ways = [both_hold(threshold("x", 2.0), {"op": "external", "signal": f"s{i}", "cut_variables": [f"signal_{i}"]}) for i in range(3)]
+        reference, answers = node_region(both_hold({"op": "or", "terms": ways}, threshold("y", 1.0)), "reference"), []
+        counts = set()
+        for limit in range(1, 200):
+            with mock.patch.object(sys.modules[RegionPair.__module__], "MAX_BOX_STEPS", limit):
+                pair = RegionPair(node_region(threshold("x", 3.0), "path"), reference)
+                try:
+                    answers.append(pair.missed_in({"x"}))
+                except TooManyBoxes:  # already before the mixed settings
+                    self.assertEqual(answers, [])
+                    continue
+                self.assertLessEqual(pair.steps, limit)
+                counts.add(pair.steps)
+        self.assertEqual([answer for answer, _ in itertools.groupby(answers)], [None, False])
+        self.assertEqual(len(counts), 1)
+
+    def test_a_large_menu_gets_the_same_answer_in_every_column(self):
+        """16 objects with 8 signals, and a second seed that is on in one column only. The settings of one column take about half of the allowed
+        comparisons. They must not leave too few for the other column, whatever the order of the columns."""
+        def menu(energy: float, *more: dict) -> dict:
+            objects = [both_hold(threshold(f"object_{i}", energy), {"op": "external", "signal": f"s{i % 8}", "cut_variables": [f"signal_{i % 8}"]})
+                       for i in range(16)]
+            return both_hold(threshold("online_muon_pt", energy), {"op": "or", "terms": objects}, *more)
+
+        def found(energy: float, off_in: int) -> list:
+            def edit(_doc: dict, ext: dict) -> None:
+                muon_reference(menu(28.0), menu(energy, threshold("muon_hits", 5.0)), chain=True)(ext)
+                for name in ("sw_muon_tight", "sw_muon_loose"):
+                    named(ext["paths"], name)["seeds"] = ["hw_muon", "hw_random"]
+                ext["prescale_columns"][off_in]["prescales"]["hw_random"] = 0
+            return [(f.severity, f.code.removeprefix("trigger_design."), "['low_intensity', 'high_intensity']" in f.message)
+                    for f in validate_artifact(trigger_design(edit)).findings if re.search("td1_(chain|reference_not)", f.code)]
+        for off_in in (0, 1):
+            with self.subTest(off_in=off_in):
+                self.assertEqual(found(10.0, off_in), [("warning", "td1_chain_not_nested", True)])
+        self.assertIn(("error", "td1_chain_not_nested", True), found(35.0, 1))
+
+    def test_a_mixture_of_the_conditions_of_both_sides(self):
+        """Path: x above 3 with A or with B. Reference: x above 2 with A, x above `high` with B, and y above 1. With B alone it misses events up to `high`."""
+        def two(first: float, second: float) -> dict:
+            return {"op": "or", "terms": [both_hold(threshold("x", x), {"op": "external", "signal": s, "cut_variables": [s]})
+                                          for x, s in ((first, "a_hit"), (second, "b_hit"))]}
+        for high, expected in ((5.0, None), (3.0, False)):
+            pair = RegionPair(node_region(two(3.0, 3.0), "path"), node_region(both_hold(two(2.0, high), threshold("y", 1.0)), "reference"))
+            with self.subTest(high=high):
+                self.assertIs(pair.nested(), False)
+                self.assertIs(pair.missed_in({"x"}), expected)
+
+    def test_many_further_conditions_of_the_reference(self):
+        """Path x above 3. The reference asks for y above 1 and, at x below 5, for every even signal and against every odd one: tried up to 8
+        signals. Above that the answer is open also where the reference loses nothing by x."""
+        def signals(number: int, low: float) -> dict:
+            asked = [{"op": "external", "signal": f"s{i}", "cut_variables": [f"signal_{i}"]} for i in range(0, number, 2)]
+            branch = both_hold(threshold("x", low), *asked)
+            vetoes = [{"op": "external", "signal": f"s{i}", "cut_variables": [f"signal_{i}"]} for i in range(1, number, 2)]
+            for veto in vetoes:
+                branch = {"op": "and", "terms": [branch], "veto": veto}
+            return both_hold({"op": "or", "terms": [branch, {"op": "and", "terms": [threshold("x", 5.0)], "veto": vetoes[0]}]}, threshold("y", 1.0))
+        always = both_hold(threshold("x", 2.0), threshold("y", 1.0))
+        for reference, expected in ((signals(2, 2.0), None), (signals(8, 2.0), None), (signals(10, 2.0), None), (always, False)):
+            pair = RegionPair(node_region(threshold("x", 3.0), "path"), node_region(reference, "reference"))
+            with self.subTest(reference=reference):
+                self.assertIs(pair.nested(), False)
+                self.assertIs(pair.missed_in({"x"}), expected)
+        ways = [both_hold(threshold("x", 2.0), {"op": "external", "signal": f"s{i}", "cut_variables": [f"signal_{i}"]}) for i in range(9)]
+        for number, expected in ((8, False), (9, None)):
+            pair = RegionPair(node_region(threshold("x", 3.0), "path"), node_region(both_hold({"op": "or", "terms": ways[:number]}, threshold("y", 1.0)), "r"))
+            with self.subTest(signals=number):
+                self.assertIs(pair.missed_in({"x"}), expected)
 
     def test_a_veto_on_the_signal_of_a_seed(self):
         """Behind a seed 'a above 4, or the tagger', a veto on the tagger leaves the first half only: thresholds of 4 and 2 are then the same logic."""

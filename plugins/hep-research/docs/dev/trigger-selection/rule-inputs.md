@@ -11,7 +11,8 @@ How to read the columns:
   `unresolved_inputs` does not list by its full path (`paths[6].budget_share`, with or without `$.extension.`, or as a JSON pointer) is E
   `unresolved_not_listed`; the name of the field alone lists nothing; a listed one is U `input_unresolved` (W inside the
   accidental, channel-independence and veto-loss fields). The column gives what the rule adds.
-  An unknown is never an error and hides no error that does not depend on it: `tests/contracts/test_trigger_design_right_designs.py`
+  An unknown is never an error (one exception in "Known limits": an unknown rate behind two stages).
+  It hides no error that does not depend on it: `tests/contracts/test_trigger_design_right_designs.py`
   sets every field that may be unknown, alone and together with the others of its object, in every passing design. Ids and
   references are names, so the schema refuses `'unknown'` there, except for `reference_path`; variable names may be unknown.
 - **Off**: a path is off in a column when its prescale there, or that of every seed, is 0. Where nothing is accepted nothing is
@@ -60,13 +61,12 @@ How to read the columns:
 | TD3 stage without paths, or with a path that takes everything (`accept`, prescale 1, no running seed left out) | `or_rate_hz`, `bandwidth_Bps` of the stage and of those in `after`; for the path the event rate only, and its patterns | its own entry: with one stage before it the rates are those of that stage; rates of a stage before it U `inflow_not_stated`, with a path silent; no table is asked of a stage without paths | not compared; the marker is reported. An unknown prescale or rounding that decides U | below the largest or above the sum of what feeds it E `passed_rate_differs`; so are patterns without the path that takes everything. Two counts pass, see "Rates behind a stage with dead time"; a live fraction that is not known and decides U | - | - |
 | TD3 totals | `or_rate_hz`, `bandwidth_Bps`, `paths[]`, `pattern_table`, prescales, streams | estimate E `rate_estimate_missing`; table E `pattern_table_missing`; stream bandwidths or prescale model where needed E `table_incomplete`; unique rate of a new path E `unique_rate_missing` | U | total or path rate that the table does not give E `or_rate_mismatch`, `bandwidth_mismatch`, `path_rate_mismatch`; without a table, a path rate above the stage rate E `path_rate_mismatch`; pattern of several streams without `stream_bandwidth_Bps` W `stream_bandwidth_not_stated`; bandwidth taken from the existing paths above that of the stage E `bandwidth_taken_too_large` | set of paths twice E `pattern_repeated` | next section |
 | TD3 menu | paths of the stage against the paths of the table, inline or, in the project check, in a file | path in no pattern E `table_paths_missing`, unless it is off in the column | - | path of another stage E `unresolved_id`; rate after prescales of a switched-off path, or in raw bits of a path whose seeds are all off, E `switched_off_path_fires`; not in raw bits if the prescale of the path itself is 0 or unknown: at 0 it adds nothing to the totals, and an unknown one is reported with the totals | - | E `table_other_menu` in both directions |
-| TD3 event size | `graph.streams[].event_size_bytes`, tables of the stages that no other stage reads | silent | silent | bandwidth over rate of a stream above 5 times its size, or below a fifth, W `event_size_differs`; patterns of several streams only with `stream_bandwidth_Bps` | - | the same in the project check |
 | TD3 uncertainties | `*_uncertainty_*`, `extrapolation` | W `rate_uncertainty_not_stated` | general | - | - | - |
 | TD4 budget | `budget`, `headroom`, rates and `usage` of every column | budget U `budget_not_stated`, and without rates U `stage_rates_not_stated`; headroom E `headroom_missing`; column E `column_missing`; usage of a limited component E `usage_missing`; limit of a given usage W `usage_without_limit` | U | the recomputed totals decide, not the declared ones | general | the project check judges the budgets again with the totals of the opened tables |
 | TD4 averages, threads | `averaged_over_columns`, `conditions.bins[].wall_clock_s`; `threads_per_core` | the limit holds in every column; time of a column, or a bin in two columns, U `column_time_not_stated`; one thread for each core. Rates are those of the live time of the stage, so `rate_hz` and `bandwidth_Bps` are multiplied with its live fraction; where this is not known, a mean above the limit is only an upper value, U | U | average of a limit that is not stated E `averaged_limit_missing`; threads without `farm_cores` W `threads_not_read` | general | - |
 | TD4 stage inputs | `usage.input_rate_hz`, `live_time[].input_rate_hz`, OR rates of the stages in `after` | the comparison is not possible; the field itself is needed by `farm_cores` and the live fraction, which report it | general | W `input_rate_differs`, `output_above_input`, `dead_time_rate_too_low` | - | - |
 | TD4 live fraction | `dead_time`, `live_time[]` | model U `dead_time_not_stated`; time constant or target E `live_fraction_target_missing`; bin, or its `live_fraction` for the models simulated, measured and throttled, E `live_time_missing` | U | general | general | - |
-| TD4 variations | `robustness[]`, `must_hold`, `targets[]` | block U `robustness_not_stated`; no numbers U `variation_without_numbers`; no rates or no live times at all W `variation_not_complete`, some columns or bins only as for the estimate; `must_hold` counts as true. With `must_hold` false a budget, live fraction or target is W at most, and so is everything that is open in the variation, but for `variation_without_numbers`. Rates that contradict each other (TD3) stay E | U | general | general | - |
+| TD4 variations | `robustness[]`, `must_hold`, `targets[]` | block U `robustness_not_stated`; no numbers U `variation_without_numbers`; no rates or no live times at all W `variation_not_complete`, some columns or bins only as for the estimate; `must_hold` counts as true. With `must_hold` false a budget, live fraction or target is W at most, and so is everything that is open in the variation, but for `variation_without_numbers` and an unknown `source_class` of one of its columns: TD10 judges the classes of all blocks together, U `input_unknown` at `rate_estimate.source_class`. Rates that contradict each other (TD3) stay E | U | general | general | - |
 | TD5 link | `variable`, `trigger_variables`, `paths` of a binding; cuts of the bound paths and their seeds, every node | block U `offline_binding_not_stated`; no link U `binding_not_linked`; `[]` states that there is none; `paths` left out means every physics path | U | listed variable that no bound path cuts on U `binding_not_linked`; cut of a physics path or of its seeds that no binding of that path follows: E `variable_not_bound` when any binding states an offline cut on the variable, else W | general | - |
 | TD5 required seeds | `required_seeds` of a binding and of the plans of its paths | in one of the two W `required_seeds_differ` | not allowed | the same | general | - |
 | TD5 plateau | `turn_on`, `analysis_range`, `cut`, `plateau_threshold`, `plateau_end`, `delta_plateau`, `turn_on_applied`, `shape_uncertainty` | curve or range E `turn_on_missing`; model W `turn_on_model_not_stated`; threshold W `plateau_threshold_not_stated`; one of two sides U `plateau_side_not_stated`; reason or shape uncertainty E | U | curve shorter than the range E `curve_incomplete`; cut outside `analysis_range` E `cut_outside_range` | general | - |
@@ -102,14 +102,18 @@ seeds unite, k-of-n is the union of its combinations; one threshold shared by n 
 - A score, an external signal, a window multiplicity, a coincidence window, a veto and an unstated logic are conditions without a
   threshold. The same condition in both paths, with the same parameters, cancels. A veto is one condition on every operator: it rejects the event,
   so neither the terms beside it nor their window belong to it. Otherwise the answer counts only if it is the
-  same whether the condition holds or not; if not, U `chain_not_decided`. A random trigger is independent of everything.
+  same whether the condition holds or not; if not, U `chain_not_decided`. When the reference misses events of the path, all settings of the conditions
+  that it has are tried, up to 8 conditions: an event that it misses by a measured variable in a mixture of true and false conditions only makes
+  `chain_not_nested` U, and so do more than 8 conditions. A random trigger is independent of everything.
 - The parameters of a score are those of its node and the `model` and `working_point` of the `score` block of its path; one that is
   missing or unknown is never equal to another. A score cut as a threshold at the working point is a threshold; when the score blocks
   of path and reference name different models for one variable, U. When the models differ or are unknown and a working point is
   missing or unknown, any variable that both cut with a threshold can be that score: U, which asks for the working point.
 - A variable that is cut both plainly and per channel, or in two sets of channels, is such a condition too.
-- More than 500 alternatives of a path, or 200000 comparisons for a plan in all its columns: U `chain_not_decided`. More than 4 unknown
-  prescales among the path, the reference and their seeds in one column: U.
+- More than 500 alternatives of a path, or 200000 comparisons for a plan in all its columns: U `chain_not_decided`. The settings of the
+  conditions that the reference has are counted for each column on their own and take nothing from what follows. If they need more comparisons than are
+  left, the answer is `chain_not_nested` U. This starts at about 20 alternatives with 8 conditions: give path and reference fewer alternatives or
+  seeds. More than 4 unknown prescales among the path, the reference and their seeds in one column: U.
 
 `tests/contracts/test_trigger_design_oracle.py` compares the rule with a direct evaluation of random menus on a grid.
 
@@ -147,7 +151,8 @@ same class of the path) are the same channels, unless the two paths state unlike
 | longer | larger | open |
 | shorter | any | open: among many hits in the long window some are close together |
 
-A count of one does not depend on its window, nor on whether one is stated. A count without a window is one with a window of any length.
+A `k-of-n` with k = 1 does not depend on its window, nor on whether one is stated; inside a `coincidence-veto` with a window it stays open against
+a shorter one. A `k-of-n` without a window is one with a window of any length; a window multiplicity without a window stays open.
 The messages list the open counts in words.
 
 A count with terms is one condition: its number, its window and the thresholds of its terms belong together. It implies another count of the same terms
@@ -191,11 +196,12 @@ No rule can see these; a reviewer of a design must.
   1 and 2. A reference that adds only such a condition is taken as looser, though it accepts no other events.
 - Buffers: the inflow, the outflow and the depth are not combined. A mean inflow and outflow do not decide the filling, which depends on
   the time structure.
-- An `accept` path that in truth drops events, where the stage that feeds it states no rates, or the loss is within the declared rounding.
-  Everywhere else TD3 sees it.
+- An `accept` path that in truth drops events, where its rate is not compared: the stage that feeds it states no rates, the prescale of the path is above 1,
+  the path names only some of the paths before it as seeds, or a stage that hands on unselected data feeds it beside one that selects. A loss within
+  the declared rounding is silent everywhere.
 - A stage that takes everything and loses no more events than the stage before it loses by dead time.
 - A detector part with two names in `subsystems`.
-- An event size that differs by less than a factor of 5 from the rates, or of a stream in a design without pattern tables.
+- `event_size_bytes` of a stream: it is display only, and nothing compares it with bandwidth over rate.
 - A signal region under another name: `regions_read` is compared with the blinding mask of the bound specifications and with the
   terms `signal-region`, `unblinded-result` and `sealed-value` of the exposure record.
 - Texts, labels and descriptions, and the fields that the schema calls display only.
@@ -210,6 +216,15 @@ The rules could judge these better; they do not yet.
 - TD2, W `budget_share_below_rate` reads a table in a file not at all, only the path rates that the design states beside it.
 - TD4, the mean over the columns has the live fraction of the stage itself. Dead time of an earlier stage is not in it, and `farm_cores` have none: the
   mean is then an upper value.
+- TD3, unknown rate behind two stages: where two stages in a row take everything and the rate of the stage before them is unknown, a rate of the second
+  one that contains the dead time gets E `passed_rate_differs`, though it can be right. Copy the rate of the stage before until the unknown is settled.
+- TD3, bandwidth behind an `accept` path: the lower value of the bandwidth does not go back through a stage with an `accept` path, only that of
+  the rate. A later stage whose bandwidth contains the dead time gets E `passed_rate_differs`. State there the bandwidth of the stage before, or
+  the one with the dead time in the stage of the `accept` path already.
+- TD4, a stage without paths and without rates takes the declared rates of the stage before it, not the totals of its table. An excess within the
+  declared rounding is silent there. Give the stage its own rates, those of the table.
+- TD4 in the project check: a budget error of the declared total is taken back when the table in the file is within the limit. If a measurement-spec names
+  the design, E `dependency.source_invalid` stays, since the single file is not valid. Declare the total that the table gives.
 
 - TD1 bootstrap, right designs that stay unresolved (`chain_not_decided`):
   - two working points of one score, written as `score` nodes. Write the score as a `threshold` node on its variable.
@@ -222,6 +237,27 @@ The rules could judge these better; they do not yet.
   that the other side has a veto on, a reference that is not looser can pass without a finding, and a chain that is nested can get E
   `chain_not_nested`. Where the veto has no loss to state (TD7), write it
   as a `threshold` node in the other direction.
+- TD1, a signal that both sides ask for in one alternative and veto in another: a chain that is nested can get E `chain_not_nested` or E
+  `reference_not_implied` (W and U are possible, too). Take the cut that both alternatives share out of them: "E above 28, or E above 20 with a veto on A"
+  for "E above 28 and A, or E above 20 with a veto on A". It also holds when only the reference does so: with the path "E above 28, or E above 24 with
+  A" and the reference "E above 10 and 5 hits with A, or E above 28 with a veto on A", the loss is by the hits only, but the chain gets E
+  `chain_not_nested` for W. Use a reference without A in either alternative, "E above 10 and 5 hits"; then W comes.
+- TD1, `subsystems` are not compared for a count in a veto: the same count in two detectors, with the same `cut_variables`, cancels without a finding.
+  Give the channels of each detector their own name in `cut_variables`; then the vetoes are two conditions.
+- TD1, a veto that another veto or a seed contains: with a veto on C in the path and one on "C or D" in the shared seed, a reference without the veto
+  on C accepts no further events, but is taken as looser. Leave out the veto that the other one contains; then the finding comes.
+- TD1, a path that accepts nothing: no rule says so. When a path has a veto on the same counters that it or its seed asks for ("at least 2 of 8" and a
+  veto on "at least 1 of 8"), TD1 finds nothing wrong with its reference. Check that no path has a veto on what its seeds ask for. Counters
+  that are written as one `external` signal in both places, and two thresholds that exclude each other, give E `reference_not_looser` in a
+  bootstrap; with `implied_reference` they are silent, too.
+- TD1, a reference with a veto on the counters that the path or a shared seed asks for never fires together with the path. The user sees U
+  `chain_not_decided` or `implication_not_decided`, not an error. Take the veto out of the reference. Two mixtures are
+  worse. If only one alternative of the reference has the veto, and only that one is looser, there is no finding. If the reference also has a higher
+  threshold or another alternative, a loss that only the veto makes can get E `chain_not_nested` for W; the counters as one `external` signal make it U.
+- TD1, a condition that another one implies: "A and B in coincidence" in the path always holds when the shared seed asks for A, B and C in the same window. So
+  does "2 of 3 within 200 ns" after "3 of 3 within 300 ns", and a coincidence with a threshold can be the same as one with a lower threshold beside a cut.
+  A reference without the condition accepts no other events, its efficiency is 1 by construction, and `implied_reference` gives no finding; a
+  bootstrap gives U `chain_not_decided`. Leave out of the path what its seed implies; then E `reference_not_looser` comes.
 - TD1 bootstrap, a parameter that is left out of an external or window-multiplicity node counts as equal in both paths: the
   only trace is W `logic_parameter_not_stated`. State the signal, or the multiplicity and the window, of every such node. The model and
   working point of a score are not affected.
