@@ -7,7 +7,7 @@ backgrounds.md; the command reference is core-stats-commands.md, section "Data-d
 Every likelihood is a product of Poisson terms with log-normal (Gaussian in the log) or binomial constraints for the
 auxiliary measurements; intervals are profile-likelihood intervals, -2 Delta ln L = z^2 at --cl (Wilks, one
 parameter), found by a one-dimensional search over the target with every nuisance profiled
-(core/stats/fit_diagnostics.py newton_fit, whose convergence verdict is reported). Estimates are never truncated: a
+(core/stats/fit_diagnostics.py resolved_fit, whose convergence verdict is reported). Estimates are never truncated: a
 negative estimate is reported as it is, with a warning, and a limit is a separate question of the full likelihood.
 
 abcd           joint fit of the four regions A (target), B, C, D with b_A = kappa b_B b_C / b_D and the signal in every
@@ -159,9 +159,10 @@ def z_of(cl: float) -> float:
 
 # ------------------------------------------------------------------------------------------------- likelihood terms
 def pois(n: float, lam: float) -> float:
-    """-ln Poisson(n | lam) without the ln n! constant; +inf outside the domain (lam < 0, or lam = 0 with n > 0)."""
-    if lam > 0:
-        return lam - n * math.log(lam) if n > 0 else lam
+    """-ln Poisson(n | lam) above its minimum over lam (at lam = n); +inf outside the domain (lam < 0, or lam = 0 with
+    n > 0). Without that offset, n ln n, the rounding of -ln L at 1e8 events would hide the curvature."""
+    if lam > 0 and lam < math.inf:
+        return lam - n - n * (math.log1p((lam - n) / n) if abs(lam - n) < 0.5 * n else math.log(lam / n)) if n > 0 else lam
     if lam == 0 and n == 0:
         return 0.0
     return math.inf
@@ -200,7 +201,7 @@ def _exp(x: float) -> float:
 # ------------------------------------------------------------------------------------------------- profile engine
 class Profile:
     """Profile likelihood of a scalar target t: nll(t, nuisances) -> -ln L (+inf outside the domain). value(t) is
-    min over the nuisances (newton_fit with the target fixed) from two starts, the last good point and start(t) (a
+    min over the nuisances (resolved_fit with the target fixed) from two starts, the last good point and start(t) (a
     feasible point of the model), keeping the lowest converged fit. boundary(t), when the model has one, gives the
     nuisance minimum on a face of the domain where a region with zero observed events has expectation 0 (a valid
     boundary minimum, section 7.4; it is used when no interior fit converges or when it is lower) as (value,
@@ -225,9 +226,10 @@ class Profile:
         best = None
         more = self.extra_starts(t) if self.extra_starts is not None else []
         for s in [x for x in (self.last, cold) if x is not None] + list(more):
-            res = self._fd.newton_fit(lambda x: self.nll(x[0], x[1:]), [t] + list(s), fixed_first=True)
+            # resolved: the error of ln b is 1 / sqrt(count), below newton_fit's step from about 1e6 events
+            res = self._fd.resolved_fit(lambda x: self.nll(t, x), list(s))
             if best is None or (res.ok and not best[2].ok) or (res.ok == best[2].ok and res.fval < best[0]):
-                best = (res.fval, res.x[1:], res)
+                best = (res.fval, res.x, res)
         if self.boundary is not None:
             cand = self.boundary(t)
             if cand is not None and cand[2] is not None and cand[2].ok and math.isfinite(cand[0]) and (
@@ -469,7 +471,7 @@ def abcd_unblinded(n: dict, s: dict, kappa: float, rel: float):
         th = x[3]
         if not (bd > 0 and math.isfinite(bb * bc)):
             return math.inf
-        ba = math.exp(lk + rel * th) * bb * bc / bd
+        ba = _exp(lk + rel * th) * bb * bc / bd
         return (pois(n["A"], mu * s["A"] + ba) + pois(n["B"], mu * s["B"] + bb) + pois(n["C"], mu * s["C"] + bc)
                 + pois(n["D"], mu * s["D"] + bd) + 0.5 * th * th)
 
@@ -490,10 +492,10 @@ def abcd_unblinded(n: dict, s: dict, kappa: float, rel: float):
         ba = -mu * s["A"]
         if not ba > 0:
             return None
-        res = fd.newton_fit(lambda x: b_nll(ba, x[1:], mu), [ba] + b_start(ba, mu), fixed_first=True)
+        res = fd.resolved_fit(lambda x: b_nll(ba, x, mu), b_start(ba, mu))
         if not res.ok:
             return None
-        lb, lc, th = res.x[1:]
+        lb, lc, th = res.x
         ld = lk + rel * th + lb + lc - math.log(ba)
         return res.fval, [lb, lc, ld, th], res
     return nll, start, boundary
@@ -508,7 +510,7 @@ def abcd_blinded(n: dict, s: dict, kappa: float, rel: float, mu_c: float):
         if not ba > 0:
             return math.inf
         bb, bc, th = _exp(x[0]), _exp(x[1]), x[2]
-        bd = math.exp(lk + rel * th) * bb * bc / ba
+        bd = _exp(lk + rel * th) * bb * bc / ba
         return (pois(n["B"], m * s["B"] + bb) + pois(n["C"], m * s["C"] + bc) + pois(n["D"], m * s["D"] + bd)
                 + 0.5 * th * th)
 
