@@ -693,6 +693,41 @@ class NarrowMinimum(unittest.TestCase):
                     self.assertAlmostEqual(got, want, delta=5e-5)
 
 
+class ZeroStatistic(unittest.TestCase):
+    """MODEL-COMPARISON-P-AT-ZERO: the asymptotic p at q = 0 does not depend on a rounding of q."""
+
+    def counts(self, down):
+        """Two signal strengths >= 0 whose best fit is the null when every signal bin is low."""
+        return counting_card(1.0, [100.0, 80.0 - down, 60.0 - down, 45.0 - down], SIGNALS[:1])
+
+    def test_a_strength_on_its_bound_gives_one_half(self):
+        for down in (1.0, 3.0, 7.0, 12.0, 20.0, 25.0):
+            for start in (1.0, 1.3, 0.8):
+                with self.subTest(down=down, start=start):
+                    card = self.counts(down)
+                    card["parameters"][0]["init"] = start
+                    code, out = run(mc, ["lrt", "--input", "@i"], i={"model": card, "null": {"fixed": {"mu0": 0.0}}})
+                    self.assertEqual((code, out["fits"]["alternative"]["on_bound"]), (0, ["mu0"]))
+                    self.assertEqual((out["q_observed"], out["p_value"]), (0.0, 0.5))
+                    self.assertIn("w_0", out["p_value_rule"])
+
+    def test_the_limit_of_the_exact_distribution(self):
+        # P(T > 0): of the mixture w_0 delta(0) + sum w_j chi2_j the point mass is left out; without one it is 1
+        for weights, offset, want in (([1.0], 1, 1.0), ([1.0], 3, 1.0), ([0.5, 0.5], 0, 0.5), ([0.2, 0.5, 0.3], 0, 0.8),
+                                      ([0.5, 0.5], 1, 1.0)):
+            with self.subTest(weights=weights, offset=offset):
+                self.assertAlmostEqual(mc.asymptotic_p(0.0, weights, offset)[0], want, places=12)
+                self.assertAlmostEqual(mc.asymptotic_p(1e-18, weights, offset)[0], want, delta=1e-8)
+
+    def test_a_two_sided_test_gives_one(self):
+        x = np.arange(1.0, 9.0)
+        doc = {"model": spec("gaussian-chi2", "gaussian-chi2/line", [parameter("a", 1.0, "nuisance"), parameter("b", 0.1)]),
+               "data": {"x": x.tolist(), "y": [1.0] * 8, "cov": (np.eye(8) * 4e-4).ravel().tolist()}, "null": {"fixed": {"b": 0.0}}}
+        code, out = run(mc, ["lrt", "--input", "@i"], i=doc)
+        self.assertEqual(code, 0)
+        self.assertAlmostEqual(out["p_value"], 1.0, delta=1e-6)
+
+
 class DegreesOfFreedom(unittest.TestCase):
     """COVARIANCE-FIT-DOF-ABSOLUTE-STEP: the count of fitted parameters does not depend on their unit."""
 

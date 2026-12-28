@@ -214,6 +214,21 @@ def mixture_sf(q: float, weights, dof_offset: int) -> float:
     return min(1.0, p)
 
 
+def asymptotic_p(q: float, weights, dof_offset: int) -> tuple:
+    """(p, rule at q = 0 or None). For q > 0 p = P(T >= q) = mixture_sf. At q = 0 p = P(T > 0), the limit from above, so
+    that p does not depend on whether a fit that returns the null gives q = 0 or a rounding of 1e-16: 1 where T has no
+    point mass at 0 (a two-sided test, Wilks), and 1 - w_0 where every tested parameter has its null value on a bound
+    (0.5 for one parameter: half of the null's samples have their estimate on the bound and q = 0, the usual one-sided
+    convention). P(T >= 0) itself is 1; no such p speaks against the null."""
+    if q > 0.0:
+        return mixture_sf(q, weights, dof_offset), None
+    p = min(1.0, float(sum(w for j, w in enumerate(weights) if dof_offset + j > 0)))
+    if dof_offset > 0:
+        return p, "q = 0 and the reference has no point mass at 0 (two-sided test): p = 1"
+    return p, (f"q = 0 and the null puts the weight w_0 = {weights[0]:.6g} at 0 (every tested parameter is on its bound): "
+               "p = P(q > 0) = 1 - w_0")
+
+
 # ----------------------------------------------------------------------------- models and fits
 def load_model(entry, where: str, allow_plugin: bool, base_dir):
     """A model-spec model from {"model", "data"?, "start"?} (the adapters of core/stats/model_adapters.py are
@@ -628,6 +643,8 @@ class Nested:
         raw = 2.0 * (null.nll - alt.nll) if math.isfinite(null.nll) and math.isfinite(alt.nll) else math.nan
         nests = math.isfinite(raw) and raw >= -2.0 * dnll
         ok = null.ok and alt.ok and all(r.ok for _, r in prof)
+        if ok and nests and all(n in alt.active and alt.theta[self.model.index(n)] == v for n, v in self.tested.items()):
+            raw = 0.0     # the alternative's minimum is the null, on the bounds: what is left of raw is rounding
         return {"q": max(0.0, raw) if nests else math.nan, "q_raw": raw, "null": null, "alternative": alt,
                 "profile": prof, "converged": ok, "nests": nests}
 
@@ -937,7 +954,9 @@ def op_likelihood_ratio(run: Run, doc: dict) -> dict:
                                                   "chibar-weights")):
         route = "lrt-toys"
     if ref.get("valid") and "weights" in ref:
-        p = mixture_sf(st["q"], ref["weights"], ref["dof"][0])
+        p, rule = asymptotic_p(st["q"], ref["weights"], ref["dof"][0])
+        if rule:
+            out["p_value_rule"] = rule
         if davies:
             out["p_value_local"] = p
             out["local_note"] = (f"local p at the best scan point {_best_point(st)} with the scanned parameters held "
@@ -1020,7 +1039,7 @@ def op_likelihood_ratio_toys(run: Run, doc: dict, source: str | None = None) -> 
         ref = asymptotic_reference(model, problem, st["null"])
         if ref.get("valid") and "weights" in ref:
             out["reference_asymptotic"] = {"kind": ref["kind"], "weights": ref["weights"], "dof": ref["dof"],
-                                           "p_value": mixture_sf(st["q"], ref["weights"], ref["dof"][0]),
+                                           "p_value": asymptotic_p(st["q"], ref["weights"], ref["dof"][0])[0],
                                            "note": "asymptotic reference shown beside the toy p-value"}
     return out
 
