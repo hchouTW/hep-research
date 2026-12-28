@@ -1,5 +1,5 @@
 {
- "commit": "33a45237681415f5301c5fcd0a5e17006de4d604",
+ "commit": "c20adc2dcee568d5ded2400812801c8bd0bd0eef",
  "A2_compatibility": {
   "cases": {
    "default, seed 1": {
@@ -179,11 +179,11 @@
  },
  "A10_loader": {
   "seconds_per_epoch": {
-   "memory": 0.046421334031037986,
-   "dataloader, 0 workers": 0.6939237599726766,
-   "dataloader, 2 workers": 1.1200967689510435
+   "memory": 0.055086480046156794,
+   "dataloader, 0 workers": 0.7310034420224838,
+   "dataloader, 2 workers": 1.257259592995979
   },
-  "ratio": 14.948380404335408,
+  "ratio": 13.270106229513635,
   "same_order_in_epoch_4": true,
   "threads": 4,
   "passed": true
@@ -252,6 +252,20 @@
    "last_line": "FAILED (failures=2)"
   },
   {
+   "variant": "regression report with |w|",
+   "test": "test_train_classifier_tasks.SignedReportTests.test_signed_weights_of_a_known_distribution",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "an earlier abbreviation forgotten",
+   "test": "test_train_classifier_tasks.RefusalTests.test_earlier_abbreviations_still_work",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
    "variant": "net weight per class for one target",
    "test": "test_train_classifier_tasks.BatchTests.test_extra_columns_with_every_kind_of_target",
    "unchanged_code_passes": true,
@@ -301,6 +315,20 @@
    "last_line": "FAILED (failures=1)"
   },
   {
+   "variant": "first crossing only",
+   "test": "test_train_classifier_tasks.SignedReportTests.test_quantiles_by_hand",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "summary of an earlier run kept",
+   "test": "test_train_classifier_tasks.RefusalTests.test_a_broken_off_training_leaves_no_old_summary",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
    "variant": "resume without the optimizer",
    "test": "test_train_classifier_tasks.ResumeTests.test_table_model_with_dropout",
    "unchanged_code_passes": true,
@@ -338,6 +366,20 @@
   {
    "variant": "order that depends on the workers",
    "test": "test_train_classifier_tasks.BatchTests.test_memory_batches_equal_those_of_the_dataloader",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "closure sample left out of the check",
+   "test": "test_train_classifier_tasks.RefusalTests.test_closure_sample_is_checked_before_the_training",
+   "unchanged_code_passes": true,
+   "caught": true,
+   "last_line": "FAILED (failures=1)"
+  },
+  {
+   "variant": "penalty in a batch with few background events",
+   "test": "test_train_classifier_tasks.PhysicsOptionTests.test_penalty_against_the_numpy_reference",
    "unchanged_code_passes": true,
    "caught": true,
    "last_line": "FAILED (failures=1)"
