@@ -51,8 +51,9 @@ Software checks establish contract consistency only, not physical validity.
   - Now found: numbers in words (`hidden offset of three MeV`, simple Chinese numerals and names), `hidden offset (3)`, `[3.25 MeV]`,
     `-> 3.25`, `1e-3`, `has the value 3.25 MeV`, `is roughly 3.25 MeV`, `blinding phase 1.2 rad`, a key `hiddenOffset`,
     `a hidden 3.1 MeV offset`, `set the hidden offset to 3.25 MeV`.
-  - No longer refused: 13 named kinds of number (`EXEMPTIONS`), among them `applied to 1.5 fb^-1`, `is 1 of 2 methods`, `salt events of 2 kinds`,
-    `95 % CL`, a month with a year, `a 128-bit number`. Everything else that was found before is still found.
+  - No longer refused: 14 named kinds of number (`EXEMPTIONS`), among them `applied to 1.5 fb^-1`, `is 1 of 2 methods`, `salt events of 2 kinds`,
+    `the 95 % CL limit`, a month with a year, `a 128-bit number`. They are off where the same words can give the hidden quantity:
+    `12 of 340 salt events` and `blinded p-value = 0.03` are found as before.
   - The search also runs after a type error elsewhere in the spec, so the review is `blocked` and not `needs-work`.
   - A found value is also withheld from other findings when they give it with its unit or in the other form (`three MeV`, `3 MeV`, `3.0 MeV`;
     `twenty-five`, `25`).
