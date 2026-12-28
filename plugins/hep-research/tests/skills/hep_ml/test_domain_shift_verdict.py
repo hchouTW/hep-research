@@ -143,7 +143,31 @@ class SplitTest(unittest.TestCase):
         x, y = gaussian_pair(self.rng, 2000, 0.3)
         out = self.split(x, y)
         self.assertEqual(out["rejects"], out["auc"] > out["critical_auc"])
-        self.assertAlmostEqual(stats.t.sf((out["critical_auc"] - 0.5) / out["auc_se"], out["dof"]), 0.05, places=10)
+        self.assertEqual(out["rejects"], out["p"] < 0.05)
+        rows = np.arange(300)
+        a, b = self.rng.normal(size=300), self.rng.normal(0.1, 2, 300)
+        got = dsr.auc_test(a, np.ones(300), rows, b, np.ones(300), rows, 0.05)
+        self.assertAlmostEqual(stats.t.sf((got["critical_auc"] - 0.5) / got["auc_se"], got["dof"]), 0.05, places=10)
+
+    def test_rank_sum_test_equals_scipy(self):
+        """Third-party oracle: SciPy's rank-sum test with the normal approximation, ties and unequal sizes included."""
+        for digits in (0, 12):
+            a, b = self.rng.normal(size=150).round(digits), self.rng.normal(0.2, 1.7, 40).round(digits)
+            for scale in (1.0, 3.5):  # a common factor of the weights does not matter
+                p, critical = dsr.rank_sum_test(a, np.full(150, scale), b, np.ones(40), 0.05)
+                expected = stats.mannwhitneyu(b, a, alternative="greater", method="asymptotic", use_continuity=False)
+                np.testing.assert_allclose(p, expected.pvalue, rtol=1e-9)
+                auc = expected.statistic / 6000
+                np.testing.assert_allclose(critical - 0.5, (auc - 0.5) * stats.norm.isf(0.05) / stats.norm.isf(p), rtol=1e-9)
+        self.assertEqual(dsr.rank_sum_test(np.ones(9), np.ones(9), np.ones(9), np.ones(9), 0.05), (1.0, None))
+
+    def test_missing_rare_value_is_no_shift(self):
+        """A value in 1% of the reference that is missing in 100 target rows: the target scores have no spread at all."""
+        x, y = np.zeros((5000, 1)), np.zeros((100, 1))
+        x[::100] = 1
+        out = self.split(self.rng.permutation(x), y)
+        self.assertEqual((out["status"], out["rejects"]), ("ok", False))
+        self.assertGreater(out["critical_auc"], 0.5 + 0.01)
 
     def test_same_seed_same_result_and_group_order_does_not_matter(self):
         x, y = gaussian_pair(self.rng, 1000, 0.4)
@@ -172,7 +196,8 @@ class SplitTest(unittest.TestCase):
         out = self.split(x, x + 100)
         self.assertTrue(out["perfect_separation"])
         self.assertTrue(out["rejects"])
-        self.assertEqual((out["auc"], out["p"], out["t"], out["dof"]), (1.0, 0.0, None, None))
+        self.assertEqual((out["auc"], out["t"], out["dof"]), (1.0, None, None))
+        self.assertLess(out["p"], 1e-30)  # of the rank-sum test
         out = self.split(np.ones((200, 1)), np.ones((200, 1)))
         self.assertFalse(out["perfect_separation"])
         self.assertFalse(out["rejects"])
@@ -192,6 +217,9 @@ class SplitTest(unittest.TestCase):
         self.assertEqual(self.split(wide, wide, pairs=[(0, 1)])["status"], "ok")
         beside = self.split(self.rng.normal(size=(5000, 5)), self.rng.normal(size=(30, 5)))  # 15 rows, 21 columns
         self.assertEqual((beside["reason"], beside["n_train_rows_per_sample"]["target"]), ("too-few-rows-per-column", 15))
+        w = np.r_[np.full(12, 200.0), np.ones(988)]  # 1,000 rows count as 24, so about 12 in each half, for 21 columns
+        heavy = self.split(self.rng.normal(size=(1000, 5)), self.rng.normal(size=(1000, 5)), wr=w)
+        self.assertEqual(heavy["reason"], "too-few-rows-per-column")
         many = self.rng.normal(size=(1500, 51))
         self.assertEqual(self.split(many, many)["reason"], "too-many-pairs")
         self.assertEqual(self.split(many, many, pairs=[(0, 50)])["n_columns"], 104)
@@ -414,6 +442,31 @@ class GroupedDataOracle(unittest.TestCase):
                             "--group-column", "run")[1]["shift_detected"] is True for _ in range(100))
         self.assertLessEqual(alarms, 17)
 
+    def test_false_alarms_with_few_dominating_rows(self):
+        """General result, as above: one of 3,000 single rows holds 60% of the weight of its sample, the other sample is in
+        runs, either way round. At most 10% true alarms: more than 8 of 40 have a probability of 1.5% (binomial)."""
+        rng = np.random.default_rng(91)
+        heavy = np.r_[2999 * 1.5, np.ones(2999)]
+        for reference in (True, False):
+            with self.subTest(heavy="reference" if reference else "target"):
+                alarms = 0
+                for _ in range(40):
+                    single = columns(rng.normal(0, np.sqrt([1.09, 1.0]), (3000, 2)), w=heavy)
+                    grouped = {**runs(rng, "a", 0.3), "w": np.ones(2000)}
+                    pair, side = ((single, grouped), "target") if reference else ((grouped, single), "reference")
+                    alarms += report(*pair, f"--{side}-group-column", "run", "--weight-column", "w")[1]["shift_detected"] is True
+                self.assertLessEqual(alarms, 8)
+
+    def test_false_alarms_with_a_rare_value(self):
+        """General result, as above: the feature is 1 in 1% of the rows of both samples and 0 else. The target has 8 runs of
+        10 rows, and most of these samples hold no 1 at all."""
+        rng, alarms = np.random.default_rng(92), 0
+        for _ in range(40):
+            a, b = ((rng.random((n, 1)) < 0.01).astype(float) for n in (5000, 80))
+            alarms += report(columns(a), columns(b, run=np.repeat(np.arange(8), 10)),
+                             "--target-group-column", "run")[1]["shift_detected"] is True
+        self.assertLessEqual(alarms, 8)
+
     def test_no_shift_is_not_reported_without_the_power_to_see_one(self):
         """General result: a test that does not reject a complete separation cannot support "no shift". One run holds 25% or
         30% of the rows. At 10 sigma the distance test rejects or is listed as not run. At 1 sigma "no shift" is wrong; if
@@ -561,6 +614,41 @@ class GroupedData(unittest.TestCase):
         self.assertIsNone(out["features"]["x0"]["ks"]["p"])
         self.assertIsNone(out["features"]["x0"]["binned_chi2"]["p"])
         self.assertGreater(out["features"]["x0"]["ks"]["d"], 0)
+
+    def test_every_sample_needs_eight_effective_units(self):
+        """Grouped or not, either way round, also with a period: a sample whose weight sits in few units gives no p-value,
+        and the reason counts them. The same sample with equal weights does."""
+        n, run = 2000, np.repeat(np.arange(20), 100)
+        heavy_row, heavy_run = np.ones(n), np.ones(n)
+        heavy_row[0], heavy_run[:100] = 3000.0, 30.0
+        for a, b in itertools.product(("rows", "runs"), repeat=2):
+            for side in ("reference", "target", "neither"):
+                with self.subTest(reference=a, target=b, heavy=side):
+                    samples, options = [], ["--weight-column", "w", "--period-column", "period"]
+                    for name, kind in (("reference", a), ("target", b)):
+                        w = np.ones(n) if side != name else heavy_row if kind == "rows" else heavy_run
+                        samples.append(columns(self.rng.normal(size=(n, 1)), w=w, run=run, period=run // 10))
+                        options += [f"--{name}-group-column", "run"] if kind == "runs" else []
+                    _, out = report(*samples, *options)
+                    ks = out["features"]["x0"]["ks"]
+                    parts = [out["periods"][v]["x0"]["ks_p"] for v in ("0", "1")]
+                    if side == "neither":
+                        self.assertEqual(out["not_run"], [])
+                        self.assertNotIn(None, [ks["p"], out["features"]["x0"]["binned_chi2"]["p"], *parts])
+                        continue
+                    unit = "2000 rows" if (a if side == "reference" else b) == "rows" else "20 groups"
+                    self.assertEqual([t["test"] for t in out["not_run"]], ["feature-distances", "classifier"])
+                    for entry in out["not_run"]:
+                        self.assertIn(f"{side}: {unit} count as ", entry["detail"])
+                    self.assertEqual([ks["p"], out["features"]["x0"]["binned_chi2"]["p"], *parts], [None] * 4)
+                    self.assertIsNone(out["shift_detected"])
+
+    def test_period_of_few_rows_reports_the_distance_only(self):
+        x, y = self.rng.normal(size=(500, 1)), self.rng.normal(size=(507, 1))
+        _, out = report(columns(x), columns(y, period=np.r_[np.zeros(500, int), np.ones(7, int)]), "--period-column", "period")
+        self.assertIsNone(out["periods"]["1"]["x0"]["ks_p"])
+        self.assertGreater(out["periods"]["1"]["x0"]["ks_d"], 0)
+        self.assertTrue(0 < out["periods"]["0"]["x0"]["ks_p"] <= 1)
 
     def test_period_with_few_groups_reports_the_distance_only(self):
         a, b = runs(self.rng, "a", 0.3), runs(self.rng, "b", 0.3)
