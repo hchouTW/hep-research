@@ -8,7 +8,8 @@ Method: <plugin root>/skills/hep-ml/references/ml-analysis-decorrelation-and-sys
 
 Input: scored samples (CSV with its sidecar FILE.json) of scripts/apply_bdt.py or assets/inference.py. All of them must
 name the same model hash, calibration and fold rule. Weights are signed and already normalized to the expected yield.
-Samples of real data are refused: no output of this tool holds observed counts.
+A sample that is not declared simulation is refused when its kind is data, mixed or unknown, when it names a region, or
+when its label is observed: no output of this tool holds observed counts. A kind of null (inference.py) gives a warning.
 
 --config: a JSON object. Paths in it are relative to its folder. Required:
   score_column      "score", "calibrated_score" or a class column such as "score_top"
@@ -19,17 +20,21 @@ Samples of real data are refused: no output of this tool holds observed counts.
   variations        [...], one entry per systematic source, each with a "name" (its fit parameter):
     {"kind": "rescored", "up": FILE or [FILES], "down": the same (optional), "events": "same-events" or "independent"}
         same-events: the varied sample holds the nominal events (matched by sample and id); events that only one of the
-        two holds are allowed. independent: another production; equal ids are then no match.
+        two holds are allowed. An id must keep its label and its fold; when separate files use the same ids, give the
+        ids a prefix per file if the tool reports a changed label. independent: another production; equal ids are then
+        no match.
     {"kind": "weights", "up": COLUMN, "down": COLUMN (optional), "meaning": "weight" (default) or "factor"}
     both: "acts_on": [sample names], default all samples. Without "down" the variation is one-sided.
 Optional, with the default:
   second_observable null, or {"column": , "edges": } for bins in score times this observable
   group_column      null, or the column that names the collision when it has several rows (jets, counter-events)
+  groups_span_samples  false: equal groups of two samples are different collisions, as in separate productions that
+                    number their events alike. true: they are the same collision, with rows in several samples
   other_labels      [] labels in the files that belong to no sample and are left out
   outside_edges, missing_score   "refuse", or "leave-out" for events outside the edges, or without a score
   empty_background  "refuse", or "allow" for bins in which no background is expected
   working_point     null, or a cut: the efficiency of score >= cut is compared
-  interpolation     "code4p" or "code0", of the shape-limit input
+  interpolation     "code4p" or "code0", of the shape-limit input; pyhf reads the workspace with code4p in any case
   channel, poi      "classifier_score", "mu"
 
 Output in --out-dir (none of these files may exist yet):
@@ -37,10 +42,15 @@ Output in --out-dir (none of these files may exist yet):
                          staterror for the channel. Its observations are the expected sum (Asimov), never data.
   shape_limit_input.json for skills/hep-statistics/scripts/syst_templates.py, only when that format can hold the set
                          (a source moves signal or background, not both; size limits); otherwise the summary says why.
-                         Its counts n are the rounded expectation, a placeholder.
+                         Its counts n are the rounded expectation, a placeholder. What syst_templates.py makes of it
+                         does not return to workspace.json by itself.
   template_summary.json  bins, templates, errors of the differences, diagnostics, inputs with hashes, defaults_used.
+Zero contents (a warning, no refusal): the content of every sample and bin is evaluated with code4p on a grid of 0.01 for
+|theta| <= 5, for each source alone, and for all sources together at one common |theta| with the worst sign of each. Not
+checked: sources at different |theta|, the strength and the staterror parameters.
+Differences of a weight below 1e-12 of the weight are rounding and count as no change.
 stdout: one JSON object with "status", "status_label" (--status), "input_status_labels", files, warnings, diagnostics.
-Exit codes: 0 ok; 1 refused (a negative or empty expectation; nothing written); 2 bad input (nothing written);
+Exit codes: 0 ok; 1 refused (a negative content or a bin with nothing expected, nominal or varied; nothing written); 2 bad input (nothing written);
 3 NumPy missing.
 Run: python3 <plugin root>/skills/hep-ml/scripts/score_systematics.py --nominal FILE [FILE ...] --config FILE --out-dir PATH
 """
@@ -78,12 +88,15 @@ SAME_IN_SET = ("model_hash", "calibration", "fold_rule")
 WORKSPACE, SHAPE_INPUT, SUMMARY = "workspace.json", "shape_limit_input.json", "template_summary.json"
 KINDS = ("signal", "background")
 SHAPE_YIELD_MAX, SHAPE_MC_STAT_MAX = 1e6, 100.0   # signal and shifted yields, mc_stat per bin: likelihood_limits._load_shape
-ROUNDING = 1e-12                # a sum of weights below this share of the sum of |w| is zero
+ROUNDING = 1e-12                # a sum of weights below this share of the sum of |w|, or a change below this share of w, is zero
+MATCH_SHARE = 0.5               # [Proposal] share of common ids, or of changed kept values, that contradicts "same-events"
 MATCH_CORRELATION = 0.5         # [Proposal] score correlation of equal ids that contradicts the declared "events"
 LARGE_MC_ERROR = 0.2            # [Proposal] relative MC error of a bin above which a Gaussian staterror is doubtful
+SAME_DIRECTION_ERRORS = 3.0     # [Proposal] up and down shifts of one sign, both above this many errors, give a warning
 PARAMETER_RANGE = 5.0           # pyhf's default bound of a constrained shape parameter
+PARAMETER_STEP = 0.01           # grid of the search for zero contents
 CHUNK_ROWS = 200_000
-DEFAULTS = {"second_observable": None, "group_column": None, "other_labels": [], "outside_edges": "refuse",
+DEFAULTS = {"second_observable": None, "group_column": None, "groups_span_samples": False, "other_labels": [], "outside_edges": "refuse",
             "missing_score": "refuse", "empty_background": "refuse", "working_point": None, "interpolation": "code4p",
             "channel": "classifier_score", "poi": "mu"}
 REQUIRED = ("score_column", "score_edges", "label_column", "weight_column", "samples", "variations")
@@ -203,6 +216,8 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
     for key in ("weight_column", "group_column"):
         if config[key] is not None:
             check_name(config[key], key)
+    if not isinstance(config["groups_span_samples"], bool):
+        raise InputError("groups_span_samples: need true or false")
     for key, allowed in CHOICES.items():
         if config[key] not in allowed:
             raise InputError(f"{key}: need one of {', '.join(allowed)}")
@@ -258,8 +273,10 @@ def sidecar_of(path: Path) -> dict:
         found = "sha256:" + hashlib.file_digest(handle, "sha256").hexdigest()
     if found != side["scores_sha256"]:
         raise InputError(f"{path}: the file does not have the hash of its sidecar")
-    if side["sample_kind"] == "data":
-        raise InputError(f"{path}: a sample of data; templates are made from simulation")
+    if side["sample_kind"] not in ("simulation", None) or side.get("region") is not None or \
+            side["status_label"] == "observed":
+        raise InputError(f"{path}: sample_kind {side['sample_kind']!r}, region {side.get('region')!r}, label "
+                         f"{side['status_label']!r} are taken as data; templates are made from simulation")
     return side
 
 
@@ -301,11 +318,11 @@ class SampleReader:
         samples a variation acts on)."""
         import numpy as np
         config, second = self.config, self.config["second_observable"]
-        text = [c for c in ("id", "out_of_domain", config["score_column"], config["label_column"],
+        text = [c for c in ("id", "fold", "out_of_domain", config["score_column"], config["label_column"],
                             config["group_column"]) if c]
         numeric = [c for c in (config["weight_column"], second and second["column"]) if c]
         parts = []
-        for number, path in enumerate(paths):
+        for path in paths:
             path = existing_file(path)
             side = self.check_member(path)
             columns = table_reader.table_columns(path)
@@ -313,13 +330,15 @@ class SampleReader:
             wanted = list(dict.fromkeys([*text, *numeric, *present]))
             clash = sorted(set(text) & {*numeric, *present})
             if clash:
-                raise InputError(f"column(s) {clash} are used as text (id, score, label, group) and as weight or observable")
+                raise InputError(f"column(s) {clash} are used as text (id, fold, score, label, group) and as weight or observable")
             rows = 0
             for chunk in table_reader.iter_table(path, wanted, as_stored=text, chunk_rows=CHUNK_ROWS):
                 size = len(chunk["id"])
-                part = {"id": chunk["id"], "label": chunk[config["label_column"]],
+                if not np.isin(chunk["out_of_domain"], ("0", "1", "")).all():
+                    raise InputError(f"{path}: out_of_domain must be 0, 1 or empty (not checked)")
+                part = {"id": chunk["id"], "fold": chunk["fold"], "label": chunk[config["label_column"]],
                         "score": self.score_values(path, chunk[config["score_column"]], rows),
-                        "flagged": chunk["out_of_domain"] == "1", "file": np.full(size, number),
+                        "domain_flag": chunk["out_of_domain"],
                         "weight": chunk[config["weight_column"]] if config["weight_column"] else np.ones(size)}
                 if second:
                     part["second"] = chunk[second["column"]]
@@ -334,7 +353,8 @@ class SampleReader:
             self.inputs.append({"role": role, "file": str(path), "scores_sha256": side["scores_sha256"], "rows": rows,
                                 "sample_kind": side["sample_kind"], "status_label": side["status_label"]})
         events = {key: np.concatenate([p[key] for p in parts]) for key in parts[0]}
-        return self.select(events, role, len(paths))
+        events["row"] = np.arange(len(events["id"]))
+        return {**self.select(events, role), "paths": [Path(p) for p in paths]}
 
     @staticmethod
     def score_values(path, cells, first_row: int):
@@ -350,7 +370,7 @@ class SampleReader:
             raise InputError(f"{path}: a score after row {first_row} is not finite; a missing score is an empty cell")
         return values
 
-    def select(self, events: dict, role: str, files: int) -> dict:
+    def select(self, events: dict, role: str) -> dict:
         """Assign samples and bins, and apply the rules for labels, missing scores and the edges."""
         import numpy as np
         config = self.config
@@ -361,7 +381,7 @@ class SampleReader:
             raise InputError(f"{role}: label(s) {unknown[:10]} belong to no sample; name them in samples or other_labels")
         events["sample"] = np.array([sample_of.get(str(t), -1) for t in labels], dtype=np.int64)[code] \
             if len(labels) else np.zeros(0, dtype=np.int64)
-        all_ids = (events["id"], events["sample"]) if files == 1 else None
+        all_ids = (events["id"], events["sample"])
         keep, left_out = events["sample"] >= 0, {}
         left_out["other_labels"] = int((~keep).sum())
         for key in ("weight", "second"):
@@ -377,7 +397,12 @@ class SampleReader:
         events = {key: values[keep] for key, values in events.items() if key != "label"}
         _, id_code = np.unique(events["id"], return_inverse=True)
         if len(np.unique(id_code * len(config["samples"]) + events["sample"])) != len(id_code):
-            raise InputError(f"{role}: an id occurs twice within one sample")
+            raise InputError(f"{role}: an id occurs twice within one sample. Two productions in one sample need ids that "
+                             "differ (a prefix per file), or different labels and a sample each")
+        if "group" in events:
+            events["group_value"] = events["group"]
+            if not config["groups_span_samples"]:
+                events["group"] = np.char.add(np.char.add(events["sample"].astype(str), ":"), events["group"].astype(str))
         events["bin"] = self.bins_of(events)
         outside = events["bin"] < 0
         left_out["outside_edges"] = int(outside.sum())
@@ -416,7 +441,7 @@ def pair_events(nominal: dict, varied: dict, same_events: bool, what: str) -> di
     key = code * (int(max(nominal["sample"].max(initial=0), varied["sample"].max(initial=0))) + 1) + \
         np.concatenate([nominal["sample"], varied["sample"]])
     first, second = key[:n], key[n:]
-    if same_events and nominal["all_ids"] and varied["all_ids"]:
+    if same_events:
         check_labels_agree(nominal["all_ids"], varied["all_ids"], what)
     _, place, other = np.intersect1d(first, second, assume_unique=True, return_indices=True)
     matched = {"nominal": place, "varied": other}
@@ -429,6 +454,10 @@ def pair_events(nominal: dict, varied: dict, same_events: bool, what: str) -> di
         partner = np.concatenate([np.full(n, -1), np.arange(m)])
     origin = np.concatenate([np.arange(n), np.full(len(partner) - n, -1)])
     in_nominal, in_varied = origin >= 0, partner >= 0
+    if same_events and (nominal["fold"][place] != varied["fold"][other]).any():
+        raise InputError(f"{what}: {int((nominal['fold'][place] != varied['fold'][other]).sum())} event(s) have another fold "
+                         "than in the nominal sample, so another model scored them; score both samples with the event "
+                         "key of the training, or declare independent if these are other events")
 
     def column(name, empty):
         rows = []
@@ -448,19 +477,30 @@ def pair_events(nominal: dict, varied: dict, same_events: bool, what: str) -> di
         left[in_nominal], right[in_varied] = code[:n][origin[in_nominal]], code[n:][partner[in_varied]]
         both = in_nominal & in_varied
         if (left[both] != right[both]).any():
-            raise InputError(f"{what}: an event has another value of group_column than in the nominal sample")
+            raise InputError(f"{what}: an event has another value of group_column than in the nominal "
+                             "sample: these are not the same events; declare independent, or correct the column")
         pairs["group"] = np.where(in_nominal, left, right + (0 if same_events else len(groups)))
     return pairs
 
 
 def check_labels_agree(nominal, varied, what: str) -> None:
-    """In one file ids are unique, so an id with another sample in the varied file is a changed label."""
+    """Refuse an id that one sample loses and another one gains: a changed label, or two files with the same ids.
+
+    When the nominal files share ids, a sample without any row in the varied files has lost nothing."""
     import numpy as np
-    _, a, b = np.intersect1d(nominal[0], varied[0], assume_unique=False, return_indices=True)
-    changed = nominal[1][a] != varied[1][b]
-    if changed.any():
-        raise InputError(f"{what}: {int(changed.sum())} event(s) have another label than in the nominal sample, "
-                         f"for example id {str(nominal[0][a][changed][0])!r}")
+    ids, code = np.unique(np.concatenate([nominal[0], varied[0]]), return_inverse=True)
+    sample = np.concatenate([nominal[1], varied[1]]) + 1
+    span = int(sample.max(initial=0)) + 1
+    n, pair = len(nominal[0]), code * span + sample
+    before, after = np.unique(pair[:n]), np.unique(pair[n:])
+    lost, gained = np.setdiff1d(before, after, assume_unique=True), np.setdiff1d(after, before, assume_unique=True)
+    if len(np.unique(before // span)) < len(before):
+        lost = lost[np.isin(lost % span, after % span)]
+    changed = np.intersect1d(lost // span, gained // span)
+    if len(changed):
+        raise InputError(f"{what}: {len(changed)} id(s) have another label than in the nominal sample, for example "
+                         f"{str(ids[changed[0]])!r}. Correct the labels; if separate files use the same ids for "
+                         "different events, give the ids a prefix per file")
 
 
 def poisson_error(pairs: dict, chosen, values) -> float:
@@ -473,6 +513,13 @@ def poisson_error(pairs: dict, chosen, values) -> float:
     return math.sqrt(float((values ** 2).sum()))
 
 
+def weight_change(before, after):
+    """after - before; a difference of the size of rounding is none."""
+    import numpy as np
+    change = after - before
+    return np.where(np.abs(change) <= ROUNDING * np.maximum(np.abs(before), np.abs(after)), 0.0, change)
+
+
 def bin_shift(pairs: dict, chosen, bins: int) -> tuple:
     """(shift, error) per bin of the chosen events: d = varied weight - nominal weight of each event in each bin."""
     import numpy as np
@@ -481,7 +528,7 @@ def bin_shift(pairs: dict, chosen, bins: int) -> tuple:
     index, stays = np.arange(len(w0)), b0 == b1
     rows = np.concatenate([index[stays], index[~stays], index[~stays]])
     place = np.concatenate([b0[stays], b0[~stays], b1[~stays]])
-    change = np.concatenate([w1[stays] - w0[stays], -w0[~stays], w1[~stays]])
+    change = np.concatenate([weight_change(w0[stays], w1[stays]), -w0[~stays], w1[~stays]])
     inside = place >= 0
     rows, place, change = rows[inside], place[inside], change[inside]
     shift = np.bincount(place, weights=change, minlength=bins)
@@ -496,7 +543,7 @@ def yield_change(pairs: dict, chosen) -> dict:
     import numpy as np
     w0 = np.where(pairs["bin_nominal"][chosen] >= 0, pairs["weight_nominal"][chosen], 0.0)
     w1 = np.where(pairs["bin_varied"][chosen] >= 0, pairs["weight_varied"][chosen], 0.0)
-    change = w1 - w0
+    change = weight_change(w0, w1)
     error = poisson_error(pairs, chosen, change)
     total = float(w0.sum())
     return {"absolute": float(change.sum()), "error": error, "relative": float(change.sum()) / total if total else None}
@@ -516,6 +563,12 @@ def efficiency_change(pairs: dict, chosen, cut: float) -> dict | None:
         values[side] = float(weight[passed].sum()) / total
         influence = influence + sign * (passed - values[side]) * weight / total
     return {**values, "change": values["varied"] - values["nominal"], "error": poisson_error(pairs, chosen, influence)}
+
+
+def domain_counts(events: dict, chosen) -> dict:
+    """Selected events (inside the edges) outside the training domain, inside it, and not checked by the full model."""
+    flags = events["domain_flag"][chosen & (events["bin"] >= 0)]
+    return {name: int((flags == value).sum()) for name, value in (("flagged", "1"), ("not_flagged", "0"), ("not_checked", ""))}
 
 
 def contents(events: dict, chosen, bins: int) -> tuple:
@@ -569,7 +622,6 @@ def compare_side(nominal: dict, varied: dict, variation: dict, side: str, config
         nominal_content = base["samples"][name]["content"]
         relative = np.divide(np.abs(shift), nominal_content, out=np.zeros(bins), where=nominal_content > 0)
         efficiency = None if config["working_point"] is None else efficiency_change(pairs, chosen, config["working_point"])
-        flagged = varied["flagged"][varied["sample"] == number]
         result["samples"][name] = {
             "content": content, "shift": shift, "error": error,
             "diagnostics": {
@@ -580,9 +632,9 @@ def compare_side(nominal: dict, varied: dict, variation: dict, side: str, config
                            "only_nominal": int((chosen & ~pairs["in_varied"]).sum()),
                            "only_varied": int((chosen & ~pairs["in_nominal"]).sum())},
                 "working_point_efficiency": efficiency,
-                "out_of_domain_events": int(flagged.sum())}}
+                "training_domain": domain_counts(varied, varied["sample"] == number)}}
         if variation["kind"] == "rescored":
-            check_match(nominal, varied, pairs["matched"], number, name, variation, what, warnings)
+            check_match(nominal, varied, pairs["matched"], number, name, variation, what, config, warnings)
     for kind in KINDS:
         numbers = [i for i in variation["sample_numbers"] if config["samples"][i]["kind"] == kind]
         shift, error = bin_shift(pairs, np.isin(pairs["sample"], numbers), bins)
@@ -590,23 +642,56 @@ def compare_side(nominal: dict, varied: dict, variation: dict, side: str, config
     return result
 
 
-def check_match(nominal, varied, matched, number, name, variation, what, warnings) -> None:
-    """Does the declared relation of the events fit the ids and scores?"""
+def check_match(nominal, varied, matched, number, name, variation, what, config, warnings) -> None:
+    """Does the declared relation of the events fit the ids, the scores and the kept columns?"""
     import numpy as np
     chosen = nominal["sample"][matched["nominal"]] == number
-    a, b = nominal["score"][matched["nominal"][chosen]], varied["score"][matched["varied"][chosen]]
-    same = variation["events"] == "same-events"
+    first, second = matched["nominal"][chosen], matched["varied"][chosen]
+    a, b, same = nominal["score"][first], varied["score"][second], variation["events"] == "same-events"
     if same and not len(a):
-        raise InputError(f"{what}: declared same-events, but no id of the sample {name!r} is in the nominal sample")
-    if len(a) < 30 or a.std() == 0 or b.std() == 0:
+        raise InputError(f"{what}: declared same-events, but no id of the sample {name!r} is in the nominal sample; declare "
+                         "independent if this is another production, otherwise keep the ids of the nominal sample")
+    smaller = min(int((events["sample"] == number).sum()) for events in (nominal, varied))
+    if same and len(a) < MATCH_SHARE * smaller:
+        warnings.append(f"{what}, {name}: declared same-events, but only {len(a)} of {smaller} ids are in both samples")
+    known = len(a) >= 30 and a.std() > 0 and b.std() > 0
+    correlation = float(np.corrcoef(a, b)[0, 1]) if known else None
+    if not len(a) or (known and same == (correlation >= MATCH_CORRELATION)) or not (known or same):
         return
-    correlation = float(np.corrcoef(a, b)[0, 1])
-    if same and correlation < MATCH_CORRELATION:
-        warnings.append(f"{what}, {name}: the scores of equal ids have the correlation {correlation:.2f}. If this is "
-                        "another production with the same numbering, declare it independent: the errors are too small")
-    if not same and correlation > MATCH_CORRELATION:
+    shares = kept_differences(nominal, varied, first, second, config)
+    seen = "; ".join(f"{column} differs for {share:.0%}" for column, share in shares.items()) or "no other column to compare"
+    if not known:
+        if shares and min(shares.values()) > MATCH_SHARE:
+            warnings.append(f"{what}, {name}: declared same-events, but the {len(a)} equal ids have other kept values ({seen}). "
+                            "If this is another production, declare it independent: the errors are too small")
+    elif same:
+        warnings.append(f"{what}, {name}: declared same-events, but the scores of the {len(a)} equal ids have the correlation "
+                        f"{correlation:.2f} ({seen}). If this is another production with the same numbering, declare it "
+                        "independent: the errors are too small")
+    else:
         warnings.append(f"{what}, {name}: declared independent, but the scores of {len(a)} equal ids have the correlation "
-                        f"{correlation:.2f}. If these are the same events, declare same-events: the errors are too large")
+                        f"{correlation:.2f} ({seen}). If these are the same events, declare same-events: the errors are too "
+                        "large")
+
+
+def kept_differences(nominal, varied, first, second, config: dict) -> dict:
+    """{kept column of all files: share of the matched events with another value}, without the label and without
+    columns that have one value only. Reads the files again; called only when the declaration is in doubt."""
+    import numpy as np
+
+    def kept(path):
+        return read_json_object(f"{path}.json")["kept_columns"]
+    others = [set(kept(path)) for path in [*nominal["paths"], *varied["paths"]]]
+    columns = [c for c in kept(nominal["paths"][0]) if c != config["label_column"] and all(c in o for o in others)]
+    shares = {}
+    for column in columns:
+        values = []
+        for events, rows in ((nominal, first), (varied, second)):
+            stored = np.concatenate([table_reader.read_table(p, [column], as_stored=[column])[column] for p in events["paths"]])
+            values.append(stored[events["row"][rows]])
+        if len(np.unique(np.concatenate(values))) > 1:
+            shares[column] = float((values[0] != values[1]).mean())
+    return shares
 
 
 # ---------------------------------------------------------------- outputs
@@ -630,13 +715,59 @@ def refusals(config: dict, base: dict, results: dict) -> list[dict]:
         for side, result in sides.items():
             for name, sample in result["samples"].items():
                 add("negative-content", sample["content"] < 0, sample=name, variation=source, side=side)
+            total = sum(result["samples"].get(name, nominal)["content"] for name, nominal in base["samples"].items())
+            add("nothing-expected", total <= 0, variation=source, side=side)
     return found
 
 
-def zero_content_at(nominal, content) -> float | None:
-    """The smallest |theta| >= 1 at which a bin that has content reaches zero, by linear extrapolation."""
-    falling = (nominal > 0) & (content < nominal)
-    return float((nominal[falling] / (nominal[falling] - content[falling])).min()) if falling.any() else None
+def interpolated_shift(theta, up, down):
+    """Shift of a histosys modifier with code4p at theta (first axis) per bin; up and down are shifts from the nominal.
+    Linear for |theta| >= 1; inside, the polynomial with the same value, slope and curvature at +-1 and value 0 at 0."""
+    import numpy as np
+    theta = np.asarray(theta, dtype=float)[:, None]
+    odd, even = (up - down) / 2, (up + down) / 16
+    inside = theta * odd + even * theta ** 2 * (15 + theta ** 2 * (3 * theta ** 2 - 10))
+    return np.where(theta >= 1, theta * up, np.where(theta <= -1, -theta * down, inside))
+
+
+def first_zero(nominal, shifts, sizes):
+    """Per bin the first |theta| at which nominal + shift is no valid content (<= 0, or < 0 in an empty bin), or NaN."""
+    import numpy as np
+    content = nominal + shifts
+    slack = ROUNDING * (nominal + np.abs(shifts))
+    bad = np.where(nominal > 0, content <= slack, content < -slack)
+    return np.where(bad.any(axis=0), sizes[bad.argmax(axis=0)], np.nan)
+
+
+def zero_contents(base: dict, results: dict) -> dict:
+    """Where a content reaches zero for |theta| <= 5: each source alone, and all sources together at one common |theta|
+    with, per sample and bin, the sign of each that lowers the content most."""
+    import numpy as np
+    sizes = np.arange(1, round(PARAMETER_RANGE / PARAMETER_STEP) + 1) * PARAMETER_STEP
+    alone, together = [], []
+    for name, sample in base["samples"].items():
+        nominal, lowest, signs = sample["content"], np.zeros((len(sizes), base["bins"])), {}
+        for source, sides in results.items():
+            if name not in sides["up"]["samples"] or not moves_sample(sides, name):
+                continue
+            up = sides["up"]["samples"][name]["shift"]
+            down = sides["down"]["samples"][name]["shift"] if "down" in sides else np.zeros(base["bins"])
+            plus, minus = interpolated_shift(sizes, up, down), interpolated_shift(-sizes, up, down)
+            for sign, shift in ((1, plus), (-1, minus)):
+                found = first_zero(nominal, shift, sizes)
+                alone += [{"variation": source, "sample": name, "bin": int(b), "theta": round(sign * float(found[b]), 6)}
+                          for b in np.flatnonzero(~np.isnan(found))]
+            lowest += np.minimum(plus, minus)
+            signs[source] = np.where(plus < minus, 1, -1)
+        if len(signs) > 1:
+            found = first_zero(nominal, lowest, sizes)
+            for b in np.flatnonzero(~np.isnan(found)):
+                at = int(np.argmin(np.abs(sizes - found[b])))
+                together.append({"sample": name, "bin": int(b), "common_size": round(float(found[b]), 6),
+                                 "signs": {source: int(sign[at, b]) for source, sign in signs.items()}})
+    return {"checked": f"code4p, |theta| up to {PARAMETER_RANGE:g} in steps of {PARAMETER_STEP:g}: each source alone, and all "
+                       "sources at one common |theta| with the worst signs", "not_checked":
+            "sources at different |theta|; the strength and the staterror parameters", "alone": alone, "together": together}
 
 
 def workspace_document(config: dict, base: dict, results: dict) -> dict:
@@ -738,7 +869,8 @@ def nominal_templates(config: dict, nominal: dict) -> dict:
         if not chosen.any():
             raise InputError(f"nominal: no event of the sample {entry['name']!r}")
         content, error = contents(nominal, chosen, bins)
-        base["samples"][entry["name"]] = {"content": content, "error": error, "events": int(chosen.sum())}
+        base["samples"][entry["name"]] = {"content": content, "error": error, "events": int(chosen.sum()),
+                                          "training_domain": domain_counts(nominal, chosen)}
     for kind in KINDS:
         members = [i for i, s in enumerate(config["samples"]) if s["kind"] == kind]
         content, error = contents(nominal, np.isin(nominal["sample"], members), bins)
@@ -747,11 +879,16 @@ def nominal_templates(config: dict, nominal: dict) -> dict:
     return base
 
 
-def template_warnings(config: dict, base: dict, nominal: dict, results: dict) -> list[str]:
+def template_warnings(config: dict, base: dict, nominal: dict, results: dict, zeros: dict) -> list[str]:
     import numpy as np
     found = []
     variance = sum(s["error"] ** 2 for s in base["samples"].values())
     relative = np.sqrt(variance) / base["total"]
+    for name, sample in base["samples"].items():
+        counts = sample["training_domain"]
+        if counts["not_checked"]:
+            found.append(f"nominal, {name}: {counts['not_checked']} of {sum(counts.values())} selected events were not checked "
+                         "against the training domain")
     large = [int(i) for i in np.flatnonzero(relative > LARGE_MC_ERROR)]
     if large:
         found.append(f"bins {large}: the MC error is above {LARGE_MC_ERROR:.0%} of the content; the Gaussian staterror is "
@@ -760,21 +897,46 @@ def template_warnings(config: dict, base: dict, nominal: dict, results: dict) ->
     if empty:
         found.append(f"bins {empty}: no background is expected, and the fit has no uncertainty for that")
     if "group" in nominal:
-        order = np.unique(np.stack([np.unique(nominal["group"], return_inverse=True)[1], nominal["sample"]]), axis=1)[0]
-        spanning = int((np.bincount(order) > 1).sum()) if order.size else 0
-        if spanning:
-            found.append(f"{spanning} group(s) have rows in more than one sample; staterror adds the samples in quadrature "
+        cells = np.unique(np.stack([np.unique(nominal["group_value"], return_inverse=True)[1], nominal["sample"]]), axis=1)[0]
+        shared = int((np.bincount(cells) > 1).sum()) if cells.size else 0
+        if shared and config["groups_span_samples"]:
+            found.append(f"{shared} group(s) have rows in more than one sample; staterror adds the samples in quadrature "
                          "and does not know their correlation")
+        elif shared:
+            found.append(f"{shared} group value(s) occur in more than one sample and are taken as different collisions; if "
+                         "they are the same ones, set \"groups_span_samples\": true")
+    remedy = "merge bins or limit the parameter; see Contents that reach zero in the reference page"
+    for source in results:
+        found += [f"{source}, {e['sample']}: the content of bin {e['bin']} reaches zero at theta = {e['theta']:.2f}; {remedy}"
+                  for e in sorted((e for e in zeros["alone"] if e["variation"] == source), key=lambda e: abs(e["theta"]))[:1]]
+    if zeros["together"]:
+        worst = min(zeros["together"], key=lambda e: e["common_size"])
+        found.append(f"all sources together, {worst['sample']}: the content of bin {worst['bin']} reaches zero when every "
+                     f"|theta| = {worst['common_size']:.2f}; {remedy}")
     for source, sides in results.items():
-        for side, result in sides.items():
-            for name, sample in result["samples"].items():
-                theta = zero_content_at(base["samples"][name]["content"], sample["content"])
-                if theta is not None and theta < PARAMETER_RANGE:
-                    found.append(f"{source}, {side}, {name}: a bin reaches zero at |theta| = {theta:.2f}, inside the usual "
-                                 f"range of {PARAMETER_RANGE:g}; see syst_templates.py positivity")
+        for name, record in same_direction(sides, base).items():
+            if record["significant_bins"]:
+                found.append(f"{source}, {name}: up and down move bins {record['significant_bins']} the same way, so this is no "
+                             "+-1 sigma pair there; the origin of the source has to explain it")
         if not any(moves_sample(sides, name) for name in sides["up"]["samples"]):
             found.append(f"{source} changes nothing: it has no modifier in the outputs")
     return found
+
+
+def same_direction(sides: dict, base: dict) -> dict:
+    """Per sample of a two-sided variation: bins that up and down move the same way, their share of the summed |shift|,
+    and the bins where both shifts are above SAME_DIRECTION_ERRORS of their errors."""
+    import numpy as np
+    if "down" not in sides:
+        return {}
+    record = {}
+    for name in sides["up"]["samples"]:
+        up, down = (sides[side]["samples"][name] for side in ("up", "down"))
+        same, size = up["shift"] * down["shift"] > 0, np.abs(up["shift"]) + np.abs(down["shift"])
+        clear = same & np.all([np.abs(s["shift"]) > SAME_DIRECTION_ERRORS * s["error"] for s in (up, down)], axis=0)
+        record[name] = {"bins": np.flatnonzero(same).tolist(), "significant_bins": np.flatnonzero(clear).tolist(),
+                        "share_of_shift": float(size[same].sum() / size.sum()) if size.any() else 0.0}
+    return record
 
 
 def summary_of_variation(variation: dict, sides: dict, base: dict) -> dict:
@@ -785,13 +947,14 @@ def summary_of_variation(variation: dict, sides: dict, base: dict) -> dict:
                                   for side, r in sides.items()} for name in variation["acts_on"]}
     record["diagnostics"] = {name: {side: r["samples"][name]["diagnostics"] for side, r in sides.items()}
                              for name in variation["acts_on"]}
+    record["same_direction"] = same_direction(sides, base)
     record["smoothing"] = {kind: smoothing_note(sides, kind, base["kinds"][kind]["content"]) for kind in KINDS
                            if any(r["kinds"][kind]["moves"] for r in sides.values())}
     return record
 
 
-def build_templates(nominal_paths, config: dict, folder: Path) -> tuple[dict, dict, SampleReader, list[str], list[dict]]:
-    """(nominal templates, {source: {side: result}}, reader, warnings, left-out counts)"""
+def build_templates(nominal_paths, config: dict, folder: Path) -> dict:
+    """Nominal templates (base), {source: {side: result}} (results), the reader, warnings and counts of events left out."""
     warnings: list[str] = []
     reader = SampleReader(config, warnings)
     names = [s["name"] for s in config["samples"]]
@@ -814,18 +977,13 @@ def build_templates(nominal_paths, config: dict, folder: Path) -> tuple[dict, di
                 counts.append({"role": role, **varied["left_out"]})
                 varied = select_samples(varied, variation["sample_numbers"])
             sides[side] = compare_side(acting, varied, variation, side, config, base, warnings)
-    return base, results, reader, warnings + template_warnings_if_valid(config, base, nominal, results), counts
-
-
-def template_warnings_if_valid(config, base, nominal, results) -> list[str]:
-    """No warnings about templates that are refused anyway."""
-    return [] if refusals(config, base, results) else template_warnings(config, base, nominal, results)
+    return {"base": base, "results": results, "reader": reader, "warnings": warnings, "left_out": counts, "nominal": nominal}
 
 
 def select_samples(events: dict, numbers) -> dict:
     import numpy as np
     chosen = np.isin(events["sample"], numbers)
-    return {k: v if k in ("all_ids", "left_out") else v[chosen] for k, v in events.items()}
+    return {k: v if k in ("all_ids", "left_out", "paths") else v[chosen] for k, v in events.items()}
 
 
 def run(args) -> tuple[str, dict]:
@@ -841,13 +999,16 @@ def run(args) -> tuple[str, dict]:
     present = [name for name in (WORKSPACE, SHAPE_INPUT, SUMMARY) if (out / name).exists()]
     if present:
         raise InputError(f"{out} already holds {present}; give a new folder")
-    base, results, reader, warnings, left_out = build_templates(args.nominal, config, Path(args.config).parent)
+    built = build_templates(args.nominal, config, Path(args.config).parent)
+    base, results, reader, warnings, left_out = (built[k] for k in ("base", "results", "reader", "warnings", "left_out"))
     labels = sorted(reader.status_labels)
     problems = refusals(config, base, results)
     if problems:
         return "refused", {"input_status_labels": labels, "problems": problems, "warnings": warnings,
                            "error": "no Poisson model can use these templates; merge bins, use more simulation or a "
                                     "smaller variation. Nothing was clipped and nothing was written"}
+    zeros = zero_contents(base, results)
+    warnings += template_warnings(config, base, built["nominal"], results, zeros)
     workspace = workspace_document(config, base, results)
     shape_input, reasons = shape_limit_document(config, base, results)
     variations = [summary_of_variation(v, results[v["name"]], base) for v in config["variations"]]
@@ -860,9 +1021,10 @@ def run(args) -> tuple[str, dict]:
         "config": document, "defaults_used": defaults, "bins": bin_table(config),
         "nominal": {name: {"kind": entry["kind"], "events": base["samples"][name]["events"],
                            "content": base["samples"][name]["content"].tolist(),
-                           "mc_error": base["samples"][name]["error"].tolist()}
+                           "mc_error": base["samples"][name]["error"].tolist(),
+                           "training_domain": base["samples"][name]["training_domain"]}
                     for entry in config["samples"] for name in (entry["name"],)},
-        "variations": variations,
+        "variations": variations, "zero_contents": zeros,
         "shape_limit_input": {"written": shape_input is not None, "reasons": reasons,
                               "not_included": ["MC error of the signal"]},
         "warnings": warnings}
@@ -879,6 +1041,7 @@ def run(args) -> tuple[str, dict]:
     return "ok", {"input_status_labels": labels, "files": [str(out / name) for name in files],
                   "shape_limit_input": summary["shape_limit_input"], "defaults_used": defaults,
                   "largest_relative_bin_shift": [{"variation": name, "value": value} for value, name in amplified],
+                  "nominal_training_domain": {name: s["training_domain"] for name, s in base["samples"].items()},
                   "diagnostics": {v["name"]: v["diagnostics"] for v in variations}, "warnings": warnings}
 
 

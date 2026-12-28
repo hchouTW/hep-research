@@ -39,6 +39,22 @@ VARIANTS = [
      'partner = np.concatenate([partner, alone]); pairs_lost = partner < 0; nominal = {**nominal, "weight": '
      'np.where(pairs_lost[:n], 0.0, nominal["weight"])}\n'),
     ("efficiency error from the numerator only", '(passed - values[side]) * weight', 'passed * weight'),
+    ("groups of two samples always the same collision", 'if not config["groups_span_samples"]:', 'if False:'),
+    ("groups of two samples never the same collision", 'if not config["groups_span_samples"]:', 'if True:'),
+    ("zero contents: linear inside |theta| < 1", 'inside = theta * odd + even * theta ** 2 * (15 + theta ** 2 * (3 * theta ** 2 - 10))',
+     'inside = np.where(theta > 0, theta * up, -theta * down)'),
+    ("zero contents: best sign instead of the worst", 'lowest += np.minimum(plus, minus)', 'lowest += np.maximum(plus, minus)'),
+    ("zero contents: sources not added", 'lowest += np.minimum(plus, minus)', 'lowest = np.minimum(plus, minus)'),
+    ("varied total not checked", 'add("nothing-expected", total <= 0, variation', 'add("nothing-expected", total < -1e9, variation'),
+    ("not checked counted as inside the domain", '(("flagged", "1"), ("not_flagged", "0"), ("not_checked", ""))',
+     '(("flagged", "1"), ("not_flagged", "0"), ("not_checked", "none"))'),
+    ("fold not compared", 'if same_events and (nominal["fold"]', 'if False and (nominal["fold"]'),
+    ("unknown sample kind accepted", 'if side["sample_kind"] not in ("simulation", None) or', 'if side["sample_kind"] == "data" or'),
+    ("region ignored", 'side.get("region") is not None', 'False'),
+    ("changed label not found", 'if len(changed):', 'if False:'),
+    ("lost ids of absent samples count", 'if len(np.unique(before // span)) < len(before):', 'if False:'),
+    ("rounding counts as a change", 'np.where(np.abs(change) <= ROUNDING', 'np.where(np.abs(change) < 0 * ROUNDING'),
+    ("kept values not compared", 'seen = "; ".join(', 'shares = {}; seen = "; ".join('),
     ("shared source written as a background nuisance", 'if len(moved) == 2:', 'if False:'),
 ]
 

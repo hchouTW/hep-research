@@ -35,8 +35,8 @@ REPLICAS = 500
 def write_sample(path, columns, **changed):
     """A scored sample as I3 defines it. columns: id, score and kept columns; an empty score is a missing one."""
     rows = len(columns["id"])
-    kept = [c for c in columns if c not in ("id", "score", "out_of_domain")]
-    table = {"id": columns["id"], "fold": [0] * rows, "score": columns["score"],
+    kept = [c for c in columns if c not in ("id", "fold", "score", "out_of_domain")]
+    table = {"id": columns["id"], "fold": columns.get("fold", [0] * rows), "score": columns["score"],
              "out_of_domain": columns.get("out_of_domain", [0] * rows), **{c: columns[c] for c in kept}}
     with open(path, "w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
@@ -47,7 +47,7 @@ def write_sample(path, columns, **changed):
             "scores_sha256": "sha256:" + hashlib.sha256(Path(path).read_bytes()).hexdigest(), "rows": rows,
             "score_columns": ["score"], "calibrated_score_columns": [], "kept_columns": kept, "score_kind": "probability",
             **HASHES, "sample_kind": "simulation", "region": None,
-            "domain": {"checked": rows, "out_of_domain": flags.count("1"), "not_checked": 0},
+            "domain": {"checked": rows - flags.count(""), "out_of_domain": flags.count("1"), "not_checked": flags.count("")},
             "status_label": "synthetic", **changed}
     Path(f"{path}.json").write_text(json.dumps(side))
     return path
@@ -176,11 +176,13 @@ class HandMadeTests(Workdir):
 
     def test_same_id_in_two_samples(self):
         """Signal and background files may use the same numbers: matching is by sample and id."""
-        signal = write_sample(self.folder / "signal.csv", {"id": ["1", "2"], "score": [0.9, 0.3], "label": [1, 1], "weight": [1.0, 1.0]})
-        background = write_sample(self.folder / "background.csv", {"id": ["1", "2"], "score": [0.2, 0.6], "label": [0, 0], "weight": [4.0, 5.0]})
-        varied = write_sample(self.folder / "background_up.csv", {"id": ["2", "1"], "score": [0.6, 0.6], "label": [0, 0], "weight": [5.0, 4.0]})
-        write_sample(self.folder / "signal_up.csv", {"id": ["1", "2"], "score": [0.9, 0.8], "label": [1, 1], "weight": [1.0, 1.0]})
-        source = {**rescored("scale", ""), "up": ["signal_up.csv", varied.name]}
+        def table(label, scores, weights, ids=("1", "2", "3")):
+            return {"id": list(ids), "score": scores, "label": [label] * 3, "weight": weights}
+        signal = write_sample(self.folder / "signal.csv", table(1, [0.9, 0.3, 0.1], [1.0, 1.0, 1.0]))
+        background = write_sample(self.folder / "background.csv", table(0, [0.2, 0.6, 0.1], [4.0, 5.0, 2.0]))
+        write_sample(self.folder / "signal_up.csv", table(1, [0.9, 0.8, 0.1], [1.0, 1.0, 1.0]))
+        write_sample(self.folder / "background_up.csv", table(0, [0.1, 0.6, 0.6], [2.0, 5.0, 4.0], ids=("3", "2", "1")))
+        source = {**rescored("scale", ""), "up": ["signal_up.csv", "background_up.csv"]}
         _, out = self.run_tool([signal, background], configuration([source]))
         found = self.templates(out, "scale", "signal")
         self.assertEqual((found["shift"].tolist(), found["error"].tolist()), ([-1.0, 1.0], [1.0, 1.0]))
@@ -202,10 +204,13 @@ class HandMadeTests(Workdir):
         np.testing.assert_allclose(np.square(nominal_error), [5.0, 1.0], rtol=1e-14)
 
     def test_group_across_samples(self):
-        """staterror adds signal and background in quadrature; a collision with rows in both is reported."""
+        """A group value in two samples: other collisions by default, the same one with groups_span_samples. Both say so."""
         table = {"id": ["1", "2", "3"], "score": [0.2, 0.8, 0.8], "label": [0, 0, 1], "weight": [1.0] * 3, "collision": ["x", "y", "y"]}
-        report, _ = self.run_tool(write_sample(self.folder / "nominal.csv", table), configuration([], group_column="collision"))
-        self.assertTrue(any(w.startswith("1 group(s) have rows in more than one sample") for w in report["warnings"]))
+        nominal = write_sample(self.folder / "nominal.csv", table)
+        for option, words in (({}, "1 group value(s) occur in more than one sample"),
+                              ({"groups_span_samples": True}, "1 group(s) have rows in more than one sample")):
+            report, _ = self.run_tool(nominal, configuration([], group_column="collision", **option))
+            self.assertTrue(any(w.startswith(words) for w in report["warnings"]), report["warnings"])
 
     def test_second_observable(self):
         """Bins in score times mass, score first; the upper edges belong to the last bins."""
@@ -275,7 +280,8 @@ class ClosedFormTests(Workdir):
             sides = []
             for values in (x, z + self.SHIFT):
                 table = self.table(values)
-                table.update(id=table["id"].astype(str), sample=np.zeros(len(values), dtype=int), all_ids=None)
+                table.update(id=table["id"].astype(str), sample=np.zeros(len(values), dtype=int), fold=np.zeros(len(values)))
+                table["all_ids"] = table["id"], table["sample"]
                 table["bin"] = reader.bins_of(table)
                 sides.append(table)
             pairs = tool.pair_events(*sides, declared == "same-events", "toy")
@@ -342,6 +348,54 @@ class BootstrapTests(Workdir):
             ratios.append(np.abs(self.templates(out, "scale", "background")["error"] / spread - 1).max())
         self.assertLess(ratios[0], 0.10)
         self.assertGreater(ratios[1], 0.10)
+
+    def two_backgrounds(self, spanning):
+        """Two background samples with 1 to 3 rows per collision, both numbered from 0. spanning: the rows of one
+        collision are in both samples and go together; otherwise the samples are separate productions."""
+        rng = np.random.default_rng(18)
+        centre, tables = rng.beta(2, 3, 1500), {}
+        for name, label in (("first", 0), ("second", 2)):
+            collision = np.repeat(np.arange(1500), rng.integers(1, 4, 1500))
+            total = len(collision)
+            score = np.clip(centre[collision] + rng.normal(0, 0.05, total), 0, 1)
+            tables[name] = {"id": np.arange(total), "score": score, "label": np.full(total, label), "weight": np.full(total, 0.5),
+                            "collision": collision, "weight_up": 0.5 + 0.15 * score}
+            if not spanning:
+                centre = rng.beta(2, 2, 1500)
+        streams = [rng.poisson(1.0, (REPLICAS, 1500)) for _ in range(2)]
+        if spanning:
+            streams[1] = streams[0]
+        return tables, streams
+
+    def test_groups_of_two_samples(self):
+        """The summed background against a bootstrap of the collisions: one stream per production, or one for both."""
+        edges = [0.0, 0.3, 0.6, 1.0]
+        samples = [{"name": "signal", "kind": "signal", "labels": ["1"]}, {"name": "first", "kind": "background", "labels": ["0"]},
+                   {"name": "second", "kind": "background", "labels": ["2"]}]
+        source = [{"name": "pileup", "kind": "weights", "up": "weight_up", "acts_on": ["first", "second"]}]
+        signal = {"id": ["a", "b", "c"], "score": [0.1, 0.5, 0.9], "label": [1] * 3, "weight": [1.0] * 3,
+                  "collision": ["a", "b", "c"], "weight_up": [1.0] * 3}
+        for spanning in (False, True):
+            tables, streams = self.two_backgrounds(spanning)
+            files = [write_sample(self.folder / f"{name}.csv", t) for name, t in (*tables.items(), ("signal", signal))]
+            spread = {}
+            for key, weight in (("mc_stat", lambda t: t["weight"]), ("up_err", lambda t: t["weight_up"] - t["weight"])):
+                sums = 0
+                for table, times in zip(tables.values(), streams):
+                    place = np.digitize(table["score"], edges[1:-1])
+                    sums = sums + times[:, table["collision"]] @ (weight(table)[:, None] * (place[:, None] == np.arange(3)))
+                spread[key] = sums.std(axis=0, ddof=1)
+            for declared in (False, True):
+                config = configuration(source, samples=samples, score_edges=edges, group_column="collision", groups_span_samples=declared)
+                _, out = self.run_tool(files, config)
+                document = checks.strict_json(out / "shape_limit_input.json")
+                found = {"mc_stat": [b["mc_stat"] for b in document["bins"]], "up_err": document["nuisances"][0]["up_err"]}
+                for key in spread:
+                    distance = np.abs(np.array(found[key]) / spread[key] - 1).max()
+                    if declared == spanning:
+                        self.assertLess(distance, 0.10, (key, spanning))
+                    else:
+                        self.assertGreater(distance, 0.10, (key, spanning))
 
     def test_working_point_efficiency(self):
         """E1: the efficiency is a ratio; its replicas are ratios as well."""
@@ -446,6 +500,109 @@ class WorkspaceTests(Workdir):
         for wanted, observed in ((1.0, workspace.data(model)), (1.7, model.expected_data(point))):
             fitted = pyhf.infer.mle.fit(observed, model)
             self.assertAlmostEqual(float(fitted[model.config.poi_index]), wanted, delta=1e-3)
+
+
+@unittest.skipUnless(importlib.util.find_spec("pyhf"), "pyhf not installed")
+class ZeroContentTests(Workdir):
+    """Contents that reach zero, against a scan of the pyhf model in steps of 0.01."""
+
+    def run_factors(self, factors, low=30, high=400):
+        """low background events in the first bin, whose weight changes by the factors {source: (up, down or None)}."""
+        total = low + high + 2
+        table = {"id": range(total), "score": [0.2] * low + [0.8] * high + [0.2, 0.8], "label": [0] * (low + high) + [1, 1],
+                 "weight": [1.0] * total}
+        variations = []
+        for name, pair in factors.items():
+            source = {"name": name, "kind": "weights", "acts_on": ["background"]}
+            for side, factor in zip(("up", "down"), pair):
+                if factor is not None:
+                    table[f"{name}_{side}"] = [factor if i < low else 1.0 for i in range(total)]
+                    source[side] = f"{name}_{side}"
+            variations.append(source)
+        report, out = self.run_tool(write_sample(self.folder / "nominal.csv", table), configuration(variations))
+        return report, self.summary(out)["zero_contents"], out
+
+    def background(self, out, **theta):
+        """Background per bin of the pyhf model (strength 0)."""
+        import pyhf
+        model = pyhf.Workspace(checks.strict_json(out / "workspace.json")).model()
+        point = np.array(model.config.suggested_init())
+        point[model.config.poi_index] = 0.0
+        for name, value in theta.items():
+            point[model.config.par_slice(name)] = value
+        return np.asarray(model.expected_actualdata(point))
+
+    def first_in_pyhf(self, out, names):
+        for step in range(1, 501):
+            for sign in (1, -1):
+                if self.background(out, **dict.fromkeys(names, sign * step / 100))[0] <= 0:
+                    return sign * step / 100
+        return None
+
+    def test_polynomial_of_one_source(self):
+        """A one-sided source of 18 times the content, and a two-sided one of 15 and 0.5: below zero inside |theta| < 1."""
+        for pair, expected in (((18.0, None), -0.18), ((15.0, 0.5), -0.22)):
+            with self.subTest(pair):
+                report, zeros, out = self.run_factors({"scale": pair})
+                self.assertEqual(self.first_in_pyhf(out, ["scale"]), expected)
+                self.assertEqual(zeros["alone"], [{"variation": "scale", "sample": "background", "bin": 0, "theta": expected}])
+                self.assertEqual(zeros["together"], [])
+                self.assertTrue(any(f"theta = {expected}" in w for w in report["warnings"]))
+
+    def test_sources_together(self):
+        """Six sources of 18%: none reaches zero alone within 5, all together do at a common 0.93."""
+        report, zeros, out = self.run_factors({f"source{i}": (1.18, 0.82) for i in range(6)})
+        self.assertEqual(self.first_in_pyhf(out, [f"source{i}" for i in range(6)]), -0.93)
+        self.assertEqual(zeros["alone"], [])
+        self.assertEqual([(z["bin"], z["common_size"]) for z in zeros["together"]], [(0, 0.93)])
+        self.assertTrue(any("all sources together" in w and "0.93" in w for w in report["warnings"]))
+
+    def test_worst_signs(self):
+        """Sources that pull in different directions: the reported signs give zero in pyhf, one step less does not."""
+        _, zeros, out = self.run_factors({"scale": (1.4, 0.7), "tune": (0.6, None), "pileup": (0.8, 1.3)})
+        found = zeros["together"][0]
+        self.assertEqual(found["signs"], {"scale": -1, "tune": 1, "pileup": 1})
+        for size, reached in ((found["common_size"], True), (found["common_size"] - 0.01, False)):
+            self.assertEqual(self.background(out, **{k: v * size for k, v in found["signs"].items()})[0] <= 0, reached)
+
+    def test_nothing_to_report(self):
+        report, zeros, _ = self.run_factors({"scale": (1.05, 0.95), "tune": (1.05, None)})
+        self.assertEqual((zeros["alone"], zeros["together"], report["warnings"]), ([], [], []))
+
+
+class SharedSourceRouteTests(Workdir):
+    """The route of the reference page for a source that moves signal and background: one run per sample, smooth, and
+    the smoothed templates go into the workspace."""
+
+    @unittest.skipUnless(importlib.util.find_spec("pyhf"), "pyhf not installed")
+    def test_smooth_per_sample(self):
+        import pyhf
+        rng = np.random.default_rng(33)
+        table = event_table(rng, 3000, 6000)
+        names = {side: f"scale_{side}.csv" for side in ("up", "down")}
+        for side, sign in (("up", 1), ("down", -1)):
+            write_sample(self.folder / names[side], moved(table, rng, 0.01, 0.01 * sign))
+        nominal = write_sample(self.folder / "nominal.csv", table)
+        edges = [0.0, 0.3, 0.45, 0.6, 1.0]
+        report, out = self.run_tool(nominal, configuration([rescored("scale", names["up"], names["down"])], score_edges=edges))
+        self.assertFalse(report["shape_limit_input"]["written"])
+        workspace = checks.strict_json(out / "workspace.json")
+        wanted = {}
+        for sample in workspace["channels"][0]["samples"]:
+            source = rescored("scale", names["up"], names["down"], acts_on=[sample["name"]])
+            _, single = self.run_tool(nominal, configuration([source], score_edges=edges))
+            smoothed = ShapeInputTests.syst_templates(self, "smooth", "--input", single / "shape_limit_input.json", "--nuisance",
+                                                      "scale", "--method", "poly", "--degree", "2")["shape_input"]["nuisances"][0]
+            modifier = next(m for m in sample["modifiers"] if m["name"] == "scale")
+            modifier["data"] = {"hi_data": smoothed["up"], "lo_data": smoothed["down"]}
+            wanted[sample["name"]] = smoothed["up"]
+        workspace["measurements"][0]["config"]["parameters"] = [{"name": "scale", "bounds": [[-2.0, 2.0]]}]
+        model = pyhf.Workspace(workspace).model()
+        self.assertEqual(model.config.par_order.count("scale"), 1)
+        self.assertEqual(model.config.par_map["scale"]["paramset"].suggested_bounds, [[-2.0, 2.0]])
+        point = np.array(model.config.suggested_init())
+        point[model.config.par_slice("scale")] = 1.0
+        np.testing.assert_allclose(model.expected_actualdata(point), np.add(*wanted.values()), rtol=1e-9)
 
 
 class ShapeInputTests(Workdir):
@@ -579,8 +736,13 @@ class RefusalTests(Workdir):
         self.run_tool(nominal, good)
         (self.folder / "scale_up.csv").write_text((self.folder / "scale_up.csv").read_text().replace("0.8", "0.7"))
         self.assertIn("hash", self.run_tool(nominal, good, code=2)[0]["error"])
-        report, _ = self.run_tool(self.pair(sample_kind="data", region="control"), good, code=2)
-        self.assertIn("data", report["error"])
+        for changed in ({"sample_kind": "data", "region": "control"}, {"sample_kind": "mixed"}, {"sample_kind": "observed"},
+                        {"sample_kind": "Simulation"}, {"sample_kind": None, "region": "unblinded"}, {"region": "control"},
+                        {"sample_kind": None, "status_label": "observed"}):
+            with self.subTest(changed):
+                self.assertIn("taken as data", self.run_tool(self.pair(**changed), good, code=2)[0]["error"])
+        report, _ = self.run_tool(self.pair(sample_kind=None), good)
+        self.assertTrue(any("not declared" in w for w in report["warnings"]))
         report, _ = self.run_tool(self.pair({**self.TABLE, "label": [0, 1, 1, 1]}), good, code=2)
         self.assertIn("another label", report["error"])
         report, _ = self.run_tool(self.pair({**self.TABLE, "label": [0, 0, 1, 7]}), good, code=2)
@@ -588,10 +750,47 @@ class RefusalTests(Workdir):
         report, _ = self.run_tool(self.pair({**self.TABLE, "id": ["5", "6", "7", "8"]}), good, code=2)
         self.assertIn("no id", report["error"])
         report, _ = self.run_tool(self.pair({**self.TABLE, "id": ["1", "1", "3", "4"]}), good, code=2)
-        self.assertIn("twice", report["error"])
+        self.assertIn("prefix per file", report["error"])
+        report, _ = self.run_tool(self.pair({**self.TABLE, "fold": [0, 1, 0, 0]}), good, code=2)
+        self.assertIn("1 event(s) have another fold", report["error"])
+        independent = configuration([rescored("scale", "scale_up.csv", events="independent")])
+        self.run_tool(nominal, independent)
         self.pair()
         (self.folder / "scale_up.csv.json").unlink()
         self.run_tool(nominal, good, code=2)
+
+    def test_changed_label_in_several_files(self):
+        """A label change is found also when signal and background are separate files. Equal ids of different events that
+        come and go are refused with the remedy; a prefix per file, or a source that varies one file only, works."""
+        def write(name, label, ids, scores):
+            return write_sample(self.folder / f"{name}.csv", {"id": ids, "score": scores, "label": label, "weight": [1.0] * len(ids)})
+        write("signal", [1, 1], ["3", "4"], [0.3, 0.9])
+        nominal = [write("background", [0, 0], ["1", "2"], [0.2, 0.8]), self.folder / "signal.csv"]
+        write("changed", [1, 0, 1, 1], ["1", "2", "3", "4"], [0.2, 0.8, 0.3, 0.9])
+        report, _ = self.run_tool(nominal, configuration([rescored("scale", "changed.csv")]), code=2)
+        self.assertIn("1 id(s) have another label", report["error"])
+        self.assertIn("'1'", report["error"])
+        for prefix, code in (("", 2), ("b", 0)):
+            nominal = [write("signal", [1] * 3, ["1", "2", "3"], [0.3, 0.9, 0.9]),
+                       write("background", [0] * 3, [prefix + i for i in "124"], [0.2, 0.8, 0.8])]
+            write("signal_up", [1] * 2, ["1", "2"], [0.3, 0.9])
+            write("background_up", [0] * 4, [prefix + i for i in "1234"], [0.2, 0.8, 0.8, 0.8])
+            source = {**rescored("scale", ""), "up": ["signal_up.csv", "background_up.csv"]}
+            report, _ = self.run_tool(nominal, configuration([source]), code=code)
+            self.assertEqual("prefix per file" in report.get("error", ""), code == 2)
+        nominal[1] = write("background", [0] * 3, ["1", "2", "4"], [0.2, 0.8, 0.8])
+        write("background_up", [0] * 4, ["1", "2", "3", "4"], [0.2, 0.8, 0.8, 0.8])
+        self.run_tool(nominal, configuration([rescored("scale", "background_up.csv", acts_on=["background"])]))
+
+    def test_varied_bin_with_nothing_expected(self):
+        """The varied total is zero in a bin: the likelihood at theta = 1 would not exist. The other samples count."""
+        table = {"id": ["1", "2", "3"], "score": [0.2, 0.8, 0.2], "label": [0, 0, 1], "weight": [2.0, 3.0, 1.0]}
+        for score, code in ((0.2, 1), (0.8, 0)):
+            nominal = write_sample(self.folder / "nominal.csv", {**table, "score": [0.2, 0.8, score]})
+            write_sample(self.folder / "scale_up.csv", {**table, "score": [0.2, 0.3, score]})
+            report, _ = self.run_tool(nominal, configuration([rescored("scale", "scale_up.csv")]), code=code)
+            if code:
+                self.assertEqual(report["problems"], [{"reason": "nothing-expected", "bins": [1], "variation": "scale", "side": "up"}])
 
     def test_expectations_no_poisson_model_can_use(self):
         """R2: reported with bin and sample, never clipped, nothing written."""
@@ -650,7 +849,7 @@ class RefusalTests(Workdir):
                {**good, "variations": [{**source, "acts_on": []}]}, {**good, "variations": [{**source, "up": 4}]},
                {**good, "variations": [{"name": "w", "kind": "weights", "up": "absent"}]},
                {**good, "variations": [{**source, "up": "absent.csv"}]}, {**good, "score_column": "calibrated_score"},
-               {**good, "empty_background": "clip"}, {**good, "working_point": "tight"}, {**good, "label_column": "absent"},
+               {**good, "empty_background": "clip"}, {**good, "groups_span_samples": "no"}, {**good, "working_point": "tight"}, {**good, "label_column": "absent"},
                {**good, "second_observable": {"column": "mass"}}, {**good, "label_column": "weight"}, [good]]
         for number, config in enumerate(bad):
             with self.subTest(number):
@@ -734,6 +933,79 @@ class RecordTests(Workdir):
             self.assertEqual(bool(found), words is not None, (path, events, found))
             self.assertTrue(all(words in w for w in found))
 
+    def test_warning_names_the_evidence(self):
+        """Other kept values of equal ids are named; with too few events for a correlation they alone give the warning."""
+        rng = np.random.default_rng(44)
+        for size in (300, 6):
+            tables = []
+            for _ in range(2):
+                table = event_table(rng, size, size, negative=0)
+                table.update(id=np.arange(2 * size), run=rng.integers(1, 10**6, 2 * size))
+                table["score"] = np.tile([0.25, 0.75], size) if size == 6 else table["score"]
+                tables.append(table)
+            nominal = write_sample(self.folder / "nominal.csv", tables[0])
+            write_sample(self.folder / "production.csv", tables[1])
+            write_sample(self.folder / "scale_up.csv", {**tables[0], "mass": tables[0]["mass"] * 1.01})
+            report, _ = self.run_tool(nominal, configuration([rescored("tune", "production.csv")]))
+            found = [w for w in report["warnings"] if "too small" in w]
+            self.assertEqual(len(found), 2, report["warnings"])
+            self.assertTrue(all("run differs for 100%" in w for w in found), found)
+            report, _ = self.run_tool(nominal, configuration([rescored("scale", "scale_up.csv")]))
+            self.assertFalse([w for w in report["warnings"] if "too small" in w])
+
+    def test_warns_about_few_common_ids(self):
+        table = {"id": range(12), "score": [0.2, 0.8] * 6, "label": [0] * 10 + [1, 1], "weight": [1.0] * 12}
+        nominal = write_sample(self.folder / "nominal.csv", table)
+        write_sample(self.folder / "scale_up.csv", {**table, "id": [*range(3), *range(100, 107), 10, 11]})
+        report, _ = self.run_tool(nominal, configuration([rescored("scale", "scale_up.csv")]))
+        self.assertEqual([w for w in report["warnings"] if "only 3 of 10 ids" in w][0][:9], "variation")
+
+    def test_rounding_is_no_change(self):
+        """A weight that differs in its last digit does not make the source move the signal."""
+        table = {"id": ["1", "2", "3", "4"], "score": [0.2, 0.8, 0.3, 0.9], "label": [0, 0, 1, 1], "weight": [2.0, 3.0, 1.0, 1.5],
+                 "weight_up": [2.4, 3.3, 1.0 + 4e-16, 1.5]}
+        nominal = write_sample(self.folder / "nominal.csv", table)
+        report, _ = self.run_tool(nominal, configuration([{"name": "pileup", "kind": "weights", "up": "weight_up"}]))
+        self.assertTrue(report["shape_limit_input"]["written"])
+        table["weight_up"][2] = 1.0 + 1e-9
+        nominal = write_sample(self.folder / "nominal.csv", table)
+        report, _ = self.run_tool(nominal, configuration([{"name": "pileup", "kind": "weights", "up": "weight_up"}]))
+        self.assertFalse(report["shape_limit_input"]["written"])
+
+    def test_same_direction(self):
+        """Up and down raise the first bin: reported with its share; a warning only when both are above their errors."""
+        count = 100
+        table = {"id": range(2 * count + 2), "score": [0.2] * count + [0.8] * count + [0.2, 0.8], "label": [0] * (2 * count) + [1, 1],
+                 "weight": [1.0] * (2 * count + 2)}
+        table["up"] = [1.2] * count + [1.1] * count + [1.0, 1.0]
+        table["down"] = [1.1] * count + [0.9] * count + [1.0, 1.0]
+        nominal = write_sample(self.folder / "nominal.csv", table)
+        source = {"name": "scale", "kind": "weights", "up": "up", "down": "down", "acts_on": ["background"]}
+        report, out = self.run_tool(nominal, configuration([source]))
+        found = self.summary(out)["variations"][0]["same_direction"]["background"]
+        self.assertEqual((found["bins"], found["significant_bins"]), ([0], [0]))
+        self.assertAlmostEqual(found["share_of_shift"], 30 / 50, delta=1e-12)
+        self.assertTrue(any("move bins [0] the same way" in w for w in report["warnings"]))
+
+    def test_training_domain(self):
+        """Flagged, not flagged and not checked are three numbers, of the events inside the edges; empty is not 0."""
+        table = {"id": range(7), "score": [0.2, 0.2, 0.8, 0.8, 0.1, 0.2, 0.8], "label": [0] * 5 + [1, 1], "weight": [1.0] * 7,
+                 "out_of_domain": ["1", "0", "", "", "1", "", ""]}
+        nominal = write_sample(self.folder / "nominal.csv", table)
+        write_sample(self.folder / "scale_up.csv", {**table, "out_of_domain": ["0", "0", "", "1", "1", "0", "0"]})
+        self.assertEqual(checks.scored_sample_problems(nominal), [])
+        config = configuration([rescored("scale", "scale_up.csv")], score_edges=[0.15, 0.5, 1.0], outside_edges="leave-out")
+        report, out = self.run_tool(nominal, config)
+        expected = {"background": {"flagged": 1, "not_flagged": 1, "not_checked": 2},
+                    "signal": {"flagged": 0, "not_flagged": 0, "not_checked": 2}}
+        self.assertEqual(report["nominal_training_domain"], expected)
+        self.assertEqual({k: v["training_domain"] for k, v in self.summary(out)["nominal"].items()}, expected)
+        self.assertEqual(report["diagnostics"]["scale"]["background"]["up"]["training_domain"],
+                         {"flagged": 1, "not_flagged": 2, "not_checked": 1})
+        self.assertTrue(any("signal: 2 of 2 selected events were not checked" in w for w in report["warnings"]))
+        write_sample(self.folder / "scale_up.csv", {**table, "out_of_domain": ["no"] * 7})
+        self.assertIn("out_of_domain", self.run_tool(nominal, config, code=2)[0]["error"])
+
     def test_record(self):
         """Labels, hashes, defaults and flags reach the outputs."""
         table = {**RefusalTests.TABLE, "out_of_domain": [1, 0, 0, 0]}
@@ -746,7 +1018,8 @@ class RecordTests(Workdir):
         self.assertEqual([i["role"] for i in summary["inputs"]], ["nominal", "scale:up"])
         self.assertIn("missing_score", summary["defaults_used"])
         self.assertIn("variations.scale.acts_on", summary["defaults_used"])
-        self.assertEqual(report["diagnostics"]["scale"]["background"]["up"]["out_of_domain_events"], 1)
+        self.assertEqual(report["diagnostics"]["scale"]["background"]["up"]["training_domain"],
+                         {"flagged": 1, "not_flagged": 1, "not_checked": 0})
         self.assertTrue(any("changes nothing" in w for w in report["warnings"]))
 
     def test_interface_fixture(self):
