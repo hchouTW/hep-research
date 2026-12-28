@@ -1,5 +1,5 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.39.0",
  "artifact_id": "synthetic-e4-selected-mass",
  "artifact_type": "dataset-record",
  "objective": "SYNTHETIC selected mass spectrum (score > 0)",
@@ -8,8 +8,8 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.93.0",
+  "contracts": "3.39.0",
   "profiles": {}
  },
  "provenance": {

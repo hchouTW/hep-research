@@ -1,12 +1,12 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.39.0",
  "bindings": {
   "experiments": [],
   "theory": []
  },
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.93.0",
+  "contracts": "3.39.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -17,6 +17,7 @@
   "producer_skill": "hep-statistics",
   "code_paths": [
    "contracts/__init__.py",
+   "contracts/hidden_value.py",
    "contracts/identity.py",
    "contracts/protected_use.py",
    "contracts/schema.py",
@@ -51,7 +52,7 @@
  "inputs": [
   {
    "ref": "signal_strength.json",
-   "sha256": "d662ee035a4e043f4e050bd001b10e90bef41218fc31bf0adf12c03e487c9c9f",
+   "sha256": "888edf747bbcd6505442c844216a33a0fa6582a4042bc9c744d85173955a0a55",
    "role": "statistical-result"
   }
  ],

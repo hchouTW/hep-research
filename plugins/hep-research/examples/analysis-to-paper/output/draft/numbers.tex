@@ -3,11 +3,11 @@
 \providecommand{\hepSynthetic}[1]{\ifdefined\hepfinalbuild\errmessage{render_results: a SYNTHETIC value in a final build}\fi#1}
 \providecommand{\hepPreliminary}[1]{\ifdefined\hepfinalbuild\errmessage{render_results: a PRELIMINARY value in a final build}\fi#1}
 % ---
-% Mu: artifact synthetic-e4-mu sha256 d662ee035a4e043f4e050bd001b10e90bef41218fc31bf0adf12c03e487c9c9f results.mu_hat +- results.sigma_mu; rounding pdg; labels ['synthetic']
+% Mu: artifact synthetic-e4-mu sha256 888edf747bbcd6505442c844216a33a0fa6582a4042bc9c744d85173955a0a55 results.mu_hat +- results.sigma_mu; rounding pdg; labels ['synthetic']
 \newcommand{\MuValue}{1.04}
 \newcommand{\MuUnc}{0.06}
 \newcommand{\Mu}{\hepSynthetic{1.04 \pm 0.06}}
-% Mass: artifact synthetic-e4-selected-mass sha256 08be103530dec539bc0bb8ad493c29723c0ca6da841b4d649fb8607bc9f62edb; total uncertainty = components in quadrature; rounding pdg; labels ['synthetic']
+% Mass: artifact synthetic-e4-selected-mass sha256 9d08de014d108d10647906413f473a793bdf943c9fb900f3b7fed31a2d290ddf; total uncertainty = components in quadrature; rounding pdg; labels ['synthetic']
 \newcommand{\MassTable}{\begin{tabular}{lc}
 m [GeV] & event-count \\
 \hline

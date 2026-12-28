@@ -533,6 +533,7 @@
  "provenance": {
   "code_paths": [
    "contracts/__init__.py",
+   "contracts/hidden_value.py",
    "contracts/protected_use.py",
    "contracts/schema.py",
    "contracts/semver.py",

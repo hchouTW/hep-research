@@ -1,5 +1,5 @@
 {
- "contract_version": "3.18.0",
+ "contract_version": "3.39.0",
  "artifact_id": "synthetic-e4-mu",
  "artifact_type": "statistical-result",
  "objective": "SYNTHETIC signal strength from a Barlow-Beeston template fit",
@@ -8,8 +8,8 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.54.0",
-  "contracts": "3.18.0",
+  "plugin": "0.93.0",
+  "contracts": "3.39.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -20,6 +20,7 @@
   "producer_skill": "hep-statistics",
   "code_paths": [
    "contracts/__init__.py",
+   "contracts/hidden_value.py",
    "contracts/identity.py",
    "contracts/protected_use.py",
    "contracts/schema.py",

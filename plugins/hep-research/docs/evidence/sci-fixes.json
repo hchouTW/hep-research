@@ -21836,7 +21836,8 @@
     }
    ],
    "regression_of": [
-    "GEANT4-DETECTION-LIMIT"
+    "GEANT4-DETECTION-LIMIT",
+    "GEANT4-BATCH-MEANS-SE"
    ]
   },
   {

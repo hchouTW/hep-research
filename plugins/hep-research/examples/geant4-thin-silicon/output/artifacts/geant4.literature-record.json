@@ -20,6 +20,7 @@
    "contracts/communication.py",
    "contracts/communication_project.py",
    "contracts/dependencies.py",
+   "contracts/hidden_value.py",
    "contracts/protected_use.py",
    "contracts/release_manifest.py",
    "contracts/revocation.py",
