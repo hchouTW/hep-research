@@ -497,6 +497,7 @@ class ExtensionTests(SplitCase):
         self.assertEqual({r["event"]: after[r["event"]] for r in later_rows},
                          {"before": "train", "within": "train", "gap": "train", "begin": "val", "inside": "val", "after": "test"})
         self.assertEqual((manifest["temporal_order"], report["time_ranges_overlap"]), (list(SPLITS), []))
+        self.assertNotIn("warnings", report)  # the old manifest has no record, but the fractions only name the splits here
         dated = [{**r, "time": "2024-01-01"} for r in rows + later_rows]
         self.refused("numbers and dates", dated, *options, "--extend", str(self.folder / "old.json"))
 
@@ -684,6 +685,46 @@ class CheckerTests(SplitCase):
         code, report = self.verdict(self.made(rows, *old)[1], "--strict")
         self.assertEqual((code, report["assignment_check"]["mode"], report["assignment_check"]["verified"]), (0, "random-groups", False))
 
+    def test_rejected_input_carries_the_status_label(self):
+        path = self.folder / "damaged.json"
+        for content in ("{", "[]", '{"train": 3}'):
+            path.write_text(content)
+            shown = subprocess.run([sys.executable, "-I", "-B", str(SCRIPT.with_name("check_split_integrity.py")), str(path), "--status", "synthetic"],
+                                   capture_output=True, text=True, timeout=300)
+            report = json.loads(shown.stdout)
+            self.assertEqual((shown.returncode, report["status"], report["status_label"]), (2, "rejected", "synthetic"), content)
+
+    def test_ids_without_a_group_are_not_called_verified(self):
+        good = self.made(run_rows(80), "--mode", "hash")[1]
+        lost = good["train"][:3]
+        for groups, count in (({i: g for i, g in good["groups"].items() if i not in lost}, 3), ({**good["groups"], lost[0]: None}, 1),
+                              ({}, len(good["groups"]))):
+            code, report = self.verdict({**good, "groups": groups})
+            found = report["assignment_check"]
+            self.assertEqual((code, report["status"], found["verified"], found["ids_without_group"], found["problems"]),
+                             (3, "incomplete", False, count, []))
+            text = check_split_integrity._format(report)
+            self.assertIn(f"{count} ID(s) have no group", text)
+            self.assertNotIn("every group is in the split", text)
+
+    def test_the_case_rule_of_the_record_holds_for_the_leakage_check(self):
+        """Run3 and run3 are two groups of a manifest made with --case-sensitive. Without the record they are one, which leaks."""
+        rows = [{**r, "run": r["run"].upper() if i % 2 else r["run"]} for i, r in enumerate(run_rows(60))]
+        manifest = self.made(rows, "--mode", "hash", "--case-sensitive")[1]
+        code, report = self.verdict(manifest, "--strict")
+        self.assertEqual((code, report["group_leakage"], report["normalization"]),
+                         (0, {}, {"strip_whitespace": True, "case_sensitive": True, "case_sensitive_from": "assignment"}))
+        record = manifest.pop("assignment")
+        self.assertEqual(self.verdict(manifest, "--strict")[1]["failure_kind"], ["leakage"])
+        folded = self.made(rows, "--mode", "hash")[1]  # a real leak is still found under a record with the folding rule
+        self.assertFalse(folded["assignment"]["case_sensitive"])
+        self.assertIn("leakage", self.verdict({**manifest, "assignment": {**record, "case_sensitive": False}}, "--strict")[1]["failure_kind"])
+        places = [i for i in manifest["train"] if sum(manifest["groups"][j] == manifest["groups"][i] for j in manifest["train"]) > 1]
+        moved = {**manifest, "assignment": record, "train": [i for i in manifest["train"] if i != places[0]], "test": [*manifest["test"], places[0]]}
+        self.assertIn("leakage", self.verdict(moved, "--strict")[1]["failure_kind"])
+        for useless in ({"mode": "banana", "case_sensitive": True}, {"mode": "hash", "case_sensitive": "yes"}):
+            self.assertIn("leakage", self.verdict({**manifest, "assignment": useless})[1]["failure_kind"])
+
     def test_manifests_that_do_not_follow_their_rule_fail(self):
         good = self.made(run_rows(200), "--mode", "hash", "--salt", "s")[1]
         record = good["assignment"]
@@ -711,6 +752,7 @@ class CheckerTests(SplitCase):
                  ("case_sensitive", {**record, "case_sensitive": "no"}), ("either folds or fractions", {**record, "folds": 3}),
                  ("either folds or fractions", {**record, "fractions": None}),
                  ("folds must be", {**record, "folds": 1, "fractions": None}), ("fractions must be", {**record, "fractions": [0.5, 0.5]}),
+                 ("fractions must be", {**record, "fractions": [10 ** 400, 0.5, 0.5]}),
                  ("fractions must be", {**record, "fractions": [0.6, 0.6, 0.2]}), ("fractions must be", {**record, "fractions": "all"})]
         for pattern, content in wrong:
             with self.subTest(content):
