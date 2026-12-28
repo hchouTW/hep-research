@@ -6975,6 +6975,156 @@
    "natural": true
   },
   {
+   "id": "j17",
+   "lang": "en",
+   "kind": "journey",
+   "prompt": "Design the trigger menu and the offline selection of our search together, within 100 kHz at the first level and 2 GB/s to storage, and plan how each trigger efficiency will be measured.",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "journey": "J17",
+   "set": "TRIGSEL",
+   "chain": [
+    "hep-measurement",
+    "hep-detector",
+    "hep-measurement"
+   ],
+   "note": "hep-detector supplies rate, turn-on, coincidence, emulation and sizing evidence; the trigger-design stays with hep-measurement"
+  },
+  {
+   "id": "ts-joint-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "設計 trigger 和 selection，頻寬不超過 2 GB/s。",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-joint-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Choose the online thresholds, the prescales and the offline cuts at the same time, so that the search keeps its sensitivity inside the storage budget.",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-acc-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "What accidental rate does a 3-of-4 time-of-flight coincidence have with 5 kHz of noise per plane and 100 ns pulses?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "trigger rates and logic"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-acc-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "3-of-4 TOF coincidence 的 accidental rate 怎麼算？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-size-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "How large may the prescale of our unbiased trigger be if I need the trigger efficiency to 0.5% in every bin?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "trigger rates and logic"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-size-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "unbiased trigger 要多大 prescale 才能把效率量到 0.5%？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-rate-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Ten trigger paths share events. What total rate and bandwidth do they give after prescales, and what does each path cost on its own?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "trigger rates and logic"
+   ],
+   "not": "hep-measurement",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-burst-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "背景擊中隨機湊在一起，也會讓「10 秒內至少 8 個擊中」的爆發觸發誤報，一年大約會有幾次？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-turnon-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Fit the turn-on curve of this trigger and give the 95% efficiency point with its interval.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "intervals and limits"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-turnon-nb-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "trigger turn-on 曲線怎麼擬合？",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "not": "hep-detector",
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-anomaly-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Train an autoencoder on unbiased events for an anomaly trigger, with weak supervision from two control samples.",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [
+    "weak supervision"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-anomaly-nb-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "anomaly trigger 模型怎麼訓練？",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [],
+   "not": "hep-detector",
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
    "id": "pr-op-nb-1",
    "lang": "en",
    "kind": "neighboring",

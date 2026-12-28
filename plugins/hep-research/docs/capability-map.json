@@ -70,6 +70,18 @@
    ]
   },
   {
+   "id": "joint-trigger-selection-design",
+   "capability": "Joint trigger and selection design: nine steps from the registered objective to the closure test, the trigger-design artifact with its rule checks, three synthetic examples",
+   "owner": "hep-measurement",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "TRIGSEL-T2",
+    "TRIGSEL-T3",
+    "TRIGSEL-T4"
+   ]
+  },
+  {
    "id": "response-folding",
    "capability": "Response objects, forward folding, double-counting checks",
    "owner": "hep-detector",
@@ -804,6 +816,16 @@
    "v1": true,
    "items": [
     "TRIGSEL-T1"
+   ]
+  },
+  {
+   "id": "trigger-selection-optimization",
+   "capability": "Joint search of online thresholds, menu, prescales, event content and offline cuts under rate and bandwidth budgets in every prescale column, with live fractions per condition bin and the figure judged on events that did not choose",
+   "owner": "hep-detector",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "TRIGSEL-T2"
    ]
   },
   {

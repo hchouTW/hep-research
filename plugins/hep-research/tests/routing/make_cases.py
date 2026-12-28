@@ -744,6 +744,21 @@ C = [
  # operating conditions (WP-OP)
  ("pr-op-1", "en", "direct", "The gain of our silicon photomultipliers falls when the hall gets warmer, and the thermometer sits a metre away from them. How do I measure the temperature coefficient with this delay and use it in the calibration and alignment constants of the detector?", "hep-detector", ["calibration and alignment"], None, None, {"set": "PRACTICE"}),
  ("pr-op-nat-1", "zh-Hant", "direct", "太空實驗的追蹤器會隨軌道溫度變形，我想用徑跡頻繁做對準。每個時間區間要多長、需要多少徑跡，才不會把統計漲落當成位移？", "hep-detector", [], None, None, {"set": "PRACTICE", "natural": True}),
+ # trigger design (TRIGSEL): hep-measurement owns the joint design; rates, coincidences, sizing and emulation are
+ # hep-detector's; a turn-on fit or an interval is hep-statistics' (r4-eff-1); training a trigger model is hep-ml's
+ ("j17", "en", "journey", "Design the trigger menu and the offline selection of our search together, within 100 kHz at the first level and 2 GB/s to storage, and plan how each trigger efficiency will be measured.", "hep-measurement", ["joint trigger and selection design"], None, "J17", {"set": "TRIGSEL", "chain": ["hep-measurement", "hep-detector", "hep-measurement"], "note": "hep-detector supplies rate, turn-on, coincidence, emulation and sizing evidence; the trigger-design stays with hep-measurement"}),
+ ("ts-joint-nat-1", "zh-Hant", "direct", "設計 trigger 和 selection，頻寬不超過 2 GB/s。", "hep-measurement", [], None, None, {"set": "TRIGSEL", "natural": True}),
+ ("ts-joint-nb-1", "en", "neighboring", "Choose the online thresholds, the prescales and the offline cuts at the same time, so that the search keeps its sensitivity inside the storage budget.", "hep-measurement", ["joint trigger and selection design"], "hep-detector", None, {"set": "TRIGSEL"}),
+ ("ts-acc-1", "en", "direct", "What accidental rate does a 3-of-4 time-of-flight coincidence have with 5 kHz of noise per plane and 100 ns pulses?", "hep-detector", ["trigger rates and logic"], None, None, {"set": "TRIGSEL"}),
+ ("ts-acc-nat-1", "zh-Hant", "direct", "3-of-4 TOF coincidence 的 accidental rate 怎麼算？", "hep-detector", [], None, None, {"set": "TRIGSEL", "natural": True}),
+ ("ts-size-1", "en", "direct", "How large may the prescale of our unbiased trigger be if I need the trigger efficiency to 0.5% in every bin?", "hep-detector", ["trigger rates and logic"], None, None, {"set": "TRIGSEL"}),
+ ("ts-size-nat-1", "zh-Hant", "direct", "unbiased trigger 要多大 prescale 才能把效率量到 0.5%？", "hep-detector", [], None, None, {"set": "TRIGSEL", "natural": True}),
+ ("ts-rate-nb-1", "en", "neighboring", "Ten trigger paths share events. What total rate and bandwidth do they give after prescales, and what does each path cost on its own?", "hep-detector", ["trigger rates and logic"], "hep-measurement", None, {"set": "TRIGSEL"}),
+ ("ts-burst-nat-1", "zh-Hant", "direct", "背景擊中隨機湊在一起，也會讓「10 秒內至少 8 個擊中」的爆發觸發誤報，一年大約會有幾次？", "hep-detector", [], None, None, {"set": "TRIGSEL", "natural": True}),
+ ("ts-turnon-nb-1", "en", "neighboring", "Fit the turn-on curve of this trigger and give the 95% efficiency point with its interval.", "hep-statistics", ["intervals and limits"], "hep-detector", None, {"set": "TRIGSEL"}),
+ ("ts-turnon-nb-2", "zh-Hant", "neighboring", "trigger turn-on 曲線怎麼擬合？", "hep-statistics", [], "hep-detector", None, {"set": "TRIGSEL", "natural": True}),
+ ("ts-anomaly-nb-1", "en", "neighboring", "Train an autoencoder on unbiased events for an anomaly trigger, with weak supervision from two control samples.", "hep-ml", ["weak supervision"], "hep-detector", None, {"set": "TRIGSEL"}),
+ ("ts-anomaly-nb-2", "zh-Hant", "neighboring", "anomaly trigger 模型怎麼訓練？", "hep-ml", [], "hep-detector", None, {"set": "TRIGSEL", "natural": True}),
  ("pr-op-nb-1", "en", "neighboring", "We cut the passages through the radiation belts from our balloon data. How do these cuts enter the exposure and live time of the flux, and which systematic uncertainty follows?", "hep-measurement", ["live time"], "hep-detector", None, {"set": "PRACTICE"}),
 ]
 

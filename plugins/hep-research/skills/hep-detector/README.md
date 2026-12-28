@@ -4,10 +4,11 @@ Detector performance and response for collider, fixed-target, neutrino, rare-eve
 
 ## Core capabilities
 
-- Owns: signal formation, reconstruction, detector calibration, alignment, efficiency and resolution, truth matching, detector simulation, data/MC comparison, parametrized response for recasting, response matrices, forward folding of predictions, double-counting checks, detector design principles, sourced detector atlas.
+- Owns: signal formation, reconstruction, detector calibration, alignment, efficiency and resolution, truth matching, trigger rates and logic, detector simulation, data/MC comparison, parametrized response for recasting, response matrices, forward folding of predictions, double-counting checks, detector design principles, sourced detector atlas.
 - Signal formation and readout: front-end electronics (noise, thresholds, timing, quantization, pileup, SiPM, dead time), optimal-filter weights of a sampled pulse, hit efficiency against noise occupancy, S-curve fits and threshold trim.
 - Reconstruction: tracking, vertexing, calorimetry, particle identification (TOF, dE/dx, RICH; many-sample charge and log-likelihood ratio), timing, Cherenkov, transition radiation, time of flight, muon systems.
 - Efficiency and resolution: tag-and-probe from counts or weighted probes, truth matching, core and tails reported separately.
+- Trigger rates and logic: rates and bandwidth of a menu, coincidences and accidentals, reference-sample sizing, emulation checks, and the search of thresholds, menu and offline cuts together (the `trigger-design` itself belongs to hep-measurement).
 - Response matrices: built from matched events, era responses mixed or stacked, species-migration blocks, forward folding, double-count check against the correction chain.
 - Calibration, alignment and conditions: stability over time (trends, change points, CUSUM), proposed calibration era boundaries, propagation of a calibration residual into yields and ratios.
 - Charge-sign confusion rates; survival and fragmentation feed-down of nuclei in detector material.
@@ -20,7 +21,7 @@ Detector performance and response for collider, fixed-target, neutrino, rare-eve
 
 Use when:
 
-- the deliverable is about how a detector responds: signal formation and readout, radiation damage, design principles and trade-offs, reconstruction (including Cherenkov/RICH ring reconstruction, TOP (time-of-propagation) counters, transition radiation (TRD)), calibration and alignment, efficiency and resolution (including Crystal Ball resolution shapes), detector simulation (Geant4), data/MC agreement, conditions and their provenance;
+- the deliverable is about how a detector responds: signal formation and readout, radiation damage, design principles and trade-offs, reconstruction (including Cherenkov/RICH ring reconstruction, TOP (time-of-propagation) counters, transition radiation (TRD)), calibration and alignment, efficiency and resolution (including Crystal Ball resolution shapes), trigger rates and logic (rates, bandwidth, coincidences, latency, emulation, burst and streaming reduction), detector simulation (Geant4), data/MC agreement, conditions and their provenance;
 - a response matrix, folding a prediction through the response, or a parametrized response for recasting is needed;
 - the question concerns geomagnetic cutoff backtracing (OTSO);
 - the question concerns a named experiment's detector or resolution (load it first even for a quick question: it reads the profile or sourced atlas and asks which configuration is meant instead of quoting from memory).
@@ -29,8 +30,8 @@ Not for:
 
 | Need | Hand to |
 |---|---|
-| Unfolding, fits on the response; tag-and-probe pass/fail fit, pileup systematics; limits | hep-statistics |
-| Measurement design using these numbers | hep-measurement |
+| Unfolding, fits on the response; tag-and-probe pass/fail fit, trigger turn-on fit, pileup systematics; limits | hep-statistics |
+| Measurement design using these numbers; joint trigger and selection design | hep-measurement |
 | Theory; the truth-level prediction to fold comes from hep-theory as a `prediction` | hep-theory |
 | Simulation production, conditions code, generic code | hep-computing |
 | ML-based reconstruction or calibration; training a learned fast simulation or ML response model | hep-ml |
