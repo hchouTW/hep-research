@@ -111,9 +111,9 @@ seeds unite, k-of-n is the union of its combinations; one threshold shared by n 
   missing or unknown, any variable that both cut with a threshold can be that score: U, which asks for the working point.
 - A variable that is cut both plainly and per channel, or in two sets of channels, is such a condition too.
 - More than 500 alternatives of a path, or 200000 comparisons for a plan in all its columns: U `chain_not_decided`. The settings of the
-  conditions that the reference has count, too. If they alone exceed the number, the answer is `chain_not_nested` U; if they stay below it, a later column can
-  run out of comparisons and get `chain_not_decided` U, so the order of the columns matters. This starts at about 20 alternatives with 8 conditions: give
-  path and reference fewer alternatives or seeds. More than 4 unknown prescales among the path, the reference and their seeds in one column: U.
+  conditions that the reference has are counted for each column on their own and take nothing from what follows. If they need more comparisons than are
+  left, the answer is `chain_not_nested` U. This starts at about 20 alternatives with 8 conditions: give path and reference fewer alternatives or
+  seeds. More than 4 unknown prescales among the path, the reference and their seeds in one column: U.
 
 `tests/contracts/test_trigger_design_oracle.py` compares the rule with a direct evaluation of random menus on a grid.
 
