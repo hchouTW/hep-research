@@ -25,8 +25,9 @@ OFFSETS = (0, 10 ** 4, 10 ** 7, -1_700_000_000)
 FIRST, SECOND = [0, 1, 2, 4, 6, 7], [3, 5, 8, 9, 10, 11]     # in milliunits; mirror images and others tie
 
 
-def gram_distances(z):
+def gram_distances(z, measure=1.0):
     """The distances before the correction."""
+    z = z * measure
     sq = (z ** 2).sum(axis=1)
     d2 = np.maximum(sq[:, None] + sq[None, :] - 2.0 * (z @ z.T), 0.0)
     np.fill_diagonal(d2, 0.0)
@@ -108,8 +109,30 @@ class Offset(unittest.TestCase):
                     self.assertEqual(got["p_value"], want["p_value"])
                     self.assertGreater(got["statistic_observed"], 0.0)
 
+    def test_large_samples_with_a_small_spread(self):
+        """Metamorphic: 2 x 400 unix times that spread over 0.1 ms, with the p-value of the same times minus 1.7e9 (exact in
+        double precision). The tie tolerance of the first correction grew with N and the offset: p was 1."""
+        rng = np.random.default_rng(3)
+        x, y = 1.7e9 + 1e-4 * rng.normal(size=400), 1.7e9 + 1e-4 * rng.normal(0.15, 1.0, 400)
+        for name, scale in itertools.product(("energy", "mmd", "knn"), ("none", "pooled-std")):
+            with self.subTest(name=name, scale=scale):
+                got, want = (dt.permutation_null(prepared(u, v, name, scale), 199, np.random.default_rng(1))["p_value"]
+                             for u, v in ((x, y), (x - 1.7e9, y - 1.7e9)))
+                self.assertEqual(got, want)
+
+    def test_neighbours_at_equal_distance(self):
+        """Oracle (exhaustive): whole numbers, whose distances tie exactly; the same data in steps of 0.1 near 1000."""
+        rng = np.random.default_rng(2)
+        for _ in range(20):
+            x, y = rng.integers(0, 12, 9), rng.integers(1, 13, 9)
+            for scale in ("none", "pooled-std"):
+                got, want = (prepared(u, v, "knn", scale, neighbours=3).observed()
+                             for u, v in ((1000 + 0.1 * x, 1000 + 0.1 * y), (x, y)))
+                self.assertAlmostEqual(got, want, places=12)
+
     def test_negative_control_gram_distances(self):
-        with mock.patch.object(dt, "difference_distances", gram_distances):
+        with mock.patch.object(dt, "difference_distances", gram_distances), \
+                mock.patch.object(dt, "common_grid", lambda values: None, create=True):
             self.assertGreater(abs(prepared(*sample(-1.7e9)).observed() / prepared(*sample(0.0)).observed() - 1.0), 0.1)
 
 
