@@ -318,6 +318,20 @@ class ChainTests(unittest.TestCase):
         self.assertLessEqual(found["signed"], 0.03)
         self.assertGreater(found["absolute"], 0.03)
 
+    def test_what_is_in_the_data_is_absorbed(self):
+        """A second component in 10% of the data closes on such data; the distance to the pure sample stays below that fraction."""
+        rng = np.random.default_rng(13)
+        config = settings(["y"])
+
+        def mixed(rows):
+            return rows_of([rng.uniform(0, 1, rows)], [np.where(rng.random(rows) < 0.1, rng.normal(4, 0.3, rows), rng.normal(size=rows))])
+        events, judged = (rows_of([rng.uniform(0, 1, 40_000)], [rng.normal(size=40_000)]) for _ in range(2))
+        moved = fitted(config, events, mixed(40_000)).correct(judged["C"], judged["Y"], np.zeros_like(judged["Y"]))
+        self.assertEqual(tool.compare_samples({**judged, "Y": moved}, mixed(40_000), config, 0.0)["verdict"], "closes")
+        wrong = distance(moved[:, 0], rng.normal(size=40_000))
+        self.assertGreater(wrong, 0.05)
+        self.assertLess(wrong, 0.1 + 0.02)
+
     def test_weights_have_no_scale(self):
         """A constant factor on all weights changes no value (D2)."""
         config, (events, target, judged, _), _ = self.pair(3000, 5)
