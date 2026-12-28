@@ -20,9 +20,10 @@ when its label is observed: no output of this tool holds observed counts. A kind
   variations        [...], one entry per systematic source, each with a "name" (its fit parameter):
     {"kind": "rescored", "up": FILE or [FILES], "down": the same (optional), "events": "same-events" or "independent"}
         same-events: the varied sample holds the nominal events (matched by sample and id); events that only one of the
-        two holds are allowed. An id must keep its label and its fold; when separate files use the same ids, give the
-        ids a prefix per file if the tool reports a changed label. independent: another production; equal ids are then
-        no match.
+        two holds are allowed. An id must keep its label and its fold. When the nominal files use the same ids in
+        several samples, a changed label looks like two events of which one goes and one comes: a warning gives the
+        number for the samples of acts_on, and a prefix per file removes the doubt. independent: another production;
+        equal ids are then no match.
     {"kind": "weights", "up": COLUMN, "down": COLUMN (optional), "meaning": "weight" (default) or "factor"}
     both: "acts_on": [sample names], default all samples. Without "down" the variation is one-sided.
 Optional, with the default:
@@ -441,8 +442,6 @@ def pair_events(nominal: dict, varied: dict, same_events: bool, what: str) -> di
     key = code * (int(max(nominal["sample"].max(initial=0), varied["sample"].max(initial=0))) + 1) + \
         np.concatenate([nominal["sample"], varied["sample"]])
     first, second = key[:n], key[n:]
-    if same_events:
-        check_labels_agree(nominal["all_ids"], varied["all_ids"], what)
     _, place, other = np.intersect1d(first, second, assume_unique=True, return_indices=True)
     matched = {"nominal": place, "varied": other}
     if same_events:
@@ -483,24 +482,38 @@ def pair_events(nominal: dict, varied: dict, same_events: bool, what: str) -> di
     return pairs
 
 
-def check_labels_agree(nominal, varied, what: str) -> None:
-    """Refuse an id that one sample loses and another one gains: a changed label, or two files with the same ids.
+def check_labels_agree(nominal, varied, acting, what: str, warnings: list[str]) -> None:
+    """An id that one sample loses and another one gains has a changed label, and is refused when one of the two samples
+    is in `acting`.
 
-    When the nominal files share ids, a sample without any row in the varied files has lost nothing."""
+    When the nominal files use the same ids in several samples, it can as well be two events, one that leaves the
+    selection and one that enters it. Then it is a warning, for changes within `acting`; events are matched by sample and
+    id, so both count as events of one sample only."""
     import numpy as np
     ids, code = np.unique(np.concatenate([nominal[0], varied[0]]), return_inverse=True)
     sample = np.concatenate([nominal[1], varied[1]]) + 1
-    span = int(sample.max(initial=0)) + 1
+    span, acting = int(sample.max(initial=0)) + 1, np.asarray(acting) + 1
     n, pair = len(nominal[0]), code * span + sample
     before, after = np.unique(pair[:n]), np.unique(pair[n:])
     lost, gained = np.setdiff1d(before, after, assume_unique=True), np.setdiff1d(after, before, assume_unique=True)
-    if len(np.unique(before // span)) < len(before):
-        lost = lost[np.isin(lost % span, after % span)]
+    shared = len(np.unique(before // span)) < len(before)
+    if shared:
+        lost = lost[np.isin(lost % span, acting)]
+        gained = gained[np.isin(gained % span, acting)]
     changed = np.intersect1d(lost // span, gained // span)
-    if len(changed):
-        raise InputError(f"{what}: {len(changed)} id(s) have another label than in the nominal sample, for example "
-                         f"{str(ids[changed[0]])!r}. Correct the labels; if separate files use the same ids for "
-                         "different events, give the ids a prefix per file")
+    moved = np.concatenate([lost, gained])
+    changed = np.intersect1d(changed, moved[np.isin(moved % span, acting)] // span)
+    if not len(changed):
+        return
+    if shared:
+        warnings.append(f"{what}: {len(changed)} id(s) are gone from one sample and new in another one, for example "
+                        f"{str(ids[changed[0]])!r}. The nominal files use the same ids in several samples, so they are taken "
+                        "as different events that leave and enter the selection. If labels changed instead, correct them; "
+                        "a prefix per file for the ids makes this check exact")
+        return
+    raise InputError(f"{what}: {len(changed)} id(s) have another label than in the nominal sample, for example "
+                     f"{str(ids[changed[0]])!r}. Correct the labels; if separate files use the same ids for "
+                     "different events, give the ids a prefix per file")
 
 
 def poisson_error(pairs: dict, chosen, values) -> float:
@@ -609,6 +622,8 @@ def compare_side(nominal: dict, varied: dict, variation: dict, side: str, config
         if not (varied["sample"] == number).any():
             raise InputError(f"{what}: no event of the sample {name!r}; leave it out of acts_on if the source does not "
                              "act on it")
+    if variation["events"] == "same-events":
+        check_labels_agree(nominal["all_ids"], varied["all_ids"], variation["sample_numbers"], what, warnings)
     pairs = pair_events(nominal, varied, variation["events"] == "same-events", what)
     result = {"samples": {}, "kinds": {}}
     for number, name in zip(variation["sample_numbers"], variation["acts_on"]):

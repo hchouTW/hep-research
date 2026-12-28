@@ -760,8 +760,9 @@ class RefusalTests(Workdir):
         self.run_tool(nominal, good, code=2)
 
     def test_changed_label_in_several_files(self):
-        """A label change is found also when signal and background are separate files. Equal ids of different events that
-        come and go are refused with the remedy; a prefix per file, or a source that varies one file only, works."""
+        """A label change is found also when signal and background are separate files with ids of their own. Files that use
+        the same ids: events that come and go give a warning with their number; a prefix per file, or a source that
+        varies one file only, gives none."""
         def write(name, label, ids, scores):
             return write_sample(self.folder / f"{name}.csv", {"id": ids, "score": scores, "label": label, "weight": [1.0] * len(ids)})
         write("signal", [1, 1], ["3", "4"], [0.3, 0.9])
@@ -770,17 +771,49 @@ class RefusalTests(Workdir):
         report, _ = self.run_tool(nominal, configuration([rescored("scale", "changed.csv")]), code=2)
         self.assertIn("1 id(s) have another label", report["error"])
         self.assertIn("'1'", report["error"])
-        for prefix, code in (("", 2), ("b", 0)):
+        for prefix, warned in (("", True), ("b", False)):
             nominal = [write("signal", [1] * 3, ["1", "2", "3"], [0.3, 0.9, 0.9]),
                        write("background", [0] * 3, [prefix + i for i in "124"], [0.2, 0.8, 0.8])]
             write("signal_up", [1] * 2, ["1", "2"], [0.3, 0.9])
             write("background_up", [0] * 4, [prefix + i for i in "1234"], [0.2, 0.8, 0.8, 0.8])
             source = {**rescored("scale", ""), "up": ["signal_up.csv", "background_up.csv"]}
-            report, _ = self.run_tool(nominal, configuration([source]), code=code)
-            self.assertEqual("prefix per file" in report.get("error", ""), code == 2)
+            report, out = self.run_tool(nominal, configuration([source]))
+            self.assertEqual(["1 id(s) are gone from one sample and new in another one, for example '3'" in w for w in report["warnings"]
+                              if "gone from" in w], [True] * warned)
+            # signal 3 left bin 1 and background 3 entered it: one event each, never a pair
+            for sample, change in (("signal", -1.0), ("background", 1.0)):
+                found = self.templates(out, "scale", sample)
+                self.assertEqual((found["shift"].tolist(), found["error"].tolist()), ([0.0, change], [0.0, 1.0]))
         nominal[1] = write("background", [0] * 3, ["1", "2", "4"], [0.2, 0.8, 0.8])
         write("background_up", [0] * 4, ["1", "2", "3", "4"], [0.2, 0.8, 0.8, 0.8])
         self.run_tool(nominal, configuration([rescored("scale", "background_up.csv", acts_on=["background"])]))
+
+    def test_samples_that_do_not_act(self):
+        """Ids 3 to 7: with ids of their own a label that changes is refused only if one of its samples acts. With shared
+        ids, only events that change between two acting samples are counted."""
+        samples = [{"name": n, "kind": k, "labels": [n]} for n, k in (("sig", "signal"), ("top", "background"), ("jets", "background"))]
+
+        def run(nominal, varied, acts_on, code=0):
+            paths = [write_sample(self.folder / f"{name}.csv", {"id": [i for i, _ in rows], "label": [x for _, x in rows],
+                                                                "score": [0.2, 0.8] * (len(rows) // 2) + [0.8] * (len(rows) % 2),
+                                                                "weight": [1.0] * len(rows)})
+                     for name, rows in (("nominal", nominal), ("varied", varied))]
+            report, _ = self.run_tool(paths[0], configuration([rescored("scale", paths[1], acts_on=acts_on)], samples=samples,
+                                                              score_edges=[0.0, 1.0]), code=code)
+            return report.get("error", "") + " ".join(w for w in report.get("warnings", []) if "gone from" in w)
+        own = [("s1", "sig"), ("s2", "sig"), ("t1", "top"), ("t2", "top"), ("j1", "jets"), ("j2", "jets")]
+        changed = [*own[:3], ("t2", "jets"), *own[4:]]
+        self.assertEqual(run(own, changed, ["sig"]), "")
+        for acting in (["top"], ["jets"], ["sig", "top"]):
+            self.assertIn("1 id(s) have another label", run(own, changed, acting, code=2))
+        shared = [(i, name) for name in ("sig", "top", "jets") for i in "12345"]
+        varied = [r for r in shared if r not in (("3", "top"), ("4", "top"), ("5", "sig"))] + [("6", "jets")]
+        nominal = [r for r in shared if r not in (("3", "jets"), ("4", "jets"), ("5", "top"))] + [("6", "sig"), ("6", "top")]
+        # gone: top 3, top 4, sig 5, sig 6, top 6; new: jets 3, jets 4, top 5, jets 6
+        for acting, number in ((["sig"], 0), (["top"], 0), (["top", "jets"], 3), (["sig", "top"], 1), (["sig", "jets"], 1),
+                               (["sig", "top", "jets"], 4)):
+            message = run(nominal, varied, acting)
+            self.assertEqual(message.split(" id(s)")[0].split(": ")[-1], str(number) if number else "", acting)
 
     def test_varied_bin_with_nothing_expected(self):
         """The varied total is zero in a bin: the likelihood at theta = 1 would not exist. The other samples count."""
