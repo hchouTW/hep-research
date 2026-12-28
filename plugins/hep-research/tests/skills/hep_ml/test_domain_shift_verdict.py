@@ -983,6 +983,17 @@ class UnequalNumbersOfGroups(unittest.TestCase):
             out = report(columns(np.c_[x, rng.normal(size=len(x))], run=k), columns(np.c_[y, rng.normal(size=len(y))], run=codes), "--group-column", "run")[1]
             self.assertEqual((out["drivers"], out["features"]["x0"]["few_values"]["loss_not_found"]), (drivers, lost))
 
+    def test_error_of_the_larger_sample_counts(self):
+        """12% of 150 groups against none of 40: beside an exact fraction 2 x 0.88^40 = 0.012 would be below the threshold 0.0125; with
+        the 150 groups as binomial draws it is 0.022."""
+        rng = np.random.default_rng(230)
+        a = columns(np.c_[(np.arange(150) < 18).astype(float).repeat(10), rng.normal(size=1500)], run=np.arange(150).repeat(10))
+        b = columns(np.c_[np.zeros(2000), rng.normal(size=2000)], run=np.arange(40).repeat(50))
+        feature = report(a, b, "--group-column", "run")[1]["features"]["x0"]
+        self.assertGreater(feature["ks"]["d"], feature["ks"]["critical_d"])
+        self.assertAlmostEqual(feature["ks"]["p"], 0.0224, delta=0.0005)
+        self.assertEqual(feature["few_values"]["loss_not_found"], [1.0])
+
     def test_weighted_groups_are_binned_without_more_evidence(self):
         rng = np.random.default_rng(229)
         codes, w = np.arange(3000).repeat(10), rng.lognormal(0, 0.5, 30000)

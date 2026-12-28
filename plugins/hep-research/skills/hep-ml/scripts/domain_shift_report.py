@@ -1318,7 +1318,7 @@ def main(argv=None) -> int:
     ap.add_argument("--features", required=True, help="comma-separated numeric columns")
     ap.add_argument("--control-sample", required=True, help="name of the target sample (data or control region)")
     ap.add_argument("--weight-column")
-    ap.add_argument("--group-column", help="rows sharing a value form one group (run, event or file). Without it rows count as independent; "
+    ap.add_argument("--group-column", help="rows sharing a value form one group (run or event; no files that only divide a simulation). Without it rows count as independent; "
                                            "if whole runs share a value, equal samples were then called shifted in 67%% to 78%% of the comparisons")
     ap.add_argument("--reference-group-column", help="group column of the reference only (overrides --group-column)")
     ap.add_argument("--target-group-column", help="group column of the target only; two different names: the groups of "

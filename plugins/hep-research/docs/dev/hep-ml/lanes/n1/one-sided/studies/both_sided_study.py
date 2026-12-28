@@ -61,6 +61,10 @@ for size in (3, 5, 10):
 for few in (40, 100):
     add("outside", f"{few} files with the flag in 2% of the rows beside {few} groups that share it", WIDE, p=0.02, few=few, ratio=1, files=True)
 
+for size in (3, 5, 10):  # added after the counted run: here 5% of the groups have the flag, so more of the rows
+    for ratio, beside in ((None, "5,000 single rows"), (62.5, "2500 groups")):
+        add("outside", f"5% of 40 groups have the flag and are {size} times larger, beside {beside}", (120, None, "max"), p=0.05 * size / (1 + 0.05 * (size - 1)), few=40, ratio=ratio, larger=size)
+
 
 def larger_groups(rng, p, groups, rows, factor):
     """Groups with the flag have factor times the rows, and p is the share of the rows with it."""
