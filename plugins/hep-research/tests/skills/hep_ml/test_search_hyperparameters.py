@@ -630,6 +630,8 @@ class NumbersAndFolds(Workspace):
         zeros = [self.rows_table(np.where(np.arange(300)[:, None] % 10 == 0, 0.0, v), f) for v, f in ((x, 0), (fresh, 10 ** 6))]
         self.assertEqual(tool.identical_rows(*zeros)[:2], (30, 1))
         self.assertGreater(tool.identical_rows(*zeros)[2], 0.99)
+        twice = self.rows_table(np.repeat(x, 2, axis=0), 0, 2)  # the same row twice in one group is no repetition by chance
+        self.assertAlmostEqual(math.log2(tool.identical_rows(twice, self.rows_table(np.vstack([x[:10], fresh[10:]]), 10 ** 6))[2]), -10, delta=1e-6)
         event = np.column_stack([np.arange(300) // 60, np.arange(300) % 60])  # 5 events, 60 rows each that follow from the event
         self.assertAlmostEqual(math.log2(tool.identical_rows(self.rows_table(event, 0, 60), self.rows_table(event, 10 ** 6, 60))[2]), -5 * 6, delta=1e-6)
         event = np.column_stack([np.arange(27) // 3, np.arange(27) % 3])  # 9 events, 3 rows each
@@ -656,8 +658,8 @@ class NumbersAndFolds(Workspace):
         times = [{repr(1.7e9 + 10.0 * i + shift) for i in range(1000)} for shift in (0.25, 3.5)]
         self.assertEqual(tool.same_names(*times), {})
         self.assertEqual(tool.same_names({"0.12345678"}, {"0.12345679"}), {})
-        for known, name in (("0.1", repr(float(np.float32(0.1)))), ("0.12345678", "0.1234568"), ("0.3", "0.30000000000000004"), ("7", "7.0000001"),
-                            ("7", "007"), ("0", "1e-17")):
+        for known, name in (("0.1", repr(float(np.float32(0.1)))), ("0.12345678901", repr(float(np.float32(0.12345678901)))),
+                            ("0.12345678", "0.1234568"), ("0.3", "0.30000000000000004"), ("7", "7.0000001"), ("7", "007"), ("0", "1e-17")):
             self.assertEqual(tool.same_names({known}, {name}), {name: known})
             self.assertEqual(tool.same_names({name}, {known}), {known: name})
         self.assertEqual(tool.same_names({"Run1"}, {"RUN1"}), {"RUN1": "Run1"})

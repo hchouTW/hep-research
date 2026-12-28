@@ -61,8 +61,8 @@ Batch: plan prints the command for batch_campaign.py plan; the folder must be vi
 round: collect --campaign DIR, then plan --round R for the next. In collect a success replaces a recorded failure.
 Limits: a small budget favours points that learn fast (a small learning rate can lose in an early round). confirm runs
 here with --jobs trainings at a time; it is not split into chunks. With 300,000 searched and 300,000 unused events,
-10 features, 2 replicas and one core it took about 3 minutes and 1.1 GB; a million events are not measured. A training has one thread (n_threads of the BDT)
-unless OMP_NUM_THREADS is set. A resampled table repeats a group as a weight.
+10 features, 2 replicas and one core it took 3 to 4 minutes and 1.1 GB; a million events are not measured. A training
+has one thread (n_threads of the BDT) unless OMP_NUM_THREADS is set. A resampled table repeats a group as a weight.
 Exit codes: 0 ok; 1 failed (no trial of a search succeeded); 2 bad input; 3 incomplete (trials without a record, no unused
 events, a failed training in confirm, an inconclusive verdict) or a missing dependency.
 Run: python3 <plugin root>/skills/hep-ml/scripts/search_hyperparameters.py plan --config search.json --out-dir search_run

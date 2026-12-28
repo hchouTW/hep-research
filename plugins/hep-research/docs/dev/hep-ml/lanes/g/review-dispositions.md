@@ -13,3 +13,20 @@
 | Minor: `no-better` with an interval that contains `smallest_effect` | Rule changed: the interval must exclude it (amendment of the card) | `test_no_better_needs_an_interval_that_excludes_the_smallest_effect` |
 | Minor: citation | Read at the source (NIPS 12, p. 310, Eq. 7 and the text below it); page says to what the paper applies it and to what this tool does | - |
 | Minor: "widening is needed" | Changed to conservative, with the numbers of both toy sets | - |
+
+# Answers to review 2 of lane G
+
+| Finding | Answer | Test |
+| --- | --- | --- |
+| Major 1: independent samples refused as copies | Fixed: a table is refused only when chance gives so many shared values with a probability below 0.001. The bound needs no law of the features and counts the repetitions inside both tables, also when there are none; a frequent value counts once. Below the limit the number is reported. The message no longer says that the rows are the same events | `test_identical_rows_are_refused_when_chance_does_not_explain_them`, `test_fresh_samples_of_discrete_features_are_accepted`; `studies/copied_rows.py` |
+| Major 2: a second winner on the same events without a number | Fixed: the tested winners are part of the key, so another winner is the next confirmation with the stricter level. A recorded verdict is never written again; another result of the same confirmation exits with 2 | `test_another_winner_after_a_retry_is_the_next_confirmation`, `test_another_winner_from_a_campaign_is_the_next_confirmation`, `test_verdicts_stay_and_removed_records_are_noticed` |
+| Minor: removed records not noticed | Fixed: folders `confirmation-<key>` without a record give a warning in `confirm` and `collect`, set the label and count for the level | `test_verdicts_stay_and_removed_records_are_noticed` |
+| Time and memory of `confirm` | In the help and on the page | - |
+
+Found in the own search for the same two kinds of fault:
+
+- Honest input refused: fractional groups or ids that lie within 1e-6 of each other counted as the same. 1,000 against 1,000 random numbers, or time
+  stamps in seconds, were refused. Now one must be the other after rounding (`test_names_that_are_only_near_each_other_are_different`).
+- Honest input refused: ids that differ only in case. Case now counts when one of the tables needs it to tell its names apart.
+- An attempt not counted: scores of a confirmation removed or changed, then the call repeated. The second result replaced the first
+  one. It is refused now.
