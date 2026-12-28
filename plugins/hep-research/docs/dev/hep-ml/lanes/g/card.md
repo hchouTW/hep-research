@@ -97,3 +97,44 @@ and decides no verdict. If the interval contains both zero and `smallest_effect`
 - E1, P1, N1 to N3 are run again with the limits above, unchanged. More broken variants: fixed 0.975 quantile; the old rule; later confirmation at the
   first level; comparison of group text only; reverse model trained on the unused events alone.
 - Core-hours: 40 for the lane (coordinator).
+
+## Amendment after review 2 (written before any run of the changed code)
+
+**Identical rows, replaces the rule of K2 for content.** The old rule took the expected number from the repetitions inside the searched table
+and gave it no uncertainty. New rule, without an assumption on the law of the features, and valid when the two tables follow different laws:
+
+- A value is one combination of features and label in single precision. Only values that occur in at least two groups of the two tables together
+  are counted, each once, however many rows have it: a value that is frequent by construction (no hits, a sentinel) counts as one.
+- If the two tables are independent, an occurrence of a value in a given group lies in the searched table with some probability x that
+  depends on the value. A value with t occurrences is then in both tables with probability 1 - x^t - (1-x)^t, at most 1 - 2^(1-t).
+  A value that occurs twice is thus at least as often repeated inside one table as shared by both. The repetitions inside *both* tables measure what
+  chance does, and zero of them is a statement with its own uncertainty: k shared values and no repeated one have probability 2^-k at most.
+- Values that occur in exactly the same groups are not independent when the features belong to the group. They count as 1 + floor((r-1)/10) for r values.
+- The table is refused when the Chernoff bound of the probability of as many shared values is below 0.001. Ten shared values of continuous
+  features reach this, nine do not. Fewer are reported as a number in `identical_rows` and `not_checked`, and nothing is claimed about them.
+- The message says what was counted and that chance does not explain it; not that they are the same events.
+
+**A confirmation is one table and one tested winner.** The key holds plan, table and the parameters of the tested winners. When a replaced failure
+changes the winner, the next call is the next confirmation, with the next number and the stricter level. The new winner follows from the searched events
+alone, so the union bound holds also when the decision to go on depended on the first verdict. A recorded verdict is never written again; a
+repeated call that finds another result is refused and names the recorded one. Folders `confirmation-<key>` without a record give a warning, count
+as confirmations for the level of new ones, and set the label.
+
+**Names equal up to rounding or case.** A name near a known number counts as the same only if one of the two is the other after rounding (to its
+decimals, or to single or half precision). Two fractions that merely lie within 1e-6 of each other, such as random numbers or time stamps, are
+different. Case is ignored only if no table holds two names that differ in case alone.
+
+| Id | Check | Limit | Basis |
+| --- | --- | --- | --- |
+| K5 | Independent samples of one law: 3 features of 100, 30 or 10 values, two features rounded to 0.01 or 0.001, 1 event in 1,000 with all features 0; rows 300/300, 1,000/1,000, 1,000/100,000, 3,000/30,000, 20,000/20,000 and the unequal sizes exchanged; 300 toys each | refused in at most 1 of 100 toys in each row | coordinator |
+| K6 | As K5, with other laws in the two tables (other probabilities of the values), and with 3 rows for each group that share the event features | at most 1 of 100 in each row | the rule must not need one law |
+| K7 | Continuous features, 300 to 20,000 rows in the smaller table: all rows copied; a tenth of the new table copied; a tenth of the searched table copied; also in single precision, with 1 or 3 rows for each group, and with 1 event in 1,000 at zero; 100 toys each | refused in every toy | coordinator |
+| K8 | Another winner on the same table after `run --retry-failed` and after `collect --campaign` | number 2, stricter level, label, both verdicts listed | behavioral |
+| K9 | Deleted scores and another result; deleted last record; deleted `confirmations/` | recorded verdict kept, exit 2; warning, stricter level, never "the only confirmation" | behavioral |
+| K10 | Fractional names: 1,000 against 1,000 random numbers, time stamps, names that differ in case; the spellings of K2 | accepted; refused | behavioral |
+
+- Limits of the check: fewer than ten copied events are not refused, and copies that repeat in many groups of the new table look like
+  discrete features. Both are in the report as a count.
+- Not run again, because no line on their path changes (search, folds, training, replicas, comparison, `judge`, level of confirmation 1): N1 to N3, E1, P1
+  (toy searches), C1a to C1d. Run again: all tests, all broken variants, and `confirm` at 300,000 rows, whose content check changes.
+- Core-hours: 48 for the lane (coordinator).
