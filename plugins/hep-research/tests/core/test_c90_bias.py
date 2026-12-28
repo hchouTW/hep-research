@@ -144,6 +144,96 @@ class Oracle(unittest.TestCase):
         self.assertAlmostEqual(b / sd, -0.088, delta=0.005)
 
 
+def implicit_bias(t, sigma, params, dt) -> float:
+    """The same quantity without a bias formula: the least-squares estimate is the function theta(y) defined by the
+    vanishing gradient of S = sum ((y - mu) / sigma)^2 / 2, and to first order its mean over Gaussian errors is
+    theta(mu) + sum_i sigma_i^2 (d^2 theta / d y_i^2) / 2. SymPy differentiates S (up to third order in the parameters
+    and once more in y); the derivatives of theta(y) follow from differentiating gradient(theta(y), y) = 0 twice."""
+    import sympy as sp
+    y, s, tt, r0, c, th, d = sp.symbols("y s t r0 c th d", real=True)
+    mu = r0 * (1 + c / (sp.exp(-(tt - th) / (d / sp.Rational("4.39"))) + 1))
+    loss = ((y - mu) / s) ** 2 / 2
+    par = (d, r0, c, th)
+    args = (tt, y, s, r0, c, th, d)
+
+    def table(expr_of, *shape):
+        cells = [expr_of(*i).subs(y, mu) for i in np.ndindex(*shape)]     # the data at the truth
+        f = sp.lambdify(args, cells, "numpy", cse=True)
+        return lambda *a: np.array([np.broadcast_to(v, np.shape(a[0])) for v in f(*a)]).reshape(*shape, -1)
+    second = table(lambda a, b: sp.diff(loss, par[a], par[b]), 4, 4)
+    third = table(lambda a, b, e: sp.diff(loss, par[a], par[b], par[e]), 4, 4, 4)
+    grad_y = table(lambda a: sp.diff(loss, par[a], y), 4)
+    second_y = table(lambda a, b: sp.diff(loss, par[a], par[b], y), 4, 4)
+    nl = params.shape[0]
+    npar = 1 + 3 * nl
+    hess, cube = np.zeros((npar, npar)), np.zeros((npar, npar, npar))
+    blocks = []
+    for k in range(nl):
+        idx = np.array([0, 1 + 3 * k, 2 + 3 * k, 3 + 3 * k])
+        a = (t, np.zeros_like(t), sigma[:, k], *params[k], dt)
+        hess[np.ix_(idx, idx)] += second(*a).sum(-1)
+        cube[np.ix_(idx, idx, idx)] += third(*a).sum(-1)
+        blocks.append((idx, grad_y(*a), second_y(*a), sigma[:, k]))
+    inverse = np.linalg.inv(hess)
+    total = 0.0
+    for idx, gy, hy, sig in blocks:
+        for i in range(t.size):
+            first = -inverse[:, idx] @ gy[:, i]
+            source = np.einsum("abc,b,c->a", cube, first, first)
+            source[idx] += 2 * hy[:, :, i] @ first[idx]
+            total += 0.5 * sig[i] ** 2 * float(-inverse[0] @ source)
+    return total
+
+
+@NEEDS_SCIPY
+class FirstOrderMean(unittest.TestCase):
+    """Two more oracles of the reported Delta t; tolerances fixed before the first run."""
+
+    def test_reported_transition_against_the_sympy_expansion(self):
+        """Symbolic: 830 minus the first-order mean shift of implicit_bias (SymPy derivatives), to 1e-3 days."""
+        import modulation_series_fit as tool
+        try:
+            import sympy  # noqa: F401
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        d, truth = synthetic(0.06)
+        lo, q = truth_params(d, truth)
+        shift = implicit_bias(d.t, d.sigma[:, lo], q, float(TRUTH["transition_days"]))
+        self.assertLess(shift, -1.0)
+        f = tool.c90_fit(d, truth["mean"], START)
+        self.assertTrue(f["converged"], f.get("reason"))
+        self.assertAlmostEqual(f["stage1"]["transition_days"], TRUTH["transition_days"] - shift, delta=ORACLE_TOL_DAYS)
+
+    def test_reported_transition_has_the_true_mean_to_first_order(self):
+        """General result: the bias E[estimate] - truth of an unbiased estimator is zero (PDG RPP 2024, sec. 40.2 (b)).
+        The mean over the Gaussian errors is taken with the rule that is exact for polynomials up to third order in
+        them: f(0) + sum_i [f(+h e_i) + f(-h e_i) - 2 f(0)] / (2 h^2), h = 1 standard deviation, one fit of the tool
+        per point. The mean of the reported Delta t is 830 within 0.01 of its standard error; that of the
+        maximum-likelihood estimate (the output before the fix) is more than 0.05 below."""
+        import modulation_series_fit as tool
+        d, truth = synthetic(0.06)
+        d.t, d.sigma, mean = d.t[::2], d.sigma[::2] / math.sqrt(2.0), truth["mean"][::2]
+
+        def reported(y):
+            f = tool.c90_fit(d, y, START)
+            self.assertTrue(f["converged"], f.get("reason"))
+            s1 = f["stage1"]
+            return np.array([s1["transition_days"], s1.get("transition_days_mle", s1["transition_days"])]), s1[
+                "transition_days_sigma"]
+        centre, sd = reported(mean)
+        total = centre.copy()
+        for i, k in np.ndindex(d.t.size, d.sigma.shape[1]):
+            if not d.low[k]:
+                continue                          # stage 1 (Delta t) reads the bins below the split only
+            for sign in (1.0, -1.0):
+                y = mean.copy()
+                y[i, k] += sign * d.sigma[i, k]
+                total += 0.5 * (reported(y)[0] - centre)
+        shift = (total - TRUTH["transition_days"]) / sd
+        self.assertLess(abs(shift[0]), 0.01, (total, sd))
+        self.assertLess(shift[1], -0.05, (total, sd))         # negative control: the estimate without the correction
+
+
 @NEEDS_SCIPY
 class Invariants(unittest.TestCase):
     def test_time_shift_and_scale_leave_the_correction_unchanged(self):
