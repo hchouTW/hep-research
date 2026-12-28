@@ -18,6 +18,8 @@ Software checks establish contract consistency only, not physical validity.
   `detection_limit_relative`; the limit was up to 8 % too low for a control shifted by +0.2 and 12 % too high for -0.2 (control scatter
   four times the nominal one). Verdicts of the nominal run do not change. The output of `examples/geant4-thin-silicon` is regenerated
   (limits change by at most 0.2 %).
+- Descriptions: hep-theory hands fits to data and of time variations to hep-statistics, and hep-measurement names failed cross-checks. The
+  tuning question `st-simcal-2` still goes to hep-statistics in most runs.
 - hep-statistics: `covariance_fit.py` (tabulated-grid fits) and `propagation_fit.py` report the notes of the comparison gate
   under `gate`. Results and exit codes are unchanged.
 - Contracts 3.39.0 (minor; an artifact without `blinding.mode` keeps its validator outcome): optional `blinding.mode` in a

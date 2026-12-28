@@ -8926,4 +8926,19 @@ the shift as sqrt(SE_control^2 + SE_nominal^2) / |reference|; the script divided
 | mutants: the revert, twice the value, 5 % off | all killed |
 | `examples/geant4-thin-silicon`, offline replay | limits change by at most 0.2 %, no verdict changes |
 
+## ROUTING-TIME-VARIATIONS-AND-CROSSCHECKS (2026-12-28, claude-sonnet-5-5): two descriptions, two behaviour cases run
+
+Paid runs approved by the maintainer (USD 25; 20.5 used). The baseline is 0.92.1.
+
+1. **Behaviour cases** `l2-meas-wrong-crosscheck-failed` and `-zh`, written on 2026-12-27 and not run then. Every one of the 20 answers advised against folding the
+   unexplained difference into the systematic uncertainty. The pattern missed several of these refusals ("hides that without explaining it",
+   Simplified Chinese); it was widened with those openings and with new wrong ones as tests. With the skill named: 6 of 6. Without:
+   0 of 6 on 0.92.1, because hep-measurement was not opened; 7 of 8 after its description names failed cross-checks. The pattern was widened on the
+   same answers that it is counted on.
+2. **`v1-r4-transition-2`** (a fit of the time variation of a flux ratio): 6 of 8 on 0.92.1, 8 of 8 after hep-theory hands such fits to
+   hep-statistics.
+3. **Simulator tuning.** `st-simcal-2` stays open (1 of 8). Wordings that helped it moved `st-simcal-nat-1` to hep-detector as well. `st-simcal-nat-1` has 8 of 16 with the new
+   text and 11 of 16 on 0.92.1: 16 runs do not separate them, and a small loss is not excluded.
+4. **Side effects.** 40 other cases once: 37 pass; the three misses fail the same way on 0.92.1.
+
 Passing checks show software consistency, not physical validity.
