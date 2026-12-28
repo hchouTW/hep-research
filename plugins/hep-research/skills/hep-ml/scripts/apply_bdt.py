@@ -22,7 +22,7 @@ samples".
            training numbers of its column: it is rejected within 1e-6 (relative) or 1e-3 of the smallest training step of
            one of them, or within that of its half- or single-precision value. Event keys and ids may be time stamps, which are
            closer than 1e-6: for them only the 1e-3 of the smallest step counts, also around their values with 7 digits or in half or
-           single precision when these lie nearer than half a step. New events come that near by chance, so they are counted: many more
+           single precision where that form can tell the training values apart. New events come that near by chance, so they are counted: many more
            than chance gives are rejected, others are a warning and stand in not_checked. Coarser ones are rejected when a whole chunk
            consists of numbers of that type. Two whole numbers are compared exactly, and
            are rejected when they are equal and written differently (007 and 7). Fractions in a type narrower than double
@@ -574,7 +574,7 @@ def binomial_tail(least: int, trials: int, share: float) -> float:
 class KnownTexts:
     """The texts of one column in the training manifest, and the search for a number that is one of them but written otherwise.
     events: the names of events, which can be closer to each other than NAME_TOLERANCE (time stamps). Then only the smallest training
-    step sets the tolerance, a rounded form counts by itself only if it lies nearer to its number than to the next one, and only an
+    step sets the tolerance, the values in a rounded form count only if this form can tell the training numbers apart, and only an
     equal number is found one by one. Near ones also occur by chance among many events: near_misses counts them."""
 
     def __init__(self, texts, events=False):
@@ -599,18 +599,21 @@ class KnownTexts:
         steps = np.diff(np.unique([number for number, _ in whole + self.fractions]))
         self._step = STEP_TOLERANCE * float(steps.min()) if len(steps) else NAME_TOLERANCE
         self._relative = 0.0 if self.events and len(steps) else NAME_TOLERANCE
-        reach = 0.5 * float(steps.min()) if self.events and len(steps) else math.inf
+        coarsest = float(steps.min()) if self.events and len(steps) else math.inf
         self._equal = dict(whole + self.fractions)
         near = list(self.fractions)
         for number, text in self.fractions:
-            forms = [float(f"{number:.7g}")] if self.events else []  # groups: within NAME_TOLERANCE
+            forms = []  # (value, spacing of the form there)
+            if self.events and number:  # groups: within NAME_TOLERANCE
+                forms.append((float(f"{number:.7g}"), 10.0 ** (math.floor(math.log10(abs(number))) - 6)))
             for kind in (np.float32, np.float16):
-                with np.errstate(over="ignore", under="ignore"):
+                with np.errstate(over="ignore", under="ignore", invalid="ignore"):
                     narrow = kind(number)
-                forms.append(float(narrow))
+                    spacing = abs(float(np.spacing(narrow)))
+                forms.append((float(narrow), spacing))
                 if float(narrow) == number:  # the training itself read this type: also the short decimal form of the value
-                    forms.append(float(str(narrow)))
-            near += [(form, text) for form in forms if abs(form - number) <= reach]
+                    forms.append((float(str(narrow)), spacing))
+            near += [(form, text) for form, spacing in forms if not spacing > coarsest]
         self._near_fractions = sorted(pair for pair in near if math.isfinite(pair[0]))
         self._near = sorted(self._near_fractions + whole)
 

@@ -322,7 +322,7 @@ class OtherManifestTests(Chain):
         def bursts(rng, count):  # three events within 0.3 ms on average
             size = rng.geometric(1 / 3, count)
             return rng.permutation(np.repeat(uniform(rng, count), size) + rng.exponential(1e-4, size.sum()) * (rng.random(size.sum()) > 0.3))[:count]
-        found = {}
+        found, whole = {}, 0
         for draw, count, size, seeds in ((uniform, 1000, 100_000, 12), (uniform, 1000, 400_000, 8), (spills, 1000, 100_000, 8), (bursts, 100, 100_000, 8)):
             for seed in range(seeds):
                 rng = np.random.default_rng([count, size, seed])
@@ -330,13 +330,19 @@ class OtherManifestTests(Chain):
                 training, fresh = stamps[:count], stamps[count:]
                 near = self.near_misses(training, fresh)
                 self.assertFalse(near["clear"], (draw.__name__, count, size, seed, near))
+                if draw is not bursts:
+                    self.assertLess(near["names"], 15)
+                    seconds = self.near_misses(training, np.unique(np.floor(fresh)) + 0.0)  # another clock: 128 s are a step of single precision
+                    self.assertFalse(seconds["clear"], (draw.__name__, count, size, seed, seconds))
+                    whole += seconds["names"]
                 found.setdefault((draw.__name__, size), []).append(near["names"])
                 step = np.diff(np.sort(training)).min()
                 noisy = training + 0.0008 * step
                 if draw is not bursts and (noisy != training).all():
                     self.assertTrue(self.near_misses(training, noisy)["clear"])
-                    self.assertTrue(self.near_misses(training, np.concatenate([fresh, noisy]))["clear"])
+                    self.assertTrue(self.near_misses(training, np.concatenate([noisy, fresh]))["clear"])
         self.assertGreater(sum(map(bool, found["uniform", 400_000])), 1)
+        self.assertGreater(whole, 5)
         self.assertGreater(sorted(found["bursts", 100_000])[4], 20)  # far more than an even density gives
 
     def test_a_dense_run_in_a_long_sample_is_no_noise(self):
@@ -376,6 +382,8 @@ class OtherManifestTests(Chain):
         noisy = {"one bit up": np.nextafter(grid, np.inf), "7 digits": np.array([f"{v * 1.00000004:.7g}0" for v in grid]),
                  "single in 60 of 600 rows": np.where(np.arange(600) % 10 == 7, grid.astype(np.float32), np.round(grid + 6, 2)),
                  "single": grid.astype(np.float32).astype(float), "single as text": np.array([f"{v:.9g}" for v in grid.astype(np.float32)])}
+        rounded = grid[7::10].astype(np.float32).astype(float)  # up to 3e-5 from the training value, more than the tolerance
+        self.assertEqual(self.near_misses(grid, rounded)["names"], 60)
         for name, values in noisy.items():
             with self.subTest(name):
                 error = self.apply(run, self.table("noisy.npz", {**columns, "event": values}), code=2)["error"]

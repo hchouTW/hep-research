@@ -56,6 +56,9 @@ All tolerances are fixed here, before the first run.
 
 After a pilot with 4 seeds, which had no near miss in the burst case, only the sizes of that case were changed: with 1,000 training stamps the training holds two events of one burst, so `t` is tiny and nothing is tested.
 
+After the first full run (commit 34f76648d, no refusal in 700 samples) the rule for rounded forms was made stricter and the whole-second case was added: single precision has a spacing of
+128 s at present-day stamps, so whole seconds can equal the rounded form of a training stamp by chance, with nothing beside it. A form now counts only where its spacing is at most the smallest step.
+
 Names of events that are nearly a training number (R2, R5, R6). `t` is 0.001 of the smallest step between the `n` training numbers, `m` the number of new names.
 
 - **What chance gives.** For stamps that are uniform over a period T the smallest step is about T/n^2, so about 2 t m n / T = 0.002 m/n training numbers have a new one within t: 0.2, 0.8 and 0.16 for the three sizes of R5. Within runs or spills the density is higher than m/T and this formula is too small. So it is not used; two estimates from the sample replace it:
@@ -66,7 +69,7 @@ Names of events that are nearly a training number (R2, R5, R6). `t` is 0.001 of 
 
 | Id | Check | Expected value and tolerance | Basis |
 | --- | --- | --- | --- |
-| R5 | Honest new stamps, 100 seeds for each case: uniform with n/m = 1,000/100,000, 1,000/400,000, 5,000/400,000; milliseconds; spills (5 s every 100 s); bursts (three events within 0.3 ms on average, 100/100,000 and 300/300,000) | at most 1 refusal in 100 for every case; the uniform cases with near misses in at least 5 of 100 samples, else the check says nothing | simulation of known origin |
+| R5 | Honest new stamps, 100 seeds for each case: uniform with n/m = 1,000/100,000, 1,000/400,000, 5,000/400,000; milliseconds; spills (5 s every 100 s); bursts (three events within 0.3 ms on average, 100/100,000 and 300/300,000); each also with the new stamps cut to whole seconds | at most 1 refusal in 100 for every case; the uniform cases with near misses in at least 5 of 100 samples, else the check says nothing | simulation of known origin |
 | R6 | The training names with noise of up to 0.0009 of the smallest step, all of them alone and all of them among the new stamps of R5, 100 seeds; 50 of them alone. Samples whose noise is below the resolution of the stamps do not count. Among bursts chance hides the noise, so there only the first and the last | refused in all | by construction |
 
 - Repairs without a row here have a test each; the list is in `todo-answers.md`.
