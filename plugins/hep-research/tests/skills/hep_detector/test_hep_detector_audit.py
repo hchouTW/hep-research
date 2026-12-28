@@ -607,8 +607,9 @@ class ScriptPhysicsOracleTests(unittest.TestCase):
         a2, b2, c2 = terms = sympy.symbols('a2 b2 c2', real=True)
         variance = (sympy.diff(r ** 2, r) * k * r) ** 2
         term = (r ** 2 - a2 / energy - b2 / energy ** 2 - c2) ** 2 / variance
-        data = ((1, '9/40'), (2, '1/8'), (5, '3/50'), (10, '19/500'), (50, '3/200'), (200, '1/100'), (1000, '3/400'))
-        points = [(sympy.Integer(e), sympy.Rational(v)) for e, v in data]
+        resolution_points = ((1, '9/40'), (2, '1/8'), (5, '3/50'), (10, '19/500'),
+                             (50, '3/200'), (200, '1/100'), (1000, '3/400'))
+        points = [(sympy.Integer(e), sympy.Rational(v)) for e, v in resolution_points]
         chi2 = sum(term.subs({energy: e, r: v}) for e, v in points)
         solution = sympy.solve([sympy.numer(sympy.together(sympy.diff(chi2, t))) for t in terms], terms, dict=True)[0]
         want = [float(solution[t]) for t in terms]

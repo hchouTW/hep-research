@@ -41,9 +41,9 @@ def silicon():
 
 class _Run(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.folder = Path(tmp.name)
+        run_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(run_dir.cleanup)
+        self.folder = Path(run_dir.name)
 
     def benchmark(self, name, particle, energy, blocks, resamples=200):
         """The benchmark on a run whose block b holds the energy losses blocks[b] (all blocks the same length)."""

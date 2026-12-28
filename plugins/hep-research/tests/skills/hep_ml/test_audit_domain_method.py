@@ -275,8 +275,8 @@ class CheckpointDomainFlags(unittest.TestCase):
         rows = np.r_[train, train[:120]]
         ids = [f"e{i}" for i in range(len(rows))]
         labels = np.random.default_rng(5).integers(0, 2, len(rows))
-        with tempfile.TemporaryDirectory() as tmp:
-            d = Path(tmp)
+        with tempfile.TemporaryDirectory() as work_dir:
+            d = Path(work_dir)
             for name, values in (("train", rows), ("queries", queries)):
                 with open(d / f"{name}.csv", "w", newline="") as f:
                     w = csv.writer(f)

@@ -346,8 +346,8 @@ class CommandLineOracles(unittest.TestCase):
         """Independent implementation: for CL 0.5 (the lowest the command accepts), 0.68, 0.9 and 0.99 the largest
         scipy CDF P(r <= r_obs | s, phi), V from SymPy, over dipole phases in 5 deg steps from an eigen-axis of V
         (numpy.linalg.eigh; half a circle, since phi and phi + pi give r the same law) at the printed neyman_limit is
-        1 - CL (1e-4 absolute, the binning tolerance; dblquad at 1e-7), and the printed null median has scipy CDF 1/2. In this range of
-        CL the deciding phase is the axis of the larger variance."""
+        1 - CL (1e-4 absolute, the binning tolerance; dblquad at 1e-7), and the printed null median has scipy CDF 1/2.
+        In this range of CL the deciding phase is the axis of the larger variance."""
         import numpy as np
         n = 2000
         edges, rel = binned_map(axis_deg=AXIS)
