@@ -60,10 +60,9 @@ def try_variant(item):
             if (ROOT / part).exists():
                 (tree / part).parent.mkdir(parents=True, exist_ok=True)
                 (tree / part).symlink_to(ROOT / part)
-        (tree / "skills/hep-ml/scripts").mkdir(parents=True, exist_ok=True)
         # copied, not linked: fold_rules.py puts the scripts folder beside its resolved path first in sys.path
-        shutil.copytree(ROOT / "skills/hep-ml/assets", tree / "skills/hep-ml/assets", ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copy(ROOT / "skills/hep-ml/scripts/domain_shift_report.py", tree / "skills/hep-ml/scripts")
+        for folder_name in ("skills/hep-ml/assets", "skills/hep-ml/scripts"):
+            shutil.copytree(ROOT / folder_name, tree / folder_name, ignore=shutil.ignore_patterns("__pycache__"))
         (tree / SCRIPT).write_text(source.replace(original, broken) if original else source)
         (tree / TESTS).parent.mkdir(parents=True, exist_ok=True)
         for part in (TESTS, "tests/skills/hep_ml/interface_checks.py", "tests/skills/hep_ml/__init__.py"):

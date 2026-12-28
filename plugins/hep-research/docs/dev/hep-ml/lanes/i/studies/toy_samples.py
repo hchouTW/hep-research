@@ -1,4 +1,4 @@
-"""Toy samples of the studies of lane I: toy A was used while the script was built, toy B first in the counted study."""
+"""Toy samples of the studies of lane I: both were used in development pilots. The toy that was not is in unseen_toy.py."""
 import numpy as np
 
 EDGES = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0]

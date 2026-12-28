@@ -59,6 +59,12 @@ Features are divided by the standard deviation in full simulation (option: by th
 
 **13. Change while the first counted run was in the queue or running, before any of its results was opened.** The injections stop after 50, 100 or 150 when the 99.8% interval of the power lies on one side of the required power (time); warnings of the same kind are joined to one. The first run (job 769, commit 8ecfbdd8c) does not test this code, so the whole study runs a second time on the later commit with the same seeds and the same rows. Both results are recorded. The second one counts for the script as delivered; a row that fails in either is reported as not met.
 
+**14. Corrections and an addition, after the results of jobs 769 and 771 (both runs: 47 of 49 rows met; "closed form, kernel" and "hundred-events" not met).**
+- The text above the acceptance table says that toy B is first used in the counted study. That is wrong: the pilots (toys from 9000 on) used A and B, and the changes of item 12 were made with both. So the study does not show that the rules hold on a toy they were not made with.
+- L1: the pilot shifted `second_depth` by 0.3 sd and gave 95 of 100 in the bin and 16 of 100 alarms of all bins. The study shifts `visible` instead, chosen from its stated power (0.998), but the reason to change was that pilot's detections. L1 shows that such a fault can be hidden in the sum, not how often.
+- Both failed rows stay not met. No change of the script follows from them.
+- Addition, fixed before its first run: toy C (`studies/unseen_toy.py`), never used before. U1: null, 400 toys, at most 33 with `difference-found`. U2: stated power (mean of 10 reports) against the fraction found in 400 toys for a changed factor, shift and lost correlation, difference at most 0.10. U3: the strengths of L2 have a stated power of 0.95 or more (10 reports each), which L2 requires and which was not recorded.
+
 ## Deliverables
 - The script, the page section, tests, `studies/`, `changelog.md`, `texts-for-other-files.md`, `follow-ups.md`, `state.yaml`.
 
