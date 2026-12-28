@@ -3997,7 +3997,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "68a656f46 2026-12-27"
+   "last_commit": "e3cdb0b8e 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/triggers-luminosity-pileup.md",
@@ -4470,6 +4470,7 @@
    "lines": 268,
    "linked_from_skill_md": true,
    "cited_by": [
+    "examples/trigger-space-spectrometer/README.md",
     "skills/hep-detector/references/trigger-system-design.md",
     "skills/hep-measurement/README.md",
     "skills/hep-measurement/SKILL.md",
@@ -4481,7 +4482,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "de6590b22 2026-12-27"
+   "last_commit": "e3cdb0b8e 2026-12-28"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
