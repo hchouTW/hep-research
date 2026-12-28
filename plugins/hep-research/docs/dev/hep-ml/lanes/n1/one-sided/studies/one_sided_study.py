@@ -36,6 +36,7 @@ ROWS = dict(shape="rows")
 for side in ("target", "reference"):
     add("power", f"flag 1% to 4% of single rows, {side} 40 groups", 200, 180, "min", **ROWS, side=side, rate=(0.01, 0.04))
     add("power", f"shift 0.3, {side} 40 groups", 200, 180, "min", **ROWS, side=side, move=0.3)
+add("power", "flag 1% of single rows, 4% in the reference of 40 groups", 200, 180, "min", **ROWS, side="reference", rate=(0.04, 0.01))
 add("power", "loss of a flag of 30%, 40 groups", 200, 180, "min", **ROWS, rate=(0.3, 0.0))
 add("power", "loss of a flag of 10%, 100 groups", 200, 180, "min", **ROWS, rate=(0.1, 0.0), groups=100)
 RUNS = dict(shape="rows", groups=20, rows=100, single=20000, offset=0.3)

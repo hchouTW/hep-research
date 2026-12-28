@@ -726,8 +726,16 @@ class GroupsInOneSample(unittest.TestCase):
                 self.assertIn("test half: only the", reason["classifier"]["detail"])
                 ks = out["features"]["x0"]["ks"]
                 self.assertEqual(ks["p"], ks["p_hidden_groups"])
-                self.assertGreaterEqual(out["features"]["x0"]["binned_chi2"]["p"], ks["p_hidden_groups"])
                 self.assertGreater(ks["d"], ks["critical_d"])
+
+    def test_binned_chi2_is_not_below_the_same_limit(self):
+        """5% of the single rows have a value that no group has, in a bin of its own."""
+        rng = np.random.default_rng(205)
+        x, y = rng.normal(size=(5000, 1)), rng.normal(size=(2000, 1))
+        x[::20] = -9.0
+        out = report(columns(x), columns(y, run=np.repeat(np.arange(40), 50)), "--target-group-column", "run", "--bins", "50")[1]
+        self.assertGreater(out["features"]["x0"]["binned_chi2"]["p"], 0.0125)
+        self.assertEqual(out["features"]["x0"]["binned_chi2"]["p"], out["features"]["x0"]["ks"]["p_hidden_groups"])
 
     def test_split_test_keeps_its_interface(self):
         """I5: the reason is one of its list; p is an upper limit at every level, also when nothing is rejected."""
@@ -788,6 +796,8 @@ class GroupsInOneSample(unittest.TestCase):
         one = np.ones
         few = np.arange(20.0)
         self.assertEqual(dsr._comparison_cuts(few, one(20), few, one(20)).tolist(), few[:-1].tolist())
+        rare = np.r_[np.zeros(1000), 1.0, 2.0]  # few values: all of them, however rare
+        self.assertEqual(dsr._comparison_cuts(rare, one(1002), rare, one(1002)).tolist(), [0.0, 1.0])
         x = np.linspace(0, 1, 1001)
         cuts = dsr._comparison_cuts(x, one(1001), x, one(1001))
         np.testing.assert_allclose(cuts, np.arange(1, 10) / 10, atol=0.0011)

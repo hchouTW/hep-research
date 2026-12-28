@@ -59,5 +59,10 @@ present version (9f94bc441) and of release 0.93.0 on the same toys.
 
 A row that fails is reported as failed.
 
+**After the pilot, before the counted runs.** The row "1% to 4% in single rows, reference in groups" was written with the change in the wrong sample: the 40 groups have 1%, the
+single rows 4%. It was inconclusive in 10 of 10 pilot toys, and has to be: 3% of the groups that hold only the value would explain the difference, and 40 groups miss them with the
+probability 0.97^40 = 0.30, so a valid test cannot decide. The row and its limit stay and will count as not met; the intended case (groups 4%, single rows 1%) is added with the
+same limit. Nothing else was changed after the pilot.
+
 The formula for L is derived, not quoted: `test_ratio_equals_the_direct_maximum` maximises the likelihood over laws on a fine grid of [0, 1] and has to
 give the same number.
