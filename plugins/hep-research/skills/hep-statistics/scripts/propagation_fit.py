@@ -340,6 +340,7 @@ NOMINAL = 0.6827
 # EDM_TOL_BASE, NOISE_* and RESPONSE_SURFACE_* below are copies of fit_diagnostics' constants (R7c): fit_diagnostics
 # reads its own, so patching these copies changes nothing; patch core.stats.fit_diagnostics instead
 EDM_TOL_BASE = _fd.EDM_TOL  # core/stats/fit_diagnostics.py EDM_TOL (1e-5, checked equal in the tests); never loosened
+PROFILE_DOUBLINGS = 60      # step doublings of a profile scan before its end is reported as not reached
 EXACT_FLAT = 1e-8           # eigenvalue ratio of an exactly flat direction (held for the convergence verdict)
 NU_BOUNDS = (1e-3, 10.0)    # multipliers of components
 # noise-aware convergence (optimizer.noise, K1; VALIDATION.md CRPROP-K1): EDM <= max(EDM_TOL, k x sigma of -2 ln L)
@@ -2516,7 +2517,9 @@ def break_toys(model, family, fixed_global, doc) -> dict:
 def profile_interval(model, fit, name, opt):
     """Profile delta chi2 = 1 interval of one free parameter with the provider (the other coordinates profiled by
     least_squares, the multipliers exactly). An end on a domain bound is reported as such (kind "bound"); the width on
-    each side is the one-sided interval width used at a boundary."""
+    each side is the one-sided interval width used at a boundary. A domain bound that was evaluated and lies inside the
+    interval has the kind "bound-without-crossing". "not-reached", without a value: the scan, whose step doubles from
+    sigma, met a point where delta chi2 is not a finite number, or did not come to the bound in PROFILE_DOUBLINGS steps."""
     fi = fit["_internal"]
     names, scales, bounds, t_hat = fi["names"], fi["scales"], fi["bounds"], np.asarray(fi["t_hat"], dtype=float)
     i = names.index(name)
@@ -2543,7 +2546,9 @@ def profile_interval(model, fit, name, opt):
         else:
             r = resid(np.zeros(0))
         return float(r @ r) - chi2_min
-    sig = fit["parameters"][i]["sigma_coordinate"] or 0.05 * (bounds[i][1] - bounds[i][0])
+    sig = fit["parameters"][i]["sigma_coordinate"]
+    if not (sig and np.isfinite(sig)):
+        sig = 0.05 * (bounds[i][1] - bounds[i][0])
     ends = {}
     for side, key in ((-1, "lower"), (1, "upper")):
         edge = bounds[i][0] if side < 0 else bounds[i][1]
@@ -2551,15 +2556,22 @@ def profile_interval(model, fit, name, opt):
             ends[key] = {"value": _natural(edge, scales[i]), "kind": "bound", "width_coordinate": 0.0}
             continue
         step, x_in, x_out = sig, float(t_hat[i]), None
-        for _ in range(12):
+        for _ in range(PROFILE_DOUBLINGS):
             x = float(np.clip(t_hat[i] + side * step, bounds[i][0], bounds[i][1]))
-            if delta(x) >= 1.0:
+            rise = delta(x)
+            if not np.isfinite(rise):
+                break
+            if rise >= 1.0:
                 x_out = x
                 break
             x_in = x
             if x == edge:
                 break
             step *= 2.0
+        if x_out is None and x_in != edge:
+            ends[key] = {"value": None, "kind": "not-reached", "width_coordinate": None,
+                         "scanned_to": _natural(x_in, scales[i])}
+            continue
         if x_out is None:
             ends[key] = {"value": _natural(edge, scales[i]), "kind": "bound-without-crossing",
                          "width_coordinate": abs(edge - float(t_hat[i]))}
