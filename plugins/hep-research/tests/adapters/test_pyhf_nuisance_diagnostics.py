@@ -187,6 +187,19 @@ class ScaleOfTheSignalYield(unittest.TestCase):
                     self.assertAlmostEqual((s - (n - b)) / math.sqrt(n), 0.0, delta=0.05)
                     self.assertAlmostEqual(err / math.sqrt(n), 1.0, delta=2e-3)
 
+    def test_large_counts_closed_form(self):
+        # at the expected counts sigma_mu^2 = (1 + (w' b)^2 / b) b / s^2, w' the slope of the normsys: b = 5e5 to 3e6
+        def slope(w):       # d ln / d alpha at 0 of the interpolation code 4 (polynomial of degree 6 that joins at +-1)
+            up, down = 1 + w, 1 - w
+            lu, ld = math.log(up), math.log(down)
+            return 15 / 16 * (up - down) - 7 / 16 * (up * lu - down * ld) + 1 / 16 * (up * lu ** 2 - down * ld ** 2)
+        for b in (5e5, 1.5e6, 3e6):
+            for w in (0.05, 0.2):
+                with self.subTest(background=b, width=w):
+                    signal = math.sqrt(b) * 1e2
+                    _, err = self.events(signal, b, b, w)
+                    self.assertAlmostEqual(err / math.sqrt(b + (slope(w) * b) ** 2), 1.0, delta=5e-3)
+
     def test_background_uncertainty_propagation(self):
         # sigma^2 = n + (0.05 b)^2 up to the interpolation of the normsys (d ln(1 + 0.05 a) / da at 0: 0.050042)
         for signal in (1.0, 2e4, 1e5):
@@ -346,7 +359,7 @@ class SignalStrengthAtItsBound(unittest.TestCase):
                 poi = model.config.poi_index
                 self.assertAlmostEqual(p[poi] * signal, 20.0, delta=0.5)
                 # a refit with the nuisance at +1: the background is 105 and mu s = 15
-                q, _ = diag._refit(observed_data, model, p, {1 - poi: 1.0}, True)
+                q, _ = diag._refit(observed_data, model, p, {1 - poi: 1.0}, cov)
                 self.assertAlmostEqual(q[poi] * signal, 15.0, delta=0.5)
 
 
