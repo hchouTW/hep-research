@@ -25,9 +25,13 @@ import build_covariance as bc  # noqa: E402
 import combine_likelihoods as cl  # noqa: E402
 import covariance_fit as cf  # noqa: E402
 import degeneracy as dg  # noqa: E402
+import efficiency as ef  # noqa: E402
 import look_elsewhere as le  # noqa: E402
 import model_comparison as mc  # noqa: E402
+import oscillation_stats as osc  # noqa: E402
 import partial_pooling as pp  # noqa: E402
+import split_consistency as sc  # noqa: E402
+import state_space as sp  # noqa: E402
 import sweighted_fit as sw  # noqa: E402
 from tests.skills.hep_statistics.test_grid_fit import EDGES, R, components, measurement, prediction  # noqa: E402
 
@@ -886,6 +890,58 @@ class PoolingUnits(unittest.TestCase):
         good = math.sqrt(pp.reml_tau(y, s)["tau2"])
         with mock.patch.object(optimize, "minimize_scalar", coarse):
             self.assertGreater(abs(math.sqrt(pp.reml_tau(y, s)["tau2"]) / good - 1), 5e-3)
+
+
+class CovarianceInputs(unittest.TestCase):
+    """COVARIANCE-INPUT-CHECK-SCALE: a matrix that is no covariance is refused for errors of any size."""
+    UNITS = (1.0, 1e-3, 1e-6, 1e-12, 1e6)
+
+    @staticmethod
+    def matrix(kind, u, n=2):
+        off = {"good": (0.5, 0.5), "asymmetric": (0.9, -0.9), "impossible": (1.5, 1.5)}[kind]
+        m = np.eye(n)
+        m[0, 1], m[1, 0] = off
+        return (m * u * u).tolist()
+
+    def check(self, module, argv, doc, kinds=("good", "asymmetric")):
+        for kind in kinds:
+            for u in self.UNITS:
+                with self.subTest(kind=kind, unit=u):
+                    code, out = run(module, argv, i=doc(self.matrix(kind, u), u))
+                    self.assertEqual(code == 0, kind == "good", str(out)[:300])
+
+    def test_split_consistency(self):
+        self.check(sc, ["--input", "@i"], lambda c, u: {"splits": [
+            {"id": "a", "values": [u, 2 * u], "covariance": c}, {"id": "b", "values": [2 * u, u], "covariance": c}]})
+
+    def test_corrected_yield(self):
+        # efficiencies near one half with errors of 1e-2 to 1e-9; also a correlation above one
+        for kind in ("good", "asymmetric", "impossible"):
+            for u in (1e-2, 1e-4, 1e-6, 1e-9):
+                with self.subTest(kind=kind, error=u):
+                    doc = {"bins": [{"n_obs": 100, "efficiency": 0.5}, {"n_obs": 80, "efficiency": 0.4}],
+                           "efficiency_covariance": self.matrix(kind, u)}
+                    code, out = run(ef, ["corrected-yield", "--input", "@i"], i=doc)
+                    self.assertEqual(code == 0, kind == "good", str(out)[:300])
+
+    def test_pull_covariance(self):
+        self.check(osc, ["pull-covariance", "--input", "@i"], lambda c, u: {
+            "observed": [u, 2 * u], "prediction": [1.5 * u, 1.5 * u], "stat_covariance": c,
+            "shifts": [{"name": "s", "up": [0.1 * u, 0.1 * u]}]})
+
+    def test_state_space(self):
+        y = [1.0, 1.2, 0.8, 1.1, 0.9, 1.3, 1.0, 0.7]
+
+        def doc(c, u):
+            cov = np.eye(8) * u * u
+            cov[:2, :2] = c
+            return {"values": [v * u for v in y], "covariance": cov.tolist(), "model": {"level": {"variance": 0.1 * u * u}}}
+        # correlated errors are refused in any case (exit 1); a matrix that is no covariance is bad input (exit 2)
+        for kind, want in (("good", 1), ("asymmetric", 2)):
+            for u in self.UNITS:
+                with self.subTest(kind=kind, unit=u):
+                    code, out = run(sp, ["smooth", "--input", "@i"], i=doc(self.matrix(kind, u), u))
+                    self.assertEqual(code, want, str(out)[:300])
 
 
 if __name__ == "__main__":

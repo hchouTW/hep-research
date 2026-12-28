@@ -93,7 +93,7 @@ def _matrix(np, m, n, name):
 
 
 def _pd(np, a, name):
-    if not np.allclose(a, a.T, rtol=0, atol=1e-12 * max(1.0, float(np.abs(a).max()))):
+    if not np.allclose(a, a.T, rtol=0, atol=1e-12 * float(np.abs(a).max())):
         raise InputError(f"{name} is not symmetric")
     try:
         np.linalg.cholesky(a)
