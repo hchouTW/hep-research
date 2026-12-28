@@ -336,7 +336,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `interpretability-and-explainability.md` | hep-ml | 2.5 | no | 3 | - | 9257d7b5d 2026-10-15 |
 | `learned-density-ratio-reweighting.md` | hep-ml | 11.6 | no | 3 | - | 53f6129bb 2026-12-05 |
 | `mixed-precision.md` | hep-ml | 4.0 | no | 6 | - | 9257d7b5d 2026-10-15 |
-| `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 27.5 | no | 9 | - | 130ee9a6d 2026-12-28 |
+| `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 27.5 | no | 9 | - | eddd579a0 2026-12-28 |
 | `ml-analysis-training-and-data.md` | hep-ml | 24.2 | no | 9 | - | ef8954041 2026-12-28 |
 | `ml-analysis-validation-and-deployment.md` | hep-ml | 3.3 | no | 6 | - | d8136197d 2026-12-28 |
 | `ml-analysis-weights.md` | hep-ml | 7.0 | no | 12 | - | 083c616bf 2026-12-28 |
