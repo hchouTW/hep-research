@@ -1628,6 +1628,40 @@ class CombinedLikelihoodUnits(unittest.TestCase):
         self.assertGreater(abs(out["value"] / 1e-12 - value), 1e-3)
 
 
+class PoolingOfModels(unittest.TestCase):
+    """MODEL-COMPARISON-PARAMETER-UNIT, partial_pooling.py with a model per group: its fits and errors are those of
+    model_comparison.py."""
+    GROUPS = ((3, 0.2), (2, 0.25), (4, 0.3), (5, 0.1))      # number of points, error of a point
+
+    def fits(self, u, curved):
+        """(documents, estimates, errors) of groups with a constant, or with a line whose slope is a nuisance."""
+        docs, want = [], []
+        rng = np.random.default_rng(12)
+        for i, (n, error) in enumerate(self.GROUPS):
+            n += 3
+            x = np.arange(n, dtype=float)
+            y = 1.0 + 0.1 * i + error * rng.standard_normal(n)
+            design = np.stack([np.ones(n), x], axis=1) if curved else np.ones((n, 1))
+            rows = [parameter("a" if curved else "c", 1.05 * u)] + ([parameter("b", 0.01 * u, "nuisance")] if curved else [])
+            model = spec("gaussian-chi2", "gaussian-chi2/" + ("line" if curved else "constant"), rows)
+            docs.append({"name": f"g{i}", "model": model, "data": {"x": x.tolist(), "y": (y * u).tolist(),
+                                                                    "cov": (np.eye(n) * (error * u) ** 2).tolist()}})
+            cov = np.linalg.inv(design.T @ design) * error ** 2
+            want.append(((cov @ design.T @ y / error ** 2)[0], math.sqrt(cov[0, 0])))
+        return docs, want
+
+    def test_group_errors_against_the_normal_equations(self):
+        for curved in (False, True):
+            for u in (1.0, 1e-3, 1e-8, 1e-45, 1e5):
+                with self.subTest(line=curved, unit=u):
+                    docs, want = self.fits(u, curved)
+                    code, out = run(pp, ["reml", "--input", "@i"], i={"parameter": "a" if curved else "c", "groups": docs})
+                    self.assertEqual(code, 0, str(out)[:300])
+                    for got, (y, s) in zip(out["stage1"], want):
+                        self.assertAlmostEqual(got["estimate"] / u, y, delta=1e-4 * s)
+                        self.assertAlmostEqual(got["se"] / u / s, 1.0, delta=1e-5)
+
+
 class PoolingUnits(unittest.TestCase):
     """PARTIAL-POOLING-REML-TOLERANCE: the spread between groups for fluxes and efficiencies of any size."""
     GROUP_ERRORS = (0.1, 0.12, 0.1, 0.15, 0.2)

@@ -538,10 +538,17 @@ def _verdict(fd, f, x, bounds):
 
 
 def information(model, theta, names, dataset=None):
+    """scaled_information in the units of the parameters."""
+    import numpy as np
+    H, units = scaled_information(model, theta, names, dataset)
+    return H / np.outer(units, units)
+
+
+def scaled_information(model, theta, names, dataset=None):
     """Observed information (Hessian of the NLL) over the named parameters at theta, by finite differences with two
-    steps, extrapolated to step 0; a
-    coordinate on a bound uses one-sided differences into the allowed region (the likelihood need not exist beyond
-    it). In units of _sizes at theta, so that no element depends on the unit of a parameter."""
+    steps, extrapolated to step 0, in units of the size of every parameter (_sizes at theta), and these sizes: no element
+    depends on the unit of a parameter. A coordinate on a bound uses one-sided differences into the allowed region (the
+    likelihood need not exist beyond it)."""
     import numpy as np
     idx = [model.index(n) for n in names]
     x0 = np.asarray(theta, float)
@@ -562,7 +569,7 @@ def information(model, theta, names, dataset=None):
     two = _differences(f, side, 2.0 * HESS_SIGMA)
     # leading error h^2 (central, and one-sided on the diagonal) or h (an off-diagonal element with a one-sided step)
     order = [[2.0 if a == c or side[a] == side[c] == 0 else 1.0 for c in range(len(idx))] for a in range(len(idx))]
-    return one + (one - two) / (2.0 ** np.array(order) - 1.0)
+    return one + (one - two) / (2.0 ** np.array(order) - 1.0), units
 
 
 def _differences(f, side, step: float):
@@ -855,7 +862,7 @@ def asymptotic_reference(model, problem: Nested, null_fit: Fit, dataset=None) ->
     out = {"tested": list(problem.tested), "k": k, "boundary_parameters": boundary,
            "boundary_sides": {n: ("upper" if sides[n] > 0 else "lower") for n in boundary},
            "nuisances_on_bound": nuis_on_bound}
-    H = information(model, null_fit.theta, names, dataset)
+    H, _ = scaled_information(model, null_fit.theta, names, dataset)
     ev = np.linalg.eigvalsh(H) if np.all(np.isfinite(H)) else np.array([math.nan])
     pd = bool(np.all(np.isfinite(ev)) and ev.min() > EIG_REL * max(abs(ev.max()), 1e-300) and ev.min() > 0)
     out["information"] = {"parameters": names, "min_eigenvalue": float(ev.min()) if ev.size else None,
