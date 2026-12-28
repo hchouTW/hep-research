@@ -47,14 +47,14 @@ The toy failures first recorded for efficiencies near 1 (49 of 50, 99 of 100) we
   lose 0.29 of their energy in lead, with perfect physics); many slabs whose verdict was right get none now. At 3 % accuracy 100 MeV protons are
   judged up to a loss of 0.35 in silicon and 0.18 in lead, 100 MeV muons up to 0.17 and 0.045. A slab beyond the range is not applicable instead of
   refused (exit 2). A not-applicable result no longer carries `geant4`, `reference_value`, `relative_difference`, `tolerance` and `selection`.
-  Use a thinner slab or the range benchmark, and give the material's `radiation_length_mm` in the study spec: without it the shortest of all
-  elements is assumed. New keys `thin_slab_approximation.mean_energy_error`, `.path_excess`, `.reference_error`, `.reference_error_limit`,
+  Use a thinner slab (or the range benchmark for protons and alphas), and give the material's `radiation_length_mm` in the study spec: without it the shortest of all
+  elements is assumed; a value that is not a finite number above 0 is refused (exit 2). An accuracy of 0 gives no verdict. New keys `thin_slab_approximation.mean_energy_error`, `.path_excess`, `.reference_error`, `.reference_error_limit`,
   `.radiation_length_g_cm2` and `.radiation_length_from_spec`.
 - sci-fix GEANT4-HADRONIC-EM-SCALE-OWN-RESPONSE (S1, advisory SFA-2026-142; affected since 0.71.0): hadronic-response benchmark with a power-law
   reference: the calibration part of the tolerance (`tolerance.parts.em_scale`) is in units of the reference. **Changed results**: for a
   response a fraction x above the reference it was a factor 1 / (1 + x) too small, too large below; verdicts change only next to the edge.
 - The output of `examples/geant4-thin-silicon` is regenerated: the detection limit of the most-probable-loss study is 0.0720 (was 0.0700); no
-  verdict or label changes.
+  verdict or label changes. Its stopping-power study spec gives the radiation length of silicon.
 - hep-statistics: `efficiency.py weighted --max-weight W` declares the largest weight that an event of the population can have and
   gives an interval that allows for unseen events of that weight (method `gamma-max-weight`: gamma limits of the passing and
   failing weight sums, combined into one interval; Clopper-Pearson when all weights equal W). Its registered study (148 synthetic

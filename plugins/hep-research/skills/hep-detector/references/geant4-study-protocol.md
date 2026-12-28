@@ -259,11 +259,11 @@ run (`thin_slab_approximation`): `mean_energy_error`, dE/S(E) integrated through
 energy, and `path_excess`, the longer path by multiple scattering (<theta^2>/2 accumulated over the depth; within
 about 25 % of a transport calculation for charge 1). When their sum `reference_error` is above a tenth of
 `reference_accuracy_relative` (`reference_error_limit`), or the particle nearly stops in the slab, the benchmark is
-not applicable and names the larger part: use a thinner slab, or `range`. For an accuracy of 3 %, 100 MeV protons are
-judged up to a loss of about 0.35 of their energy in silicon and 0.18 in lead, 100 MeV muons up to 0.17 in silicon and
-0.045 in lead, 10 MeV muons 0.12 in silicon and 0.024 in lead; protons of a few GeV further. Give the material's
-`radiation_length_mm` in the study spec: without it the shortest radiation length of all elements is assumed, which
-refuses more slabs but never fewer.
+not applicable and names the larger part: use a thinner slab, or `range` for protons and alphas (PSTAR, ASTAR). For an
+accuracy of 3 %, 100 MeV protons are judged up to a loss of about 0.35 of their energy in silicon and 0.18 in lead,
+100 MeV muons up to 0.17 in silicon and 0.045 in lead, 10 MeV muons 0.12 in silicon and 0.024 in lead; protons of a
+few GeV further. Give the material's `radiation_length_mm` in the study spec: without it the shortest radiation length
+of all elements is assumed, which refuses more slabs but never fewer.
 
 New studies of the multiple-scattering reference, stopping power, thin-layer MPV and hadronic response declare
 `control_rule: "declared-size/1"` (decided 2026-10-25; the factors are provisional). Stopping power shifts by the

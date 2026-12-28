@@ -46,7 +46,7 @@
    "how_to_recognize": "a stopping-power result with verdict pass or fail whose thin_slab_approximation has no reference_error; affected when the fixed version gives not-applicable"
   }
  },
- "remedy": "Run geant4_benchmarks.py again on the stored summaries or crossings with the fixed version; no Geant4 run is needed unless the slab is beyond the limit: then use a thinner slab or the range benchmark.",
+ "remedy": "Run geant4_benchmarks.py again on the stored summaries or crossings with the fixed version; no Geant4 run is needed unless the slab is beyond the limit: then use a thinner slab, or the range benchmark for protons and alphas.",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/7ad0df5bb7218d97e94058e10250257b8787bf1b"
  ]

@@ -491,7 +491,8 @@ MATERIALS = {
     "Si": (2.329, 0.49848, 173.0, 0.14921, 3.2546, 0.2015, 2.8716, 4.4355, 0.14, 21.82, [(14, 28.086, 1.0)]),
     "Fe": (7.874, 0.46557, 286.0, 0.14680, 2.9632, -0.0012, 3.1531, 4.2911, 0.12, 13.84, [(26, 55.845, 1.0)]),
     "Pb": (11.35, 0.39575, 823.0, 0.09359, 3.1608, 0.3776, 3.8073, 6.2018, 0.14, 6.37, [(82, 207.2, 1.0)])}
-PARTICLES = {"mu-": (105.6583755, 1), "pi+": (139.57039, 1), "proton": (938.27208943, 1), "alpha": (3727.3794118, 2)}
+PARTICLES = {"mu-": (105.6583755, 1), "pi+": (139.57039, 1), "proton": (938.27208943, 1), "deuteron": (1875.612945, 1),
+             "alpha": (3727.3794118, 2)}
 
 
 def study_material(name):
@@ -708,6 +709,36 @@ class MeanEnergyLimit(_IntegratedLoss):
                 self.assertLess(ratio * shortest / MATERIALS[case[0]][9], 1.02)
                 if verdict != "pass":
                     self.assertIn("radiation_length_mm", r["reason"])
+
+    def perfect(self, material, particle, energy, fraction, **over):
+        """The benchmark on the exact mean loss of a straight track."""
+        t = Transport(material, particle)
+        return self.judge(material, particle, energy, t.depth(energy, energy * (1 - fraction)), [
+            energy * fraction * (1 + 1e-4 * z) for z in ZIGZAG], **over)
+
+    def test_a_radiation_length_is_a_finite_positive_number(self):
+        """Anything else is an input error that names the key; a negative one would lift the limit."""
+        for bad in (-93.7, -0.5, 0, 0.0, None, True, "93.7", float("nan"), float("inf")):
+            spec = {**study_material("Si"), "radiation_length_mm": bad}
+            with self.subTest(radiation_length_mm=bad):
+                with self.assertRaisesRegex(G.BenchmarkError, "radiation_length_mm must be a finite number above 0"):
+                    self.perfect("Si", "proton", 100.0, 0.1, study=spec)
+
+    def test_an_accuracy_of_zero_says_so(self):
+        r = self.perfect("Si", "proton", 100.0, 0.004, accuracy=0)
+        self.assertEqual(r["verdict"], "not-applicable")
+        self.assertIn("reference_accuracy_relative is 0", r["reason"])
+        self.assertNotIn("thinner slab", r["reason"])
+
+    def test_the_range_benchmark_is_advised_only_where_a_table_exists(self):
+        """PSTAR and ASTAR hold protons and alphas. Two refusals for each particle: the limit, and the range."""
+        for particle, table in (("proton", True), ("alpha", True), ("mu-", False), ("pi+", False), ("deuteron", False)):
+            for depth in (Transport("Si", particle).depth(100.0, 40.0), 500.0):
+                r = self.judge("Si", particle, 100.0, depth, [1.0] * K)
+                with self.subTest(particle=particle, depth=depth):
+                    self.assertEqual(r["verdict"], "not-applicable")
+                    self.assertIn("thinner slab", r["reason"])
+                    self.assertEqual("range benchmark" in r["reason"], table)
 
     def test_a_slab_beyond_the_range_is_not_applicable(self):
         """1.3 times the range of the protons, none transmitted: the study is not applicable (exit 3) and no control

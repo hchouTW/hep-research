@@ -63,6 +63,7 @@
    "density_g_cm3": 2.329,
    "mean_excitation_eV": 173.0,
    "name": "Si_study",
+   "radiation_length_mm": 93.69,
    "reference_origin": "geant4-material-dump",
    "reference_source": "Geant4 material dump (materials.json of the nominal run)",
    "sternheimer": {
