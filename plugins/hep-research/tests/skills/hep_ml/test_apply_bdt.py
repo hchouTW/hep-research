@@ -1,6 +1,12 @@
-"""Lane C1: apply_bdt.py. Skeleton from step S1, to be filled by the lane."""
-import importlib
+"""Lane C1: apply_bdt.py. Expected folds come from hashlib and expected scores from xgboost, not from the script."""
+import csv
+import hashlib
 import importlib.util
+import json
+import math
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -9,39 +15,657 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tests.skills.hep_ml import interface_checks as checks  # noqa: E402
 
+SCRIPTS = checks.ML / "scripts"
+HAS_XGBOOST = importlib.util.find_spec("xgboost") is not None
 
-class ApplyBdtTests(unittest.TestCase):
-    def test_not_built_yet(self):
-        """A missing file exits 2; a valid call says incomplete, exits 3 and writes nothing. Replace with the real tests."""
-        with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(checks.stub_problems("apply_bdt.py", ["--sample-kind", "simulation", "--out", "scores.csv"],
-                                                  ["--run-summary", "--events"], folder), [])
+
+def hashed(text: str, folds: int) -> int:
+    """The rule of interface I9, written out again: the first 16 hexadecimal digits of the SHA-256, modulo K."""
+    return int(hashlib.sha256(text.encode()).hexdigest()[:16], 16) % folds
+
+
+def call(script, *arguments, env=None):
+    res = subprocess.run([sys.executable, "-B", str(SCRIPTS / script), *map(str, arguments)], capture_output=True, text=True,
+                         timeout=900, env=env)
+    return res
+
+
+def write_csv(path, columns: dict):
+    with open(path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(columns)
+        writer.writerows(zip(*columns.values()))
+    return path
+
+
+def read_csv(path) -> list[dict]:
+    with open(path, newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def folder_state(folder) -> dict:
+    return {str(p.relative_to(folder)): p.read_bytes() if p.is_file() else None for p in sorted(Path(folder).rglob("*"))}
+
+
+class Workspace(unittest.TestCase):
+    def setUp(self):
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        self.folder = Path(holder.name)
+
+    def apply(self, run, events, name="scores.csv", kind="simulation", code=0, more=(), env=None):
+        """One call; a call that does not end with 0 must leave the folder as it was."""
+        out = self.folder / name
+        before = folder_state(self.folder) if code else None
+        res = call("apply_bdt.py", "--run-summary", run, "--events", events, "--sample-kind", kind, "--out", out,
+                   "--status", "synthetic", *more, env=env)
+        self.assertEqual(res.returncode, code, res.stdout[-3000:] + res.stderr[-3000:])
+        self.assertNotIn("Traceback", res.stderr)
+        report = json.loads(res.stdout)
+        if code:
+            self.assertEqual(report["status"], {1: "refused", 2: "rejected", 3: report["status"]}[code])
+            self.assertEqual(folder_state(self.folder), before, "a refused run wrote something")
+        else:
+            self.assertEqual(checks.scored_sample_problems(out), [])
+            self.assertEqual([p.name for p in self.folder.rglob("*.part")], [])
+        return report
+
+
+class ArgumentTests(Workspace):
+    """Rules that need no backend."""
+
+    def setUp(self):
+        super().setUp()
+        self.events = write_csv(self.folder / "events.csv", {"id": [1], "event": [1], "x": [0.5]})
+        self.summary = self.folder / "run_summary.json"
+        self.summary.write_text("{}")
+
+    def refused_arguments(self, *arguments, kind="data"):
+        before = folder_state(self.folder)
+        res = call("apply_bdt.py", "--run-summary", self.summary, "--events", self.events, "--sample-kind", kind, "--out",
+                   self.folder / "scores.csv", *arguments)
+        self.assertEqual((res.returncode, json.loads(res.stdout)["status"]), (2, "rejected"), res.stdout + res.stderr)
+        self.assertEqual(folder_state(self.folder), before)
+        return json.loads(res.stdout)["error"]
+
+    def test_region_is_declared_for_data_and_never_blinded(self):
+        self.assertIn("--region", self.refused_arguments())
+        for region in ("signal", "blinded", "blinded-signal", ""):
+            self.assertIn("--region", self.refused_arguments("--region", region))
+        self.assertIn("data only", self.refused_arguments("--region", "control", kind="simulation"))
+        self.assertIn("contradicts", self.refused_arguments("--status", "observed", kind="simulation"))
+
+    def test_average_needs_a_reason(self):
+        self.assertIn("--reason", self.refused_arguments("--region", "control", "--fold-rule", "average"))
+        self.assertIn("--reason", self.refused_arguments("--region", "control", "--fold-rule", "average", "--reason", " "))
+        self.assertIn("--reason", self.refused_arguments("--region", "control", "--reason", "better separation"))
+
+    def test_existing_output_is_kept(self):
+        for name in ("scores.csv", "scores.csv.json"):
+            (self.folder / name).write_text("earlier")
+            self.assertIn("never overwritten", self.refused_arguments("--region", "control"))
+            (self.folder / name).unlink()
+
+    def test_unusable_summary(self):
+        for text in ("{}", "[]", "{", '{"models": 3, "features": 1}', '{"models": ["m"], "folds": {}, "features": []}'):
+            self.summary.write_text(text)
+            self.refused_arguments("--region", "control")
+
+    def test_scikit_learn_run_is_refused(self):
+        self.summary.write_text(json.dumps({"environment": {"framework": "sklearn 1.9.0 (numpy 2.4.0)"}, "models": []}))
+        self.assertIn("scikit-learn", self.refused_arguments("--region", "control"))
+
+    def test_scored_sample_fixture(self):
+        self.assertEqual(checks.scored_sample_problems(checks.FIXTURES / "scored_sample.csv"), [])
 
     def test_run_summary_fixture(self):
-        """The run summary this lane reads (I2)."""
         folder = checks.FIXTURES / "bdt_run"
         summary = checks.strict_json(folder / "run_summary.json")
         self.assertEqual(checks.fold_record_problems(summary) + checks.applied_run_problems(summary, folder), [])
 
-    def test_table_fixture(self):
-        """The table reader this lane uses (I1): ids and periods as stored."""
-        import table_reader
-        table = table_reader.read_table(checks.FIXTURES / "scored_sample.csv", ["id", "period", "mass"], as_stored=("id", "period"))
-        self.assertEqual((table["id"][0], table["period"][0], table["mass"][0]), ("1-9007199254740993", "001", 86.496))
 
-    def test_split_manifest_fixture(self):
-        """The split manifest this lane reads (I4)."""
-        manifest = checks.strict_json(checks.FIXTURES / "split_manifest_hash.json")
-        self.assertEqual(checks.manifest_problems(manifest), [])
+@unittest.skipUnless(HAS_XGBOOST, "xgboost not installed")
+class RealRunTests(Workspace):
+    """The output of the installed train_bdt.py, whichever fields it writes."""
 
-    def test_scored_sample_fixture(self):
-        """The scored sample this lane writes (I3)."""
-        self.assertEqual(checks.scored_sample_problems(checks.FIXTURES / "scored_sample.csv"), [])
+    def train(self, columns, **settings):
+        data = write_csv(self.folder / "train.csv", columns)
+        config = {"features": ["x0", "x1"], "label": "label", "signal_label": 1, "weight": "weight", "id": "id",
+                  "event_number": ["run", "event"], "folds": 3, "seed": 1, "n_threads": 1, "backend": "xgboost",
+                  "objective": "auc", "early_stopping_rounds": 5,
+                  "hyperparameters": {"max_depth": [3], "learning_rate": [0.3], "n_estimators": [60]}, **settings}
+        (self.folder / "config.json").write_text(json.dumps(config))
+        res = call("train_bdt.py", "--data", data, "--config", self.folder / "config.json", "--negative-weights",
+                   "abs-train-signed-eval", "--out-dir", self.folder / "run", "--status", "synthetic")
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.trained = json.loads(res.stdout)
+        return data, self.folder / "run" / "run_summary.json"
 
-    @unittest.skipUnless(importlib.util.find_spec("xgboost"), "xgboost not installed")
-    def test_xgboost_is_there(self):
-        """Marks the module for the jobs that install xgboost. Replace with a test that uses it."""
-        self.assertTrue(importlib.import_module("xgboost").__version__)
+    def toy(self, rows=1500, seed=2, first=1000):
+        import numpy as np
+        rng = np.random.default_rng(seed)
+        label = [i % 2 for i in range(rows)]
+        x0 = (rng.normal(size=rows) + 0.8 * np.array(label)).tolist()
+        x1 = [-999.0 if u < 0.1 else v for u, v in zip(rng.random(rows), rng.normal(size=rows).tolist())]
+        return {"id": [f"e{first + i}" for i in range(rows)], "run": [7 + i % 3 for i in range(rows)],
+                "event": [first + i for i in range(rows)], "label": label,
+                "weight": [-0.5 if i % 11 == 0 else 1.0 for i in range(rows)], "x0": x0, "x1": x1}
+
+    def test_training_sample_gets_its_out_of_fold_scores(self):
+        import xgboost
+        for name, settings in (("json", {}), ("ubj", {"model_format": "ubj", "event_number": "event"})):
+            with self.subTest(name):
+                shutil.rmtree(self.folder / "run", ignore_errors=True)
+                data, run = self.train(self.toy(), missing_values={"x1": -999}, **settings)
+                grown = []
+                for path in sorted((self.folder / "run").glob("model_fold*")):
+                    booster = xgboost.Booster()
+                    booster.load_model(path)
+                    grown.append(booster.num_boosted_rounds())
+                self.assertNotEqual(self.trained["rounds_per_fold"], grown)  # else early stopping is not tested
+                report = self.apply(run, data, f"{name}.csv")
+                expected = [(r["id"], r["fold"], r["score"]) for r in read_csv(self.folder / "run" / "scores.csv")]
+                self.assertEqual([(r["id"], r["fold"], r["score"]) for r in read_csv(self.folder / f"{name}.csv")], expected)
+                self.assertEqual(report["rounds_per_fold"], self.trained["rounds_per_fold"])
+                self.assertEqual(report["training_events_found"], len(expected))
+                self.assertEqual(report["fold_fractions"]["sample"], report["fold_fractions"]["training"])
+
+    def test_regression_run(self):
+        columns = self.toy()
+        columns["energy"] = [2 * a for a in columns["x0"]]
+        data, run = self.train(columns, task="regression", label="energy", objective="rmse", missing_values={"x1": -999})
+        self.apply(run, data)
+        self.assertEqual([r["score"] for r in read_csv(self.folder / "scores.csv")],
+                         [r["prediction"] for r in read_csv(self.folder / "run" / "scores.csv")])
+        self.assertEqual(checks.strict_json(self.folder / "scores.csv.json")["score_kind"], "value")
+
+    def test_scikit_learn_backend(self):
+        if importlib.util.find_spec("sklearn") is None:
+            return
+        data, run = self.train(self.toy(), backend="sklearn", missing_values={"x1": -999})
+        self.assertIn("scikit-learn", self.apply(run, data, code=2)["error"])
+
+
+def make_run(folder, x, label, keys, folds, *, method, key_columns, key_forms, ids=None, groups=None, salt=None,
+             group_columns=None, kind="simulation", depth=3, trees=20, features=("pt", "eta"), domain=True, drop=(), **more):
+    """A run folder with the files and fields of interface I2, written here, so that every fold rule can be tested before
+    train_bdt.py writes it. keys: text of the event key; groups: text of the group, if the folds follow groups."""
+    import numpy as np
+    import xgboost
+    sys.path.insert(0, str(SCRIPTS))
+    from check_surrogate_domain import DomainModel
+    folder.mkdir()
+    k, features = max(folds) + 1, list(features)
+    ids = ids or [f"t{i}" for i in range(len(x))]
+    fold = np.array(folds)
+    models, contents = [], []
+    for j in range(k):
+        rows = fold != j
+        table = xgboost.DMatrix(x[rows], label=label[rows], missing=np.nan, feature_names=features)
+        booster = xgboost.train({"objective": "binary:logistic", "max_depth": depth, "eta": 0.3, "seed": 1, "nthread": 2}, table, trees)
+        path = folder / f"model_fold{j}.json"
+        booster.save_model(path)
+        models.append(str(path))
+        contents.append(path.read_bytes())
+    manifest = {f"fold{j}": [i for i, f in zip(ids, folds) if f == j] for j in range(k)}
+    manifest["groups"] = dict(zip(ids, groups or keys))
+    (folder / "fold_manifest.json").write_text(json.dumps(manifest))
+    summary = {
+        "status": ["synthetic"], "task": "classification", "features": features, "labels": ["background", "signal"],
+        "grouping_key": "+".join(key_columns), "split_manifest": str(folder / "fold_manifest.json"),
+        "split_manifest_sha256": hashlib.sha256((folder / "fold_manifest.json").read_bytes()).hexdigest(),
+        "training_domain": {f: [float(np.nanmin(x[:, j])), float(np.nanmax(x[:, j]))] for j, f in enumerate(features)},
+        "preprocessing": [], "model_hash": "sha256:" + hashlib.sha256(b"".join(contents)).hexdigest(), "models": models,
+        "environment": {"framework": "xgboost"},
+        "weights": {"class_balancing": "none", "training": {"scale": {"option": "none", "factor_per_fold": [1.0] * k},
+                                                             "class_factors_per_fold": None}},
+        "folds": {"k": k, "method": method, "salt": salt, "rows_per_fold": [folds.count(j) for j in range(k)],
+                  "key_columns": list(key_columns), "key_forms": dict(zip(key_columns, key_forms)),
+                  "validation_salt": (salt or "validation") if groups else None},
+        "fold_group_columns": {"columns": list(group_columns), "case_sensitive": False} if group_columns else None,
+        "rounds_per_fold": [trees] * k, "training_sample_kind": kind,
+        "missing_rates": {f: float(np.isnan(x[:, j]).mean()) for j, f in enumerate(features)}, "domain_models": []}
+    if domain:
+        full = np.flatnonzero(~np.isnan(x).any(axis=1))[:2000]
+        content = json.dumps(DomainModel.fit(x[full], seed=0).to_dict()).encode()
+        (folder / "domain_model_0.json").write_bytes(content)
+        summary["domain_models"] = [{"missing_features": [], "features": features, "file": "domain_model_0.json",
+                                     "sha256": "sha256:" + hashlib.sha256(content).hexdigest(), "rows": len(full),
+                                     "events": len(full), "seed": 0}]
+    summary.update(more)
+    problems = checks.fold_record_problems(summary) + checks.applied_run_problems(summary, folder)
+    for name in drop:
+        summary.pop(name, None)
+        summary["folds"].pop(name, None)
+    (folder / "run_summary.json").write_text(json.dumps(summary))
+    return folder / "run_summary.json", problems
+
+
+@unittest.skipUnless(HAS_XGBOOST, "xgboost not installed")
+class RuleTests(Workspace):
+    def sample(self, rows, seed, shift=0.8):
+        import numpy as np
+        rng = np.random.default_rng(seed)
+        label = np.arange(rows) // 2 % 2  # not the parity of the event number, which is the fold in some tests
+        first = rng.normal(size=rows) + shift * label
+        return np.column_stack([first, 0.6 * first + 0.8 * rng.normal(size=rows)]), label
+
+    def number_run(self, rows=1200, folds=3, name="run", **more):
+        """Folds from one integer key: event number mod K."""
+        x, label = self.sample(rows, 1)
+        numbers = list(range(100, 100 + rows))
+        run, problems = make_run(self.folder / name, x, label, [str(n) for n in numbers], [n % folds for n in numbers],
+                                 method=f"event number mod {folds}", key_columns=["event"], key_forms=["integer"], **more)
+        self.assertEqual(problems, [])
+        return run, x, numbers
+
+    def events(self, file_name, x, **columns):
+        return write_csv(self.folder / file_name, {**columns, "pt": x[:, 0].tolist(), "eta": x[:, 1].tolist()})
+
+    def group_run(self, method, rows=4000, folds=3, name="run", **more):
+        """40 runs in 3 folds: by the salted hash, or by a manifest that puts them in blocks."""
+        x, label = self.sample(rows, 3)
+        groups = [str(1 + i % 40) for i in range(rows)]
+        if method == "manifest":
+            fold = [(int(g) - 1) * folds // 40 for g in groups]
+        else:
+            fold = [hashed(json.dumps(["group", "s1", g]), folds) for g in groups]
+        events = list(range(rows))
+        keys = [json.dumps([g, str(e)]) for g, e in zip(groups, events)]
+        run, problems = make_run(self.folder / name, x, label, keys, fold, groups=groups, group_columns=["run"],
+                                 salt="s1" if method != "manifest" else None, key_columns=["run", "event"],
+                                 key_forms=["integer", "integer"],
+                                 method=method if method == "manifest" else f"group hash mod {folds}",
+                                 assignment=None if method == "manifest" else {
+                                     "mode": "hash", "salt": "s1", "seed": None, "folds": folds, "fractions": None,
+                                     "group_columns": ["run"], "case_sensitive": False, "tool_version": "0"}, **more)
+        self.assertEqual(problems, [])
+        return run, x, groups, events, fold
+
+    def direct_scores(self, run, x, fold):
+        """The score of every row from its fold model, with xgboost alone."""
+        import numpy as np
+        import xgboost
+        summary = checks.strict_json(run)
+        out = np.empty(len(x))
+        for j, path in enumerate(summary["models"]):
+            booster = xgboost.Booster()
+            booster.load_model(path)
+            rows = np.array(fold) == j
+            if rows.any():
+                out[rows] = booster.predict(xgboost.DMatrix(x[rows], missing=np.nan, feature_names=summary["features"]),
+                                            iteration_range=(0, summary["rounds_per_fold"][j]))
+        return out
+
+    # ------------------------------------------------ fold rules
+
+    def test_group_hash_gives_new_runs_their_fold(self):
+        run, *_ = self.group_run("hash")
+        x, _ = self.sample(600, 9)
+        runs = [1000 + i % 60 for i in range(600)]
+        self.apply(run, self.events("more.csv", x, run=runs, event=list(range(600))), kind="data", more=["--region", "control"])
+        rows = read_csv(self.folder / "scores.csv")
+        expected = [hashed(json.dumps(["group", "s1", str(r)]), 3) for r in runs]
+        self.assertEqual([int(r["fold"]) for r in rows], expected)
+        self.assertEqual([float(r["score"]) for r in rows], self.direct_scores(run, x, expected).tolist())
+        self.assertEqual(rows[0]["id"], '["1000", "0"]')  # no id column: the event key
+        record = checks.strict_json(self.folder / "scores.csv.json")
+        self.assertEqual((record["fold_rule"]["salt"], record["region"]), ("s1", "control"))
+        self.assertNotIn("fallback_rows", record)
+
+    def test_manifest_gives_known_groups_their_fold_and_hashes_the_event_of_others(self):
+        run, _, groups, _, fold = self.group_run("manifest")
+        x, _ = self.sample(3000, 5)
+        runs = [(1 + i % 60) for i in range(3000)]  # runs 41 to 60 are new
+        self.apply(run, self.events("more.csv", x, run=[f"{r}.0" for r in runs], event=list(range(90000, 93000))),
+                   kind="data", more=["--region", "sideband"])
+        known = dict(zip(groups, fold))
+        expected = [known[str(r)] if r <= 40 else hashed(json.dumps([str(r), str(90000 + i)]), 3) for i, r in enumerate(runs)]
+        self.assertEqual([int(r["fold"]) for r in read_csv(self.folder / "scores.csv")], expected)
+        record = checks.strict_json(self.folder / "scores.csv.json")
+        self.assertEqual((record["fold_rule"]["fallback"], record["fallback_rows"]), ("sha256(event key) mod 3", 1000))
+        # also without a new group the rule names its fallback, so that all samples of a template set agree
+        self.apply(run, self.events("known.csv", x[:40], run=runs[:40], event=list(range(40))), "known_scores.csv")
+        self.assertEqual(checks.strict_json(self.folder / "known_scores.csv.json")["fallback_rows"], 0)
+        self.assertEqual(checks.template_set_problems([self.folder / "scores.csv", self.folder / "known_scores.csv"]), [])
+
+    def test_single_integer_key_is_hashed_as_text_in_the_fallback(self):
+        x, label = self.sample(300, 4)
+        run, _ = make_run(self.folder / "run", x, label, [str(i) for i in range(300)], [i % 10 // 5 for i in range(300)],
+                          groups=[f"r{i % 10}" for i in range(300)], group_columns=["period"], method="manifest",
+                          key_columns=["event"], key_forms=["integer"])
+        self.apply(run, self.events("more.csv", x[:50], event=list(range(500, 550)), period=["R99"] * 25 + ["R3"] * 25))
+        self.assertEqual([int(r["fold"]) for r in read_csv(self.folder / "scores.csv")],
+                         [hashed(str(e), 2) for e in range(500, 525)] + [0] * 25)
+
+    def test_unknown_groups_are_scored_like_the_training_sample(self):
+        from scipy.stats import ks_2samp
+        run, x, _, _, fold = self.group_run("manifest")
+        fresh, _ = self.sample(4000, 77)
+        self.apply(run, self.events("more.csv", fresh, run=[500 + i % 30 for i in range(4000)], event=list(range(4000))),
+                   kind="data", more=["--region", "control"])
+        scores = [float(r["score"]) for r in read_csv(self.folder / "scores.csv")]
+        self.assertGreater(ks_2samp(scores, self.direct_scores(run, x, fold)).pvalue, 0.001)
+
+    def test_a_group_without_a_name_is_rejected(self):
+        run, x, *_ = self.group_run("manifest")
+        self.assertIn("no group", self.apply(run, self.events("more.csv", x[:2], run=["", 3], event=[1, 2], id=["a", "b"]), code=2)["error"])
+
+    def test_key_forms(self):
+        """Integer, float and text keys of one event give one fold, also in another table format."""
+        import numpy as np
+        run, x, numbers = self.number_run()
+        self.apply(run, self.events("a.csv", x, event=numbers), "a_scores.csv")
+        self.apply(run, self.events("b.csv", x, event=[f"{n}.0" for n in numbers]), "b_scores.csv")
+        for name, values in (("c", np.array(numbers)), ("d", np.array(numbers, dtype=float))):
+            np.savez(self.folder / f"{name}.npz", event=values, pt=x[:, 0], eta=x[:, 1])
+            self.apply(run, self.folder / f"{name}.npz", f"{name}_scores.csv")
+        first = (self.folder / "a_scores.csv").read_bytes()
+        self.assertEqual([int(r["fold"]) for r in read_csv(self.folder / "a_scores.csv")], [n % 3 for n in numbers])
+        for name in "bcd":
+            self.assertEqual((self.folder / f"{name}_scores.csv").read_bytes(), first, name)
+        # one key that is no integer does not turn the rule into a hash
+        for odd in ("ev-1", "12.5", "007"):
+            error = self.apply(run, self.events("odd.csv", x[:3], event=[1, odd, 3]), code=2)["error"]
+            self.assertIn("integer key column", error)
+
+    def test_text_keys_of_the_run_stay_text(self):
+        x, label = self.sample(300, 4)
+        keys = [f"{i:04d}" for i in range(300)]
+        run, _ = make_run(self.folder / "run", x, label, [json.dumps(["A", k]) for k in keys],
+                          [hashed(json.dumps(["A", k]), 2) for k in keys], method="sha256(event key) mod 2",
+                          key_columns=["era", "event"], key_forms=["text", "text"])
+        # integers in the new sample: the recorded text form gives "7", not "0007", and the hash stays the method
+        self.apply(run, self.events("more.csv", x[:20], era=["B"] * 20, event=list(range(20))))
+        self.assertEqual([int(r["fold"]) for r in read_csv(self.folder / "scores.csv")],
+                         [hashed(json.dumps(["B", str(e)]), 2) for e in range(20)])
+
+    # ------------------------------------------------ training events
+
+    def test_training_events_and_the_average(self):
+        average = ["--fold-rule", "average", "--reason", "all samples are independent of the training"]
+        run, x, numbers = self.number_run()
+        known = self.events("known.csv", x[:9], event=[5000, 5001, *numbers[:7]])
+        fresh = self.events("fresh.csv", x[:9], event=list(range(9000, 9009)))
+        self.assertEqual(self.apply(run, known, code=1, more=average)["training_events"], 7)
+        self.apply(run, known, "data.csv", kind="data", more=["--region", "unblinded", *average])
+        self.apply(run, fresh, "simulation.csv", more=average)
+        import numpy as np
+        expected = np.mean([self.direct_scores(run, x[:9], [j] * 9) for j in range(3)], axis=0)
+        np.testing.assert_allclose([float(r["score"]) for r in read_csv(self.folder / "simulation.csv")], expected, rtol=0, atol=1e-12)
+        record = checks.strict_json(self.folder / "simulation.csv.json")
+        self.assertEqual((record["fold_rule"]["rule"], record["fold_rule"]["reason"]), ("average", average[-1]))
+        self.assertEqual([r["fold"] for r in read_csv(self.folder / "simulation.csv")], [str(n % 3) for n in range(9000, 9009)])
+        self.apply(run, fresh, "own.csv")
+        self.assertIn("fold_rule: differs between the samples", checks.template_set_problems(
+            [self.folder / "own.csv", self.folder / "simulation.csv"]))
+
+    def test_average_of_data_needs_a_run_trained_on_simulation(self):
+        average = ["--region", "control", "--fold-rule", "average", "--reason", "test"]
+        for kind in (None, "data", "mixed"):
+            run, x, _ = self.number_run(name=f"run_{kind}", kind=kind)
+            events = self.folder / "fresh.csv"
+            if not events.exists():
+                self.events("fresh.csv", x[:9], event=list(range(9000, 9009)))
+            self.assertIn("training_sample_kind", self.apply(run, events, kind="data", code=1, more=average)["reason"])
+
+    def test_average_finds_training_groups_and_ids(self):
+        average = ["--fold-rule", "average", "--reason", "test"]
+        run, x, *_ = self.group_run("hash")
+        by_group = self.events("group.csv", x[:3], run=[900, 901, 7], event=[70001, 70002, 70003])
+        self.assertEqual(self.apply(run, by_group, code=1, more=average)["training_events"], 1)
+        by_id = self.events("id.csv", x[:3], id=["a", "T5", "c"], run=[900, 901, 902], event=[1, 2, 3])
+        self.assertEqual(self.apply(run, by_id, code=1, more=average)["training_events"], 1)
+
+    def test_simulated_training_event_with_another_fold(self):
+        run, x, groups, events, fold = self.group_run("hash")
+        other = next(str(g) for g in range(100, 200) if hashed(json.dumps(["group", "s1", str(g)]), 3) != fold[5])
+        moved = self.events("moved.csv", x[:2], id=["n1", "t5"], run=[1, other], event=[1, 2])
+        self.assertEqual(self.apply(run, moved, code=1)["moved_events"], 1)
+        self.apply(run, moved, kind="data", more=["--region", "control"])  # the run declares simulation: only the number is shared
+        undeclared, *_ = self.group_run("hash", name="undeclared", kind=None)
+        report = self.apply(undeclared, moved, "undeclared.csv", kind="data", more=["--region", "control"])
+        self.assertTrue(any("another fold" in w for w in report["warnings"]))
+
+    # ------------------------------------------------ bias of a mixed rule
+
+    def test_own_fold_keeps_the_efficiency_and_the_average_does_not(self):
+        """Study E3 of the task: the cut for 10% signal efficiency, set on independent events with own-fold scores."""
+        import numpy as np
+        rng = np.random.default_rng(12)
+        rows, features = 8000, [f"f{j}" for j in range(8)]
+        label = np.arange(rows) // 2 % 2  # both classes in both folds
+        x = rng.normal(size=(rows, 8)) + 0.3 * label[:, None]
+        run, problems = make_run(self.folder / "run", x, label, [str(i) for i in range(rows)], [i % 2 for i in range(rows)],
+                                 method="event number mod 2", key_columns=["event"], key_forms=["integer"], depth=6, trees=300,
+                                 features=features, domain=False)
+        self.assertEqual(problems, [])
+        n = 100_000
+        scores = {}
+        for part, start in (("cut", 10 ** 6), ("check", 2 * 10 ** 6)):
+            signal = rng.normal(size=(n, 8)) + 0.3
+            np.savez(self.folder / f"{part}.npz", event=np.arange(start, start + n), **dict(zip(features, signal.T)))
+            self.apply(run, self.folder / f"{part}.npz", f"{part}.csv")
+            scores[part] = np.array([float(r["score"]) for r in read_csv(self.folder / f"{part}.csv")])
+        self.apply(run, self.folder / "check.npz", "average.csv", more=["--fold-rule", "average", "--reason", "study of the bias"])
+        average = np.array([float(r["score"]) for r in read_csv(self.folder / "average.csv")])
+        cut = np.quantile(scores["cut"], 0.9)
+        sigma = math.sqrt(2 * 0.1 * 0.9 / n)
+        self.assertLess(abs(np.mean(scores["check"] > cut) - 0.1), 3 * sigma)
+        self.assertLess(np.mean(average > cut), 0.1 - 10 * sigma)
+
+    # ------------------------------------------------ files of the run
+
+    def test_moved_and_changed_files(self):
+        run, x, numbers = self.number_run()
+        events = self.events("events.csv", x, event=numbers)
+        self.apply(run, events, "first.csv")
+        shutil.move(self.folder / "run", self.folder / "archive")
+        moved = self.folder / "archive" / "run_summary.json"
+        self.apply(moved, events, "second.csv")
+        self.assertEqual((self.folder / "first.csv").read_bytes(), (self.folder / "second.csv").read_bytes())
+        for name in ("model_fold1.json", "fold_manifest.json", "domain_model_0.json"):
+            path = self.folder / "archive" / name
+            content = path.read_bytes()
+            path.write_bytes(content[:-1] + b" " + content[-1:])  # still valid JSON with the same meaning
+            self.assertIn("hash", self.apply(moved, events, code=1)["reason"], name)
+            path.unlink()
+            self.assertIn("not found", self.apply(moved, events, code=2)["error"], name)
+            path.write_bytes(content)
+
+    def test_recorded_rule_must_fit_the_manifest(self):
+        run, x, numbers = self.number_run()
+        summary = checks.strict_json(run)
+        events = self.events("events.csv", x, event=numbers)
+        summary["folds"]["method"] = "sha256(event key) mod 3"
+        run.write_text(json.dumps(summary))
+        self.assertIn("does not give the folds", self.apply(run, events, code=1)["reason"])
+
+    def test_feature_names_and_rounds_must_fit_the_models(self):
+        run, x, numbers = self.number_run()
+        text = run.read_text()
+        events = self.events("events.csv", x, event=numbers)
+        for key, value, exit_code in (("features", ["eta", "pt"], 1), ("rounds_per_fold", [20, 20, 21], 1), ("rounds_per_fold", [20, 0, 20], 1)):
+            run.write_text(json.dumps({**json.loads(text), key: value}))
+            self.apply(run, events, code=exit_code)
+
+    def test_older_run_without_the_new_fields(self):
+        new = ("key_columns", "key_forms", "rounds_per_fold", "training_sample_kind", "missing_rates", "domain_models",
+               "fold_group_columns")
+        run, x, numbers = self.number_run()
+        old, *_ = self.number_run(name="old", drop=new)
+        events = self.events("events.csv", x, event=numbers)
+        self.apply(run, events, "present.csv")
+        report = self.apply(old, events, "older.csv")
+        present, older = read_csv(self.folder / "present.csv"), read_csv(self.folder / "older.csv")
+        self.assertEqual([(r["id"], r["fold"], r["score"]) for r in older], [(r["id"], r["fold"], r["score"]) for r in present])
+        text = " ".join(report["not_checked"])
+        for part in ("key columns and forms", "rounds_per_fold", "training_sample_kind", "missing_rates", "domain models"):
+            self.assertIn(part, text)
+        self.assertEqual({r["out_of_domain"] for r in older}, {"0"})  # the ranges are the whole check
+
+    def test_older_run_with_mixed_keys(self):
+        x, label = self.sample(300, 4)
+        keys = [str(i) if i % 2 else f"a{i}" for i in range(300)]
+        run, _ = make_run(self.folder / "run", x, label, keys, [hashed(k, 2) for k in keys], method="sha256(event key) mod 2",
+                          key_columns=["event"], key_forms=["text"], drop=("key_columns", "key_forms"))
+        self.assertIn("mix integers", self.apply(run, self.events("e.csv", x[:3], event=[1, 2, 3]), code=1)["reason"])
+
+    # ------------------------------------------------ table
+
+    def test_ids_and_kept_columns(self):
+        run, x, _ = self.number_run()
+        big = [str(2 ** 53 + 1 + i) for i in range(4)]
+        columns = {"name": [f"n,{i}" for i in range(4)], "period": ["001", "1.0", " 1", '"q"'], "count": big, "label": [0, 1, 0, 1]}
+        events = self.events("events.csv", x[:4], event=big, **columns)
+        self.apply(run, events, more=["--id-column", "name", "--keep-columns", "count,pt,period,label"])
+        rows = read_csv(self.folder / "scores.csv")
+        self.assertEqual(list(rows[0]), ["id", "fold", "score", "out_of_domain", "ood_reasons", "count", "pt", "period", "label"])
+        self.assertEqual([(r["id"], r["count"], r["period"]) for r in rows], list(zip(columns["name"], big, columns["period"])))
+        self.assertEqual([r["pt"] for r in rows], [repr(v) for v in x[:4, 0].tolist()])  # a feature that is also kept
+        self.assertEqual([int(r["fold"]) for r in rows], [int(b) % 3 for b in big])
+        for names in ("score", "score_up", "calibrated_score", "fold", "id", "count,count", "absent"):
+            self.apply(run, events, "x.csv", code=2, more=["--id-column", "name", "--keep-columns", names])
+
+    def test_stored_types_of_kept_columns(self):
+        import numpy as np
+        run, x, _ = self.number_run()
+        np.savez(self.folder / "e.npz", event=np.arange(3), pt=x[:3, 0], eta=x[:3, 1], flag=np.array([True, False, True]),
+                 number=np.array([2 ** 53 + 1, -1, 0]), weight=np.array([0.1, 1e-300, -2.0]), hits=np.zeros((3, 2)))
+        self.apply(run, self.folder / "e.npz", more=["--keep-columns", "flag,number,weight"])
+        self.assertEqual([[r[c] for r in read_csv(self.folder / "scores.csv")] for c in ("flag", "number", "weight")],
+                         [["1", "0", "1"], ["9007199254740993", "-1", "0"], ["0.1", "1e-300", "-2.0"]])
+        self.assertIn("more than one value", self.apply(run, self.folder / "e.npz", "x.csv", code=2, more=["--keep-columns", "hits"])["error"])
+
+    def test_repeated_and_empty_ids(self):
+        run, x, _ = self.number_run()
+        self.assertIn("twice", self.apply(run, self.events("a.csv", x[:4], event=[1, 2, 3, 1]), code=2,
+                                          more=["--chunk-rows", "2"])["error"])
+        self.assertIn("empty", self.apply(run, self.events("b.csv", x[:2], id=["a", " "], event=[1, 2]), code=2)["error"])
+
+    def test_unusable_tables(self):
+        run, x, _ = self.number_run()
+        write_csv(self.folder / "no_feature.csv", {"event": [1], "pt": [1.0]})
+        write_csv(self.folder / "no_key.csv", {"pt": [1.0], "eta": [1.0]})
+        write_csv(self.folder / "text.csv", {"event": [1], "pt": ["high"], "eta": [1.0]})
+        for name in ("no_feature.csv", "no_key.csv", "text.csv"):
+            self.apply(run, self.folder / name, code=2)
+        # a bad cell in the last chunk: the first chunks are scored already, and still nothing is left
+        columns = {"event": list(range(10)), "pt": [0.1] * 9 + ["high"], "eta": [0.1] * 10}
+        self.apply(run, write_csv(self.folder / "late.csv", columns), code=2, more=["--chunk-rows", "3"])
+
+    def test_empty_sample(self):
+        run, *_ = self.number_run()
+        report = self.apply(run, write_csv(self.folder / "none.csv", {"event": [], "pt": [], "eta": []}))
+        self.assertEqual((report["rows"], report["warnings"]), (0, ["the sample has no events"]))
+
+    def test_chunks_do_not_change_the_output(self):
+        run, x, numbers = self.number_run()
+        events = self.events("events.csv", x, event=numbers)
+        for rows in (7, 500, 100000):
+            self.apply(run, events, f"by_{rows}.csv", more=["--chunk-rows", rows, "--domain-events", "300"])
+        contents = {(self.folder / f"by_{rows}.csv").read_bytes() for rows in (7, 500, 100000)}
+        self.assertEqual(len(contents), 1)
+
+    # ------------------------------------------------ domain, missing values, fold fractions
+
+    def test_domain_flags(self):
+        import numpy as np
+        run, x, _ = self.number_run()
+        points = np.array([[0.4, 0.3], [50.0, 0.0], [2.5, -2.3], [np.nan, 0.2], [np.inf, 0.1], [1e300, 0.1]])
+        events = self.events("events.csv", points, event=list(range(6)))
+        report = self.apply(run, events)
+        rows = read_csv(self.folder / "scores.csv")
+        self.assertEqual([r["out_of_domain"] for r in rows], ["0", "1", "1", "", "1", "1"])
+        self.assertIn("range:pt", rows[1]["ood_reasons"])
+        self.assertNotIn("range", rows[2]["ood_reasons"])  # inside both ranges, against the correlation
+        self.assertEqual([r["score"] == "" for r in rows], [False, False, False, False, True, True])
+        self.assertEqual(report["domain"], {"checked": 5, "out_of_domain": 4, "not_checked": 1})
+        self.assertTrue(any("missing" in w and "'pt'" in w for w in report["warnings"]))
+        refused = self.apply(run, events, "x.csv", code=1, more=["--on-out-of-domain", "reject"])
+        self.assertEqual(refused["out_of_domain_ids"], ["1", "2", "4", "5"])
+        # without the full model the range stays: the others are not checked
+        self.apply(run, events, "ranges.csv", more=["--domain-events", "0"])
+        self.assertEqual([r["out_of_domain"] for r in read_csv(self.folder / "ranges.csv")], ["", "1", "", "", "1", "1"])
+
+    def test_domain_sample_has_the_declared_size(self):
+        run, x, numbers = self.number_run()
+        report = self.apply(run, self.events("events.csv", x, event=numbers), more=["--domain-events", "200"])
+        self.assertEqual((report["domain_check"]["full_model"], report["domain"]["not_checked"]), (200, 1000))
+
+    def test_sentinel_in_single_precision(self):
+        import numpy as np
+        x, label = self.sample(600, 1)
+        x[::5, 1] = np.nan
+        run, problems = make_run(self.folder / "run", x, label, [str(i) for i in range(600)], [i % 2 for i in range(600)],
+                                 method="event number mod 2", key_columns=["event"], key_forms=["integer"],
+                                 preprocessing=[{"step": "missing-value sentinels to NaN", "features": {"eta": -999.9}}])
+        self.assertEqual(problems, [])
+        filled = np.where(np.isnan(x), -999.9, x)
+        self.apply(run, self.events("events.csv", filled, event=list(range(600))))
+        self.assertEqual([float(r["score"]) for r in read_csv(self.folder / "scores.csv")],
+                         self.direct_scores(run, x, [i % 2 for i in range(600)]).tolist())
+        np.savez(self.folder / "single.npz", event=np.arange(600), pt=x[:, 0], eta=filled[:, 1].astype(np.float32))
+        self.assertIn("single precision", self.apply(run, self.folder / "single.npz", "x.csv", code=2)["error"])
+
+    def test_fold_fractions(self):
+        run, x, _ = self.number_run()
+        even = self.events("even.csv", x[:900], event=list(range(5000, 5900)))
+        self.assertEqual(self.apply(run, even, "even_scores.csv")["warnings"], [])
+        uneven = self.events("uneven.csv", x[:900], event=[3 * i if i % 2 else 3 * i + 1 for i in range(900)])
+        self.assertTrue(any("mixture" in w for w in self.apply(run, uneven, "uneven_scores.csv")["warnings"]))
+
+    # ------------------------------------------------ calibration, dependency
+
+    def test_calibration_maps(self):
+        run, x, numbers = self.number_run()
+        events = self.events("events.csv", x[:50], event=numbers[:50])
+        model_hash = checks.strict_json(run)["model_hash"]
+
+        def logit(p):
+            return math.log(p / (1 - p))
+
+        def sigmoid(z):
+            return 1 / (1 + math.exp(-z))
+        cases = {
+            "temperature": ({"temperature": 1.7}, None, lambda p: sigmoid(logit(p) / 1.7)),
+            "platt": ({"a": 0.8, "b": -0.3}, None, lambda p: sigmoid(0.8 * logit(p) - 0.3)),
+            "isotonic": ({"x": [0.0, 1.0], "y": [0.1, 0.7]}, None, lambda p: 0.1 + 0.6 * p),
+            "prior": ({"temperature": 2.0}, 3.0, lambda p: sigmoid((logit(p) + math.log(3.0)) / 2.0))}
+        for name, (params, ratio, expected) in cases.items():
+            document = {"model_hash": model_hash, "prior_shift": {"prior_ratio_change": ratio} if ratio else None,
+                        "calibration": {"method": "temperature" if name == "prior" else name, "params": params}}
+            path = self.folder / f"{name}.json"
+            path.write_text(json.dumps(document))
+            self.apply(run, events, f"{name}.csv", more=["--calibration", path])
+            for row in read_csv(self.folder / f"{name}.csv"):
+                self.assertAlmostEqual(float(row["calibrated_score"]), expected(float(row["score"])), delta=1e-12, msg=name)
+        wrong = {"other.json": ({"model_hash": "sha256:" + "0" * 64}, 1), "zero.json": ({"calibration": {"method": "temperature", "params": {"temperature": 0}}}, 2),
+                 "classes.json": ({"calibration": {"method": "temperature", "params": {"temperature": 1.0}, "classes": ["a", "b", "c"]}}, 2),
+                 "empty.json": ({"calibration": None}, 2)}
+        for name, (change, exit_code) in wrong.items():
+            (self.folder / name).write_text(json.dumps({**document, **change}))
+            self.apply(run, events, "x.csv", code=exit_code, more=["--calibration", self.folder / name])
+        (self.folder / "unnamed.json").write_text(json.dumps({**document, "model_hash": None}))
+        self.assertTrue(any("model_hash" in w for w in self.apply(
+            run, events, "unnamed.csv", more=["--calibration", self.folder / "unnamed.json"])["warnings"]))
+
+    def test_missing_backend(self):
+        run, x, numbers = self.number_run()
+        events = self.events("events.csv", x[:5], event=numbers[:5])
+        blocked = self.folder / "blocked"
+        blocked.mkdir()
+        (blocked / "xgboost.py").write_text("raise ImportError('blocked for this test')\n")
+        report = self.apply(run, events, code=3, env={**os.environ, "PYTHONPATH": str(blocked)})
+        self.assertEqual(report["status"], "missing-dependency")
+        self.assertIn("pip install", report["install"])
+
+    def test_report_on_data_holds_no_score(self):
+        run, x, _ = self.number_run()
+        report = self.apply(run, self.events("events.csv", x[:5], event=list(range(5))), kind="data", more=["--region", "sideband"])
+        values = [r["score"] for r in read_csv(self.folder / "scores.csv")]
+        self.assertFalse([v for v in values if v in json.dumps(report)])
+        self.assertEqual((report["status_label"], report["region"]), ("synthetic", "sideband"))
 
 
 if __name__ == "__main__":
