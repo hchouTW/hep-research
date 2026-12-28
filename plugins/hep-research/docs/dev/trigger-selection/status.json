@@ -1,6 +1,6 @@
 {
  "schema": "trigsel-status/1",
- "updated": "2026-12-28T15:09:49Z",
+ "updated": "2026-12-28T16:40:35Z",
  "phases": {
   "T0": {
    "state": "closed",
@@ -35,7 +35,7 @@
    "blocked_on": []
   },
   "T4": {
-   "state": "in-progress",
+   "state": "closed",
    "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T4",
    "branch": "trigsel/T4",
    "task_card": "tasks/T4.md",
@@ -85,7 +85,8 @@
   "T2_end": 3964,
   "T3_start": 3964,
   "T3_end": 3964,
-  "T4_start": 3964
+  "T4_start": 3964,
+  "T4_end": 4013
  },
  "interpreter": "/dicos_ui_home/hsinyichou/software/hep-practice-env/py313/bin/python3",
  "slurm": {
@@ -560,6 +561,38 @@
    "phase": "T4",
    "kind": "slow tier 1-23",
    "commit": "3966b97d7",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9223412",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "8c4cfcab4",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9223413",
+   "phase": "T4",
+   "kind": "slow tier 1-23",
+   "commit": "8c4cfcab4",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9224917",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "630607a5c",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9224918",
+   "phase": "T4",
+   "kind": "slow tier 1-23",
+   "commit": "630607a5c",
    "state": "COMPLETED",
    "result": "23 of 23 pass"
   }

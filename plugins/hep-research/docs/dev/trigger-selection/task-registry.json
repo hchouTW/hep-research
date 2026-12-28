@@ -70,6 +70,13 @@
    "registered_at": "2026-12-28T02:08:58Z",
    "card_commit": "5c738b148948c95be06df766e32b802e82c2104c",
    "reason": "first registration, before any gate run"
+  },
+  {
+   "card": "tasks/T4.md",
+   "sha256": "1d37d6fb0100b24432118e4657171d6cf6df918ac1715b08db8c0350b8fec6db",
+   "registered_at": "2026-12-28T16:40:36Z",
+   "card_commit": "8967b1ef35e6aecfca9691219c12842b4f51cf54",
+   "reason": "scope checklist and execution log at the end of the phase; one checklist item relaxed in 0d5a8ad71 (rates-from-monitoring gets a warning, not an error); no threshold changed"
   }
  ]
 }
