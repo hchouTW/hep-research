@@ -5,10 +5,10 @@ base: 8ca719649             # integration branch after train 16, taken in
 card_sha256: see Git; round 2 added R5 and R6 before their first run, three dated notes after runs
 interfaces: interface-notes.md
 gates: not entered for the present head
-jobs_at_67151b1f5: {static: pass, modules: pass, readers: pass, torch: pass, acceptance: pass, broken_variants: 55 of 55, bdt: "see the report"}
+jobs_at_67151b1f5: {static: pass, modules: pass, readers: pass, torch: pass, acceptance: pass, broken_variants: 55 of 55, bdt: "no verdict: 30 min limit reached; passed at the commit before, 356 tests"}
 studies:
   near_names: {commit: b98482b12, seeds: 100, result: "R5 failed in one case: bursts 100/100000 in whole seconds, 35 of 100 refused; 0 refused in all others; R6 passed"}
   after_the_repair: "login node only: that case 0 of 60, three other cases 0 of 19; the full study has not been repeated"
-core_hours: over the budget of 15, see the report
+core_hours: 17.4        # budget 15, exceeded
 reviews: {rounds: 1, round_1: {critical: 0, major: 2, minor: 6}}
 next_action: "core-hours for the study and the gates at the head, then the re-review"
