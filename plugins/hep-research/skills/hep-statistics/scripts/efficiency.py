@@ -675,10 +675,12 @@ def corrected_yield(doc, count_model: str = "poisson") -> dict:
         if not (isinstance(c, list) and len(c) == m and all(isinstance(r, list) and len(r) == m for r in c)):
             raise EfficiencyError("efficiency_covariance must be a square matrix with one row per bin")
         cov_e = np.array([[_num(v, "efficiency_covariance entry") for v in r] for r in c])
-        size = float(np.max(np.abs(cov_e)))        # both checks relative to the matrix, whatever the errors' size
-        if not np.allclose(cov_e, cov_e.T, rtol=1e-10, atol=1e-12 * size):
+        d = np.diag(cov_e)                         # judged as a correlation: a small block is not hidden by a large one
+        root = np.sqrt(np.where(d > 0, d, 1.0))
+        corr = cov_e / root[:, None] / root
+        if not np.allclose(corr, corr.T, rtol=1e-10, atol=1e-12):
             raise EfficiencyError("efficiency_covariance must be symmetric")
-        if np.min(np.linalg.eigvalsh(cov_e)) < -1e-8 * size:
+        if np.any(d < 0) or np.any(cov_e[d == 0]) or np.min(np.linalg.eigvalsh(corr)) < -1e-8:
             raise EfficiencyError("efficiency_covariance is not positive semi-definite (not repaired)")
         var_eff = list(np.diag(cov_e))
     e_arr, n_arr = np.asarray(eff), np.asarray(n_obs, float)

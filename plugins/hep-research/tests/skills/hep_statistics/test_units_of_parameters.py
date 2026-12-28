@@ -1368,6 +1368,21 @@ class CovarianceInputs(unittest.TestCase):
                     code, out = run(ef, ["corrected-yield", "--input", "@i"], i=doc)
                     self.assertEqual(code == 0, kind == "good", str(out)[:300])
 
+    def test_a_small_block_beside_large_errors(self):
+        # COVARIANCE-INPUT-SMALL-BLOCK: a correlation of 1.5, or two values for one, whatever the other errors are
+        for small in (1e-1, 1e-3, 1e-5, 1e-7, 1e-9):
+            for kind in ("good", "asymmetric", "impossible"):
+                m = np.eye(3)
+                m[1:, 1:] = self.matrix(kind, 1.0)
+                m = m * np.outer([0.1, 0.1 * small, 0.1 * small], [0.1, 0.1 * small, 0.1 * small])
+                with self.subTest(kind=kind, small=small):
+                    doc = {"bins": [{"n_obs": 100, "efficiency": 0.5}, {"n_obs": 80, "efficiency": 0.4}, {"n_obs": 70, "efficiency": 0.3}],
+                           "efficiency_covariance": m.tolist()}
+                    self.assertEqual(run(ef, ["corrected-yield", "--input", "@i"], i=doc)[0] == 0, kind == "good")
+                    doc = {"splits": [{"id": "a", "values": [1.0, small, small], "covariance": m.tolist()},
+                                      {"id": "b", "values": [1.1, small, 1.1 * small], "covariance": m.tolist()}]}
+                    self.assertEqual(run(sc, ["--input", "@i"], i=doc)[0] == 0, kind == "good")
+
     def test_pull_covariance(self):
         self.check(osc, ["pull-covariance", "--input", "@i"], lambda c, u: {
             "observed": [u, 2 * u], "prediction": [1.5 * u, 1.5 * u], "stat_covariance": c,
