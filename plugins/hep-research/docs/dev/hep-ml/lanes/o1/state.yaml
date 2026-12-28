@@ -6,7 +6,7 @@ reader_commit: e0a4e86b5   # the Parquet and ROOT parts, in a commit of their ow
 card_sha256: 6c8e113a21ede4d21c45417d96514bbbfbdf7d6336087c3bf3e51775687a9030
 interfaces: {provides: [I1], uses: [I4, I5]}
 studies:
-  toys: {commit: 930475aa0, base_seed: 20261229, tasks: 8, toys: 3340, core_hours: 0.29, split_test_from: b8823a69a}
+  toys: {commit: 930475aa0, base_seed: 20261229, tasks: 8, toys: 3040, core_hours: 0.29, split_test_from: b8823a69a}
   large: {commit: 930475aa0, core_hours: 0.05}
   after_that: only names of variables changed in the tool; 5% of the toys were repeated at 69b031d2d and are identical
 broken_variants: {reader: "8 of 8 caught", tool: "20 of 20 caught", note: "two were caught only after their test was made stronger"}
