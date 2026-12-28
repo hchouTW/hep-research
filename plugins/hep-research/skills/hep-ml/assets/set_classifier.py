@@ -9,12 +9,14 @@ Contents:
   PFN                  Deep Sets / Particle Flow Network: rho(pool_i phi(p_i)), masked sum or mean pooling
   ParTLite             masked multi-head self-attention blocks, no positional encoding, masked-mean pooling
                        (a ParT without the pairwise interaction bias; Qu, Li, Qian, arXiv:2202.03772)
+                       Both take event-level features as a third input when built with n_event > 0
   make_toy             synthetic jets: signal has more, more collimated constituents; weights include negatives
 
 CLI: python3 set_classifier.py --model pfn --epochs 3 --output-dir out/
 trains on the built-in toy on CPU and writes out/set_classifier.pt (state dict, config, standardization) and
 out/metrics.json (weighted AUC from hep_metrics on a separate validation toy). A successful run is a software check
-of the pipeline, not a tagger for any detector.
+of the pipeline, not a tagger for any detector. To train these networks on your own sample use
+train_classifier.py --model pfn or part-lite.
 
 Masking. Padded entries are zeroed at the input, never enter a sum, a mean or an attention key, and are excluded
 from pooling, so the output does not depend on padding values or padding length. An empty set (all mask False)
@@ -190,22 +192,32 @@ def _classes():
                 layers.append(nn.ReLU())
         return nn.Sequential(*layers)
 
-    class PFN(nn.Module):
-        """f({p_i}) = rho(pool_i phi(p_i)). pool="sum" (PFN; sees multiplicity) or "mean"."""
+    def with_event_features(pooled, event, n_event):
+        """The pooled set, followed by the event-level features [B, n_event] of a network that was built with them."""
+        if n_event == 0 and event is None:
+            return pooled
+        if event is None or event.shape != (pooled.shape[0], n_event):
+            raise ValueError(f"the network was built with n_event={n_event}; event features have the shape "
+                             f"{None if event is None else tuple(event.shape)}")
+        return torch.cat([pooled, event.to(pooled.dtype)], dim=-1)
 
-        def __init__(self, n_feat, hidden=64, latent=64, pool="sum", n_out=1):
+    class PFN(nn.Module):
+        """f({p_i}, e) = rho(pool_i phi(p_i), e). pool="sum" (PFN; sees multiplicity) or "mean". e: n_event event-level
+        features, none by default."""
+
+        def __init__(self, n_feat, hidden=64, latent=64, pool="sum", n_out=1, n_event=0):
             super().__init__()
             if pool not in ("sum", "mean"):
                 raise ValueError("pool must be 'sum' or 'mean'")
-            self.pool = pool
+            self.pool, self.n_event = pool, n_event
             self.phi = mlp([n_feat, hidden, hidden, latent], final_act=True)
-            self.rho = mlp([latent, hidden, hidden, n_out])
+            self.rho = mlp([latent + n_event, hidden, hidden, n_out])
 
-        def forward(self, x, mask):
+        def forward(self, x, mask, event=None):
             m = mask.unsqueeze(-1).to(x.dtype)
             h = self.phi(x.masked_fill(~mask.unsqueeze(-1), 0.0)) * m
             pooled = h.sum(1) if self.pool == "sum" else h.sum(1) / m.sum(1).clamp(min=1.0)
-            return self.rho(pooled).squeeze(-1)
+            return self.rho(with_event_features(pooled, event, self.n_event)).squeeze(-1)
 
     class MaskedSelfAttention(nn.Module):
         def __init__(self, dim, heads):
@@ -239,23 +251,25 @@ def _classes():
 
     class ParTLite(nn.Module):
         """Self-attention over particles without positional encoding (permutation equivariant), then masked-mean
-        pooling plus log(1 + multiplicity) into an MLP head (permutation invariant)."""
+        pooling plus log(1 + multiplicity), and n_event event-level features if any, into an MLP head (permutation
+        invariant)."""
 
-        def __init__(self, n_feat, dim=64, heads=4, depth=2, ff=128, dropout=0.0, n_out=1):
+        def __init__(self, n_feat, dim=64, heads=4, depth=2, ff=128, dropout=0.0, n_out=1, n_event=0):
             super().__init__()
+            self.n_event = n_event
             self.embed = mlp([n_feat, dim, dim])
             self.blocks = nn.ModuleList(Block(dim, heads, ff, dropout) for _ in range(depth))
             self.norm = nn.LayerNorm(dim)
-            self.head = mlp([dim + 1, dim, n_out])
+            self.head = mlp([dim + 1 + n_event, dim, n_out])
 
-        def forward(self, x, mask):
+        def forward(self, x, mask, event=None):
             m = mask.unsqueeze(-1).to(x.dtype)
             h = self.embed(x.masked_fill(~mask.unsqueeze(-1), 0.0)) * m
             for blk in self.blocks:
                 h = blk(h, mask)
             pooled = hl.masked_mean(self.norm(h) * m, mask)
             mult = torch.log1p(mask.sum(1, keepdim=True).to(x.dtype))
-            return self.head(torch.cat([pooled, mult], dim=-1)).squeeze(-1)
+            return self.head(with_event_features(torch.cat([pooled, mult], dim=-1), event, self.n_event)).squeeze(-1)
 
     _CLASSES.update(PFN=PFN, ParTLite=ParTLite)
     return _CLASSES

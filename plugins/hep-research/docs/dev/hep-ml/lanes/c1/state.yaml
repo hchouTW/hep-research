@@ -1,0 +1,53 @@
+unit: C1
+package: WP-C, the tool (items 1 to 4, 5 on the reading side, 6, 8, 9)
+status: gates-passed        # waits for REVIEW
+branch: task/hep-ml-c1
+base: e53f68aa4
+head: 2125364c7a730fa77a3a023a01208717c5398776                    # later commits change only this folder
+card_sha256: 85304d551422b7d2a1153fa152d8b6849a3e5aa1386b0c53ef2753b50ac955f9
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}  # all at head; G9: no publication cited
+jobs: {G1: 368, G2: 396, G3: [402, 365], variants: [335, 360], large: 336, names: 325}
+studies:
+  broken_variants: {commit: 214b475df4ff3bef378492d657f7d506110327bf, variants: 41, caught: 40, note: "the last one is caught at head (job 360); same apply_bdt.py"}
+  random_names: {commit: 214b475df4ff3bef378492d657f7d506110327bf, seeds: 100 to 107, cases: 268800, right_fold: 71038, refused: 186207, value_lost_and_stated: 9475, value_lost_to_another_training_text: 2080}
+  random_names_at_head: {seeds: [77, 100, 101, 102], cases: 22400, note: "also the absolute tolerance is asserted"}
+  large_sample: {commit: 214b475df4ff3bef378492d657f7d506110327bf, note: "same apply_bdt.py as head", rows: 1000000, features: 20, folds: 10, chunk_rows: [20000, 100000], full_model: "74 of 10000", range_failures: 855}
+  bias: {seed: 12, in: test_apply_bdt.py}
+earlier_failures:
+  - "round at 9fe356e80: G1 (seven forbidden names) and G2 (test_pyproject: xgboost marker in the format tests); both fixed"
+  - "large sample job 216: wrong folder in the job command; run again as job 220"
+  - "variants job 273 at 6044cfcf5: 35 of 36 caught, the test of flags matched its own file name; fixed, all gates run again"
+  - "variants job 335 at 214b475df: 40 of 41 caught, the absolute tolerance at zero was not tested; test added, gates run again"
+reviews:
+  rounds: 3
+  round_1:
+    reviewed: dceafe9e5
+    findings: {critical: 1, major: 2, minor: 5}
+    dispositions:
+      training_events_by_key_and_id: fixed
+      float_key_precision: fixed
+      fraction_that_compares_with_1_percent: "fixed; optional I3 fields domain.full_model and domain.range_failures"
+      outputs_replaced: fixed
+      flag_0_without_a_check: fixed
+      part_file_after_a_signal: "fixed for SIGTERM and SIGINT; a hard kill is named in the help"
+      longdouble: "fixed, refused"
+      records_and_long_differences: fixed
+  round_2:
+    reviewed: 8b3c33b3e
+    findings: {critical: 1, major: 1, minor: 3}
+    dispositions:
+      fractions_in_narrow_types: "fixed by a general rule, table in name-types.md"
+      shared_check_of_the_domain_counts: "fixed; d5890b0ee of D2 without its part in test_inference_set_models.py"
+      message_names_the_match: fixed
+      average_with_possible_row_numbers: "fixed, warning for every match"
+      simulation_and_run_on_data: "fixed, a statement in not_checked"
+  round_3:
+    reviewed: 73b914a6a
+    findings: {critical: 1, major: 0, minor: 2}
+    dispositions:
+      names_with_rounding_noise: "fixed: names compared by value; events in unknown groups always stated; forms that lost the value stay a limit"
+      id_column_with_a_name: "fixed, accepted for every kind"
+      remedy_for_a_new_group: fixed
+joins: {JN-1: open, JN-2: open}
+core_hours: 29.1            # OVER the 20 of the card (below 1.5 times); 15.9 in one set of jobs, most of it on a node that stood still
+next_action: decision after round 3 (W6)
