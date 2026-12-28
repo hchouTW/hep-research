@@ -3,20 +3,20 @@ package: WP-C, the tool (items 1 to 4, 5 on the reading side, 6, 8, 9)
 status: gates-passed        # waits for REVIEW
 branch: task/hep-ml-c1
 base: e53f68aa4
-head: 6ad4ae5fb52c5ccba8207d5784d941b9230fffc4                    # later commits change only this folder
+head: 52f349bedd54b93c9760586e8126700035c93c86                    # later commits change only this folder
 card_sha256: a017634ef2c5fb119a09f8af262954617e3569896006af87c24afb8d845cf1c1
 gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}  # all at head; G9: no publication cited
-jobs: {G1: 199, G2: 206, G3: [210, 212], variants: [214, 219], large: 220}
+jobs: {G1: 286, G2: 289, G3: [291, 303], variants: 308, large: 276}
 studies:
-  broken_variants: {commit: 6ad4ae5fb52c5ccba8207d5784d941b9230fffc4, variants: 30, caught: 30, note: "job 214 stopped after one variant of task 7/8 (invalid variant text); fixed in the record script and run again as job 219"}
-  broken_variants_round_0: {commit: dde7722cfbedfa3269a402875a61a5ac3f36d294, variants: 22, caught: 22, job: 142}
-  large_sample: {commit: 6ad4ae5fb52c5ccba8207d5784d941b9230fffc4, rows: 1000000, features: 20, folds: 10, seconds: [28.1, 25.9], chunk_rows: [20000, 100000], peak_rss_mb: [251, 564], full_model: "74 of 10000", range_failures: 855}
+  broken_variants: {commit: 52f349bedd54b93c9760586e8126700035c93c86, variants: 36, caught: 36}
+  large_sample: {commit: 6044cfcf52abae55252ed3e06be8b1e4baafee5d, note: "same apply_bdt.py as head", rows: 1000000, features: 20, folds: 10, chunk_rows: [20000, 100000], full_model: "74 of 10000", range_failures: 855}
   bias: {seed: 12, in: test_apply_bdt.py}
 earlier_failures:
   - "round at 9fe356e80: G1 (seven forbidden names) and G2 (test_pyproject: xgboost marker in the format tests); both fixed"
   - "large sample job 216: wrong folder in the job command; run again as job 220"
+  - "variants job 273 at 6044cfcf5: 35 of 36 caught, the test of flags matched its own file name; fixed, all gates run again"
 reviews:
-  rounds: 1
+  rounds: 2
   round_1:
     reviewed: dceafe9e5
     findings: {critical: 1, major: 2, minor: 5}
@@ -29,6 +29,15 @@ reviews:
       part_file_after_a_signal: "fixed for SIGTERM and SIGINT; a hard kill is named in the help"
       longdouble: "fixed, refused"
       records_and_long_differences: fixed
+  round_2:
+    reviewed: 8b3c33b3e
+    findings: {critical: 1, major: 1, minor: 3}
+    dispositions:
+      fractions_in_narrow_types: "fixed by a general rule, table in name-types.md"
+      shared_check_of_the_domain_counts: "fixed; d5890b0ee of D2 without its part in test_inference_set_models.py"
+      message_names_the_match: fixed
+      average_with_possible_row_numbers: "fixed, warning for every match"
+      simulation_and_run_on_data: "fixed, a statement in not_checked"
 joins: {JN-1: open, JN-2: open}
-core_hours: 7.3
-next_action: review round 2 (W6)
+core_hours: 11.4
+next_action: review round 3 (W6)
