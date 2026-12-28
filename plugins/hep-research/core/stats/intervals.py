@@ -162,12 +162,12 @@ class FitFailed(IntervalsError):
 
 
 SEVERAL_NOTE = ("-ln L has several minima; the lowest one found is used. The search starts from each constrained nuisance displaced by 1.5 "
-                "and 3 widths of its constraint, and by more where the fit is poor: a minimum that no start reaches cannot be excluded")
+                "and 3 widths of its constraint, and by more where the fit is poor: a minimum that no start reaches cannot be excluded. Toys look for no others")
 POSSIBLE_NOTE = ("the up and down variations of {} do not lie on different sides, which easily gives -ln L several minima. One was found, but "
                  "a lower one cannot be excluded{}")
 FIT_RATE = (": in 600 random cards of this kind the search missed the lowest one in 2 of 579 accepted best fits, both with more than 5e9 "
             "events")
-CLS_RATE = ": CLS RATE TO COME"
+CLS_RATE = ": in 1,360 random cards of this kind the search missed the lowest one in 2 of 1,218 accepted asymptotic CLs results"
 FREE_NOTE = "nothing constrains {}, in which -ln L can have several minima. One was found, but a lower one cannot be excluded"
 FAR_NOTE = ("fits lie {:.0f} standard deviations or more from the best fit. Nuisances are pulled far there, and a lower minimum cannot be "
             "excluded")
