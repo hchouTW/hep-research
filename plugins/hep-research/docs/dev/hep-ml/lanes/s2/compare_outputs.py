@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 
 SCRIPT = "skills/hep-ml/scripts/train_bdt.py"
+WRITER = "skills/hep-ml/scripts/write_ml_artifact.py"
 BASE_CONFIG = {"features": ["f0", "f1", "f2"], "label": "label", "weight": "w", "event_number": "event", "folds": 3,
                "backend": "xgboost", "objective": "auc",
                "hyperparameters": {"max_depth": [2, 3], "learning_rate": [0.2], "n_estimators": [15]}}
@@ -118,6 +119,7 @@ def all_cases():
                 "subsample": [0.8], "reg_lambda": [0.5]}},
             "defaults of the backend": {"hyperparameters": {"n_estimators": [6]}}, "signal label": {"signal_label": 0},
             "validation part": {"validation_fraction": 0.4, "early_stopping_rounds": 2}, "extra key": {"comment": "none"},
+            "seed is no number": {"seed": "x"}, "threads is no number": {"n_threads": "x"},
             "constant features": {"features": ["flat"]}, "zero weights": {"weight": "zero"}, "infinite weight": {
                 "weight": "endless"}, "one group": {"event_number": "one_run"}, "flag key": {"event_number": "flag"},
             "flag and event key": {"event_number": ["flag", "event"]}, "no usable validation": {"validation_fraction": 1e-6}}
@@ -136,6 +138,8 @@ def all_cases():
         case(f"{backend} failed after an earlier run", before=b, **{**b, "features": ["flat"]})
         case(f"{backend} refused after an earlier run", before=b, **{**b, "validation_fraction": 1e-6})
         case(f"{backend} good after an earlier run", before=b, **{**b, "folds": 2})
+        for key in ("seed", "n_threads"):
+            case(f"{backend} {key} is no number after an earlier run", before=b, **{**b, key: "x"})
         case(f"{backend} labels", arguments=["--label", "synthetic", "--label", "preliminary", "--status", "synthetic"], **b)
         case(f"{backend} hidden", hidden=[backend], **b)
     for name in ("numpy", "pyarrow", "uproot"):
@@ -201,6 +205,14 @@ def one_state(root, folder, case):
     if case["before"] is not None:
         run_program(root, folder, case, "before.json")
     result = run_program(root, folder, case)
+    if result["exit code"] == b"0":  # the ml-artifact of the run, written by the writer of the same tree
+        artifact = folder / "artifact.json"
+        artifact.unlink(missing_ok=True)
+        written = subprocess.run([sys.executable, "-B", str(root / WRITER), "--run-summary", str(folder / "out/run_summary.json"),
+                                  "--output-semantics", "regression-value" if case["config"].get("task") == "regression" else "score",
+                                  "--status", "synthetic", "--created", "2026-12-28", "--out", str(artifact)],
+                                 capture_output=True, cwd=folder, timeout=900)
+        result.update({"writer output": written.stdout, "artifact": artifact.read_bytes() if artifact.exists() else b"none"})
     return {**result, **{f"file {k}": v for k, v in snapshot(folder / "out").items()}}
 
 
@@ -229,7 +241,8 @@ def compare(first, second, cases, jobs):
                 (folder / "hidden" / f"{module}.py").write_text(HIDDEN)
             a, b = one_state(first, folder, case), one_state(second, folder, case)
             shutil.rmtree(folder)
-            return name, {"exit_code": int(a["exit code"]), "files": sum(k.startswith("file ") for k in a), "differences": differences(a, b)}
+            return name, {"exit_code": int(a["exit code"]), "files": sum(k.startswith("file ") for k in a),
+                          "artifact": a.get("artifact", b"none") != b"none", "differences": differences(a, b)}
         with ThreadPoolExecutor(jobs) as pool:
             return dict(pool.map(work, enumerate(cases.items())))
 

@@ -60,8 +60,16 @@ _known_checks, _known_columns, _known_assign = check_config, needed_columns, ass
 
 def check_config(cfg):
     _known_checks(cfg)
-    if cfg.get("fold_manifest") and not (cfg.get("id") and cfg.get("fold_group_columns")):
-        raise InputError("fold_manifest needs id and fold_group_columns")
+    if not cfg.get("fold_manifest"):
+        return
+    try:
+        record = json.loads(Path(cfg["fold_manifest"]).read_text(encoding="utf-8")).get("assignment") or {}
+    except (OSError, ValueError, AttributeError) as exc:
+        raise InputError(f"cannot read fold_manifest: {exc}") from exc
+    if not cfg.get("fold_group_columns"):  # the names are filled in here, before needed_columns is called
+        cfg["fold_group_columns"] = record.get("group_columns")
+    if not (cfg.get("id") and cfg["fold_group_columns"]):
+        raise InputError("fold_manifest needs id, and fold_group_columns unless the manifest has the record assignment")
 
 
 def needed_columns(cfg):
@@ -75,7 +83,7 @@ def assign_folds(args, state):
     if not cfg.get("fold_manifest"):
         return _known_assign(args, state)
     manifest = json.loads(Path(cfg["fold_manifest"]).read_text())
-    _, rule, _ = event_keys(state["columns"], cfg, state["n"])
+    keys, rule, _ = event_keys(state["columns"], cfg, state["n"])
     K, names, record = cfg["folds"], cfg["fold_group_columns"], manifest["assignment"]
     fold_of = {canonical_key(i): k for k in range(K) for i in manifest[f"fold{k}"]}
     group_of = {canonical_key(i): g for i, g in manifest["groups"].items()}
@@ -91,7 +99,7 @@ def assign_folds(args, state):
         rest = sorted({g for g, f in zip(groups, fold) if f != k}, key=lambda g: (fold_rules.group_hash(g, record["salt"]), g))
         chosen = set(rest[:max(2, round(cfg["validation_fraction"] * len(rest)))])
         rows.append((fold != k) & np.array([g in chosen for g in groups]))
-    state.update(n_folds=K, keys=groups, fold=fold, validation_rows=rows, grouping_key="+".join(names), fold_rule={
+    state.update(n_folds=K, event_keys=keys, split_groups=groups, fold=fold, validation_rows=rows, grouping_key="+".join(names), fold_rule={
         **rule, "method": f"group hash mod {K}", "salt": record["salt"], "validation_salt": record["salt"]})
     state["summary_additions"].update(assignment=record, fold_group_columns={
         "columns": names, "case_sensitive": record["case_sensitive"]})
@@ -99,7 +107,7 @@ def assign_folds(args, state):
 '''
 
 WEIGHTS = '''
-from hep_metrics import cell_resample  # noqa: E402
+from bdt_inputs import need  # noqa: E402
 _known_checks, _known_fold_weights = check_config, fold_weights
 POLICIES["resample"] = {"refuses": False, "absolute": False, "keeps": True, "density": None,
                         "description": "physical weights after cell resampling in the training and validation parts",
@@ -115,6 +123,8 @@ def check_config(cfg):
 def fold_weights(args, state, train, validation):
     if args.negative_weights != "resample":
         return _known_fold_weights(args, state, train, validation)
+    need("scipy")
+    from hep_metrics import cell_resample  # here, not at the top: it imports NumPy, and --help must work without it
     np, signed, scale = state["np"], state["training_weight"], state["cfg"].get("resample_scale")
     if not scale or np.isnan(state["x"]).any():
         raise InputError("resample needs resample_scale and features without missing values")
@@ -178,7 +188,9 @@ def read_events(args, state):
     keys = cfg["event_number"] if isinstance(cfg["event_number"], list) else [cfg["event_number"]]
     wanted = {c for module in state["modules"] for c in module.needed_columns(cfg)} | set(keys)
 
-    def reader(path, _):
+    def reader(path, cfg):
+        if path.suffix != ".npz":
+            return {c: v for c, v in known(path, cfg).items() if c in wanted}
         with state["np"].load(path, allow_pickle=False) as table:
             return {c: table[c] for c in table.files if c in wanted}
     global read_table
@@ -192,7 +204,7 @@ def read_events(args, state):
 '''
 
 BACKENDS = '''
-_known_checks, _known_importance, _known_open = check_config, add_importance, open_backend
+_known_checks, _known_environment = check_config, record_environment
 DEFAULTS.update(importance_events=20_000, device="cpu")
 
 
@@ -202,8 +214,8 @@ def check_config(cfg):
         raise InputError("device must be cpu or cuda")
 
 
-def open_backend(args, state):
-    _known_open(args, state)
+def record_environment(args, state):
+    _known_environment(args, state)
     state["environment"]["device"] = state["cfg"]["device"]
 
 
@@ -219,11 +231,14 @@ def train_and_select(args, state):
             parts, weights = fold_parts(state, k), state["fold_weights"][k]
             train, stop = parts["train"], parts["early_stopping"]
             models.append(backend.fit(np, x[train], y[train], weights[train], x[stop], y[stop], weights[stop], hp))
-            values.append(validation_objective(state, k, backend.predict(np, models[k], x[parts["validation"]])))
+            values.append(validation_objective(state, k, backend.predict(np, models[k], x[parts["validation"]]))
+                          if state["validation_usable"][k] else float("nan"))
         objective.append(float(np.nanmean(values)))
-        if best is None or objective[-1] > objective[best[0]]:
+        if math.isfinite(objective[-1]) and (best is None or objective[-1] > objective[best[0]]):
             best = len(objective) - 1, models
-    state.update(grid=grid, objective=objective, selected=best[0], models=best[1])
+    if best is None:
+        raise InputError("no hyperparameter point has a finite validation objective")
+    accept_models(state, grid, objective, *best)
 
 
 def add_importance(args, state):
@@ -340,6 +355,9 @@ def main():
                     len(g) >= 2 and all(fold[p] != k for p in g) for k, g in enumerate(out["validation_groups"])))
                 expect(lane, "treatment and report of the new policy", summary["weights"]["training"]["negative_weight_treatment"]
                        == "resampled" and len(out["weights"]["negative_after_resampling"]) == 3 and not out["warnings"])
+                code, out, summary = train(tool, folder, "record", fold_manifest=by_group["fold_manifest"])
+                expect(lane, "group columns taken from the record of the manifest", code == 0 and not checks.fold_record_problems(
+                    summary) and summary["fold_group_columns"] == {"columns": ["period"], "case_sensitive": False})
                 expect(lane, "manifest without id refused", train(tool, folder, "bad", id=None, **by_group)[0] == 2)
                 done = subprocess.run([sys.executable, "-B", str(tool / "skills/hep-ml/scripts/train_bdt.py"), "--help"],
                                       capture_output=True, text=True, timeout=600)
@@ -348,6 +366,12 @@ def main():
                 code, out, summary = train(tool, folder, "records", features=["f0", "gappy"], training_sample_kind="simulation")
                 problems = checks.fold_record_problems(summary) + checks.applied_run_problems(summary, folder / "out/records")
                 expect(lane, f"interface I2 with domain models {problems}", code == 0 and not problems and out["domain_models"] == 2)
+                artifacts = folder / "out/records"  # written beside the other files, then the whole folder is validated
+                wrote = subprocess.run([sys.executable, "-B", str(tool / "skills/hep-ml/scripts/write_ml_artifact.py"), "--run-summary",
+                                        str(artifacts / "run_summary.json"), "--output-semantics", "score", "--status", "synthetic",
+                                        "--out", str(artifacts / "ml.json")], capture_output=True, text=True, timeout=600)
+                kinds = [o["kind"] for o in json.loads((artifacts / "ml.json").read_text())["outputs"]] if wrote.returncode == 0 else []
+                expect(lane, "domain models are outputs of the ml-artifact", kinds.count("domain-model:0") == 1 == kinds.count("domain-model:1"))
                 expect(lane, "fields", summary["rounds_per_fold"] == out["rounds_per_fold"] and summary["missing_rates"]["f0"] == 0
                        and summary["training_sample_kind"] == "simulation")
                 expect(lane, "wrong kind refused", train(tool, folder, "bad", training_sample_kind="toy")[0] == 2)

@@ -147,6 +147,7 @@ def run(args) -> tuple[str, dict]:
     bdt_records.write_scores(args, state)
     bdt_evaluation.evaluate(args, state)
     bdt_backends.add_importance(args, state)
+    bdt_backends.record_environment(args, state)
     bdt_records.save_models(args, state)
     bdt_records.write_summary(args, state)
     return "ok", {**bdt_records.run_result(args, state), "defaults_used_config": state["defaults_used"]}

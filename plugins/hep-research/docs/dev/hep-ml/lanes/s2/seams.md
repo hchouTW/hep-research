@@ -15,7 +15,7 @@ Every module: a new key goes into `DEFAULTS` (reported under `defaults_used`) or
 | `working_point_bins`, its check, a bin column that is no feature | `DEFAULTS`, `check_config`, `needed_columns`; values from `numeric_column` | Shown |
 | Points per bin, n_eff, `statistics-limited`, warning | Called in `evaluate`; `result_additions`, `summary_additions`, `warnings` | Shown |
 | Two uncertainties on the global points | The rows of `working_points` in this module; more fields per row | Placed |
-| Bootstrap that repeats the choice | `state` has score, y, w, fold, keys; the seed is `cfg["seed"]` | Placed |
+| Bootstrap that repeats the choice | Unit: `state["event_keys"]`, always the event key, also when the folds follow groups; score, y, w, fold; the seed is `cfg["seed"]` | Placed |
 
 ## B2: `assets/bdt_folds.py`, `assets/bdt_weights.py`
 
@@ -25,7 +25,10 @@ Every module: a new key goes into `DEFAULTS` (reported under `defaults_used`) or
 | Resampling per class in the training and in the validation part, never in the test fold | `fold_weights(args, state, train, validation)`; features in `state["x"]` | Shown |
 | Selection keeps the signed weights | `validation_objective` uses `state["w"]`, never the fold weights | Shown by structure |
 | Missing values and negative cells refused, cell report | `InputError` or `Stop` in `fold_weights`; report in `state["weights"]` | Shown |
-| `fold_manifest`, `fold_group_columns`, required `id` | `check_config`, `needed_columns`, `stored_column`, `assign_folds` | Shown |
+| `fold_manifest`, required `id`, `fold_group_columns` | `check_config`, `needed_columns`, `stored_column`, `assign_folds` | Shown |
+| No `fold_group_columns`: the names come from the manifest's `assignment` | `check_config` reads the manifest and fills `cfg["fold_group_columns"]`; it runs before `needed_columns` | Shown |
+| Groups in the written fold manifest | `state["split_groups"]`; `state["event_keys"]` must be set too and stays the event key | Shown |
+| `cell_resample` | `need("scipy")` and the import of `hep_metrics` inside the function: `--help` must work without NumPy | Shown |
 | Validation part by whole groups, another one for each test fold | `validation_rows` holds one mask per fold | Shown |
 | `folds.method`, `salt`, `validation_salt`, `grouping_key` | `state["fold_rule"]`, `state["grouping_key"]` | Shown |
 | `fold_group_columns`, `assignment` | `summary_additions` | Shown |
@@ -40,7 +43,8 @@ Refusals in `assign_folds` come before the output folder is made. The order for 
 | --- | --- | --- |
 | `training_sample_kind`, `domain_events` | `check_config`, `DEFAULTS` | Shown |
 | `rounds_per_fold`, `missing_rates`, `domain_models` with files | `write_summary`: `state["models"]`, `state["x"]` (NaN = missing), `state["out_dir"]`, `summary_additions` | Shown |
-| Files of an earlier run named by a failed run | `RESULT_FILES` | Shown in part: the pattern is added, a failed run was not tried |
+| Files of an earlier run named by a failed run | `RESULT_FILES` | Shown, by the existing test with the added pattern |
+| The run folder still validates with the domain models in it | `write_ml_artifact.py` lists the files of `domain_models` as outputs and checks their sha256 | Shown |
 
 ## F2: `assets/bdt_inputs.py`, `assets/bdt_backends.py`, `scripts/train_bdt.py`
 
@@ -48,8 +52,8 @@ Refusals in `assign_folds` come before the output folder is made. The order for 
 | --- | --- | --- |
 | Read only the needed columns, as arrays; float32 features | `read_events`: `needed_columns` of all modules, and the event-number columns. The others take columns only through `numeric_column` and `stored_column`, which F2 may change inside; `event_keys` takes lists and arrays | Shown |
 | `importance_events` | `DEFAULTS`, `add_importance` | Shown |
-| Keep the best models only; folds or grid points outside | `train_and_select` is one function in this module | Shown |
-| One matrix per fold, `device`, recorded | `train_and_select`, the backend classes, `state["environment"]` | `device` recorded: shown; the rest placed |
+| Keep the best models only; folds or grid points outside | `train_and_select`; it ends with `accept_models`, which refuses a model without a split and warns | Shown |
+| One matrix per fold, `device`, recorded | `train_and_select`, the backend classes, `record_environment` | `device` recorded: shown; the rest placed |
 | Text of the new keys in the docstring | `scripts/train_bdt.py` | Placed |
 
 ## Where the split is not the plain table of the task file

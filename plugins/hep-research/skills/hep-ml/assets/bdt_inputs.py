@@ -25,20 +25,25 @@ needs no line in another one:
 Keys of state, by the stage that sets them (n events, K folds; masks are Boolean arrays over all events):
 
   read_configuration   np (NumPy), cfg, defaults_used, modules, warnings, summary_additions, result_additions
-  open_backend         backend, environment
+  open_backend         backend
   read_events          columns, n, ids (texts), regression (bool), x (n x features, NaN = missing), y (classes: 1 signal,
                        0 background), w (signed physical weights), mass (or None)
   apply_policy         negative (mask), weights (the output's "weights"), training_weight (before the factors of a fold),
                        used_in_training (mask of the policy)
-  assign_folds         n_folds, keys, fold (0 to K-1 per event), fold_rule (method, key columns, forms), grouping_key,
-                       validation_rows (K masks: the validation part when fold k is the test fold)
+  assign_folds         n_folds, fold (0 to K-1 per event), fold_rule (method, key columns, forms), grouping_key,
+                       validation_rows (K masks: the validation part when fold k is the test fold);
+                       event_keys (text per event from the event_number columns, always: rows with one key are one event,
+                       the unit of a bootstrap) and split_groups (text per event: what must not be shared between folds,
+                       written as "groups" of the fold manifest; the event key, or the group of folds that a user supplies)
   open_output          out_dir
   check_folds          split_manifest, split_manifest_sha256, split_report, validation_usable (K flags)
   weigh_folds          fold_weights (K arrays over all events), class_sums, class_factors_per_fold, training_weight_scales
-  train_and_select     grid, objective (one value per grid point), selected (its index), models (K)
+  train_and_select     grid, objective (one value per grid point), selected (its index), models (K dictionaries: "rounds" is
+                       the number of trees that prediction uses, an integer; the other entries belong to the backend)
   score_events         score (out of fold), training_scores: {"score", "weight", "label"} of the training rows of all folds
   evaluate             test_metrics, regression_validation, overtraining, working_points, mass_sculpting
   add_importance       importance
+  record_environment   environment (block of the run summary)
   write_summary        model_hash, model_files, summary
 
 bdt_folds.fold_parts(state, k) gives the masks of one fold: train, early_stopping, validation, test.
@@ -52,6 +57,7 @@ from pathlib import Path
 
 BACKENDS = ("xgboost", "sklearn")
 INSTALL = {"numpy": "pip install 'numpy>=2.4,<3'",
+           "scipy": "pip install 'scipy>=1.17,<2'",
            "xgboost": "pip install 'xgboost>=3.4,<4'  (optional extra `bdt`: pip install '.[bdt]')",
            "sklearn": "pip install 'scikit-learn>=1.9,<2'  (optional extra `bdt`: pip install '.[bdt]')",
            "pyarrow": "pip install pyarrow  (for Parquet input; or use CSV/.npz)",

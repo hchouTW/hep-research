@@ -9,6 +9,7 @@ import re
 import sys
 import types
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ML = Path(__file__).resolve().parents[3] / "skills" / "hep-ml"
@@ -98,7 +99,9 @@ class Records(unittest.TestCase):
     def test_every_policy_has_every_entry(self):
         fields = {frozenset(policy) for policy in bdt_weights.POLICIES.values()}
         self.assertEqual(len(fields), 1)
-        self.assertEqual(bdt_weights.policy_names(), "reject, abs-train-signed-eval or drop")
+        names = list(bdt_weights.POLICIES)
+        self.assertEqual(re.split(r", | or ", bdt_weights.policy_names()), names)
+        self.assertTrue(bdt_weights.policy_names().endswith(f" or {names[-1]}"))
 
 
 @unittest.skipUnless(HAS_NUMPY, "numpy is not installed")
@@ -135,6 +138,13 @@ class Events(unittest.TestCase):
         for values, keys in (([True, False], ["True", "False"]), ([[1], {"a": 1}], ["[1]", "{'a': 1}"])):
             self.assertEqual(bdt_folds.key_column(values), (keys, "text"))
         self.assertEqual(bdt_folds.key_column(self.np.array([True, False])), (["True", "False"], "text"))
+
+    def test_a_missing_scipy_is_a_missing_dependency(self):
+        """The resampling and the domain model of later features need SciPy."""
+        with unittest.mock.patch.dict(sys.modules, {"scipy": None}), self.assertRaises(bdt_inputs.Stop) as caught:
+            bdt_inputs.need("scipy")
+        self.assertEqual(caught.exception.status, "missing-dependency")
+        self.assertIn("pip install 'scipy", caught.exception.fields["install"])
 
 
 if __name__ == "__main__":

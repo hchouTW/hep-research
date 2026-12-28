@@ -188,9 +188,7 @@ class SklearnBackend:
 def open_backend(args, state: dict) -> None:
     cfg = state["cfg"]
     backend = (Xgb if cfg["backend"] == "xgboost" else SklearnBackend)(cfg, cfg["features"])
-    state.update(backend=backend, environment={
-        "framework": f"{backend.name} {backend.version()} (numpy {state['np'].__version__})", "device": "cpu", "precision": "fp32",
-        "seeds": {"seed": int(cfg["seed"]), "n_threads": int(cfg["n_threads"])}})
+    state["backend"] = backend
 
 
 def train_and_select(args, state: dict) -> None:
@@ -217,8 +215,13 @@ def train_and_select(args, state: dict) -> None:
         raise InputError("no hyperparameter point has a finite validation objective (validation parts without "
                          "weight or separable events); raise validation_fraction, use fewer folds or more events")
     best = max(range(len(grid)), key=lambda i: (objective[i] if math.isfinite(objective[i]) else -math.inf, -i))
-    models = [trained[(best, k)] for k in range(K)]
-    blind = [k for k in range(K) if not backend.has_split(models[k])]
+    accept_models(state, grid, objective, best, [trained[(best, k)] for k in range(K)])
+
+
+def accept_models(state: dict, grid: list[dict], objective: list[float], best: int, models: list[dict]) -> None:
+    """Stores the models of the selected grid point; a model without any split ends the run."""
+    cfg, backend = state["cfg"], state["backend"]
+    blind = [k for k in range(state["n_folds"]) if not backend.has_split(models[k])]
     if blind:
         leftovers = leftover_files(state["out_dir"])
         raise Stop("failed", reason=(f"the selected model of fold {', '.join(map(str, blind))} has no split in any tree: "
@@ -253,3 +256,11 @@ def score_events(args, state: dict) -> None:
 def add_importance(args, state: dict) -> None:
     folds = [state["x"][state["fold"] == k] for k in range(state["n_folds"])]
     state["importance"] = state["backend"].importance(state["np"], state["models"], folds)
+
+
+def record_environment(args, state: dict) -> None:
+    """After training, so that a seed or a thread count that is no number fails where the backend reads it."""
+    cfg, backend = state["cfg"], state["backend"]
+    state["environment"] = {
+        "framework": f"{backend.name} {backend.version()} (numpy {state['np'].__version__})", "device": "cpu", "precision": "fp32",
+        "seeds": {"seed": int(cfg["seed"]), "n_threads": int(cfg["n_threads"])}}

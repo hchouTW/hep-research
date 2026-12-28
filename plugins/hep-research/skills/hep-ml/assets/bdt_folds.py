@@ -83,17 +83,18 @@ def assign_folds(args, state: dict) -> None:
     fold = np.array(fold)
     is_val = np.array([is_validation(k, float(cfg["validation_fraction"])) for k in keys])
     names = cfg["event_number"]
-    state.update(n_folds=K, keys=keys, fold=fold, fold_rule=rule, validation_rows=[(fold != k) & is_val for k in range(K)],
+    state.update(n_folds=K, event_keys=keys, split_groups=keys, fold=fold, fold_rule=rule,
+                 validation_rows=[(fold != k) & is_val for k in range(K)],
                  grouping_key="+".join(names) if isinstance(names, list) else names)
 
 
 def check_folds(args, state: dict) -> None:
     """Writes the fold manifest, checks it for leaks, and checks that every fold can be trained and validated."""
-    np, cfg, y, ids, keys, fold = (state[name] for name in ("np", "cfg", "y", "ids", "keys", "fold"))
+    np, cfg, y, ids, groups, fold = (state[name] for name in ("np", "cfg", "y", "ids", "split_groups", "fold"))
     n, K, reg, out_dir = state["n"], state["n_folds"], state["regression"], state["out_dir"]
     fold_of_row = fold.tolist()  # Python integers compare faster than NumPy scalars
     manifest = {f"fold{k}": [ids[i] for i in range(n) if fold_of_row[i] == k] for k in range(K)}
-    manifest["groups"] = {ids[i]: keys[i] for i in range(n)}
+    manifest["groups"] = {ids[i]: groups[i] for i in range(n)}
     man_path = out_dir / "fold_manifest.json"
     man_path.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     man_sha = hashlib.sha256(man_path.read_bytes()).hexdigest()
@@ -114,7 +115,7 @@ def check_folds(args, state: dict) -> None:
     # has one class adds nothing, but with no usable part every grid point is NaN, so refuse before training
     if not any(usable):
         raise InputError(f"no fold has a validation part with both classes ({'; '.join(parts)} events); whole "
-                         f"event_number keys ({len(set(keys))} here) go to validation, so raise "
+                         f"event_number keys ({len(set(groups))} here) go to validation, so raise "
                          "validation_fraction, use fewer folds, a finer key or more events")
     state.update(split_manifest=man_path, split_manifest_sha256=man_sha, split_report=out_dir / "split_report.json",
                  validation_usable=usable)
