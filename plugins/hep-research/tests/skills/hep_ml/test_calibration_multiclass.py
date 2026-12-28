@@ -410,6 +410,8 @@ class CommandLine(unittest.TestCase):
         straight = self.run_tool(*names, "--method", "vector")
         self.assertEqual(turned["calibration"]["classes"], CLASSES[::-1])
         np.testing.assert_allclose(turned["calibration"]["params"]["scale"], straight["calibration"]["params"]["scale"][::-1], atol=1e-6)
+        self.assertNotIn("whole-number labels", " ".join(turned["warnings"]))
+        self.assertIn("whole-number labels", " ".join(self.run_tool(val, evaluation, "--classes", "tau,bottom,charm,light")["warnings"]))
 
     def test_logits_equal_probabilities(self):
         """A constant added to all logits of an event changes no probability, so it must not change the map."""

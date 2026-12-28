@@ -63,6 +63,7 @@ DEFECTS = [
      "except (OSError, KeyError)"),
     ("short id lists accepted", "or len(ids) != n or", "or"),
     ("an option that breaks a short form", "\"--working-point\", action=", "\"--ratio-working-point\", \"--working-point\", dest=\"working_point\", action="),
+    ("changed class order not reported", "    if in_columns != classes and", "    if False and"),
     ("scope not recorded", "\"scope\": \"classwise\", ", ""),
 ]
 rows = []

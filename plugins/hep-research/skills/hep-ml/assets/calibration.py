@@ -29,24 +29,26 @@ biased or inconclusive: read it); 1 the vector fit did not converge, no map is g
 Rare signals and density ratios. ECE is an absolute difference of probabilities and vanishes with the prior: odds wrong
 by a factor of 3 give 0.16 at prior 0.5 and 2e-5 at prior 1e-5. The block "log_odds" therefore gives, before and after:
   * per bin the bias ln(sum w p / sum w (1 - p)) - ln(sum_signal w / sum_background w), positive when the odds are too
-    high, with its uncertainty. Bins hold similar shares of both classes, their edges come from the fit sample, and
-    neighbours are merged until about 25 effective entries per class are expected;
+    high, with its uncertainty. The bins start with equal shares of the two classes taken together (each normalized to
+    one); their edges come from the fit sample, and neighbours are merged until 25 effective entries per class are expected;
   * "offset", one shift of all log-odds fitted to the evaluation sample, with its uncertainty, and "detectable_offset",
     the shift that a sample of this kind finds with about 90 % probability;
   * "verdict": biased (offset or bins deviate, p < 0.01), compatible (no deviation, and a shift by a factor of 1.25 in the
     odds would have been found), or inconclusive (too few events for either, or in some of the bins).
 The uncertainties take events as independent; they are too small for events correlated in groups. "outcome" is based
-on the mean |bias| of the log-odds instead of ECE when the weighted fraction of a class in the evaluation sample is below 1 %
-or with --output-semantics density-ratio (--outcome-basis chooses); validation.metric names the quantity. Its further
-values: biased (the calibrated log-odds are biased, without a clear change by the map) and inconclusive. The limits 0.01, 1.25, 1 %, 25 and 10
-effective entries are proposals, not a published standard.
+on the mean |bias| of the log-odds (bins weighted with the mean of their signal and background shares) instead of ECE
+when the weighted fraction of a class in the evaluation sample is below 1 % or with --output-semantics density-ratio
+(--outcome-basis chooses); validation.metric names the quantity. Its further values: biased (the calibrated log-odds
+are biased, without a clear change by the map) and inconclusive. The limits 0.01, 1.25, 1 %, 25 and 10 effective
+entries are proposals, not a published standard.
 
 More than two classes. The files have one column score_<class> per class (as train_classifier.py writes them) and no
-column "score"; "label" is the class index in column order, or the class name. Methods: temperature and vector. The
-validation "ece" is the mean over the classes of the ECE of each class against the rest; "per_class" has the single ones.
-A cut of --working-point is chosen on the fit sample, its efficiencies are measured on the evaluation sample.
---class-prior-change CLASS=R multiplies the odds of a class before the fit. The change becomes part of the written map,
-which then has the method vector: inference.py must not be given the prior a second time.
+column "score"; "label" is the class index in column order (in the order of --classes if given), or the class name.
+Methods: temperature and vector. The validation "ece" is the mean over the classes of the ECE of each class against
+the rest; "per_class" has the single ones. A cut of --working-point is chosen on the fit sample, its efficiencies are
+measured on the evaluation sample. --class-prior-change CLASS=R multiplies the odds of a class before the fit. The
+change becomes part of the written map, which then has the method vector: inference.py must not be given the prior a
+second time.
 
 Separate samples. The map is fit on --fit and judged on --eval. The CLI refuses identical files (same path or same
 content hash) and overlapping event ids (--id-col, required unless --no-id-check) unless --allow-same-sample is
@@ -1236,6 +1238,10 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
     numbered = [n for i, n in enumerate(classes) if re.fullmatch(r"\d+", n) and int(n) != i]
     if numbered:
         remarks.append(f"class names {numbered} are numbers; a whole-number label was read as the class index, not as the name")
+    in_columns = [str(n)[len("score_"):] for n in fit_columns[0] if str(n)[len("score_"):] in classes and str(n).startswith("score_")]
+    if in_columns != classes and any(re.fullmatch(r"\s*\d+(\.0*)?\s*", str(v)) for v in fit_columns[0]["label"]):
+        remarks.append(f"--classes changes the order of the columns: whole-number labels were read in the order {classes}, "
+                       f"not in the order of the columns, {in_columns}")
     warnings = []
     if a.method == "temperature":
         res = fit_class_temperature(fz + shift, fy, fw)
