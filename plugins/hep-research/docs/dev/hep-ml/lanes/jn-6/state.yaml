@@ -2,7 +2,7 @@ unit: JN-6
 status: gates-running
 branch: task/hep-ml-jn6
 base: f1198dd7c13911ab4e003dbbda660016bd4da16b  # train 23
-taken_in: PENDING
+taken_in: 34221e5deb640ced6f214d2544c8000233bdb5ce  # train 25 (JN-4 and I)
 head: PENDING
 card_sha256: d6664cec8ba28a076ddc64342da27abcdeb922b2ce8c8688f09c9712f9cbcda7
 items:  # one line for each item of the list of this join
@@ -25,8 +25,8 @@ rows:
   M3: met, 40 of 40 alone and among; with 3 rows for each event 40 of 40 alone, 0 of 40 among (base 36 of 40)
   R1, R2, S2, T1, T2, T3, W1: tests of the normal run
   R3, S1: met, 93 answers of the readers and 17 files or calls of both BDT tools equal
-  R4: PENDING
-  T4: PENDING
+  R4: met, 5 pairs for each format, time 0.97 to 1.02 and memory 1.00 of the base
+  T4: PENDING-2
   W2: met, at most 0.1% for every k; 200 of 200 real cases named
   variants: 55 of 55 found
 notes:
