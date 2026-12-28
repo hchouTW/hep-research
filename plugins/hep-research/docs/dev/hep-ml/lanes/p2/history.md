@@ -1,5 +1,8 @@
 # What was tried, and what failed first (lane P2)
 
+Items 1 to 5: before review round 1. The numbers of item 2 are in `studies/first-study-result.json`, those of item 4 in
+`studies/repetition-before-review-result.json` and, for the study before it, in the Git history of `studies/study-result.json`.
+
 The tolerances are those of the card, fixed before the first run; none was changed.
 
 1. First version (60,000 training pulses, one offset for all samples, learning rate 0.002): the dense network had a spread 0.11 to 0.18 sigma_F
@@ -9,9 +12,34 @@ The tolerances are those of the card, fixed before the first run; none was chang
 3. Same study: W13 failed for 3 of 10 trainings, because 16 held-out channels can be easier than the 16 of training by chance. The example now
    holds out 200 channels, and the report gives the uncertainty from the differences between channels.
 4. Study at commit 5b9ae036b: all rows pass for all ten trainings. The sizes were chosen on the seeds 1 to 5, so the study is repeated with
-   the seeds 6 to 10 at the final commit: `studies/repetition-result.json`. Result at commit 7f16df8c0:
+   the seeds 6 to 10 at the final commit: `studies/repetition-before-review-result.json`. Result at commit 7f16df8c0:
    all rows pass for all ten trainings. It also showed what the first five seeds did not: on held-out channels the width of the pull can be in the
    hundreds (seed 6), see `numbers-for-p1.md`. The card has no tolerance for that width.
 5. A broken variant that was not caught at first: the saturation level compared in double precision only. The test now converts single to double precision.
    Two variants turned out to be no errors and left the list: without the flag inputs the network loses 1% in RMS error on pulses just below the
    level and keeps its pull (the inputs are now tested directly); without centring, item 1 applies.
+
+## Review round 1 (1 critical, 2 major, 6 minor findings)
+
+6. C1: the template fit took the best point of a scan, and the network seemed to win on the time. The fit is now refined from the three lowest minima
+   of the scan, and compared with half the step in every run; a comparison with an unconverged fit is refused. First attempts that failed: a
+   refinement whose step shrank after every success stopped in narrow valleys (28 of 10,000 pulses at amplitude over noise 600, RMS error off by 5%);
+   chi-squares that are equal within rounding, one pulse seen as the first or as the second, were resolved by chance and moved the RMS error by 0.6%.
+   The fit now takes no second pulse where one is enough. On the reviewed commit the new tests of the time and of the convergence fail:
+   RMS error of the time 9% too large at amplitude over noise 200.
+7. M1: with seed 6 the pull width on held-out channels was 341 (convolutional) and 543 (dense) for all pulses and 1.6 and 1.8 without the flagged ones, with a
+   coverage of 56% and 55%; the reviewer found 5.9 with the same seed on another machine, and 57%. The records now quote coverage and quantile width.
+   Sigma has a lower limit, the 0.1% quantile on the training pulses. It changes no coverage by more than 0.0002 on samples like training.
+8. M2, m4: the validation channels are now held out. The best epoch is then 1 to 17 of 30, the scatter over the seeds on held-out channels falls from about 0.3 to
+   0.11 to 0.13, and the RMS error on the channels of training rises from 1.43 to 1.58.
+9. Rows that failed in the study of ten seeds at commit 02117b6f4 (`studies/study-result.json`):
+   - W21, 5 of 20 trainings: no warning for held-out channels, because the coverage (65% to 67%, uncertainty 1.4%) was within three uncertainties. The report now
+     warns whenever a sample has channels that were not in training. The rule for the coverage is unchanged.
+   - W13, 1 of 20 trainings (seed 6, convolutional): the RMS error on held-out channels was smaller, 1.71 (0.04) against 1.88 (0.17). The row asks for a larger one in every
+     training, which 16 channels of training drawn at random cannot guarantee. On average it is larger by 0.26 (0.07), dense 0.34 (0.08). The row stands as
+     failed for this training.
+10. Repetition with new seeds 11 to 15 at commit 4e1cf5470 (`studies/repetition-result.json`): W13 failed for 1 of 10 trainings (seed 13, convolutional) for the same reason. W21
+    failed for 1 of 10 (seed 15, convolutional): the two-pulse example gave a warning although nothing is wrong with sigma. Its coverage is 69% to 70% in general, because the errors are
+    not Gaussian, and was 70.8% here, above the limit of 70.3%. The rule stays as the card has it; the text of the warning now says that a coverage above 68% can come from errors that are
+    not Gaussian. All other rows passed for all 30 trainings.
+11. A tuple with a star inside an index does not parse on Python 3.9; found by the module gate and changed. The studies ran before this change and that of the text.

@@ -6,7 +6,7 @@ printed. The section "Channels" is new as a whole, because the example changed. 
 All pulses are synthetic. Pulse: CR-(RC)^4, peaking time 1.8 sampling periods, 10 samples from 3 periods before the peak. Amplitudes in units of
 the noise per sample, flat from 0 to 20. sigma_F: standard deviation of the optimal filter. Each number: mean over 10 training seeds [was 5],
 standard deviation over the seeds in brackets, 40,000 test pulses per seed, convolutional network. The dense network agrees unless said.
-Source: `studies/study-result.json`. Repeat with `waveform_regressor.py --example NAME --seed N --out-dir OUT`; a seed gives the same digits only on
+Source: `studies/study-result.json` (seeds 1 to 10); `studies/repetition-result.json` (seeds 11 to 15) agrees within the scatter. Repeat with `waveform_regressor.py --example NAME --seed N --out-dir OUT`; a seed gives the same digits only on
 the same type of processor with the same library versions, so compare with the scatter.
 
 ## Shrinkage (example `single-pulse`, noise correlation 0.5 per sample, sigma_F = 0.95)
@@ -93,10 +93,12 @@ The validation channels are held out too, so the training stops after 1 to 17 ep
 - On channels it has not seen, sigma is too small. **The flag for pulses outside the training domain does not repair this.** It removes extreme
   pulls, but the coverage without the flagged pulses is the same within 1%. Only a sample of other channels shows the true coverage.
 - Quote the coverage or the quantile width. The standard deviation of the pull is driven by a few pulses and does not repeat between machines: before
-  sigma had a lower limit, one seed gave 341 on one machine and 5.9 on another, with the same coverage of 57%.
-- The network is better than the filter with the nominal shape, by 0.24 (0.13) in RMS error, also on other channels. A filter calibrated per channel beats both by a
-  factor of 2. A ratio below 1 to the nominal filter is no violation of the information bound, because that filter is not optimal here.
+  sigma had a lower limit, one seed gave 341 on one machine and 5.9 on another, with coverages of 56% and 57%.
+- The network is better than the filter with the nominal shape, also on other channels: by 0.26 (0.12)
+  in RMS error, dense 0.22 (0.14). A filter calibrated per channel beats both by a factor of 2. A ratio below 1 to the nominal filter is no violation of the information bound, because that filter is not optimal here.
 - **Uncertainty.** The choice of the 200 test channels gives 0.06 (dense 0.08). The choice of the 16 training channels comes on top and shows only
   over repeated trainings: the RMS error on other channels scatters by 0.11 (dense 0.13) between seeds. With validation on the channels of training this
-  scatter was about 0.3, because the network learned the 16 channels by heart. [was: 0.09 from the number of channels]
-- In 1 of 20 trainings the 200 other channels gave the smaller RMS error (1.71 against 1.88), because the 16 channels of training were unusually wide spread.
+  scatter was about 0.3 (other channels were drawn then), probably because the network learned the 16 channels by heart. [was: 0.09 from the number of channels]
+- The coverage on other channels ranged from 55% to 73% over 30 trainings.
+- In 2 of 30 trainings the 200 other channels gave the smaller RMS error, for example 1.71 against 1.88, because the 16 channels of training were
+  far from the nominal shape: the nominal filter had 2.48 there and 2.08 on the others.

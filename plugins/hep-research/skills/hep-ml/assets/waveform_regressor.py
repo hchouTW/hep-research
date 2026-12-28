@@ -23,8 +23,8 @@ ranges the network was trained on where it has free parameters. The predicted si
 Free times: the reference must be converged, or the network seems to win. The fit is made with fit_grid points per time and
 with half that step; if an RMS error differs by more than a third of its statistical error, the comparison is refused.
 Pulses unlike those of training: the predicted sigma is not valid. The flag out_of_domain and the lower limit of sigma remove
-the extreme pulls, but they do not restore the coverage: on held-out channels of the example 55% to 67% of the pulses lie
-within one sigma, depending on the seed, and leaving flagged pulses out changes that by about one percent. Read the coverage
+the extreme pulls, but they do not restore the coverage: on held-out channels of the example about 60% of the pulses lie
+within one sigma (55% to 73%, depending on the seed), and leaving flagged pulses out changes that by about one percent. Read the coverage
 and the warnings, not only the pull width, which a few pulses can drive.
 Channels count as single trials. uncertainty_between_channels covers the choice of the test channels only. The choice of the
 training channels adds to it and shows only when the training is repeated with other channels (--seed): with the 16 of the
@@ -449,7 +449,8 @@ def _starts(chi2, sizes) -> np.ndarray:
     padded = np.pad(grid, [(0, 0)] + [(1, 1)] * len(sizes), constant_values=np.inf)
     lowest = np.ones(grid.shape, dtype=bool)
     for shift in itertools.product((0, 1, 2), repeat=len(sizes)):
-        lowest &= grid <= padded[(slice(None), *(slice(o, o + n) for o, n in zip(shift, sizes)))]
+        window = [slice(None)] + [slice(o, o + n) for o, n in zip(shift, sizes)]
+        lowest &= grid <= padded[tuple(window)]
     masked = np.where(lowest.reshape(chi2.shape), chi2, np.inf)
     chosen = np.argsort(masked, axis=1)[:, :3]
     return np.where(np.isfinite(np.take_along_axis(masked, chosen, axis=1)), chosen, -1)
@@ -773,7 +774,8 @@ def pull_warnings(name: str, pull: dict) -> list[str]:
                        ("saturated", "of the saturated pulses")):
         fraction, error = (pull.get(part) or {}).get("within_1_sigma"), (pull.get(part) or {}).get("within_1_sigma_uncertainty")
         if error is not None and abs(fraction - 0.683) > max(3 * error, 0.02):
-            found.append(f"{name}: {100 * fraction:.1f}% {text} lie within one predicted sigma, not 68.3%; sigma is not valid here")
+            found.append(f"{name}: {100 * fraction:.1f}% {text} lie within one predicted sigma, not 68.3%; "
+                         + ("sigma is too small here" if fraction < 0.683 else "sigma is too large here, or the errors are not Gaussian"))
     outside, inside = pull.get("out_of_domain") or {}, pull.get("in_domain") or {}
     if outside.get("width") and inside.get("width") and pull["all"]["width"] > 1.2 * inside["width"]:
         found.append(f"{name}: a few pulses outside the training domain drive the pull width {pull['all']['width']:.3g}; "

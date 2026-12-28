@@ -1,6 +1,7 @@
 # Follow-ups (not part of WP-P)
 
-- Outside the training domain the predicted sigma can be far too small (held-out channels, seed 6: about 0.001 with an error of about 20). The example
-  flags such pulses and does not change their sigma. A lower limit on sigma, or a sigma that grows with the distance from the domain, is a method
-  of its own and would need its own acceptance.
+- Outside the training domain and on other channels the predicted sigma stays too small (coverage 59% to 62% on held-out channels). The lower limit of sigma only
+  removes extreme pulls. A sigma that contains the differences between channels needs a method of its own, for example a scale
+  factor per sample from calibration channels, and its own acceptance.
+- With `time_jitter` and `second_pulse` together the scan takes minutes per 1,000 pulses. No example uses both.
 - `assets/inference.py` does not know the model class of this example; the help says so.

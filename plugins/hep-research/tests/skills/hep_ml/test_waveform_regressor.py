@@ -350,7 +350,7 @@ class ComparisonTests(unittest.TestCase):
         for factor, part in ((1.3, "all"), (0.7, "all"), (1.3, "in_domain"), (1.3, "saturated")):
             warnings = wave.pull_warnings("time", {**good, part: wave.pull_summary(factor * pull)})
             self.assertEqual(len(warnings), 1, warnings)
-            self.assertRegex(warnings[0], "time: .*% of .*sigma is not valid")
+            self.assertRegex(warnings[0], "time: .*% of .*sigma is too " + ("small" if factor > 1 else "large"))
         wild = np.where(outside, 100 * pull, pull)
         parts = {"all": wave.pull_summary(wild), "in_domain": wave.pull_summary(wild[~outside]), "out_of_domain": wave.pull_summary(wild[outside])}
         self.assertRegex(" ".join(wave.pull_warnings("time", parts)), "outside the training domain drive the pull width")
