@@ -79,6 +79,33 @@ class ExactBackground(unittest.TestCase):
         for n, b, s in ((3, 2.3, 6.0), (0, 0.7, 6.0), (40, 20.0, 60.0), (150, 200.0, 0.5)):
             self.assertLess(abs(ll._q1(n, b, 1.01 * ll.NO_ERROR * b, s) - ll._q1(n, b, 0.0, s)), 1e-6)
 
+    @unittest.skipIf(mpmath is None, "needs mpmath")
+    def test_an_empty_bin_with_a_tiny_background_and_its_error(self):
+        """Oracle (independent implementation): a filler background far below the signal, with an error of its own size."""
+        for bins, errors in ((((1, 2.817e-16, 0.5052),), (1.586e-16,)), (((8, 9.27, 0.519), (0, 2.56e-20, 0.96)), (5.7e-7, 6.8e-21))):
+            with mpmath.workdps(60):
+                def profiled(mu, n, b, s, e):
+                    mean, var = mu * s + b, mpmath.mpf(e) ** 2
+                    shift = max((-(mean + var) + mpmath.sqrt((mean + var) ** 2 + 4 * var * (n - mean))) / 2, -mpmath.mpf(b))
+                    return mean + shift - (n * mpmath.log(mean + shift) if n else 0) + shift ** 2 / (2 * var)
+
+                def rise(mu):
+                    return mpmath.fsum(profiled(mpmath.mpf(mu), n, mpmath.mpf(b), mpmath.mpf(s), e) for (n, b, s), e in zip(bins, errors))
+                lo, hi = mpmath.mpf(0), mpmath.mpf(60)
+                for _ in range(200):                                   # ternary search of the best fit
+                    a, c = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+                    lo, hi = (lo, c) if rise(a) < rise(c) else (a, hi)
+                best = rise(lo)
+                hi = mpmath.mpf(200)
+                for _ in range(120):
+                    mid = (lo + hi) / 2
+                    lo, hi = (mid, hi) if 2 * (rise(mid) - best) < mpmath.mpf(Z95) ** 2 else (lo, mid)
+                want = float(lo)
+            doc = {"bins": [{"n": n, "b": b, "s": s} for n, b, s in bins],
+                   "background_uncertainty": {"kind": "independent", "sigma": list(errors)}}
+            with self.subTest(bins=bins):
+                self.assertLess(abs(ll.multibin_limit(doc, 0.95, 0, 1)[OBSERVED] / want - 1), 1e-5)
+
     def test_an_ordinary_error_is_unchanged(self):
         self.assertEqual(ll._background_error(0.4, 2.3), 0.4)
         self.assertEqual(ll._background_error(1e-6, 200.0), 1e-6)
@@ -87,7 +114,8 @@ class ExactBackground(unittest.TestCase):
     def test_negative_control_rounding_divided_by_the_error(self):
         """With the error used as given, as before, the limits are wrong or the program stops."""
         exact = multibin("independent", 0.0)[OBSERVED]
-        with mock.patch.object(ll, "_background_error", lambda sig, b: sig, create=True):
+        with (mock.patch.object(ll, "_background_error", lambda sig, b: sig, create=True),
+              mock.patch.object(ll, "SMALL_ERROR", 0.0, create=True)):
             self.assertLess(multibin("independent", 1e-18)[OBSERVED], 0.2 * exact)
             self.assertGreater(ll.profile_cls(3, 2.3, 1e-30, 0.95, 100, 100, 1)["observed_upper_limit"], 10.0)
             self.assertRaises(ZeroDivisionError, multibin, "independent", 1e-170)
