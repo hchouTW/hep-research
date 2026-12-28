@@ -3,6 +3,7 @@ validator, and the committed outputs regenerated. The closure gates have a modul
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -33,6 +34,8 @@ RUN_SPECIFICATION.loader.exec_module(run)
 
 WEAK_LOSS, STRONG_LOSS = 0.007, 0.14        # probability that an unreduced slice is lost, per background interaction in it
 REPLICAS = 200
+# Share of 1000 streams in which the interval of the control count holds the exact rate: of the example, and Poisson. The slow test measures both.
+STREAMS, STREAM_SEED, COVERAGE, POISSON_COVERAGE = 1000, 990001, 0.945, 0.805
 
 
 def chosen_design() -> tuple:
@@ -236,10 +239,32 @@ class FakeBursts(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("HEP_SLOW_TESTS") == "1", "slow; run with HEP_SLOW_TESTS=1")
     def test_coverage_in_a_thousand_streams(self):
-        result = self.coverage(1000, 990001)
+        result = self.coverage(STREAMS, STREAM_SEED)
         print(f"\ncontrol count: {json.dumps(result)}", file=sys.stderr)
         self.assertTrue(0.93 <= result["held"] <= 0.97, result)
-        self.assertLess(result["held_poisson"], 0.85, result)
+        # two streams of freedom: one that lies on an edge of its interval can change sides in the last digit of another machine
+        self.assertAlmostEqual(result["held"], COVERAGE, delta=0.0021)
+        self.assertAlmostEqual(result["held_poisson"], POISSON_COVERAGE, delta=0.0021)
+
+    def test_the_readme_gives_the_coverage_that_the_slow_test_measures(self):
+        text = " ".join((EXAMPLE / "README.md").read_text(encoding="utf-8").split())
+        self.assertIn(f"in {STREAMS} simulated streams it held the exact rate in {100 * POISSON_COVERAGE:.1f} %, not in 95 %. The example takes the variance "
+                      f"from blocks of {1e3 * run.BLOCK_S:.0f} ms, and this interval held it in {100 * COVERAGE:.1f} %", text)
+
+    def test_the_other_numbers_of_the_readme(self):
+        text = " ".join((EXAMPLE / "README.md").read_text(encoding="utf-8").split())
+        summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))
+        burst, surge = summary["burst"], summary["conditions"]["background_surge"]
+        orders = math.log10(burst["fake_rate_hz"]["high"] / burst["fake_rate_hz_if_hits_were_independent"])
+        for stated in (f"one slice in {summary['sizing']['prescale']} is stored whole, for a width of {summary['sizing']['target_sigma']} in each energy bin",
+                       f"The search leaves {run.SEARCH_HEADROOM:.0%} of each limit free, the design only {run.HEADROOM:.0%}".replace("%", " %"),
+                       f"at least {burst['multiplicity']} hits in a sliding window of {1e6 * burst['window_s']:.0f} us",
+                       f"comes out {-run.TAIL_GEV * (run.BASELINE @ run.ENERGY_WEIGHTS):.2f} GeV lower per interaction",
+                       f"{100 * run.MASKED_SHARE:.0f} % lie in channels that the software masks",
+                       f"With {100 * (surge['shift']['interactions'] - 1):.0f} % more background the burst monitor fires at "
+                       f"{surge['columns']['high']['fake_burst_rate_hz']:.0f} Hz",
+                       f"lower by {['eight', 'nine', 'ten'][round(orders) - 8]} orders of magnitude"):
+            self.assertIn(stated, text)
 
     def test_report_check_and_design_use_one_uncertainty(self):
         summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))
@@ -294,6 +319,19 @@ class Artifacts(unittest.TestCase):
         done = subprocess.run([sys.executable, "-B", str(PLUGIN / "contracts" / "lineage.py"), "decision", str(COMMITTED_OUTPUT / "objective_decision.json"),
                                "--exposure", str(COMMITTED_OUTPUT / "exposure.json")], capture_output=True, text=True, timeout=120)
         self.assertEqual((done.returncode, json.loads(done.stdout)["status"]), (0, "valid"), done.stdout + done.stderr)
+
+    def test_the_run_ends_after_its_last_sample_and_lists_the_samples(self):
+        """The summary that the run hashes holds results of every sample, so an earlier date would contradict the exposure record."""
+        record, design, exposure = (json.loads((COMMITTED_OUTPUT / name).read_text(encoding="utf-8")) for name in (
+            "artifacts/search_run.json", "artifacts/trigger_design.json", "exposure.json"))
+        for artifact in (record, design):
+            self.assertGreater(artifact["provenance"]["created"], max(entry["time"] for entry in exposure["entries"]))
+        manifest = {item["path"]: item["sha256"] for item in record["extension"]["input_manifest"]}
+        self.assertEqual(manifest, {sample["file"]["ref"]: sample["file"]["sha256"] for sample in design["extension"]["samples"]})
+        for path, digest in {**manifest, **record["extension"]["output_hashes"]}.items():
+            self.assertEqual(hashlib.sha256((COMMITTED_OUTPUT / path).read_bytes()).hexdigest(), digest, path)
+        self.assertIn("The times in the decision, the exposure record and the run are those of an invented history.",
+                      " ".join((EXAMPLE / "README.md").read_text(encoding="utf-8").split()))
 
     def test_the_design_names_the_samples_that_were_used(self):
         design, exposure = (json.loads((COMMITTED_OUTPUT / name).read_text(encoding="utf-8")) for name in ("artifacts/trigger_design.json", "exposure.json"))

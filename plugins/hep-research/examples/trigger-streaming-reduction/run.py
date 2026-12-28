@@ -541,7 +541,8 @@ def checks(summary: dict) -> dict:
 
 # ---- the design as a trigger-design artifact, with its records
 
-DECIDED, SEARCHED = "2026-12-27T08:00:00Z", "2026-12-27T09:00:00Z"       # the objective is registered before the search
+# Invented times in the order of the steps: the objective is registered before the search; the run ends after the last sample is opened.
+DECIDED, FINISHED = "2026-12-27T08:00:00Z", "2026-12-27T13:00:00Z"
 ANALYSIS = "synthetic-streaming-reduction"
 
 
@@ -569,9 +570,15 @@ def envelope(kind: str, name: str, objective: str, created: str, skill: str, ext
             "status": ["synthetic", "unvalidated"], "unresolved_inputs": [], "extension": extension}
 
 
-def search_run(summary_file: dict) -> dict:
-    return envelope("computational-run", "search", "SYNTHETIC: grid search over the energy threshold and the stored content", SEARCHED, "hep-computing", {
-        "input_manifest": [], "tools": [{"name": "trigger_selection_optimize.py", "version": CONTRACTS_VERSION}],
+def search_run(files: dict) -> dict:
+    """The record of the whole run, because the summary that it hashes holds the results of every sample. The inputs are the files that describe
+    the samples: the samples themselves are made from their seeds and not stored."""
+    summary_file, samples = files["summary"], [files[name] for name in ("optimization_sample", "evaluation_sample", "reference_samples", "quiet_stream")]
+    scripts = ("reference_sizing.py", "trigger_selection_optimize.py", "trigger_rate.py", "trigger_emulation_check.py", "coincidence_logic.py")
+    purpose = "SYNTHETIC: grid search over the energy threshold and the stored content, and the study of the chosen design"
+    return envelope("computational-run", "search", purpose, FINISHED, "hep-computing", {
+        "input_manifest": [{"path": item["ref"], "sha256": item["sha256"]} for item in samples],
+        "tools": [{"name": script, "version": CONTRACTS_VERSION} for script in scripts],
         "commands": ["python3 examples/trigger-streaming-reduction/run.py"], "environment": repro.environment(), "seeds": dict(SEEDS), "tolerances": {},
         "exit_status": 0, "output_hashes": {summary_file["ref"]: summary_file["sha256"]}})
 
@@ -718,7 +725,7 @@ def build_design(summary: dict, files: dict) -> dict:
                         "targets": [{"name": "efficiency of the reduction", "value": row["efficiency"], "minimum": MINIMUM_EFFICIENCY}]}
                        for name, row in summary["conditions"].items() if name != "nominal"],
         "exposure_record": files["exposure"], "notes": "SYNTHETIC; every number is invented"}
-    return envelope("trigger-design", "design", "SYNTHETIC: software reduction of a streaming readout", SEARCHED, "hep-measurement", extension)
+    return envelope("trigger-design", "design", "SYNTHETIC: software reduction of a streaming readout", FINISHED, "hep-measurement", extension)
 
 
 def write_project(out: Path, summary: dict) -> dict:
@@ -743,7 +750,7 @@ def write_project(out: Path, summary: dict) -> dict:
     files["quiet_stream"] = write("quiet_stream.json", {
         "sample": "quiet-stream", "status": ["synthetic"], "made_by": "burst_monitor in run.py", "seed": SEEDS["burst"], "live_time_s": QUIET_STREAM_S,
         "intensity": COLUMNS[-1]})
-    files["search_run"] = write("artifacts/search_run.json", search_run(files["summary"]))
+    files["search_run"] = write("artifacts/search_run.json", search_run(files))
     return write("artifacts/trigger_design.json", build_design(summary, files))
 
 

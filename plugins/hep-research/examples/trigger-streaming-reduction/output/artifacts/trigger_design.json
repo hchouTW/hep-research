@@ -14,7 +14,7 @@
  },
  "provenance": {
   "producer_skill": "hep-measurement",
-  "created": "2026-12-27T09:00:00Z",
+  "created": "2026-12-27T13:00:00Z",
   "evidence_ids": []
  },
  "inputs": [],
@@ -855,7 +855,7 @@
    ],
    "search_run": {
     "ref": "artifacts/search_run.json",
-    "sha256": "2134da58924e40b4584239e90061f325ba14c586a697522f4ffed8a6336cf6e4"
+    "sha256": "8abee21fd18b732c4bb61c42cefd0c7513bbd182221a3997373ccdb7e1a65cac"
    },
    "pareto_file": {
     "ref": "summary.json",
