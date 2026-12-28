@@ -1078,7 +1078,8 @@ class RuleTests(Workspace):
         sys.path.insert(0, str(SCRIPTS))
         import apply_bdt
         run, *_ = self.number_run()
-        table = self.long_table(20_000)
+        call = ["--run-summary", str(run), "--events", str(self.long_table(20_000)), "--sample-kind", "simulation", "--out", str(self.folder / "scores.csv"),
+                "--status", "synthetic", "--chunk-rows", "5000"]
 
         class Closing:
             def __del__(self):
@@ -1095,12 +1096,17 @@ class RuleTests(Workspace):
             text = io.StringIO()
             with self.subTest(place), unittest.mock.patch.object(sys, "unraisablehook", dropped.append), contextlib.redirect_stdout(text), \
                     unittest.mock.patch.object(apply_bdt, place, closing):
-                code = apply_bdt.main(["--run-summary", str(run), "--events", str(table), "--sample-kind", "simulation", "--out", str(self.folder / "scores.csv"),
-                                       "--status", "synthetic", "--chunk-rows", "5000"])
+                code = apply_bdt.main(call)
                 self.assertEqual((code, json.loads(text.getvalue())["status"], len(dropped), len(passes)), (3, "incomplete", 1, 1))
                 self.assertIn("SIGTERM", json.loads(text.getvalue())["reason"])
                 self.assertEqual(apply_bdt.Interrupted.received, [])
                 self.assertEqual([p.name for p in self.folder.iterdir() if "scores.csv" in p.name], [])
+                again = io.StringIO()  # the next run of this process is another one
+                with contextlib.redirect_stdout(again), unittest.mock.patch.object(apply_bdt, place, original):
+                    code = apply_bdt.main(call)
+                self.assertEqual((code, json.loads(again.getvalue())["rows"]), (0, 20_000))
+                (self.folder / "scores.csv").unlink()
+                (self.folder / "scores.csv.json").unlink()
 
     def test_repeated_and_empty_ids(self):
         run, x, _ = self.number_run()

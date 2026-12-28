@@ -1573,6 +1573,7 @@ def main(argv=None) -> int:
     parser.add_argument("--threads", type=int, metavar="N", help="threads of xgboost (default 1)")
     add_status_argument(parser)
     args = parser.parse_args(argv)
+    Interrupted.received.clear()  # the record belongs to one run
     earlier = {name: signal.signal(name, interrupt) for name in (signal.SIGTERM, signal.SIGINT)}
     try:
         status, report = run(args)
@@ -1591,7 +1592,7 @@ def main(argv=None) -> int:
     finally:
         for name, earlier_action in earlier.items():
             signal.signal(name, earlier_action)
-        Interrupted.received.clear()  # a later call in this process is another run
+        Interrupted.received.clear()  # so that a class used without main() is not ended by it
     print(json.dumps({"status": status, "status_label": args.status, **report}, indent=1, allow_nan=False))
     return exit_code(status)
 
