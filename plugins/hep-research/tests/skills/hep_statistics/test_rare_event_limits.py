@@ -845,6 +845,38 @@ class Rolke(unittest.TestCase):
                 self.assertLessEqual(math.fsum(chance[k] ** toys for k in fails), 1e-3)
         self.assertGreater(math.fsum(p ** 2 for p in chance.values() if p ** 2 < 1e-3), 0.02)
 
+    def test_nearly_unbounded_end_uses_the_exact_minimum(self):
+        """Relative widths just below 1 / z: 1e-5 in the NLL moves the upper end by a factor 2.5 (n 16408). The expected
+        ends come from 40-digit arithmetic (mpmath) and the closed form of the best efficiency."""
+        try:
+            import mpmath as mp
+        except ImportError:
+            self.skipTest("mpmath is not installed")
+        from core.stats.fit_diagnostics import newton_fit
+
+        def own_unit(f, x, free, unit=None):
+            return [max(1.0, abs(x[i])) for i in free]
+        for n, eff, width in ((16408, 0.2876997777720587, 0.2876918579527216), (15021, 0.25854371998067516, 0.2585310339705878)):
+            with self.subTest(n), mp.workdps(40):
+                level = mp.erfinv(mp.mpf("0.6827")) ** 2
+                e0, w = mp.mpf(eff), mp.mpf(width)
+
+                def excess(log_s, n=n, e0=e0, w=w, level=level):
+                    s = mp.exp(log_s)
+                    k, q = e0 - s * w * w, 4 * n * w * w
+                    e = q / 2 / (mp.sqrt(k * k + q) - k)
+                    return s * e - n + n * mp.log(n / (s * e)) + ((e - e0) / w) ** 2 / 2 - level
+                low, high = mp.log(100 * n), mp.log(mp.mpf(10) ** 13)
+                for _ in range(90):
+                    mid = (low + high) / 2
+                    low, high = (mid, high) if excess(mid) < 0 else (low, mid)
+                out, _ = R.rolke(R.RolkeSetup(n, b=0.0, eff=eff, sigma_eff=width), 0.6827, None)
+                self.assertAlmostEqual(out["interval"]["upper"] / float(mp.exp(low)), 1.0, delta=1e-3)
+                with mock.patch.object(R.iv, "resolved_fit", newton_fit, create=True), \
+                        mock.patch.object(R.iv, "conditional_units", own_unit, create=True):     # also with coarse core fits
+                    out, _ = R.rolke(R.RolkeSetup(n, b=0.0, eff=eff, sigma_eff=width), 0.6827, None)
+                self.assertAlmostEqual(out["interval"]["upper"] / float(mp.exp(low)), 1.0, delta=1e-3)
+
     def test_limit_at_infinite_signal_takes_the_exact_minimum(self):
         """The limit of the profile for s -> infinity is a fit with e fixed: with 1000 events, b 2e-4 and e 1e-4 the
         engine's fit fails, and the limit is ln-density at mu = n plus (e / sigma)^2 / 2."""
@@ -1083,15 +1115,18 @@ class Rolke(unittest.TestCase):
         self.assertLess(rise, statistics.NormalDist().inv_cdf(1 - 5e-6) ** 2 - 1.0)
 
     def test_converged_fits_are_kept(self):
-        """Negative control: where the numerical fit is right it is used as it is, and no fit is replaced."""
+        """Negative control: where the numerical fit is right the exact minimum agrees with it, and no fit counts as replaced."""
         for extra in ({"b": 10.0, "sigma_b": 3.0}, {"off": 20, "tau": 2.0, "eff_trials": 50, "eff_passed": 49},
                       {"b": 10.0, "eff": 0.8, "sigma_eff": 0.08}):
             setup = R.RolkeSetup(50, **extra)
             prob = R._RolkeProblem(setup.model(), setup)
             glob = prob.fit()
-            self.assertEqual(glob.x, prob._numerical_fit(None, None, ()).x)
-            for mu in (0.0, 20.0, 45.0, 90.0):
-                self.assertEqual(prob.profile(None, mu, glob).x, prob._numerical_fit(None, mu, [glob.x]).x)
+            pairs = [(glob, prob._numerical_fit(None, None, ()))]
+            pairs += [(prob.profile(None, mu, glob), prob._numerical_fit(None, mu, [glob.x])) for mu in (0.0, 20.0, 45.0, 90.0)]
+            for exact, numerical in pairs:
+                self.assertLessEqual(exact.nll, numerical.nll)
+                for a, b in zip(exact.x, numerical.x):
+                    self.assertAlmostEqual(a, b, delta=1e-4 * max(1.0, abs(b)))
             self.assertEqual(prob.log.summary()["events"], {})
 
     # sci-fix ROLKE-KNOWN-BACKGROUND-FLOOR: a known background below 0.001 was computed as 0.001

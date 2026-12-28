@@ -2257,8 +2257,8 @@ window, into a limit on the parameter.
   profile-likelihood interval (Nucl. Instrum. Meth. A551 (2005) 493) of a signal count with a background from an OFF
   count or a Gaussian measurement and an efficiency from a binomial count or a Gaussian measurement. The interval is
   {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, z = Phi^-1((1 + CL) / 2), with the fits of `core/stats/intervals.py`.
-  A fit that does not converge, or stops more than 1e-5 in the NLL above the exact minimum (closed form in b, bisection
-  in e), is replaced by that minimum. `replaced_fits` counts them for the asymptotic interval, the toys' generation
+  Every fit takes the exact minimum (closed form in b, bisection in e). `replaced_fits` counts the numerical fits that
+  did not converge or stopped more than 1e-5 in the NLL above it, for the asymptotic interval, the toys' generation
   points and the toy construction (the last also as `rolke_exact_minimum` in `fit_diagnostics.events`); a run that
   stops prints no counts. An NLL without a finite minimum stays a failed fit.
   Below 10 expected events `[Proposal]` (`asymptotic-counts`) the asymptotic interval needs calibration: with
