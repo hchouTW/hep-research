@@ -77,7 +77,8 @@ python3 sbi_diagnostics.py --estimates ratio.npz --kind ratio --log-ratio-column
 
 **Input.** True parameters from the prior of the posterior, one simulated data set each, none used in training. The first axis is the
 simulation; some frameworks return the draws first. Draws count once each: weighted draws, for example after importance reweighting, are
-resampled to unweighted ones first, from many more draws than are kept, since copies are not independent draws. Memory grows with N x L (about 7 GB for
+resampled to unweighted ones first, from many more draws than are kept, since copies are not independent draws. `notes`
+names unused columns with one value per draw, which may be weights. Memory grows with N x L (about 7 GB for
 100,000 x 1,000): for more, use fewer draws of each simulation or a random part of the simulations.
 
 | Check | What a correct posterior does | Blind to |

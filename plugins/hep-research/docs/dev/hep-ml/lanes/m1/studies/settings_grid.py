@@ -119,7 +119,7 @@ def main():
     refused = [[s["min_child_weight"], s["reg_lambda"], s["learning_rate"], s["n_estimators"], auc] for s, auc in points if auc >= REQUIRED_AUC and not accepted(s)]
     lenient = [[s["min_child_weight"], s["reg_lambda"], s["learning_rate"], s["n_estimators"], auc] for s, auc in points if auc < REQUIRED_AUC and accepted(s)]
     report = {"half_sum_of_weights": round(half_sum, 4), "largest_a": round(room, 3), "largest_b": round(progress, 5), "points": len(points), "at_or_above_bar": len(works),
-              "refused_although_they_work": refused, "accepted_below_bar": len(lenient), "lowest_accepted": sorted(lenient, key=lambda x: x[4])[:40],
+              "refused_although_they_work": refused, "accepted_below_bar": len(lenient), "lowest_accepted": sorted(lenient, key=lambda x: x[4]),
               "accepted_below_0.73": sum(x[4] < 0.73 for x in lenient), "common_factor": grid["common_factor"],
               "named": {name: [auc, accepted({**given, **NAMED[name]})] for name, auc in grid["named"].items()}}
     report["ok"] = not refused and abs(grid["named"]["as given"] - 0.5) <= 0.02 and not report["named"]["as given"][1]

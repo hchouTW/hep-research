@@ -130,12 +130,15 @@ python3 <plugin root>/skills/hep-ml/scripts/generative_report.py --reference ful
 - **Every bin costs power.** The error rate is shared by all tests, and each bin must have the power by itself. Few wide
   bins with a clear question are better than many empty ones. A fault in one bin can be invisible in the sum of all bins.
 - **Generate at the conditions of the full simulation.** Then nothing has to be matched. If the spectra differ, the script
-  fits their ratio in each bin and drops rows at random until both samples have one spectrum (`compared_rows`).
+  fits their ratio in each bin and drops rows at random until both samples have one spectrum. A fault at conditions where many rows
+  were dropped is seen with fewer rows (`compared_rows`).
   - A bin is not compared, and the report is `inconclusive`, with fewer than 40, 110 or 210 rows per sample for one, two
     or three conditions with edges, with spectra that hardly overlap, or when the kept conditions still differ.
   - The fit describes smooth ratios. A gap or a narrow peak in one spectrum is noticed only if the conditions themselves show
     it at this sample size. Do not use a sample with such a spectrum.
   - Declare every condition that the generator uses. A different spectrum of a condition that is not declared looks like a fault.
+- **Set `seed` before the first report** and do not choose among seeds. The dropped rows and the halves of the split test are random, so
+  a fault near the limit is found with one seed and not with another; the error rate holds for one seed set beforehand.
 - **Rows that belong together** (showers of one particle, hits of one event) need `group_column`. A bin needs
   about 40 groups in each sample, and the tails more: 1,000 groups for a tail of 1%, 100 with `"tail_fraction": 0.1`. A
   tail, threshold or negative share that has too few groups for a test makes the report `inconclusive`.

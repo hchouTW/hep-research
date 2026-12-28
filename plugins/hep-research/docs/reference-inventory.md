@@ -13,7 +13,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 87 | 1506 | 0 |
 | hep-measurement | 14 | 218 | 0 |
-| hep-ml | 44 | 332 | 0 |
+| hep-ml | 45 | 332 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 630 | 0 |
 | hep-theory | 31 | 257 | 0 |
@@ -330,17 +330,18 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `evaluation-metrics.md` | hep-ml | 2.0 | no | 4 | - | untracked |
 | `evaluation-strategy.md` | hep-ml | 2.9 | no | 4 | hep-authoring | untracked |
 | `export-and-deployment.md` | hep-ml | 7.9 | no | 4 | - | untracked |
-| `fast-simulation-validation.md` | hep-ml | 13.4 | yes | 8 | hep-detector | untracked |
+| `fast-simulation-validation.md` | hep-ml | 13.7 | yes | 8 | hep-detector | untracked |
 | `generative-models.md` | hep-ml | 4.8 | yes | 5 | - | untracked |
 | `geometric-and-equivariant-learning.md` | hep-ml | 2.5 | no | 4 | - | untracked |
+| `hyperparameter-search.md` | hep-ml | 9.2 | no | 3 | - | untracked |
 | `interpretability-and-explainability.md` | hep-ml | 2.5 | no | 3 | - | untracked |
 | `learned-density-ratio-reweighting.md` | hep-ml | 11.6 | no | 3 | - | untracked |
 | `mixed-precision.md` | hep-ml | 4.0 | no | 6 | - | untracked |
 | `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 28.3 | no | 9 | - | untracked |
-| `ml-analysis-training-and-data.md` | hep-ml | 25.4 | no | 7 | - | untracked |
+| `ml-analysis-training-and-data.md` | hep-ml | 16.6 | no | 7 | - | untracked |
 | `ml-analysis-validation-and-deployment.md` | hep-ml | 3.1 | no | 4 | - | untracked |
 | `ml-analysis-weights.md` | hep-ml | 7.0 | no | 12 | - | untracked |
-| `ml-analysis.md` | hep-ml | 7.8 | yes | 28 | hep-detector, hep-measurement | untracked |
+| `ml-analysis.md` | hep-ml | 7.9 | yes | 28 | hep-detector, hep-measurement | untracked |
 | `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | untracked |
 | `multivariate-analysis-bdt-nn.md` | hep-ml | 36.6 | yes | 15 | hep-detector | untracked |
 | `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | untracked |
@@ -349,13 +350,13 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `performance-memory.md` | hep-ml | 3.4 | no | 6 | - | untracked |
 | `reproducibility.md` | hep-ml | 6.3 | no | 8 | hep-computing | untracked |
 | `robustness-and-distribution-shift.md` | hep-ml | 17.9 | yes | 15 | hep-statistics | untracked |
-| `sbi-training.md` | hep-ml | 10.7 | yes | 7 | hep-statistics | untracked |
+| `sbi-training.md` | hep-ml | 10.8 | yes | 7 | hep-statistics | untracked |
 | `scientific-machine-learning.md` | hep-ml | 3.5 | yes | 7 | hep-statistics | untracked |
 | `sequence-models.md` | hep-ml | 2.2 | no | 5 | - | untracked |
 | `serving-architecture.md` | hep-ml | 1.9 | no | 2 | - | untracked |
 | `space-and-astroparticle-ml.md` | hep-ml | 10.9 | yes | 6 | hep-detector | untracked |
 | `tensor-shapes.md` | hep-ml | 1.9 | no | 1 | - | untracked |
-| `training-at-scale.md` | hep-ml | 3.1 | no | 6 | - | untracked |
+| `training-at-scale.md` | hep-ml | 3.1 | no | 7 | - | untracked |
 | `training-loop.md` | hep-ml | 1.1 | no | 5 | - | untracked |
 | `transfer-learning.md` | hep-ml | 1.6 | no | 4 | - | untracked |
 | `transformer-architectures.md` | hep-ml | 5.5 | no | 4 | - | untracked |

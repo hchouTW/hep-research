@@ -275,6 +275,39 @@ class PosteriorReport(unittest.TestCase):
         report = call({**d, "weight": np.ones((1000, 30))}, *BINNED)[1]
         self.assertTrue(any("weight is not used" in n for n in report["notes"]))
 
+    def test_a_column_with_one_value_per_draw_is_named(self):
+        """Under any name, as array, list column and table with one row per draw; the verdict stays. Others are not named."""
+        d = normal(39, 1000, 30)
+        plain = call(d, *BINNED)
+        self.assertEqual(plain[1]["notes"], [])
+        ones = np.random.default_rng(1).random((1000, 30))
+        others = {"seed_number": np.arange(1000), "features": np.ones((1000, 4)), "source": np.array(["a"] * 1000), "one": ones[:, :1]}
+        code, report = call({**d, **others, "w": ones, "importance": ones[:, :, None]}, *BINNED)
+        self.assertEqual([n.split()[1] for n in report["notes"]], ["w", "importance"])
+        self.assertTrue(all("one value per draw" in n and "resample" in n for n in report["notes"]))
+        self.assertEqual((code, report["verdict"], report["tests"]), (plain[0], plain[1]["verdict"], plain[1]["tests"]))
+        joint = {"truth": np.stack([d["truth"], d["x"]], 1), "x": d["x"], "draws": np.stack([d["draws"], ones], 2), "w": ones}
+        self.assertEqual([n.split()[1] for n in call(joint, *BINNED)[1]["notes"] if n.startswith("column")], ["w"])
+
+    def test_a_column_per_draw_in_other_layouts_is_named(self):
+        d, count, length = normal(40, 60, 20), 60, 20
+        spread = np.random.default_rng(2).random((count, length))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "long.csv"
+            rows = [f"s{i},{float(d['truth'][i])!r},{float(d['draws'][i, k])!r},{float(spread[i, k])!r},{i % 3},text" for k in range(length) for i in range(count)]
+            path.write_text("id,truth,draws,w,period,name\n" + "\n".join(rows) + "\n")
+            notes = call_file(path, *AVERAGE, "--simulation-column", "id")[1]["notes"]
+        self.assertEqual([n.split()[1] for n in notes if n.startswith("column")], ["w"])
+        lists = {name: np.empty(count, dtype=object) for name in ("draws", "w", "tracks")}
+        for i in range(count):
+            size = 15 + i % 6
+            lists["draws"][i], lists["w"][i], lists["tracks"][i] = d["draws"][i, :size], spread[i, :size], spread[i, : 1 + i % 4]
+        table = {"truth": d["truth"], **lists}
+        with mock.patch.object(tool.table_reader, "read_table", lambda path, names, **_: {n: table[n].copy() for n in names}), \
+                mock.patch.object(tool.table_reader, "table_columns", lambda path, **_: list(table)):
+            notes = call({"nothing": np.zeros(1)}, *AVERAGE)[1]["notes"]
+        self.assertEqual([n.split()[1] for n in notes if n.startswith("column")], ["w"])
+
     def test_bins_keep_equal_values_together(self):
         values = np.repeat([1.0, 2.0, 3.0, 4.0], [500, 3, 400, 97])
         group = tool.equal_content_bins(values, 4)
@@ -458,7 +491,7 @@ class Files(unittest.TestCase):
             rows[i], other[i] = row[: 25 + i % 6], row[: 25 + i % 6] + 1
         table = {"truth": d["truth"], "second": d["truth"] + 1, "x": d["x"], "draws": rows, "second_draws": other}
         with mock.patch.object(tool.table_reader, "read_table", lambda path, names, **_: {n: table[n].copy() for n in names}):
-            code, report = call({"nothing": np.zeros(1)}, *BINNED, "--truth-columns", "truth,second", "--draw-columns", "draws,second_draws")
+            code, report = call({"truth": np.zeros(1)}, *BINNED, "--truth-columns", "truth,second", "--draw-columns", "draws,second_draws")
         self.assertEqual((code, report["draws_per_simulation"]), (0, 25))
         first, second = (t["p_value"] for t in report["tests"][:2])
         self.assertEqual(first, second)

@@ -29,8 +29,8 @@
    "uncited": 0
   },
   "hep-ml": {
-   "references": 44,
-   "bytes": 331532,
+   "references": 45,
+   "bytes": 332390,
    "uncited": 0
   },
   "hep-review": {
@@ -4765,8 +4765,8 @@
   {
    "path": "skills/hep-ml/references/fast-simulation-validation.md",
    "owner": "hep-ml",
-   "bytes": 13377,
-   "lines": 177,
+   "bytes": 13712,
+   "lines": 180,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
@@ -4810,6 +4810,20 @@
     "skills/hep-ml/references/deep-learning-guide.md",
     "skills/hep-ml/references/particle-and-jet-architectures.md",
     "skills/hep-ml/references/scientific-machine-learning.md"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
+  },
+  {
+   "path": "skills/hep-ml/references/hyperparameter-search.md",
+   "owner": "hep-ml",
+   "bytes": 9213,
+   "lines": 102,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-ml/references/ml-analysis-training-and-data.md",
+    "skills/hep-ml/references/ml-analysis.md",
+    "skills/hep-ml/scripts/search_hyperparameters.py"
    ],
    "cited_by_other_skills": [],
    "last_commit": "untracked"
@@ -4882,16 +4896,16 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 25387,
-   "lines": 272,
+   "bytes": 16580,
+   "lines": 175,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-ml/references/hyperparameter-search.md",
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
     "skills/hep-ml/references/reproducibility.md",
     "skills/hep-ml/references/training-at-scale.md",
     "skills/hep-ml/scripts/check_training_inputs.py",
-    "skills/hep-ml/scripts/search_hyperparameters.py",
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
@@ -4938,7 +4952,7 @@
   {
    "path": "skills/hep-ml/references/ml-analysis.md",
    "owner": "hep-ml",
-   "bytes": 7847,
+   "bytes": 7888,
    "lines": 89,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5135,8 +5149,8 @@
   {
    "path": "skills/hep-ml/references/sbi-training.md",
    "owner": "hep-ml",
-   "bytes": 10726,
-   "lines": 121,
+   "bytes": 10802,
+   "lines": 122,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5242,6 +5256,7 @@
     "skills/hep-ml/references/architecture-selection.md",
     "skills/hep-ml/references/checkpointing.md",
     "skills/hep-ml/references/deep-learning-guide.md",
+    "skills/hep-ml/references/hyperparameter-search.md",
     "skills/hep-ml/references/ml-analysis-training-and-data.md",
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/optimization-and-training-dynamics.md"

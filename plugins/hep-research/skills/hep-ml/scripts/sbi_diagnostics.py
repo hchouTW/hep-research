@@ -16,7 +16,7 @@ Method and advice: <plugin root>/skills/hep-ml/references/sbi-training.md, "Diag
   and make the report inconclusive. Shuffled chains and a bias common to all draws of a simulation cannot be seen.
   The simulations must be independent, with true values from the prior; one data set or parameter point per simulation.
   correlated: chains in the order of the sampler, without burn-in; they are thinned.
-  Draws count once each: resample weighted draws to unweighted ones first. Memory: about 80 bytes per draw, 7 GB for 100,000 simulations
+  Draws count once each: resample weighted draws to unweighted ones first; notes name unused columns with one value per draw. Memory: about 80 bytes per draw, 7 GB for 100,000 simulations
   of 1,000 draws. For larger files use fewer draws of each simulation, or a random part of the simulations.
 --kind ratio: r = p1/p0 for independent, unweighted events of p1 (label 1) and p0 (label 0), as --ratio-column or as the natural
   logarithm in --log-ratio-column.
@@ -139,6 +139,25 @@ def equal_lengths(name: str, rows, correlated: bool, rng):
     return np.stack([np.asarray(r, dtype="float64")[k] for r, k in zip(rows, order)]), keep, order
 
 
+def unused_columns(args, used, per_draw) -> list[str]:
+    """Notes on the columns that may hold weights: by their name, or because they have one value per draw. One is read at a time."""
+    notes = []
+    for name in table_reader.table_columns(args.estimates, tree=args.tree):
+        if name in used:
+            continue
+        if "weight" in str(name).lower():
+            notes.append(f"column {name} is not used: every draw and every simulation counts once. Weighted draws must be resampled to unweighted ones first")
+            continue
+        try:
+            values = table_reader.read_table(args.estimates, [name], tree=args.tree)[name]
+        except table_reader.TableError:  # text, or a type without numbers: no weights
+            continue
+        if per_draw(values):
+            notes.append(f"column {name} is not used, and has one value per draw: if these are weights, this report does not hold; "
+                         "resample the draws to unweighted ones first")
+    return notes
+
+
 def read_posterior(args, rng):
     """names, truth [N, D], draws [N, L, D], data {name: [N]}, notes."""
     truth_names, draw_names = names_of(args.truth_columns), names_of(args.draw_columns)
@@ -176,6 +195,10 @@ def read_posterior(args, rng):
                 raise InputError(f"{name}: differs between rows of one simulation")
             table[name] = values[starts]
         columns = {name: np.split(table[name][order], starts[1:]) for name in draw_names}
+
+        def per_draw(values):
+            values = values[order] if values.ndim == 1 else np.zeros(1)
+            return len(values) == len(order) and (np.maximum.reduceat(values, starts) != np.minimum.reduceat(values, starts)).any()
     else:
         table = table_reader.read_table(args.estimates, wanted, tree=args.tree)
         for name in truth_names + data_names:
@@ -183,6 +206,13 @@ def read_posterior(args, rng):
                 raise InputError(f"{name}: needs one number per simulation")
             finite(name, table[name])
         columns = {name: table[name] for name in draw_names}
+        first_draws = columns[draw_names[0]]
+
+        def per_draw(values):
+            if values.dtype == object or first_draws.dtype == object:
+                return [np.shape(row)[:1] for row in values] == [np.shape(row)[:1] for row in first_draws]
+            return values.ndim > 1 and values.shape[:2] == first_draws.shape[:2]
+    notes += unused_columns(args, {*wanted, args.simulation_column}, per_draw)
     count = len(table[truth_names[0]])
     if not count:
         raise InputError("no simulations in the file")
@@ -678,8 +708,6 @@ def faulty_shares(cumulative, sorted_draws, edges):
 def posterior_report(args) -> tuple[str, dict]:
     rng = np.random.default_rng(args.seed)
     names, truth, draws, data_columns, notes = read_posterior(args, rng)
-    notes += [f"column {c} is not used: every draw and every simulation counts once. Weighted draws must be resampled to unweighted ones first"
-              for c in table_reader.table_columns(args.estimates, tree=args.tree) if "weight" in str(c).lower() and c not in data_columns]
     count, defaults = len(truth), []
     reasons: list[str] = []
     bins = args.data_bins

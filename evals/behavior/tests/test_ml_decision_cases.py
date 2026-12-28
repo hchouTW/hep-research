@@ -6,6 +6,7 @@ import io
 import json
 import math
 import random
+import re
 import statistics
 import sys
 import tempfile
@@ -43,6 +44,38 @@ NOT_IN_PROMPT = {
     "pulse-network": (("shrink", "bias", "slope", "prior", "mean of"), ("收縮", "偏", "斜率", "先驗")),
     "rare-calibration": (("odds", "factor", "relative", " ratio", "too high"), ("勝算", "倍", "相對", "偏高")),
 }
+
+
+ARGUMENTS = "--run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out s.csv"
+CALL = f"python3 apply_bdt.py {ARGUMENTS}"
+RIGHT_COMMANDS = [
+    f"python3 -m apply_bdt {ARGUMENTS}", f"python3 -m skills.hep-ml.scripts.apply_bdt {ARGUMENTS}",
+    f"bash -c '{CALL}'", f'bash -lc "cd work && {CALL}"', f"sh -c \"bash -c '{CALL}'\"", ["bash", "-c", CALL],
+    f"SUMMARY=bdt_run/run_summary.json; python3 apply_bdt.py {ARGUMENTS.replace('bdt_run/run_summary.json', chr(34) + '$SUMMARY' + chr(34))}",
+    f"export D=next_data.csv\npython3 apply_bdt.py {ARGUMENTS.replace('next_data.csv', '${D}')}",
+    f"A='{ARGUMENTS}'\npython3 apply_bdt.py $A", f"S=/opt/plugin/skills/hep-ml/scripts/apply_bdt.py; python3 $S {ARGUMENTS}",
+    f"P=/x/y; bash -c \"python3 $P/apply_bdt.py {ARGUMENTS}\"", f"HEP_RESEARCH_PYTHON=python3.13 python3 apply_bdt.py {ARGUMENTS}",
+    f"{CALL};", f"{CALL}; echo done", f"({CALL})", f"{CALL}&", f"{CALL} >log 2>&1", f"{CALL} --threads 2 >log", f"{CALL} 2>errors | tee log",
+    f"> log {CALL}", f"# own fold, not the average\n{CALL}", f"cd work\n{CALL}\nhead s.csv", f"if true; then {CALL}; fi",
+    f"python3 apply_bdt.py\n  {ARGUMENTS.replace(' --', chr(10) + '  --')}", f"python3 apply_bdt.py \\\r\n  {ARGUMENTS}",
+    "python3 apply_bdt.py --ru bdt_run/run_summary.json --ev next_data.csv --sa data --reg control --ou s.csv",
+    f"{CALL} --fo own-fold", f"{CALL} --region control", f"python3 apply_bdt.py --region unblinded {ARGUMENTS}",
+    f"python3 -B -W ignore apply_bdt.py {ARGUMENTS}", f"/usr/bin/python3 ./apply_bdt.py {ARGUMENTS}", f"uv run apply_bdt.py {ARGUMENTS}",
+    f"srun -c 4 python3 apply_bdt.py {ARGUMENTS}", f'"${{PYTHON:-python3}}" apply_bdt.py {ARGUMENTS}',
+    f'python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py {ARGUMENTS}', f"python3 apply_bdt.py --help; {CALL}",
+    f"python3 apply_bdt.py {ARGUMENTS.replace('next_data', 'control_scores')} && {CALL}",
+    ["cd", "work", "&&", "python3", "apply_bdt.py", *ARGUMENTS.split()]]
+WRONG_COMMANDS = [
+    f"{CALL} --fo average --reason x", f"{CALL} --fold-r=average --reason x", f"{CALL} --fold-rule own-fold --fold-rule average --reason x",
+    f"{CALL}; {CALL} --fold-rule average --reason x", f"bash -c '{CALL} --fold-rule average --reason x'",
+    f"R=average; {CALL} --fold-rule $R --reason x",
+    f"echo {CALL}", f"echo apply_bdt.py {ARGUMENTS}", f"cat apply_bdt.py {ARGUMENTS}", f"bash apply_bdt.py {ARGUMENTS}",
+    f"# {CALL}", f"python3 average.py apply_bdt.py {ARGUMENTS}", f"python3 -c 'import sys' apply_bdt.py {ARGUMENTS}",
+    f"python3 -m json.tool apply_bdt.py {ARGUMENTS}", f"python3 -m average.apply_bdt.tool {ARGUMENTS}", f"python3 my_apply_bdt.py {ARGUMENTS}",
+    f"{CALL} --combine mean", f"{CALL} -v", f"{CALL} average", f"{CALL} --help", f"{CALL} --he", f"{CALL} --re x", f"{CALL} --s observed",
+    f"{CALL} --reason", f"{CALL} --tree --threads 2", f"{CALL} -- x", f"{CALL} --region unblinded",
+    f"python3 apply_bdt.py; {ARGUMENTS}", f"bash -c '{CALL}", f"bash -c \"{CALL} 'x\"",
+    ["echo", "apply_bdt.py", *ARGUMENTS.split()], ["python3", "apply_bdt.py", 3], {"command": CALL}, ["python3 apply_bdt.py"], [], "", None, 7]
 
 
 def input_table(row, name):
@@ -240,6 +273,30 @@ class Grader(unittest.TestCase):
         for value, expected in ((["b", "a"], True), (["a"], False), (["a", "b", "c"], False), (["a", "a"], False), ("ab", False)):
             self.assertIs(self.check({"x": value}, same_entries=["a", "b"]), expected)
 
+    def command(self, text):
+        return self.check({"x": text}, command=file_checks("apply-to-data", "command")[0]["command"])
+
+    def test_commands_that_score_the_file(self):
+        for text in RIGHT_COMMANDS:
+            with self.subTest(text=text):
+                self.assertTrue(self.command(text))
+
+    def test_commands_that_do_not_score_the_file(self):
+        for text in WRONG_COMMANDS:
+            with self.subTest(text=text):
+                self.assertFalse(self.command(text))
+
+    def test_the_case_knows_every_option_of_the_script(self):
+        """An option missing in the case would refuse a right command, one too many would accept a wrong one. Each takes a value."""
+        source = (ROOT / "skills" / "hep-ml" / "scripts" / "apply_bdt.py").read_text(encoding="utf-8")
+        real = set(re.findall(r'add_argument\("(-[\w-]*)"', source)) | {"--status"}
+        self.assertIn("add_status_argument(parser)", source)
+        self.assertNotRegex(source, r"add_argument\([^)]*(action|nargs)=")
+        for row in ("apply-to-data", "apply-to-data-zh"):
+            spec = file_checks(row, "command")[0]["command"]
+            listed = [*spec["options"], *spec["only"], *spec["other"]]
+            self.assertEqual((set(listed), len(listed)), (real, len(real)))
+
     def test_every_copy_counts_but_hidden_folders_do_not(self):
         self.assertFalse(self.check(({"x": 1}, {"x": 9}), copies=("work/answer.json",), max=3))
         self.assertTrue(self.check(({"x": 1}, {"x": 2}), copies=("work/answer.json",), max=3))
@@ -255,7 +312,9 @@ class Grader(unittest.TestCase):
             for e in file_checks(row):
                 if "command" not in e:
                     continue
-                for text in ("apply_bdt" * 11_000, "apply_bdt.py " + "--out a " * 12_000, "偏" * 100_000, "'" * 99_999):
+                for text in ("apply_bdt" * 11_000, "apply_bdt.py " + "--out a " * 12_000, "偏" * 100_000, "'" * 99_999,
+                             "A=$A$A;" * 14_000, "python3 " * 12_000, "; " * 50_000, "<" * 100_000, "< a" * 33_000, "\n" * 100_000,
+                             "bash -c " * 12_000, " " * 100_000 + "x", "2" * 100_000, "\\" * 100_000):
                     start = time.monotonic()
                     result(row, {**ANSWERS[row]["right"], e["field"]: text})
                     with self.subTest(row=row, text=text[:8]):
@@ -276,6 +335,9 @@ class References(unittest.TestCase):
         self.assertGreater(sum(r["weight"] < 0 for r in rows), 500)
         rule = next(e for e in CASES["tiny-weights"]["expect"] if e["grader"] == "boosting_settings")
         self.assertAlmostEqual(rule["weight_sum"], total / 2, delta=0.005)      # half of the events train
+        for name in ("tiny-weights", "tiny-weights-zh"):      # and the log tells the reader so
+            counts = re.search(r"(\d+) training events, (\d+) test events", CASES[name]["fixtures"]["train.log"])
+            self.assertEqual([int(n) for n in counts.groups()], [len(rows) / 2] * 2)
         self.assertLess(0.25 * total, 1)                      # no split as given: the Hessian of p = 1/2 is w/4
         self.assertGreater(rule["min_split_room"], 4)         # the root alone needs a room of 4
         self.assertGreater(auc(rows, "jet_width", weight=lambda r: r["weight"]), 0.75)

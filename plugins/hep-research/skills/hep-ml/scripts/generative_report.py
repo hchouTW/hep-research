@@ -20,7 +20,7 @@ Optional, with the default: group_column (null; a name, or {"reference": a, "gen
   showers of one particle; same_group_kind (true); error_rate (0.05); minimum_power (0.8); power_repeats (200 at most, fewer when
   the power is clearly above or below the required one); power_rows (20000);
   bins (20); tail_fraction (0.01); classifier ("logistic", or "bdt" with the extra bdt); pairs ("all", or a list of [a, b]);
-  distance_scale ("reference-sd", "reference-max" or "none"); seed (1).
+  distance_scale ("reference-sd", "reference-max" or "none"); seed (1; set it before the first report and do not choose among seeds).
 
 What decides, in every bin and in all bins together:
   histogram    homogeneity chi-square of each feature in quantile bins of both samples together

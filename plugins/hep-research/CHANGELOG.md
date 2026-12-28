@@ -66,6 +66,7 @@ Software checks establish contract consistency only, not physical validity.
   - `scripts/sbi_diagnostics.py`: checks the posterior samples or ratio estimates of any framework.
   - `references/detector-signal-ml.md`: machine learning on waveforms, clusters and particle identification, with the asset
     `assets/waveform_regressor.py`.
+- hep-ml: new page `references/hyperparameter-search.md`, how to run `search_hyperparameters.py` and read its verdict.
 - hep-ml: `assets/calibration.py` calibrates more than two classes and judges rare signals on the log-odds.
   - Files with columns `score_<class>`: `--method temperature` or `vector`, reliability of each class against the rest, prior
     changes (`--class-prior-change CLASS=R`) and cuts on p_i / (p_i + p_j) (`--working-point I/J=EFF`: cut from the fit sample,

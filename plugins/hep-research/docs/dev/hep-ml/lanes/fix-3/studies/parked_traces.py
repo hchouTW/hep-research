@@ -23,7 +23,7 @@ SEARCHES = {
     "headings and anchors": ("(Null and injection tests|OmniFold training tool|Comparing a quantized model)|"
                              "#(null-and-injection-tests|omnifold-training-tool|comparing-a-quantized-model)", RECORDS),
     "options": ("--(measured|quantized|tolerances)\\b", HEP_ML),
-    "shared checks and fixtures": ("stub_problems|score_pair_problems|scored_sample_other_tool", RECORDS),
+    "shared checks and fixtures": ("stub_problems|\\bscore_pair_problems|scored_sample_other_tool", RECORDS),
     "stubs": ("not-implemented", [PLUGIN + "skills/hep-ml", PLUGIN + "tests/skills/hep_ml", ":!" + PLUGIN + "tests/skills/hep_ml/test_interfaces.py"]),
 }
 KNOWN = {"plugins/hep-research/skills/hep-ml/assets/inference.py": "belongs to join JN-6; goes when it has landed"}

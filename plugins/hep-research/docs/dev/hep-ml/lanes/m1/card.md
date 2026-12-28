@@ -76,6 +76,7 @@ The windows were first written before the first grading. Rows marked [c] were ch
 
 ## Validation
 - Tests of `evals/behavior/tests/`, both studies and `validate` on the login node (seconds); G1 and lane-level G2 as jobs.
+- Correction after review 2 (M1-14): the grid of `settings_grid.py` was trained on the login node too, 576 curves of up to 3,000 trees on three splits, twice, about 0.5 core-hours. Only its evaluation takes seconds. The core-hours of the jobs do not hold this.
 
 ## Open Questions
 - None that blocks. The case `bump-hunt` belongs to WP-K, `shift-test-power` to WP-I, `search-bias` to WP-G: if a package is left out, its case goes with it (T8).

@@ -700,6 +700,7 @@ class NumbersAndFolds(Workspace):
                 ({"train": ["1", "2"], "val": [], "test": ["3"], "groups": groups}, "no event in the split val: leave out a split that is not used"),
                 ({"train": ["1", "2"], "test": ["3"], "groups": {**groups, "2": "b"}}, "1 groups are in more than one split, first 'b' in test and train"),
                 ({"train": ["1", "2"], "test": ["2", "3"], "groups": groups}, "events are in more than one split, first '2' in test and train"),
+                ({"train": ["2", "1", "2", "1"], "test": ["3", "3"], "groups": groups}, "3 ids are listed more than once in one split, first '3' in test"),
                 ({"train": ["1", "2"], "test": 3}, "split 'test' must be a list of IDs")):
             path.write_text(json.dumps(manifest))
             with self.subTest(message), self.assertRaises(tool.InputError) as raised:
