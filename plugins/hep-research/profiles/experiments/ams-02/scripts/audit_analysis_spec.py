@@ -22,15 +22,19 @@ Usage (from the skill directory):
                                          [--trigger-design DESIGN.json] [--markdown] [--low-count-threshold N] [--strict]
 --trigger-design reads a trigger-design artifact (schema trigger-design/1). It is refused (error) when it is not a valid
 one, when its SHA-256 is not the one in the specification's trigger_design_ref, when the efficiency of a physics path is
-not measured with the method unbiased-stream on a path of role unbiased, or when such a plan has no rule for events that
-fire both the physics and the unbiased trigger. Its open inputs are reported as unresolved. The warnings of the contract
-and the files that the design names are left to contracts/trigger_design.py check. Without the option no design is read.
+not measured with the method unbiased-stream on a path of role unbiased, or when such a plan states no rule for events that
+fire both the physics and the unbiased trigger (whether a stated rule is right is not judged). A path that accepts
+everything is measured at the physics seeds that cut. Warnings: a physics path that is off in every prescale column, and
+two unbiased triggers that can fire together without a stated prescale for such events. Its open inputs are reported as
+unresolved. The warnings of the contract are counted (trigger_design.contract_warnings in the report); they and the files
+that the design names are left to contracts/trigger_design.py check. Without the option no design is read.
 The low-count threshold (default 20 expected counts in the smallest bin) is a triage
 [Proposal], not a statistical result; toy validation is the real criterion.
 A `.yaml` or `.yml` file is read with the strict YAML subset of scripts/yaml_subset.py (anything
 outside the subset is exit 2, not a guess); every other suffix is read as JSON.
-Exit codes: 0 no errors (warnings allowed unless --strict); 1 errors; 2 file unreadable
-or not a JSON/YAML object. Standard library only. Importable: audit_spec(spec, claims, threshold, trigger_design).
+Exit codes: 0 no errors (warnings allowed unless --strict); 1 errors; 2 file unreadable, nested too
+deeply or not a JSON/YAML object, or a trigger design with a repeated key.
+Standard library only. Importable: audit_spec(spec, claims, threshold, trigger_design).
 """
 from __future__ import annotations
 
@@ -39,6 +43,7 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 import sys as _sys
@@ -60,7 +65,22 @@ PROVENANCE = {"documented", "general_method", "proposal", "user_supplied", "unkn
 LABELS = {"Documented", "General method", "Proposal", "Unknown/needs input"}
 GAUSSIAN_LIKE = {"gaussian", "wilks", "asymptotic", "s_over_sqrt_b"}
 SEVERITIES = ("error", "warning", "proposal", "unresolved")
-NO_RULE = {"", "unknown", "undefined", "none", "tbd", "n/a", "not applicable", "not-applicable"}  # a both_fired_rule that states nothing
+# a both_fired_rule that states nothing, after plain_text(): a marker for later work at its start, or one of these phrases alone
+NO_RULE_YET = re.compile(r"(todo|tbd|tba|tbc|tbs|fixme|xxx+)\b")
+NO_RULE = re.compile(
+    r"((it is |this is |rule |still |yet |currently )*(to be|not( yet)?|un) ?"
+    r"(decided|defined|determined|specified|stated|confirmed|announced|discussed|clarified|applicable|available|known|set|fixed|clear)( yet| later)?)"
+    r"|(there is |we have )?(no|without( a)?) (such )?(rule|definition|information|decision)s?( yet| defined| stated| given| so far| available)*"
+    r"|(to be )?(decided|defined|determined) later|undefined|nothing( stated)?|placeholder( text)?|open question|see (above|below|later)"
+    r"|(ist |wird |muss |regel |noch )*(unbekannt|undefiniert|offen|unklar|nicht (definiert|festgelegt|bekannt|entschieden|zutreffend|anwendbar|vorhanden)"
+    r"|zu (definieren|bestimmen|entscheiden|klären)|festzulegen|(festgelegt|definiert|entschieden|bestimmt)( werden)?)"
+    r"|keine (regel|angabe|definition)n?( definiert| festgelegt| vorhanden)?"
+    r"|(目前|暫時|暂时|尚|還|还|仍)*(未知|未定|不明|不詳|不详|待定|待決定|待决定|待定義|待定义|待確認|待确认|待討論|待讨论|有待(決定|决定|確定|确定|確認|确认)"
+    r"|[未沒没]有?(決定|决定|定義|定义|確定|确定|規定|规定|說明|说明|規則|规则)|[無无](此|相關|相关)?(規則|规则|定義|定义)?|不適用|不适用|不知道)")
+MIN_RULE_LETTERS, MIN_RULE_CJK = 10, 4  # a shorter text is no rule; four CJK characters can be one
+CJK = re.compile("[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]")
+PRESCALE_STATED = re.compile(r"pre-?scal|vorskal|預縮|预缩|預除|预除|分頻|分频|\d")
+CONTRACT_CHECK = "run contracts/validate.py on the design, and contracts/trigger_design.py check on its project"
 SHA256 = re.compile(r"[0-9a-f]{64}")
 NUMBER_IN_RULE = re.compile(r"[<>≤≥]=?\s*\d|\d\s*[<>≤≥]|=\s*\d")
 
@@ -80,6 +100,7 @@ def _empty(x) -> bool:
 class Audit:
     def __init__(self) -> None:
         self.findings: list[dict] = []
+        self.contract_warnings: int | None = None  # of the trigger design; None: no design was read
 
     def add(self, severity: str, code: str, path: str, message: str, remedy: str = "") -> None:
         self.findings.append({"severity": severity, "code": code, "path": path, "message": message, "remedy": remedy})
@@ -414,13 +435,62 @@ def _design_ref(spec: dict, given: bytes | None, a: Audit) -> None:
               "Give the file the specification names, or review the new design and update sha256")
 
 
-def _measured_at(paths: dict, path_id: str, seen: frozenset = frozenset()) -> set:
-    """Where the loss of events of a path is measured: the path itself or, when it accepts all its named seeds pass on, those seeds."""
-    path = _d(paths.get(path_id))
-    seeds = [s for s in _l(path.get("seeds")) if s not in seen]
-    if _d(path.get("logic")).get("op") != "accept" or not seeds:
+def plain_text(text) -> str:
+    """Lower case, single spaces, and no punctuation at the ends."""
+    words = " ".join(unicodedata.normalize("NFKC", str(text)).casefold().split())
+    letters = [i for i, c in enumerate(words) if c.isalnum()]
+    return words[letters[0]:letters[-1] + 1] if letters else ""
+
+
+def states_a_rule(text) -> bool:
+    """Whether a both_fired_rule is more than a placeholder. Whether the rule is right is for a reader."""
+    plain = plain_text(text)
+    if NO_RULE_YET.match(plain) or NO_RULE.fullmatch(plain):
+        return False
+    return sum(c.isalnum() for c in plain) >= MIN_RULE_LETTERS or len(CJK.findall(plain)) >= MIN_RULE_CJK
+
+
+def _seeds_measured(rules, path_id: str) -> list:
+    """The seeds at which a path can lose events that the analysis claims: those with the role physics that run, or every one
+    that runs when there is no such seed. None where events that no path selected reach the path."""
+    seeds = [] if rules.reads_unselected(path_id) else [s for s in rules.seeds(path_id) if not rules.always_off(s)]
+    return [s for s in seeds if rules.paths[s]["role"] == "physics"] or seeds
+
+
+def _unmeasured(rules, path_id: str, measured: set) -> set:
+    """Where a path loses events without a plan in `measured`: at itself or, when it accepts everything, at the seeds that cut,
+    looked for through seeds that accept everything or fire at random (as `unplanned` of contracts/trigger_design.py)."""
+    if path_id in measured:
+        return set()
+    if not rules.accepts(path_id):
         return {path_id}
-    return set().union(*(_measured_at(paths, s, seen | {path_id}) for s in seeds))
+    left, queue = set(), _seeds_measured(rules, path_id)
+    for seed in queue:
+        if seed in measured:
+            continue
+        if rules.accepts(seed) or _d(rules.paths[seed].get("logic")).get("op") == "random":
+            queue += [s for s in _seeds_measured(rules, seed) if s not in queue]
+        else:
+            left.add(seed)
+    return left
+
+
+def _behind(rules, path_id: str, other: str) -> bool:
+    """Whether every event of a path has passed the other one."""
+    return not rules.reads_unselected(path_id) and all(s == other or _behind(rules, s, other) for s in rules.seeds(path_id))
+
+
+def _fire_together(rules, first: str, second: str) -> bool:
+    """Whether two unbiased triggers both run in some prescale column, neither behind the other. Their logic is not compared: the
+    triggers of C256 were exclusive by intention, and events had both."""
+    return (any(not rules.off(first, c) and not rules.off(second, c) for c in rules.columns)
+            and not _behind(rules, first, second) and not _behind(rules, second, first))
+
+
+def _names_prescale(rule: str, path_id: str) -> bool:
+    """Whether a rule names the path and, outside that name, a prescale or a number."""
+    rest = re.sub(rf"(?<![\w-]){re.escape(path_id)}(?![\w-])", "", rule)
+    return rest != rule and bool(PRESCALE_STATED.search(rest.casefold()))
 
 
 def _trigger_design(spec: dict, given: bytes | None, a: Audit) -> None:
@@ -433,7 +503,8 @@ def _trigger_design(spec: dict, given: bytes | None, a: Audit) -> None:
         a.add("error", "trigger_design.wrong_type", "trigger_design",
               f"the file is no trigger-design artifact: artifact_type is {design.get('artifact_type')!r}")
         return
-    from contracts.validate import validate_artifact
+    from contracts.trigger_design import DesignRules
+    from contracts.validate import Report, validate_artifact
     found = validate_artifact(design).findings
     for severity, code, what in (("error", "trigger_design.invalid", "the design does not validate"),
                                  ("unresolved", "trigger_design.open_inputs", "the design has open inputs")):
@@ -441,37 +512,65 @@ def _trigger_design(spec: dict, given: bytes | None, a: Audit) -> None:
         if rows:
             more = f" and {len(rows) - 5} more" if len(rows) > 5 else ""
             a.add(severity, code, "trigger_design", f"{what}: {'; '.join(rows[:5])}{more}", "See contracts/validate.py on the design for each finding")
-    if any(f.code.startswith("schema.") and f.code != "schema.min_length" for f in found):
+    a.contract_warnings = sum(1 for f in found if f.severity == "warning")
+    if any((f.code.startswith("schema.") and f.code != "schema.min_length") or f.code == "number.non_finite" for f in found):
         return  # the checks below rely on the fields and types of the schema
-    ext = design["extension"]
-    paths, plans = {p["id"]: p for p in ext["paths"]}, ext.get("efficiency_plan", [])
+    rep = Report()
+    rules = DesignRules(design, rep)
+    rules.structure()
+    if not rep.ok:
+        return  # they also follow the ids; the broken ones are among the errors above
+    _measured_on_unbiased(rules, a)
+
+
+def _measured_on_unbiased(rules, a: Audit) -> None:
+    """Every physics trigger that runs has an unbiased-stream plan on an unbiased path, with a rule for events that fire both."""
+    paths, plans = rules.paths, list(rules.plans.values())
     physics = [k for k, p in paths.items() if p["role"] == "physics"]
     if not physics:
         a.add("error", "trigger_design.no_physics_path", "trigger_design.paths",
               "no path has the role physics: the design states no physics trigger to measure")
-    unbiased = [p for p in plans if p["method"] == "unbiased-stream"]
-    for path_id in sorted(set().union(*(_measured_at(paths, k) for k in physics))):
-        if not any(p["path"] == path_id for p in unbiased):
-            methods = sorted({p["method"] for p in plans if p["path"] == path_id})
-            a.add("error", "trigger_design.not_unbiased_stream", f"trigger_design.paths.{path_id}",
-                  f"the efficiency of the physics trigger '{path_id}' is not measured with unbiased-stream (methods: {', '.join(methods) or 'none'})",
-                  "Add an efficiency plan of method unbiased-stream; other methods may stay as cross-checks (C255)")
+    off = {k for k in physics if rules.always_off(k)}
+    for path_id in sorted(off):
+        a.add("warning", "trigger_design.physics_path_off", f"trigger_design.paths.{path_id}",
+              f"the physics trigger '{path_id}', or every seed of it, is switched off in every prescale column: its efficiency is not asked for",
+              "Leave the path out, or give it a prescale above 0 in a column")
+    unbiased = [p for p in plans if p["method"] == "unbiased-stream" and p["path"] not in off]
+    measured = {p["path"] for p in unbiased}
+    for path_id in sorted(set().union(*(_unmeasured(rules, k, measured) for k in physics if k not in off))):
+        methods = sorted({p["method"] for p in plans if p["path"] == path_id})
+        a.add("error", "trigger_design.not_unbiased_stream", f"trigger_design.paths.{path_id}",
+              f"the efficiency of '{path_id}', which selects physics events, is not measured with unbiased-stream (methods: {', '.join(methods) or 'none'})",
+              "Add an efficiency plan of method unbiased-stream; other methods may stay as cross-checks (C255)")
     for plan in unbiased:
         where, reference = f"trigger_design.efficiency_plan.{plan['id']}", plan.get("reference_path")
-        role = _d(paths.get(reference)).get("role")
+        role, rule = _d(paths.get(reference)).get("role"), plan.get("both_fired_rule", "")
         if role != "unbiased":
             a.add("error", "trigger_design.reference_not_unbiased", where,
                   f"the reference '{reference}' of an unbiased-stream plan is not a path of role unbiased (role: {role})")
-        if str(plan.get("both_fired_rule", "")).strip().lower() in NO_RULE:
+        if not states_a_rule(rule):
             a.add("error", "trigger_design.no_both_fired_rule", where,
                   f"no rule for events that fire both '{plan['path']}' and '{reference}': it is open whether they count with "
-                  "weight one or with the prescale",
-                  "State both_fired_rule: how such an event is counted and which prescale applies (C256: a case where it was undefined)")
+                  "weight one or with the prescale", "State both_fired_rule: how such an event is counted and which prescale applies")
+        open_pairs = [k for k, p in paths.items() if role == p["role"] == "unbiased" and k != reference
+                      and _fire_together(rules, reference, k) and not _names_prescale(rule, k)]
+        if open_pairs:
+            a.add("warning", "trigger_design.no_unbiased_overlap_rule", where,
+                  f"'{reference}' and {open_pairs} are unbiased triggers that can fire together, and both_fired_rule does not name the prescale of such events",
+                  "Name the other unbiased path in both_fired_rule with the prescale of events that have both (C256: a case where it was undefined)")
+
+
+def _unique_keys(pairs: list) -> dict:
+    keys = [k for k, _ in pairs]
+    if len(keys) != len(set(keys)):
+        raise ValueError(f"the trigger design repeats the key {next(k for k in keys if keys.count(k) > 1)!r} in one object")
+    return dict(pairs)
 
 
 def parse_design(given: bytes) -> dict:
-    """The JSON object in the bytes of a trigger-design file; ValueError when there is none."""
-    design = json.loads(given.decode("utf-8"))
+    """The JSON object in the bytes of a trigger-design file; ValueError when there is none, or when a key is repeated
+    (a reader would see one value and the audit another)."""
+    design = json.loads(given.decode("utf-8"), object_pairs_hook=_unique_keys)
     if not isinstance(design, dict):
         raise ValueError("a trigger design must be a JSON object")
     return design
@@ -496,8 +595,11 @@ def audit_spec(spec: dict, claims: list | dict | None = None, low_count_threshol
     verdict = "blocked" if counts["error"] else ("needs work" if counts["warning"] else "acceptable with open inputs")
     order = {s: i for i, s in enumerate(SEVERITIES)}
     a.findings.sort(key=lambda f: order[f["severity"]])
-    return {"verdict": verdict, "counts": counts, "findings": a.findings,
-            "note": "A clean audit shows internal completeness and consistency, not that the physics is right."}
+    report = {"verdict": verdict, "counts": counts, "findings": a.findings,
+              "note": "A clean audit shows internal completeness and consistency, not that the physics is right."}
+    if a.contract_warnings is not None:
+        report["trigger_design"] = {"contract_warnings": a.contract_warnings, "see": CONTRACT_CHECK}
+    return report
 
 
 def render_markdown(report: dict, title: str = "") -> str:
@@ -506,6 +608,9 @@ def render_markdown(report: dict, title: str = "") -> str:
     why = (f"{c['error']} error(s) would give a wrong or untraceable result" if c["error"]
            else f"{c['warning']} warning(s) to close" if c["warning"] else "no errors or warnings; open inputs remain")
     out = [f"# Analysis review{': ' + title if title else ''}", "", "## Verdict", f"**{report['verdict']}**: {why}.", ""]
+    if "trigger_design" in report:
+        design = report["trigger_design"]
+        out += [f"The contract has {design['contract_warnings']} warning(s) on the trigger design, not counted here: {design['see']}.", ""]
     for sev, head in (("error", "Defects (errors)"), ("warning", "Gaps (warnings)"), ("proposal", "Proposals"), ("unresolved", "Unresolved inputs")):
         rows = [x for x in f if x["severity"] == sev]
         out.append(f"## {head}")
@@ -520,6 +625,11 @@ def render_markdown(report: dict, title: str = "") -> str:
             "Closing every error moves `blocked` to `needs work`; closing warnings moves it to `acceptable with open inputs`; "
             "unresolved inputs may add new errors once supplied.", "", report["note"], ""]
     return "\n".join(out)
+
+
+def _too_deep() -> int:
+    print(json.dumps({"verdict": "unreadable", "error": "the specification or the trigger design is nested too deeply to read"}, indent=2))
+    return 2
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -546,7 +656,12 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as exc:
         print(json.dumps({"verdict": "unreadable", "error": str(exc)}, indent=2))
         return 2
-    report = audit_spec(spec, claims, args.low_count_threshold, design)
+    except RecursionError:
+        return _too_deep()
+    try:
+        report = audit_spec(spec, claims, args.low_count_threshold, design)
+    except RecursionError:  # the reader goes deeper than the checks
+        return _too_deep()
     print(render_markdown(report, _d(spec.get("measurement")).get("title", "")) if args.markdown else json.dumps(report, indent=2))
     if report["counts"]["error"] or (args.strict and report["counts"]["warning"]):
         return 1

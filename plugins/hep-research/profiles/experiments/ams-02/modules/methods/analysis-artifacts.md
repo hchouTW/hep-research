@@ -53,7 +53,13 @@ Top-level keys (all present unless marked *if applicable*). The complete minimal
 
 Rules that the schema encodes: a correction appears once (`effect_id` is unique across categories); `response.includes` and `estimator.applies` must not overlap; `tail_estimates` may not use `gaussian_core`; a scale or resolution systematic is applied through `migration` (or a nuisance/alternate sample), never `final_value`; a ratio lists each effect it assumes to cancel with a correlation model.
 
-With `--trigger-design FILE` the auditor also refuses a design that does not validate (`<plugin root>/contracts/validate.py`), that is not the one `trigger_design_ref` names, whose physics-trigger efficiency is not measured with `unbiased-stream` on a path of role `unbiased` (every physics path needs such a plan; other methods may stay as cross-checks), or whose plan has no `both_fired_rule`: how an event that fires both the physics and the unbiased trigger is counted, and with which prescale. Public AMS cases: C255 (unbiased events weighted with their prescale), C256 (events with two unbiased triggers, whose prescale was undefined). It does not open the files the design names; `<plugin root>/contracts/trigger_design.py` `check` does.
+With `--trigger-design FILE` the auditor also refuses a design that does not validate (`<plugin root>/contracts/validate.py`), that is not the one `trigger_design_ref` names, whose physics-trigger efficiency is not measured with `unbiased-stream` on a path of role `unbiased`, or whose plan states no `both_fired_rule`: how an event that fires both the physics and the unbiased trigger is counted, and with which prescale. The audit judges only whether a rule is stated (a placeholder such as `TODO`, or a text too short to be a rule, is none), not whether the rule is right.
+
+- Every physics path that runs needs such a plan; other methods may stay as cross-checks (public AMS case: C255, unbiased events weighted with their prescale). A path with the logic `accept` needs its own plan or one for each physics path that feeds it and cuts; `accept` in the first stage loses nothing.
+- A physics path that is off in every prescale column is a warning.
+- Two unbiased paths that can fire together are a warning, unless `both_fired_rule` names the other path by its id together with the prescale of such events. C256 is a case where that prescale was undefined. The audit does not compare the logic of the two paths: it asks also when they are meant to be exclusive.
+- The warnings of the contract are not findings of the audit. The report gives their number in `trigger_design.contract_warnings`; `<plugin root>/contracts/validate.py` on the design lists them.
+- The audit does not open the files that the design names; `<plugin root>/contracts/trigger_design.py` `check` does.
 
 ## Artifact templates
 
