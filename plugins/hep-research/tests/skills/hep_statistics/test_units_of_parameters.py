@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
 
 import amplitude_and_angular as aa  # noqa: E402
 import build_covariance as bc  # noqa: E402
+import combine_likelihoods as cl  # noqa: E402
 import covariance_fit as cf  # noqa: E402
 import degeneracy as dg  # noqa: E402
 import look_elsewhere as le  # noqa: E402
@@ -792,6 +793,57 @@ class TimeFitUnits(unittest.TestCase):
         with mock.patch.object(aa, "UNIT_SPANS", (0.0, math.inf), create=True):
             code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(1e-12))
         self.assertNotEqual((code, out["status"]), (0, "ok"))
+
+
+class CombinedLikelihoodUnits(unittest.TestCase):
+    """COMBINE-LIKELIHOODS-SEARCH-UNIT: a cross-section in cm^2 or a flux of 1e-10 as the combined parameter."""
+    INPUTS = ((1.0, 0.3, 0.2, 0.1), (1.4, 0.25, 0.35, 0.12))      # value, plus, minus, shift per unit of the shared nuisance
+
+    def doc(self, u):
+        obs = {"quantity": "cross-section", "process": "p", "variables": [{"name": "m", "unit": "GeV", "edges": [0, 1]}],
+               "level": "particle", "normalization": {"type": "none"}, "bin_semantics": "bin-integrated", "unit": "cm^2"}
+        return {"poi": {"name": "s", "low": 0.0, "high": 3 * u},
+                "datasets": [{"id": i, "observable": obs, "auxiliary": [],
+                              "uncertainties": [{"name": "lumi", "kind": "systematic", "correlation": "fully-correlated"}]}
+                             for i in "ab"],
+                "correlations": [{"datasets": ["a", "b"], "source": "lumi", "evidence_ids": ["x:y"], "status": "declared",
+                                  "between": ["a", "b"], "assumption": {"justification": "same luminosity", "scope": "all"}}],
+                "likelihoods": {i: {"kind": "asymmetric", "value": v * u, "plus": p * u, "minus": m * u, "shifts": {"lumi": s * u}}
+                                for i, (v, p, m, s) in zip("ab", self.INPUTS)}, "nuisances": {"lumi": {"rho": 1.0}}}
+
+    @classmethod
+    def reference(cls):
+        """Barlow's linear-variance likelihood, -ln L = (x - v)^2 / (2 (s1 + s2 (x - v))^2 ...), profiled by SciPy."""
+        def nll(mu, t):
+            total = 0.5 * t * t
+            for v, p, m, s in cls.INPUTS:
+                d = mu + s * t - v
+                total += 0.5 * d * d / (p * m + (p - m) * d)
+            return total
+
+        def profile(mu):
+            return optimize.minimize_scalar(lambda t: nll(mu, t), bounds=(-1.5, 1.5), method="bounded",
+                                            options={"xatol": 1e-11}).fun
+        top = optimize.minimize_scalar(profile, bounds=(0.9, 1.5), method="bounded", options={"xatol": 1e-9})
+        ends = [optimize.brentq(lambda mu: profile(mu) - top.fun - 0.5, *b, xtol=1e-11) for b in ((0.7, top.x), (top.x, 1.7))]
+        return top.x, ends
+
+    def test_value_and_interval_against_scipy(self):
+        value, ends = self.reference()
+        for u in (1.0, 1e-3, 1e-8, 1e-12, 1e-45, 1e3, 1e8):
+            with self.subTest(unit=u):
+                code, out = run(cl, ["combine", "--input", "@i"], i=self.doc(u))
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertAlmostEqual(out["value"] / u, value, delta=2e-5)
+                for got, want in zip(out["interval"], ends):
+                    self.assertAlmostEqual(got / u, want, delta=2e-5)
+
+    def test_negative_control_without_a_unit_the_value_is_a_scan_point(self):
+        value, _ = self.reference()
+        with mock.patch.object(cl, "poi_unit", lambda low, high: 1.0, create=True):
+            code, out = run(cl, ["combine", "--input", "@i"], i=self.doc(1e-12))
+        self.assertEqual((code, out["status"]), (0, "ok"))
+        self.assertGreater(abs(out["value"] / 1e-12 - value), 1e-3)
 
 
 if __name__ == "__main__":
