@@ -104,11 +104,11 @@ class SmallYield(unittest.TestCase):
         observed, rows = document(ORDINARY)
         args = (observed, rows, [sum(r) for r in rows], "naive")
         now = tf.fit_yields(*args)[0]
-        with mock.patch.object(tf, "_polish", lambda ll, x, observed, probs: x, create=True):
+        with mock.patch.object(tf, "_polish", lambda ll, x, *rest: x, create=True):
             self.assertLess(abs(tf.fit_yields(*args)[0][0] / now[0] - 1.0), 1e-3)
 
     def test_negative_control_the_search_alone(self):
-        with mock.patch.object(tf, "_polish", lambda ll, x, observed, probs: x, create=True):
+        with mock.patch.object(tf, "_polish", lambda ll, x, *rest: x, create=True):
             self.assertLess(fits(CASES[1])["plain naive"][0], 1.0)
 
 
