@@ -1,5 +1,5 @@
 {
- "$comment": "trigger-rate-table/1 (contracts 3.39.0; owner hep-detector): the exclusive bit-pattern rate tables of a trigger menu, one entry per prescale column and stage. A standalone document read through contracts/trigger_design.py (read_rate_table, rate-table FILE), not an artifact type; a trigger-design names it as {ref, sha256} (TD3).",
+ "$comment": "trigger-rate-table/1 (contracts 3.40.0; owner hep-detector): the exclusive bit-pattern rate tables of a trigger menu, one entry per prescale column and stage. A standalone document read through contracts/trigger_design.py (read_rate_table, rate-table FILE), not an artifact type; a trigger-design names it as {ref, sha256} (TD3).",
  "type": "object",
  "required": ["schema", "table_id", "status", "source_class", "paths", "entries"],
  "additionalProperties": false,

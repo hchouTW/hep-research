@@ -95,7 +95,7 @@ EXTENSION_SCHEMAS = {
 # Statuses that must survive every handoff: a consumer of such an input carries the label.
 STICKY_STATUSES = ["failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied",
                    "optimization-biased", "component-unclosed",  # these two since contracts 3.32.0 (R6b), appended
-                   "illustrative"]  # since contracts 3.39.0: a structure-only encoding; no evidence clears it
+                   "illustrative"]  # since contracts 3.40.0: a structure-only encoding; no evidence clears it
 # The two labels of contracts 3.32.0 may be dropped by a consumer only beside the matching evidence item of its
 # assumption_ledger (result pass, action none, a resolvable evidence_ref; the publication gate checks the file).
 LABEL_EVIDENCE = {"optimization-biased": "optimization-bias", "component-unclosed": "component-closure"}
@@ -255,7 +255,7 @@ def _rules(doc: dict, ext: dict, vocab: Vocabulary, rep: Report, strict: bool = 
             rep.add("error", "$.status", "status.not_propagated", f"an input carries '{s}' but this artifact does not")
     if "observed" in status and ({"synthetic", "asimov"} & status):
         rep.add("error", "$.status", "status.conflict", "'observed' cannot be combined with 'synthetic' or 'asimov'")
-    if "illustrative" in status and (UPGRADED & status):  # contracts 3.39.0
+    if "illustrative" in status and (UPGRADED & status):  # contracts 3.40.0
         rep.add("error", "$.status", "status.conflict", "'illustrative' cannot be combined with 'observed' or 'validated-in-scope'")
 
     if isinstance(ext.get("observable"), dict):
@@ -377,7 +377,7 @@ def _rules(doc: dict, ext: dict, vocab: Vocabulary, rep: Report, strict: bool = 
         validate_extension(doc, vocab, rep)
     elif t == "literature-record":
         _literature_semantics(ext, rep)
-    elif t == "trigger-design":  # contracts 3.39.0: rules TD0 to TD13
+    elif t == "trigger-design":  # contracts 3.40.0: rules TD0 to TD13
         from contracts.trigger_design import validate_extension as validate_trigger_design
         validate_trigger_design(doc, rep)
 
@@ -2005,10 +2005,10 @@ CORRECTION_KEYS_CAPABILITY = "measurement:correction-keys-v1"
 CORRECTION_KEY_PATTERNS = {"target_scope": r"[A-Za-z0-9][A-Za-z0-9_.:/+-]{0,127}", "calibration_digest": r"[0-9a-f]{64}|none",
                            "variation_id": r"[a-z0-9][a-z0-9_-]{0,63}", "stage": r"[a-z0-9][a-z0-9_-]{0,63}",
                            "application_id": r"[a-z0-9][a-z0-9_-]{0,63}"}
-# contracts 3.39.0: the binding of a measurement-spec to a trigger-design, known only with the capability. Without it the
+# contracts 3.40.0: the binding of a measurement-spec to a trigger-design, known only with the capability. Without it the
 # keys are an error (not a warning, as for the correction keys), so no reader ignores the binding.
 TRIGGER_DESIGN_CAPABILITY = "measurement:trigger-design-v1"
-TRIGGER_BINDING_FROM = "3.39.0"  # the rule on what a bound measurement-spec carries applies from this version
+TRIGGER_BINDING_FROM = "3.40.0"  # the rule on what a bound measurement-spec carries applies from this version
 _ISO_DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?([T ].*)?$")
 
 
@@ -2093,7 +2093,7 @@ def _mask_names_something(mask: dict) -> bool:
 
 
 def _trigger_binding(doc: dict, ext: dict, rep: Report) -> None:
-    """contracts 3.39.0: trigger_design_ref (the trigger-design file, relative to the project root) and
+    """contracts 3.40.0: trigger_design_ref (the trigger-design file, relative to the project root) and
     corrections[].trigger_plan_ref (the efficiency_plan entry that measures the correction). They need the capability
     measurement:trigger-design-v1 in a spec of any version. A bound spec lists the design in inputs[] with its sha256, and its
     trigger_efficiency correction names its plan entry; a plan entry without a design is an error.
@@ -3025,7 +3025,7 @@ def publication_gate(doc: dict, vocab: Vocabulary | None = None, base_dir=None) 
 
     failed: the artifact has errors under strict validation, carries the 'failed' status, carries 'synthetic' or
     'asimov' (gate.not_observed_data, contracts 2.6.0: nothing makes such a result publishable as data) or 'projection'
-    (gate.projection, upgrade plan S2) or 'illustrative' (gate.illustrative, contracts 3.39.0) or 'outside-validated-range' without a valid inline extension.validation_record
+    (gate.projection, upgrade plan S2) or 'illustrative' (gate.illustrative, contracts 3.40.0) or 'outside-validated-range' without a valid inline extension.validation_record
     (gate.outside_validated_range, gate.validation_record_invalid, S7), its fit failed
     or was not run, its fit diagnostics failed, or toy coverage is short: the upper end of the 68.27% Clopper-Pearson
     interval of round(coverage x n_toys) of n_toys lies below the nominal level by more than 0.01 (gate.undercoverage;

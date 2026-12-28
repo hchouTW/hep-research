@@ -424,7 +424,7 @@ class GateTests(unittest.TestCase):
         self.assertEqual(gate(pred(), meas(), [], [], COND)["carried_statuses"], ["synthetic"])
 
     def test_statuses_that_are_carried(self):
-        """'illustrative' since contracts 3.39.0; 'provisional' is not sticky."""
+        """'illustrative' since contracts 3.40.0; 'provisional' is not sticky."""
         for status in ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied", "illustrative"):
             with self.subTest(status=status):
                 prediction = {**pred(), "status": [status, "provisional"]}

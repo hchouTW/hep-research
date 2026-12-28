@@ -12,7 +12,7 @@ Software checks establish contract consistency only, not physical validity.
   what that comparison can and cannot find. `efficiency.py turn-on` converges for a plateau close to 1, where it refused a good fit before, and
   warns when the error of such a plateau is too small.
 - trigger-selection, schema revision (phase T4): `trigger-design/1` replaces the release candidate `1-rc`, which is refused; the contracts version stays
-  3.39.0. All 15 rows of correct designs that the rules refused now pass, each with wrong neighbours that stay refused
+  3.40.0. All 15 rows of correct designs that the rules refused now pass, each with wrong neighbours that stay refused
   (`tests/contracts/test_trigger_design_accepted_designs.py`). New: operator `accept`; `required_seeds` and `implied_reference`; `subsystems` and
   `purpose` of a path; budget `averaged_over_columns` and `threads_per_core`; dead-time models `measured` and `throttled`; source class
   `online-monitoring`; plan method `simulation` and `result`; search methods `none` and `other`, `figure_of_merit_value`; prescales that are no
@@ -64,7 +64,7 @@ Software checks establish contract consistency only, not physical validity.
   Contract: `kept_fraction` is precise for large independent prescales.
   hep-authoring: the word list for short summaries knows the label `illustrative`.
 - trigger-selection, contract fields (phase T0; the version numbers are provisional until the task's final merge).
-  Contracts 3.39.0 (minor): the artifact type `trigger-design` (schema `trigger-design/1`; its release candidate was revised once, see T4) for a joint
+  Contracts 3.40.0 (minor): the artifact type `trigger-design` (schema `trigger-design/1`; its release candidate was revised once, see T4) for a joint
   trigger and offline selection design, with rules TD0 to TD13 in `contracts/trigger_design.py`: graph and prescale coverage,
   efficiency plans, reference sizing, OR rates recomputed from exclusive bit patterns, budgets with headroom, plateau cuts,
   disjoint samples, accidentals, unreduced samples, evidence, live-time objective and event-level combinations. Budget
