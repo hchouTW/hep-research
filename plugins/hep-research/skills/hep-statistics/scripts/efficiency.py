@@ -526,7 +526,9 @@ TURN_ON_SHAPES = ("erf", "logistic", "gompertz")
 TURN_ON_OPTIONS = ("shape", "with_falling_edge", "range", "threshold_fraction", "shape_spread", "secondary_bins",
                    "weighted_events")
 TURN_ON_CLIP = 1e-12   # the efficiency lies in [1e-12, 1 - 1e-12] inside the likelihood
-MAX_DISTANCE = 1e-5    # a fit has converged when its Newton step is below this many standard errors
+MAX_DISTANCE = 1e-5    # a fit has converged when its Newton step is below this many standard errors; with a plateau close to 1 the steps are short
+                       # and the minimum can be some hundred steps away, still far below a standard error
+MIN_AMPLITUDE_GAP = 3.0   # (1 - A) in units of its error, about the root of the failures expected on the plateau; below it the error of A is too small
 NEWTON_STEPS = 2000    # at most; with a plateau close to 1 a step can shorten the distance by less than 1 %
 LONG_SCAN = 300        # with more points the scan of the cells adds up the points far from the edge; the result is the same
 MAX_DISTINCT_X = {False: 10000, True: 1500}  # more are refused, without and with a falling edge: minutes per fit
@@ -711,7 +713,7 @@ def _solve_turn_on(shape, x, k, n, theta0, free, fixed_threshold=None, clip=TURN
             d = dp @ chain
             info, gradient = d.T @ ((n / (p * (1 - p)))[:, None] * d), d.T @ score
             scale = np.sqrt(np.maximum(np.diag(info), 0.0))
-            distance, step = math.inf, None  # distance: length of the Newton step in standard errors
+            distance, step = math.inf, None  # distance: length of the next Newton step in standard errors
             if np.all(scale > 0):
                 eigen, axes = np.linalg.eigh(info / np.outer(scale, scale))
                 if eigen[0] > 1e-12:
@@ -1214,7 +1216,7 @@ def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, f
             ok, why = False, f"{shape} fit: the search did not settle on the lowest minimum"
     out.update({"method": "binomial maximum likelihood", "fit_converged": ok, "parameter_order": names,
                 "parameters": None, "covariance": None, "goodness_of_fit": None,
-                "distance_to_minimum": fit["distance"] if fit is not None and math.isfinite(fit["distance"]) else None,
+                "next_newton_step": fit["distance"] if fit is not None and math.isfinite(fit["distance"]) else None,
                 "failures": {"fits": int(not ok), "interval_roots": 0, "reasons": [] if ok else [why]}})
     if not ok:
         return out
@@ -1234,6 +1236,11 @@ def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, f
                 "goodness_of_fit": {"statistic": "binomial deviance", "value": fit["deviance"], "dof": dof,
                                     "p_value_asymptotic": float(stats.chi2.sf(fit["deviance"], dof)) if dof > 0 else None},
                 "min_expected_count": float(expected.min()), "fitted_efficiency": p.tolist()})
+    gap_of_amplitude = (1 - theta[0]) / math.sqrt(cov[2, 2]) if free and not fit["at_bound"] and cov[2, 2] > 0 else math.inf
+    if gap_of_amplitude < MIN_AMPLITUDE_GAP:
+        out["amplitude_error_note"] = (f"1 - A is {gap_of_amplitude:.2g} of the error of A, so only a few failures are expected on the plateau: this error, and that "
+                                       "of plateau_value, is too small, up to a factor of ten and more; for the plateau use `interval` with k and n of the points on "
+                                       "it. The threshold interval is not affected")
     if falling:
         rising = int(np.argmax(ratio <= half))  # a point before the rise can have the highest ratio by chance
         out["scan_reaches_falling_midpoint"] = bool(ratio[rising + int(np.argmax(ratio[rising:])):].min() <= half)
@@ -1591,6 +1598,7 @@ def run_turn_on_extended(a, ctx):
         with_dof = [f["goodness_of_fit"] for f in good if f["goodness_of_fit"]["dof"] > 0]
         if with_dof:
             ctx.check("deviance-per-degree-of-freedom", max(g["value"] / g["dof"] for g in with_dof))
+        ctx.warnings += list(dict.fromkeys(f["amplitude_error_note"] for f in good if "amplitude_error_note" in f))
         if not a.free_plateau and a.range is not None:
             costs = []
             for f, q in zip(fits, points):

@@ -538,6 +538,15 @@ class OnlineInputs(Folder):
         for shift, flagged in ((0.0, False), (0.2, True)):
             self.assertEqual(self.compare({"pt": doubles[0].astype(np.float32)}, {"pt": doubles[1] + shift}, "--input", "pt")[1]["tests"][0]["flagged"], flagged)
 
+    def test_the_warning_names_a_step_that_is_large_for_the_values(self):
+        """Multiples of 0.25 near 4e6 fit in float32: the other file is rounded to the same grid, and the test cannot see the grid."""
+        generator = np.random.default_rng(71)
+        first, second = generator.normal(size=(2, 4000))
+        for offset, told in ((4.0e6, True), (0.0, False)):
+            out = self.compare({"pt": first + offset}, {"pt": np.round(4 * (second + offset)) / 4}, "--input", "pt")[1]
+            self.assertEqual(any("subtract a constant from both files" in w for w in out["warnings"]), told, out["warnings"])
+            self.assertEqual(out["tests"][0]["flagged"], not told)
+
 
 class ContractBlock(Folder):
     def test_entries_fit_the_trigger_design(self):

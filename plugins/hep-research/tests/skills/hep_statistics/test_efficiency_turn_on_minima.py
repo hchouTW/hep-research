@@ -353,7 +353,7 @@ class PlateauCloseToOne(Base):
     def test_the_fit_converges_to_the_minimum(self):
         fit = self.tool.turn_on_extended(self.X, self.K, self.N, free=True)
         self.assertTrue(fit["fit_converged"], fit["failures"])
-        self.assertLess(fit["distance_to_minimum"], self.tool.MAX_DISTANCE)
+        self.assertLess(fit["next_newton_step"], self.tool.MAX_DISTANCE)
 
         def cost(v):                                          # written here from the binomial likelihood; the plateau is held at 1
             p = scipy.stats.norm.cdf((np.array(self.X) - v[0]) / np.exp(v[1]))
@@ -362,6 +362,17 @@ class PlateauCloseToOne(Base):
         self.assertAlmostEqual(fit["parameters"]["mu"]["value"], best[0], delta=1e-3)
         self.assertAlmostEqual(fit["parameters"]["sigma"]["value"], float(np.exp(best[1])), delta=1e-3)
         self.assertAlmostEqual(fit["parameters"]["amplitude"]["value"], 1.0, delta=1e-5)
+
+    def test_the_small_error_of_the_plateau_is_called_too_small(self):
+        """The deviance rises by 1 at 1 - A of about 1.1e-3, 19 times the quoted error."""
+        code, out = self.run_tool(points(self.X, self.K, self.N), "--free-plateau", "--range", -20, 95)
+        self.assertEqual(code, 0)
+        self.assertLess(out["parameters"]["amplitude"]["sigma"], 1e-4)
+        self.assertTrue(any("too small" in text for text in out["warnings"]), out["warnings"])
+        x = np.arange(31) * 2.0                                # 40 000 events per point and a plateau of 0.99: some hundred failures at each point
+        k = np.round(40000 * 0.99 * scipy.stats.norm.cdf((x - 25) / 4)).astype(int)
+        code, out = self.run_tool(points(x.tolist(), k.tolist(), [40000] * 31), "--free-plateau", "--range", 0, 60)
+        self.assertFalse(any("too small" in text for text in out.get("warnings", [])), out.get("warnings"))
 
 
 if __name__ == "__main__":

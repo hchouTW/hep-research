@@ -38,7 +38,8 @@ For identical channels T6 and T7 are both `C(n,k) k tau^(k-1) R^k`, with `v = n 
 - **Compute** by T1, event by event. A total comes from the OR (T2), never from the sum of the path rates; pairwise overlaps do not
   fix it for three or more paths. The unique rate, of events that no other path keeps, is what a path costs. Bandwidth is
   `sum(w size)/T`, with an event counted once per output stream it is written to.
-- **No event passed**: the rate is not zero; for equal weights the 95 % upper limit is `3.0 w/T`.
+- **No event passed**: the rate is not zero; for equal weights the 95 % upper limit is `3.0 w p/T`,
+  with `p` the largest probability that the prescales of the menu keep an event (1 without prescales). With unequal weights it is `unknown`.
 - **A sample holds only what its trigger could record.** A path that was off or not covered has no rate from it, nor has a total with
   that path, unless a seed or a path that always fires with it kept a chance for each event. Undo the prescales of all stages up to the
   one that wrote the events; such a sample gives no rate of an earlier stage.

@@ -926,7 +926,8 @@ The default level is 0.6827.
   has null results, status failed and exit 1, and is counted in `failures` with its reason and the interval roots. The
   fit is the lowest minimum of a scan over all positions and widths. With few events or few points on the rise, a step
   between two points often has the lowest deviance; that is such a failure, even if a smooth curve looks good. Then add
-  events or points on the rise. A = 1 at its bound has no error where only the bound determines the other parameters. More than
+  events or points on the rise. A = 1 at its bound has no error where only the bound determines the other parameters. With 1 - A below 3 times its
+  error, few failures are expected on the plateau and that error is much too small; a warning says so. More than
   10000 distinct x (1500 with a falling edge) are refused: add up k and n in bins of x much narrower than the edges. A
   deviance above 5 per degree of freedom `[Proposal]` warns: the shape is wrong, for example because of a pedestal,
   which the model does not contain, and the threshold belongs to a wrong curve.
