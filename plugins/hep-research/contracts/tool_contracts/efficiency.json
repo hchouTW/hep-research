@@ -332,7 +332,7 @@
   },
   {
    "operation_id": "weighted",
-   "summary": "efficiency of weighted events by the effective-sample-size method (Clopper-Pearson form by default; Wilson or Jeffreys on request) or the normal approximation; the binomial likelihood does not hold and the method is stated",
+   "summary": "efficiency of weighted events by the effective-sample-size method (Clopper-Pearson form by default; Wilson or Jeffreys on request) or the normal approximation, or, with a declared largest weight, by gamma limits that allow for unseen events of that weight; the binomial likelihood does not hold and the method is stated",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",
@@ -344,6 +344,10 @@
      {
       "flag": "--method",
       "input": "method"
+     },
+     {
+      "flag": "--max-weight",
+      "input": "max_weight"
      },
      {
       "flag": "--n-boot",
@@ -376,8 +380,15 @@
      "kind": "parameter",
      "unit": "n/a",
      "required": false,
-     "constraint": "ess-clopper-pearson, ess-wilson, ess-jeffreys or normal",
+     "constraint": "ess-clopper-pearson, ess-wilson, ess-jeffreys or normal; not together with max_weight",
      "default": "ess-clopper-pearson"
+    },
+    {
+     "name": "max_weight",
+     "kind": "parameter",
+     "unit": "unit of the weights",
+     "required": false,
+     "constraint": "largest weight any event of the population can have, finite and at least the largest in the sample; needs positive weights; selects the method gamma-max-weight"
     },
     {
      "name": "n_boot",
@@ -491,6 +502,15 @@
        "overridable": true
       },
       "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated"
+     },
+     {
+      "id": "largest-weight-declared",
+      "check": {
+       "computed": "max_weight_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a class of events that the sample misses is not covered, and the sample cannot show it. Tested: 100 events, a class of probability 0.01 with 30 or 100 times the weight of the others: coverage 0.55 and 0.63 at 0.6827, 0.63 at 0.95; far lower for some rarer classes. Give --max-weight, the largest weight an event can have (tested up to 100 times the common weight)"
      }
     ],
     "shared": {
@@ -674,7 +694,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated"
+      "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated; for positive weights with a known largest value use weighted --max-weight"
      }
     ],
     "shared": {

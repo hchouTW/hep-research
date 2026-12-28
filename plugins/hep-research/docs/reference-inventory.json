@@ -25,7 +25,7 @@
   },
   "hep-measurement": {
    "references": 14,
-   "bytes": 217565,
+   "bytes": 218795,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 630084,
+   "bytes": 630339,
    "uncited": 0
   },
   "hep-theory": {
@@ -4251,8 +4251,8 @@
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
    "owner": "hep-measurement",
-   "bytes": 9765,
-   "lines": 94,
+   "bytes": 10995,
+   "lines": 104,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -5771,8 +5771,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 244992,
-   "lines": 2513,
+   "bytes": 245247,
+   "lines": 2515,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
