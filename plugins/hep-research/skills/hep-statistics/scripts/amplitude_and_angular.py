@@ -1223,7 +1223,7 @@ def _dm_search(nll, model: DecayModel, x0, first):
         # near dm = 0 only the product dm S is measured: the first point shows whether -ln L is lowest there
         grid = np.unique(np.append(np.abs(grid), DM_RIDGE / tau)) * side
         grid.sort()
-    points, seed = [], [base[j] for j in inner]
+    points = []
     for g in grid:
         x = list(base)
         x[i] = float(g)
@@ -1234,6 +1234,9 @@ def _dm_search(nll, model: DecayModel, x0, first):
                 y[j] = float(v)
             return nll(y)
         if inner:
+            # S = C = 0 is allowed at every dm. The S of a first fit at dm near 0 can be far beyond 1: elsewhere the density is
+            # negative there, and the scan would see no other minimum
+            seed = min([0.0] * len(inner), [base[j] for j in inner], key=at)
             r = fd.newton_fit(at, seed, max_iter=8)
             for j, v in zip(inner, r.x):
                 x[j] = float(v)

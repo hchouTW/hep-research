@@ -1479,6 +1479,30 @@ class TimeFitMinima(unittest.TestCase):
         self.assertAlmostEqual(first["nll"], out["nll"], delta=1e-6)
         self.assertAlmostEqual(first["parameters"]["S"], -out["parameters"]["S"], delta=1e-3)
 
+    def test_a_first_fit_on_the_ridge_does_not_hide_the_other_minima(self):
+        # stored sample (synthetic, 400 events, slow oscillation): the first fit ends at dm near 0 with S = 6, a value with which the
+        # density is negative at every other dm
+        doc = json.loads((Path(__file__).parent / "fixtures" / "time_fit_slow_oscillation.json").read_text())
+        t, q, dilution = np.array(doc["t"]), np.array(doc["tag"]), 1 - 2 * doc["calibration"]["p0"]
+        tau, start, end = doc["physics"]["tau"], doc["physics"]["dm"], doc["range"][1]
+
+        def nll(dm, s):
+            rate = 1 - q * dilution * s * np.sin(dm * t)
+            return -float(np.sum(np.log(rate))) if np.all(rate > 0) else 1e10
+        scan = []
+        for dm in np.linspace(0.02 / tau, start + 3 / tau, 150):
+            r = optimize.minimize_scalar(lambda s, dm=dm: nll(dm, s), bounds=(-1.0, 1.0), method="bounded")
+            scan.append((r.fun, dm, r.x))
+        want = optimize.minimize(lambda z: nll(*z), min(scan)[1:], method="Nelder-Mead", options={"xatol": 1e-9, "fatol": 1e-10})
+        self.assertGreater(want.x[0], 1.0)
+        for u in (1.0, 1e-12):
+            with self.subTest(unit=u):
+                case = dict(doc, t=(t * u).tolist(), range=[0, end * u], physics=dict(doc["physics"], tau=tau * u, dm=start / u))
+                code, out = run(aa, ["time-fit", "--input", "@i"], i=case)
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertLess(nll(out["parameters"]["dm"] * u, out["parameters"]["S"]) - want.fun, 1e-6)
+                self.assertAlmostEqual(out["parameters"]["dm"] * u, want.x[0], delta=1e-4)
+
     def test_negative_control_one_start_ends_elsewhere(self):
         found = 0
         with mock.patch.object(aa, "_dm_search", lambda nll, model, x0, first: (first, None)):
