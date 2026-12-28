@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-172",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "MODEL-COMPARISON-PARAMETER-UNIT"
+ ],
+ "summary": "model_comparison.py: parameters with errors far from one (strengths of 1e-8, slopes of 1e-3) were put on their bound or not fitted, so q, p-values, information criteria and chi-bar weights were wrong with status ok; fits and derivatives now use the parameter's error as unit.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/model_comparison.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "fb9bb9c6dba081e87d2d42da8baa02ba735e4c18",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "73662ef8249315ec052316596f34ce8433507fda"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "q, asymptotic and toy p-values",
+   "AIC, AICc and BIC differences",
+   "weights of the chi-bar-squared reference"
+  ],
+  "bias": "a parameter is set to its bound or stays at its start, so q is mostly too small and the p-value too large",
+  "trigger": "a free parameter whose error is below 0.002 max(1, |value|) or above 10"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/model_comparison.py"
+   ],
+   "how_to_recognize": "a fitted or tested parameter has an error below 0.002 max(1, |value|) or above 10 in the unit of the input"
+  }
+ },
+ "remedy": "Run the tool again on the same input with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/73662ef8249315ec052316596f34ce8433507fda"
+ ]
+}

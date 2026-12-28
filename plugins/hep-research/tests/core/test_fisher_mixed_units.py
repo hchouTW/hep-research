@@ -21,7 +21,7 @@ except ImportError:  # pragma: no cover
 FORECAST = ROOT / "skills/hep-statistics/scripts/fisher_forecast.py"
 UNITS = {"MeV": 1e3, "GeV": 1.0, "TeV": 1e-3, "PeV": 1e-6}
 J = ((1.0, 20000.0), (1.0, -15000.0), (1.0, 3000.0))     # three measured yields, d / d (yield, mass in GeV)
-SD = 100.0
+YIELD_ERROR = 100.0
 
 
 def jacobian(unit):
@@ -29,14 +29,14 @@ def jacobian(unit):
 
 
 def information(unit):
-    return FI.fisher_gaussian(jacobian(unit), (np.eye(3) * SD ** 2).tolist())
+    return FI.fisher_gaussian(jacobian(unit), (np.eye(3) * YIELD_ERROR ** 2).tolist())
 
 
 @unittest.skipIf(np is None, "needs NumPy")
 class MixedUnits(unittest.TestCase):
     def forecast(self, jac):
         spec = {"form": "jacobian-gaussian", "parameters": ["yield", "mass"], "theta0": {"yield": 1e5, "mass": 1.0},
-                "jacobian": jac, "covariance": (np.eye(3) * SD ** 2).tolist()}
+                "jacobian": jac, "covariance": (np.eye(3) * YIELD_ERROR ** 2).tolist()}
         with tempfile.TemporaryDirectory() as t:
             path = Path(t) / "spec.json"
             path.write_text(json.dumps(spec), encoding="utf-8")
@@ -51,7 +51,7 @@ class MixedUnits(unittest.TestCase):
         except ImportError:
             self.skipTest("needs scipy")
         _, cov = optimize.curve_fit(lambda i, a, b: np.array([p * a + q * b for p, q in J]), np.arange(3.0),
-                                    np.array([1e5 + 9e4, 1e5, 1e5]), p0=(1.0, 1.0), sigma=np.full(3, SD), absolute_sigma=True)
+                                    np.array([1e5 + 9e4, 1e5, 1e5]), p0=(1.0, 1.0), sigma=np.full(3, YIELD_ERROR), absolute_sigma=True)
         for unit, factor in UNITS.items():
             with self.subTest(unit):
                 got = FI.covariance(information(unit))
@@ -66,7 +66,7 @@ class MixedUnits(unittest.TestCase):
         except ImportError:
             self.skipTest("needs sympy")
         jac = sp.Matrix([[sp.Integer(int(v)) for v in row] for row in J])
-        exact = (jac.T * jac / sp.Integer(int(SD)) ** 2).inv()
+        exact = (jac.T * jac / sp.Integer(int(YIELD_ERROR)) ** 2).inv()
         for unit, factor in UNITS.items():
             with self.subTest(unit):
                 rc, out = self.forecast(jacobian(unit))

@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-173",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "COVARIANCE-FIT-DOF-ABSOLUTE-STEP",
+  "COVARIANCE-FIT-PARAMETER-UNIT"
+ ],
+ "summary": "covariance_fit.py: fitted parameters were counted from a Jacobian with the step 1e-6 in the user's unit, so a mass in eV or a flux below about 1e-8 gave too many degrees of freedom and a wrong p-value; step, matrix and threshold now have no unit; covariance_fit.py: a small parameter next to a bound was put on the bound (a flux of 1.9e-8, 3.9 sigma from zero, printed as 0), and fits of fluxes far from one were refused; such a parameter is now fitted in units of its error.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.6.11"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f866d4afa5fabadfea5258f7dd2427d17e539057",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "292b81d2c85bab2aca856288039c88f884c9de1d"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "best fit and errors",
+   "degrees of freedom and p-value"
+  ],
+  "bias": "too many degrees of freedom, so the p-value is too large; a small parameter with a bound at zero is printed as zero",
+  "trigger": "a parameter whose error is below 0.002 max(1, |value|) or above 10 in the unit of the input (fluxes, a mass in eV)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "how_to_recognize": "the printed dof is not the number of points minus the number of free parameters (plus constraints); or a parameter is printed on its bound; or a printed error is below 0.002 max(1, |value|) or above 10"
+  }
+ },
+ "remedy": "Run the tool again on the same input with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/292b81d2c85bab2aca856288039c88f884c9de1d"
+ ]
+}

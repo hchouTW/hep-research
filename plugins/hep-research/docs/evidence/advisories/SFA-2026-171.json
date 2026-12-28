@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-171",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "SWEIGHTED-ASYMPTOTIC-STEP",
+  "SWEIGHTED-YIELDS-UNDAMPED-NEWTON"
+ ],
+ "summary": "sweighted_fit.py: the asymptotic lifetime uncertainty came from differences with a step of 1e-6 max(1, |x|): wrong by orders of magnitude for times in seconds and for large samples; the derivatives are now in closed form; sweighted_fit.py: a full Newton step of the two-component yield fit could leave the region of positive density and end at another stationary point with exit 0 (-153 signal events instead of 1499); steps are halved until they stay inside, as in SFA-2026-180.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/sweighted_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.6.11"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f866d4afa5fabadfea5258f7dd2427d17e539057",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "15e259e5c7c0cdf9b726834b92323297ab8e74e3"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "signal and background yields, and the lifetime from their sWeights",
+   "asymptotic uncertainty of the lifetime"
+  ],
+  "bias": "yields can have any size and sign; the uncertainty is wrong by up to many orders of magnitude, in both directions",
+  "trigger": "yields: small, narrow or dominant signals, where a full Newton step leaves the region of positive density; uncertainty: a lifetime below 0.1 or above 100 in the unit of the input, or more than 20,000 events"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/sweighted_fit.py"
+   ],
+   "how_to_recognize": "a negative signal or background yield is printed; or the lifetime is outside 0.1 to 100; or there are more than 20,000 events"
+  }
+ },
+ "remedy": "Run the tool again on the same input with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/15e259e5c7c0cdf9b726834b92323297ab8e74e3"
+ ]
+}

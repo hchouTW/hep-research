@@ -34,8 +34,8 @@ def case(name):
     for t in true:
         values = [SHAPES[t](x) for x in GRID]
         templates[t] = [float(round(3e7 * v / sum(values))) for v in values]
-    data = [float(round(sum(true[t] * templates[t][i] / sum(templates[t]) for t in true))) for i in range(BINS)]
-    return {"data": data, "templates": templates}
+    observed = [float(round(sum(true[t] * templates[t][i] / sum(templates[t]) for t in true))) for i in range(BINS)]
+    return {"data": observed, "templates": templates}
 
 
 def shares(doc):

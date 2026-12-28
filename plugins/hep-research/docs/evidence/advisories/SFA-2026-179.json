@@ -1,0 +1,164 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-179",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "TIME-FIT-UNIT-OF-TIME",
+  "COVARIANCE-INPUT-CHECK-SCALE",
+  "RESONANCE-CONSTANT-RATIO-SCALE"
+ ],
+ "summary": "amplitude_and_angular.py time-fit: with times in seconds the fit was refused; it now uses the lifetime as unit; split_consistency.py, efficiency.py, oscillation_stats.py and state_space.py accepted an asymmetric matrix, efficiency.py also one with a correlation above one, as covariance when its entries are small; the checks are relative to the matrix; resonance_search.py: ratios of interference to signal that differ by less than 1e-9 in the user's unit counted as constant, so for couplings below about 1e-9 the closed-form p-value for a constant ratio was used for any pattern; the tolerance is relative.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/amplitude_and_angular.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "b0d4284427b50101095de711cd716a36e45e8935",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "7663b43bb9bfbfcabb67472677bc6c48ea3b0f3d"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/split_consistency.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "bb2e0465fc5e7518abd153bf486af497b15e379a",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "bf02db75dbf4039c04611581dcd9cc4ade619ed8"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/efficiency.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "6284adad327c938575b281bd90df83c71b551db8",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "bf02db75dbf4039c04611581dcd9cc4ade619ed8"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/oscillation_stats.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "021e6546f2000aefee8b452f7cbcfb9d02842a5e",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "bf02db75dbf4039c04611581dcd9cc4ade619ed8"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/state_space.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "fee3d379d8784a47a0b206aa60de8fc391cdb844",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "bf02db75dbf4039c04611581dcd9cc4ade619ed8"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "65575ed12d2afea67278f03499d0176abb22bcc0",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "623cd1e4bcfd3ba65d8af4531d913bada7a23f05"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "status of a time fit",
+   "acceptance of an input covariance",
+   "choice of the reference p-value of a resonance with interference"
+  ],
+  "bias": "a good time fit is refused; a matrix that is no covariance is accepted; the p-value of a constant ratio is used for one that varies",
+  "trigger": "times in seconds (lifetime outside 0.1 to 100); an asymmetric or impossible matrix with entries below about 1e-6; couplings for which interference over signal is below 1e-8"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/amplitude_and_angular.py",
+    "skills/hep-statistics/scripts/efficiency.py",
+    "skills/hep-statistics/scripts/oscillation_stats.py",
+    "skills/hep-statistics/scripts/resonance_search.py",
+    "skills/hep-statistics/scripts/split_consistency.py",
+    "skills/hep-statistics/scripts/state_space.py"
+   ],
+   "how_to_recognize": "the covariance given to split_consistency, efficiency corrected-yield or oscillation_stats is asymmetric or has a correlation above one; or interference over signal is below 1e-8 in every bin. A refused time fit gave no number"
+  }
+ },
+ "remedy": "Run the tool again on the same input with the fixed version. A fit that used an accepted bad matrix has to be repeated with a corrected one.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/623cd1e4bcfd3ba65d8af4531d913bada7a23f05",
+  "https://github.com/hchouTW/hep-research/commit/7663b43bb9bfbfcabb67472677bc6c48ea3b0f3d",
+  "https://github.com/hchouTW/hep-research/commit/bf02db75dbf4039c04611581dcd9cc4ade619ed8"
+ ]
+}

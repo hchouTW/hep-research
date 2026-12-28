@@ -124,8 +124,8 @@ class SmallFractionInterval(unittest.TestCase):
     1e-5: its end times the sample size is a number of events and does not depend on the size."""
 
     @staticmethod
-    def interval(n, mc_a=(5e9, 5e9, 0.0, 0.0), mc_b=(0.0, 0.0, 5e9, 5e9), data=None):
-        out = load().fit_bin(list(data or [n / 2, n / 2, 0.0, 0.0]), {"A": list(mc_a), "B": list(mc_b)}, {"A": 1e10, "B": 1e10}, {})
+    def interval(n, mc_a=(5e9, 5e9, 0.0, 0.0), mc_b=(0.0, 0.0, 5e9, 5e9), observed=None):
+        out = load().fit_bin(list(observed or [n / 2, n / 2, 0.0, 0.0]), {"A": list(mc_a), "B": list(mc_b)}, {"A": 1e10, "B": 1e10}, {})
         return out["fractions"]["B"]["profile_interval_68"], out["fractions"]["A"]["profile_interval_68"]
 
     def test_no_event_in_the_signal_bins_closed_form(self):
@@ -161,15 +161,15 @@ class SmallFractionInterval(unittest.TestCase):
         pa, pb = (0.5, 0.5 - 3e-7, 3e-7), (0.1, 0.1, 0.8)
         for n in (1e5, 1e6, 1e7):
             with self.subTest(events=n):
-                data = [n / 2, n / 2, 0.0]
+                observed = [n / 2, n / 2, 0.0]
 
                 def profile(f):
                     p = [(1 - f) * a + f * b for a, b in zip(pa, pb)]
                     # the total is free: at its maximum it equals the number of events
-                    return -sum(d * math.log(q * n / (n * sum(p))) for d, q in zip(data, p) if d > 0)
+                    return -sum(d * math.log(q * n / (n * sum(p))) for d, q in zip(observed, p) if d > 0)
                 base = profile(0.0)
                 want = optimize.brentq(lambda f: profile(f) - base - 0.5, 0.0, 50.0 / n, xtol=1e-6 / n, rtol=1e-12)
-                b, _ = self.interval(n, [1e10 * v for v in pa], [1e10 * v for v in pb], data)
+                b, _ = self.interval(n, [1e10 * v for v in pa], [1e10 * v for v in pb], observed)
                 self.assertAlmostEqual(b[1] / want, 1.0, delta=0.05)
 
     def test_control_bisection_to_a_fixed_width_cannot_see_the_end(self):

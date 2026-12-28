@@ -1109,7 +1109,8 @@ def pull_covariance(doc, options) -> tuple[dict, list]:
         if not isinstance(cov, list) or len(cov) != n:
             raise OscError(f"stat_covariance must be {n} x {n}")
         V = [_vec(row, "stat_covariance row", n) for row in cov]
-        if any(abs(V[i][j] - V[j][i]) > 1e-12 * max(1.0, abs(V[i][j])) for i in range(n) for j in range(i)):
+        if any(abs(V[i][j] - V[j][i]) > 1e-12 * max(abs(V[i][j]), math.sqrt(abs(V[i][i] * V[j][j])))
+               for i in range(n) for j in range(i)):
             raise OscError("stat_covariance must be symmetric")
     else:
         sig = _vec(doc.get("stat_sigma"), "stat_sigma", n)

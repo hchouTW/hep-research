@@ -18,11 +18,11 @@ except ImportError:  # pragma: no cover
     np = None
 
 UNITS = (1e-6, 1e-4, 1e-2, 1.0, 1e3, 1e6)
-SE = (1.0, 1.2, 0.8, 1.0, 1.1, 0.9, 1.0, 1.3)
+SEGMENT_ERRORS = (1.0, 1.2, 0.8, 1.0, 1.1, 0.9, 1.0, 1.3)
 Y = (4.9, -5.6, 1.5, -0.7, -0.9, -0.4, -3.9, 1.7)
 
 
-def model(unit, se=SE, y=Y):
+def model(unit, se=SEGMENT_ERRORS, y=Y):
     """One parameter measured in len(y) segments, y_s ~ N(theta_bar, tau^2 + se_s^2), in the given unit."""
     n = len(y)
     return PL.Lin(np.array(y) * unit, np.ones((n, 1)), np.eye(n), [np.eye(n)], np.diag((np.array(se) * unit) ** 2), n,
@@ -36,12 +36,12 @@ def two_parameters(unit):
     x[:n, 0], x[n:, 1] = 1, 1
     zero = np.zeros((n, n))
     cols = [np.vstack([np.eye(n), zero]), np.vstack([zero, np.eye(n)])]
-    var = np.r_[(np.array(SE) * unit) ** 2, np.array(SE[::-1]) ** 2]
+    var = np.r_[(np.array(SEGMENT_ERRORS) * unit) ** 2, np.array(SEGMENT_ERRORS[::-1]) ** 2]
     return PL.Lin(np.r_[np.array(Y) * unit, np.array(Y[::-1])], x, np.eye(2 * n), cols, np.diag(var), 2 * n,
                   np.array([30.0 * unit, 30.0]))
 
 
-def contrast_nll(tau, y=Y, se=SE):
+def contrast_nll(tau, y=Y, se=SEGMENT_ERRORS):
     """The restricted likelihood by its definition: the density (scipy.stats) of the contrasts that remove the mean."""
     k = linalg.null_space(np.ones((1, len(y))))
     v = np.diag(np.array(se) ** 2 + tau * tau)

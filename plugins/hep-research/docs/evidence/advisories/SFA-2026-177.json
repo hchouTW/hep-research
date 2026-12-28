@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-177",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "DEGENERACY-SCAN-EMPTY-INTERVAL"
+ ],
+ "summary": "degeneracy.py: when no scan point lay within the threshold, flat_interval was printed with min above max, and a plane scan crashed; the interval now comes from the best fit and the scan points next to it, with a warning.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/degeneracy.py",
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.43.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "40737c7a77d4f278162302fddb43788c27f77cfb",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "587bcbf403afd42de8725b1d84e00cb88555af77"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "flat_interval and valid_range of a degeneracy scan"
+  ],
+  "bias": "the interval has min above max and does not hold the best fit",
+  "trigger": "a scan so coarse that no point lies within delta -2 ln L = 1 of the best fit"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/covariance_fit.py",
+    "skills/hep-statistics/scripts/degeneracy.py"
+   ],
+   "how_to_recognize": "flat_interval has min above max"
+  }
+ },
+ "remedy": "Run the tool again on the same input with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/587bcbf403afd42de8725b1d84e00cb88555af77"
+ ]
+}

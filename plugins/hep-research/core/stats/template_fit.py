@@ -993,14 +993,14 @@ def _fit_w_full(data, w, t_tot, c, nuis, kind, start=None):
                                                       _covariance_unstable(top, full, inv, k))
 
 
-def _fit_w_naive(data, w, t_tot, c, nuis):
+def _fit_w_naive(observed, w, t_tot, c, nuis):
     """The naive fit of the weighted model, _fit_naive."""
-    return _fit_naive(lambda start: _fit_w_full(data, w, t_tot, c, nuis, "naive", start), max(sum(data), 1.0))
+    return _fit_naive(lambda start: _fit_w_full(observed, w, t_tot, c, nuis, "naive", start), max(sum(observed), 1.0))
 
 
-def _fit_w_bb(data, w, t_tot, c, nuis, naive):
+def _fit_w_bb(observed, w, t_tot, c, nuis, naive):
     """The Barlow-Beeston fit of the weighted model, _fit_from_naive."""
-    return _fit_from_naive(lambda y: _fit_w_full(data, w, t_tot, c, nuis, "bb", y), naive, max(sum(data), 1.0))
+    return _fit_from_naive(lambda y: _fit_w_full(observed, w, t_tot, c, nuis, "bb", y), naive, max(sum(observed), 1.0))
 
 
 def wbb_fit(doc: dict) -> dict:

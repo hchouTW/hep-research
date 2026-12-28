@@ -1,0 +1,77 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-178",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "COMBINE-LIKELIHOODS-SEARCH-UNIT",
+  "PARTIAL-POOLING-REML-TOLERANCE"
+ ],
+ "summary": "combine_likelihoods.py: for a parameter range far from one (a cross-section in cm^2) the combined value was a point of the search grid, about 0.06 of the error from the maximum, and the interval ends had the same tolerance problem; the search uses the width of the range; partial_pooling.py: the spread between groups was searched with an absolute tolerance in tau^2, wrong for standard errors below about 1e-5, and a valid tau = 0 was refused below about 1e-4; both tolerances now follow the errors.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/combine_likelihoods.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "b63e5dcbdd50d92081ec1f65f0547a5b59d01b20",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "4b436d22af3bb751b2a3f574143ad8d1a3886d09"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/partial_pooling.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "fc8a5da7bc67310ad3e59f2e91bfc337027dc13c",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "803fc7f2109fd39f76b216c5330cbfae015dd652"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "combined value and interval",
+   "spread tau between groups, and the pooled estimates that use it"
+  ],
+  "bias": "the combined value is a point of the search grid, shifts of a few hundredths of the error; tau is the end or middle of its search interval",
+  "trigger": "combine_likelihoods: a range high - low of the parameter outside 0.1 to 100; partial_pooling: standard errors below 0.01"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/combine_likelihoods.py",
+    "skills/hep-statistics/scripts/partial_pooling.py"
+   ],
+   "how_to_recognize": "the parameter range is outside 0.1 to 100, or the largest standard error of the groups is below 0.01"
+  }
+ },
+ "remedy": "Run the tool again on the same input with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/4b436d22af3bb751b2a3f574143ad8d1a3886d09",
+  "https://github.com/hchouTW/hep-research/commit/803fc7f2109fd39f76b216c5330cbfae015dd652"
+ ]
+}

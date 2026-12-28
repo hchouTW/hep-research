@@ -10,5 +10,5 @@ SYNTHETIC and ILLUSTRATIVE: invented spectra and offset; describes no experiment
 | injected_delta_recovered_within_3_sigma | pass |
 | delta_measured_at_5_sigma_or_more | pass |
 
-Injected delta 0.0002 GV^-1, fitted 0.0002063 +- 1e-05 (pull 0.62).
+Injected delta 0.0002 GV^-1, fitted 0.0002064 +- 1e-05 (pull 0.62).
 Ratio shift in the top bin 0.1104 = proton -0.0526 vs antiproton 0.0519.

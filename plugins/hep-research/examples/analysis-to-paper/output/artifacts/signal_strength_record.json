@@ -52,7 +52,7 @@
  "inputs": [
   {
    "ref": "signal_strength.json",
-   "sha256": "888edf747bbcd6505442c844216a33a0fa6582a4042bc9c744d85173955a0a55",
+   "sha256": "715bed80e491c4cffa551036af7c9859360cac93d92eae8aec738143165260c4",
    "role": "statistical-result"
   }
  ],
@@ -102,7 +102,7 @@
      "kind": "statistical",
      "correlation": "uncorrelated",
      "values": [
-      0.05816330553603167
+      0.058163306593390016
      ]
     }
    ]

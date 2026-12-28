@@ -341,6 +341,7 @@ NOMINAL = 0.6827
 # reads its own, so patching these copies changes nothing; patch core.stats.fit_diagnostics instead
 EDM_TOL_BASE = _fd.EDM_TOL  # core/stats/fit_diagnostics.py EDM_TOL (1e-5, checked equal in the tests); never loosened
 PROFILE_DOUBLINGS = 60      # step doublings of a profile scan before its end is reported as not reached
+UNIT_SPANS = (0.05, 1e3)    # domain widths of a linear axis that is fitted in the user's unit
 EXACT_FLAT = 1e-8           # eigenvalue ratio of an exactly flat direction (held for the convergence verdict)
 NU_BOUNDS = (1e-3, 10.0)    # multipliers of components
 # noise-aware convergence (optimizer.noise, K1; VALIDATION.md CRPROP-K1): EDM <= max(EDM_TOL, k x sigma of -2 ln L)
@@ -1717,10 +1718,18 @@ class Model:
             bounds.append((_to_fit(lo, s), _to_fit(hi, s)))
         return names, scales, bounds
 
+    def units(self, names):
+        """Unit of each fit coordinate: 1, or the width of the domain of a linear axis when that is outside UNIT_SPANS
+        (D0 in cm^2/s): steps and eigenvalue thresholds of absolute size do not fit such an axis."""
+        widths = [b - a if self.params[n]["scale"] != "log" else 1.0 for n, (a, b) in zip(names, self.coords(names)[2])]
+        return [1.0 if UNIT_SPANS[0] <= w <= UNIT_SPANS[1] else w for w in widths]
+
     def steps(self, names):
         """Difference steps in the fit coordinates of names, or None when no parameter states one (then the
-        optimizer's own steps and 1e-4 x max(1, |t|) are used, as for a provider without numerical noise)."""
-        given = [self.params[n]["step"] for n in names]
+        optimizer's own steps and 1e-4 x max(1, |t|) are used, as for a provider without numerical noise). A linear
+        axis whose domain is far from order one (units) gets 1e-4 of its width or of its start, the smaller one."""
+        given = [self.params[n]["step"] if self.params[n]["step"] is not None or u == 1.0
+                 else 1e-4 * min(u, abs(self.params[n]["start"]) or u) for n, u in zip(names, self.units(names))]
         if all(g is None for g in given):
             return None
         return [g for g in given]
@@ -2226,7 +2235,7 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
         degenerate = []
         if names:
             cond, eig, degenerate, keep = fisher_screen(F, names, span)
-            held = _exactly_flat(F)
+            held = _exactly_flat(_in_units(F, model.units(names))[0])
             for n in opt.get("hold") or ():   # F1C-R10: coordinates held for the verdict by declaration
                 if n not in names:
                     raise FitInputError(f"optimizer.hold: {n!r} is not a free parameter of family {family['name']!r}")
@@ -2296,7 +2305,7 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
     model.ev.barrier("fisher")
     if k and model.has_priors():
         Ffull[:k, :k] += model.prior_fisher(names, scales, t_hat)
-    cov_full, flat_mask = _pinv_kept(Ffull)
+    cov_full, flat_mask = _pinv_kept(Ffull, model.units(names))
     n_free_nu = model.n_nu
     n_constrained = k + n_free_nu - int(flat_mask.sum())
     dof = (model.n_points() + sum(1 for n in model.nuisances if n["prior_sigma"] is not None) + len(r_prior)
@@ -2333,7 +2342,8 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
     out["fisher_full"] = {"coordinates": [p["fit_coordinate"] for p in params] + [n["name"] for n in model.nuisances],
                           "matrix": Ffull.tolist()}
     out["_internal"] = {"names": names, "scales": scales, "bounds": bounds, "t_hat": t_hat, "nu": nu, "fixed": fixed,
-                        "degenerate": degenerate, "cov_full": cov_full, "nll": nll, "Ffull": Ffull}
+                        "degenerate": degenerate, "cov_full": cov_full, "nll": nll, "Ffull": Ffull,
+                        **dict(zip(("Ffull_in_units", "units"), _in_units(Ffull, model.units(names))))}
     return out
 
 
@@ -2582,9 +2592,17 @@ def profile_interval(model, fit, name, opt):
     return {"parameter": name, "coordinate": fit["parameters"][i]["fit_coordinate"], "threshold": 1.0, **ends}
 
 
+def _in_units(F, units):
+    """The Fisher matrix with its leading coordinates in the units of model.units (1: unchanged), and all units."""
+    u = np.ones(len(F))
+    u[:len(units)] = units
+    return (F, u) if np.all(u == 1.0) else (F * np.outer(u, u), u)
+
+
 def _exactly_flat(F, ratio=EXACT_FLAT) -> set:
     """Coordinates held for the verdict: for each eigen-direction with eigenvalue below ratio x the largest (an exact
-    degeneracy, not a weakly constrained one), the coordinate with the largest component not yet held."""
+    degeneracy, not a weakly constrained one), the coordinate with the largest component not yet held. F is given in the
+    units of model.units (_in_units)."""
     ev, vec = np.linalg.eigh(0.5 * (F + F.T))
     lam_max = max(float(ev[-1]), 1e-300)
     held: set = set()
@@ -2600,15 +2618,17 @@ def _along_flat(i, degenerate) -> bool:
     return any(abs(v[i]) > 0.1 for _, v, _ in degenerate)
 
 
-def _pinv_kept(F):
-    """Inverse over the constrained directions (eigenvalues above 1e-10 of the largest); mask of flat directions."""
+def _pinv_kept(F, units):
+    """Inverse over the constrained directions (eigenvalues above 1e-10 of the largest, in the units of model.units);
+    mask of flat directions."""
     if F.size == 0:
         return F, np.zeros(0, dtype=bool)
+    F, u = _in_units(F, units)
     ev, vec = np.linalg.eigh(0.5 * (F + F.T))
     lam_max = max(float(ev[-1]), 1e-300)
     flat = ev <= 1e-10 * lam_max
     cov = sum((np.outer(v, v) / lam for lam, v, f in zip(ev, vec.T, flat) if not f), np.zeros_like(F))
-    return cov, flat
+    return (cov if np.all(u == 1.0) else cov * np.outer(u, u)), flat
 
 
 # --------------------------------------------------------------------------- response model
@@ -2951,7 +2971,7 @@ def run_toys(model, family, truth, tcfg, rm_cfg, opt, fixed_global):
     nu_true = np.array([float(truth.get(n["name"], n["aux"])) for n in model.nuisances])
     aux_true = list(nu_true)
     F = _fisher_full(model, names, scales, list(t_true), fixed, nu_true)
-    cov, flat = _pinv_kept(F)
+    cov, flat = _pinv_kept(F, model.units(names))
     if flat.any():
         raise FitRefused("flat-direction-in-toys", f"family {family['name']} has an exactly flat direction at the truth; "
                          "coverage of a parameter along it is undefined: fix it or add data that break it")
@@ -2960,7 +2980,10 @@ def run_toys(model, family, truth, tcfg, rm_cfg, opt, fixed_global):
     sf = SurrogateFit(model, rm, names, scales, {}, (names, bounds))
     mu_true = _mu_exact(model, names, scales, list(t_true), fixed, nu_true)
     z_true = np.concatenate([t_true, nu_true])
-    ev, vec = np.linalg.eigh(0.5 * (F + F.T))
+    Fu, unit = _in_units(F, model.units(names))
+    ev, vec = np.linalg.eigh(0.5 * (Fu + Fu.T))
+    vec = vec / unit[:, None]       # the test fixes the projection v . z, which in units of the axes is (v / unit) . z
+    vec[:, 0] /= np.linalg.norm(vec[:, 0])
     flattest = vec[:, 0] * (1 if vec[np.argmax(np.abs(vec[:, 0])), 0] > 0 else -1)
     coords = [f"ln({n})" if s == "log" else n for n, s in zip(names, scales)] + [n["name"] for n in model.nuisances]
     tests = []
@@ -3331,7 +3354,7 @@ def run_engine_closure(model, family, ccfg, rm_cfg, opt, fixed_global):
     nu_true = np.array([float(n["aux"]) for n in model.nuisances])
     aux_true = list(nu_true)
     F = _fisher_full(model, names, scales, list(t_c), fixed, nu_true)
-    cov, flat = _pinv_kept(F)
+    cov, flat = _pinv_kept(F, model.units(names))
     if flat.any():
         raise FitRefused("flat-direction-in-closure", f"family {family['name']} has an exactly flat direction at the "
                          "truth; closure of a parameter along it is undefined: fix it or add data that break it")
@@ -3408,7 +3431,7 @@ def run_posterior(model, fit, pcfg, rm_cfg, opt, rm=None):
     from bayes_diagnostics import diagnose
     fi = fit["_internal"]
     names, scales, bounds = fi["names"], fi["scales"], fi["bounds"]
-    if _exactly_flat(fi["Ffull"]):
+    if _exactly_flat(fi.get("Ffull_in_units", fi["Ffull"])):
         raise FitRefused("flat-direction-in-posterior", f"family {fit['family']} has an exactly flat direction; its "
                          "posterior along it is the prior")
     k = len(names)
@@ -3420,7 +3443,7 @@ def run_posterior(model, fit, pcfg, rm_cfg, opt, rm=None):
     sf = SurrogateFit(model, rm, names, scales, {}, (names, bounds))
     aux = [n["aux"] for n in model.nuisances]
     z_hat = np.concatenate([fi["t_hat"], fi["nu"]])
-    prop = (2.38 ** 2 / len(z_hat)) * fi["cov_full"] + 1e-12 * np.eye(len(z_hat))
+    prop = (2.38 ** 2 / len(z_hat)) * fi["cov_full"] + 1e-12 * np.eye(len(z_hat)) * fi.get("units", 1.0) ** 2
     L = np.linalg.cholesky(prop)
     chains_n, steps = pcfg["chains"], pcfg["steps"]
     burn = int(steps * pcfg.get("burn_fraction", 0.5))

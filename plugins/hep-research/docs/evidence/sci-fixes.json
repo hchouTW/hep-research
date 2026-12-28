@@ -29310,6 +29310,2362 @@
     "canonical JSON histograms only; the ROOT readers were not run"
    ],
    "note": "Rule for old results, tested on random inputs: 3,468 of 20,000 random efficiency pairs had another verdict; the rule (a bin content below 1) finds all, 0 missed (15,504 flagged). Unchanged results: with all contents of 1 or more every verdict was the same. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-189."
+  },
+  {
+   "id": "GRID-FIT-AXIS-UNIT",
+   "title": "covariance_fit.py, tabulated grid: with a linear axis far from order one (D0 near 3e28 cm^2/s) the minimizer stopped at its start, with exit 0; it now works in units of the axis range",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_against_scipy",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_of_a_linear_model_against_exact_fractions",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_every_unit_gives_the_same_minimum",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_negative_control_the_raw_coordinate_does_not_move"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_against_scipy",
+     "basis": "third-party",
+     "detail": "the same table interpolated by scipy.interpolate and minimized by scipy.optimize (Nelder-Mead)",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_of_a_linear_model_against_exact_fractions",
+     "basis": "third-party",
+     "detail": "the generalized least-squares equations solved exactly by SymPy",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "467a4e5d7e1e2bd731c026b27fdcca00237288f6",
+    "fix": "762e2b4526e3b56c81c3e779dfaf6906f0b3866b",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_of_a_linear_model_against_exact_fractions",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_every_unit_gives_the_same_minimum",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_negative_control_the_raw_coordinate_does_not_move",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/covariance_fit.py::_grid_one",
+     "mutation": "revert",
+     "detail": "the optimizer works in the raw coordinates",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_against_scipy",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_of_a_linear_model_against_exact_fractions",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_every_unit_gives_the_same_minimum"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/covariance_fit.py::_grid_one",
+     "mutation": "other",
+     "detail": "the result is not converted back",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_against_scipy",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_best_fit_of_a_linear_model_against_exact_fractions",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridFitUnits::test_every_unit_gives_the_same_minimum"
+     ]
+    }
+   ],
+   "gaps": [
+    "core/stats/fisher.py eigen_screen still works in raw coordinates: on such an axis the errors are null, the degrees of freedom one too high and a false degenerate direction is listed (retest after the merge of fix/step-core)",
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S1 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-170."
+  },
+  {
+   "id": "DEGENERACY-SCAN-AXIS-UNIT",
+   "title": "degeneracy.py: in a scan with a linear axis far from order one the other parameters did not follow, so the profile was too high; the minimizer works in units of the axis ranges, and a slope is judged in them",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_a_flat_direction_is_found_in_every_unit",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_negative_control_the_raw_coordinate_does_not_move",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_profile_of_a_linear_model_is_the_exact_parabola",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_profiled_parameter_against_scipy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_profiled_parameter_against_scipy",
+     "basis": "third-party",
+     "detail": "conditional minima of the same table by scipy.interpolate and scipy.optimize",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_profile_of_a_linear_model_is_the_exact_parabola",
+     "basis": "third-party",
+     "detail": "the profile of a linear model solved exactly by SymPy",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "762e2b4526e3b56c81c3e779dfaf6906f0b3866b",
+    "fix": "70140af63c460b552fd2888c96abca08254b2186",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_a_flat_direction_is_found_in_every_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_negative_control_the_raw_coordinate_does_not_move",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_profile_of_a_linear_model_is_the_exact_parabola",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_profiled_parameter_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/degeneracy.py::axis_units",
+     "mutation": "revert",
+     "detail": "every box keeps the unit 1",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_a_flat_direction_is_found_in_every_unit",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_profile_of_a_linear_model_is_the_exact_parabola",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_profiled_parameter_against_scipy"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/degeneracy.py::_objects_from_path",
+     "mutation": "other",
+     "detail": "a slope is judged in raw coordinates",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::ProfileScanUnits::test_a_flat_direction_is_found_in_every_unit"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S1 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-170."
+  },
+  {
+   "id": "DEGENERACY-SCAN-EMPTY-INTERVAL",
+   "title": "degeneracy.py: when no scan point lay within the threshold, flat_interval was printed with min above max, and a plane scan crashed; the interval now comes from the best fit and the scan points next to it, with a warning",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_a_best_fit_outside_the_scanned_values_is_the_open_end",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_a_plane_without_a_near_point_gives_the_best_fit",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_interval_against_a_scipy_root",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_interval_of_a_gaussian_profile_is_one_standard_deviation",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_the_interval_is_ordered_and_holds_the_best_fit"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_interval_against_a_scipy_root",
+     "basis": "third-party",
+     "detail": "crossing of the threshold by scipy.optimize.brentq",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "70140af63c460b552fd2888c96abca08254b2186",
+    "fix": "587bcbf403afd42de8725b1d84e00cb88555af77",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_a_best_fit_outside_the_scanned_values_is_the_open_end",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_a_plane_without_a_near_point_gives_the_best_fit",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_interval_against_a_scipy_root",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_interval_of_a_gaussian_profile_is_one_standard_deviation",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_the_interval_is_ordered_and_holds_the_best_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/degeneracy.py::_one_d",
+     "mutation": "revert",
+     "detail": "no interval from the best fit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_a_best_fit_outside_the_scanned_values_is_the_open_end",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_interval_against_a_scipy_root",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_interval_of_a_gaussian_profile_is_one_standard_deviation",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_the_interval_is_ordered_and_holds_the_best_fit"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/degeneracy.py::_around_best",
+     "mutation": "other",
+     "detail": "linear instead of parabolic ends",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_a_best_fit_outside_the_scanned_values_is_the_open_end",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_interval_against_a_scipy_root",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CoarseScan::test_interval_of_a_gaussian_profile_is_one_standard_deviation"
+     ]
+    }
+   ],
+   "gaps": [
+    "the new ends assume a parabola between the best fit and the next scan point; the warning says so",
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S2 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-177."
+  },
+  {
+   "id": "SWEIGHTED-ASYMPTOTIC-STEP",
+   "title": "sweighted_fit.py: the asymptotic lifetime uncertainty came from differences with a step of 1e-6 max(1, |x|): wrong by orders of magnitude for times in seconds and for large samples; the derivatives are now in closed form",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_command_line_in_seconds",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_negative_control_differences_with_a_fixed_step",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_against_sympy_derivatives",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_against_the_jackknife",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_with_a_million_events"
+   ],
+   "oracle_kinds": [
+    "symbolic",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_against_sympy_derivatives",
+     "basis": "third-party",
+     "detail": "the stacked estimating equations differentiated by SymPy",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_against_the_jackknife",
+     "basis": "third-party",
+     "detail": "delete-one jackknife of the whole estimate, the yields by scipy.optimize",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "general-result"
+    }
+   ],
+   "commits": {
+    "parent": "587bcbf403afd42de8725b1d84e00cb88555af77",
+    "fix": "2b11503de0bae9358ddb9422ac871e383d30ac3c",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_command_line_in_seconds",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_negative_control_differences_with_a_fixed_step",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_against_sympy_derivatives",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_against_the_jackknife",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_with_a_million_events",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/sweighted_fit.py::_bread",
+     "mutation": "other",
+     "detail": "sign of the derivative with respect to W_sb",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_against_sympy_derivatives",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_with_a_million_events"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/sweighted_fit.py::_bread",
+     "mutation": "other",
+     "detail": "half the second term of the lifetime derivative",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_command_line_in_seconds",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_against_sympy_derivatives",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_against_the_jackknife",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_with_a_million_events"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/sweighted_fit.py::chain",
+     "mutation": "revert",
+     "detail": "finite differences with the step 1e-6 max(1, |theta|)",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_command_line_in_seconds",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_against_sympy_derivatives",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_against_the_jackknife",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_sigma_with_a_million_events"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S1 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-171."
+  },
+  {
+   "id": "SWEIGHTED-YIELD-STOP",
+   "title": "sweighted_fit.py: the yield fit stopped on a step of 1e-10 events, which rounding does not reach from about 1e5 events on, so some large samples were refused; the tolerance grows with the sample",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S4",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_yields_of_large_samples_against_scipy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D2",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_yields_of_large_samples_against_scipy",
+     "basis": "third-party",
+     "detail": "signal share by scipy.optimize.brentq",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "803fc7f2109fd39f76b216c5330cbfae015dd652",
+    "fix": "bebb169087251d14e50d5b96b9317332797cc3e8",
+    "follow_up": [
+     "84d7218ea3cf3fb2749976a7814c5b8eeaaaadc8"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedUnits::test_yields_of_large_samples_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [],
+   "gaps": [
+    "loud failure only: no number changed",
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S4 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Loud refusal only, no advisory."
+  },
+  {
+   "id": "SWEIGHTED-YIELDS-UNDAMPED-NEWTON",
+   "title": "sweighted_fit.py: a full Newton step of the two-component yield fit could leave the region of positive density and end at another stationary point with exit 0 (-153 signal events instead of 1499); steps are halved until they stay inside, as in SFA-2026-180",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_density_is_positive_and_components_can_be_swapped",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_negative_control_full_newton_steps_leave_the_domain",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_two_kinds_of_events_against_sympy",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_yields_against_scipy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_yields_against_scipy",
+     "basis": "third-party",
+     "detail": "root of d ln L where the density is positive, scipy.optimize.brentq, 60 seeded samples",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_two_kinds_of_events_against_sympy",
+     "basis": "third-party",
+     "detail": "the likelihood equations of two kinds of events solved by SymPy",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "84d7218ea3cf3fb2749976a7814c5b8eeaaaadc8",
+    "fix": "15e259e5c7c0cdf9b726834b92323297ab8e74e3",
+    "follow_up": [
+     "929ade44a3e967e67daf492cab8ce096a8a0eb30"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_density_is_positive_and_components_can_be_swapped",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_negative_control_full_newton_steps_leave_the_domain",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_two_kinds_of_events_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_yields_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/sweighted_fit.py::fit_yields",
+     "mutation": "revert",
+     "detail": "full Newton steps, whatever the density",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_density_is_positive_and_components_can_be_swapped",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_two_kinds_of_events_against_sympy",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_yields_against_scipy"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/sweighted_fit.py::fit_yields",
+     "mutation": "other",
+     "detail": "a step that leaves the domain is accepted when -ln L is infinite",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_density_is_positive_and_components_can_be_swapped",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_two_kinds_of_events_against_sympy",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::SweightedYields::test_yields_against_scipy"
+     ]
+    }
+   ],
+   "gaps": [
+    "the tool has exactly two components; three or more cannot occur",
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S1 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-171."
+  },
+  {
+   "id": "MODEL-COMPARISON-PARAMETER-UNIT",
+   "title": "model_comparison.py: parameters with errors far from one (strengths of 1e-8, slopes of 1e-3) were put on their bound or not fitted, so q, p-values, information criteria and chi-bar weights were wrong with status ok; fits and derivatives now use the parameter's error as unit",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_a_fit_on_the_bound_stays_on_it",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_information_criteria_against_scipy",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_negative_control_without_units_the_slope_is_set_to_its_bound",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_ordinary_parameters_keep_their_unit",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_slope_with_a_bound_against_scipy",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_weights_of_two_bounded_strengths_against_an_exact_information"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_slope_with_a_bound_against_scipy",
+     "basis": "third-party",
+     "detail": "scipy.optimize.lsq_linear with a bound and scipy.stats chi2",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_weights_of_two_bounded_strengths_against_an_exact_information",
+     "basis": "third-party",
+     "detail": "observed information in exact fractions by SymPy, the orthant weight by scipy.stats",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "2b11503de0bae9358ddb9422ac871e383d30ac3c",
+    "fix": "73662ef8249315ec052316596f34ce8433507fda",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_a_fit_on_the_bound_stays_on_it",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_information_criteria_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_negative_control_without_units_the_slope_is_set_to_its_bound",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_ordinary_parameters_keep_their_unit",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_slope_with_a_bound_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_weights_of_two_bounded_strengths_against_an_exact_information",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/model_comparison.py::parameter_units",
+     "mutation": "revert",
+     "detail": "every parameter keeps its unit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_a_fit_on_the_bound_stays_on_it",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_information_criteria_against_scipy",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_slope_with_a_bound_against_scipy",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_weights_of_two_bounded_strengths_against_an_exact_information"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/model_comparison.py::information",
+     "mutation": "other",
+     "detail": "the information matrix is not converted to the unit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_a_fit_on_the_bound_stays_on_it",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::ModelComparisonUnits::test_weights_of_two_bounded_strengths_against_an_exact_information"
+     ]
+    }
+   ],
+   "gaps": [
+    "p_value_asymptotic is 1 at q = 0 and 0.5 at q = 1e-16 (both trees, a convention at the boundary): the rounding of q decides",
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S1 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-172."
+  },
+  {
+   "id": "COVARIANCE-FIT-DOF-ABSOLUTE-STEP",
+   "title": "covariance_fit.py: fitted parameters were counted from a Jacobian with the step 1e-6 in the user's unit, so a mass in eV or a flux below about 1e-8 gave too many degrees of freedom and a wrong p-value; step, matrix and threshold now have no unit",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_a_broken_power_law_of_every_size",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_a_mass_in_every_unit",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_a_parameter_without_effect_is_not_counted",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_negative_control_the_fixed_step_sees_no_mass_in_ev"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_a_mass_in_every_unit",
+     "basis": "third-party",
+     "detail": "chi2 in exact fractions and its p-value by scipy.stats with n - 1 degrees of freedom",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_a_broken_power_law_of_every_size",
+     "basis": "third-party",
+     "detail": "rank of the Jacobian differentiated by SymPy",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "73662ef8249315ec052316596f34ce8433507fda",
+    "fix": "19393484556901882852a3050111254e61d2b9ab",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_a_broken_power_law_of_every_size",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_a_mass_in_every_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_a_parameter_without_effect_is_not_counted",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_negative_control_the_fixed_step_sees_no_mass_in_ev",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/covariance_fit.py::_parameters_seen",
+     "mutation": "revert",
+     "detail": "fixed step of 1e-6 in the user's unit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_a_mass_in_every_unit",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_a_parameter_without_effect_is_not_counted"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/covariance_fit.py::_parameters_seen",
+     "mutation": "other",
+     "detail": "every parameter counts",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::DegreesOfFreedom::test_a_parameter_without_effect_is_not_counted"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S1 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-173."
+  },
+  {
+   "id": "COVARIANCE-FIT-PARAMETER-UNIT",
+   "title": "covariance_fit.py: a small parameter next to a bound was put on the bound (a flux of 1.9e-8, 3.9 sigma from zero, printed as 0), and fits of fluxes far from one were refused; such a parameter is now fitted in units of its error",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_flat_direction_is_still_refused",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_flux_on_its_bound",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_flux_with_a_bound_at_zero",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_line_against_exact_least_squares",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_power_law_against_scipy",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_negative_control_without_units_the_flux_is_put_on_its_bound"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_power_law_against_scipy",
+     "basis": "third-party",
+     "detail": "scipy.optimize.curve_fit",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_line_against_exact_least_squares",
+     "basis": "third-party",
+     "detail": "normal equations in exact fractions (Python's fractions)",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "19393484556901882852a3050111254e61d2b9ab",
+    "fix": "292b81d2c85bab2aca856288039c88f884c9de1d",
+    "follow_up": [
+     "c4a73f18515878811c8a7c1e927a01d75e745802"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_flat_direction_is_still_refused",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_flux_on_its_bound",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_flux_with_a_bound_at_zero",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_line_against_exact_least_squares",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_power_law_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_negative_control_without_units_the_flux_is_put_on_its_bound",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/covariance_fit.py::_parameter_units",
+     "mutation": "revert",
+     "detail": "every parameter keeps its unit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_flux_on_its_bound",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_flux_with_a_bound_at_zero",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_line_against_exact_least_squares",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_power_law_against_scipy"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/covariance_fit.py::_minimum",
+     "mutation": "other",
+     "detail": "the covariance is not converted back",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceFitUnits::test_a_line_against_exact_least_squares"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S1 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-173."
+  },
+  {
+   "id": "LOOK-ELSEWHERE-NEWTON-STOP",
+   "title": "look_elsewhere.py: the fit of the signal strength stopped after one step when the strength is below about 1e-12 in the unit of the templates, so q0 was too low (42.0 instead of 59.5) and the p-value too large; the stop is relative to the strength's error",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::LookElsewhereUnits::test_negative_control_one_newton_step_is_not_enough",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::LookElsewhereUnits::test_one_bin_in_closed_form",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::LookElsewhereUnits::test_q0_and_p_against_scipy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::LookElsewhereUnits::test_q0_and_p_against_scipy",
+     "basis": "third-party",
+     "detail": "scipy.stats Poisson likelihood maximized by scipy.optimize",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::LookElsewhereUnits::test_one_bin_in_closed_form",
+     "basis": "third-party",
+     "detail": "the one-bin q0 evaluated by SymPy to 30 digits",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "292b81d2c85bab2aca856288039c88f884c9de1d",
+    "fix": "38fc9bc8efb816d28590b1b6e0be66adae0e3182",
+    "follow_up": [
+     "0eb2faae8ed6cda1df9bd6a15f66d24082457cff"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::LookElsewhereUnits::test_negative_control_one_newton_step_is_not_enough",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::LookElsewhereUnits::test_one_bin_in_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::LookElsewhereUnits::test_q0_and_p_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/look_elsewhere.py::q0_scan",
+     "mutation": "revert",
+     "detail": "stop on a step of 1e-12 (1 + mu)",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::LookElsewhereUnits::test_one_bin_in_closed_form",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::LookElsewhereUnits::test_q0_and_p_against_scipy"
+     ]
+    }
+   ],
+   "gaps": [
+    "resonance_search.py uses the same function",
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S1 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-174."
+  },
+  {
+   "id": "BUILD-COVARIANCE-PSD-SCALE",
+   "title": "build_covariance.py: the positive-semidefinite check had an absolute tolerance, so for errors below about 1e-5, or a small block beside a large one, a matrix that is no covariance passed; the check uses the matrix scaled to unit diagonal",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_a_combination_with_negative_variance",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_a_good_covariance_passes_in_every_unit",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_a_point_without_variance_has_no_covariance",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_all_correlations_on_a_grid",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_negative_control_a_tolerance_of_absolute_size_lets_it_pass"
+   ],
+   "oracle_kinds": [
+    "exhaustive"
+   ],
+   "correctness": "C4",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_all_correlations_on_a_grid",
+     "basis": "exhaustive",
+     "detail": "all 125 correlation matrices of three points with entries -0.9, -0.5, 0, 0.5, 0.9, decided by exact principal minors, at five sizes of the errors",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "38fc9bc8efb816d28590b1b6e0be66adae0e3182",
+    "fix": "39aa8bc89df29b0a81b1f2ee1dc5e04878fe465a",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_a_combination_with_negative_variance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_a_good_covariance_passes_in_every_unit",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_a_point_without_variance_has_no_covariance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_all_correlations_on_a_grid",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_negative_control_a_tolerance_of_absolute_size_lets_it_pass",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/build_covariance.py::_check",
+     "mutation": "revert",
+     "detail": "the eigenvalue is judged on the raw matrix",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_a_combination_with_negative_variance",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_a_good_covariance_passes_in_every_unit",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_all_correlations_on_a_grid",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_negative_control_a_tolerance_of_absolute_size_lets_it_pass"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/build_covariance.py::_check",
+     "mutation": "other",
+     "detail": "a covariance of a point without variance is accepted",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceCheckUnits::test_a_point_without_variance_has_no_covariance"
+     ]
+    }
+   ],
+   "gaps": [
+    "fits that used such a matrix are not traced",
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S1 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-175."
+  },
+  {
+   "id": "PROPAGATION-FIT-AXIS-UNIT",
+   "title": "propagation_fit.py: with a linear axis far from order one (D0 in cm^2/s, the default scale) the error of the other parameters was too small, the degrees of freedom one too high and a degenerate direction was reported, with status converged; steps and thresholds now use the width of the axis",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_a_linear_model_against_exact_least_squares",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_against_scipy",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_an_exact_degeneracy_is_still_held",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_negative_control_without_units_a_parameter_is_lost"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_against_scipy",
+     "basis": "third-party",
+     "detail": "scipy.optimize.curve_fit: values, covariance and chi2",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_a_linear_model_against_exact_least_squares",
+     "basis": "third-party",
+     "detail": "normal equations solved by SymPy",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "623cd1e4bcfd3ba65d8af4531d913bada7a23f05",
+    "fix": "999851a3558e520dcd4b1b412f3c6a0551bbac13",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_a_linear_model_against_exact_least_squares",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_an_exact_degeneracy_is_still_held",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_negative_control_without_units_a_parameter_is_lost",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/propagation_fit.py::Model.units",
+     "mutation": "revert",
+     "detail": "linear axes keep the user's unit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_a_linear_model_against_exact_least_squares",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_against_scipy"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/propagation_fit.py::_pinv_kept",
+     "mutation": "other",
+     "detail": "the inverse is not converted back",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_a_linear_model_against_exact_least_squares",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::PropagationFitUnits::test_against_scipy"
+     ]
+    }
+   ],
+   "gaps": [
+    "core/stats/fisher.py eigen_screen still works in raw coordinates: below widths of about 1e-4 the errors are null (182 of 207 such inputs), and D0's error is null on a wide axis (retest after the merge of fix/step-core)",
+    "toy fits of a linear axis far from one end loudly (toy-failure-threshold): SurrogateFit works in raw coordinates",
+    "linear axes of width 0.05 to 0.1 keep the old path: 10 of 51 such inputs ended as failed with right values",
+    "profile_interval belongs to another branch and is not changed",
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S1 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-176."
+  },
+  {
+   "id": "COMBINE-LIKELIHOODS-SEARCH-UNIT",
+   "title": "combine_likelihoods.py: for a parameter range far from one (a cross-section in cm^2) the combined value was a point of the search grid, about 0.06 of the error from the maximum, and the interval ends had the same tolerance problem; the search uses the width of the range",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CombinedLikelihoodUnits::test_negative_control_without_a_unit_the_value_is_a_scan_point",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CombinedLikelihoodUnits::test_symmetric_errors_against_the_weighted_mean",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CombinedLikelihoodUnits::test_value_and_interval_against_scipy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CombinedLikelihoodUnits::test_value_and_interval_against_scipy",
+     "basis": "third-party",
+     "detail": "the profile likelihood minimized and its crossings found by scipy.optimize",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CombinedLikelihoodUnits::test_symmetric_errors_against_the_weighted_mean",
+     "basis": "third-party",
+     "detail": "generalized least squares of two correlated values solved by SymPy",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "7663b43bb9bfbfcabb67472677bc6c48ea3b0f3d",
+    "fix": "4b436d22af3bb751b2a3f574143ad8d1a3886d09",
+    "follow_up": [
+     "d4670c2ececcea53b12b9a086230e2533e2a3be9"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CombinedLikelihoodUnits::test_negative_control_without_a_unit_the_value_is_a_scan_point",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CombinedLikelihoodUnits::test_symmetric_errors_against_the_weighted_mean",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CombinedLikelihoodUnits::test_value_and_interval_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/combine_likelihoods.py::poi_unit",
+     "mutation": "revert",
+     "detail": "the parameter is searched in the user's unit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CombinedLikelihoodUnits::test_symmetric_errors_against_the_weighted_mean",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CombinedLikelihoodUnits::test_value_and_interval_against_scipy"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/combine_likelihoods.py::fit",
+     "mutation": "other",
+     "detail": "the root finder keeps the absolute tolerance",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CombinedLikelihoodUnits::test_symmetric_errors_against_the_weighted_mean",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CombinedLikelihoodUnits::test_value_and_interval_against_scipy"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S1 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-178."
+  },
+  {
+   "id": "PARTIAL-POOLING-REML-TOLERANCE",
+   "title": "partial_pooling.py: the spread between groups was searched with an absolute tolerance in tau^2, wrong for standard errors below about 1e-5, and a valid tau = 0 was refused below about 1e-4; both tolerances now follow the errors",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_equal_errors_in_closed_form",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_negative_control_a_tolerance_of_absolute_size",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_tau_against_scipy",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_no_spread_in_every_unit"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_tau_against_scipy",
+     "basis": "third-party",
+     "detail": "root of the REML score written with matrices, scipy.optimize.brentq",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_no_spread_in_every_unit",
+     "basis": "third-party",
+     "detail": "the REML derivative at zero in exact fractions",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "4b436d22af3bb751b2a3f574143ad8d1a3886d09",
+    "fix": "b6286c5d827c589b641c0f8de0a0bc114c416a92",
+    "follow_up": [
+     "803fc7f2109fd39f76b216c5330cbfae015dd652"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_equal_errors_in_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_negative_control_a_tolerance_of_absolute_size",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_tau_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_no_spread_in_every_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/partial_pooling.py::reml_tau",
+     "mutation": "revert",
+     "detail": "absolute tolerance in tau^2",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_equal_errors_in_closed_form",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_negative_control_a_tolerance_of_absolute_size",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_tau_against_scipy"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/partial_pooling.py::reml_tau",
+     "mutation": "revert",
+     "detail": "boundary tolerance in 1 / se^4",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::PoolingUnits::test_no_spread_in_every_unit"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S1 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-178."
+  },
+  {
+   "id": "TIME-FIT-UNIT-OF-TIME",
+   "title": "amplitude_and_angular.py time-fit: with times in seconds the fit was refused; it now uses the lifetime as unit",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitUnits::test_calibration_part_is_the_same_in_every_unit",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitUnits::test_every_unit_of_time_against_scipy",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitUnits::test_negative_control_in_seconds_without_units"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "behavioral"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitUnits::test_every_unit_of_time_against_scipy",
+     "basis": "third-party",
+     "detail": "the closed-form likelihood minimized by scipy.optimize (Nelder-Mead)",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "c4a73f18515878811c8a7c1e927a01d75e745802",
+    "fix": "7663b43bb9bfbfcabb67472677bc6c48ea3b0f3d",
+    "follow_up": [
+     "3536560b985add2751a0e4665ad92fd6b6549082"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitUnits::test_calibration_part_is_the_same_in_every_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitUnits::test_every_unit_of_time_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitUnits::test_negative_control_in_seconds_without_units",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/amplitude_and_angular.py::DecayModel",
+     "mutation": "revert",
+     "detail": "times stay in the user's unit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitUnits::test_calibration_part_is_the_same_in_every_unit",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitUnits::test_every_unit_of_time_against_scipy"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/amplitude_and_angular.py::decay_uncertainties",
+     "mutation": "other",
+     "detail": "the total covariance is not converted back",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::TimeFitUnits::test_calibration_part_is_the_same_in_every_unit"
+     ]
+    }
+   ],
+   "gaps": [
+    "time-fit starts from one point: in 4 of 150 random fits with 700 events another minimum in dm (or the mirror image in dm and S) was printed, in some units only; not changed",
+    "the oracles were written by the assistant on third-party algorithms",
+    "synthetic inputs only"
+   ],
+   "note": "S2 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-179."
+  },
+  {
+   "id": "COVARIANCE-INPUT-CHECK-SCALE",
+   "title": "split_consistency.py, efficiency.py, oscillation_stats.py and state_space.py accepted an asymmetric matrix, efficiency.py also one with a correlation above one, as covariance when its entries are small; the checks are relative to the matrix",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceInputs::test_corrected_yield",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceInputs::test_pull_covariance",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceInputs::test_split_consistency",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceInputs::test_state_space"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [],
+   "commits": {
+    "parent": "b6286c5d827c589b641c0f8de0a0bc114c416a92",
+    "fix": "bf02db75dbf4039c04611581dcd9cc4ade619ed8",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceInputs::test_corrected_yield",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceInputs::test_pull_covariance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceInputs::test_split_consistency",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceInputs::test_state_space",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/split_consistency.py::_pd",
+     "mutation": "revert",
+     "detail": "absolute symmetry tolerance",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceInputs::test_split_consistency"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::corrected_yield",
+     "mutation": "revert",
+     "detail": "absolute eigenvalue tolerance",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceInputs::test_corrected_yield"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/oscillation_stats.py::pull_covariance",
+     "mutation": "revert",
+     "detail": "absolute symmetry tolerance",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceInputs::test_pull_covariance"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/state_space.py::read_input",
+     "mutation": "revert",
+     "detail": "absolute symmetry tolerance",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::CovarianceInputs::test_state_space"
+     ]
+    }
+   ],
+   "gaps": [
+    "C1: the refusals follow from the definition of a covariance, there is no independent oracle",
+    "state_space.py refuses all correlated errors anyway, so only its message and exit code change",
+    "synthetic inputs only"
+   ],
+   "note": "S2 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-179."
+  },
+  {
+   "id": "RESONANCE-CONSTANT-RATIO-SCALE",
+   "title": "resonance_search.py: ratios of interference to signal that differ by less than 1e-9 in the user's unit counted as constant, so for couplings below about 1e-9 the closed-form p-value for a constant ratio was used for any pattern; the tolerance is relative",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::ConstantRatio::test_constant_and_not_constant"
+   ],
+   "oracle_kinds": [
+    "behavioral"
+   ],
+   "correctness": "C1",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [],
+   "commits": {
+    "parent": "bf02db75dbf4039c04611581dcd9cc4ade619ed8",
+    "fix": "623cd1e4bcfd3ba65d8af4531d913bada7a23f05",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::ConstantRatio::test_constant_and_not_constant",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/resonance_search.py::regime",
+     "mutation": "revert",
+     "detail": "absolute tolerance for a constant ratio",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::ConstantRatio::test_constant_and_not_constant"
+     ]
+    }
+   ],
+   "gaps": [
+    "C1: constructed ratios, constant or not by construction; there is no independent oracle",
+    "synthetic inputs only"
+   ],
+   "note": "S2 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-179."
   }
  ],
  "documentation_fixes": [

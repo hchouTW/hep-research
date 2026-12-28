@@ -138,11 +138,11 @@ def _hessian(data, model, p, free):
     return H, at_bound
 
 
-def _distance_to_minimum(data, model, p, free, cov):
+def _distance_to_minimum(observed, model, p, free, cov):
     """Expected decrease of -ln L down to its minimum, g^T C g / 2, over the parameters that do not rest on a bound the
     gradient points out of. Unlike the minimizer's own test it does not depend on the scale of the parameters."""
     def nll(q):
-        return -float(model.logpdf(q, data)[0])
+        return -float(model.logpdf(q, observed)[0])
     bounds, g, keep = model.config.suggested_bounds(), [], []
     for k, (i, h) in enumerate(zip(free, _steps(nll, p, free))):
         up, down = np.array(p, float), np.array(p, float)
