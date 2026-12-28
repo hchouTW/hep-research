@@ -23,9 +23,9 @@ TOLERANCES = (0.01, 0.015, 0.02, 0.03, 0.04, 0.05, 0.07, 0.1)
 FRESH, REFERENCE = 200_000, 2_000_000
 
 
-def draw(rows, rng, data, mean_energy=1.0, signed=False):
+def draw(rows, rng, as_target, mean_energy=1.0, signed=False):
     energy, angle = rng.exponential(mean_energy, rows), rng.uniform(-1, 1, rows)
-    rho, shift, width = (0.7, 0.2, 1.15) if data else (0.3, 0.0, 1.0)
+    rho, shift, width = (0.7, 0.2, 1.15) if as_target else (0.3, 0.0, 1.0)
     first = rng.normal(size=rows)
     second = rho * first + math.sqrt(1 - rho ** 2) * rng.normal(size=rows)
     w = np.ones(rows)

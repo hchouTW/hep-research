@@ -29,10 +29,10 @@ PAIR = {"features": ["width", "depth"], "conditioning": ["energy", "angle"], "to
         "replicas": 0, "classifier": "bdt"}
 
 
-def pair_sample(rows, rng, data, mean_energy=1.0):
+def pair_sample(rows, rng, as_target, mean_energy=1.0):
     """Two correlated features with a known conditional distribution (card, A1)."""
     energy, angle = rng.exponential(mean_energy, rows), rng.uniform(-1, 1, rows)
-    rho, shift, width = (0.7, 0.2, 1.15) if data else (0.3, 0.0, 1.0)
+    rho, shift, width = (0.7, 0.2, 1.15) if as_target else (0.3, 0.0, 1.0)
     first = rng.normal(size=rows)
     second = rho * first + math.sqrt(1 - rho ** 2) * rng.normal(size=rows)
     return {"energy": energy, "angle": angle, "width": 0.3 * energy + shift + width * first,
@@ -189,7 +189,7 @@ class ChainTests(unittest.TestCase):
     def pair(self, rows, seed, **more):
         rng = np.random.default_rng(seed)
         config = settings(["width", "depth"], ("energy", "angle"), **more)
-        tables = [pair_sample(rows, rng, data) for data in (False, True, False, True)]
+        tables = [pair_sample(rows, rng, side) for side in (False, True, False, True)]
         return config, [rows_of([t["energy"], t["angle"]], [t[f["name"]] for f in config["features"]]) for t in tables], tables
 
     def test_unchained_correction_misses_the_correlation(self):
@@ -211,7 +211,7 @@ class ChainTests(unittest.TestCase):
             rng = np.random.default_rng(3)
             config = settings(order, ("energy", "angle"))
             events, target, judged, reference = (rows_of([t["energy"], t["angle"]], [t[name] for name in order]) for t in
-                                                 (pair_sample(40_000, rng, data) for data in (False, True, False, True)))
+                                                 (pair_sample(40_000, rng, side) for side in (False, True, False, True)))
             moved = fitted(config, events, target).correct(judged["C"], judged["Y"], np.zeros_like(judged["Y"]))
             result = tool.compare_samples({**judged, "Y": moved}, reference, config, 0.0)
             self.assertLessEqual(result["largest_ks"], 0.02, order)

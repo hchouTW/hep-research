@@ -182,7 +182,82 @@ polynomial: a one-sided source that raises a bin to 18 times its content gives z
 
 ## Correcting simulated inputs to data
 
-In preparation: `<plugin root>/skills/hep-ml/scripts/correct_inputs.py` corrects simulated features to a control sample in data. Until it is built, a valid call returns `incomplete`.
+When the inputs of a classifier are mismodelled, there are three ways to correct simulation. They answer different questions,
+and only the third one changes the inputs.
+
+| | Event weights (above: classifier reweighting) | Scale factors of a working point | Corrected input values |
+| --- | --- | --- | --- |
+| Changes | weight of the event | weight of selected and rejected events | the values of the features, per object |
+| Keeps | all values and their relations inside the event | the score and its inputs | event weights and yields, the rank of an object among its equals (same conditions and earlier features) |
+| Can not fix | values that simulation does not produce; the effective sample size falls | the shape of the score, other cuts, correlations with other variables | relations with variables outside the chain; anything the control sample does not show |
+| Uncertainty enters as | alternative weights | the error of the factor, per bin | replicas of the correction, plus the non-closure in a second sample |
+| Use when | the event kinematics or the composition are wrong | one fixed cut is used | the score is used as a shape, or in a cut that may still move |
+
+**Chained quantile regression** replaces a value y by Q_data(F_sim(y | c) | c): the value that has the same rank in data, at equal
+conditions c (kinematics, pileup). The features form a chain, and each one is also conditional on those before it, so that
+correlations are corrected as well. CMS used it for the shower-shape and isolation inputs of its photon identification, derived with
+tag-and-probe electrons from Z → ee and 21 quantile BDTs per variable (arXiv:2208.12279, Section 4.2.3; the chain of regressors
+goes back to arXiv:1211.6581). **Normalizing flows** do the same for all features at once: a flow with a boolean condition is trained on
+simulation and data, and its inverse is evaluated with the condition switched (Daumann et al., Comput. Softw. Big Sci. 8 (2024) 15,
+arXiv:2403.18582). They need no order of the features, but a deep-learning training and a smoothing of
+discontinuous features. This skill has no tool for them; the checks below apply unchanged.
+
+The tool is `<plugin root>/skills/hep-ml/scripts/correct_inputs.py` (extra `bdt`; configuration keys in `--help`).
+
+1. **Choose the features.** Correct quantities that describe the detector response (shower shapes, isolation, hit counts). Whatever
+   differs between the samples is absorbed: background, trigger effects, a selection made in one sample only, and also
+   a real physics difference. The closure test can not tell these apart, because the correction is made to pass it. So never correct
+   the observable, or a variable that follows the physics under study, and never use data of a blinded region.
+2. **Choose the conditions.** Every variable on which the mismodelling depends and that is distributed differently where the
+   correction is used. A missing one gives perfect closure in the control sample and none elsewhere.
+3. **Name a validation sample** nearer to the use: other kinematics, another process, a loosened selection. The configuration
+   requires it. The transfer from the control sample is an assumption, and this is its only test; it says nothing about differences
+   that neither sample shows (electrons for photons).
+4. **Read both verdicts.** The correction is fitted on half of the groups (events, runs) of the control sample. Closure is measured on the
+   other half and on the validation sample, never on the rows of the fit, with signed weights and at equal conditions: a second
+   classifier, fitted on other rows, weights the simulation to the conditions of the data for this comparison only.
+5. **Propagate the uncertainty** (below), and look at `correction_out_of_domain` in every corrected table.
+
+| Verdict | Meaning | Exit |
+| --- | --- | --- |
+| `closes` | Every KS distance and every difference of a rank correlation is below your tolerance, its error included | 0 |
+| `does-not-close` | At least one is above, its error included | 1 |
+| `inconclusive` | The samples are too small for this tolerance, or simulation and data still differ in the conditions. This is no agreement | 3 |
+
+@RATES@
+
+**What the verdict does not see.** A dependence among three or more variables; differences inside a kinematic bin (name
+`condition_bins` for these); and background in the data, which the correction reproduces together with the signal. Declare the fraction
+f that is left in `target_background_fraction`: a KS distance to the pure sample can be larger by up to f, and the bound is widened by it.
+For correlations there is no such bound. Better, subtract the background with weights. The split test of `domain_shift_report.py` is in the
+report too, without a part in the verdict: with enough rows it finds any imperfect correction.
+
+**Order and kinds of features**
+
+- *Order.* With exact quantiles every order gives a correct joint distribution, but not the same values. Errors add up along the chain: put
+  first what matters most to the classifier, and compare two orders. `"chained": false` corrects each feature alone and leaves the correlations wrong.
+- *Spike* (isolation of exactly zero, a default value): declare it with `spike_at`. The fraction in the spike is corrected first; rows
+  that leave it get a random value of the tail. Only one spike, at the edge of the distribution.
+- *Integer* features are smeared over their unit interval, corrected and rounded.
+- Random numbers follow `id_column`, not the order of the rows, so a variation of the same events moves the same rows. An undeclared repeated value is refused.
+- *Relations between features* that hold by construction (one isolation sum is never below another) are not kept. Correct the
+  difference as a feature of its own, with `"lower": 0`.
+- *Negative weights* are refused unless `"negative_weights": "average"` is set. Training then uses the regression of the signed weight on the conditions and
+  features, which keeps the density (the idea of neural resampling, Nachman and Thaler, PRD 102 (2020) 076004,
+  arXiv:2007.11586). This also covers sWeights and a subtracted background. Training on |w| would correct to another distribution.
+
+**Uncertainty of the correction**
+
+1. *Statistical:* `replicas` refits on resampled groups of the derivation half. Every corrected table is also written once per replica, with
+   the same columns. Score each one with the frozen model; the standard deviation of the final result over the replicas is the uncertainty. The
+   errors of single rows are strongly correlated and must not be added in quadrature.
+2. *Transfer and method:* the non-closure of the validation sample, propagated to the result; the difference between two orders of the chain or two control
+   samples. A `closes` bounds each distance by the tolerance, so an effect of that size stays possible.
+3. *Extrapolation:* rows outside the conditions or features of the control sample are corrected with the nearest trees and flagged. Give them
+   an uncertainty as large as the correction, or extend the control sample `[Proposal]`.
+
+A classifier trained on corrected simulation needs the correction to be made on rows that it is not tested on, and its efficiency in data still
+has to be measured (scale factors above): closure of the inputs is no measurement of an efficiency.
 
 ## Training labels from data
 
