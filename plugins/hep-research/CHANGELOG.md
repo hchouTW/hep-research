@@ -15,11 +15,12 @@ Software checks establish contract consistency only, not physical validity.
   `corrections[]`. At detector level and at a profile's own level an effect in `corrections[]` gives a note.
 - sci-fix GEANT4-LOSS-SE-OWN-MEAN (S1, advisory SFA-2026-134; affected since 0.39.0): `geant4_benchmarks.py`, stopping-power benchmark, gives
   the standard error in units of the reference, as the shift. **Changed results**: `relative_se`, `se_of_shift` and
-  `detection_limit_relative`; the limit was up to 8 % too low for a control shifted by +0.2 and 12 % too high for -0.2 (control scatter
-  four times the nominal one). Verdicts of the nominal run do not change. The output of `examples/geant4-thin-silicon` is regenerated
+  `detection_limit_relative`; for example, the limit was 8 % too low for a control shifted by +0.2 and 12 % too high for -0.2 (nominal
+  scatter 2 %, control scatter four times that). Verdicts of the nominal run do not change. The output of `examples/geant4-thin-silicon` is regenerated
   (limits change by at most 0.2 %).
-- Descriptions: hep-theory hands fits to data and of time variations to hep-statistics, and hep-measurement names failed cross-checks. The
-  tuning question `st-simcal-2` still goes to hep-statistics in most runs.
+- Descriptions: hep-theory hands fits to data and of time variations to hep-statistics, and hep-measurement names failed cross-checks. To stay
+  within the length limit, hep-theory no longer names event-generation physics (it still owns it) and hep-measurement drops "with
+  or without a profile".
 - hep-statistics: `covariance_fit.py` (tabulated-grid fits) and `propagation_fit.py` report the notes of the comparison gate
   under `gate`. Results and exit codes are unchanged.
 - Contracts 3.39.0 (minor; an artifact without `blinding.mode` keeps its validator outcome): optional `blinding.mode` in a
@@ -31,8 +32,8 @@ Software checks establish contract consistency only, not physical validity.
   - `salting`: needs `blinding.procedure_ref`, a reference to the collaboration's procedure
     (`measurement.blinding_procedure_missing`), and still needs its mask.
   - While a spec with one of these modes (or a mode still `unknown`) is blinded, an entry that gives the hidden value is the error
-    `measurement.blinding_value_given`. No message,
-    path or review line repeats the value. The search is partial: no finding is not proof.
+    `measurement.blinding_value_given`. Messages, paths
+    and review lines are withheld where they repeat a value that was found. The search is partial: no finding is not proof.
   - The mode protects no data and authorizes nothing. The project's `blinding` block does not change.
 - hep-measurement: `review_measurement_spec.py` rates the three new errors as `blocked`. The field guide and the pages on
   parameter measurements, on salting and on the review describe the modes.

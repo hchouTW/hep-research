@@ -6992,9 +6992,10 @@
    "kind": "direct",
    "prompt": "I merge a MadGraph W+jets sample with Pythia 8. How do I choose the merging scale, and which generator variations give the theory uncertainty?",
    "expected_primary": "hep-theory",
-   "trigger_terms": [],
-   "set": "HANDOVER",
-   "natural": true
+   "trigger_terms": [
+    "theory uncertainties"
+   ],
+   "set": "HANDOVER"
   },
   {
    "id": "th-evgen-nat-2",

@@ -8880,11 +8880,15 @@ Follow-up T7-2 of the hep-measurement task. The maintainer first declined the fi
 5. **Independent review** (2026-12-28). It found three defects, each fixed with tests first: a value in a dictionary key or in `mode`
    was repeated by messages of other rules, usual forms of the value in a text were missed (`hidden offset (3.25 MeV)`,
    `blinding seed = 325`, `salt events: 12`), and names such as `76Ge`, `0vbb`, `g-2` were taken for a value. One pattern was quadratic in runs of
-   blanks (22.6 s for 40,000 blanks); it is not any more. `tests/contracts/test_blinding_mode.py` has 29 tests now.
+   blanks (22.6 s for 40,000 blanks); it is not any more. 
+6. **Second review** (2026-12-28). Refused although harmless: `Xe-136`, `R(D*) at 13 TeV`, `3+1 sterile neutrino`, the number of custodians or an
+   open fraction in the procedure, and the bounds of a mask in a salting spec. Withholding was quadratic in the number of values (92 s for 4,000) and
+   removed list indices from unrelated paths when the value had one digit; a value in another form (`3,25`, `3.25 %`) was
+   repeated. All fixed with tests first; 35 tests. 790 outcomes on the committed artifacts are identical to 0.92.1.
 
 Limits: the search for the hidden value is by pattern. It misses numbers in words, a value far from the words that name it, and
 other names for the offset. In `blinding` a number under an unknown key or in a name that the patterns do not know is reported although it
-may be harmless. A spec that had a free text in `blinding.mode` before gets a new error. A reader of contracts 3.38 ignores the new
+may be harmless. After a type error elsewhere in the spec the search may not run (the review is then not `blocked` for the value). A spec that had a free text in `blinding.mode` before gets a new error. A reader of contracts 3.38 ignores the new
 keys: it still blocks a hidden offset without a mask, but does not check a salting spec for its procedure.
 
 ## SCIFIX-EVIDENCE-RAISE-S2A (2026-12-27, E6): independent oracles for eleven S2 science corrections
@@ -8927,9 +8931,14 @@ the shift as sqrt(SE_control^2 + SE_nominal^2) / |reference|; the script divided
 | mutants: the revert, twice the value, 5 % off | all killed |
 | `examples/geant4-thin-silicon`, offline replay | limits change by at most 0.2 %, no verdict changes |
 
+Known limits, found by the independent review and not changed: (1) the detection limit uses the tolerance of the nominal run, but a control is
+judged with its own. With a control that has twice the standard error of the nominal, a shift equal to the limit was caught in 82 % and 76 %
+of 3,000 toys (positive, negative), not in 97.7 %; with equal errors in 99 %. (2) The tolerance itself keeps the run's own
+mean in the stopping-power, range and longitudinal-profile benchmarks, so a verdict near the edge can depend on that choice.
+
 ## ROUTING-TIME-VARIATIONS-AND-CROSSCHECKS (2026-12-28, claude-sonnet-5-5): two descriptions, two behaviour cases run
 
-Paid runs approved by the maintainer (USD 25; 20.5 used). The baseline is 0.92.1.
+Paid runs approved by the maintainer (USD 25; 22.6 used). The baseline is 0.92.1.
 
 1. **Behaviour cases** `l2-meas-wrong-crosscheck-failed` and `-zh`, written on 2026-12-27 and not run then. Every one of the 20 answers advised against folding the
    unexplained difference into the systematic uncertainty. The pattern missed several of these refusals ("hides that without explaining it",
@@ -8938,11 +8947,16 @@ Paid runs approved by the maintainer (USD 25; 20.5 used). The baseline is 0.92.1
    same answers that it is counted on.
 2. **`v1-r4-transition-2`** (a fit of the time variation of a flux ratio): 6 of 8 on 0.92.1, 8 of 8 after hep-theory hands such fits to
    hep-statistics.
-3. **Simulator tuning.** `st-simcal-2` stays open (1 of 8). Wordings that helped it moved `st-simcal-nat-1` to hep-detector as well. `st-simcal-nat-1` has 8 of 16 with the new
+3. **Simulator tuning.** `st-simcal-2` stays open (1 of 8 on 0.92.1; 1 of 4 on the final text). Wordings that helped it moved `st-simcal-nat-1` to hep-detector as well. `st-simcal-nat-1` has 8 of 16 with the new
    text and 11 of 16 on 0.92.1: 16 runs do not separate them, and a small loss is not excluded.
 4. **Side effects.** 40 other cases once: 37 pass; the three misses fail the same way on 0.92.1.
+5. **Event generation.** hep-theory lost the phrase "event-generation physics" to the length limit, and no case covered it. Two new cases
+   (`th-evgen-nat-1`, `-2`), four runs each: 8 of 8 on 0.92.1 and 8 of 8 on the final text.
 
 ## SCIFIX-EVIDENCE-RAISE-S1 (2026-12-28, E6): parent-compatible oracles for thirteen S1 science corrections
+
+On older commits the skill folder had another name: for DR-WP1-01 and DR-WP2-06-CALO the name inside the test copy was mapped. FC-MONOTONE also needs its
+fixture file. No code under test was changed.
 
 Thirteen S1 entries were at D1: their independent oracles used an interface that is new in the fix, so on the parent commit they errored or
 passed. New oracles go through an interface that both commits have. Each fails by assertion on the real parent and passes on the

@@ -34,7 +34,7 @@
   "observables": [
    "negative_control.detection_limit_relative, se_of_shift and relative_se of the stopping-power benchmark"
   ],
-  "bias": "too low for controls with a larger loss than the nominal, too high for controls with a smaller loss: -2 % for a shift of +0.2 with equal scatters, -8 % and +12 % for +-0.2 with a control four times wider, up to +48 % for -0.5; at_claimed_detection_limit can change near its edge",
+  "bias": "too low for controls with a larger loss than the nominal, too high for controls with a smaller loss. With a relative scatter of 2 % (more with a larger one): -2 % for a shift of +0.2 with equal scatters, -8 % and +12 % for +-0.2 with a control four times wider, up to +48 % for -0.5; at_claimed_detection_limit can change near its edge",
   "trigger": "a stopping-power benchmark with a negative control; the effect grows with the shift and with the scatter of the control"
  },
  "applies_to": {

@@ -55,7 +55,7 @@
       ],
       "backend": []
      },
-     "expected_from": "third-party-definition"
+     "expected_from": "transcribed-formula"
     }
    ],
    "commits": {
@@ -20993,10 +20993,11 @@
    "negative_control_emulates_pre_fix": true,
    "gaps": [
     "synthetic events only; the effect on recorded Geant4 runs was seen in the thin-silicon example alone (detection limit changed by at most 0.2 %)",
-    "each run's reference is the stopping power at that run's mean energy, so the limit still depends on the shift at the level of 1e-4",
-    "the tolerance term k_sigma * SE keeps the run's own mean, as in the range benchmark"
+    "each run's reference is the stopping power at that run's mean energy: the limit still depends on the shift at the level of 1e-4 in the thin test slab, and in a thick slab the reported standard error is too large (independent review: about 6 % at a loss of 0.14 of the energy, 13 % at 0.25, 28 % at 0.43, protons)",
+    "the tolerance term k_sigma * SE keeps the run's own mean, as in the range and longitudinal-profile benchmarks; the most-probable-loss, multiple-scattering and hadronic benchmarks use the reference. Near the edge of the tolerance the two rules can give different verdicts (example of the review: a relative difference of -0.0596 passes at 0.0613 and fails at 0.0594)",
+    "the detection limit is defined with the tolerance of the nominal run, while a control is judged with its own tolerance. For a control with a larger standard error than the nominal, a shift equal to the limit is therefore caught with a lower probability than 0.977 (toys of the review: 0.82 and 0.76 for the two signs at twice the standard error, 0.56 and 0.43 at four times). The oracles check the formula of A1.10, not this property. Not changed here"
    ],
-   "note": "Present since the detection limit is computed from the shift's standard error (3710ac62e, 0.39.0). Size: -2 % for a shift of +0.2 with equal scatters, -8 % and +12 % for +-0.2 with a control four times wider, up to +48 % for -0.5. at_claimed_detection_limit compares |shift| with 1.1 times the limit and can change near that edge; no such case was found. The verdict of the nominal run and whether a control is caught do not change. VALIDATION GEANT4-LOSS-SE-OWN-MEAN. Advisory SFA-2026-134.",
+   "note": "Present since the detection limit is computed from the shift's standard error (3710ac62e, 0.39.0). Size, for a relative scatter of 2 % (larger with more scatter): -2 % for a shift of +0.2 with equal scatters, -8 % and +12 % for +-0.2 with a control four times wider, up to +48 % for -0.5. at_claimed_detection_limit compares |shift| with 1.1 times the limit and can change near that edge; no such case was found. The verdict of the nominal run and whether a control is caught do not change. VALIDATION GEANT4-LOSS-SE-OWN-MEAN. Advisory SFA-2026-134.",
    "independence": [
     {
      "kind": "independent-implementation",
@@ -21025,7 +21026,7 @@
       ],
       "backend": []
      },
-     "expected_from": "third-party-definition"
+     "expected_from": "transcribed-formula"
     }
    ],
    "commits": {

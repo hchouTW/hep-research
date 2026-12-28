@@ -746,7 +746,7 @@ C = [
  ("pr-op-nat-1", "zh-Hant", "direct", "太空實驗的追蹤器會隨軌道溫度變形，我想用徑跡頻繁做對準。每個時間區間要多長、需要多少徑跡，才不會把統計漲落當成位移？", "hep-detector", [], None, None, {"set": "PRACTICE", "natural": True}),
  ("pr-op-nb-1", "en", "neighboring", "We cut the passages through the radiation belts from our balloon data. How do these cuts enter the exposure and live time of the flux, and which systematic uncertainty follows?", "hep-measurement", ["live time"], "hep-detector", None, {"set": "PRACTICE"}),
  # event generation belongs to hep-theory, although its description no longer names it (0.93.0)
- ("th-evgen-nat-1", "en", "direct", "I merge a MadGraph W+jets sample with Pythia 8. How do I choose the merging scale, and which generator variations give the theory uncertainty?", "hep-theory", [], None, None, {"set": "HANDOVER", "natural": True}),
+ ("th-evgen-nat-1", "en", "direct", "I merge a MadGraph W+jets sample with Pythia 8. How do I choose the merging scale, and which generator variations give the theory uncertainty?", "hep-theory", ["theory uncertainties"], None, None, {"set": "HANDOVER"}),
  ("th-evgen-nat-2", "zh-Hant", "direct", "我用 Pythia 8 產生 13 TeV 的 Drell-Yan 事件，低橫動量區的分布和 NLO 計算差很多。部分子簇射和矩陣元要怎麼匹配才不會重複計算？", "hep-theory", [], None, None, {"set": "HANDOVER", "natural": True}),
 ]
 
