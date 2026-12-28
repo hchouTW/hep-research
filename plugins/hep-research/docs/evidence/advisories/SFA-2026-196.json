@@ -26,7 +26,7 @@
    "database_specific": {
     "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
     "introduced_basis": "the search from mu = 0.1 was added in this commit; 0.93.0 was run, earlier versions were not",
-    "fixed_commit": "4d36e2a5301461e19020b7af4abb5d1a1a04da48"
+    "fixed_commit": "69f826321321c3981b1a3486e6b47a57908f37f0"
    }
   }
  ],
@@ -50,6 +50,7 @@
  },
  "remedy": "Repeat the command with the fixed version, or scale the signal yields to about one event.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/4d36e2a5301461e19020b7af4abb5d1a1a04da48"
+  "https://github.com/hchouTW/hep-research/commit/4d36e2a5301461e19020b7af4abb5d1a1a04da48",
+  "https://github.com/hchouTW/hep-research/commit/69f826321321c3981b1a3486e6b47a57908f37f0"
  ]
 }

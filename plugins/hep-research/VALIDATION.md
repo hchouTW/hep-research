@@ -10131,7 +10131,7 @@ Rule for old results: largest |value| above 100 (scale none) or 1e4 (pooled-std)
 
 Mutants: 2 of 2 killed (the parent's code; the tie tolerance leaves out the rounding of the coordinates). Grade C3 D3; S1 proposed.
 
-### SHAPE-LIMIT-SIGNAL-UNIT (S1, SFA-2026-196, `4d36e2a53`)
+### SHAPE-LIMIT-SIGNAL-UNIT (S1, SFA-2026-196, `4d36e2a53`, `69f826321`)
 
 Cause: the search started at mu = 0.1 and used steps of 1e-4 max(1, mu).
 Change: `_ShapeModel._mu_unit`, about the error of mu, is the unit of the global fit, of its start and of the contour.
