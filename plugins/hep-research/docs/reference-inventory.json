@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 290127,
+   "bytes": 298044,
    "uncited": 0
   },
   "hep-review": {
@@ -4877,7 +4877,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d2a851a23 2026-12-28"
+   "last_commit": "f2722f389 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
@@ -4997,8 +4997,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 28107,
-   "lines": 345,
+   "bytes": 34314,
+   "lines": 402,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
@@ -5020,7 +5020,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "562d3843f 2026-12-28"
+   "last_commit": "1a1035135 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
@@ -5110,8 +5110,8 @@
   {
    "path": "skills/hep-ml/references/robustness-and-distribution-shift.md",
    "owner": "hep-ml",
-   "bytes": 17448,
-   "lines": 199,
+   "bytes": 17903,
+   "lines": 202,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5132,7 +5132,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "f042a7c47 2026-12-28"
+   "last_commit": "e5e642504 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",
@@ -5206,8 +5206,8 @@
   {
    "path": "skills/hep-ml/references/space-and-astroparticle-ml.md",
    "owner": "hep-ml",
-   "bytes": 9599,
-   "lines": 131,
+   "bytes": 10854,
+   "lines": 141,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/charge-confusion.md",
@@ -5220,7 +5220,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "f3e0ff6d4 2026-10-17"
+   "last_commit": "2442d5347 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/tensor-shapes.md",
@@ -5323,7 +5323,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "56d457ab9 2026-12-28"
+   "last_commit": "f2722f389 2026-12-28"
   },
   {
    "path": "skills/hep-review/references/domains/citations.md",
