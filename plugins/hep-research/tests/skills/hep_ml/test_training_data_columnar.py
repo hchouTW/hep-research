@@ -2,6 +2,8 @@
 
 The list columns of table_reader.py (interface I1: an object array with one float array per row) are built by hand here, and
 read from a real file as soon as the reader has that format."""
+import contextlib
+import io
 import importlib.util
 import json
 import sys
@@ -155,6 +157,21 @@ class PreprocessingTests(unittest.TestCase):
         self.assertEqual(training_data._class_indices("t", ["signal", "background"], ["background", "signal"]).tolist(), [1, 0])
         with self.assertRaisesRegex(InputError, "1.7"):
             training_data._class_indices("t", [0.0, 1.7], ["background", "signal"])
+
+    def test_negative_weights_that_the_resampling_leaves(self):
+        x, label = np.array([[0.0], [0.0], [1.0], [2.0]]), np.zeros(4, dtype=int)
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            _, w, record = training_data.training_weights(label, np.array([-1.0, 1.0, 1.0, 1.0]), 1, negative_weights="resample", x=x)
+        self.assertEqual((record["n_negative"], record["resampling"]["0"]["cells_still_negative"]), (int((w < 0).sum()), 0))
+        self.assertGreater(record["n_negative"], 0)
+        share = np.abs(w[w < 0]).sum() / np.abs(w).sum()
+        self.assertIn(f"{record['n_negative']} event(s) still have a negative weight", err.getvalue())
+        self.assertIn(f"{share:.2%} of the summed |w|", err.getvalue())
+        self.assertIn(record["warning"], err.getvalue())
+        with contextlib.redirect_stderr(io.StringIO()) as err:  # without a repeated point nothing is left and nothing said
+            _, w, record = training_data.training_weights(label, np.array([-1.0, 3.0, 1.0, 1.0]), 1, negative_weights="resample",
+                                                          x=np.arange(4.0)[:, None])
+        self.assertEqual((record["n_negative"], err.getvalue(), "warning" in record), (0, "", False))
 
     def test_sentinel_in_single_precision(self):
         values = np.array([-999.9, float(np.float32(-999.9)), -999.8, np.nan])

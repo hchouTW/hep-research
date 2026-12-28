@@ -19,6 +19,7 @@
   so are a CSV file with blank lines inside, with rows of another length than the header or with repeated column names, a feature named
   twice in `--features`, and the id or label column among the features. `weights.used_in` of a sample with unit weights says `loss` (it was empty, which
   `write_ml_artifact.py` refused).
+- hep-ml: `--negative-weights resample` warns when events keep a negative weight, with their number and share of the summed |w|.
 - hep-ml: `training_data.py` accepts particle masks of the integers 0 and 1 in every function and refuses other values.
 - hep-ml: `train_classifier.py` ends its output on stdout with one line of JSON with `status` and `status_label`; for a refused run it
   has the `error`, which is also on stderr. The text lines stay. When a training starts, the summary, scores and log of an earlier run
