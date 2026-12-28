@@ -2210,18 +2210,20 @@ def without_hidden_values(doc, findings: list[tuple]) -> list[tuple]:
         for token in _NUMBER_TOKEN.findall(text):
             if len(token) > 1 or text.strip(" +−-") == token:
                 numbers.update(_number_forms(token))
-    amounts_given = {(spelling, digits) for text in texts for _, spelling, digits in amounts(text)}
-    spellings = {spelling for spelling, _ in amounts_given}  # 'three MeV', '3 MeV', '4x10^-3'
-    for _, digits in amounts_given:
-        if len(digits) > 1:
-            numbers.update(_number_forms(digits))
+    spellings: set[str] = set()  # 'three MeV', '3 MeV', '4x10^-3'
+    for text in texts:
+        for _, forms, digits in amounts(text):
+            spellings |= forms
+            if len(digits) > 1:
+                numbers.update(_number_forms(digits))
     phrases = [text for text in texts if not _NUMBER_TOKEN.fullmatch(text.strip(" +−-"))]
 
     def first(text: str) -> int:
         """Where the first hidden text or number starts, -1 without one. Numbers are compared by value."""
         hits = [text.find(phrase) for phrase in phrases if phrase in text]
         hits += [m.start() for m in _NUMBER_TOKEN.finditer(text) if _same_number(m.group()) in numbers][:1]
-        hits += [start for start, spelling, _ in amounts(text) if spelling in spellings][:1]
+        hits += [start for start, forms, digits in amounts(text)
+                 if forms & spellings or (len(digits) > 1 and _same_number(digits) in numbers)][:1]
         return min(hits, default=-1)
     out = []
     for severity, code, path, message in findings:
