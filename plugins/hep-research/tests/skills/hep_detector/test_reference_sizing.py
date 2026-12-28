@@ -284,7 +284,8 @@ class WidthDefinitionTests(unittest.TestCase):
 
     def test_help_and_output_state_the_conventions(self):
         flat = " ".join(sizing.__doc__.split())
-        for text in ("V_fit is the variance that the background fit adds to the efficiency for the sample WITHOUT prescale", "No acceptance test is registered for a"):
+        for text in ("V_fit is the variance that the background fit adds to the efficiency for the sample WITHOUT prescale", "No acceptance test is registered for a",
+                     "u up to 0.1 the realized standard deviation is larger by about 1.5 u^2 to 4 u^2", "Above 0.1, where the warning is given, the excess grows faster"):
             self.assertIn(text, flat)
         report = sizing.reference_sizing(document([reference.POINTS["e: fitted, weights 1.5, prescale 5"]], target=1.0))
         self.assertIn("without prescale", report["fitted_background_convention"])

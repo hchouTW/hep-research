@@ -14,12 +14,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "contracts")]
 from contracts.schema import Report  # noqa: E402
-from contracts.trigger_design import (PROJECT_CHECK, DesignRules, RegionPair, all_hold, check_project, intervals_overlap, node_region,  # noqa: E402
-                                      with_origin)
+from contracts.trigger_design import (PROJECT_CHECK, DesignRules, RegionPair, TooManyBoxes, all_hold, check_project, intervals_overlap,  # noqa: E402
+                                      node_region, with_origin)
 from contracts.validate import validate_artifact  # noqa: E402
 import trigger_design_fixtures  # noqa: E402
 from trigger_design_fixtures import accidentals, file_ref, independence, threshold, trigger_design  # noqa: E402
@@ -1747,6 +1748,9 @@ class AcceptedDesigns(unittest.TestCase):
         rules = DesignRules({**trigger_design(), "extension": ext}, Report())
         self.assertAlmostEqual(rules.live_share(rules.stages["hardware"], block, "low_intensity"), 0.6)
         self.assertIsNone(rules.live_share(rules.stages["hardware"], {"live_time": block["live_time"][:1]}, "low_intensity"))
+        ext["conditions"]["bins"][1]["wall_clock_s"] = "unknown"  # not the time 0, which would leave the first bin alone
+        self.assertIsNone(rules.live_share(rules.stages["hardware"], block, "low_intensity"))
+        self.assertEqual(rules.live_range(rules.stages["hardware"], block, "low_intensity"), (0.5, 0.9))
 
     def test_the_table_of_a_path_that_is_off_or_open(self):
         """An unknown state of the table, or in raw bits an unknown prescale of the path itself, leaves open whether its rate counts."""
@@ -1943,6 +1947,19 @@ class AcceptedDesigns(unittest.TestCase):
                 with self.subTest(name=name, chain=chain):
                     self.assertEqual({f for f in findings(muon_reference(path, reference, chain=chain)) if any(f"td1_{n}" in f for n in names)}, wanted)
 
+    def test_known_limit_of_a_signal_that_only_the_reference_asks_for_and_vetoes(self):
+        """The reference misses events of the path by the hits only, yet the energy is named: a limit. Without the signal it is decided."""
+        def energy(value: float) -> dict:
+            return threshold("online_muon_pt", value)
+        tag, hits = {"op": "external", "signal": "tag", "cut_variables": ["tag_hit"]}, threshold("muon_hits", 5.0)
+        path = {"op": "or", "terms": [energy(28.0), both_hold(energy(24.0), tag)]}
+        both_ways = {"op": "or", "terms": [both_hold(energy(10.0), hits, tag), with_veto(energy(28.0), tag)]}
+        for reference, expected in ((both_ways, True), (both_hold(energy(10.0), hits), False)):
+            pair = RegionPair(node_region(path, "path"), node_region(reference, "reference"))
+            with self.subTest(expected=expected):
+                self.assertIs(pair.nested(), False)
+                self.assertIs(pair.missed_in({"online_muon_pt"}), expected)
+
     def test_known_limit_of_a_loss_by_a_veto_on_the_counters_of_a_seed(self):
         """Path: 3 of 4 layers, with 3 of 3 counters or a quiet coincidence. The reference fires at 3 GeV or when quiet and has a veto on any counter, so it
         misses events by the veto only, yet the energy is named: a limit. With the counters as one signal the answer is open."""
@@ -1976,6 +1993,97 @@ class AcceptedDesigns(unittest.TestCase):
             with self.subTest(low_rate=low_rate):
                 self.assertEqual({(f.severity, place) for f in found for place in (mean, share)
                                   if f.path == f"$.extension.{place}" and re.search("td4_|td2_budget_share", f.code)}, expected)
+
+    def test_the_marker_of_an_open_input_belongs_to_its_own_variation(self):
+        """A listed unknown is a warning only where the variation that has it need not hold."""
+        for number, informative, unknown, severity in ((12, 1, 11, "unresolved"), (2, 0, 1, "unresolved"), (2, 1, 1, "warning")):
+            def edit(doc: dict, ext: dict) -> None:
+                ext["robustness"] = [{**copy.deepcopy(ext["robustness"][0]), "id": f"shift_{i}", "must_hold": i != informative} for i in range(number)]
+                unknown_target(ext["robustness"][unknown])
+                doc["unresolved_inputs"] = [f"robustness[{unknown}].targets[0].value"]
+            found = validate_artifact(trigger_design(edit)).findings
+            with self.subTest(number=number, informative=informative, unknown=unknown):
+                self.assertEqual({f.severity for f in found if f.code == "trigger_design.input_unresolved"}, {severity})
+
+    def test_rates_that_contradict_each_other_in_a_variation_that_need_not_hold(self):
+        def wrong(ext: dict) -> None:
+            for column in ext["robustness"][0]["columns"]:
+                named_stage(column, "event_copy")["or_rate_hz"] *= 0.5
+        self.assertEqual(findings(steps(behind_dead_time(0.9), variation(False))), set())
+        self.assertEqual(findings(steps(behind_dead_time(0.9), variation(False), wrong)), {NOT_PASSED_ON})
+
+    def test_an_unknown_source_class_in_a_variation_that_need_not_hold(self):
+        """TD10 judges the classes of all blocks together, so this one stays unresolved."""
+        got = findings(variation(False, lambda block: block["columns"][0].update(source_class="unknown")))
+        self.assertIn("unresolved td10_input_unknown", got)
+
+    def test_bins_without_time(self):
+        """Without any time the live fraction of a column is one of those of its bins; a column without time adds nothing to a mean."""
+        def times(low: float, high: float):
+            return lambda ext: [row.update(wall_clock_s=t) for row, t in zip(ext["conditions"]["bins"], (low, high), strict=True)]
+        idle = findings(steps(behind_dead_time(0.9), times(0.0, 0.0)))
+        self.assertEqual({f for f in idle if "number_out_of_range" in f or f == NOT_PASSED_ON}, set())
+        self.assertIn(NOT_PASSED_ON, findings(steps(behind_dead_time(0.898), times(0.0, 0.0))))
+        for limit, expected in ((500.0, {"error td4_budget_exceeded"}), (2500.0, set())):
+            got = findings(steps(dead_time_average(limit), times(0.0, 5.0)))
+            with self.subTest(limit=limit):
+                self.assertEqual({f for f in got if "budget_exceeded" in f or f == "unresolved td4_input_unknown"}, expected)
+
+    def test_mixed_settings_and_the_conditions_of_the_path(self):
+        """A signal of the path alone that may depend on x leaves the answer open. Where a signal of the path is false, the path loses nothing."""
+        def signal(name: str, variable: str) -> dict:
+            return {"op": "external", "signal": name, "cut_variables": [variable]}
+        def shaped(variable: str) -> dict:
+            return {"op": "or", "terms": [both_hold(threshold("x", 3.0), signal("shape", variable)), threshold("x", 4.0)]}
+        tag, high_y = signal("tag", "tag_hit"), threshold("y", 1.0)
+        with_tag = both_hold({"op": "or", "terms": [both_hold(threshold("x", 2.0), tag), threshold("x", 5.0)]}, high_y)
+        for name, path, reference, expected in (
+                ("follows x", shaped("x"), both_hold(threshold("x", 2.0), high_y), None),
+                ("does not", shaped("z"), both_hold(threshold("x", 2.0), high_y), False),
+                ("needs the tag", both_hold(threshold("x", 3.0), tag), with_tag, False)):
+            pair = RegionPair(node_region(path, "path"), node_region(reference, "reference"))
+            with self.subTest(name=name):
+                self.assertIs(pair.nested(), False)
+                self.assertIs(pair.missed_in({"x"}), expected)
+
+    def test_too_many_comparisons_in_the_mixed_settings(self):
+        """They leave this answer open, never False. With each answer the count is what it was before the settings, so what follows is not affected."""
+        ways = [both_hold(threshold("x", 2.0), {"op": "external", "signal": f"s{i}", "cut_variables": [f"signal_{i}"]}) for i in range(3)]
+        reference, answers = node_region(both_hold({"op": "or", "terms": ways}, threshold("y", 1.0)), "reference"), []
+        counts = set()
+        for limit in range(1, 200):
+            with mock.patch.object(sys.modules[RegionPair.__module__], "MAX_BOX_STEPS", limit):
+                pair = RegionPair(node_region(threshold("x", 3.0), "path"), reference)
+                try:
+                    answers.append(pair.missed_in({"x"}))
+                except TooManyBoxes:  # already before the mixed settings
+                    self.assertEqual(answers, [])
+                    continue
+                self.assertLessEqual(pair.steps, limit)
+                counts.add(pair.steps)
+        self.assertEqual([answer for answer, _ in itertools.groupby(answers)], [None, False])
+        self.assertEqual(len(counts), 1)
+
+    def test_a_large_menu_gets_the_same_answer_in_every_column(self):
+        """16 objects with 8 signals, and a second seed that is on in one column only. The settings of one column take about half of the allowed
+        comparisons. They must not leave too few for the other column, whatever the order of the columns."""
+        def menu(energy: float, *more: dict) -> dict:
+            objects = [both_hold(threshold(f"object_{i}", energy), {"op": "external", "signal": f"s{i % 8}", "cut_variables": [f"signal_{i % 8}"]})
+                       for i in range(16)]
+            return both_hold(threshold("online_muon_pt", energy), {"op": "or", "terms": objects}, *more)
+
+        def found(energy: float, off_in: int) -> list:
+            def edit(_doc: dict, ext: dict) -> None:
+                muon_reference(menu(28.0), menu(energy, threshold("muon_hits", 5.0)), chain=True)(ext)
+                for name in ("sw_muon_tight", "sw_muon_loose"):
+                    named(ext["paths"], name)["seeds"] = ["hw_muon", "hw_random"]
+                ext["prescale_columns"][off_in]["prescales"]["hw_random"] = 0
+            return [(f.severity, f.code.removeprefix("trigger_design."), "['low_intensity', 'high_intensity']" in f.message)
+                    for f in validate_artifact(trigger_design(edit)).findings if re.search("td1_(chain|reference_not)", f.code)]
+        for off_in in (0, 1):
+            with self.subTest(off_in=off_in):
+                self.assertEqual(found(10.0, off_in), [("warning", "td1_chain_not_nested", True)])
+        self.assertIn(("error", "td1_chain_not_nested", True), found(35.0, 1))
 
     def test_a_mixture_of_the_conditions_of_both_sides(self):
         """Path: x above 3 with A or with B. Reference: x above 2 with A, x above `high` with B, and y above 1. With B alone it misses events up to `high`."""

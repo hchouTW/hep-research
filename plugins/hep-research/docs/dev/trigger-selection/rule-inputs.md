@@ -66,7 +66,7 @@ How to read the columns:
 | TD4 averages, threads | `averaged_over_columns`, `conditions.bins[].wall_clock_s`; `threads_per_core` | the limit holds in every column; time of a column, or a bin in two columns, U `column_time_not_stated`; one thread for each core. Rates are those of the live time of the stage, so `rate_hz` and `bandwidth_Bps` are multiplied with its live fraction; where this is not known, a mean above the limit is only an upper value, U | U | average of a limit that is not stated E `averaged_limit_missing`; threads without `farm_cores` W `threads_not_read` | general | - |
 | TD4 stage inputs | `usage.input_rate_hz`, `live_time[].input_rate_hz`, OR rates of the stages in `after` | the comparison is not possible; the field itself is needed by `farm_cores` and the live fraction, which report it | general | W `input_rate_differs`, `output_above_input`, `dead_time_rate_too_low` | - | - |
 | TD4 live fraction | `dead_time`, `live_time[]` | model U `dead_time_not_stated`; time constant or target E `live_fraction_target_missing`; bin, or its `live_fraction` for the models simulated, measured and throttled, E `live_time_missing` | U | general | general | - |
-| TD4 variations | `robustness[]`, `must_hold`, `targets[]` | block U `robustness_not_stated`; no numbers U `variation_without_numbers`; no rates or no live times at all W `variation_not_complete`, some columns or bins only as for the estimate; `must_hold` counts as true. With `must_hold` false a budget, live fraction or target is W at most, and so is everything that is open in the variation, but for `variation_without_numbers`. Rates that contradict each other (TD3) stay E | U | general | general | - |
+| TD4 variations | `robustness[]`, `must_hold`, `targets[]` | block U `robustness_not_stated`; no numbers U `variation_without_numbers`; no rates or no live times at all W `variation_not_complete`, some columns or bins only as for the estimate; `must_hold` counts as true. With `must_hold` false a budget, live fraction or target is W at most, and so is everything that is open in the variation, but for `variation_without_numbers` and an unknown `source_class` of one of its columns: TD10 judges the classes of all blocks together, U `input_unknown` at `rate_estimate.source_class`. Rates that contradict each other (TD3) stay E | U | general | general | - |
 | TD5 link | `variable`, `trigger_variables`, `paths` of a binding; cuts of the bound paths and their seeds, every node | block U `offline_binding_not_stated`; no link U `binding_not_linked`; `[]` states that there is none; `paths` left out means every physics path | U | listed variable that no bound path cuts on U `binding_not_linked`; cut of a physics path or of its seeds that no binding of that path follows: E `variable_not_bound` when any binding states an offline cut on the variable, else W | general | - |
 | TD5 required seeds | `required_seeds` of a binding and of the plans of its paths | in one of the two W `required_seeds_differ` | not allowed | the same | general | - |
 | TD5 plateau | `turn_on`, `analysis_range`, `cut`, `plateau_threshold`, `plateau_end`, `delta_plateau`, `turn_on_applied`, `shape_uncertainty` | curve or range E `turn_on_missing`; model W `turn_on_model_not_stated`; threshold W `plateau_threshold_not_stated`; one of two sides U `plateau_side_not_stated`; reason or shape uncertainty E | U | curve shorter than the range E `curve_incomplete`; cut outside `analysis_range` E `cut_outside_range` | general | - |
@@ -110,8 +110,10 @@ seeds unite, k-of-n is the union of its combinations; one threshold shared by n 
   of path and reference name different models for one variable, U. When the models differ or are unknown and a working point is
   missing or unknown, any variable that both cut with a threshold can be that score: U, which asks for the working point.
 - A variable that is cut both plainly and per channel, or in two sets of channels, is such a condition too.
-- More than 500 alternatives of a path, or 200000 comparisons for a plan in all its columns: U `chain_not_decided`. More than 4 unknown
-  prescales among the path, the reference and their seeds in one column: U.
+- More than 500 alternatives of a path, or 200000 comparisons for a plan in all its columns: U `chain_not_decided`. The settings of the
+  conditions that the reference has are counted for each column on their own and take nothing from what follows. If they need more comparisons than are
+  left, the answer is `chain_not_nested` U. This starts at about 20 alternatives with 8 conditions: give path and reference fewer alternatives or
+  seeds. More than 4 unknown prescales among the path, the reference and their seeds in one column: U.
 
 `tests/contracts/test_trigger_design_oracle.py` compares the rule with a direct evaluation of random menus on a grid.
 
@@ -237,7 +239,9 @@ The rules could judge these better; they do not yet.
   as a `threshold` node in the other direction.
 - TD1, a signal that both sides ask for in one alternative and veto in another: a chain that is nested can get E `chain_not_nested` or E
   `reference_not_implied` (W and U are possible, too). Take the cut that both alternatives share out of them: "E above 28, or E above 20 with a veto on A"
-  for "E above 28 and A, or E above 20 with a veto on A".
+  for "E above 28 and A, or E above 20 with a veto on A". It also holds when only the reference does so: with the path "E above 28, or E above 24 with
+  A" and the reference "E above 10 and 5 hits with A, or E above 28 with a veto on A", the loss is by the hits only, but the chain gets E
+  `chain_not_nested` for W. Use a reference without A in either alternative, "E above 10 and 5 hits"; then W comes.
 - TD1, `subsystems` are not compared for a count in a veto: the same count in two detectors, with the same `cut_variables`, cancels without a finding.
   Give the channels of each detector their own name in `cut_variables`; then the vetoes are two conditions.
 - TD1, a veto that another veto or a seed contains: with a veto on C in the path and one on "C or D" in the shared seed, a reference without the veto

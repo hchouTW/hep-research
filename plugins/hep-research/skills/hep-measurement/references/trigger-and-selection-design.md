@@ -132,6 +132,8 @@ listed as unresolved.
   merit or objective is asked, only the samples that set the cuts.
 - **Prescale columns** map an interval of the condition to one prescale per path (0 switches it off; the tools take integers). Every budget
   holds in every column, but for those in `averaged_over_columns`, which hold for the mean weighted with time.
+  The optimizer has no limit on the mean over several columns: entered for each column it is stricter than needed. Leave it out of the
+  search, and check the mean for each design before you take it.
   A column can span several condition bins; compute the live fraction per bin. Give the reference paths their share from the start.
 - **Offline cuts on trigger variables** stay on the plateau: the whole selected range lies within `delta_plateau` of the plateau value, in every
   bin of the turn-on. To cut on the turn-on, set `turn_on_applied`, correct for the curve, and put its `shape_uncertainty` into the

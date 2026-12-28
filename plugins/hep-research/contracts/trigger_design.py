@@ -1078,8 +1078,9 @@ class RegionPair:
                         self.when(self.tight, true | self.tight_only, false), self.when(everywhere, true, false))):
                     return None
         except TooManyBoxes:  # the other answers of this pair stand
-            self.steps = steps
             return None
+        finally:  # the settings do not use up the comparisons of what follows, be it this pair or another column
+            self.steps = steps
         return False
 
     def reaches_further(self, variable: str) -> bool | None:

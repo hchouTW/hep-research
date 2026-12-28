@@ -223,6 +223,7 @@ class OneVerdict(unittest.TestCase):
         best = report["best_judged_design"]
         self.assertEqual({r: (b["design"], b["within_constraints"]) for r, b in best.items()}, dict.fromkeys(("optimization", "evaluation"), ({"edge": 3.0}, True)))
         self.assertIn("It was not chosen", str(report["warnings"]))
+        self.assertNotIn("EXCEEDS", str(report["warnings"]))
         document["samples"][3]["events"]["x"] = [v + 0.0051 for v in rate if v < 2.9]        # now 3.0 cannot be judged on the evaluation sample
         self.assertEqual(run(document)["best_judged_design"]["evaluation"]["design"], {"edge": 2.0})
         document["samples"][3]["events"]["x"] = [v + 1.6051 for v in rate]          # here 3.5 can be judged, but not on the sample of the search
@@ -302,6 +303,8 @@ class OneVerdict(unittest.TestCase):
         self.assertEqual((report["chosen"]["design"], report["status"]), ({"edge": 2.0}, "failed"))
         self.assertEqual(report["budget_verdict"], "unknown on the optimization sample, EXCEEDED on the evaluation sample")
         self.assertEqual(report["best_judged_design"]["optimization"]["design"], {"edge": 1.0})
+        self.assertEqual([report["best_judged_design"][role]["within_constraints"] for role in ("optimization", "evaluation")], [True, False])
+        self.assertEqual(len([w for w in report["warnings"] if "best_judged_design" in w and "It EXCEEDS a limit on the evaluation sample" in w]), 1)
         crossed = {**document, "cross_fitting": {"folds": 2, "seed": 1, "minimum_effective_size": 1}}
         report = run(crossed)
         self.assertEqual((report["chosen"]["design"], report["cross_fitting"]["fold_results"], report["status"]), ({"edge": 2.0}, [], "incomplete"))
@@ -630,6 +633,48 @@ class OutputFolder(unittest.TestCase):
             for text in ("disk full", "were removed, except any that is named here as left", "pareto.json: removed or changed by another program", "left as found"):
                 self.assertIn(text, report["error"])
                 self.assertIn(text, errors)
+
+    def test_a_write_that_breaks_off_leaves_no_part_of_a_file(self):
+        """found in review: no test failed when a file was noted only after a write that succeeded. Then a part of it stays and blocks the next run"""
+        class Full:
+            """The disk is full after some bytes of the file, or when it is closed."""
+
+            def __init__(self, stream, while_writing):
+                self.stream, self.while_writing = stream, while_writing
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, kind, *_):
+                self.stream.close()
+                if kind is None:
+                    raise OSError(28, "No space left on device")
+
+            def write(self, raw):
+                self.stream.write(raw[:20])
+                if self.while_writing:
+                    raise OSError(28, "No space left on device")
+        original = Path.open
+        for name in ("pareto.json", "computational_run.json"):  # an early and a late file
+            for while_writing in (True, False):
+                with tempfile.TemporaryDirectory() as folder, self.subTest(name=name, while_writing=while_writing):
+                    root, broken = Path(folder), []
+                    (root / "problem.json").write_text(json.dumps(small_problem(count=60)), encoding="utf-8")
+                    before = {p: p.read_bytes() for p in root.iterdir()}
+
+                    def opened(path, mode="r", *args, name=name, broken=broken, while_writing=while_writing, **options):
+                        stream = original(path, mode, *args, **options)
+                        if path.name == name and mode == "xb":
+                            broken.append(path)
+                            return Full(stream, while_writing)
+                        return stream
+                    with mock.patch.object(Path, "open", opened):
+                        code, report, errors = self.during("search", lambda: None, root)
+                    self.assertEqual((len(broken), code, report["status"], "files" in report), (1, 2, "rejected", False))
+                    self.assertIn("No space left on device", errors)
+                    self.assertEqual(list((root / "artifacts").iterdir()), [])
+                    self.assertEqual({p: p.read_bytes() for p in root.iterdir() if p.is_file()}, before)
+                    self.assertEqual(self.during("search", lambda: None, root)[1]["status"], "ok")  # and the next run is not blocked
 
     def test_every_file_that_stays_is_named_with_the_first_error(self):
         """found in review: a file that cannot be removed was called removed and hid the first error, and a ValueError hid a changed file"""
