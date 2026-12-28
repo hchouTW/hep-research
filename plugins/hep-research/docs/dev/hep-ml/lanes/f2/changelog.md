@@ -9,7 +9,7 @@
 - hep-ml: `train_bdt.py` has the option `device` ("cuda", for the xgboost backend). A run ends as `incomplete` when XGBoost finds no such GPU. It has not
   been tested on a GPU.
 - hep-ml: `train_bdt.py` ends with exit 2 and a message where it ended with a traceback: NaN, infinite or mistyped values in the configuration, infinite features
-  with the xgboost backend, damaged files, a training that the backend refuses. A run without a result removes the files that it added.
+  with the xgboost backend, damaged files, a ROOT branch with fewer entries than its tree, a training that the backend refuses. A run without a result removes the files that it added.
 - hep-ml: `train_bdt.py` takes tables that it refused: a null in a feature (missing), a CSV file with a byte-order mark, a Parquet table that repeats a
   column which is not needed, the full name "branch/leaf" of a split ROOT branch.
 - hep-ml: `train_bdt.py` refuses input that it took before, each time because a needed value is not certain:

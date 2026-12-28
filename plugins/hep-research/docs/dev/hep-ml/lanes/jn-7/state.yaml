@@ -1,5 +1,8 @@
 unit: JN-7 (on the branch of F2)
-status: gates running
+status: done, gates passed with F2, waits for the review
+head: 4655fd83c93adb6eb7db2f2714cb5c29288f3a6a  # product files; later commits change only lane folders
+card_sha256: 28318301ffd43297c056243dc72012b21f8a4a677dc8ab5b6f019ff8445373c1  # after run 727 the row "Bins of integers" names the rows around 8,388,608; its
+  # first range held no case that rounding changes. No tolerance changed
 parent_of_the_comparisons: 637acef1a  # product head of S2
 collected_notes:  # each done with a test, or not done with the reason
   sentinels in single precision: done in the trainer, by the rule of I7 plus the short decimal of a declared float32 number; recorded as single_precision in
@@ -21,3 +24,14 @@ failed_runs:
   725: comparison of F2, exit 1. The ml-artifact holds the hash of run_summary.json, which has the new field single_precision; the comparison
     now takes the field out before it compares the hash. No other difference
   727: variants, exit 1, 2 of 18 not found. The edges of the test are exact in single precision below 2^23; test corrected (edges from 8388608.5 on)
+  746, 747: G3 and G2 at e4b925c36, exit 1. A single value as event key was refused by the reader instead of the step that names it "event-number column", a test of
+    FIX-1. Code changed (the check of the number of rows passes single values on), all gates run again
+  746: also test_killed_and_resumed_gives_the_same_table of lane G failed once, 23 trials against 22: a killed run may finish one more trial between
+    the kill and the count. It passed in 747; not a file of this join, reported to the coordinator
+rows:  # evidence in <work root>/lanes/jn-7/ACC.json
+  same answer: 743 at e4b925c36, 209 cases, 131 finished by both and equal, none faulty. The later change of code concerns only tables whose columns differ in length
+  speed: 741 at e4b925c36, S2 / now at depth 4 2.50 (pairs 2.26 to 2.67), depth 3 1.98, depth 6 4.38; without domain models on both sides
+  domain models: 0.4 s of 6.1 s at 200,000 events; the pairs scatter from 0.86 to 1.14, so the line is an estimate
+  memory: 742 at e4b925c36, 5,000,000 events 4,347 MiB (4.6 GB), S2 9,690 MiB (10.2 GB); time 101 s against 312 s, one pair
+  variants: 756, all 18 found
+core_hours: 14.0  # of 15; 30.8 for F2 and JN-7 together

@@ -1,13 +1,14 @@
 unit: F2
-status: review round 1 answered, gates passed, waits for the recheck; JN-7 not started
-base: 01572d486  # task/hep-ml after train 17, taken in; first review: base 2f0692f14, product head 20754d7fb
-head: 572d6d8cd4bc2a00f2effcdf43893d8ab3e054d6  # product files; later commits change only this folder
+status: review round 2 answered, JN-7 done on this branch (lanes/jn-7), gates passed, waits for one review of both
+base: c2b9a48cd  # task/hep-ml after train 19, taken in; review 1 answered on 01572d486; first review: base 2f0692f14, product head 20754d7fb
+head: 4655fd83c93adb6eb7db2f2714cb5c29288f3a6a  # product files; later commits change only this folder
 card_sha256: 9684500d78bcc8f842f4024d3f0501b5ec5fe88c8371241547f817371f760e6a
 gates:  # evidence in <work root>/lanes/f2/evidence/
   {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}  # G9: no statement from a publication
 run_folders:
   first review: {times: [553, 554, 555, 563, 587], variants: 557, importance: 558, static: 559, modules: 560, backends: 561, readers: 562, compare: 583}
-  now: {compare: 677, variants: 678, importance: 666, readers: 679, static: 680, backends: 681, modules: 682, times: 683}  # 666 at 334187dd1, whose backend code is the same
+  after review 1: {compare: 677, variants: 678, importance: 666, readers: 679, static: 680, backends: 681, modules: 682, times: 683}
+  now: {static: 752, readers: 753, compare: 754, variants: 755, backends: 757, modules: 758}  # with JN-7; importance 666 stays, the backend code is the same
 failed_runs:  # what followed from each
   541: compare, exit 1, 9 unexpected cases. Code changed for a null mass and an empty missing_values list; the comparison then expected null
     features to be taken, a list in missing_values and NaN in any key to be refused, and one corrected type of a key column (CORRECTED)
@@ -25,7 +26,7 @@ times_of_the_parent:  # median ratio head/parent; files byte-identical in all; i
   5000000 events, 1 pair: {default: 0.34}  # 310 s to 106 s
 check_after_round_1: {200000 events, 5 pairs, default: 0.42 (0.41 to 0.46), memory: 0.66}
 memory_of_the_parent: {2000: 1.01, 20000: 0.90, 200000: 0.66, 1000000: 0.55, 5000000: 0.51}  # default; 8.5 GB to 4.3 GB at 5,000,000
-review: {rounds: 1, open_findings: 0}  # answered here; the reviewer has not rechecked them
+review: {rounds: 2, open_findings: 0}  # answered here; the reviewer has not rechecked round 2
 review_round_1:
   1 (major): fixed; the last part of a leaf name is taken when one leaf has it, an ambiguous one is refused with the full names; the configured name
     stays in models and output. Tested with a file of ROOT 6
@@ -38,11 +39,23 @@ review_round_1:
     is then wrong by more than 1.96 errors in at most 0.063 of the draws. importance_events is at least 1000
   7: fixed; the page names the subsample and "all"
   8: fixed; see failed_runs
+review_round_2:
+  1 (major): fixed; every part of a Parquet folder that has rows must have each needed column, or its hive partition must give it. Refusal names part and column
+  2: fixed; the exit code of importance_error.py follows "ok"; 642 corrected above
+  3: fixed; docstring and changelog name the three inputs that apply_bdt.py cannot read yet
+  the same fault elsewhere:
+    ROOT branch made after the first events: its few values stood beside the first events; with one value it was even repeated for all events, and as first
+      feature it left the other rows undefined. Refused now, with a file of ROOT 6 as test. table_reader.py gives such columns without a word to every tool
+    field added late to an RNTuple: the format gives 0 for the rows before; warning. Tested with a stand-in, because uproot cannot write such a file
+    hive partition without a value, and a part with a column of nulls: these are in the data; taken as missing
+    a part with another type: pyarrow converts to the type of the first part, as before; a lossy conversion of integers or text is refused by pyarrow,
+      double to single precision is not (values are rounded, the same as before this lane)
+    any other way: a warning when no event of one class has a value of a feature that the other class has
 gate_of_round_1:  # fixed before run 642
   importance_error.py: given with an error and more than 1.96 errors off in at most 0.063 plus 4 standard deviations of the draws, flags set in 2 to 200
     drawn events; passed in run 666
-joins_passed: []
-core_hours: 16.8
+joins_passed: [JN-7]
+core_hours: 16.8  # and 14.0 for JN-7, whose jobs also carry the gates of F2
 open_points:
   - most of the time gained above 20,000 events comes from the TreeSHAP subsample; with "importance_events" "all" the gain is 8 percent at 200,000
   - memory at 2,000 events is 1 percent above the parent's (136.5 MB against 135.3 MB); the card limits memory at 200,000 events only
@@ -53,7 +66,4 @@ open_points:
   - apply_bdt.py reads through table_reader.py; it does not know the short name of a split leaf, nor a Parquet folder, nor an RNTuple field with a dot.
     A model trained on such a table needs a table with the feature names, or the reader learns them after JN-1 and JN-3
   - a few far values of a feature that varies otherwise are not noticed when the draw misses them all
-for_jn7:
-  - mark_missing() in bdt_inputs.py is the only place where the trainer compares values with a sentinel
-  - texts of B2 and C2 for the docstring of train_bdt.py are not entered
-next_action: recheck of review round 1, then JN-7
+next_action: one review of F2 round 2 and JN-7
