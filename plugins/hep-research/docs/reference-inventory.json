@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 289980,
+   "bytes": 306537,
    "uncited": 0
   },
   "hep-review": {
@@ -2093,7 +2093,7 @@
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "eefe3395d 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/calorimetry-ecal-hcal.md",
@@ -2190,7 +2190,7 @@
     "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a11144ef5 2026-11-29"
+   "last_commit": "eefe3395d 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/core-detector-equations.md",
@@ -2771,7 +2771,7 @@
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "89d379e14 2026-12-23"
+   "last_commit": "eefe3395d 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/front-end-waveform-processing.md",
@@ -3073,7 +3073,7 @@
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "283b1357c 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/muon-systems.md",
@@ -3381,7 +3381,7 @@
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "e2957da10 2026-10-25"
+   "last_commit": "eefe3395d 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/reconstruction-method-contract.md",
@@ -3551,7 +3551,7 @@
    "cited_by_other_skills": [
     "hep-ml"
    ],
-   "last_commit": "1121f8582 2026-11-29"
+   "last_commit": "eefe3395d 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/simulation-calibration/dirc.md",
@@ -4011,7 +4011,7 @@
     "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef0881a68 2026-11-29"
+   "last_commit": "283b1357c 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/transition-radiation-physics-and-design.md",
@@ -4684,7 +4684,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "a4366b8e1 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/distributed-training.md",
@@ -4880,7 +4880,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "93a68050e 2026-12-28"
+   "last_commit": "90ba8d1d5 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
@@ -5116,8 +5116,8 @@
   {
    "path": "skills/hep-ml/references/robustness-and-distribution-shift.md",
    "owner": "hep-ml",
-   "bytes": 5287,
-   "lines": 61,
+   "bytes": 17448,
+   "lines": 199,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5306,8 +5306,8 @@
   {
    "path": "skills/hep-ml/references/uncertainty-and-calibration.md",
    "owner": "hep-ml",
-   "bytes": 6919,
-   "lines": 107,
+   "bytes": 11315,
+   "lines": 153,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
