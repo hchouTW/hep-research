@@ -54,6 +54,9 @@ Isolation, recorded in every summary:
 ## Scoring
 
 - strict: the first plugin skill loaded is the expected owner (or an accepted alternative of a limited-support case);
+  a case with `handover_from` also passes when that one skill opens first and the expected owner is opened after it.
+  The field needs a hand-over sentence in the `SKILL.md` of the first skill; `first_skill` keeps the order;
+  strict scores of `st-simcal-2` and `st-simcal-nat-1` in runs up to `evgen-20261228` count the first skill only;
 - lenient: the expected owner is loaded at some point;
 - outcomes: `pass`, `wrong-skill`, `excluded-skill` (the skill the case says it must not go to), `no-skill`, `error`;
   an underspecified case (`ask`) passes when no plugin skill is loaded and the final answer asks a question, with a

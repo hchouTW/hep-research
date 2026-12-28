@@ -21,7 +21,8 @@ Isolation (recorded in the summary):
                    user settings, user-enabled plugins and MCP servers do not load. The run stops if the session
                    reports any plugin besides the one under test.
 Scoring: strict = the first plugin skill loaded is the expected owner (or an accepted alternative of a limited-support
-case); lenient = the expected owner is loaded at some point; an underspecified case ("ask") passes when the run loads
+case, or the documented hand-over of a case with "handover_from", when the owner is opened after it); lenient = the
+expected owner is loaded at some point; an underspecified case ("ask") passes when the run loads
 no plugin skill before asking, judged by a question mark in the final answer (a heuristic, labeled so). A multi-turn
 case passes when every turn loads its own expected owner during that turn.
 
@@ -199,6 +200,8 @@ def score_turn(expected: str, facts: dict, case: dict, prior_skills=()) -> dict:
         outcome = "no-skill"
     elif first == expected or (case.get("limited_support") and first in case.get("also_accept", [])):
         outcome = "pass"
+    elif first == case.get("handover_from") and expected in skills:
+        outcome = "pass"  # a documented hand-over; first_skill still shows which skill opened first
     elif case.get("not") and first == case["not"]:
         outcome = "excluded-skill"
     else:

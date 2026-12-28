@@ -38,6 +38,19 @@ class StaticRoutingTests(unittest.TestCase):
         self.assertEqual(set(full), set(crs.SKILLS))
 
 
+class HandoverFieldTests(unittest.TestCase):
+    """handover_from is accepted only with a hand-over sentence in the text of the skill that opens first."""
+
+    def test_the_sentence_must_be_there(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import check_routing_static as crs
+        d = {"a": {"body": "---\ndescription: x\n---\n| Tuning | b: load it |\n| Other | c |\n"}, "b": {"body": ""}, "c": {"body": ""}}
+        case = {"expected_primary": "b", "handover_from": "a", "handover_text": "Tuning"}
+        self.assertEqual(crs.handover_errors(case, d), [])
+        for change in ({"handover_text": "Other"}, {"handover_text": None}, {"handover_from": "b"}, {"handover_from": "x"}, {"not": "a"}):
+            self.assertTrue(crs.handover_errors({**case, **change}, d), change)
+
+
 class LanguageIndependenceSTH46(unittest.TestCase):
     """STH-T4.6: natural non-English prompts need no English trigger terms; they may not quote the description; the
     owned topics listed in docs/routing-contract.md must stay named in the description."""
