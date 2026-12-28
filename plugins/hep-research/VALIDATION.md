@@ -11006,8 +11006,7 @@ Mutant killed: S and C start from the first fit at every point of the scan (othe
 | test_the_distance_is_the_rise_of_a_parabola | error | pass |
 | test_the_minimum_found_in_the_cells_is_converged | fail (assertion) | pass |
 
-Mutants killed: no estimate in the cells (revert); gradient of the first search (revert). Limits: the points of a profile scan do not use the estimate in every cell, so in
-such a valley they can end too high (not measured); above 1e6 linear systems per iteration only the cells with the lowest nodes are looked at.
+Mutants killed: no estimate in the cells (revert); gradient of the first search (revert). Limit: above 1e6 linear systems per iteration only the cells with the lowest nodes are looked at.
 The sentence "the errors at a node use the mean slope over the cells on both sides" is replaced by GRID-FIT-NODE-ERROR.
 
 **GRID-FIT-NODE-ERROR** (S1, C3 D3). Parent `1a048a994`, fix `4a245d24d`. Class `GridNodeErrors`.
@@ -11021,6 +11020,53 @@ The sentence "the errors at a node use the mean slope over the cells on both sid
 
 Mutant killed: one cell width on both sides (revert). Limits: the prediction has a kink at a node, so the error there is a convention, the parabola through three
 nodes; the oracles were written by the assistant on third-party algorithms; synthetic inputs only.
+
+### Scan points in narrow valleys, and an independent count of the free fit
+
+New seeds, 9 points per scan: 337 random grids (150 narrow valleys and 75 with a normalization nuisance in two parameters, 42 coarse and 70 fine grids
+in three). References: polynomial minima, bounded searches or least squares in every cell. "Too high": converged and more than 0.001 + 1e-8 chi2 above.
+
+| Converged points / too high | 0.93.0 | `de022638f` | `53cd8b9d0` | now |
+|---|---|---|---|---|
+| parameter scans | 1,917 / 114 | 1,881 / 0 | 2,115 / 0 | 2,115 / 0 |
+| direction scans, two parameters | 1,138 / 26 | 1,062 / 1 | 1,131 / 1 | 1,593 / 0 |
+| direction scans: points not converged | 365 | 414 | 462 | 0 |
+
+The one point was 2.85 too high. In three parameters (60 more grids, no reference) one of 199 points became lower, by 20.4, and none higher.
+Two causes, both cured by the starts from the cells: valleys that pass between the nodes; and a search that left the box, which gave a "not converged" point with
+a value that is not on the profile. Some of the latter (25 points of the same fits) were right in 0.93.0.
+
+Seeds used only after the cure (150 narrow valleys, 50 with a nuisance): parameter scans 0 of 1,557 too high before and now; direction scans 4 of 1,070 too high at `53cd8b9d0`
+and 487 not converged; now 0 of 1,557 and 0. No converged point got higher in any of these runs.
+
+With a nuisance the reference loses digits by cancellation (it even gave a chi2 of -32768). The points flagged for this reason, one of the first
+runs and three of the last, agree with a direct sum or lie within its rounding; they are not counted.
+
+Free fit, 1,110 new grids of the same kinds as before, code of `53cd8b9d0` unchanged since (independent of its tuning):
+
+| | 0.93.0 | `de022638f` | now |
+|---|---|---|---|
+| lowest chi2, converged | 602 | 810 | 901 |
+| not converged | 111 | 90 | 0 |
+| too high | 219 | 1 | 0 |
+| refused | 178 | 209 | 209 |
+
+Two fits that 0.93.0 accepted within 0.001 are refused, as at `de022638f`: one has its lowest chi2 on the grid edge, the
+message of the other was not looked at.
+
+Time per scan (9 points): parameter scans 1.21 s before and 1.28 s now, direction scans 1.55 s and 2.23 s, in three parameters 1.5 times as long.
+
+Tests in `GridKinks`:
+
+| Test | Parent `3d7c370ef` | `53cd8b9d0` | Fix |
+|---|---|---|---|
+| test_a_direction_scan_in_a_narrow_valley | fail (assertion) | fail (assertion) | pass |
+| test_every_point_of_a_direction_scan_is_found | fail (assertion) | fail (assertion) | pass |
+| test_negative_control_a_scan_from_the_lowest_nodes_only (negative control) | error | pass | pass |
+| test_the_cells_alone_give_the_scan_points | error | error | pass |
+
+Mutant killed: no starts from the cells in a direction scan (revert). Limit: the starts changed no point of the parameter scans studied, so no test shows that they are used
+there.
 
 ## DIRECT-NEWTON-CALLERS (2026-12-28, login node, E6): direct callers of the core Newton fit, and the mirror point of the ring reconstruction
 

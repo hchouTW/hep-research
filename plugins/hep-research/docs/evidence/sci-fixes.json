@@ -36379,17 +36379,21 @@
   },
   {
    "id": "GRID-FIT-KINK",
-   "title": "covariance_fit.py, tabulated grid: the interpolated chi2 has kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now goes on inside the cells it touches, also from the 16 lowest nodes and from the points that a linearized prediction gives as the lowest of each cell, and keeps the lowest end",
+   "title": "covariance_fit.py, tabulated grid: the interpolated chi2 has kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now goes on inside the cells it touches, also from the 16 lowest nodes and, in the fit and the scan points, from the lowest points that a linearized prediction gives for the cells, and keeps the lowest end",
    "changelog": {
     "kind": "unreleased"
    },
    "severity": "S1",
    "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_a_direction_scan_in_a_narrow_valley",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_a_valley_between_the_nodes",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_every_point_of_a_direction_scan_is_found",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_exact_fractions_in_every_cell",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_fit_against_scipy_in_every_cell",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_negative_control_a_scan_from_the_lowest_nodes_only",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_negative_control_without_the_cells_it_stops_early",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_scan_against_scipy_in_every_cell",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_the_cells_alone_give_the_scan_points",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_the_start_does_not_matter",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridVerdict::test_a_point_beside_the_minimum_is_not_converged",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridVerdict::test_the_distance_is_the_rise_of_a_parabola",
@@ -36440,12 +36444,46 @@
      "e6cd1e389dfefe1e0d57ebaab66865770b60acd7",
      "2b2d7ec41ff5a0cd37d5e4a2f21d50bdc42f813d",
      "a0be827c06d855a08367d2a26c637977193bff93",
-     "60ee89424699510672bf56f0043615e7486979c6"
+     "60ee89424699510672bf56f0043615e7486979c6",
+     "2508b581a297d6128828b2e96d40c3db247cc1ba",
+     "069b05ab0681c93c5f6d82bdc20df0ddf9fdb05f"
     ]
    },
    "parent_records": [
     {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_a_direction_scan_in_a_narrow_valley",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
      "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_a_valley_between_the_nodes",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_every_point_of_a_direction_scan_is_found",
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
@@ -36493,6 +36531,22 @@
      }
     },
     {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_negative_control_a_scan_from_the_lowest_nodes_only",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
      "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_negative_control_without_the_cells_it_stops_early",
      "parent": "pass",
      "fix": "pass",
@@ -36513,6 +36567,22 @@
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_the_cells_alone_give_the_scan_points",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
      "env": "E6",
      "adapted_parent": false,
      "validation": "HEPSTATS-STEP-SCRIPTS",
@@ -36616,11 +36686,20 @@
      "killed_by": [
       "tests/skills/hep_statistics/test_units_of_parameters.py::GridVerdict::test_the_minimum_found_in_the_cells_is_converged"
      ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/degeneracy.py::_direction_points",
+     "mutation": "revert",
+     "detail": "no estimate in the cells for the points of a direction scan",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_a_direction_scan_in_a_narrow_valley",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_every_point_of_a_direction_scan_is_found"
+     ]
     }
    ],
    "gaps": [
     "the errors at a node are those of the parabola through the three nodes (GRID-FIT-NODE-ERROR); the fit then warns",
-    "the points of a profile scan do not use the estimate in every cell; in a valley that passes between the nodes they can end too high (not measured)",
+    "the starts from the cells changed no point of the parameter scans studied, so no test shows that they are used there",
     "above 1e6 linear systems per iteration only the cells with the lowest nodes are looked at",
     "the starts of a scan point from the lowest nodes are covered by the random study only, not by a test",
     "a scan with more than 5,000 nodes in its free parameters starts from the end of the search only",
