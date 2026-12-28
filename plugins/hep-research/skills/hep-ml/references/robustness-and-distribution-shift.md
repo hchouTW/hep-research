@@ -44,10 +44,14 @@ The result depends on the split, so fix `--seed` before looking.
   heavy tails (log-normal, Cauchy) hide a change of correlation: transform such features first, for example with the
   logarithm. The output repeats this in `blind_to`. `--classifier bdt` (extra `bdt`) sees part of the rest, with less
   power for a small change of correlation.
-- It needs 8 effective groups per sample (below), 10 training rows per column counted over both samples together, and one
-  per column in each sample alone (`n_train_rows_per_sample`): a large simulation can carry a small data sample over the
-  first limit, and the test then has little power. With F features there are 1 + 2F + F(F - 1)/2 columns.
+- It needs 10 training rows per column counted over both samples together, and one effective row per column in each
+  sample alone: a large simulation can carry a small data sample over the first limit, and the test then has little
+  power. With F features there are 1 + 2F + F(F - 1)/2 columns.
   Above 50 features, name the products with `--pairs a:b,a:c` or use the BDT; no pair is dropped silently.
+
+**Enough units.** Both tests need 8 effective units in every sample, 1 / sum of the squared weight shares of its groups, or
+of its rows without a group column. Weighted simulation with a few dominating events fails this: 3,000 events with one
+that holds 60% of the weight count as 2.8. Then there is no p-value, only the distances; the same holds for a period.
 
 **Grouped data.** Rows of one run or event move together, so many rows are little evidence. With a group column the
 p-values of the distances come from a bootstrap of whole groups within each sample, not from the number of rows.
@@ -56,8 +60,7 @@ p-values of the distances come from a bootstrap of whole groups within each samp
   each. Two different names mean different kinds of group: equal labels are then unrelated.
 - Choose the largest unit that varies as a whole (run, period, simulation seed), not the event, when runs differ.
 - What counts is the effective number of groups, 1 / sum of the squared weight shares: 20 equal runs count as 20, but 20
-  runs of which one holds half of the rows count as 4. Below 8 in a grouped sample neither test runs, and a period below
-  8 shows its distance without a p-value.
+  runs of which one holds half of the rows count as 4.
 - One large run can take the power away even above 8. A test also counts as not run when its critical value
   (`ks.critical_d` per feature, `critical_auc`) is 1 or more, so that even a complete separation would not be found, or
   when its degrees of freedom (`groups.*.dof` for the distances, `classifier_test.dof`) are below
@@ -69,6 +72,9 @@ p-values of the distances come from a bootstrap of whole groups within each samp
   the same runs do not, and neither does splitting a long run (its rows still move together) or merging the short ones.
 - More than 1,024 groups are merged at random into 1,024 blocks, and a feature is compared on at most 1,024 cells; the
   output gives the numbers used (`groups`, `ks.cells`) and the `limits`.
+- Few groups can miss a rare value and then show too little spread, so a rejection also needs the test for independent
+  rows. That does not cover a rare condition shared by whole runs: when a few percent of the runs have it, none of the
+  runs taken does, and the other sample has no runs, the difference looks significant. Look at the distance first.
 - The two samples are resampled independently. When they share runs and the fluctuations of these runs, the test is
   conservative.
 - `--seed` drives the split and the resampling. The default number of resamples is max(2000, 40 F / alpha).
@@ -86,19 +92,26 @@ shift matters for the output (slices of the score, not only the inputs). `false`
 `critical_auc` and `ks.critical_d` are the smallest AUC and distance that the tests would have called a shift. An
 `--outcome no-shift` beside an open verdict gets a `remark`: the report does not support it.
 
-Measured on synthetic Gaussian features at `--alpha 0.05` (offsets are run-to-run, in units of the width of a feature):
+Measured on synthetic Gaussian features at `--alpha 0.05` (offsets are run-to-run, in units of the width of a feature).
+Rates are per comparison, those without a decision included: that is what `--alpha` limits. Among the decided comparisons
+`true` is more frequent, because one test that rejects is enough for `true` but `false` needs both tests: with 8 runs,
+offset 2 and 10 features 4.5% of all and 13% of the decided ones (66% `null`, 400 comparisons). With one run of 20% to 30%
+the distances do not run, so `true` is the only possible decision and its share among the decided ones says nothing.
 
 | Equal samples | False alarms |
 |---|---|
 | no groups; 2, 5, 20 features (2,000, 2,000, 5,000 rows per sample) | 3.8%, 6.8%, 5.0% of 400 |
-| 2 features, 20 runs of 100 rows in both samples, or in the target beside 2,000 or 20,000 ungrouped rows; offsets 0, 0.3, 1; unit or spread weights | 2.4% to 5.0% of 1,000 in 18 cases |
+| 2 features, 20 runs of 100 rows in both samples, or in the target beside 2,000 or 20,000 ungrouped rows; offsets 0, 0.3, 1; unit or spread weights | 1.5% to 5.0% of 1,000 in 18 cases |
 | 8 runs of 100 rows in both samples; offsets 0.3, 1 | 2.2%, 3.5% of 400 |
-| 8 runs of 100 rows beside 20,000 ungrouped rows; offsets 0.3, 1 | 2.8%, 4.8% of 1,000 |
+| 8 runs of 100 rows beside 20,000 ungrouped rows; offsets 0.3, 1 | 2.6%, 4.8% of 1,000 |
 | 20 runs of unequal size, log-normal of width 0.5; both samples in runs, or beside 20,000 ungrouped rows | 1.4% to 3.0% of 1,000 in 4 cases; no decision in 4% to 6% |
 | the same, width 1 and 1.5 | 0% to 0.9%; no decision in 64% to 77% and 91% to 98% |
 | the same, one run with 18% of the rows | 1.3% to 1.7%; no decision in 15% to 52% |
 | the same, one run with 20%, 25% or 30% | 0.7% to 2.1%; no decision in all others |
 | the same, one run with 50% or 80% | no decision in any of 8,000 |
+| 3,000 ungrouped rows with log-normal weights of width 1, 2, 3, 4; beside 20 runs (either way round) or 2,000 unit rows | 3.4% to 4.4%, 1.9% to 2.9%, 1.0% to 1.6%, 0.3% to 0.5% of 1,000; no decision in 0%, 15% to 23%, 59% to 65%, 86% to 89% |
+| the same, unit weights and one row with 20%, 30%, 60% of the weight | 1.2% to 2.2%, 0%, 0%; no decision in 37% to 47%, 91% to 98%, all |
+| a value in 1% or 5% of the rows; 80 or 100 target rows, single or in 8 runs, beside larger samples or 8 such runs | 0% to 3.1% of 1,000 in 6 cases |
 
 | Real change, 2 features, runs of 100 rows, offsets 0.3 | `true` | `false` | `null` |
 |---|---|---|---|
@@ -109,9 +122,11 @@ Measured on synthetic Gaussian features at `--alpha 0.05` (offsets are run-to-ru
 | shift of 0.5 width, 20 equal runs | 98% | 2% | 0% |
 | the same, one run with 18%; 20% to 30% | 61%; 44% to 47% | 24%; 0% | 15%; 53% to 56% |
 | 8 equal runs, shift of 0.5; 1 width | 51%; 99% | 49%; 0.6% | 0%; 0% |
+| 8 equal runs, correlation 0 against 0.8; 0.95 | 90%; 88% | 10%; 12% | 0%; 0% |
 
 So `false` with 8 runs does not exclude a shift of half a width: the median critical distance is 0.22 there and 0.12 with 20
-equal runs, while that shift makes a distance of about 0.19. Unequal runs cost power or the decision.
+equal runs, while that shift makes a distance of about 0.19. Nor does it exclude a change of correlation: 0 against 0.95 was
+missed in 12%. Unequal runs cost power or the decision.
 Without groups a correlation of 0.1 in one pair at 20,000 rows per sample was found in 100 of 100 cases with 2 and with 5
 features, in 76 with 20 features, and in 75 with 2 features and the BDT.
 
