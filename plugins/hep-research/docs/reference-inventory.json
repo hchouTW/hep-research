@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 228419,
+   "bytes": 240242,
    "uncited": 0
   },
   "hep-review": {
@@ -4825,8 +4825,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 14715,
-   "lines": 187,
+   "bytes": 21485,
+   "lines": 240,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/ml-analysis.md",
@@ -4840,7 +4840,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "d8136197d 2026-12-28"
+   "last_commit": "b317859d6 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -4866,6 +4866,7 @@
    "lines": 85,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-ml/assets/bdt_weights.py",
     "skills/hep-ml/assets/calibration.py",
     "skills/hep-ml/assets/hep_losses.py",
     "skills/hep-ml/assets/set_classifier.py",
@@ -4938,8 +4939,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 18815,
-   "lines": 246,
+   "bytes": 23868,
+   "lines": 297,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
@@ -4962,7 +4963,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "606435db0 2026-12-28"
+   "last_commit": "372a88bf3 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
