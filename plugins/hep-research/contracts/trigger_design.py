@@ -1112,6 +1112,8 @@ class DesignRules:
         self.samples = {s["id"]: s for s in ext.get("samples", [])}
         self.plans = {p["id"]: p for p in ext.get("efficiency_plan", [])}
         self.rates = ext.get("rate_estimate") or {}
+        self.informative = tuple(place for i, v in enumerate(ext.get("robustness", [])) if v["must_hold"] is False
+                                 for place in (f"robustness.{v['id']}.", f"robustness[{i}]."))
         self.opened: dict = {}                        # {place: table} of the rate-table files, which only the project check opens
         self.views: dict = {}
         for name in ("sources", "prescales", "switched", "active_seeds", "with_seeds", "runs", "feeding", "seeds_feeding", "region",
@@ -1120,7 +1122,8 @@ class DesignRules:
             setattr(self, name, functools.lru_cache(maxsize=None)(getattr(self, name)))
 
     def add(self, rule: int, name: str, path: str, message: str, severity: str = "error") -> None:
-        if self.illustrative and rule in ILLUSTRATIVE_WARNINGS:
+        informative = f"{path}.".startswith(self.informative) and name != "variation_without_numbers"  # without numbers it is no variation
+        if (self.illustrative and rule in ILLUSTRATIVE_WARNINGS) or (severity == "unresolved" and informative):
             severity = "warning"
         self.rep.add(severity, f"$.extension.{path}", f"trigger_design.td{rule}_{name}", message)
 
@@ -1178,7 +1181,8 @@ class DesignRules:
                 self.rep.add("error", path, "trigger_design.unresolved_not_listed",
                              f"'{marker}' is not named in unresolved_inputs: list every open input with its full path")
             else:
-                self.rep.add("warning" if td7.search(path) else "unresolved", path, "trigger_design.input_unresolved",
+                known_enough = td7.search(path) or f"{path.removeprefix('$.extension.')}.".startswith(self.informative)
+                self.rep.add("warning" if known_enough else "unresolved", path, "trigger_design.input_unresolved",
                              f"'{marker}': listed in unresolved_inputs")
 
     def omissions(self) -> None:
@@ -2319,9 +2323,9 @@ class DesignRules:
         return entries
 
     def passed_on_rates(self, where: str, block: dict) -> None:
-        """The stated rates of a stage without paths against those of the stages in 'after': their sum at most, and the largest at
-        least. Beside a stage that selects, one that only hands on unselected data gives no lower bound: the selection reads it. A stage
-        of which one path takes everything has the event rate of its inflow, too; its events may have another size."""
+        """The stated rates of a stage without paths against those of the stages in 'after': their sum at most, and at least the largest,
+        times the live share of that stage (wall_clock_floor). A stage of which one path takes everything has the event rate of its
+        inflow, too; its events may have another size."""
         entries, rounding = self.stage_entries(block), self.rates.get("declared_rounding", RATE_TOLERANCE)
         largest = MAX_ROUNDING if rounding == "unknown" else max(rounding, RATE_TOLERANCE)
         for column, entry in ((c["column"], s) for c in block.get("columns", []) for s in c["stages"]):
@@ -2335,22 +2339,37 @@ class DesignRules:
                 self.omitted(3, "inflow_not_stated", at, "the stage has no paths, so its rates are those of the stages that feed it: give the "
                              f"rates of {missing}")
                 continue
-            selecting = [s for s in after if self.stage_paths(s) or not self.sources(s)[1]] or after
             for key in ("or_rate_hz",) if paths else ("or_rate_hz", "bandwidth_Bps"):
                 fed = {s: entries[column, s][key] for s in after}
                 if "unknown" in (entry[key], *fed.values()):
                     continue  # reported with the markers
-                low, high = max(fed[s] for s in selecting), math.fsum(fed.values())
+                low, high = self.wall_clock_floor(entries, block, column, stage_id, key), math.fsum(fed.values())
                 above = entry[key] / high - 1.0 if high else (math.inf if entry[key] else 0.0)
-                off = max(above, 1.0 - entry[key] / low if low else 0.0)
-                if off > largest and whole:
+                surely, off = (max(above, 1.0 - entry[key] / floor if floor else 0.0) for floor in low)
+                if surely > largest and whole:
                     who = "a path that accepts everything without a prescale" if paths else "a stage without paths"
-                    self.add(3, "passed_rate_differs", at, f"{key} is {entry[key]:g}, and {who} passes on what feeds it: {low:g} to {high:g}. "
-                             "Rates are those of the live time of the stage, so its own dead time is not in them. "
+                    self.add(3, "passed_rate_differs", at, f"{key} is {entry[key]:g}, and {who} passes on what feeds it: {low[0]:g} to {high:g}. "
+                             "Two counts are right: per live time of the stage that feeds it, or per live time of the stage itself, which contains "
+                             "the dead time of the stage that feeds it. Both are rates of live time, so its own dead time is not in them. "
                              "A stage that rejects events, or joins hits into events, has a path with that condition; one that changes the event "
                              "size only has a path with the operator 'accept'")
-                elif off > RATE_TOLERANCE and (rounding == "unknown" or (off > largest and whole is None)):
-                    self.unknown(3, at, f"{key} against the stages that feed this one")
+                elif off > RATE_TOLERANCE and (rounding == "unknown" or off > largest):  # a prescale or a live share decides
+                    self.unknown(3, at, f"{key} against the stages that feed this one and their live fraction")
+
+    def wall_clock_floor(self, entries: dict, block: dict, column: str, stage_id: str, key: str) -> tuple[float, float]:
+        """(least, most) value of the lowest rate that a stage which takes everything can state: the largest rate that feeds it, times the live
+        share of that stage. They differ where the live share is not known. A stage that only passes on may state its rate without the
+        dead time before it, so its floor counts, too. Beside a stage that selects, one that hands on unselected data gives no floor."""
+        after, floors = self.stages[stage_id].get("after", []), []
+        for source in [s for s in after if self.stage_paths(s) or not self.sources(s)[1]] or after:
+            rate, paths = entries[column, source][key], sorted(self.stage_paths(source))
+            before = self.stages[source].get("after", [])
+            passes = self.takes_everything(paths, column) and key == "or_rate_hz" if paths else True
+            floor = (rate, rate)
+            if before and passes and all(entries.get((column, s), {}).get(key, "unknown") != "unknown" for s in before):
+                floor = tuple(min(rate, f) for f in self.wall_clock_floor(entries, block, column, source, key))
+            floors.append([f * share for f, share in zip(floor, self.live_range(self.stages[source], block, column))])
+        return max(f[0] for f in floors), max(f[1] for f in floors)
 
     def rate_uncertainties(self) -> None:
         missing = [] if "extrapolation" in self.rates else ["extrapolation"]
@@ -2585,12 +2604,24 @@ class DesignRules:
         dead_time, rows = stage.get("dead_time", {"model": "unknown"}), {(r["stage"], r["condition_bin"]): r for r in block.get("live_time", [])}
         if dead_time["model"] == "none":
             return 1.0
-        times = [(row["id"], row["wall_clock_s"]) for row in self.ext["conditions"]["bins"] if boxes_overlap(
-            row["intervals"], self.columns[column_id]["intervals"])]
         try:
+            times = [(name, row["wall_clock_s"]) for name, row in self.bins.items() if boxes_overlap(
+                row["intervals"], self.columns[column_id]["intervals"])]
             return math.fsum(t * live_fraction(dead_time, rows[stage["id"], name]) for name, t in times if t) / math.fsum(t for _, t in times)
         except (KeyError, UnknownInput, ZeroDivisionError):
             return None
+
+    def live_range(self, stage: dict, block: dict, column_id: str) -> tuple[float, float]:
+        """(least, most) of live_share(): without the times of the bins, those of the bins; 0 to 1 where a live fraction is not known."""
+        share, rows = self.live_share(stage, block, column_id), {(r["stage"], r["condition_bin"]): r for r in block.get("live_time", [])}
+        if share is not None:
+            return share, share
+        try:
+            bins = [live_fraction(stage["dead_time"], rows[stage["id"], name]) for name, row in self.bins.items() if boxes_overlap(
+                row["intervals"], self.columns[column_id]["intervals"])]
+            return min(bins), max(bins)
+        except (KeyError, UnknownInput, ValueError):
+            return 0.0, 1.0
 
     def column_times(self) -> dict:
         """{column: the wall-clock time of the condition bins inside it, 'unknown', or None when it is not stated or a bin lies in
