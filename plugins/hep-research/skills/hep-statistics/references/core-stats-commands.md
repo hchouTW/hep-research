@@ -1210,7 +1210,9 @@ wrong, or the interval was empty, with status ok, when one signal event was a sm
   limit that does not cross inside `--poi-range` is `incomplete` (`limit-beyond-grid`), and one at the first grid
   value warns. Asymptotic expected CLs+b limits are z + N in units of the Asimov sigma for every band N (CCGV 2011
   eq. (66), second branch below the median), the POI's lower bound when z + N <= 0. The asymptotic search starts several
-  standard deviations above the best fit; an upper end of `--poi-range` ends the CLs+b search at 64 times its value.
+  standard deviations above the best fit; an upper end of `--poi-range` ends the CLs+b search at 64 times its value;
+  a CLs+b limit or band not found there is null, named in the warning `limit-beyond-grid`, and the CLs limit stays
+  valid. A CLs limit, observed or expected, beyond the POI's upper bound is refused (exit 2) and named.
 - `pcl [--power-threshold P]`: the CLs+b limit, never below the expected CLs+b limit at the power threshold (default
   Phi(-1) = 0.158655, the -1 sigma band; asymptotic: z + N as for `cls`); with toys the threshold must be one of
   the reported bands Phi(k), k = -2..2, matched within 5e-6 (0.02275, 0.15866, 0.5, 0.84134, 0.97725).

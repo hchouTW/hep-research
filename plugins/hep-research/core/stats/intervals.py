@@ -95,6 +95,7 @@ if __package__ in (None, ""):  # run as a script: put the plugin root on sys.pat
     _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 
 import argparse
+import contextlib
 import json
 import math
 import sys
@@ -1508,6 +1509,17 @@ def cls_scan(prob: Problem, sel, cl: float, grid: list, toys: int, seed: int, ki
             "grid_flags": flags}
 
 
+def _beyond_bound(q_obs, q_a, cl: float, highest: float) -> str | None:
+    """Which CLs limits, observed or expected, lie beyond the POI's upper bound: a message, None when none does."""
+    from core.stats.likelihood_limits import _cls_asymptotic
+    asimov = q_a(highest)
+    beyond = ["observed"] if _cls_asymptotic(q_obs(highest), asimov) > 1.0 - cl else []
+    beyond += [f"expected {nm}" for nm, k in BANDS
+               if math.sqrt(max(asimov, 0.0)) < _ND.inv_cdf(1.0 - (1.0 - cl) * _ND.cdf(k)) + k]
+    return (f"limits beyond the POI's upper bound {highest:g}: {', '.join(beyond)}; raise the bound in the model"
+            if beyond else None)
+
+
 def cls_asymptotic(prob: Problem, sel, cl: float, hi: float | None = None) -> dict:
     """Asymptotic CLs and CLs+b limits with the background-only Asimov data set (builtin binned-poisson models). The
     search starts at _poi_reach of the data and of the Asimov data set, or at hi when that is lower; the CLs+b
@@ -1539,12 +1551,19 @@ def cls_asymptotic(prob: Problem, sel, cl: float, hi: float | None = None) -> di
     top = 2.0 ** 20 * reach if hi is None else 64.0 * hi
     highest = prob.poi_bounds[1]
     top = top if highest is None else min(top, highest)
+
+    def inside(q):      # the search for the CLs limits doubles its range: it stops at the POI's upper bound
+        return q if highest is None else lambda m: q(min(m, highest))
     try:
-        res = _asymptotic_cls_results(q_obs, q_a, cl, reach if hi is None or not 0.0 < hi < reach else hi)
+        res = _asymptotic_cls_results(inside(q_obs), inside(q_a), cl, reach if hi is None or not 0.0 < hi < reach else hi)
         clsb_obs = _root_decreasing(lambda m: _clsb_asymptotic(q_obs(m), q_a(m)) - (1.0 - cl), mu_b, top)
         expected_clsb = {nm: expected_band_limit_asymptotic(q_a, cl, k, mu_b, top) for nm, k in BANDS}
     except Exception as exc:  # noqa: BLE001 - LikelihoodError: the limit lies beyond the range
-        raise IntervalsError(f"asymptotic CLs: {exc}") from exc
+        why = None
+        if highest is not None:
+            with contextlib.suppress(te.ToyFailure):    # no fit at the bound: the first message stands
+                why = _beyond_bound(q_obs, q_a, cl, highest)
+        raise IntervalsError(f"asymptotic CLs: {why or exc}") from exc
     return {"observed_upper_limit": res["asymptotic_observed_cls_upper_limit"],
             "observed_clsb_upper_limit": clsb_obs, "b_only_generated_at": mu_b,
             "expected": res["asymptotic_expected_limits"]["cls"],
@@ -2298,6 +2317,11 @@ def _limits(run: Run, op: str) -> tuple:
         res["q_asimov_fn"] = res.pop("q_asimov")
         res.pop("q_observed")
         out["method"] = "asymptotic (CCGV 2011, background-only Asimov data set)"
+        beyond = ["clsb"] if res["observed_clsb_upper_limit"] is None else []
+        beyond += [f"clsb_{nm}" for nm, _ in BANDS if res["expected_clsb"][nm] is None]
+        if beyond:
+            out["warnings"] = [f"limit-beyond-grid: {', '.join(beyond)} do not cross alpha up to {res['scan_top']:g}, the "
+                               "end of the CLs+b search (64 times the upper end of --poi-range); extend it upwards"]
         return out, res, ctx, sel
     if a.poi_range is None:
         raise IntervalsError("toy CLs needs --poi-range LO HI (the grid of tested POI values)")
