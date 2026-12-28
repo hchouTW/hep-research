@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 285594,
+   "bytes": 289990,
    "uncited": 0
   },
   "hep-review": {
@@ -5300,8 +5300,8 @@
   {
    "path": "skills/hep-ml/references/uncertainty-and-calibration.md",
    "owner": "hep-ml",
-   "bytes": 6919,
-   "lines": 107,
+   "bytes": 11315,
+   "lines": 153,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
