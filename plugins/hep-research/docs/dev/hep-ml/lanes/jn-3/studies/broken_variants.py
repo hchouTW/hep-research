@@ -1,5 +1,6 @@
 """Broken variants on copies of the needed files: which tests of join JN-3 catch each one?
 Usage: broken_variants.py PLUGIN_ROOT WORK_DIR [PROCESSES [TITLE_PART]]; prints one line per variant, exit 1 when one survives."""
+import os
 import re
 import shutil
 import subprocess
@@ -15,6 +16,8 @@ TEMPLATES, CHECK, NETWORK, TRAINER, LOOP, EVENTS = (
 CHAIN, HAND, SETS, TASKS, COLUMNS, INPUTS = (TESTS + name for name in (
     "test_join_network_chain", "test_score_systematics", "test_inference_set_models", "test_train_classifier_tasks", "test_training_data_columnar",
     "test_check_training_inputs"))
+MAPS, ARRAYS, SPLIT, TRAINED = (f"{CHAIN}.NetworkChain.{name}" for name in (
+    "test_calibration_and_templates", "test_set_models_on_arrays", "test_check_with_the_real_split_test", "test_training_events_in_templates"))
 VARIANTS = [
     ("unchanged, chain", CHAIN, TEMPLATES, "", ""),
     ("unchanged, templates", HAND, TEMPLATES, "", ""),
@@ -23,15 +26,15 @@ VARIANTS = [
     ("unchanged, columns", COLUMNS, TEMPLATES, "", ""),
     ("unchanged, input check", INPUTS, TEMPLATES, "", ""),
     # the chain
-    ("map without its prior change", CHAIN, NETWORK, "    if prior:\n        z = z + math.log(float(prior))\n", ""),
-    ("vector map without offsets", CHAIN, NETWORK, 'z * np.asarray(par["scale"]) + np.asarray(par["offset"])', 'z * np.asarray(par["scale"])'),
-    ("temperature multiplies", CHAIN, NETWORK, 'z = z / par["temperature"] if method', 'z = z * par["temperature"] if method'),
-    ("particles not cut to max_particles", CHAIN, NETWORK, 'first_particles(particles, mask, kind["max_particles"])', "(particles, mask)"),
-    ("particles not standardized", CHAIN, NETWORK, "apply_particle_preprocessing(cut, kept, steps, names)", "cut"),
-    ("event features without preprocessing", CHAIN, NETWORK, "event_inputs = apply_preprocessing(x, steps, features)",
+    ("map without its prior change", MAPS, NETWORK, "    if prior:\n        z = z + math.log(float(prior))\n", ""),
+    ("vector map without offsets", MAPS, NETWORK, 'z * np.asarray(par["scale"]) + np.asarray(par["offset"])', 'z * np.asarray(par["scale"])'),
+    ("temperature multiplies", MAPS, NETWORK, 'z = z / par["temperature"] if method', 'z = z * par["temperature"] if method'),
+    ("particles not cut to max_particles", ARRAYS, NETWORK, 'first_particles(particles, mask, kind["max_particles"])', "(particles, mask)"),
+    ("particles not standardized", ARRAYS, NETWORK, "apply_particle_preprocessing(cut, kept, steps, names)", "cut"),
+    ("event features without preprocessing", ARRAYS, NETWORK, "event_inputs = apply_preprocessing(x, steps, features)",
      'event_inputs = apply_preprocessing(x, [s for s in steps if s["step"] == "missing-values"], features)'),
-    ("ids go through a float", CHAIN, NETWORK, "return [str(v) for v in cells[id_col].tolist()]", "return [str(int(float(v))) for v in cells[id_col].tolist()]"),
-    ("the real split test is not found", CHAIN, CHECK, "from domain_shift_report import split_test as run_test", "from domain_shift_report import no_test as run_test"),
+    ("ids go through a float", ARRAYS, NETWORK, "return [str(v) for v in cells[id_col].tolist()]", "return [str(int(float(v))) for v in cells[id_col].tolist()]"),
+    ("the real split test is not found", SPLIT, CHECK, "from domain_shift_report import split_test as run_test", "from domain_shift_report import no_test as run_test"),
     # one rule for sentinels
     ("sentinel in double precision only", COLUMNS, EVENTS, "return np.isin(values, numbers + [", "return np.isin(values, numbers + 0 * ["),
     ("far sentinel becomes infinite", COLUMNS, EVENTS, "if abs(s) <= FLOAT32_ROUNDS_TO_FINITE", "if True"),
@@ -64,7 +67,7 @@ VARIANTS = [
     ("table without ids: row numbers are compared", SETS, NETWORK, 'training_events(scored["cells"].get(args.id_col),', 'training_events(ids,'),
     ("no record in the sidecar", SETS, NETWORK, '            "training_events": trained,\n', ""),
     ("no warning in the output", SETS, NETWORK, '        summary["warnings"] += training_event_warnings(trained, len(ids))\n', "        pass\n"),
-    ("chain: no record in the sidecar", CHAIN, NETWORK, '            "training_events": trained,\n', ""),
+    ("chain: no record in the sidecar", TRAINED, NETWORK, '            "training_events": trained,\n', ""),
     # warnings of a calibration
     ("calibration: nothing passed on", SETS, NETWORK, "    warnings += calibration_warnings(path, doc)\n", ""),
     ("calibration: warnings of the block only", SETS, NETWORK, '(doc.get("warnings"), doc["calibration"].get("warnings"), doc.get("map_warnings"))',
@@ -94,7 +97,7 @@ VARIANTS = [
 """),
     ("templates: events outside the edges count", HAND, TEMPLATES, 'events["file"][events["bin"] >= 0]', 'events["file"]'),
     ("templates: no record in the summary", HAND, TEMPLATES, '"training_events": side.get("training_events")', '"training_events": None'),
-    ("chain: no warning for training events", CHAIN, TEMPLATES, "        if seen:\n", "        if False:\n"),
+    ("chain: no warning for training events", TRAINED, TEMPLATES, "        if seen:\n", "        if False:\n"),
     # samples of a shared id
     ("shared ids: all lost ids per pair", HAND, TEMPLATES, "ids = np.intersect1d(np.intersect1d(lost[lost % span == a] // span, gained[gained % span == b] // span), changed)",
      "ids = lost[lost % span == a]"),
@@ -136,7 +139,8 @@ def outcome(item):
         elif source.is_file():
             shutil.copy(source, place / part)
     (place / file).write_text(text.replace(old, changed) if old else text)
-    res = subprocess.run([sys.executable, "-B", "-m", "unittest", module], cwd=place, capture_output=True, text=True)
+    res = subprocess.run([sys.executable, "-B", "-m", "unittest", module], cwd=place, capture_output=True, text=True,
+                         env={**os.environ, "OMP_NUM_THREADS": "1"})
     caught = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", res.stderr, re.M)))
     shutil.rmtree(place)
     return title, res.returncode, caught or res.stderr[-300:].split("\n")

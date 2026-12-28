@@ -7,6 +7,7 @@ import csv
 import importlib.util
 import json
 import math
+import os
 import subprocess
 import sys
 import tempfile
@@ -37,8 +38,9 @@ def installed(suffix):
 
 
 def call(script, *arguments, code=(0,)):
-    """Exit code and what was printed; the JSON object for every tool but the trainer, whose last line it is."""
-    res = subprocess.run([sys.executable, "-B", str(script), *map(str, arguments)], capture_output=True, text=True, timeout=900)
+    """The JSON object that a tool prints; for the trainer it is the last line. One thread: the networks are small."""
+    res = subprocess.run([sys.executable, "-B", str(script), *map(str, arguments)], capture_output=True, text=True, timeout=900,
+                         env={**os.environ, "OMP_NUM_THREADS": "1"})
     if res.returncode not in code:
         raise AssertionError(f"{script}: exit {res.returncode}\n{res.stdout[-3000:]}{res.stderr[-3000:]}")
     return json.loads(res.stdout.splitlines()[-1] if Path(script).name == "train_classifier.py" else res.stdout)
@@ -354,7 +356,7 @@ class NetworkChain(base.Workdir):
         """A CSV column has one number per row: refused as a particle column, with the reason and without a traceback."""
         res = subprocess.run([sys.executable, "-B", str(ASSETS / "train_classifier.py"), "--data", str(self.stored(2, ".csv")), "--split-manifest",
                               str(self.shared / "splits2.json"), "--model", "pfn", "--particle-columns", "met,angle", "--output-dir",
-                              str(self.folder / "none")], capture_output=True, text=True)
+                              str(self.folder / "none")], capture_output=True, text=True, timeout=300)
         self.assertEqual(res.returncode, 2, res.stderr)
         self.assertIn("[rows, particles]", json.loads(res.stdout.splitlines()[-1])["error"])
 
