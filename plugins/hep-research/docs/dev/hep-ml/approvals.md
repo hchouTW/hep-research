@@ -1,0 +1,18 @@
+# Approvals and cluster values (P4)
+
+Date 2026-12-28. Origin: `author` (answers of that day), `discovered` (driver `facts`) or `default` (task file).
+
+| Value | Setting | Origin |
+| --- | --- | --- |
+| Adoption | D1 to D8 and the defaults of the open questions; agents, at most 8 at once | author |
+| Partition, account, QoS | `edr1-al9_short_serial`, `ams`, `normal`; longest job 4 h | author; QoS discovered |
+| Nodes left out | `hpa-wn[06-09]`, `hpa-wn23`: excluded by the author in earlier tasks on this site | earlier tasks |
+| Checkout | A separate clone, `<top>`; the other tasks have their own | author |
+| Work root | `<work root>`, on the shared file system, outside every Git project | author |
+| Test environment | `<work root>/env/py313`; download of the pinned packages into the work root | author |
+| Budget | 1,000 core-hours; 128 cores at the same time | author |
+| Memory and array size per job | 64 GB, 500 tasks | default of the driver |
+| Submit and cancel this task's own jobs, remove its run worktrees | yes, within the budget | author |
+| GPU | none; the GPU check of WP-D is `not-run` | default |
+| Push, draft pull requests, merge into `main`, release, `gh` writes | no | author |
+| Paid model runs; public data (WP-M2) | no | author |
