@@ -98,6 +98,8 @@ Changed during development, before the recorded seeds; no limit was touched:
 - Step 14: the size a bin can find is computed for a class that is less frequent by a factor f, with its variance, for each class in turn, because the uncertainty at f = 1 promised too much. Without such a size nothing is promised.
 - Step 15: N of the paired test is the smaller of the values with the log-odds before and after the map.
 - Step 15: where the paired test has too few entries, `biased` before and `compatible` after counts as better.
+- Step 14, after the first run on fresh seeds (seed 20261229, run on commit 791b6dc9d; its result stays on record): the size stated for the offset gets a margin of 2.5 / sqrt(N) uncertainties. With N near 25 the judged samples are those that lack heavy events, which moved the pull by -0.46 in one case, and only 78% of the stated shifts were found (S3: 85%). That run also ended early in four shares with an OverflowError in N, now fixed. The changed rule needs another set of fresh seeds.
+- Row S3, common shift: the size that the same sample states, not the one of the first toy.
 - Row S3 with a factor in one bin: the signal weights there are lowered until the average bias equals the stated size.
 
 - Every defect of the broken-variants study must be caught by at least one test.

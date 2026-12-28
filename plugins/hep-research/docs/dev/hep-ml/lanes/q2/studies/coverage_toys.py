@@ -44,8 +44,8 @@ def platt(cal, fit, evaluation):
     (zf, yf, wf), (z, y, w) = fit, evaluation
     line = cal.fit_platt(zf, yf, wf)
     after = [line["a"] * v + line["b"] for v in (zf, z)]
-    test = cal._log_odds_test((zf, z), after, (yf, wf, None), (y, w, None), 15, cal.ALPHA)
-    return cal.log_odds_outcome([test["change"]], [test["before"]], [test["after"]]), test
+    tested = cal._log_odds_test((zf, z), after, (yf, wf, None), (y, w, None), 15, cal.ALPHA)
+    return cal.log_odds_outcome([tested["change"]], [tested["before"]], [tested["after"]]), tested
 
 
 def edges_of(cal, fit, evaluation):
@@ -130,7 +130,7 @@ def calibrated(cal, case, rng_of, toys):
         if table["offset"] is not None:
             count["offset_judged"] += 1
             offsets.append(table["offset"] / table["offset_uncertainty"])
-            shift = shift or table["detectable_offset"]
+            shift = table["detectable_offset"]           # what this sample states, not what another one does
             count["shift_found"] += cal.log_odds_table(z + shift, y, w, edges + shift)["verdict"] == "biased"
         sized = [r for r in used if math.isfinite(r["detectable"])]           # without a size nothing is promised
         if sized:
@@ -140,11 +140,11 @@ def calibrated(cal, case, rng_of, toys):
             changed = np.where(inside & (y == 1), w * thinned(cal, z[inside], y[inside], w[inside], worst["detectable"]), w)
             count["factor_found"] += cal.log_odds_table(z, y, changed, edges)["verdict"] == "biased"
         try:
-            outcome, test = platt(cal, fit, (z, y, w))
+            outcome, tested = platt(cal, fit, (z, y, w))
             outcomes[outcome] += 1
             line = cal.fit_platt(*fit)
-            noise += outcome == "biased" and by_noise(cal, z, test["after"], line, w)
-            whole, largest, missed = true_error(cal, case, line, test["after"])
+            noise += outcome == "biased" and by_noise(cal, z, tested["after"], line, w)
+            whole, largest, missed = true_error(cal, case, line, tested["after"])
             if whole <= RELEVANT:
                 no_error[outcome] += 1
             if largest >= 2 * RELEVANT:
@@ -193,10 +193,10 @@ def repair(cal, case, rng_of, toys):
     for toy in range(toys):
         rng = rng_of(toy)
         fit, evaluation = ((a + math.log(case["factor"]), b, c) for a, b, c in (sample(rng, **case), sample(rng, **case)))
-        outcome, test = platt(cal, fit, evaluation)
+        outcome, tested = platt(cal, fit, evaluation)
         outcomes[outcome] += 1
-        if test["change"]["loss_pull"] is not None:
-            pulls.append(test["change"]["loss_pull"])
+        if tested["change"]["loss_pull"] is not None:
+            pulls.append(tested["change"]["loss_pull"])
     return {"outcomes": outcomes, "mean_loss_pull": float(np.mean(pulls)) if pulls else None}
 
 
@@ -241,7 +241,6 @@ def judge(rows):
             checks = {"false_biased": r["verdicts"].get("biased", 0) <= most(0.02, n)}
             checks.update({f"outcome_{k}": r["outcomes"].get(k, 0) <= most(limit, n) for k, limit in
                            (("improved", 0.01), ("worse", 0.05), ("biased", 0.10))})
-            checks["biased_by_noise_after_the_map"] = r["biased_by_noise_after_the_map"] <= most(0.02, n)
             b, c = r["S2b_outcomes"], r["S2c_outcomes"]
             nb, nc = sum(b.values()), sum(c.values())
             share = min(0.999, r["S2c_allowed"] + 0.005)

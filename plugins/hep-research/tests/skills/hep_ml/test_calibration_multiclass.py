@@ -224,6 +224,10 @@ class LogOdds(unittest.TestCase):
         self.assertLess(cal.term_entries(z, y, heavy, (one, one)), 2)
         self.assertAlmostEqual(cal.term_entries(z, y, w, (one, one), np.arange(400) // 4), 200, places=6)   # 100 groups, 2 classes
         self.assertEqual(cal.term_entries(z, y, w, (0 * one, 0 * one)), 0.0)
+        # terms of 1e-130 beside a number that enters no sum (the signal term at the place of a background event)
+        far = np.where(y, 10.0, 5.0)
+        small = np.where(y, 1e-130, 1.0), np.where(y, 0.0, 1e-130)
+        self.assertAlmostEqual(cal.term_entries(far, y, one, small), 400, places=6)
         # 100 signal events of weight 1 at z = 2, 100 background events of weight 50 at z = -9 and none at z = 2, where the
         # signal implies a weight of 100 exp(-2), or 0.27 events; the background implies a signal of 5000 exp(-9) at z = -9.
         # Terms: 1 for signal, exp(z) for background
@@ -345,6 +349,8 @@ class LogOdds(unittest.TestCase):
         missed = table["largest_bias_that_could_be_missed"]
         self.assertEqual(missed["detectable"], max(r["detectable"] for r in table["bins"]))
         self.assertIn(f"factor of {math.exp(missed['detectable']):.3g} could have been missed (log-odds", cal.log_odds_comment(table))
+        self.assertAlmostEqual(table["detectable_offset"] / table["offset_uncertainty"],
+                               2.9352 + 1.2816 + 2.5 / math.sqrt(table["offset_entries"]), places=3)
         # an error of that size in that bin is found: the signal there is less frequent than the scores say
         z, y, w = rare([24, 1], 0.5)
         inside = (z > (missed["lo"] or -99)) & (z <= (missed["hi"] or 99)) & (y == 1)
@@ -686,8 +692,8 @@ class CommandLine(unittest.TestCase):
         old = self.run_tool(*few, "--method", "platt")
         self.assertEqual((old["verdict"], old["inconclusive_tests"]), ("inconclusive", ["signal against background"]))
         for option in (("--outcome-basis", "auto"), ("--output-semantics", "probability"), ("--group-col", "id")):
-            new = self.run_tool(*few, "--method", "platt", *option, code=3)
-            self.assertEqual((new["verdict"], new["calibration"]["params"]), ("inconclusive", old["calibration"]["params"]))
+            undecided = self.run_tool(*few, "--method", "platt", *option, code=3)
+            self.assertEqual((undecided["verdict"], undecided["calibration"]["params"]), ("inconclusive", old["calibration"]["params"]))
         common = self.rare_files(0.5, 1.0, signals=60)                  # the ECE decides, the test beside it is undecided
         self.assertNotEqual(self.run_tool(*common, "--method", "platt")["verdict"], "inconclusive")
         self.run_tool(*common, "--method", "platt", "--outcome-basis", "ece", code=3)

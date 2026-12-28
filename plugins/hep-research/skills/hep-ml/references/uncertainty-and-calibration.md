@@ -34,10 +34,14 @@ below a class fraction of 1 % or with `--output-semantics density-ratio`. Read `
 - `improved` and `worse` come from the log-loss before minus after on the same events (p < 0.005 each). With 1,000 signal
   events a common error by 1.25 is called `improved` in about half of the cases, one by 1.5 nearly always.
 
-A rare signal (fraction of 1 % or less) and classes 2 to 4 standard deviations apart are a trap: a few heavy background
-events at high score determine a Platt fit, and with 10,000 events per class between 20 % and 90 % of the maps fitted to
-calibrated toy scores were really biased. If the scores before the map show no bias, keep them; otherwise enrich the
+A rare signal and classes 2 to 4 standard deviations apart are a trap: a few heavy background events at high score
+determine a Platt fit. With 10,000 events per class, 8 % to 18 % of the maps fitted to calibrated toy scores were really
+biased at a signal fraction of 1 %, and 31 % to 85 % at 0.1 % or below. If the scores before the map show no bias, keep them; otherwise enrich the
 background in the signal-like range (more events of smaller weight), or correct a known prior change alone (`--prior-ratio-change`).
+
+Not shown: for well separated classes nearly every fitted map in the toys had a real error, so about half of the sample
+types studied (most of those 4 or more standard deviations apart) had too few correct maps to say how often a correct map is
+called `biased` there. For scores that are calibrated before any map that rate was measured everywhere and stayed below 2 %.
 
 For a density ratio with more classes every pair is tested, because calibrated classes do not imply calibrated ratios.
 Uncertainties take events, or the groups of `--group-col`, as independent, and are too large for samples normalized to

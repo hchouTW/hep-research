@@ -52,9 +52,9 @@ with --output-semantics density-ratio (--outcome-basis chooses), and validation.
 signal events, a common error of the odds by 1.25 is called improved in about half of the cases, one by 1.5 nearly always.
 The limits are proposals, not a published standard.
 
-Rare signal and good separation: do not trust a Platt map because it converged. For a signal fraction of 1 % or less and
-classes 2 to 4 standard deviations apart, with 10,000 events per class, between 20 % and 90 % of the Platt
-maps fitted to calibrated scores were found to be biased, because a few heavy background events determine the fit. Compare
+Rare signal and good separation: do not trust a Platt map because it converged. For classes 2 to 4 standard deviations
+apart and 10,000 events per class, 8 % to 18 % of the Platt maps fitted to calibrated scores were found to be biased at a
+signal fraction of 1 %, and 31 % to 85 % at 0.1 % or below, because a few heavy background events determine the fit. Compare
 before and after: when the scores before the map are not biased, keep them. Otherwise enrich the background in the
 signal-like range (more events of smaller weight), or fit an offset alone with --prior-ratio-change from known fractions.
 
@@ -560,10 +560,10 @@ def term_entries(z, y, w, size, groups=None, share=None):
     background); the expected sums then count alone, because the few events there are too noisy a guide. 0 when a class
     has no positive net weight.
     """
-    heaviest, largest = float(np.abs(w).max(initial=0.0)), max(float(np.abs(g).max(initial=0.0)) for g in size)
-    if not (heaviest > 0 and largest > 0):
+    heaviest = float(np.abs(w).max(initial=0.0))
+    if not heaviest > 0:
         return 0.0
-    w, size = w / heaviest, [g / largest for g in size]         # so that no power below leaves the range of a float
+    w = w / heaviest
     parts = []
     for c in (y, ~y):
         summed = _group_sums(w[c], None if groups is None else groups[c])
@@ -572,6 +572,11 @@ def term_entries(z, y, w, size, groups=None, share=None):
             return 0.0
         parts.append((c, float(np.sum(summed ** 2)) / net, float(np.sum(np.abs(summed) ** 3)) / net))
     split = math.log(parts[0][1] / parts[1][1])         # above it the background has fewer effective events per unit of z
+    # scaled by the largest term that enters, so that no power below leaves the range of a float
+    largest = max(float(np.abs(g[own | thin]).max(initial=0.0)) for g, own, thin in zip(size, (y, ~y), (z <= split, z > split)))
+    if not largest > 0:
+        return 0.0
+    size = [g / largest for g in size]
     totals = [0.0, 0.0]
     for (own, *moment), (other, *_), sign, thin, g, r in zip(parts, parts[::-1], (1.0, -1.0), (z <= split, z > split), size,
                                                               share or (1.0, 1.0)):
@@ -586,8 +591,8 @@ def term_entries(z, y, w, size, groups=None, share=None):
 
 
 def _skew_entries(squares, cubes):
-    """squares^3 / cubes^2, without leaving the range of a float; 0 without terms."""
-    return squares * (squares / cubes) ** 2 if squares > 0 and cubes > 0 else 0.0
+    """squares^3 / cubes^2; 0 without terms, or where the cubes are lost to the end of the range of a float."""
+    return squares * (squares / cubes) ** 2 if squares > 0 and cubes > 1e-100 * squares else 0.0
 
 
 def _class_entries(w, groups=None):
@@ -811,7 +816,8 @@ def log_odds_table(z, labels, weights=None, edges=(), alpha=ALPHA, groups=None):
            "effective_signal": effective_entries(w[y]), "effective_background": effective_entries(w[~y]), "bins": rows}
     if found is not None:
         out.update(offset=found["offset"], offset_uncertainty=found["uncertainty"],
-                   detectable_offset=(two_sided_limit(alpha / 3) + _POWER) * found["uncertainty"])
+                   # near the smallest sample that is judged, the judged ones lack heavy events by selection, which moves the pull
+                   detectable_offset=(two_sided_limit(alpha / 3) + _POWER + 2.5 / math.sqrt(entries)) * found["uncertainty"])
     if p_values and out["p_value"] < alpha:
         out["verdict"] = "biased"
     elif (found is not None and len(rows) > 1 and len(used) == len(rows)
@@ -852,12 +858,12 @@ def log_odds_change(z_before, z_after, labels, weights=None, alpha=ALPHA, groups
         out.update(loss_pull=pull, verdict="better" if pull > limit else "worse" if pull < -limit else "none")
     offsets = [_offset(z, y, w, groups) if y.any() and not y.all() else None for z in (before, after)]
     if all(o is not None and o["entries"] >= MIN_ENTRIES for o in offsets):
-        old, new = offsets
-        moved = abs(new["offset"]) - abs(old["offset"])
-        influence = math.copysign(1, new["offset"]) * new["influence"] - math.copysign(1, old["offset"]) * old["influence"]
+        earlier, later = offsets
+        moved = abs(later["offset"]) - abs(earlier["offset"])
+        influence = math.copysign(1, later["offset"]) * later["influence"] - math.copysign(1, earlier["offset"]) * earlier["influence"]
         unc = float(math.sqrt(np.sum(_group_sums(influence, groups) ** 2)))
         out.update(offset_moved_away=moved, offset_moved_away_uncertainty=unc)
-        if moved > limit * unc and 3 * two_sided(new["offset"] / new["uncertainty"]) < alpha:
+        if moved > limit * unc and 3 * two_sided(later["offset"] / later["uncertainty"]) < alpha:
             out["verdict"] = "worse"
     return out, [w * np.where(y, *side) for side in loss]
 
@@ -1422,7 +1428,7 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
     rb = calibration_report(before_p, ey, ew, a.bins, a.binning)
     ra = calibration_report(after_p, ey, ew, a.bins, a.binning)
     uw = [np.ones(y.size) if w is None else w for y, w in ((fy, fw), (ey, ew))]
-    test = _log_odds_test((fz, ez), (fz_after, ez_after), (fy, uw[0], fg), (ey, uw[1], eg), a.bins, ALPHA)
+    judged = _log_odds_test((fz, ez), (fz_after, ez_after), (fy, uw[0], fg), (ey, uw[1], eg), a.bins, ALPHA)
     net = float(uw[1].sum())
     prior_fraction = float(uw[1][ey == 1].sum()) / net if net > 0 else 0.0
     basis, reason = _outcome_basis(a.outcome_basis, a.output_semantics, [prior_fraction, 1 - prior_fraction])
@@ -1433,8 +1439,8 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
                   "bins": a.bins, "binning": a.binning, "floor": ra["ece_floor"]}
     outcome = calibration_outcome(rb["ece"], ra["ece"], ra["ece_floor"])
     if basis == "log-odds":
-        outcome = _judge_log_odds({"": test}, validation, warnings)
-    undecided = ["signal against background"] if test["after"]["verdict"] == "inconclusive" else []
+        outcome = _judge_log_odds({"": judged}, validation, warnings)
+    undecided = ["signal against background"] if judged["after"]["verdict"] == "inconclusive" else []
     return {
         "model_hash": model_hash,
         "calibration": {
@@ -1451,8 +1457,8 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
         "reliability": {"before": rb["table"], "after": ra["table"]},
         "outcome_basis": {"basis": basis, "reason": reason, "signal_fraction": prior_fraction},
         **_verdict(a, outcome, undecided),
-        "log_odds": {"assumption": assumption, **{k: test[k] for k in ("before", "after", "change")},
-                     "comment": log_odds_comment(test["after"])},
+        "log_odds": {"assumption": assumption, **{k: judged[k] for k in ("before", "after", "change")},
+                     "comment": log_odds_comment(judged["after"])},
         "warnings": [*warnings, *remarks],
     }
 
@@ -1527,11 +1533,11 @@ def _pair_test(scores, i, j, fit, evaluation, bins, alpha):
     chosen = [(s[0] == i) | (s[0] == j) for s in (fit, evaluation)]
     odds = [[p[c, i] - p[c, j] for p, c in zip(side, chosen)] for side in scores]
     parts = [(s[0][c] == i, s[1][c], None if s[2] is None else s[2][c]) for s, c in zip((fit, evaluation), chosen)]
-    test = _log_odds_test(*odds, *parts, bins, alpha)
+    judged = _log_odds_test(*odds, *parts, bins, alpha)
     losses = [np.zeros(chosen[1].size) for _ in range(2)]
-    for full, part in zip(losses, test["losses"]):
+    for full, part in zip(losses, judged["losses"]):
         full[chosen[1]] = part
-    return {**test, "losses": losses, "groups": evaluation[2]}
+    return {**judged, "losses": losses, "groups": evaluation[2]}
 
 
 def _by_time(tests):
