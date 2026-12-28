@@ -110,8 +110,10 @@ seeds unite, k-of-n is the union of its combinations; one threshold shared by n 
   of path and reference name different models for one variable, U. When the models differ or are unknown and a working point is
   missing or unknown, any variable that both cut with a threshold can be that score: U, which asks for the working point.
 - A variable that is cut both plainly and per channel, or in two sets of channels, is such a condition too.
-- More than 500 alternatives of a path, or 200000 comparisons for a plan in all its columns: U `chain_not_decided`. More than 4 unknown
-  prescales among the path, the reference and their seeds in one column: U.
+- More than 500 alternatives of a path, or 200000 comparisons for a plan in all its columns: U `chain_not_decided`. The settings of the
+  conditions that the reference has count, too. If they alone exceed the number, the answer is `chain_not_nested` U; if they stay below it, a later column can
+  run out of comparisons and get `chain_not_decided` U, so the order of the columns matters. This starts at about 20 alternatives with 8 conditions: give
+  path and reference fewer alternatives or seeds. More than 4 unknown prescales among the path, the reference and their seeds in one column: U.
 
 `tests/contracts/test_trigger_design_oracle.py` compares the rule with a direct evaluation of random menus on a grid.
 
@@ -237,7 +239,9 @@ The rules could judge these better; they do not yet.
   as a `threshold` node in the other direction.
 - TD1, a signal that both sides ask for in one alternative and veto in another: a chain that is nested can get E `chain_not_nested` or E
   `reference_not_implied` (W and U are possible, too). Take the cut that both alternatives share out of them: "E above 28, or E above 20 with a veto on A"
-  for "E above 28 and A, or E above 20 with a veto on A".
+  for "E above 28 and A, or E above 20 with a veto on A". It also holds when only the reference does so: with the path "E above 28, or E above 24 with
+  A" and the reference "E above 10 and 5 hits with A, or E above 28 with a veto on A", the loss is by the hits only, but the chain gets E
+  `chain_not_nested` for W. Use a reference without A in either alternative, "E above 10 and 5 hits"; then W comes.
 - TD1, `subsystems` are not compared for a count in a veto: the same count in two detectors, with the same `cut_variables`, cancels without a finding.
   Give the channels of each detector their own name in `cut_variables`; then the vetoes are two conditions.
 - TD1, a veto that another veto or a seed contains: with a veto on C in the path and one on "C or D" in the shared seed, a reference without the veto

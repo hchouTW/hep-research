@@ -1748,6 +1748,9 @@ class AcceptedDesigns(unittest.TestCase):
         rules = DesignRules({**trigger_design(), "extension": ext}, Report())
         self.assertAlmostEqual(rules.live_share(rules.stages["hardware"], block, "low_intensity"), 0.6)
         self.assertIsNone(rules.live_share(rules.stages["hardware"], {"live_time": block["live_time"][:1]}, "low_intensity"))
+        ext["conditions"]["bins"][1]["wall_clock_s"] = "unknown"  # not the time 0, which would leave the first bin alone
+        self.assertIsNone(rules.live_share(rules.stages["hardware"], block, "low_intensity"))
+        self.assertEqual(rules.live_range(rules.stages["hardware"], block, "low_intensity"), (0.5, 0.9))
 
     def test_the_table_of_a_path_that_is_off_or_open(self):
         """An unknown state of the table, or in raw bits an unknown prescale of the path itself, leaves open whether its rate counts."""
@@ -1943,6 +1946,19 @@ class AcceptedDesigns(unittest.TestCase):
             for chain, wanted in zip((True, False), expected, strict=True):
                 with self.subTest(name=name, chain=chain):
                     self.assertEqual({f for f in findings(muon_reference(path, reference, chain=chain)) if any(f"td1_{n}" in f for n in names)}, wanted)
+
+    def test_known_limit_of_a_signal_that_only_the_reference_asks_for_and_vetoes(self):
+        """The reference misses events of the path by the hits only, yet the energy is named: a limit. Without the signal it is decided."""
+        def energy(value: float) -> dict:
+            return threshold("online_muon_pt", value)
+        tag, hits = {"op": "external", "signal": "tag", "cut_variables": ["tag_hit"]}, threshold("muon_hits", 5.0)
+        path = {"op": "or", "terms": [energy(28.0), both_hold(energy(24.0), tag)]}
+        both_ways = {"op": "or", "terms": [both_hold(energy(10.0), hits, tag), with_veto(energy(28.0), tag)]}
+        for reference, expected in ((both_ways, True), (both_hold(energy(10.0), hits), False)):
+            pair = RegionPair(node_region(path, "path"), node_region(reference, "reference"))
+            with self.subTest(expected=expected):
+                self.assertIs(pair.nested(), False)
+                self.assertIs(pair.missed_in({"online_muon_pt"}), expected)
 
     def test_known_limit_of_a_loss_by_a_veto_on_the_counters_of_a_seed(self):
         """Path: 3 of 4 layers, with 3 of 3 counters or a quiet coincidence. The reference fires at 3 GeV or when quiet and has a veto on any counter, so it
