@@ -1,8 +1,8 @@
 unit: Q3
-status: gates-passed        # after fix round 1; waits for its second review
+status: gates-passed        # after review round 2 and train 24
 branch: task/hep-ml-q3
-base: 01572d486             # integration branch after train 17, taken in by hand; the lane started at 579ebe092
-head: 62e7b19411c671f479d1af7530fddda30778a561     # product files; later commits change only this folder
+base: 42439dbef             # head of train 24, taken in by hand; the lane started at 579ebe092
+head: 0593b92c74308d7186a1052e3e8ebea3dce1e795     # product files; later commits change only this folder
 card_sha256: 2cbdb78d90681bb126f26e0d9c8175bca3a35b5aa094cfba55c33f09e1adb67d     # revision 2, fixed before the runs of round 1
 interfaces: {uses: "sections of shared pages"}
 gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: na, G8: na, G9: pass, ACC: pass}
@@ -17,8 +17,8 @@ studies:
       job started after it. The pilot used other seeds for W5, R7 and P3 to P5. For R6 it was the full computation with the final
       numbers, so the commits do not show that the tolerance of R6 was fixed first; "fixed before the runs" in the card is not shown for R6.
   check_records: {numbers: 30, phrases: 15, problems: 0}
-  broken_variants: {variants: 46, caught: 46}
-reviews: {rounds: 1, round_1: {critical: 0, major: 3, minor: 5, fixed: 8}}
+  broken_variants: {variants: 50, caught: 50}
+reviews: {rounds: 2, round_1: {critical: 0, major: 3, minor: 5, fixed: 8}, round_2: {critical: 0, major: 0, minor: 4, fixed: 4}}
 joins: {JN-6: "link to the section of Q1 only, see follow-ups.md"}
-core_hours: 8.1             # limit after round 1: 9
-next_action: review round 2
+core_hours: 8.7             # by the count of the driver; limit 10.39 after the approval of 3 more
+next_action: merge train
