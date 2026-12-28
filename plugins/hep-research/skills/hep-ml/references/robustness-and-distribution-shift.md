@@ -78,19 +78,26 @@ p-values of the distances come from a bootstrap of whole groups within each samp
   difference looks significant; look at the distance first.
   - A rare condition shared by whole runs: a few percent of the runs have it, none of the runs taken does, and the other
     sample has no runs.
-  - A value with large weights that a weighted sample does not contain, beside an unweighted sample that does: nothing in
-    the data shows these weights.
+  - A value with large weights that a weighted sample does not contain, beside an unweighted sample that does, for example
+    weighted simulation beside data in runs. Nothing in the data shows these weights, and the report says `true` each time
+    the value is missing: the false alarms are as frequent as that, up to 83% in the table below. `remark`, also in the
+    `domain_shift` block, then names the values: the distance rests on values that a sample with unequal weights lacks. A
+    real loss looks the same. Check whether that sample can hold these values and with which weights, in its rows before the
+    selection or in a larger sample, before you call it a shift.
 - The two samples are resampled independently. When they share runs and the fluctuations of these runs, the test is
   conservative.
 - `--seed` drives the split and the resampling. The default number of resamples is max(2000, 40 F / alpha).
 
 **Features with few distinct values** (flags, counts, many zeros, codes). The usual p-value of the distance is made for
-continuous features and is far too large here. With a group column the draws above are right for ties. Without one `ks.p`
-stays the usual value, and for a feature with a value held by more than 1/256 of the rows `ks.p_ties`, from the same draws,
-decides. `few_values`, for at most 20 distinct values, says what could be found: `change_of_fraction_found` is the change of
-the fraction of rows at or below a value that counts as a shift (a true change of this size is found in about half of the
-cases, a clearly larger one nearly always), and `loss_not_found` lists the values so rare that losing all of them would stay
-below it. Read it before trusting `false` for a flag. The p-values per period without groups are still the usual ones.
+continuous features and is far too large here. With a group column the draws above are right for ties. Without one
+`ks.p` stays the usual value, and for a feature with a value held by more than 1/256 of the rows `ks.p_ties`, from the
+same draws, decides; `ks.decided_by` names the one that decided. `few_values`, for at most 20 distinct values, says
+what could be found: `change_of_fraction_found` is the change of the fraction of rows at or below a value that counts
+as a shift (a true change of this size is found in about half of the cases, a clearly larger one nearly always), and
+`loss_not_found` lists the values whose complete loss, the others keeping their proportions, would stay below it (a
+loss in the middle of the range makes a distance of only about half its fraction). Both are `null` when the distances
+did not run. Read it before trusting `false` for a flag. The p-values per period without groups are still the usual
+ones.
 
 **Verdict.** The feature distances and the classifier test each get half of `--alpha`.
 
@@ -126,8 +133,18 @@ the distances do not run, so `true` is the only possible decision and its share 
 | the same, unit weights and one row with 20%, 30%, 60% of the weight | 1.2% to 2.3%, 0%, 0%; no decision in 37% to 47%, 91% to 98%, all |
 | a value in 1% or 5% of the rows; 80 or 100 target rows, single or in 8 runs, beside larger samples or 8 such runs | 0.9% to 4.2% of 1,000 in 6 cases |
 | features with few distinct values or many zeros (below); 80 cases with and without runs and weights, also weights that depend on the feature | 0.4% to 6.4% of 500 |
-| a flag with 5% of the weight in 0.26% of the rows, 20,000 rows beside 800 rows, single or in 20 runs, all weighted alike | 7.4%, 5.8% of 500 |
-| the same, but the 20,000 rows have unit weights: the case that is not covered | 13.6% of 500 |
+| a flag with 5% of the weight whose rows weigh 20 times the others; 20,000 rows beside 800 rows, single or in 20 runs, both samples weighted alike | 7.4%, 5.8% of 500 |
+| the same, weighing 5, 50, 100 times: above the nominal rate from about 50 on, mostly from the classifier test, and without a `remark` | 5.0%, 12.5%, 13.0% (single), 2.0%, 10.5%, 11.8% (runs) of 400 |
+
+| Not covered: a flag with large weights in one sample only; weight of its rows | 5 | 20 | 50 | 100 | 200 |
+|---|---|---|---|---|---|
+| 5% of the weight; 20,000 unit rows beside 20 weighted runs of 40 rows | 4% | 16% | 42% | 67% | 83% |
+| 5% of the weight; 20,000 unit rows beside 800 single weighted rows | 3% | 20% | 50% | 67% | 81% |
+| 2% of the weight; 5,000 weighted rows (simulation) beside 20 unit runs of 100 rows (data) | 4% | 4% | 12% | 37% | 62% |
+
+These are false alarms among 400 comparisons each. Whenever the flag was missing in the weighted sample the verdict was
+`true`, and the `remark` was there each time. In five kinds of real shift between weighted samples it appeared in 0% to
+2.5%.
 
 | Real change, 2 features, runs of 100 rows, offsets 0.3 | `true` | `false` | `null` |
 |---|---|---|---|
