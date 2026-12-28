@@ -69,8 +69,9 @@ The efficiency has a direct calculation, `true_efficiency`: a sum over the occup
 - **Fake bursts come in clumps.** A sliding window that is almost full crosses the limit several times in a row. A Poisson interval for the control
   count is then too short: in 1000 simulated streams it held the exact rate in 80.5 %, not in 95 %. The example takes the variance from blocks of
   1 ms, and this interval held it in 94.5 % (class `FakeBursts` of the test, with `HEP_SLOW_TESTS=1`).
-- The design states the rates of the burst monitor without an uncertainty. The calculation is exact, but the hit distribution that it uses is measured in the
-  stream; this gives an estimated 1 to 2 % at 70 hits, too little to change a verdict.
+- **An exact calculation keeps the uncertainty of its input.** The formula for the rate of fake bursts is exact, but the number of hits per
+  interaction is measured, in 1 s of the stream at the highest intensity. This gives a relative uncertainty of 2.7 % at the highest intensity,
+  3.4 % at the middle one and 4.4 % at the lowest. The design states it with every rate of the burst monitor. It is too small to change a verdict.
 - **A variation that fails is reported.** With 60 % more background the burst monitor fires at 21 Hz and exceeds its budget. This variation is not one
   that must hold; the table shows it all the same.
 

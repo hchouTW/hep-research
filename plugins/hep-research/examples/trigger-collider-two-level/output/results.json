@@ -174,6 +174,7 @@
     "lepton": 30.0,
     "met": 130.0
    },
+   "plateau_rule_in_first_step": false,
    "trigger_efficiency": 0.247554147,
    "design": {
     "hlt_lepton": 33.0,
@@ -189,6 +190,7 @@
     "lepton": 30.0,
     "met": 158.0
    },
+   "plateau_rule_in_first_step": false,
    "trigger_efficiency": 0.144975737,
    "design": {
     "hlt_lepton": 45.0,
@@ -204,6 +206,7 @@
     "lepton": 30.0,
     "met": 168.0
    },
+   "plateau_rule_in_first_step": false,
    "trigger_efficiency": 0.117760911,
    "design": {
     "hlt_lepton": 30.0,
@@ -213,6 +216,38 @@
    },
    "gain": 0.155627631,
    "paired_uncertainty": 0.0726838734
+  },
+  {
+   "acceptance_gev": {
+    "lepton": 49.0,
+    "met": 168.0
+   },
+   "plateau_rule_in_first_step": false,
+   "trigger_efficiency": 0.0820588734,
+   "design": {
+    "hlt_lepton": 45.0,
+    "hlt_met": 130.0,
+    "lepton_cut": 49.0,
+    "met_cut": 178.0
+   },
+   "gain": 0.155627631,
+   "paired_uncertainty": 0.0726838734
+  },
+  {
+   "acceptance_gev": {
+    "lepton": 49.0,
+    "met": 168.0
+   },
+   "plateau_rule_in_first_step": true,
+   "trigger_efficiency": 0.0820588734,
+   "design": {
+    "hlt_lepton": 45.0,
+    "hlt_met": 120.0,
+    "lepton_cut": 49.0,
+    "met_cut": 168.0
+   },
+   "gain": 0.0,
+   "paired_uncertainty": 0.0
   }
  ],
  "optimism": {
@@ -950,7 +985,8 @@
    "reference_events": 2516652,
    "bias_check": {
     "difference": -1.23688402e-06,
-    "uncertainty": 1.87287576e-05
+    "uncertainty": 1.87287576e-05,
+    "pull": -0.0660419687
    },
    "sizing_met": true
   },
@@ -966,7 +1002,8 @@
    "reference_events": 371081,
    "bias_check": {
     "difference": 6.28536857e-06,
-    "uncertainty": 1.61783226e-05
+    "uncertainty": 1.61783226e-05,
+    "pull": 0.388505578
    },
    "sizing_met": true
   },
@@ -981,7 +1018,8 @@
    "reference_events": 808834,
    "bias_check": {
     "difference": -2.93827887e-05,
-    "uncertainty": 1.06700233e-05
+    "uncertainty": 1.06700233e-05,
+    "pull": -2.75376988
    },
    "sizing_met": true
   },
@@ -990,13 +1028,14 @@
     "met": 140.0
    },
    "reference": "single_lepton",
-   "second_reference": "jet",
+   "second_reference": "dilepton",
    "efficiency": 0.999872139,
    "uncertainty": 1.07671896e-05,
    "reference_events": 1102756,
    "bias_check": {
-    "difference": 2.43507278e-05,
-    "uncertainty": 4.36061125e-05
+    "difference": 1.20364621e-05,
+    "uncertainty": 2.74715938e-05,
+    "pull": 0.438142112
    },
    "sizing_met": true
   },
@@ -1012,7 +1051,8 @@
    "reference_events": 5793,
    "bias_check": {
     "difference": 0.0075049732,
-    "uncertainty": 0.00413943119
+    "uncertainty": 0.00413943119,
+    "pull": 1.81304456
    },
    "sizing_met": true
   },
@@ -1027,7 +1067,8 @@
    "reference_events": 1889,
    "bias_check": {
     "difference": -3.54680991e-05,
-    "uncertainty": 0.000529440028
+    "uncertainty": 0.000529440028,
+    "pull": -0.0669917219
    },
    "sizing_met": true
   },
@@ -1036,16 +1077,24 @@
     "met": 188.0
    },
    "reference": "single_lepton",
-   "second_reference": "jet",
+   "second_reference": "dilepton",
    "efficiency": 0.999995965,
    "uncertainty": 2.85325616e-06,
    "reference_events": 495648,
    "bias_check": {
-    "difference": 4.0351217e-06,
-    "uncertainty": 3.84056367e-05
+    "difference": -8.2358709e-06,
+    "uncertainty": 1.25983463e-05,
+    "pull": -0.653726345
    },
    "sizing_met": true
   }
+ },
+ "largest_path_bias_check": {
+  "path": "l1_jet",
+  "pull": -2.75376988,
+  "checks": 7,
+  "limit": 3.18881526,
+  "within_limit": true
  },
  "single_lepton_efficiency": {
   "threshold_gev": 45.0,

@@ -8,8 +8,8 @@ The story, in the order of the code:
 4. The search. Joint: software thresholds and offline cuts together, for the mean significance of two signals. Sequential: first the thresholds
    with the largest mean efficiency for signal events in the loosest offline acceptance, then the best offline cuts behind them. Both get the same
    events, thresholds, cuts and budgets, and all final cuts obey the plateau rule. The first sequential step does not know that rule.
-5. The gain of the joint design on events that chose neither, with its paired uncertainty; and again for other acceptances in the first sequential
-   step, because the gain depends on that choice.
+5. The gain of the joint design on events that chose neither, with its paired uncertainty; and again for other first sequential steps (other
+   acceptances, and with the plateau rule), because the gain depends on that step.
 6. The chosen menu: rates, bandwidth and unique rates, variations of the conditions, and one path added to the fixed menu (incremental mode).
 7. Closure: the efficiency of the single-lepton path from tag-and-probe (sideband subtracted) and from an orthogonal reference, against the
    known truth, at a threshold of 40 GeV; the bias check compares the two. The hidden variable of the planted fault is the pileup: see CLOSURE below.
@@ -299,12 +299,13 @@ def joint_search(samples, l1, turn_on):
     return search(problem("joint", samples, l1, FULL_SPACE, offline, "asimov-significance"))
 
 
-def sequential_search(samples, l1, turn_on, acceptance=(LEPTON_CUTS[0], MET_CUTS[0])):
+def sequential_search(samples, l1, turn_on, acceptance=(LEPTON_CUTS[0], MET_CUTS[0]), *, plateau=False):
     """The trigger first, for its own goal: the largest mean efficiency within the budget for signal events in an offline acceptance (lepton, met), by default
-    that of the loosest cuts. This step has no plateau rule: the acceptance can hold events that no permitted cut selects. Then the offline cuts for this
-    trigger, with the plateau rule and the figure of merit of the joint search."""
+    that of the loosest cuts. This step has no plateau rule in the study: it can take a threshold for which the acceptance is no permitted cut. With plateau,
+    it takes only thresholds that permit the acceptance as cuts. Then the offline cuts for this trigger, with the plateau rule and the figure of merit of
+    the joint search."""
     samples = [s for s in samples if s["role"] == "optimization"]
-    acceptance = offline_cuts(turn_on, dict(zip(("lepton", "met"), acceptance)), plateau=False)
+    acceptance = offline_cuts(turn_on, dict(zip(("lepton", "met"), acceptance)), plateau=plateau)
     first, _ = search(problem("trigger-first", samples, l1, {n: FULL_SPACE[n] for n in ("hlt_lepton", "hlt_met")}, acceptance, "efficiency-at-budget"))
     trigger = first["chosen"]["design"]
     offline = offline_cuts(turn_on, {"lepton": gene("lepton_cut"), "met": gene("met_cut")})
@@ -329,12 +330,13 @@ def compare(work, joint, sequential, role="evaluation"):
 
 
 def other_acceptances(study):
-    """The sequential method again, with a higher met cut in the acceptance of its first step, against the same joint design."""
-    rows = []
-    for met in OTHER_MET_ACCEPTANCES:
-        found = sequential_search(study["samples"], study["l1"], study["turn_on"], (LEPTON_CUTS[0], met))
+    """The sequential method again with other first steps, against the same joint design: higher met cuts in the acceptance; and the cuts of the joint design
+    as acceptance, without and with the plateau rule."""
+    own, rows = (study["joint"]["lepton_cut"], study["joint"]["met_cut"]), []
+    for acceptance, plateau in [((LEPTON_CUTS[0], met), False) for met in OTHER_MET_ACCEPTANCES] + [(own, False), (own, True)]:
+        found = sequential_search(study["samples"], study["l1"], study["turn_on"], acceptance, plateau=plateau)
         judged = compare(study["work"], study["joint"], found["design"])
-        rows.append({"acceptance_gev": {"lepton": LEPTON_CUTS[0], "met": met}, **found, "gain": judged["gain"],
+        rows.append({"acceptance_gev": dict(zip(("lepton", "met"), acceptance)), "plateau_rule_in_first_step": plateau, **found, "gain": judged["gain"],
                      "paired_uncertainty": judged["paired_uncertainty"]})
     return rows
 
@@ -731,11 +733,14 @@ def measure_lepton_path(design):
 
 
 # Every other physics path is measured with an orthogonal reference; the bias check repeats it with a second one, on events that the first did not take.
-# path: (offline region in GeV, on the plateau; reference; second reference)
+# path: (offline region in GeV, on the plateau; reference; second reference). The noise of met grows with the pileup, so both references of a met path need
+# events of the same pileup: dilepton and single_lepton have no prescale, while jet is prescaled at high pileup.
 REFERENCES = {"l1_lepton": ({"lepton": 29.0}, "met", "jet"), "l1_dilepton": ({"lepton": 25.0, "second": 20.0}, "met", "jet"),
-              "l1_jet": ({"jet": 180.0}, "met", "single_lepton"), "l1_met": ({"met": 140.0}, "single_lepton", "jet"),
+              "l1_jet": ({"jet": 180.0}, "met", "single_lepton"), "l1_met": ({"met": 140.0}, "single_lepton", "dilepton"),
               "dilepton": ({"lepton": 25.0, "second": 17.0}, "met_reference", "jet"), "jet": ({"jet": 330.0}, "met_reference", "single_lepton"),
-              "met": ({"met": 188.0}, "single_lepton", "jet")}
+              "met": ({"met": 188.0}, "single_lepton", "dilepton")}
+# Prescales are applied by random draws. met and single_lepton have prescale 1; their draws only keep the order of the random numbers, and so the output.
+DRAWN_REFERENCES = ("jet", "met", "met_reference", "single_lepton")
 PATH_TARGET_SIGMA = 0.005
 
 
@@ -750,8 +755,8 @@ def measure_paths(rng, l1, hlt, size=400000):
         fired = {p: fires(t, events) for p, t in l1.items()}
         fired |= {p: fired[SEEDS[p]] & fires(t, events) for p, t in hlt.items()}
         column = np.searchsorted([low for low, _, _ in COLUMNS.values()], events["pileup"], side="right") - 1
-        kept = {}
-        for name in sorted({name for _, *both in REFERENCES.values() for name in both}):
+        kept = dict(fired)
+        for name in DRAWN_REFERENCES:
             prescale = in_column(events["pileup"], {c: PRESCALES[c].get(name, 1) for c in COLUMNS})
             kept[name] = fired[name] & (rng.random(size) * prescale < 1.0)
         for path, (region, reference, second) in REFERENCES.items():
@@ -769,9 +774,22 @@ def measure_paths(rng, l1, hlt, size=400000):
             "bins": [{"bin": "plateau", "efficiency": float((total[0] * value + 0.5) / (total[0] + 1)), "target_sigma": PATH_TARGET_SIGMA,
                       "columns": [{"column": c, "signal_probes": float(n)} for c, n in zip(COLUMNS, probes[path])]}]})
         out[path] = {"region_gev": region, "reference": reference, "second_reference": second, "efficiency": value, "uncertainty": errors[0],
-                     "reference_events": int(total[0]), "bias_check": {"difference": other - value, "uncertainty": math.hypot(*errors)},
+                     "reference_events": int(total[0]), "bias_check": {"difference": other - value, "uncertainty": math.hypot(*errors),
+                                                                    "pull": (other - value) / math.hypot(*errors)},
                      "sizing": sizing["trigger_design_sizing"], "sizing_met": sizing["status"] == "ok"}
     return out
+
+
+def path_check_limit():
+    """Largest distance from zero, in sigma, that one of the bias checks of REFERENCES may have: two-sided CHECK_LEVEL for all of them together."""
+    return stats.norm.isf(0.5 * CHECK_LEVEL / len(REFERENCES))
+
+
+def judge_path_checks(measured):
+    """The largest of the bias checks against the limit for all of them."""
+    path = max(measured, key=lambda p: abs(measured[p]["bias_check"]["pull"]))
+    pull = measured[path]["bias_check"]["pull"]
+    return {"path": path, "pull": pull, "checks": len(measured), "limit": path_check_limit(), "within_limit": bool(abs(pull) <= path_check_limit())}
 
 
 def with_units(logic):
@@ -840,8 +858,10 @@ def design_extension(study, variations, inputs, lepton_measured, paths_measured,
     plans += [{"id": f"{p}_reference", "path": p, "method": "orthogonal-reference", "reference_path": m["reference"], "both_fired_rule": counted,
                "result": {"value": m["efficiency"], "uncertainty": m["uncertainty"], "process": "top-quark pairs, offline region of the path"},
                "bias_check": {**done, "method": f"the same with {m['second_reference']}, on events that {m['reference']} did not keep",
-                              "result": m["bias_check"]},
-               "notes": f"Result: from {m['reference_events']} simulated events of the whole data taking that the reference keeps with its prescales.",
+                              "result": {k: m["bias_check"][k] for k in ("difference", "uncertainty")}},
+               "notes": f"Bias check: {m['bias_check']['pull']:.2f} sigma from zero; limit for the {len(paths_measured)} checks of this kind together "
+                        f"{path_check_limit():.2f}. Result: from {m['reference_events']} simulated events of the whole data taking that the reference "
+                        "keeps with its prescales.",
                "sizing": {"samples": ["calibration"], **m["sizing"]}} for p, m in paths_measured.items()]
     distance = margins(study["turn_on"], joint)
     bindings = []
@@ -1007,6 +1027,7 @@ def results(seed):
                      "paths": {p["path"]: {"rate_hz": p["rate_hz"], "unique_rate_hz": p["unique_rate_hz"]} for p in s["paths"]}} for c, s in by_tool.items()},
         "budgets": budgets(menu), "variations": [{k: v for k, v in row.items() if k != "rates"} for row in variations], "incremental": add_path(study),
         "online_inputs": inputs, "path_efficiencies": {p: {k: v for k, v in m.items() if k != "sizing"} for p, m in measured.items()},
+        "largest_path_bias_check": judge_path_checks(measured),
         "single_lepton_efficiency": {k: v for k, v in lepton.items() if k != "sizing"}, "closure": closure}
     out["checks"] = {
         "budgets_hold": all_hold(menu), "variations_that_must_hold": all(v["budgets_hold"] and v["target_met"] for v in variations if v["must_hold"]),

@@ -1062,3 +1062,21 @@ No registered seed, limit or sample model changes, and the gates were not run ag
 - **Path efficiencies.** They are now measured on the whole simulated data taking (2.2e7 pairs), and a reference counts only events that it keeps with its prescales.
   The uncertainty is 0.0041 instead of 0.0024 for `dilepton` and 0.0005 instead of 0.0002 for `jet`. No gate uses them.
 - New seeds, all outside the gates: 650000 to 650029, 650100, 650200 to 650205 and 650300 to 650329 (studies for these corrections).
+
+### Corrections of 2026-12-28, after the second formal review of phase T4
+
+No registered seed, limit or sample model changes, and the gates were not run again for these corrections. The registered comparison and its numbers stay.
+
+- **E2, origin of the gain.** The note above gives a wrong reason for the row of 168 GeV: "because the met thresholds 120 and 130 GeV tie". In the committed output they do not
+  tie. One light event needs a lepton threshold of 30 GeV or less, and this fits in the budget only with a met threshold of 130 GeV; so the first step takes 30 and
+  130 GeV, which needs more bandwidth (0.871 of the search budget) than 45 and 120 GeV (0.784). The gain is also not due to the goal of the first step alone. 168 GeV is the
+  met cut of the joint design. What is missing there is the plateau rule in the first step: a threshold of 130 GeV needs a cut of 178 GeV.
+- With the cuts of the joint design as acceptance (49 and 168 GeV) the two thresholds do tie, and the gain is 0.156. With the plateau rule added to the first step the
+  sequential method finds the joint design, and the gain is 0. Means of the same 30 studies (seeds 650300 to 650329), each with the cuts of its own joint design: 0.273
+  +- 0.041 without the rule, 0 in all 30 with it. For the acceptance of 30 and 168 GeV with the rule for met only: 0 in the committed study, mean -0.011 +- 0.012.
+- **Bias check of `l1_met`.** Its second reference was `jet`, with prescale 2 at high pileup. Those events have less pileup and so less met noise, and the expected difference
+  was not zero: 1.27e-4 of the events fail with the first reference, 0.87e-4 with the second (16 seeds); a pull beyond 2.576 is expected in 15 % of runs instead of 1 %.
+  The second reference is now `dilepton`, without a prescale: 1.0 % of runs, mean pull -0.3 from the observed rates. The same change is made for `met`.
+- **Bias check of `l1_jet`.** It is 2.75 sigma from zero in the committed output, and no text said so. The limit for the seven path checks together, two-sided 1 %, is 3.19 sigma.
+  In 16 other seeds the mean pull is -0.1 +- 0.2 and none is beyond 2.3. The output now holds the largest pull and the limit. No gate uses them.
+- New seeds, all outside the gates: 650400 to 650415 (path efficiencies) and 650500 (toys of the pulls).

@@ -43,7 +43,7 @@ HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parents[1]
 SCRIPTS = PLUGIN / "skills" / "hep-detector" / "scripts"
 sys.path[:0] = [str(PLUGIN), str(SCRIPTS)]
-from coincidence_logic import burst_ends  # noqa: E402
+from coincidence_logic import _count_distribution, burst_ends  # noqa: E402
 from contracts import CONTRACTS_VERSION  # noqa: E402
 from contracts.lineage import entries_digest  # noqa: E402
 from core import repro  # noqa: E402
@@ -367,6 +367,19 @@ def fake_burst_rate(rate_hz: float, shares: dict, multiplicity: int, *options, *
                 *(token for key, value in settings.items() for token in ("--set", f"{key}={json.dumps(value)}")))
 
 
+def fake_rate_uncertainty(rate_hz: float, shares: dict, multiplicity: int, interactions: int) -> float:
+    """Uncertainty of the fake rate from the measured shares of the hit numbers: the multinomial spread of the shares among this number of
+    interactions, propagated linearly. The rate of the interactions is taken as known."""
+    sizes, measured = np.array(list(shares)), np.array(list(shares.values()))
+
+    def fake_rate(probabilities) -> float:
+        window = _count_distribution(rate_hz * WINDOW_S, sizes, probabilities, multiplicity)
+        return rate_hz * sum(p * window[multiplicity - size:multiplicity].sum() for p, size in zip(probabilities, sizes))
+    step = 1.0e-4
+    slopes = np.array([(fake_rate(measured + step * unit) - fake_rate(measured - step * unit)) / (2.0 * step) for unit in np.eye(len(sizes))])
+    return float(np.sqrt(measured @ (slopes - measured @ slopes) ** 2 / interactions))
+
+
 def counted_bursts(work: Path, name: str, times, live_time_s: float, multiplicity: int) -> dict:
     np.savez(work / f"{name}.npz", background_times_s=np.sort(times))
     settings = {"window_s": WINDOW_S, "minimum_multiplicity": multiplicity, "window_type": "sliding", "burst_counting": "up-crossing",
@@ -410,11 +423,17 @@ def burst_monitor(work: Path) -> dict:
         without = pool.submit(counted_bursts, work, "stretch_without_burst", near, 2.0e-3, BURST_MULTIPLICITY)
         planted = pool.submit(counted_bursts, work, "stretch_with_burst", np.concatenate([near, burst]), 2.0e-3, BURST_MULTIPLICITY)
     rate = {column: job.result()["fake_burst_rate"]["rate_hz"] for column, job in fakes.items()}
+
+    def uncertainties(factor: float) -> dict:
+        return {column: fake_rate_uncertainty(float(mean * SLICE_RATE_HZ * factor), measured, BURST_MULTIPLICITY, len(interactions))
+                for column, mean in zip(COLUMNS, INTERACTIONS)}
     return {"window_s": WINDOW_S, "multiplicity": BURST_MULTIPLICITY, "limit_hz": FAKE_BURST_LIMIT_HZ, "headroom": HEADROOM,
             "measured_hits_per_interaction": {str(size): share for size, share in measured.items()},
             "variance_over_mean_of_window_count": float((hits.astype(float) ** 2).mean() / mean_hits),
             "fake_rate_hz": rate, "fake_rate_hz_shifted": {name: {c: job.result()["fake_burst_rate"]["rate_hz"] for c, job in jobs.items()}
                                                             for name, jobs in shifted.items()},
+            "fake_rate_uncertainty_hz": uncertainties(1.0),
+            "fake_rate_uncertainty_hz_shifted": {name: uncertainties(VARIATIONS[name][0]["interactions"]) for name in shifted},
             "fake_rate_hz_if_hits_were_independent": independent.result()["fake_burst_rate"]["rate_hz"],
             "control": {"multiplicity": CONTROL_MULTIPLICITY, "predicted_hz": control.result()["fake_burst_rate"]["rate_hz"],
                         "counted": {**counted.result(), **clumped_interval(quiet, QUIET_STREAM_S, CONTROL_MULTIPLICITY)}},
@@ -476,6 +495,7 @@ def study(work: Path) -> dict:
         columns = {column["column"]: rate_row(column) for column in judged["report"]["columns"]}
         for column, row in columns.items():
             row["fake_burst_rate_hz"] = burst["fake_rate_hz_shifted"].get(name, burst["fake_rate_hz"])[column]
+            row["fake_burst_rate_uncertainty_hz"] = burst["fake_rate_uncertainty_hz_shifted"].get(name, burst["fake_rate_uncertainty_hz"])[column]
             row["fake_burst_limit_holds"] = row["fake_burst_rate_hz"] <= allowed_fakes
         holds = all(row["budgets_hold"] and row["fake_burst_limit_holds"] for row in columns.values()) and judged["efficiency"] >= MINIMUM_EFFICIENCY
         conditions[name] = {"shift": shift, "must_hold": must_hold, "holds": holds, "columns": columns, "efficiency": judged["efficiency"],
@@ -563,9 +583,9 @@ def stage_rates(summary: dict, condition: str) -> list:
     for column, row in summary["conditions"][condition]["columns"].items():
         reduction = {"stage": "reduction", "or_rate_hz": row["rate_hz"], "or_rate_uncertainty_hz": row["rate_uncertainty_hz"],
                      "bandwidth_Bps": row["bandwidth_Bps"], "bandwidth_uncertainty_Bps": row["bandwidth_uncertainty_Bps"]}
-        fakes = row["fake_burst_rate_hz"]
-        monitor = {"stage": "burst_monitor", "or_rate_hz": fakes, "or_rate_uncertainty_hz": 0.0,
-                   "bandwidth_Bps": fakes * BURST_BYTES, "bandwidth_uncertainty_Bps": 0.0}
+        fakes, uncertainty = row["fake_burst_rate_hz"], row["fake_burst_rate_uncertainty_hz"]
+        monitor = {"stage": "burst_monitor", "or_rate_hz": fakes, "or_rate_uncertainty_hz": uncertainty,
+                   "bandwidth_Bps": fakes * BURST_BYTES, "bandwidth_uncertainty_Bps": uncertainty * BURST_BYTES}
         if tables:
             reduction["pattern_table"] = tables[column]
             monitor["pattern_table"] = {"prescale_state": "after-prescale", "patterns": [
@@ -584,6 +604,7 @@ def build_design(summary: dict, files: dict) -> dict:
     control, shares = burst["control"], bin_shares()
     counted_over_predicted = {"result": control["counted"]["rate_hz"] / control["predicted_hz"],
                               "uncertainty": control["counted"]["uncertainty_hz"] / control["predicted_hz"]}
+    relative_uncertainties = ", ".join(f"{100.0 * burst['fake_rate_uncertainty_hz'][c] / burst['fake_rate_hz'][c]:.1f} % ({c})" for c in COLUMNS)
 
     def measured(method: dict) -> dict:
         """Efficiency of the whole population: the bins with the shares of the signal as weights."""
@@ -645,7 +666,13 @@ def build_design(summary: dict, files: dict) -> dict:
                     {"id": "quiet-stream", "origin": "synthetic", "roles": ["rate"], "file": files["quiet_stream"], "release_id": "quiet-stream",
                      "notes": "hits per background interaction and control count, for the rates of the burst monitor"}],
         "rate_estimate": {"source_class": "zero-bias", "samples": ["evaluation-sample", "quiet-stream"],
-                          "extrapolation": {"form": "none: measured in every column", "relative_uncertainty": 0.0},
+                          "extrapolation": {
+                              "form": "reduction: none, measured in every column; burst_monitor: calculated for every column from the hits per interaction "
+                                      f"measured in the column {COLUMNS[-1]}",
+                              "relative_uncertainty": 0.0,
+                              "notes": "0: nothing is added to the uncertainties of the rates in columns. Those of burst_monitor come from the measured "
+                                       f"hits per interaction: {relative_uncertainties}. One measurement gives all of them, so they are correlated. The hits per "
+                                       "interaction are taken as independent of the intensity, as in the generator"},
                           "columns": stage_rates(summary, "nominal")},
         "efficiency_plan": [
             {"id": "cluster_unreduced", "path": "cluster_energy", "method": "unbiased-stream", "reference_path": "unreduced_slices",
@@ -762,7 +789,7 @@ def report_text(summary: dict) -> str:
               "## Burst monitor", "",
               f"At least {burst['multiplicity']} hits in a sliding window of {burst['window_s'] * 1e6:.0f} us. "
               "Fake bursts per second at the highest intensity: "
-              f"{burst['fake_rate_hz'][COLUMNS[-1]]:.2g}; "
+              f"{burst['fake_rate_hz'][COLUMNS[-1]]:.5f} +- {burst['fake_rate_uncertainty_hz'][COLUMNS[-1]]:.5f}, from the measured hits; "
               f"with independent hits at the same hit rate it would be {burst['fake_rate_hz_if_hits_were_independent']:.2g}.",
               f"Control at {burst['control']['multiplicity']} hits: {burst['control']['predicted_hz']:.0f} per second predicted, "
               f"{burst['control']['counted']['rate_hz']:.0f} +- "

@@ -78,26 +78,81 @@ class Example(unittest.TestCase):
         for design in ("joint", "sequential"):
             self.assertLessEqual(same_events[design]["use_of_search_budget"], 1.0)
 
-    def test_the_gain_depends_on_the_goal_of_the_first_sequential_step(self):
-        """The first step has no plateau rule. With events of met above 130 or 158 GeV as its goal the sequential method selects the same events as the joint
-        one, and the gain is 0. At 168 GeV two met thresholds tie, the smaller bandwidth wins, and the gain is that of the study again."""
-        run, study = self.example, self.study
-        rows = {row["acceptance_gev"]["met"]: row for row in self.results["sequential_with_other_acceptances"]}
-        self.assertEqual({met: (row["design"]["hlt_met"], row["design"]["met_cut"]) for met, row in rows.items()},
-                         {130.0: (120.0, 168.0), 158.0: (120.0, 168.0), 168.0: (130.0, 178.0)})
-        self.assertEqual([(rows[met]["gain"], rows[met]["paired_uncertainty"]) for met in (130.0, 158.0)], [(0.0, 0.0)] * 2)
-        self.assertAlmostEqual(rows[168.0]["gain"], self.results["comparison"]["gain"], delta=1e-8)
-        # The goal of the study holds events below every met cut that the plateau rule allows, for any met threshold of the list.
-        lowest = min(run.MET_THRESHOLDS) + max(c["plateau_offset_gev"] for c in study["turn_on"]["met"])
-        self.assertGreater(lowest, 150.0)
-        self.assertLess(run.MET_CUTS[0], lowest)
+    def test_the_gain_depends_on_the_first_sequential_step(self):
+        """Without the plateau rule in the first step the gain is there even if its acceptance is that of the joint design; with the rule it is 0. Two looser
+        acceptances give 0 without the rule."""
+        run, study, joint = self.example, self.study, self.study["joint"]
+        rows = {(*row["acceptance_gev"].values(), row["plateau_rule_in_first_step"]): row for row in self.results["sequential_with_other_acceptances"]}
+        cuts = (joint["lepton_cut"], joint["met_cut"])
+        self.assertEqual({key: tuple(row["design"].values()) for key, row in rows.items()}, {
+            (30.0, 130.0, False): (33.0, 120.0, 49.0, 168.0), (30.0, 158.0, False): (45.0, 120.0, 49.0, 168.0),
+            (30.0, 168.0, False): (30.0, 130.0, 49.0, 178.0), (*cuts, False): (45.0, 130.0, 49.0, 178.0), (*cuts, True): tuple(joint.values())})
+        for key, row in rows.items():
+            gain = self.results["comparison"]["gain"] if row["design"]["hlt_met"] == 130.0 else 0.0
+            self.assertAlmostEqual(row["gain"], gain, delta=1e-8, msg=key)
         repeated = run.sequential_search(study["samples"], study["l1"], study["turn_on"], (run.LEPTON_CUTS[0], run.MET_CUTS[0]))
         self.assertEqual(repeated, study["sequential"])
+        with self.assertRaisesRegex(RuntimeError, "trigger-first"):            # the rule alone does not help: no trigger permits the loosest cuts
+            run.sequential_search(study["samples"], study["l1"], study["turn_on"], plateau=True)
+
+    def test_why_the_first_step_takes_the_higher_met_threshold(self):
+        """The two reasons in the README. Acceptance of 30 and 168 GeV: more signal, by a lepton threshold that the budget allows only with 130 GeV. Acceptance
+        of the joint cuts: equal signal, less bandwidth."""
+        run, study = self.example, self.study
+        events = [s for s in study["samples"] if s["role"] == "optimization"]
+
+        def judged(acceptance, *designs):
+            cuts = run.offline_cuts(study["turn_on"], dict(zip(("lepton", "met"), acceptance)), plateau=False)
+            space = {n: run.FULL_SPACE[n] for n in ("hlt_lepton", "hlt_met")}
+            _, work = run.search(run.problem("trigger-first", events, study["l1"], space, cuts, "efficiency-at-budget"))
+            found = [run.optimizer.evaluate(work["problem"], work["events"]["optimization"], {"hlt_lepton": a, "hlt_met": b}) for a, b in designs]
+            return [(r["figure"], r["use"]) for r in found]
+        taken, same_lepton, joint = judged((30.0, 168.0), (30.0, 130.0), (30.0, 120.0), (45.0, 120.0))
+        self.assertGreater(taken[0], joint[0])
+        self.assertGreater(taken[1], joint[1])
+        self.assertAlmostEqual(taken[0], same_lepton[0], delta=1e-12)
+        self.assertGreater(same_lepton[1], 1.0)
+        taken, joint = judged((49.0, 168.0), (45.0, 130.0), (45.0, 120.0))
+        self.assertAlmostEqual(taken[0], joint[0], delta=1e-12)
+        self.assertLess(taken[1], joint[1])
+
+    def test_the_readme_gives_the_rows_of_the_first_step(self):
         readme = " ".join((SCRIPT.parent / "README.md").read_text(encoding="utf-8").split())
         self.assertIn("the first sequential step does not use the plateau rule", readme)
-        for text in ("| above 130 GeV | 33, 120 GeV | 49, 168 GeV | 0 |", "| above 158 GeV | 45, 120 GeV | 49, 168 GeV | 0 |",
-                     "| above 168 GeV | 30, 130 GeV | 49, 178 GeV | 0.156 +- 0.073 |"):
-            self.assertIn(text, readme)
+        gain = self.results["comparison"]
+        for row in self.results["sequential_with_other_acceptances"]:
+            design, acceptance, rule = row["design"], row["acceptance_gev"], row["plateau_rule_in_first_step"]
+            start = "cuts of the joint design" if acceptance["lepton"] == design["lepton_cut"] else f"30, {acceptance['met']:g} GeV"
+            shown = f"{gain['gain']:.3f} +- {gain['paired_uncertainty']:.3f}" if row["gain"] else "0"
+            self.assertIn(f"| {start} | {'yes' if rule else 'no'} | {design['hlt_lepton']:g}, {design['hlt_met']:g} GeV | {design['lepton_cut']:g}, "
+                          f"{design['met_cut']:g} GeV | {shown} |", readme)
+        self.assertIn("Knowing the final cuts is not enough", readme)
+        for wrong in ("sees no difference between met thresholds", "badly chosen first goal", "whole gain comes from the goal"):
+            self.assertNotIn(wrong, readme)
+
+    def test_the_references_of_a_met_path_have_the_same_pileup(self):
+        """The noise of met grows with the pileup. With prescales that change it differently, the bias check would not be centered on zero."""
+        run = self.example
+        for path in ("l1_met", "met"):
+            _, *both = run.REFERENCES[path]
+            profiles = [[run.PRESCALES[c].get(reference, 1) for c in run.COLUMNS] for reference in both]
+            self.assertEqual(profiles, [[1, 1, 1]] * 2, path)
+
+    def test_the_largest_path_bias_check_is_judged_and_named(self):
+        checks, judged = {p: m["bias_check"] for p, m in self.results["path_efficiencies"].items()}, self.results["largest_path_bias_check"]
+        pulls = {p: c["difference"] / c["uncertainty"] for p, c in checks.items()}
+        path = max(pulls, key=lambda p: abs(pulls[p]))
+        self.assertEqual((judged["path"], judged["checks"]), (path, 7))
+        self.assertAlmostEqual(judged["pull"], pulls[path], delta=1e-6)
+        self.assertAlmostEqual(math.erfc(judged["limit"] / math.sqrt(2.0)) * 7, 0.01, delta=1e-8)
+        self.assertTrue(judged["within_limit"])
+        readme = " ".join((SCRIPT.parent / "README.md").read_text(encoding="utf-8").split())
+        self.assertIn(f"The largest one, for `{path}`, is {abs(pulls[path]):.2f} sigma from zero", readme)
+        self.assertIn(f"is {judged['limit']:.2f} sigma", readme)
+        note = next(p["notes"] for p in self.artifact["efficiency_plan"] if p["id"] == f"{path}_reference")
+        self.assertIn(f"{pulls[path]:.2f} sigma from zero", note)
+        with mock.patch.dict(checks[path], pull=-3.3):
+            self.assertFalse(self.example.judge_path_checks(self.results["path_efficiencies"])["within_limit"])
 
     def test_the_lepton_threshold_of_the_joint_design_is_a_tie_break(self):
         """As the README says: behind the offline cuts every lepton threshold gives the same significance, and the chosen one needs the least bandwidth."""

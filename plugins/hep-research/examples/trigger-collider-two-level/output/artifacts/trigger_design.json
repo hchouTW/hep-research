@@ -628,7 +628,7 @@
     ],
     "file": {
      "ref": "results.json",
-     "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+     "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
     },
     "release_id": "calibration"
    }
@@ -2209,7 +2209,7 @@
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "result": {
       "difference": 9.46210389466e-05,
@@ -2335,7 +2335,7 @@
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "result": {
       "difference": 9.46210389466e-05,
@@ -2589,7 +2589,7 @@
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "method": "the same with jet, on events that met did not keep",
      "result": {
@@ -2597,7 +2597,7 @@
       "uncertainty": 1.87287576186e-05
      }
     },
-    "notes": "Result: from 2516652 simulated events of the whole data taking that the reference keeps with its prescales.",
+    "notes": "Bias check: -0.07 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 2516652 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2645,7 +2645,7 @@
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "method": "the same with jet, on events that met did not keep",
      "result": {
@@ -2653,7 +2653,7 @@
       "uncertainty": 1.61783225904e-05
      }
     },
-    "notes": "Result: from 371081 simulated events of the whole data taking that the reference keeps with its prescales.",
+    "notes": "Bias check: 0.39 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 371081 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2701,7 +2701,7 @@
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "method": "the same with single_lepton, on events that met did not keep",
      "result": {
@@ -2709,7 +2709,7 @@
       "uncertainty": 1.06700232676e-05
      }
     },
-    "notes": "Result: from 808834 simulated events of the whole data taking that the reference keeps with its prescales.",
+    "notes": "Bias check: -2.75 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 808834 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2757,15 +2757,15 @@
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
-     "method": "the same with jet, on events that single_lepton did not keep",
+     "method": "the same with dilepton, on events that single_lepton did not keep",
      "result": {
-      "difference": 2.43507278487e-05,
-      "uncertainty": 4.36061125403e-05
+      "difference": 1.2036462124e-05,
+      "uncertainty": 2.74715937609e-05
      }
     },
-    "notes": "Result: from 1102756 simulated events of the whole data taking that the reference keeps with its prescales.",
+    "notes": "Bias check: 0.44 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 1102756 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2813,7 +2813,7 @@
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "method": "the same with jet, on events that met_reference did not keep",
      "result": {
@@ -2821,7 +2821,7 @@
       "uncertainty": 0.00413943119087
      }
     },
-    "notes": "Result: from 5793 simulated events of the whole data taking that the reference keeps with its prescales.",
+    "notes": "Bias check: 1.81 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 5793 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2869,7 +2869,7 @@
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "method": "the same with single_lepton, on events that met_reference did not keep",
      "result": {
@@ -2877,7 +2877,7 @@
       "uncertainty": 0.000529440027621
      }
     },
-    "notes": "Result: from 1889 simulated events of the whole data taking that the reference keeps with its prescales.",
+    "notes": "Bias check: -0.07 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 1889 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2925,15 +2925,15 @@
      "status": "done",
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
-     "method": "the same with jet, on events that single_lepton did not keep",
+     "method": "the same with dilepton, on events that single_lepton did not keep",
      "result": {
-      "difference": 4.03512169922e-06,
-      "uncertainty": 3.84056367258e-05
+      "difference": -8.23587090137e-06,
+      "uncertainty": 1.25983463247e-05
      }
     },
-    "notes": "Result: from 495648 simulated events of the whole data taking that the reference keeps with its prescales.",
+    "notes": "Bias check: -0.65 sigma from zero; limit for the 7 checks of this kind together 3.19. Result: from 495648 simulated events of the whole data taking that the reference keeps with its prescales.",
     "sizing": {
      "samples": [
       "calibration"
@@ -2997,7 +2997,7 @@
     "turn_on": {
      "model": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "bins": [
       {
@@ -3681,7 +3681,7 @@
     "turn_on": {
      "model": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "bins": [
       {
@@ -4274,11 +4274,11 @@
    ],
    "search_run": {
     "ref": "artifacts/search_run.json",
-    "sha256": "a88793ac3b183c52951d83fe3340e3b59eaf99004ed68e65996b5e811c4c6609"
+    "sha256": "90637133784ee94b9e00e8f3ec6840cb8ecf6a9267b850296e237397a683dfa4"
    },
    "pareto_file": {
     "ref": "results.json",
-    "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+    "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
    },
    "selection_rule": "largest mean significance of the two signals within every limit",
    "optimism": {
@@ -4302,7 +4302,7 @@
      "uncertainty": 0.0457324655765,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.242; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4314,7 +4314,7 @@
      "uncertainty": 0.0234036427254,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.386; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4326,7 +4326,7 @@
      "uncertainty": 0.025959181209,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.129; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4338,7 +4338,7 @@
      "uncertainty": 0.0457324655765,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.351; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4350,7 +4350,7 @@
      "uncertainty": 0.0234036427254,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.657; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4362,7 +4362,7 @@
      "uncertainty": 0.025959181209,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.46; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4374,7 +4374,7 @@
      "uncertainty": 0.0465696291453,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.449; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4386,7 +4386,7 @@
      "uncertainty": 0.0233360926253,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.938; uncertainty: smallest distance flagged at 1 %"
     },
@@ -4398,7 +4398,7 @@
      "uncertainty": 0.0258998578362,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      },
      "notes": "p = 0.878; uncertainty: smallest distance flagged at 1 %"
     }
@@ -4410,7 +4410,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      }
     },
     {
@@ -4419,7 +4419,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      }
     },
     {
@@ -4428,7 +4428,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      }
     },
     {
@@ -4437,7 +4437,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      }
     },
     {
@@ -4446,7 +4446,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      }
     },
     {
@@ -4455,7 +4455,7 @@
      "events": 20000,
      "file": {
       "ref": "results.json",
-      "sha256": "4236be131e189b06ad748cd904b34b0fc485243821e937e6040080fa4fb3b12d"
+      "sha256": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
      }
     }
    ]

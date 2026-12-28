@@ -66,27 +66,32 @@ Over 2000 repetitions with other seeds the mean gain is 0.232, about 5 % of the 
 0.330. In 13 % both designs accept the same evaluation events, and the gain is zero. The spectra were chosen so that a gain exists; its size says nothing
 about a real experiment.
 
-**The whole gain comes from the goal of the first step.** For signal events with met above 100 GeV, the best use of the bandwidth is a low lepton
-threshold. The final cuts lie far above, so most of the events won in this way are not used. The joint design gives the bandwidth to a lower met
-threshold, and the offline met cut follows it down. With a better goal, the sequential method gets there too:
+**The gain comes from the first step, which chooses the threshold without looking at the cut that follows from it.** By the plateau rule, a met threshold
+of 120 GeV permits a cut of 168 GeV, and one of 130 GeV needs 178 GeV. The first step of the study does not know this. For signal events with met above
+100 GeV it spends the bandwidth on a low lepton threshold and takes 130 GeV for met. Other first steps, against the same joint design:
 
-| Met acceptance in the first step | HLT thresholds (lepton, met) | Offline cuts (lepton, met) | Gain of the joint design |
-| --- | --- | --- | --- |
-| above 100 GeV (this study) | 28, 130 GeV | 49, 178 GeV | 0.156 +- 0.073 |
-| above 130 GeV | 33, 120 GeV | 49, 168 GeV | 0 |
-| above 158 GeV | 45, 120 GeV | 49, 168 GeV | 0 |
-| above 168 GeV | 30, 130 GeV | 49, 178 GeV | 0.156 +- 0.073 |
+| First-step acceptance (lepton, met) | Plateau rule there | HLT thresholds | Offline cuts | Gain of the joint design | Mean gain, 30 other seeds |
+| --- | --- | --- | --- | --- | --- |
+| 30, 100 GeV (this study) | no | 28, 130 GeV | 49, 178 GeV | 0.156 +- 0.073 | 0.25 |
+| 30, 130 GeV | no | 33, 120 GeV | 49, 168 GeV | 0 | 0 in all 30 |
+| 30, 158 GeV | no | 45, 120 GeV | 49, 168 GeV | 0 | 0.02 |
+| 30, 168 GeV | no | 30, 130 GeV | 49, 178 GeV | 0.156 +- 0.073 | 0.19 |
+| cuts of the joint design | no | 45, 130 GeV | 49, 178 GeV | 0.156 +- 0.073 | 0.27 |
+| cuts of the joint design | yes | 45, 120 GeV | 49, 168 GeV | 0 | 0 in all 30 |
 
-At 130 and 158 GeV both designs select the same events. At 168 GeV the first step sees no difference between met thresholds of 120 and 130 GeV and takes
-the smaller bandwidth, so the gain is back. The rows are in `results.json` under `sequential_with_other_acceptances`.
+Knowing the final cuts is not enough. For events above the cuts of the joint design, met thresholds of 120 and 130 GeV have the same efficiency. The
+first step then takes 130 GeV, which needs less bandwidth, and so rules out the cut of 168 GeV. With the plateau rule it cannot do that, and it finds the
+joint design. In the row with 30 and 168 GeV one event decides: it needs a lepton threshold of 30 GeV or less, and that fits in the budget only with
+130 GeV.
 
-In 30 repetitions with other seeds the mean gain is 0.25 for the goal of this study, 0 in every one for 130 GeV, 0.02 for 158 GeV (0 in half of them) and
-0.19 for 168 GeV. So the gain is the price of a badly chosen first goal, not of sequential design as such.
+With met above 130 GeV the first step does well without the rule: the events between 130 and 168 GeV favor the lower threshold, although no final cut
+selects them. The rule alone does not help either: for the acceptances of 100, 130 and 158 GeV no trigger of the list keeps both the rule and the budget.
+The rows are in `results.json` under `sequential_with_other_acceptances`.
 
 ## What to take from it
 
-- **A sequential design is as good as the goal of its first step.** With a goal of met above 130 GeV it equals the joint design here, with 100 or 168 GeV
-  it does not. The right goal is known only after the final cuts are chosen. The joint search needs no such guess.
+- **Threshold and cut belong together.** The threshold sets the lowest permitted cut. A sequential design equals the joint one here if its first step aims at
+  the final cuts and obeys the plateau rule. But the final cuts are known only after the search; the joint search needs no such guess.
 - **Search with more headroom than the design needs.** The search leaves 25 % of the bandwidth free, the design has to leave 10 %. The difference is
   room for the variations that must hold: 10 % more background, met scale +2 %, lepton scale +1 %. The figure of merit is computed again in each
   variation: with 10 % more background it keeps 0.953 of its value.
@@ -108,6 +113,11 @@ In 30 repetitions with other seeds the mean gain is 0.25 for the goal of this st
   analysis. If the online identification gets worse with pileup, the reference reads too high and tag-and-probe stays right. In the closure at
   40 GeV the bias check sees a shift of 2.7 %; it does not see one of 0.25 %.
 - **A bias check compares, it does not prove.** A fault that moves both methods in the same way stays invisible.
+- **Judge many checks together.** Seven more paths have a bias check with a second reference. The largest one, for `l1_jet`, is 2.75 sigma from zero. The limit
+  for seven checks at a common level of 1 % is 3.19 sigma, so it passes. It is a fluctuation: in 16 repetitions with other seeds the mean is -0.1 +- 0.2
+  sigma, and none is beyond 2.3.
+- **Compare references at the same pileup.** The noise of met grows with the pileup. So the paths on met are checked with `single_lepton` and `dilepton`, which
+  have no prescale, and not with `jet`, which is prescaled at high pileup only.
 
 ## Simplifications
 

@@ -145,10 +145,9 @@ def written_out_fake_rate(interactions_per_s: float, shares: dict, multiplicity:
     sizes = np.zeros(max(shares) + 1)
     sizes[list(shares)] = list(shares.values())
     held, hits_of_n = np.zeros(multiplicity), np.array([1.0])          # P(hits in the window), P(hits of n interactions)
-    for n in range(120):
-        length = min(len(hits_of_n), multiplicity)
-        held[:length] += stats.poisson.pmf(n, mean) * hits_of_n[:length]
-        hits_of_n = np.convolve(hits_of_n, sizes)
+    for probability in stats.poisson.pmf(np.arange(multiplicity), mean):          # every interaction has at least one hit
+        held[:len(hits_of_n)] += probability * hits_of_n
+        hits_of_n = np.convolve(hits_of_n, sizes)[:multiplicity]
     return interactions_per_s * sum(share * held[multiplicity - s:].sum() for s, share in shares.items())
 
 
@@ -164,6 +163,33 @@ class FakeBursts(unittest.TestCase):
                 expected = written_out_fake_rate(interactions_per_s * factor, shares, 70)
                 self.assertTrue(math.isclose(rates[column], expected, rel_tol=1e-6), (name, column, rates[column], expected))
         self.assertTrue(math.isclose(burst["control"]["predicted_hz"], written_out_fake_rate(6.0e5, shares, 45), rel_tol=1e-6))
+
+    def test_uncertainty_of_the_fake_rates_is_the_spread_of_random_draws(self):
+        """Measure the hits of 6e5 interactions again and again, and put each result through the formula written out."""
+        summary = json.loads((COMMITTED_OUTPUT / "summary.json").read_text(encoding="utf-8"))
+        shares = {int(size): share for size, share in summary["burst"]["measured_hits_per_interaction"].items()}
+        draws = np.random.default_rng(110).multinomial(600_000, list(shares.values()), 1500) / 600_000
+        design = json.loads((COMMITTED_OUTPUT / "artifacts" / "trigger_design.json").read_text(encoding="utf-8"))["extension"]
+        stated = {"nominal": design["rate_estimate"]["columns"], **{row["id"]: row["columns"] for row in design["robustness"]}}
+        self.assertEqual(set(stated), {"nominal", *run.VARIATIONS})
+        spread, percent = {}, {}
+        for name, columns in stated.items():
+            factor = {"background_up": 1.15, "background_surge": 1.6}.get(name, 1.0)
+            for column in columns:
+                interactions_per_s = {"low": 2.0e5, "mid": 4.0e5, "high": 6.0e5}[column["column"]] * factor
+                if interactions_per_s not in spread:
+                    spread[interactions_per_s] = np.std([written_out_fake_rate(interactions_per_s, dict(zip(shares, draw)), 70) for draw in draws], ddof=1)
+                (monitor,) = [stage for stage in column["stages"] if stage["stage"] == "burst_monitor"]
+                with self.subTest(condition=name, column=column["column"]):
+                    self.assertTrue(0.92 < monitor["or_rate_uncertainty_hz"] / spread[interactions_per_s] < 1.08,
+                                    (monitor["or_rate_uncertainty_hz"], spread[interactions_per_s]))
+                    self.assertAlmostEqual(monitor["bandwidth_uncertainty_Bps"] / monitor["bandwidth_Bps"],
+                                           monitor["or_rate_uncertainty_hz"] / monitor["or_rate_hz"], delta=1e-9)
+                if name == "nominal":
+                    percent[column["column"]] = f"{100 * monitor['or_rate_uncertainty_hz'] / monitor['or_rate_hz']:.1f} %"
+        text = " ".join((EXAMPLE / "README.md").read_text(encoding="utf-8").split())
+        self.assertIn(f"{percent['high']} at the highest intensity, {percent['mid']} at the middle one and {percent['low']} at the lowest", text)
+        self.assertIn(f"{percent['low']} (low), {percent['mid']} (mid), {percent['high']} (high)", design["rate_estimate"]["extrapolation"]["notes"])
 
     def coverage(self, streams: int, seed: int) -> dict:
         """Streams of 1 s: how often the interval of the example, and the Poisson one, hold the exact rate; and the spread of the counts."""
@@ -264,6 +290,9 @@ class Artifacts(unittest.TestCase):
         self.assertEqual(parts[run.SEEDS["references"]]["unreduced_clusters"], sum(summary["efficiency"]["unreduced"]["total"]))
         self.assertEqual(files["quiet-stream"]["seed"], run.SEEDS["burst"])
         self.assertIn("quiet-stream", design["rate_estimate"]["samples"])
+        reduction, monitor = design["rate_estimate"]["extrapolation"]["form"].split("; ")
+        self.assertEqual(reduction, "reduction: none, measured in every column")
+        self.assertRegex(monitor, f"^burst_monitor: calculated .* in the column {files['quiet-stream']['intensity']}$")
 
     def test_a_cluster_is_kept_only_by_its_own_channel(self):
         """The definition is written where a reader looks for it, and the counting follows it: background clusters do not change the result."""

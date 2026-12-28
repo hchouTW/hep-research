@@ -9,8 +9,8 @@ Software checks establish contract consistency only, not physical validity.
   against sequential design, tag-and-probe and an orthogonal reference), `examples/trigger-space-spectrometer` (rate along an orbit cutoff, prescales by
   charge, live fraction, accidental coincidences) and `examples/trigger-streaming-reduction` (self-triggered readout, unreduced slices, waveform injection,
   burst monitor). Each designs a trigger under budgets, measures its efficiency by two methods and compares them; a planted correlation in one method shows
-  what that comparison can and cannot find. The collider example shows that its gain comes from the goal of the first sequential step and is 0 for some
-  other goals. `efficiency.py turn-on` converges for a plateau close to 1, where it refused a good fit before. It warns when the error of
+  what that comparison can and cannot find. The collider example shows that its gain comes from a first sequential step that ignores the plateau rule:
+  with the cuts of the joint design as its goal the gain remains, and with the rule added it is 0. `efficiency.py turn-on` converges for a plateau close to 1, where it refused a good fit before. It warns when the error of
   such a plateau is too small, graded by the distance from 1 and also on the bound, and `amplitude_lower_limit` gives the amplitude where the profile
   deviance is 1 higher (no fixed coverage). `trigger_emulation_check.py online-inputs` gives the rounding step at a typical value.
 - trigger-selection, schema revision (phase T4): `trigger-design/1` replaces the release candidate `1-rc`, which is refused; the contracts version is
