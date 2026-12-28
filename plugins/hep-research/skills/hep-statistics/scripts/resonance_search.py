@@ -1338,13 +1338,14 @@ class _BoundSearch:
         return piece if a is None or c is None or a > c else [a, c, piece[2]]
 
     def nudge(self, g: float, sign: float, f):
-        """The nearest g on the side sign with a finite -ln L, within EDGE of g (None: there is none)."""
-        step = 0.0
-        while step <= self.EDGE * max(1.0, abs(g)):
+        """The nearest g on the side sign with a finite -ln L, within EDGE of g (None: there is none). Lengths are
+        relative to size, the larger of g and the width of g_range, since g has no natural unit."""
+        step, size = 0.0, max(abs(g), self.hi - self.lo)
+        while step <= self.EDGE * size:
             v = g + sign * step
             if self.lo <= v <= self.hi and math.isfinite(f(self._at(v))):
                 return v
-            step = max(2.0 * step, 1e-16 * max(1.0, abs(g)))
+            step = max(2.0 * step, 1e-16 * size)
         return None
 
     def usable(self, g: float, f) -> float:
@@ -1436,7 +1437,8 @@ class _BoundSearch:
         starts = [(q, x, None) for q, x in self._starts(f, pieces, aux)] if full else []
         for g0, g1, x in extra:
             for q, (a, c, _k) in enumerate(pieces):
-                if a - self.EDGE * max(1.0, abs(a)) <= x[self.p] <= c + self.EDGE * max(1.0, abs(c)):
+                slack = self.EDGE * (self.hi - self.lo)
+                if a - slack <= x[self.p] <= c + slack:
                     z = list(x)
                     z[self.p] = min(c, max(a, x[self.p]))
                     if math.isfinite(f(z)):
@@ -2072,7 +2074,7 @@ def _grid_warning(g_hat: float, rows: list, excluded: list, limits: dict | None)
     """[a warning] when the grid is too coarse to show the accepted set around the best fit: neither grid value next to
     g_hat in its allowed interval is accepted, or a CLs limit lies on the wrong side of g_hat."""
     ends = [-math.inf] + [e for q in excluded for e in q] + [math.inf]
-    tol = 1e-9 * max(1.0, abs(g_hat))
+    tol = 1e-9 * max(abs(v) for v in (g_hat, *(r["g"] for r in rows)))
     a, c = next(((a, c) for a, c in zip(ends[::2], ends[1::2]) if a - tol <= g_hat <= c + tol), (-math.inf, math.inf))
     near = [r for r in rows if a - tol <= r["g"] <= c + tol]
     sides = [max((r for r in near if r["g"] <= g_hat), key=lambda r: r["g"], default=None),
