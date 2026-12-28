@@ -1,0 +1,657 @@
+[
+ {
+  "id": "BDT-WEIGHT-SCALE",
+  "title": "train_bdt.py passed the training weights unscaled to XGBoost and scikit-learn, whose split limits are absolute summed hessians. With small weights no split was made, and the run ended with status ok and an AUC near 0.5. The weights of each fold are divided by their mean |w| now, and a selected fold model without a split gives failed",
+  "changelog": {
+   "kind": "unreleased",
+   "detail": "train_bdt.py, training weights"
+  },
+  "severity": "S1",
+  "evidence_tests": [
+   "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_constant_factor_on_the_weights_changes_nothing",
+   "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_fold_smaller_than_the_leaf_size_fails",
+   "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_constant_features_fail_and_leave_no_summary",
+   "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+   "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_reach_the_analytic_auc",
+   "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_constant_factor_on_the_weights_changes_nothing",
+   "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_constant_features_fail_and_leave_no_summary",
+   "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+   "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_reach_the_analytic_auc"
+  ],
+  "oracle_kinds": [
+   "analytic",
+   "independent-implementation",
+   "invariant"
+  ],
+  "correctness": "C3",
+  "discrimination": "D3",
+  "negative_control_emulates_pre_fix": true,
+  "gaps": [
+   "the limits of the warning (10 min_child_weight for XGBoost, 0.02 for scikit-learn) come from a few toys, not from a theorem",
+   "with the scikit-learn backend the independent implementation is the library that the backend wraps; it is a different one for the XGBoost backend",
+   "a class with a very small share of the weight can still be starved with XGBoost after the normalization: the run warns or fails, and class_balancing equal-sum (commit 23a1889b5, made before the fix) is the remedy"
+  ],
+  "note": "Present since the script exists (f3e0ff6d4, 0.14.0). Two existing tests changed with the fix: test_integer_weights_equal_duplicated_events (training_weight_scale none, and a second case with mean-one, reg_lambda 0 and min_child_weight 0) and, for scikit-learn, test_one_empty_validation_part_still_trains (min_child_weight 5; its old set-up is now a test of failed). Runs whose mean |w| was not 1 change also where they learned before, because min_child_weight and reg_lambda refer to normalized weights. The negative controls (training_weight_scale none starves again) use the new config key, so they are regression tests without a parent record. VALIDATION BDT-WEIGHT-SCALE. Advisory SFA-2026-NEXT-1.",
+  "independence": [
+   {
+    "kind": "analytic",
+    "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_reach_the_analytic_auc",
+    "basis": "locator",
+    "detail": "AUC = 1 - int Phi(v - d) phi(v) dv = Phi(d / sqrt 2) for two Gaussians with the same covariance at Mahalanobis distance d: M. Krukowski, arXiv:2507.18307v2, unnumbered equation after eq. (4), p. 5 (pages 2-5 read 2026-12-28); d^2 = 1.36 gives 0.7952. The step from the integral to Phi(d / sqrt 2) is elementary and was checked by quadrature",
+    "source_id": "scifix:NEXT-S1",
+    "locator_id": "scifix:NEXT-C1",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    },
+    "expected_from": "transcribed-formula"
+   },
+   {
+    "kind": "analytic",
+    "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_reach_the_analytic_auc",
+    "basis": "locator",
+    "detail": "AUC = 1 - int Phi(v - d) phi(v) dv = Phi(d / sqrt 2) for two Gaussians with the same covariance at Mahalanobis distance d: M. Krukowski, arXiv:2507.18307v2, unnumbered equation after eq. (4), p. 5 (pages 2-5 read 2026-12-28); d^2 = 1.36 gives 0.7952. The step from the integral to Phi(d / sqrt 2) is elementary and was checked by quadrature",
+    "source_id": "scifix:NEXT-S1",
+    "locator_id": "scifix:NEXT-C1",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    },
+    "expected_from": "transcribed-formula"
+   },
+   {
+    "kind": "independent-implementation",
+    "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+    "basis": "third-party",
+    "detail": "scikit-learn's HistGradientBoostingClassifier called directly on the same folds with unit weights, and roc_auc_score; the tool with all weights at 1e-4 and 1e-8 agrees within 0.01",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn",
+      "xgboost"
+     ]
+    },
+    "expected_from": "third-party-definition"
+   },
+   {
+    "kind": "independent-implementation",
+    "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+    "basis": "third-party",
+    "detail": "scikit-learn's HistGradientBoostingClassifier called directly on the same folds with unit weights, and roc_auc_score; the tool with all weights at 1e-4 and 1e-8 agrees within 0.01",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    },
+    "expected_from": "third-party-definition"
+   }
+  ],
+  "commits": {
+   "parent": "23a1889b5f386eddaa8e10899e350390ae392fcb",
+   "fix": "bbe5c23409cd5cee4edf184ad9b6beb5db4c5f60",
+   "follow_up": [
+    "03ae3be13567cf78b5ca60d7f4c16fe1fef45df4",
+    "7dbf9720a587c89029c0475a9b443cfbef6dab6a"
+   ]
+  },
+  "parent_records": [
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_reach_the_analytic_auc",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-WEIGHT-SCALE",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-WEIGHT-SCALE",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_constant_factor_on_the_weights_changes_nothing",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-WEIGHT-SCALE",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_constant_features_fail_and_leave_no_summary",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-WEIGHT-SCALE",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_fold_smaller_than_the_leaf_size_fails",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-WEIGHT-SCALE",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_reach_the_analytic_auc",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-WEIGHT-SCALE",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-WEIGHT-SCALE",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn",
+      "xgboost"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_constant_factor_on_the_weights_changes_nothing",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-WEIGHT-SCALE",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_constant_features_fail_and_leave_no_summary",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-WEIGHT-SCALE",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    }
+   }
+  ],
+  "mutants": [
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::run",
+    "mutation": "revert",
+    "detail": "training weights not divided by their mean",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_reach_the_analytic_auc",
+     "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+     "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_constant_factor_on_the_weights_changes_nothing",
+     "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_reach_the_analytic_auc",
+     "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_agree_with_scikit_learn_called_directly",
+     "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_constant_factor_on_the_weights_changes_nothing"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::mean_one_weights",
+    "mutation": "other",
+    "detail": "division by a plain mean, no rounding to float32",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::MeanOneWeights::test_equal_weights_become_exactly_one"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::run",
+    "mutation": "other",
+    "detail": "early-stopping weights without the class factors and the scale",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_equal_sum_makes_the_ratio_of_the_class_weights_irrelevant",
+     "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_equal_sum_makes_the_ratio_of_the_class_weights_irrelevant"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::run",
+    "mutation": "other",
+    "detail": "a model without a split is accepted",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_constant_features_fail_and_leave_no_summary",
+     "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_constant_features_fail_and_leave_no_summary"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::run",
+    "mutation": "other",
+    "detail": "run_summary.json of an earlier run is not removed",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_constant_features_fail_and_leave_no_summary",
+     "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_constant_features_fail_and_leave_no_summary"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::run",
+    "mutation": "other",
+    "detail": "the mean includes the rows that --negative-weights drop leaves out",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_the_factors_follow_the_policy_for_negative_weights",
+     "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_the_factors_follow_the_policy_for_negative_weights"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::run",
+    "mutation": "other",
+    "detail": "the warning uses the first instead of the selected grid point",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_the_warning_uses_the_selected_point"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "BDT-ASIMOV-TIED-SCORES",
+  "title": "best_asimov of train_bdt.py evaluated a cut after every event, also between events with equal scores. No cut separates those, so the row order of the file decided the significance and the selected hyperparameters. Cuts are evaluated once per distinct score now",
+  "changelog": {
+   "kind": "unreleased",
+   "detail": "train_bdt.py, objective asimov"
+  },
+  "severity": "S1",
+  "evidence_tests": [
+   "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_all_scores_tied_gives_the_closed_form",
+   "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_every_small_sample_equals_the_brute_force_maximum",
+   "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_permuted_rows_give_the_same_significance",
+   "tests/skills/hep_ml/test_train_bdt.py::AsimovSelection::test_the_row_order_does_not_change_the_selected_model"
+  ],
+  "oracle_kinds": [
+   "exhaustive",
+   "analytic",
+   "invariant"
+  ],
+  "correctness": "C4",
+  "discrimination": "D3",
+  "negative_control_emulates_pre_fix": false,
+  "gaps": [
+   "the finite domain has unit weights; weighted and signed samples are covered by the permutation test and by a hand-computed case only",
+   "a permuted file can still change XGBoost's scores through its floating-point sums; end to end the test asks for the same selected model and for Z within 5 %"
+  ],
+  "note": "Present since the script exists (f3e0ff6d4, 0.14.0). Strongest for shallow or short models, whose scores have many ties. The run now reports the cut with s, b and the background's n_eff and warns below 10. VALIDATION BDT-ASIMOV-TIED-SCORES. Advisory SFA-2026-NEXT-2.",
+  "independence": [
+   {
+    "kind": "exhaustive",
+    "test": "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_every_small_sample_equals_the_brute_force_maximum",
+    "basis": "exhaustive",
+    "detail": "every weak ordering and labelling of up to 5 rows with unit weights, and every tie pattern and label sequence of 6 and 7 rows in descending score order, against counting at each distinct threshold; a job ran every weak ordering and labelling up to 7 rows once",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    },
+    "expected_from": "exhaustive"
+   },
+   {
+    "kind": "analytic",
+    "test": "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_all_scores_tied_gives_the_closed_form",
+    "basis": "locator",
+    "detail": "Cowan, Cranmer, Gross and Vitells, Eur. Phys. J. C 71 (2011) 1554, arXiv:1007.1727v3 eq. (97), p. 26 (read 2026-12-28): s = b = 10000 gives sqrt(2 (20000 ln 2 - 10000)) = 87.90",
+    "source_id": "scifix:S2526",
+    "locator_id": "scifix:NEXT-C2",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    },
+    "expected_from": "transcribed-formula"
+   }
+  ],
+  "commits": {
+   "parent": "bbe5c23409cd5cee4edf184ad9b6beb5db4c5f60",
+   "fix": "fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f",
+   "follow_up": []
+  },
+  "parent_records": [
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_every_small_sample_equals_the_brute_force_maximum",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-ASIMOV-TIED-SCORES",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_all_scores_tied_gives_the_closed_form",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-ASIMOV-TIED-SCORES",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_permuted_rows_give_the_same_significance",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-ASIMOV-TIED-SCORES",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::AsimovSelection::test_the_row_order_does_not_change_the_selected_model",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-ASIMOV-TIED-SCORES",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    }
+   }
+  ],
+  "mutants": [
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::best_asimov_cut",
+    "mutation": "revert",
+    "detail": "a cut after every event in file order",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_every_small_sample_equals_the_brute_force_maximum",
+     "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_all_scores_tied_gives_the_closed_form",
+     "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_permuted_rows_give_the_same_significance",
+     "tests/skills/hep_ml/test_train_bdt.py::AsimovSelection::test_the_row_order_does_not_change_the_selected_model"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::best_asimov_cut",
+    "mutation": "other",
+    "detail": "the cut at the first instead of the last event of a tie",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_every_small_sample_equals_the_brute_force_maximum",
+     "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_all_scores_tied_gives_the_closed_form"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::best_asimov_cut",
+    "mutation": "other",
+    "detail": "sums in file order within a tie: exact equality under permutation is lost",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_permuted_rows_give_the_same_significance"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::run",
+    "mutation": "other",
+    "detail": "asimov_min_background_neff is not applied in the selection",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::AsimovSelection::test_the_minimum_background_n_eff_acts_in_the_selection"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "BDT-EVENT-KEY-FORM",
+  "title": "train_bdt.py parsed event numbers through float, so numbers above 2^53 lost their last bit: a valid input was refused with 2 or 4 folds and got another fold assignment with 3. It also hashed a key as it was written, so run 1.0 and run 1 gave different folds or validation parts. Integers are parsed as integers now, and each key column has one form",
+  "changelog": {
+   "kind": "unreleased",
+   "detail": "train_bdt.py, folds from event keys"
+  },
+  "severity": "S2",
+  "evidence_tests": [
+   "tests/skills/hep_ml/test_train_bdt.py::EventKeys::test_folds_around_two_to_the_53_are_exact",
+   "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_large_event_numbers_fill_every_fold",
+   "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_the_stored_form_of_the_keys_does_not_matter",
+   "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_large_event_numbers_fill_every_fold",
+   "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_the_stored_form_of_the_keys_does_not_matter"
+  ],
+  "oracle_kinds": [
+   "exhaustive"
+  ],
+  "correctness": "C2",
+  "discrimination": "D3",
+  "negative_control_emulates_pre_fix": false,
+  "gaps": [
+   "a float column with numbers above 2^53 has already merged neighbouring events; the tool cannot restore them"
+  ],
+  "note": "Present since the script exists (f3e0ff6d4, 0.14.0). For K > 2 the fold assignment, and with it the scores, change for event numbers above 2^53; the old assignment was valid too. Keys of integer type below 2^53 keep their folds and validation parts; float-typed keys and text with a zero fraction change. The input normalisation is that of check_split_integrity.py (canonical_key, case kept); no other script calls the changed function event_keys. The prefix (sci-fix or robust-fix) is the maintainer's choice. That integer keys keep their folds is shown by two regression tests, which pass on the parent too and are therefore not listed as evidence. The follow-up commit refuses a key column of another length (exit 2 instead of a traceback). VALIDATION BDT-EVENT-KEY-FORM.",
+  "independence": [
+   {
+    "kind": "exhaustive",
+    "test": "tests/skills/hep_ml/test_train_bdt.py::EventKeys::test_folds_around_two_to_the_53_are_exact",
+    "basis": "exhaustive",
+    "detail": "4,096 consecutive event numbers around 2^53 and around 2^63, as integers and as text, for K = 2 to 7; the expected fold is counted up from the first number",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    },
+    "expected_from": "exhaustive"
+   }
+  ],
+  "commits": {
+   "parent": "fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f",
+   "fix": "df4f87dd4008da26818074f9fd6de3bcf206eab0",
+   "follow_up": [
+    "e0851de9a810209d5477a4e11a34ef34e6011e3a"
+   ]
+  },
+  "parent_records": [
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_the_stored_form_of_the_keys_does_not_matter",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-EVENT-KEY-FORM",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_large_event_numbers_fill_every_fold",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-EVENT-KEY-FORM",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::EventKeys::test_folds_around_two_to_the_53_are_exact",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-EVENT-KEY-FORM",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_the_stored_form_of_the_keys_does_not_matter",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-EVENT-KEY-FORM",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_large_event_numbers_fill_every_fold",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "BDT-EVENT-KEY-FORM",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    }
+   }
+  ],
+  "mutants": [
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::whole_number",
+    "mutation": "revert",
+    "detail": "integers parsed through float",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::EventKeys::test_folds_around_two_to_the_53_are_exact",
+     "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_large_event_numbers_fill_every_fold",
+     "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_large_event_numbers_fill_every_fold"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/train_bdt.py::key_column",
+    "mutation": "other",
+    "detail": "keys hashed as written",
+    "killed_by": [
+     "tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_the_stored_form_of_the_keys_does_not_matter",
+     "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_the_stored_form_of_the_keys_does_not_matter"
+    ]
+   }
+  ],
+  "advisory_waiver": {
+   "reason": "no released result was wrong: input that was refused gave no result, and the fold assignments of the other cases were valid cross-training splits too",
+   "decided": "FILL (maintainer, date)"
+  }
+ }
+]

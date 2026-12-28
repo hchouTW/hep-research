@@ -1,0 +1,22 @@
+unit: A
+package: WP-A
+status: review
+branch: sci-fix/hep-ml-a
+base: {commit: 33407bfa97bfaf957c055f04b5857083241bbb22, plugin: 0.92.1, contracts: 3.39.0}
+head: 566857776b1615174c0594e89e21b4085e572ff4
+card_sha256: 4302e69c4c19d2841ec91019bcce020ea4d1d806141bc6cd3e7b3ee5ddff3fae
+commits:
+  class_balancing: 23a1889b5f386eddaa8e10899e350390ae392fcb
+  fix_A1: bbe5c23409cd5cee4edf184ad9b6beb5db4c5f60
+  fix_A2: fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f
+  event_keys: df4f87dd4008da26818074f9fd6de3bcf206eab0
+  A1_follow_up: 03ae3be13567cf78b5ca60d7f4c16fe1fef45df4
+  key_length: e0851de9a810209d5477a4e11a34ef34e6011e3a
+  earlier_files_named: 7dbf9720a587c89029c0475a9b443cfbef6dab6a
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}  # all at head
+jobs: {G1: 86, G2: 88, G3: 87, records: 89, rows: 83, large: 85, invariance: 62, exhaustive: 65}  # 83, 85 at af39d7fcf; 62, 65 at cb32ac4aa; see evidence/ACC.txt
+seeds: {invariance: 0 to 59, rows: 1 and 5}
+core_hours: 17.7
+reviews: {rounds: 1, round_1: {critical: 0, major: 2, minor: 6, state: fixed, waits_for: re-check}}
+joins_passed: []
+next_action: re-check of round 1

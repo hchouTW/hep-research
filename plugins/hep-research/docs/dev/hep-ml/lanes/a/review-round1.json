@@ -1,0 +1,76 @@
+{
+ "commit": "cb32ac4aa3ffa5aad3dae7a7351f5af25defc4ee",
+ "reviewer": "reviewer-a-1",
+ "worker": "worker-a",
+ "critical": 0,
+ "major": 2,
+ "minor": 6,
+ "findings": [
+  {
+   "id": "A-1",
+   "severity": "major",
+   "file": "tests/skills/hep_ml/test_train_bdt.py (see lines in the text)",
+   "title": "Three stated behaviours of the fixes have no test that can fail",
+   "reproduction": "Mutants on copies of the head, whole module test_train_bdt.py: 74 tests OK for each. m1: selection calls best_asimov(..., None) instead of min_neff; m2: mean_one_weights over (fold != k) & ~is_val without train_ok (policy drop ignored in the mean); m3: light_class_warnings with grid[0] instead of the selected point. None is equivalent (e.py mut): m2 with drop gives factors 6.8-7.2 instead of 1.0 and AUC 0.7544 instead of 0.7546; m3 gives limit 500 instead of 10; m1 selects another model with asimov_min_background_neff 60.",
+   "requirement": "WP-A fix A1 item 1 (mean |w| of the fold's training rows) and I2 (order: policy, class factors, mean, float32); A1 item 4 (min_child_weight of the selected point); A2 item 3 (cuts below it are not considered).",
+   "fix": "Three tests: drop and abs policies with negative weights, recomputing scale and class factors, with and without equal-sum; a min_child_weight grid whose first point is not selected; a grid where asimov_min_background_neff changes the selected point or mean_objective."
+  },
+  {
+   "id": "A-2",
+   "severity": "major",
+   "file": "lanes/a/record/ledger-entries.json, validation-sections.md, card.md",
+   "title": "Evidence tests listed that do not meet the evidence condition",
+   "reproduction": "BDT-WEIGHT-SCALE evidence_tests holds test_the_factor_is_recorded_after_class_balancing (two backends; parent error KeyError 'scale', a new output key) and the two negative-control tests (their config key training_weight_scale is new; the parent ignores it, yet they are recorded as assertion failures). BDT-EVENT-KEY-FORM lists two tests that pass on the parent.",
+   "requirement": "WP-A Evidence: 'Evidence tests use only inputs and output keys that the parent has'; card: 'Every evidence test fails on the parent by an assertion on inputs and keys that the parent has'; docs/maintenance.md: an input form or output key new in the fix is a parent error and does not count.",
+   "fix": "Records only: take these six rows out of evidence_tests and parent_records (keep them as ordinary regression tests), or record the negative controls as error and state the exception in card and ACC. The grades C3 D3, C4 D3, C2 D3 rest on the independence nodes and do not change."
+  },
+  {
+   "id": "A-3",
+   "severity": "minor",
+   "file": "skills/hep-ml/scripts/train_bdt.py event_keys",
+   "title": "A key column of another length than the label column ends in a traceback",
+   "reproduction": ".npz with 3000 rows and an event-number column of 3010: parent status ok (first 3000 used), head IndexError traceback, exit 1. With 2990 both give a traceback.",
+   "fix": "Check the length of each key column and refuse with exit 2."
+  },
+  {
+   "id": "A-4",
+   "severity": "minor",
+   "file": "skills/hep-ml/scripts/train_bdt.py run, comment at the unlink",
+   "title": "The comment 'an earlier run's summary never outlives this run' is not true",
+   "reproduction": "Run ok, then the same --out-dir with a negative weight under reject (exit 3) or class_balancing 'x' (exit 2): run_summary.json of the first run is still there.",
+   "fix": "Correct the comment, or remove the summary at the start of every run. The task asks for removal only after failed."
+  },
+  {
+   "id": "A-5",
+   "severity": "minor",
+   "file": "skills/hep-ml/scripts/train_bdt.py Stop('failed')",
+   "title": "After failed, scores.csv and models of an earlier run stay beside the new fold_manifest.json, and the output does not say so",
+   "reproduction": "b.py '== stale': exit 1, scores.csv hash unchanged, model_fold0-2.json present.",
+   "fix": "Name the leftover files in the failed output, or remove them. Already in follow-ups.md; not required by the task."
+  },
+  {
+   "id": "A-6",
+   "severity": "minor",
+   "file": "skills/hep-ml/scripts/train_bdt.py minimum_class_weight",
+   "title": "The light-class warning does not see starvation by reg_lambda",
+   "reproduction": "xgboost, folds 2, 20,000 events, reg_lambda 100, signal/background weight 2e-3: AUC 0.744 against 0.780 at 1e-2, no warning. With the default lambda the limit works (0.7939 at 2e-3 without, 0.7907 at 1e-3 with warning).",
+   "fix": "The limit is the task's own proposal: one sentence in the docstring or page is enough."
+  },
+  {
+   "id": "A-7",
+   "severity": "minor",
+   "file": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md, Cross-training",
+   "title": "Keys in exponent notation are outside the one-form rule, and the page does not say so",
+   "reproduction": "Composite (run, evt) with float evt from 1e16: .npz rows_per_fold [986, 1024, 990], CSV [1030, 1008, 962], because the CSV cell '1e+16' stays text. The rule is the task's.",
+   "fix": "Add 'exponent notation such as 1e3 stays text'."
+  },
+  {
+   "id": "A-8",
+   "severity": "minor",
+   "file": "lanes/a/record/card.md",
+   "title": "The card does not name the largest input with time and peak memory (Section 4.2, Efficient)",
+   "reproduction": "grep for memory, peak, largest in card.md: nothing. Own timing at 1e6 rows: best_asimov 1.2 s (parent 0.7), event_keys 1.3 s (parent 1.1).",
+   "fix": "Add one line to the record."
+  }
+ ]
+}
