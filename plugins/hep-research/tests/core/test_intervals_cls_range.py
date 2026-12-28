@@ -38,7 +38,7 @@ def count_model(n, b, upper=None):
 
 
 class TestRange(unittest.TestCase):
-    def test_missing_clsb_limit_is_a_warning(self):
+    def test_missing_secondary_limit_is_a_warning(self):
         code, out = run(iv, "cls", count_model(30, 25.0), "--poi-range", "0", "0.01")
         self.assertEqual((code, out["status"]), (0, "ok"))
         self.assertAlmostEqual(out["upper_limit"], 15.583273, places=5)
