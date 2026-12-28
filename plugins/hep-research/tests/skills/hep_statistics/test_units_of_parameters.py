@@ -354,6 +354,19 @@ class SweightedUnits(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertAlmostEqual(out["sigma"]["asymptotic"] / out["sigma"]["bootstrap"], 1.0, delta=0.35)
 
+    def test_yields_of_large_samples_against_scipy(self):
+        # SWEIGHTED-YIELD-STOP: signal yield of a fit with n_s + n_b = n, by scipy.optimize
+        for seed in range(6):
+            m, _ = lifetimes(300000, seed)
+            F = np.column_stack([sw.f_sig(m, 0.5, 0.05), np.ones(len(m))])
+            share = optimize.brentq(lambda p: float(np.sum((F[:, 0] - 1) / (1 + p * (F[:, 0] - 1)))), 0.3, 0.5, xtol=1e-14)
+            with self.subTest(seed=seed):
+                try:
+                    signal = sw.fit_yields(F)[0]
+                except sw.SWeightError as exc:
+                    self.fail(str(exc))
+                self.assertAlmostEqual(signal / len(m), share, delta=1e-9)
+
     def test_negative_control_differences_with_a_fixed_step(self):
         def differences(theta, F, t):
             def total(x):
