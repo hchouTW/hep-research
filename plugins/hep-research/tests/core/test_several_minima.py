@@ -26,6 +26,10 @@ try:
     from scipy import optimize
 except ImportError:
     numpy = optimize = None
+try:
+    import sympy
+except ImportError:
+    sympy = None
 
 CARDS = json.loads((Path(__file__).parent / "fixtures" / "several_minima.json").read_text(encoding="utf-8"))
 
@@ -295,10 +299,10 @@ class LowestMinimum(unittest.TestCase):
         self.assertAlmostEqual(out["statistic"], 2.0 * (least - saturated), delta=2e-3)
         self.assertAlmostEqual(out["statistic"], 1.5735, delta=1e-3)
 
+    @unittest.skipIf(sympy is None, "needs SymPy")
     def test_one_bin_with_a_kinked_template_against_the_exact_minima(self):
         """Oracle: SymPy's roots of the derivative of -ln L, a quadratic on each side of theta = 0, where the background is 100 + 10 theta
         or 100 - 4 theta. The fit stopped at the kink, statistic 21.64."""
-        import sympy
         from core.stats import likelihood_limits as ll
         t = sympy.symbols("t", real=True)
         for up, down in ((110, 104), (104, 110), (120, 110)):
@@ -422,6 +426,20 @@ class LowestMinimum(unittest.TestCase):
 
 
 class Invariants(unittest.TestCase):
+    def test_shape_results_do_not_depend_on_the_order_of_the_nuisances(self):
+        """Nor on which template is called up."""
+        from core.stats import likelihood_limits as ll
+        doc = CARDS["templates"]
+        turned = json.loads(json.dumps(doc))
+        turned["nuisances"].reverse()
+        for d in turned["nuisances"]:
+            for a, b in (("up", "down"), ("hi", "lo")):
+                if a in d:
+                    d[a], d[b] = d[b], d[a]
+        results = [(ll.shape_significance(d, 0, 1)["q0_observed"], ll.shape_limit(d, 0.95, 0, 1)["asymptotic_observed_upper_limit"]) for d in (doc, turned)]
+        self.assertAlmostEqual(results[0][0], results[1][0], delta=1e-4)
+        self.assertAlmostEqual(results[0][1], results[1][1], delta=1e-5)
+
     def test_intervals_are_nested(self):
         """The 68 % interval lies inside the 95 % one, for systematics on one side."""
         rng, seen = random.Random(20261228), 0
