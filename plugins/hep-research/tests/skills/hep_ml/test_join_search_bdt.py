@@ -6,10 +6,12 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import shutil
 import subprocess
 import sys
 import unittest
+from unittest import mock
 
 from tests.skills.hep_ml.test_search_hyperparameters import ROOT, Workspace, checks, tool
 try:
@@ -39,6 +41,10 @@ class SearchChain:
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # a batch job does not inherit these, and a network depends on the number of threads
+        threads = mock.patch.dict(os.environ, dict.fromkeys(("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"), "1"))
+        threads.start()
+        cls.addClassCleanup(threads.stop)
         cls.shared = Workspace("call")
         cls.shared.setUp()
         cls.addClassCleanup(cls.shared.doCleanups)

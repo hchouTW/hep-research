@@ -174,11 +174,11 @@ class SearchWithAStub(Workspace):
         search_run = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "run", "--manifest", str(manifest), "--jobs", "2"],
                                       env={**os.environ, "STUB_SLEEP": "0.2"}, stdout=subprocess.DEVNULL, start_new_session=True)
         deadline = time.monotonic() + 60
-        while len(list((self.folder / "out").glob("trials/*.json"))) < 5 and time.monotonic() < deadline:
+        while len(list((self.folder / "out").glob("trials/all-*.json"))) < 5 and time.monotonic() < deadline:
             time.sleep(0.02)
         os.killpg(search_run.pid, signal.SIGKILL)
         search_run.wait(timeout=60)
-        before = len(list((self.folder / "out").glob("trials/*.json")))
+        before = len(list((self.folder / "out").glob("trials/all-*.json")))  # not .part-*.json, a record that was not finished
         self.assertTrue(5 <= before < 39, before)
         self.assertEqual(self.call("collect", "--manifest", manifest, code=3)["counts"]["missing"], 27 - before)
         self.assertEqual(self.call("run", "--manifest", manifest, "--jobs", 4)["trials_run_now"], 39 - before)

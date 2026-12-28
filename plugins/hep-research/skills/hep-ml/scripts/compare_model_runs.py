@@ -17,10 +17,13 @@ bootstrap over the test groups with the seeds fixed, and a seed part, from the s
 the seed differences (paired when both files name the same seeds). The interval is
 Student-t with Welch-Satterthwaite degrees of freedom; the test part has the effective
 number of groups (of the smaller class for auc) minus one. Chance variation of single
-scores between seeds enters both parts, which widens the interval. The detectable effect
-is the true difference that the interval of --level shows with 80% probability. With very few seeds
+scores between seeds enters both parts, which widens the interval. With very few seeds
 whose spread dominates it is too narrow: in toys with equal models a 95% interval
 excluded zero in up to 13% of the cases with 2 seeds and 8% with 3; use 5 or more.
+With 5 seeds and a baseline that was hardly trained, so that its scores were skewed from
+seed to seed, it covered the true difference in 93% of the toys, and most misses
+understated it. The detectable effect is the true difference that the interval of --level
+shows with 80% probability.
 Without a verdict (too few groups, no spread) the status is "incomplete", exit 3.
 
 Seed scores alone (a runs file, or --baseline and --variant): the interval covers the
