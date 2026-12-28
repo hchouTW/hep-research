@@ -1,14 +1,25 @@
 unit: S2
-status: gates passed, waits for review
-base: 68f71970e
-head: 5e2c4ad1965ecb8f26f9b3673699c667035eb9a5  # product files; later commits change only this folder
+status: review round 1 answered, gates passed, waits for the recheck
+base: 8201ca2e2  # after the take-in of trains 4 to 6; train_bdt.py is the same there as in 68f71970e
+head: 637acef1ad70d07c0b5a70c0e67fc5d8e1909e86  # product files; later commits change only this folder
 card_sha256: fddfe3ec1fc3f12e1e6efc2eda000c066752500e7a2fa72873c7cb05e146670a
 gates:  # all at head; evidence in <work root>/lanes/s2/evidence/
   {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}  # G9: no statement from a publication
-run_folders: {examples: 202, timing: 203, readers: 204, compare: 205, backends: 209, modules: 217, static: 218}
-review: {rounds: 0, open_findings: 0}
+run_folders: {timing: 295, modules: 297, compare: 298, static: 299, backends: 300, readers: 302, lane_tests: 309, examples: 310}
+review: {rounds: 1, open_findings: 0}  # answered here; the reviewer has not rechecked them
+review_round_1:
+  1: fixed; write_ml_artifact.py lists the files of domain_models as outputs, refuses a missing or changed file
+  2: fixed; the assertion follows RESULT_FILES and still requires scores.csv and model_fold* (own commit)
+  3: fixed; policy_names() is compared with the keys of POLICIES
+  4: fault of the example, fixed; hep_metrics is imported inside fold_weights
+  5: fixed; need("scipy") gives the install hint
+  6: fixed; record_environment runs after training; 8 comparison cases with a seed or thread count that is no number
+  7: fixed; state["event_keys"] (event) and state["split_groups"] (group) replace keys; models described
+  8: fault of the example, fixed; check_config takes the group columns from the record of the manifest
+lane_tests: 14 test modules, 192 tests, with the example code of B1, B2, C2, F2 one at a time (example_tests.py); none fails
 joins_passed: []
-core_hours: 8.5
+core_hours: 12.7
 open_points:
+  - CHANGELOG.md does not name the domain-model outputs of write_ml_artifact.py; lane C2, which writes the files, adds them
   - two entries of tools/naming_known_gaps.json (Skl and js_distance in train_bdt.py) are stale and can be deleted at T9; not an error
-next_action: review, the seams first (seams.md)
+next_action: recheck of review round 1

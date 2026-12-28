@@ -3,7 +3,7 @@
 The rules and the keys of `state` are in the docstring of `assets/bdt_inputs.py`. This page goes through the needs of each lane
 in the task file and says where each one goes. "Shown" means that `example_lanes.py` builds and runs it end to end, alone and
 with the other three lanes together; it also checks that no other file differs. "Placed" means that the place exists and was
-read, but nothing was run. All paths are in `skills/hep-ml/`.
+read, but nothing was run. `example_tests.py` runs the existing tests with the code of one lane. All paths are in `skills/hep-ml/`.
 
 Every module: a new key goes into `DEFAULTS` (reported under `defaults_used`) or is read with `cfg.get`; its check into
 `check_config`; its columns into `needed_columns`. An absent column is refused by name.
