@@ -97,7 +97,11 @@ def best(fit, unit):
 
 
 # the fit and the scans of a tabulated grid without the search from cell to cell (GRID-FIT-KINK), for negative controls
-WITHOUT_CELLS = mock.patch.object(dg, "settle_in_cells", lambda f, x, val, *a, **k: (val, x), create=True)
+@contextlib.contextmanager
+def without_cells():
+    with mock.patch.object(dg, "settle_in_cells", lambda f, x, val, *a, **k: (val, x), create=True), \
+            mock.patch.object(cf, "_points_below", lambda *a: [], create=True):
+        yield
 
 
 class GridFitUnits(unittest.TestCase):
@@ -154,7 +158,7 @@ class GridFitUnits(unittest.TestCase):
                 self.assertAlmostEqual(fit["chi2"], base["chi2"], delta=1e-5)
 
     def test_negative_control_the_raw_coordinate_does_not_move(self):
-        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True), WITHOUT_CELLS:
+        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True), without_cells():
             d0, _ = best(cf.grid_fit(grid_doc(1e28))["fits"][0], 1e28)
         self.assertGreater(abs(d0 - self.scipy_fit().x[0]), 0.05)
         self.assertIn(round(d0, 9), [round(v, 9) for v in D0_AXIS])    # it stays on a node
@@ -280,9 +284,19 @@ class GridKinks(unittest.TestCase):
             with self.subTest(start=start):
                 self.assertAlmostEqual(self.fit(axes, values, y, e, start=np.array(start))["chi2"], self.lowest(axes, values, y, e), delta=1e-6)
 
+    def test_a_valley_between_the_nodes(self):
+        # stored table (synthetic, 15 x 17 nodes, in errors of the data, which are at 0): the valley is so narrow that the lowest nodes
+        # are far from its lowest part
+        doc = json.loads((Path(__file__).parent / "fixtures" / "grid_fit_narrow_valley.json").read_text())
+        axes, values = [np.array(a) for a in doc["axes"]], np.array(doc["residuals"])
+        case = (axes, values, np.zeros(values.shape[-1]), 1.0)
+        out = self.fit(*case)
+        self.assertTrue(out["converged"])
+        self.assertLess(out["chi2"] - self.lowest(*case), 1e-5)
+
     def test_negative_control_without_the_cells_it_stops_early(self):
         case = self.curved(self.SEEDS[0])
-        with WITHOUT_CELLS:
+        with without_cells():
             self.assertGreater(self.fit(*case)["chi2"] - self.lowest(*case), 1e-3)
 
 
@@ -380,7 +394,7 @@ class GridVerdict(unittest.TestCase):
     def test_a_point_beside_the_minimum_is_not_converged(self):
         for seed in GridKinks.SEEDS:
             with self.subTest(seed=seed):
-                with self.early(10 ** 9):
+                with self.early(10 ** 9), mock.patch.object(cf, "_points_below", lambda *a: [], create=True):
                     out = self.fit(*self.curved(seed))
                 if out["chi2"] - self.lowest(*self.curved(seed)) > 1e-3:
                     self.assertFalse(out["converged"])
@@ -457,7 +471,7 @@ class ProfileScanUnits(unittest.TestCase):
                     self.assertAlmostEqual(entries[0]["valid_range"]["x"]["max"] / u, 5.0, delta=0.05)
 
     def test_negative_control_the_raw_coordinate_does_not_move(self):
-        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True), WITHOUT_CELLS:
+        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True), without_cells():
             points = self.scan(1e28, {"parameter": "delta", "values": list(self.DELTAS)})["points"]
         self.assertEqual(len({p["parameters"]["D0"] for p in points}), 1)   # the same D0 for every delta
 

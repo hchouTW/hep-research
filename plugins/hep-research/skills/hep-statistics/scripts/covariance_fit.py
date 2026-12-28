@@ -1475,6 +1475,82 @@ class _Grid:
         return float(a[i + 1] - a[i])
 
 
+CELL_ITERATIONS = 8        # linearizations of the prediction in a cell when its lowest chi2 is estimated
+CELL_STEPS = (1.0, 0.5, 0.2, 0.05, 0.01)     # parts of a step that are tried
+CELL_SYSTEMS = 10 ** 6     # small linear systems per iteration at most: above it only the cells with the lowest nodes are looked at
+CELL_STARTS = 8            # points below the fit from which the search goes on
+
+
+def _points_below(grid: _Grid, y, tables, chi2, theta):
+    """Points with -2 ln L below chi2, the lowest first. A narrow valley can pass between the nodes, so that its lowest nodes
+    say little: in every cell the prediction is linearized, the least-squares problem in the box is solved exactly (every
+    parameter free or on one side of the cell), and again from there. Only a point whose own -2 ln L is lower counts.
+    y, tables: the whitened data and predictions at the nodes, with a normalization nuisance (theta at the fit) also the
+    predictions times its relative uncertainty."""
+    k, nz = len(grid.axes), len(tables) - 1
+    shape = [len(a) - 1 for a in grid.axes]
+    cells = np.stack(np.unravel_index(np.arange(math.prod(shape)), shape), axis=1)
+    corners = list(itertools.product((0, 1), repeat=k))
+
+    def corner_values(table, c):
+        return np.stack([table[tuple((c + b).T)] for b in corners], axis=1).reshape([len(c)] + [2] * k + [-1])
+    most = CELL_SYSTEMS // 3 ** k
+    if len(cells) > most:
+        rise = np.sum((y - tables[0]) ** 2, axis=-1)[..., None]
+        cells = cells[np.argsort(np.min(corner_values(rise, cells).reshape(len(cells), -1), axis=1))[:most]]
+    values = [corner_values(t, cells) for t in tables]
+    count, w, t = len(cells), np.full((len(cells), k), 0.5), np.full(len(cells), theta)
+
+    def interpolated(v, w, skip=None):
+        for j in range(k):
+            x = w[:, j].reshape([-1] + [1] * (v.ndim - 2))
+            v = v[:, 1] - v[:, 0] if j == skip else v[:, 0] * (1 - x) + v[:, 1] * x
+        return v
+
+    def chi2_at(w, t):
+        f = [interpolated(v, w) for v in values]
+        res = y - f[0] - (t[:, None] * f[1] if nz else 0.0)
+        now = np.sum(res * res, axis=1) + t * t * nz
+        return np.where(np.isfinite(now), now, np.inf), res, f[1:]
+    with np.errstate(all="ignore"):
+        best = chi2_at(w, t)[0]
+        for _ in range(CELL_ITERATIONS):
+            _, res, scale = chi2_at(w, t)
+            jac = [interpolated(values[0], w, j) + (t[:, None] * interpolated(values[1], w, j) if nz else 0.0) for j in range(k)] + scale
+            jac = np.stack(jac, axis=1)
+            a, b = jac @ jac.transpose(0, 2, 1), np.einsum("cjn,cn->cj", jac, res)
+            if nz:
+                a[:, k, k] += 1.0
+                b[:, k] -= t
+            move, least = np.zeros((count, k + nz)), np.full(count, np.inf)
+            for sides in itertools.product((None, 0.0, 1.0), repeat=k):
+                d = np.column_stack([np.zeros(count) if e is None else e - w[:, j] for j, e in enumerate(sides)] + [np.zeros(count)] * nz)
+                free = [j for j, e in enumerate(sides) if e is None] + [k] * nz
+                if free:
+                    sub = a[:, free][:, :, free]
+                    size = np.sqrt(np.einsum("cjj->cj", sub)) + 1e-300
+                    unit = sub / size[:, :, None] / size[:, None, :]
+                    ok = np.all(np.isfinite(unit), axis=(1, 2))
+                    unit[~ok] = 0.0
+                    rhs = np.where(ok[:, None], (b - np.einsum("cij,cj->ci", a, d))[:, free] / size, np.nan)
+                    ridge = np.where(ok, 1e-13, 1.0)[:, None, None] * np.eye(len(free))
+                    d[:, free] = np.linalg.solve(unit + ridge, rhs[..., None])[..., 0] / size
+                at = w + d[:, :k]
+                q = np.einsum("ci,cij,cj->c", d, a, d) - 2.0 * np.einsum("ci,ci->c", d, b)
+                good = np.all((at >= -1e-12) & (at <= 1 + 1e-12), axis=1) & (q < least)
+                move[good], least[good] = d[good], q[good]
+            w0, t0 = w.copy(), t.copy()
+            for part in CELL_STEPS:         # the full step can miss a curved valley
+                w1, t1 = np.clip(w0 + part * move[:, :k], 0.0, 1.0), t0 + (part * move[:, k] if nz else 0.0)
+                now = chi2_at(w1, t1)[0]
+                lower = now < best
+                best[lower], w[lower], t[lower] = now[lower], w1[lower], t1[lower]
+    found = [i for i in np.argsort(best)[:CELL_STARTS] if best[i] < chi2 - 1e-9 * (1.0 + abs(chi2))]
+    low = np.stack([x[cells[:, j]] for j, x in enumerate(grid.axes)], axis=1)
+    width = np.stack([np.diff(x)[cells[:, j]] for j, x in enumerate(grid.axes)], axis=1)
+    return [np.append(np.clip(low[i] + width[i] * w[i], grid.lo, grid.hi), t[i:i + nz]) for i in found]
+
+
 def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared, scan=None):
     """Fit one grid (one cross-section set): best fit, Fisher matrix, degenerate directions, combinations."""
     k, n = len(names), len(y)
@@ -1543,6 +1619,11 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
             q = p if i is None else np.append(node(i), [0.0] * nz)
             low, q = _deg.settle_in_cells(m2ll, q, m2ll(q), bounds, nodes, seen)
             if low < chi2 - (0.0 if i is None else 1e-9 * (1.0 + abs(chi2))):
+                chi2, p = low, q
+        tables = [solve_triangular(chol, (grid.V.reshape(-1, n) * f).T, lower=True).T.reshape(grid.V.shape) for f in ([1.0, u] if nz else [1.0])]
+        for q in _points_below(grid, solve_triangular(chol, y, lower=True), tables, chi2, float(p[k]) if nz else 0.0):
+            low, q = _deg.settle_in_cells(m2ll, q, m2ll(q), bounds, nodes, seen)
+            if low < chi2 - 1e-9 * (1.0 + abs(chi2)):
                 chi2, p = low, q
     if not np.isfinite(chi2):
         raise CovFitError("the grid fit did not converge (non-finite chi2)", condition="fit-converged")
