@@ -379,9 +379,14 @@ def cell_resample(x, w, metric_scale=None, max_cell=None):
     The distance here is in the model's (standardized) input features; the paper defines a phase-space distance on
     physics objects. Choose features in which nearby events are experimentally indistinguishable.
 
-    Seeds are taken in row order. Among events at equal distance the order is that of SciPy's k-d tree.
+    Seeds are taken in row order. Among events at equal distance the order is that of SciPy's k-d tree. So with
+    duplicated points a cell can close before it reaches its own seed, which then stays negative; n_negative_after counts
+    such events, cells_still_negative does not.
 
-    Cost: see the study of lane F1 (numbers follow)."""
+    Cost: up to 8 features, or when the data has few effective dimensions, one tree query or more per seed. Otherwise the
+    distances of a seed to all events are computed in blocks, so time grows as events x seeds. 20 independent normal
+    features, 15% negative, 2 cores, time and added memory: 100,000 events 4 s, 0.2 GB; 300,000 events 32 s, 0.25 GB;
+    1,000,000 events 6 min, 0.5 GB. Many equal distances, or cells of hundreds of events, are slower."""
     from scipy.spatial import cKDTree
 
     x = np.asarray(x, dtype=float)

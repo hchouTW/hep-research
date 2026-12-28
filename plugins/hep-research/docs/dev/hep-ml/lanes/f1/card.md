@@ -62,3 +62,26 @@ All tolerances are fixed here, before the first run. "Parent" is the function at
 ## References
 - Task file: WP-F item 4 and its row "Resampling", WP-B item 1, Section 4.2.
 - Andersen and Maier, arXiv:2109.07851, eq. (2.2), as cited in the function (claim scifix:C27).
+
+## Measured
+Added after the build; everything above is as fixed before the first run (`card.sha256.fixed-before-first-run`). Commit d90c44311, 2 cores, 20 normal features, 15% negative; "added" is the growth of the peak memory during the call.
+
+| Events | New | Parent | Added memory, new / parent |
+| --- | --- | --- | --- |
+| 10,000 | 0.13 s | 0.37 s | 28 / 3 MB |
+| 30,000 | 0.59 s | 3.2 s | 75 / 6 MB |
+| 100,000 (median of 3) | 3.94 s | 28.2 s (27.3 to 56.8) | 171 / 23 MB |
+| 300,000 | 32 s | not run | 247 MB |
+| 1,000,000 (largest input) | 364 s | not run | 494 MB |
+
+| Other samples | New | Parent |
+| --- | --- | --- |
+| 30,000 events, 30% negative | 0.92 s | 28.7 s |
+| 30,000 events, 45% negative (cells up to 784 events) | 5.2 s | 32.4 s |
+| 30,000 events, each occurring twice | 0.85 s | 1.05 s |
+| 100,000 events, one feature 10,000 times wider | 0.47 s | 0.47 s |
+| 100,000 events, four latent dimensions | 1.27 s | 1.24 s |
+| 30,000 events, 12 features | 0.65 s | 1.21 s |
+| 100,000 events, 6 features / 1 feature | 0.76 / 0.35 s | 0.76 / 0.34 s |
+
+Weights and report equal the parent's in every case that ran both.
