@@ -4,7 +4,7 @@ Work root: `<work root>`; configuration in `config.json`, driver in `bin/`. The 
 
 ```yaml
 task_file_sha256: d18aad6e502df0dd18aad8ef89cf4db76a64477ebd7027a71441bf5b51621f86
-driver_sha256: 312337cc07e5d00da8648c165d0bac569bf346f457fa6b62ed3f7dd212cde548  # with the local changes listed in follow-ups.md
+driver_sha256: 014bcf2e0df1b5446834b969415c29ccafbf382e1205713b7827cc0d09e7e89d  # with the local changes listed in follow-ups.md
 base: {commit: 33407bfa9, plugin: 0.92.1 with the unreleased 0.93.0 content, contracts: 3.39.0, core: 2.6.0}
 main_checkout_t0: {head: 33407bfa9, porcelain_lines: 0}
 preconditions:
@@ -24,3 +24,4 @@ interfaces: {version: 4, changes: ["4: reader accepts unnamed columns and other 
 
 - 2026-12-28 T0: records, driver and environment made.
 - 2026-12-28 06:17 UTC T1 done (baseline without failing ids, all five defects reproduced). S1 merged (train 2), A and N3 merged (train 3). Train 1 failed on names in committed study scripts of N3, corrected. N1 in its second review after a critical finding (groups of unequal size). S2, D1, D2, O1, O2, C1, E building.
+- 2026-12-28 08:38 UTC trains 4, 5 and 6 landed (O2, E, D2); N1 in fix round 3
