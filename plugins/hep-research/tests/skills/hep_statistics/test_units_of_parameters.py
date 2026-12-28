@@ -97,7 +97,11 @@ def best(fit, unit):
 
 
 # the fit and the scans of a tabulated grid without the search from cell to cell (GRID-FIT-KINK), for negative controls
-WITHOUT_CELLS = mock.patch.object(dg, "settle_in_cells", lambda f, x, val, *a, **k: (val, x), create=True)
+@contextlib.contextmanager
+def without_cells():
+    with mock.patch.object(dg, "settle_in_cells", lambda f, x, val, *a, **k: (val, x), create=True), \
+            mock.patch.object(cf, "_points_below", lambda *a: [], create=True):
+        yield
 
 
 class GridFitUnits(unittest.TestCase):
@@ -154,7 +158,7 @@ class GridFitUnits(unittest.TestCase):
                 self.assertAlmostEqual(fit["chi2"], base["chi2"], delta=1e-5)
 
     def test_negative_control_the_raw_coordinate_does_not_move(self):
-        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True), WITHOUT_CELLS:
+        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True), without_cells():
             d0, _ = best(cf.grid_fit(grid_doc(1e28))["fits"][0], 1e28)
         self.assertGreater(abs(d0 - self.scipy_fit().x[0]), 0.05)
         self.assertIn(round(d0, 9), [round(v, 9) for v in D0_AXIS])    # it stays on a node
@@ -280,10 +284,135 @@ class GridKinks(unittest.TestCase):
             with self.subTest(start=start):
                 self.assertAlmostEqual(self.fit(axes, values, y, e, start=np.array(start))["chi2"], self.lowest(axes, values, y, e), delta=1e-6)
 
+    def test_a_valley_between_the_nodes(self):
+        # stored table (synthetic, 15 x 17 nodes, in errors of the data, which are at 0): the valley is so narrow that the lowest nodes
+        # are far from its lowest part
+        doc = json.loads((Path(__file__).parent / "fixtures" / "grid_fit_narrow_valley.json").read_text())
+        axes, values = [np.array(a) for a in doc["axes"]], np.array(doc["residuals"])
+        case = (axes, values, np.zeros(values.shape[-1]), 1.0)
+        out = self.fit(*case)
+        self.assertTrue(out["converged"])
+        self.assertLess(out["chi2"] - self.lowest(*case), 1e-5)
+
     def test_negative_control_without_the_cells_it_stops_early(self):
         case = self.curved(self.SEEDS[0])
-        with WITHOUT_CELLS:
+        with without_cells():
             self.assertGreater(self.fit(*case)["chi2"] - self.lowest(*case), 1e-3)
+
+
+class GridNodeErrors(unittest.TestCase):
+    """GRID-FIT-NODE-ERROR: a best fit on a node between cells of unequal width. The tool took the width of one of the two cells for
+    both sides. Data equal to a tabulated prediction put the best fit exactly on its node, with chi2 = 0."""
+    AXES = ([0.0, 0.2, 0.5, 0.6, 0.8, 1.0], [0.0, 0.1, 0.4, 0.5, 0.95, 1.0])
+    X = np.linspace(0, 1, 8)
+    fit = GridKinks.fit
+
+    def errors(self, axes, model, at, e=0.03):
+        """Errors of a fit to the prediction at the nodes with the indices at."""
+        values = np.array([model(*p) for p in itertools.product(*axes)]).reshape([len(a) for a in axes] + [len(self.X)])
+        out = self.fit([np.array(a) for a in axes], values, values[tuple(at)].copy(), e)
+        for p, a, i in zip(out["parameters"], axes, at):
+            self.assertAlmostEqual(p["best_fit"], a[i], delta=1e-7)
+        return [p["error_coordinate"] for p in out["parameters"]]
+
+    def test_parabolas_against_sympy(self):
+        # a prediction quadratic in p: the slope at the node, so the error, is known exactly
+        import sympy
+        p = sympy.Symbol("p")
+        c = [(sympy.Rational(2 + i, 3), sympy.Rational(3 - i, 2), sympy.Rational(5 + i * i, 4)) for i in range(len(self.X))]
+        terms = [a + b * p + d * p ** 2 for a, b, d in c]
+        table = sympy.lambdify(p, terms)
+        for axis in self.AXES:
+            for i in range(1, len(axis) - 1):
+                with self.subTest(axis=axis, node=axis[i]):
+                    info = sum(sympy.diff(t, p).subs(p, sympy.Rational(str(axis[i]))) ** 2 for t in terms) / sympy.Rational(3, 100) ** 2
+                    got, = self.errors([axis], lambda v: np.array(table(v)), [i])
+                    self.assertAlmostEqual(got * math.sqrt(float(info)), 1.0, delta=1e-6)
+
+    def test_two_parameters_against_scipy(self):
+        # slopes of the interpolating polynomial through the node and its neighbours (scipy.interpolate), any smooth prediction
+        def model(a, b):
+            return 10 * np.exp(1.2 * a ** 2 * (1 + self.X) + 0.8 * b * self.X * (1 + a))
+        for at in itertools.product((1, 2, 3), (1, 3, 4)):
+            with self.subTest(node=at):
+                jac = []
+                for j in range(2):
+                    near = [self.AXES[j][at[j] + s] for s in (-1, 0, 1)]
+                    v = [model(*[x if k == j else self.AXES[k][at[k]] for k in range(2)]) for x in near]
+                    jac.append(interpolate.KroghInterpolator(near, np.array(v)).derivative(near[1]))
+                want = np.sqrt(np.diag(np.linalg.inv(np.array(jac) @ np.array(jac).T))) * 0.03
+                for got, w in zip(self.errors(self.AXES, model, at), want):
+                    self.assertAlmostEqual(got / w, 1.0, delta=1e-5)
+
+    def test_the_mirrored_problem_has_the_same_errors(self):
+        def model(a, b):
+            return 10 * np.exp(1.2 * a ** 2 * (1 + self.X) + 0.8 * b * self.X * (1 + a))
+        mirrored = [[1 - v for v in reversed(a)] for a in self.AXES]
+        for at in itertools.product((1, 2, 3), (1, 3, 4)):
+            with self.subTest(node=at):
+                one = self.errors(self.AXES, model, at)
+                two = self.errors(mirrored, lambda a, b: model(1 - a, 1 - b), [5 - i for i in at])
+                for a, b in zip(one, two):
+                    self.assertAlmostEqual(a / b, 1.0, delta=1e-6)
+
+    def test_negative_control_one_width_for_both_sides(self):
+        # the plain mean of the two slopes, which the old steps gave where the right cell is the narrower one
+        slope = lambda p: 2.0 + 2.5 * p  # noqa: E731
+        for lo, x, hi, off in ((0.2, 0.5, 0.6, 0.03), (0.4, 0.5, 0.95, 0.03), (0.0, 0.5, 1.0, 0.0)):
+            left, right = slope((lo + x) / 2), slope((x + hi) / 2)       # chords of a parabola
+            wide, narrow = x - lo, hi - x
+            exact = (narrow * left + wide * right) / (narrow + wide)
+            self.assertAlmostEqual(exact, slope(x), delta=1e-12)
+            (self.assertGreater if off else self.assertLess)(abs((left + right) / 2 / slope(x) - 1), off or 1e-12)
+
+
+class GridVerdict(unittest.TestCase):
+    """GRID-FIT-EDM-GRADIENT: the convergence of a grid fit is judged where the search in the cells ended, not where the optimizer stopped."""
+    lowest, interpolate, tables, curved, sample, fit = (GridKinks.lowest, staticmethod(GridKinks.interpolate), staticmethod(GridKinks.tables),
+                                                        GridKinks.curved, staticmethod(GridKinks.sample), GridKinks.fit)
+
+    @staticmethod
+    def early(calls):
+        """scipy's minimize, stopped after one iteration in its first calls (the first search and its restart)."""
+        real, count = optimize.minimize, itertools.count()
+
+        def minimize(*args, **kwargs):
+            if next(count) < calls:
+                kwargs["options"] = dict(kwargs.get("options") or {}, maxiter=1)
+            return real(*args, **kwargs)
+        return mock.patch.object(cf.optimize, "minimize", minimize)
+
+    def test_the_minimum_found_in_the_cells_is_converged(self):
+        for seed in GridKinks.SEEDS:
+            with self.subTest(seed=seed):
+                case = self.curved(seed)
+                with self.early(2):
+                    out = self.fit(*case)
+                self.assertLess(abs(out["chi2"] - self.lowest(*case)), 1e-6)
+                self.assertEqual((out["converged"], out["convergence"]["converged_by"]), (True, "edm"))
+
+    def test_a_point_beside_the_minimum_is_not_converged(self):
+        for seed in GridKinks.SEEDS:
+            with self.subTest(seed=seed):
+                with self.early(10 ** 9), mock.patch.object(cf, "_points_below", lambda *a: [], create=True):
+                    out = self.fit(*self.curved(seed))
+                if out["chi2"] - self.lowest(*self.curved(seed)) > 1e-3:
+                    self.assertFalse(out["converged"])
+
+    def test_the_distance_is_the_rise_of_a_parabola(self):
+        # a prediction linear in the parameters: -2 ln L above its minimum is d F d exactly, in every cell and on every node
+        design = np.array([[1.0, 0.3, -0.5], [0.2, 1.0, 0.4]]) / 0.01
+        truth, nodes = np.array([0.31, 0.62]), [np.array(a) for a in GridNodeErrors.AXES]
+        for p in ([0.31, 0.62], [0.32, 0.6], [0.5, 0.5], [0.2, 0.95]):
+            with self.subTest(point=p):
+                rise = float(np.sum(((np.array(p) - truth) @ design) ** 2))
+                got = cf._cell_edm(lambda v: (v - truth) @ design, np.array(p), nodes)
+                self.assertAlmostEqual(got, rise, delta=1e-6 * (1 + rise))
+        # the minimum lies beyond the upper edge of the first axis: the best point on the edge is the end of the search
+        beyond = np.array([1.3, 0.62])
+        f = design @ design.T
+        on_edge = np.array([1.0, 0.62 + 0.3 * f[0, 1] / f[1, 1]])
+        self.assertLess(cf._cell_edm(lambda v: (v - beyond) @ design, on_edge, nodes), 1e-9)
 
 
 class ProfileScanUnits(unittest.TestCase):
@@ -342,7 +471,7 @@ class ProfileScanUnits(unittest.TestCase):
                     self.assertAlmostEqual(entries[0]["valid_range"]["x"]["max"] / u, 5.0, delta=0.05)
 
     def test_negative_control_the_raw_coordinate_does_not_move(self):
-        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True), WITHOUT_CELLS:
+        with mock.patch.object(dg, "axis_units", lambda lo, hi: np.ones(len(lo)), create=True), without_cells():
             points = self.scan(1e28, {"parameter": "delta", "values": list(self.DELTAS)})["points"]
         self.assertEqual(len({p["parameters"]["D0"] for p in points}), 1)   # the same D0 for every delta
 
@@ -1479,6 +1608,40 @@ class TimeFitMinima(unittest.TestCase):
         self.assertAlmostEqual(first["nll"], out["nll"], delta=1e-6)
         self.assertAlmostEqual(first["parameters"]["S"], -out["parameters"]["S"], delta=1e-3)
 
+    def test_a_first_fit_on_the_ridge_does_not_hide_the_other_minima(self):
+        # stored sample (synthetic, 400 events, slow oscillation): the first fit ends at dm near 0 with S = 6, a value with which the
+        # density is negative at every other dm
+        doc = json.loads((Path(__file__).parent / "fixtures" / "time_fit_slow_oscillation.json").read_text())
+        t, q, dilution = np.array(doc["t"]), np.array(doc["tag"]), 1 - 2 * doc["calibration"]["p0"]
+        tau, start, end = doc["physics"]["tau"], doc["physics"]["dm"], doc["range"][1]
+
+        def nll(dm, s):
+            rate = 1 - q * dilution * s * np.sin(dm * t)
+            return -float(np.sum(np.log(rate))) if np.all(rate > 0) else 1e10
+        scan = []
+        for dm in np.linspace(0.02 / tau, start + 3 / tau, 150):
+            r = optimize.minimize_scalar(lambda s, dm=dm: nll(dm, s), bounds=(-1.0, 1.0), method="bounded")
+            scan.append((r.fun, dm, r.x))
+        want = optimize.minimize(lambda z: nll(*z), min(scan)[1:], method="Nelder-Mead", options={"xatol": 1e-9, "fatol": 1e-10})
+        self.assertGreater(want.x[0], 1.0)
+        for u in (1.0, 1e-12):
+            with self.subTest(unit=u):
+                case = dict(doc, t=(t * u).tolist(), range=[0, end * u], physics=dict(doc["physics"], tau=tau * u, dm=start / u))
+                code, out = run(aa, ["time-fit", "--input", "@i"], i=case)
+                self.assertEqual((code, out["status"]), (0, "ok"))
+                self.assertLess(nll(out["parameters"]["dm"] * u, out["parameters"]["S"]) - want.fun, 1e-6)
+                self.assertAlmostEqual(out["parameters"]["dm"] * u, want.x[0], delta=1e-4)
+
+    def test_the_window_is_the_range_that_was_scanned(self):
+        # a start far from 0: nothing between the point near 0 and start - 3 / tau is scanned
+        t, q = decays(1.5, 6.0, -0.5, 0.0, 700, 5)
+        for sign in (1.0, -1.0):
+            with self.subTest(sign=sign):
+                _, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, 1.0, (1.5, 6.0 * sign, -0.5 * sign, 0.0), 12.0))
+                for got, want in zip(out["dm_search"]["window"], sorted((4.0 * sign, 8.0 * sign))):
+                    self.assertAlmostEqual(got, want, delta=1e-9)
+                self.assertAlmostEqual(out["dm_search"]["point_near_zero"], sign * 0.01 / 1.5, delta=1e-12)
+
     def test_negative_control_one_start_ends_elsewhere(self):
         found = 0
         with mock.patch.object(aa, "_dm_search", lambda nll, model, x0, first: (first, None)):
@@ -1492,6 +1655,7 @@ class TimeFitMinima(unittest.TestCase):
 class TimeFitDegenerate(unittest.TestCase):
     """TIME-FIT-ZERO-ERROR: where only the product dm S is measured, neither has an error; 0.0 is not one."""
     UNITS = (1.0, 1e-3, 1e-12, 1e12)
+    RIDGE = (3, 67, 132)
 
     @staticmethod
     def doc(t, q, u, start, end):
@@ -1501,7 +1665,7 @@ class TimeFitDegenerate(unittest.TestCase):
 
     @staticmethod
     def sample(seed):
-        """A few hundred decays within 6 of a slow oscillation; the best fit of these seeds is at dm = 0."""
+        """A few hundred decays within 6 of a slow oscillation; the best fit of the seeds used below is at dm = 0."""
         rng = np.random.default_rng([31, seed])
         n, dm, s = int(rng.integers(100, 400)), float(rng.uniform(0.02, 0.25)), float(rng.uniform(-0.8, 0.8))
         t, q = rng.exponential(1.5, 9 * n), rng.choice([-1, 1], 9 * n)
@@ -1510,8 +1674,9 @@ class TimeFitDegenerate(unittest.TestCase):
 
     def test_a_parameter_on_a_ridge_has_no_error(self):
         # sin(dm t) = dm t to 1e-4: twice dm with half S has the same -ln L, so the error of dm is above dm itself
-        for seed in (3, 22, 28, 48):
+        for seed in self.RIDGE:
             t, q, start = self.sample(seed)
+            self.assertLess(TimeFitMinima.lowest(t, q, 6.0, start[1], 2.0)[1], 0.02)      # SciPy: no lower minimum elsewhere
             for u in self.UNITS:
                 with self.subTest(seed=seed, unit=u):
                     code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, u, start, 6.0))
@@ -1531,7 +1696,7 @@ class TimeFitDegenerate(unittest.TestCase):
 
     def test_no_error_is_below_the_conditional_error(self):
         # (H^-1)_ii >= 1 / H_ii for a positive definite H; H_ii is the closed-form second derivative of -ln L in S
-        for seed in (3, 22, 28, 48):
+        for seed in self.RIDGE + (22, 28, 48):
             t, q, start = self.sample(seed)
             for u in self.UNITS:
                 with self.subTest(seed=seed, unit=u):
@@ -1546,7 +1711,7 @@ class TimeFitDegenerate(unittest.TestCase):
                         self.assertEqual((code, out["status"]), (1, "failed"))
 
     def test_negative_control_without_the_check_the_error_is_zero(self):
-        t, q, start = self.sample(22)
+        t, q, start = self.sample(67)
         with mock.patch.object(aa, "_check_covariance", lambda ctx, cov: True, create=True):
             code, out = run(aa, ["time-fit", "--input", "@i"], i=self.doc(t, q, 1.0, start, 6.0))
         self.assertIn(0.0, out["uncertainty"]["statistical"].values())

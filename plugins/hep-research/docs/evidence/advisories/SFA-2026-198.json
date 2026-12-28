@@ -7,7 +7,7 @@
  "ledger": [
   "TIME-FIT-LOCAL-MINIMUM"
  ],
- "summary": "amplitude_and_angular.py time-fit: with dm and S or C free and a few hundred events the fit from one start could end in a minimum of -ln L in dm that is not the lowest, or in the mirror image (-dm, -S), with exit 0 and not the same one in every unit; dm is now scanned over the start +- 3 / tau and the lowest minimum is given.",
+ "summary": "amplitude_and_angular.py time-fit: with dm and S or C free and a few hundred events the fit from one start could end in a minimum of -ln L in dm that is not the lowest, or in the mirror image (-dm, -S), with exit 0 and not the same one in every unit; dm is now scanned over the start +- 3 / tau and the lowest minimum found there is given.",
  "affected": [
   {
    "paths": [
@@ -26,7 +26,7 @@
    "database_specific": {
     "introduced_commit": "b0d4284427b50101095de711cd716a36e45e8935",
     "introduced_basis": "time-fit was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "a61333610b0aaf4282fb5e6963d4a12eb998f979"
+    "fixed_commit": "1c5d28f881ac5737caac6a76e46db261f21e5dd5"
    }
   }
  ],
@@ -46,8 +46,9 @@
    "how_to_recognize": "dm was free together with S or C in time-fit; the output does not show whether a lower minimum exists"
   }
  },
- "remedy": "Run time-fit again on the same input with the fixed version and compare; dm_search lists the other minima. A dm known from elsewhere is better taken out of free.",
+ "remedy": "Run time-fit again on the same input with the fixed version and compare; dm_search lists the other minima. A dm known from elsewhere is better taken out of free. A minimum outside dm_search.window is not found.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/a61333610b0aaf4282fb5e6963d4a12eb998f979"
+  "https://github.com/hchouTW/hep-research/commit/a61333610b0aaf4282fb5e6963d4a12eb998f979",
+  "https://github.com/hchouTW/hep-research/commit/1c5d28f881ac5737caac6a76e46db261f21e5dd5"
  ]
 }

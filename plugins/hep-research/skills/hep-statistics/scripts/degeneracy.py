@@ -288,6 +288,12 @@ def _minimize_in_units(objective, starts, bounds, units):
     return val, back(z), how
 
 
+def touched(axis, v):
+    """The cells (their lower node) of a sorted axis that v lies in or on the border of, within NEAR of the axis width."""
+    near = NEAR * (axis[-1] - axis[0])
+    return [i for i in range(len(axis) - 1) if axis[i] - near <= v <= axis[i + 1] + near]
+
+
 def settle_in_cells(objective, x, val, bounds, nodes, seen=None, plane=None):
     """(value, point): from x down to a point that is lowest in every grid cell it touches. A function interpolated
     between nodes has kinks there, and L-BFGS-B, which expects a smooth function, can stop at one above the minimum (two
@@ -322,10 +328,9 @@ def settle_in_cells(objective, x, val, bounds, nodes, seen=None, plane=None):
                 ends.append((float(objective(q)), q))
         return min(ends, key=lambda e: e[0], default=(np.inf, x))
     for step in range(MAX_CELLS):
-        touched = [[None] if a is None else [i for i in range(len(a) - 1) if a[i] - NEAR * (a[-1] - a[0]) <= v
-                                             <= a[i + 1] + NEAR * (a[-1] - a[0])] for v, a in zip(x, nodes)]
+        here = [[None] if a is None else touched(a, v) for v, a in zip(x, nodes)]
         best = (val, x)
-        for cell in itertools.product(*touched):
+        for cell in itertools.product(*here):
             if cell not in seen or step == 0:       # a cell can have two minima: every new start is followed in it
                 low = lowest(cell, cell not in seen)
                 seen[cell] = min(low, seen.get(cell, low), key=lambda e: e[0])
