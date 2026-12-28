@@ -512,10 +512,12 @@ def _verdict(fd, f, x, bounds):
             y[a] = z[t]
         return f(y)
     if inner:
-        r = fd.resolved_fit(g, [x[a] for a in inner])
+        r = fd.resolved_fit(g, [x[a] for a in inner], [bounds[a][0] for a in inner], [bounds[a][1] for a in inner])
         if r.fval <= f(x):
             for t, a in enumerate(inner):
                 x[a] = r.x[t]
+            if any(near(x[a], b) for a in inner for b in bounds[a]):    # the polish ended on a bound: judge it there
+                return _verdict(fd, f, x, bounds)
         verdict = r.as_dict()
         ok = r.ok
     else:
