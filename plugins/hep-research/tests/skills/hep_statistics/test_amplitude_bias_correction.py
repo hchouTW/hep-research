@@ -19,6 +19,8 @@ Four-part test set (spec section 7.1); tolerances fixed before running:
     re c over every multinomial outcome (n_1 = 0 and outcomes without a real im c excluded, total excluded mass
     below 1e-9; the MLE per outcome from the closed form above) minus re c0 equals the tool's first-order data part
     within relative 1e-2 (the second-order term is about 1e-3 here);
+  * symbolic (SymPy): a saturated model of three components on five points, the 1 / N term of the mean of theta(q) by
+    implicit differentiation in exact rationals, all four coefficients: relative 2e-3;
 - coverage: judged by the preregistered FUP4-DOM9 recovery3 study (docs/dev/hep-statistics-plan/studies/FUP4-DOM9;
   development record), not by a committed test;
 - property (metamorphic): scaling component k's amplitudes by s maps its corrected coefficient to c_k / s (the
@@ -36,6 +38,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -177,6 +180,70 @@ class ExhaustiveEnumeration(unittest.TestCase):
         self.assertLess(excluded, 1e-9)
         exact = mean / mass - theta0[0]
         self.assertAlmostEqual(b[0], exact, delta=1e-2 * abs(exact))
+
+
+class SymbolicExpansion(unittest.TestCase):
+    """Three components on five points: four fractions fix the four parameters, so the model is saturated and the MLE
+    is the function theta(q) of the observed fractions q defined by the ratios p_l(theta) / p_5(theta) = q_l / q_5."""
+    POINTS = ((1, 0, 0), (1, 1, 0), (1, 1j, 0), (1, 0, 1), (1, 0.5j, 1j))
+    COUNTS, THETA0 = (300, 260, 180, 240, 220), ("3/5", "4/5", "-2/5", "3/10")
+
+    def expansion(self):
+        """Mean of theta(q) - theta(p) to order 1 / N, in exact rationals: SymPy differentiates the defining equations
+        implicitly (first and second derivatives of theta(q)) and takes the covariance of the fractions from the
+        logarithm of the multinomial moment generating function; no likelihood, score or bias formula enters."""
+        import sympy as sp
+        th = sp.symbols("a b c d", real=True)
+        c = [sp.Integer(1), th[0] + sp.I * th[1], th[2] + sp.I * th[3]]
+        at = dict(zip(th, map(sp.Rational, self.THETA0)))
+        amp = [sum(sp.nsimplify(x) * y for x, y in zip(row, c)) for row in self.POINTS]
+        t = [sp.expand(sp.re(a) ** 2 + sp.im(a) ** 2) for a in amp]
+        n = sum(self.COUNTS)
+        p = [sp.Rational(k, n) for k in self.COUNTS]
+        w = [q / v.subs(at) for q, v in zip(p, t)]
+        q = sp.symbols("q1:5")
+        rest = 1 - sum(q)
+        eqs = [w[k] * t[k] * rest - q[k] * w[4] * t[4] for k in range(4)]
+        f = [sp.Function(s.name)(*q) for s in th]
+        eqs = [e.subs(dict(zip(th, f))) for e in eqs]
+        here = {**dict(zip(f, at.values())), **dict(zip(q, p))}
+
+        def solved(order):
+            """Values of the derivatives of theta(q) with respect to the variables `order`, from the equations."""
+            unknown = [g.diff(*order) for g in f]
+            symbols = sp.symbols("u1:5")
+            rows = [sp.diff(e, *order).doit().subs(dict(zip(unknown, symbols))).subs(known).subs(here) for e in eqs]
+            sol = sp.solve(rows, symbols, dict=True)[0]
+            return dict(zip(unknown, (sol[s] for s in symbols)))
+        known = {}
+        for a in q:
+            known.update(solved((a,)))
+        s = sp.symbols("s1:6")
+        log_mgf = sp.log(sum(x * sp.exp(y) for x, y in zip(p, s)))
+        zero = {y: 0 for y in s}
+        bias = [sp.Integer(0)] * 4
+        for i in range(4):
+            for j in range(i, 4):
+                cov = sp.diff(log_mgf, s[i], s[j]).subs(zero) / n
+                second = solved((q[i], q[j]))
+                for k, g in enumerate(f):
+                    bias[k] += (sp.Rational(1, 2) if i == j else 1) * second[g.diff(q[i], q[j])] * cov
+        self.assertTrue(all(b.is_Rational for b in bias), bias)
+        return np.array([float(b) for b in bias])
+
+    def test_three_components_against_the_sympy_expansion(self):
+        """Oracle (symbolic): the subtracted data part equals the exact 1 / N term for all four coefficients, relative
+        2e-3 of the largest (the tolerance of the other oracles here), and it is not small on the scale of the test."""
+        try:
+            want = self.expansion()
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        points = np.array(self.POINTS, dtype=complex)
+        theta0 = np.array([float(Fraction(x)) for x in self.THETA0])
+        b, _ = data_part(points, np.array(self.COUNTS), theta0)
+        scale = np.max(np.abs(want))
+        self.assertGreater(scale, 1e-3)
+        np.testing.assert_allclose(b, want, atol=2e-3 * scale)
 
 
 class Properties(unittest.TestCase):
