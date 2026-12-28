@@ -86,6 +86,7 @@
    "tests.skills.hep_ml.test_hep_ml_skill",
    "tests.skills.hep_ml.test_inference_set_models",
    "tests.skills.hep_ml.test_interfaces_torch",
+   "tests.skills.hep_ml.test_join_network_chain",
    "tests.skills.hep_ml.test_join_templates_torch",
    "tests.skills.hep_ml.test_omnifold_train",
    "tests.skills.hep_ml.test_search_hyperparameters",

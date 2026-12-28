@@ -166,6 +166,9 @@ class RealScores(base.Workdir):
                  "--status", "synthetic", *more)
         if checks.scored_sample_problems(out):
             raise AssertionError(checks.scored_sample_problems(out))
+        full = checks.strict_json(f"{out}.json")["domain"]["full_model"]
+        if not full["checked"] > 0:                    # the runs have a domain model, and it saw events
+            raise AssertionError(full)
         return out
 
     def files(self, name):

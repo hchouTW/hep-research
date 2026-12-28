@@ -98,16 +98,19 @@ the error of every difference. The fit, smoothing and pruning are hep-statistics
    are weight columns of the nominal sample. Samples that differ in model hash, calibration or fold rule are refused.
    No event may be scored by a model that was trained on it, in the nominal or in a varied sample. `apply_bdt.py` with
    `own-fold` ensures this, so the training events of a cross-trained BDT can be used. A network of `inference.py` has one
-   model and the tool does not look for its training events: score the test part of the split, or an independent sample, and
-   normalize the weights to it. Choose the bin edges on the nominal scores: scores follow the class ratio of the training
+   model: score the test part of the split, or an independent sample, and normalize the weights to it. `inference.py` compares the
+   ids with the split manifest of the training and counts training, validation, test and unlisted events (`training_events` in its output and in
+   the sidecar); this tool warns when a file with such events, or one that was not checked, enters a template. Choose the bin edges on the nominal scores: scores follow the class ratio of the training
    weights and may fill only a small part of 0 to 1.
 2. **Say which events a varied sample holds.** `same-events`: the same simulated events with changed inputs.
    `independent`: another production, such as a second generator. There is no default, because two productions often
    number their events alike, and equal ids would then pass for shared events. A shared event must keep its label and its
    fold (the model that scores it): a changed label is refused when its old or its new sample is in `acts_on`. When the nominal
    files use the same ids in several samples, and one shared id is enough, a changed label cannot be told from one event that
-   leaves the selection and another one that enters it. The tool then takes them as different events and only warns with their
-   number, although the templates are wrong if labels did change. Give the ids a prefix per file: that makes the check exact.
+   leaves the selection and another one that enters it. The tool then takes them as different events and only warns, with
+   the two samples, the number of such ids and how many left and entered, although the templates are wrong if labels did change.
+   It is silent about labels changed from a sample that has no row in the varied files, because files with only some of the
+   samples are allowed: look at `only_varied` in the diagnostics. A prefix per file for the ids makes the check exact.
 3. **Read the errors.** The MC error of a shift is not that of two independent histograms. With the change
    d = w(varied) − w(nominal) of one event in one bin, its variance is Σd²:
 
