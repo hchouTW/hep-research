@@ -367,6 +367,19 @@ class TrainingWeightScale:
                 self.assertEqual(code, 0, out)
                 self.assertAlmostEqual(out["metrics"]["test"]["auc_weighted"], roc_auc_score(y, direct), delta=0.01)
 
+    def test_failed_names_the_files_of_an_earlier_run(self):
+        events = shifted_gaussians(n=600)
+        with tempfile.TemporaryDirectory() as d:
+            code, out, folder = train(d, events, backend=self.backend)
+            self.assertEqual(code, 0, out)
+            earlier = sorted(p.name for p in folder.iterdir() if p.name == "scores.csv" or p.name.startswith("model_fold"))
+            self.assertIn("scores.csv", earlier)
+            events.update({f"f{j}": 0 * events[f"f{j}"] for j in range(4)})
+            for name, files in ((folder.name, earlier), ("fresh", [])):
+                code, out, _ = train(d, events, name=name, backend=self.backend)
+                self.assertEqual((code, out["files_of_an_earlier_run"]), (1, files))
+                self.assertEqual("scores.csv" in out["reason"], bool(files))
+
     def test_constant_features_fail_and_leave_no_summary(self):
         """No split is possible: status failed, exit 1, and the summary of an earlier run in the folder is gone."""
         import numpy as np
@@ -375,17 +388,12 @@ class TrainingWeightScale:
             code, out, folder = train(d, events, backend=self.backend)
             self.assertEqual(code, 0, out)
             self.assertTrue((folder / "run_summary.json").exists())
-            earlier = sorted(p.name for p in folder.iterdir() if p.name == "scores.csv" or p.name.startswith("model_fold"))
             events.update({f"f{i}": np.ones(1000) for i in range(4)})
             code, out, folder = train(d, events, backend=self.backend)
             self.assertEqual((code, out["status"]), (1, "failed"))
             self.assertEqual(out["folds_without_a_split"], [0, 1])
             self.assertIn("fold 0, 1", out["reason"])
             self.assertFalse((folder / "run_summary.json").exists())
-            self.assertIn("scores.csv", earlier)
-            self.assertEqual(out["files_of_an_earlier_run"], earlier)
-            code, out, _ = train(d, events, name="fresh", backend=self.backend)
-            self.assertEqual((code, out["files_of_an_earlier_run"]), (1, []))
 
     def test_one_fold_without_a_split_is_named(self):
         """Every training event of fold 0 has the same features; the other fold model learns."""
