@@ -69,6 +69,40 @@ Features are divided by the standard deviation in full simulation (option: by th
 
 **16. Broken variants.** Jobs 770 and 781 did not test them: the tests loaded the unchanged script through a linked folder, or did not load. Job 782 caught 28 of 30; "power from rows drawn twice" and "power at the level of one test" escaped. Two tests were added for them, and all variants run once more on the final tests.
 
+**17. Review round 1: what makes the comparison valid when the conditions differ** (replaces the matching of item 12; written before the code and before any run of it).
+- *What went wrong.* Null: the law of the features at given conditions c is the same. The labels are exchangeable inside a stratum only if the odds o(c) = f_g(c)/f_r(c) are constant there. Strata cut along k axes have S^(1/k) slices per axis, so with 3 axes and 1,000 rows there are 3: o changes inside a stratum. With conditions that vary inside a group nothing was matched at all.
+- *How much a remaining difference can do.* The features are made from the conditions and from noise that is the same in both samples. No test of the features can therefore separate the samples better than the best test of the conditions (data processing). For a small difference d(c) of ln o inside the strata, the best test has the noncentrality L = sum over strata of n_r n_g/(n_r + n_g) Var(d), and a test of level a rejects at most at the rate Phi(Phi^-1(a) + sqrt(L)) (Neyman-Pearson). L <= 0.03 in a cell gives at most 0.070 for a = 0.05, and only for a feature that follows the worst combination of the conditions without noise.
+- *One axis is enough.* At equal o(c) the conditions have the same law in both samples (balancing score, Rosenbaum and Rubin; the statement is one line: f_g = o f_r, so given o the two densities are proportional). So with 2 or more ranged conditions the strata are cut along the fitted ln o, not along the axes; with one condition along the condition itself, which needs no form of o. In a stratum the sample with too many units loses some at random, chosen by the conditions only.
+- *Fit.* Logistic regression in every cell on Legendre polynomials of the pooled ranks of each condition (degree 4) and the products of two conditions up to total degree 3: k = 1, 2, 3 give 4, 11, 21 terms. The error of the fit is no bias: the kept rows are balanced along the fitted direction, which removes also the chance part of the difference and makes the tests conservative. Needed: 10 units of the smaller sample per term.
+- *Number of strata.* The smallest one from units/40 upward with L <= 0.01, L taken from the fitted ln o; at least 4 units of the smaller sample per stratum. L > 0.03 at that limit: the cell is not compared.
+- *What the fit cannot describe.* A form of o outside these terms (a gap, a step, a narrow peak in one spectrum). After the matching the kept conditions are tested: every condition in 20 bins, and the terms up to degree 6 per axis and (3,3) per pair that were not fitted, by the chi-square of the difference of their means after regression on the fitted terms. Rate 0.05 for all cells together (it was 0.01). A cell that fails is not compared. A sharp form that passes this test remains possible: the test is no proof. That is why row V4 has such a spectrum, and the page says it.
+- *Conditions that vary inside a group.* Units are groups, their condition is a whole list. Rows cannot be dropped singly: what a group has in common may depend on its list. The comparison is exact if both samples hold the same lists (same number of groups for each list), and is made only then. Otherwise the cell is not compared. For "all bins" the bin number counts as a condition.
+- *Not compared* means: no test of the cell counts, for a difference or for its absence. A single bin gives the reason for `inconclusive`, "all bins" a note. The error rate is divided by all declared cells as before.
+- Without declared conditions, or with a condition that is not declared, a different spectrum still looks like a fault: a note with the first, a sentence on the page for both.
+
+**18. The other findings.**
+- M1: every test that did not run (tails, threshold, negative values, with groups) is a reason. With groups the tails of 1% need 1,000 groups per bin; `tail_fraction` up to 0.1 needs 100.
+- M2: bins where a feature is constant in full simulation are named in a note and in `generative_validation.bins_without_power`, and the page says that the power holds for the other bins. If generated rows differ from the constant there and no test finds it, that is a reason.
+- M3: the 95% quantile of both distances now comes from the rows of both files dealt out at random at the sizes of the comparison: exact under the null by exchangeability of the blocks, for every law and every ratio of the sizes. For the kernel the pairs inside one block are left out as before. The mean of the floor stays that of halves of full simulation. If the samples do differ, the dealt-out quantile is too high, never too low in the null. Groups in one sample only: no quantile.
+- M4: groups in one sample only: nothing is compared, `inconclusive`, until N1 is repaired.
+- m1: a value above 1e50 is refused like one that is not finite, and the Fréchet distance has the guard of the kernel. m2: the share per sample.
+
+**19. Rows fixed before the first run of the new code.** Pilots: toy A and the scripts of the reviewer. Toys D (2 or 3 ranged conditions, a feature that follows a product of conditions with 3% noise, one with a kink) and E (one condition over two decades) are new and used for counting only. Seeds [20270202, row, toy]. Limits 19 of 200, 11 of 100.
+
+| Id | Check | Condition |
+| --- | --- | --- |
+| V1 | Toy D, 2 conditions, both spectra tilted by 0.3 in the exponent, 2 energy bins, 1,000, 2,000, 4,000 (200 toys) and 16,000 rows (100 toys) per sample | `difference-found` within the limit, each |
+| V2 | The same with 3 conditions | the same |
+| V3 | Equal spectra, 2 and 3 conditions, 2,000 rows, 200 toys | the same; and in at most 30 of 200 a single bin is not compared (the tool must stay usable) |
+| V4 | Toy D, 2 conditions, 4,000 rows, a spectrum with a step of a factor 1.5 in the middle of a bin, 200 toys | the same limit |
+| V5 | Toy E, one bin over two decades, E^-1 against E^-1.5, 60, 1,000 and 16,000 rows (200, 200, 100 toys) | the same limit |
+| V6 | Conditions vary inside groups: E^-1 against E^-1.1 and E^-1.4, 100 toys each | never a verdict, always a reason |
+| V7 | The same groups of conditions in both samples, 200 toys | the limit |
+| V8 | Groups in one sample only, a flag that 5% of the groups hold, 100 toys | never a verdict, always a reason |
+| V9 | A shift of 0.5 sd in one feature, toy D, 3 conditions tilted by 0.3, 4,000 rows, 100 toys | found in at least 90 |
+| V10 | The 95% quantile of both distances: Gaussian, log-normal, gamma; 800/800, 300/1,500, 1,500/300; 300 pairs each | exceeded in 2% to 9%, each |
+| V11 | The old rows of the acceptance study with the new code; "groups-in-one" is replaced by V8, `few-groups` and the others keep their limits | as in the table below |
+
 ## Deliverables
 - The script, the page section, tests, `studies/`, `changelog.md`, `texts-for-other-files.md`, `follow-ups.md`, `state.yaml`.
 
