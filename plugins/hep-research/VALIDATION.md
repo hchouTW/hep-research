@@ -10276,10 +10276,10 @@ Tests: `tests/core/test_direct_newton_callers.py`. The parent column is a run of
 
 | Correction | Random inputs, old against new | Results outside the rule |
 |---|---|---|
-| CALO-SHAPE-SMALL-FLAT-TERM (SFA-2026-174) | two seeds, 595 accepted old fits: 71 wrong (a value off by more than 0.05 errors, or an error by more than 5 %), rule 0 missed; the rule flags every fit with a free flat term, because a narrower rule on the size of the floor missed cases | other fits change by less than 5e-4 of an error (second seed) |
-| RING-MIRROR-PATH-LOST (SFA-2026-176) | 2.4 million random geometries (distances 0 to 1 radius, angles 0 to 180 degrees): 624,068 failed, every one inside the rule, 0 missed; 60,000 further ones: 15,823 lost before, all found now, law of reflection to 2e-12 | a point that was found before is the same number |
-| BACKGROUND-PROFILE-LARGE-COUNTS (SFA-2026-175) | no accepted old result was wrong by 1 % of the half width of its interval in 4,344 random inputs (counts to 1e9), of which 190 good ones had been refused; none of the accepted ones is refused now | estimates and ends change by at most 5e-3 of the half width |
-| CORE-NEWTON-NARROW-MINIMUM (SFA-2026-175) | 807 of 3,000 random two-parameter likelihoods ended more than 1e-4 above the minimum, now none (largest 3e-9); the output did not show it, so every use is to be repeated | a fit whose step was fine enough is identical |
+| CALO-SHAPE-SMALL-FLAT-TERM (SFA-2026-190) | two seeds, 595 accepted old fits: 71 wrong (a value off by more than 0.05 errors, or an error by more than 5 %), rule 0 missed; the rule flags every fit with a free flat term, because a narrower rule on the size of the floor missed cases | other fits change by less than 5e-4 of an error (second seed) |
+| RING-MIRROR-PATH-LOST (SFA-2026-192) | 2.4 million random geometries (distances 0 to 1 radius, angles 0 to 180 degrees): 624,068 failed, every one inside the rule, 0 missed; 60,000 further ones: 15,823 lost before, all found now, law of reflection to 2e-12 | a point that was found before is the same number |
+| BACKGROUND-PROFILE-LARGE-COUNTS (SFA-2026-191) | no accepted old result was wrong by 1 % of the half width of its interval in 4,344 random inputs (counts to 1e9), of which 190 good ones had been refused; none of the accepted ones is refused now | estimates and ends change by at most 5e-3 of the half width |
+| CORE-NEWTON-NARROW-MINIMUM (SFA-2026-191) | 807 of 3,000 random two-parameter likelihoods ended more than 1e-4 above the minimum, now none (largest 3e-9); the output did not show it, so every use is to be repeated | a fit whose step was fine enough is identical |
 
 **CALO-SHAPE-SMALL-FLAT-TERM** (S1). Fix `976717432`, class `SmallFlatTerm`.
 
