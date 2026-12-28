@@ -422,6 +422,10 @@ class FoldsOfAManifest(InFolder):
         manifest = {f"fold{k}": [str(i) for i in three["id"][k::3]] for k in range(3)}
         manifest["groups"] = {str(i): p for i, p in zip(three["id"].tolist(), three["period"].tolist())}
         self.refused("training part", "group(s)", table=three, manifest=manifest, fold_group_columns=["period"])
+        table = sample()  # only one group has events that the policy for negative weights leaves in training
+        manifest, used = manifest_of(table), table["period"] == "P03"
+        with self.assertRaisesRegex(bdt_inputs.InputError, r"training part for test fold \d has [01] group"):
+            self.state(table, manifest, used=used)
         table = sample()  # one group with both classes, the others with background only: a common draw
         table["label"] = ((table["period"] == "P01") & (np.arange(900) % 2 == 0)).astype(int)
         self.refused("no signal event", table=table, manifest=manifest_of(table))

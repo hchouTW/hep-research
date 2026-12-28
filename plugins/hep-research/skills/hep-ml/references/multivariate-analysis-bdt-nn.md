@@ -238,7 +238,55 @@ In preparation: cuts per bin of a declared column, with the uncertainty of each 
 
 ## Resampled training weights and user-supplied folds
 
-In preparation: cell resampling of negative training weights per fold, and folds from a manifest.
+Two options of `train_bdt.py` ("XGBoost in an analysis" above has the rest).
+
+**Negative weights: `--negative-weights resample`.** The signed training weights go through `cell_resample`
+([ml-analysis-weights.md](ml-analysis-weights.md), "Negative weights", option 2): each negative weight is averaged with those of
+its nearest neighbors until the sum is no longer negative. The classifier then learns the signed density, where |w| learns
+positive plus negative and `drop` the positive one.
+
+- Cells are formed within one class, in the training part and in the validation part of each fold separately, so no weight
+  moves between training, validation and test. The resampled validation weights serve early stopping only; the choice of the
+  hyperparameters, metrics, yields and working points use the signed physical weights.
+- `resample_scale` is required, because it decides which events are neighbors: `{"pt": 20, "eta": 0.5}`, the change of each
+  feature that you regard as equally large, or `"std"` for the standard deviation over the training rows of the fold.
+- Missing values are refused unless `resample_missing` declares them, for example `{"dEdx": {"fill": 1.0, "indicator_distance": 5}}`:
+  the value used in the distance, and how far, in units of the scale, an event with the feature lies from one without. The BDT itself still
+  sees the missing value.
+- The run ends as `incomplete` when a negative weight is left: the class has a negative sum in some part, or events with
+  a negative weight have exact copies in feature space. The output gives, per fold, part and class, the number and sizes of
+  the cells. A cell of hundreds of events averages over a wide region: compare its extent with the structures the classifier
+  should learn.
+- Run the same configuration once with `abs-train-signed-eval` and once with `resample`: the other policies ignore the two
+  keys, and the difference is the effect of the distorted density that the warning of the run asks for.
+- For a classifier only: in a regression the averaging would mix events with different targets.
+
+**Folds that follow a run, a period or a simulation seed: `fold_manifest`.** By default events are assigned one by one, so events of
+one run are in training and in test. When they share more than their class (a calibration, a beam condition, a generator seed),
+make the folds from groups:
+
+```
+make_grouped_splits.py events.csv --id-column id --group-column run --mode hash --salt study-a --folds 5 --out folds.json
+```
+
+and add `"fold_manifest": "folds.json", "id": "id", "folds": 5` to the configuration of the training.
+
+- `id` is required, and the table and the manifest must hold the same ids. The group columns of the table must give the groups of the
+  manifest; their names come from its `assignment` record (written with `--mode hash`), otherwise from
+  `fold_group_columns`. A manifest that fails `check_split_integrity.py --strict` or its own hash rule is refused.
+- Prefer `--mode hash`: a run that is added later then has a defined fold. It balances nothing, so with few groups the folds
+  are uneven; `--stratify-column` with random groups balances the classes instead.
+- The validation part of each fold holds whole groups too, about `validation_fraction` of the groups and at least two. When every group
+  has one class, as with one process per simulation seed, it is drawn within each class. A fold whose training or validation
+  part would have fewer than two groups or lack a class is refused.
+- `event_number` still names the event. If event numbers start again in every run, write `["run", "event"]`: an event key
+  that occurs in two groups is refused, because one event could then be in training and in test.
+- Names must be exact, since they are hashed as text. Refused with a manifest: single-precision columns with event numbers from 2^24
+  or with fractions such as 0.15, double precision from 2^53, and two texts of one number among the groups (`007` and `7`,
+  `0.15` and `0.15000000000000002`). Without a manifest such an event number only gives a warning, and
+  `folds.key_types` in the summary records how the column was stored.
+- The grouped folds change which events are independent, not the error of the metrics: the spread between folds then contains the
+  spread between groups, and few groups give a poor estimate of it.
 
 ## Applying a cross-trained BDT to other samples
 
