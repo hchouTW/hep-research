@@ -17,14 +17,19 @@ The story, in the order of main():
 The orbit is built so that the live-fraction terms do not cancel: the signal lies above every cutoff, so its rate is the same in every bin, and its
 efficiency falls where the rate is high, because the anticoincidence counter is busier there.
 
-Usage (from the plugin root): python3 examples/trigger-space-spectrometer/run.py [--out DIR]
+7. The design as an artifact, with its decision record, exposure record and search run: a project that contracts/trigger_design.py check accepts.
+
+Usage (from the plugin root): python3 examples/trigger-space-spectrometer/run.py [--out DIR] [--with-samples]
+--with-samples also writes the event samples (8 MB) and the cut flow, which the project check reads and which are not committed.
 Exit 0 when every pre-declared criterion passes, 1 otherwise. Needs NumPy and SciPy. About 30 s.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import itertools
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -36,6 +41,7 @@ from scipy import integrate, stats
 HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parents[1]
 sys.path.insert(0, str(PLUGIN))
+from contracts.lineage import entries_digest, file_sha256  # noqa: E402
 from core import repro  # noqa: E402
 from core.stats.tail_estimation import clopper_pearson  # noqa: E402
 
@@ -86,7 +92,7 @@ VETO_LOW, VETO_HIGH = 0.2, 1.8                                    # veto rate ov
 THRESHOLDS = [0.0, 1.25, 2.5, 3.75]
 OFFLINE_CUTS = [t + OFFLINE_MARGIN for t in THRESHOLDS]
 CHARGE_ONE_PRESCALES = (200, 50, 20)
-RATE_BUDGET_HZ, BANDWIDTH_BUDGET_BPS, HEADROOM, MINIMUM_LIVE = 4.0e4, 1.0e8, 0.2, 0.1
+RATE_BUDGET_HZ, BANDWIDTH_BUDGET_BYTES_PER_S, HEADROOM, MINIMUM_LIVE = 4.0e4, 1.0e8, 0.2, 0.1
 SCIENCE_BYTES, MONITOR_BYTES = 2000, 1000
 CHOSEN = {"threshold": 1.25, "planes": 3, "offline_cut": 1.75}    # the design that the binned objective takes from the true yields
 
@@ -408,13 +414,13 @@ def turn_on_points() -> list:
     return [{"x": x, "efficiency": float(stats.norm.cdf(x / ONLINE_RESOLUTION))} for x in offsets]
 
 
-def search_problem(files: dict, prescales: dict, objective: str = "binned", search=None) -> dict:
+def search_problem(files: dict, prescales: dict, objective: str = "binned", search=None, registration=None) -> dict:
     """The input of trigger_selection_optimize.py. files: role -> (rate file, signal file). objective: binned; efficiency_only (no dead time in the
     figure); mean_rate: the orbit is averaged into one condition bin, so that the live fraction is that of the mean input rate."""
     averaged = objective == "mean_rate"
     menu = paths({"gene": "planes"}, {"gene": "threshold"})
     columns = [{"id": column, "prescales": prescales[column], "budget": {
-        "headroom": HEADROOM, "rate_hz": RATE_BUDGET_HZ, "bandwidth_Bps": BANDWIDTH_BUDGET_BPS}}
+        "headroom": HEADROOM, "rate_hz": RATE_BUDGET_HZ, "bandwidth_Bps": BANDWIDTH_BUDGET_BYTES_PER_S}}
                for column in COLUMNS]
     bins = [{"id": BIN_IDS[c], "prescale_column": COLUMNS[COLUMN_OF_BIN[c]], "wall_clock_s": float(WALL_CLOCK_S[c]),
              "interval": [float(CUTOFF_EDGES_GV[c]), float(CUTOFF_EDGES_GV[c + 1])]} for c in range(BINS)]
@@ -450,7 +456,7 @@ def search_problem(files: dict, prescales: dict, objective: str = "binned", sear
                          {"name": "offline_cut", "type": "levels", "levels": OFFLINE_CUTS}],
         "processes": [{"id": "negative", "kind": "signal", "rate_per_live_second": signal_rate, "paths": signal_paths}],
         "samples": samples, "event_key": ["event"], "objective": {"figure_of_merit": "yield"}, "selection_rule": {"rule": "best-figure-of-merit"},
-        "search": search or {"method": "grid"}}
+        "search": search or {"method": "grid"}, **({"registration": registration} if registration else {})}
 
 
 def comparison_problem(files: dict, prescales: dict, points: dict) -> dict:
@@ -513,7 +519,7 @@ def menu_rates(events: dict, design: dict, prescales: dict, work: Path) -> dict:
                         "recording": {"trigger": "random", "prescale": int(commissioning[c]), "covers": list(bits)}, "file": str(file)})
     return tool_with_input("trigger_rate", {
         "table_id": "trigger-space-spectrometer", "streams": {"science": {"bytes": SCIENCE_BYTES}, "monitor": {"bytes": MONITOR_BYTES}},
-        "stages": [{"id": "trigger", "budget": {"headroom": HEADROOM, "rate_hz": RATE_BUDGET_HZ, "bandwidth_Bps": BANDWIDTH_BUDGET_BPS},
+        "stages": [{"id": "trigger", "budget": {"headroom": HEADROOM, "rate_hz": RATE_BUDGET_HZ, "bandwidth_Bps": BANDWIDTH_BUDGET_BYTES_PER_S},
                     "paths": [{"id": path, "streams": streams[path]} for path in bits]}], "samples": samples,
         "columns": [{"id": name, "prescales": prescales[COLUMNS[COLUMN_OF_BIN[c]]], "prescale_model": "independent-random", "samples": [name]}
                     for c, name in enumerate(BIN_IDS)]}, work)
@@ -686,24 +692,33 @@ def high_charge_check(seed, prescales: dict) -> dict:
 
 # ---- 7. The design as an artifact (contracts/schemas/ext_trigger_design.json).
 
-VETO_UNITS = {"online_charge": "elementary charge", "online_score": "arbitrary", "acc_fired": "fired or not", "calorimeter": "fired or not"}
+# Every event of a physics path has three planes, as the unbiased path asks, so the plans do not see what the planes themselves lose: a particle that crosses
+# all four planes and fires fewer than three. From the plane efficiency of the model, a binomial probability without an uncertainty.
+LOOSER_REFERENCE = {"inefficiency": 1 - AT_LEAST_THREE, "uncertainty": 0.0, "notes": (
+    "probability that a particle through four planes fires fewer than three, for the plane efficiency of 0.97 in the generating model; the offline selection "
+    "asks for three planes, too, so this loss belongs to its efficiency and not to that of the trigger on the analysis population")}
+THRESHOLD_UNITS = {"online_charge": "elementary charge", "online_score": "arbitrary", "acc_fired": "fired or not", "calorimeter": "fired or not"}
+
+
+SUBSYSTEMS = {"negative": ["time_of_flight", "veto", "bending"], "charge_one": ["time_of_flight", "veto"], "high_charge": ["time_of_flight"],
+              "unbiased": ["time_of_flight"], "calorimeter": ["calorimeter"]}      # the online charge comes from the time-of-flight planes
 
 
 def design_artifact(draft: dict, results: dict, references: dict) -> dict:
-    """The draft of the optimizer with everything it leaves open. references: {ref, sha256} of the files `results` (checks and tests), `registration`
-    (decision record) and `exposure_record`; a missing one stays in unresolved_inputs."""
+    """The draft of the optimizer with everything it leaves open. references: {ref, sha256} of the files `results` (checks), `search_run`,
+    `registration` (decision record) and `exposure_record`."""
     document = json.loads(json.dumps(draft))
-    design, evidence = document["extension"], references.get("results", "unknown")
+    design, evidence = document["extension"], references["results"]
     worst = results["coincidence"]["regions"]["outside_validity"]
-    test = worst["independence_test"]
+    planes = worst["independence_test"]
     independence = {"assumption": "the planes fire independently; tested and wrong: side-going pairs with one random hit dominate the accidentals", "test": {
-        "method": "delayed-windows", "result": float(test["accidentals_observed_hz"] - test["accidentals_from_delayed_planes_hz"]),
-        "uncertainty": float(np.hypot(test["accidentals_observed_error_hz"], test["accidentals_from_delayed_planes_error_hz"])), "file": evidence,
+        "method": "delayed-windows", "result": float(planes["accidentals_observed_hz"] - planes["accidentals_from_delayed_planes_hz"]),
+        "uncertainty": float(np.hypot(planes["accidentals_observed_error_hz"], planes["accidentals_from_delayed_planes_error_hz"])), "file": evidence,
         "notes": "observed accidentals minus those from delayed planes, in Hz, in the bin with the highest rate"}}
 
     def complete_logic(node: dict) -> None:
         if node["op"] == "threshold":
-            node["unit"] = VETO_UNITS.get(node["variable"], "hit or not")
+            node["unit"] = THRESHOLD_UNITS.get(node["variable"], "hit or not")
         if "accidentals" in node:
             node.update(accidentals=worst["independent_planes"], channel_independence=independence)
         if node["op"] == "coincidence-veto":
@@ -716,6 +731,7 @@ def design_artifact(draft: dict, results: dict, references: dict) -> dict:
     largest = results["rates"][0]["rate_hz"]
     for path in design["paths"]:
         complete_logic(path["logic"])
+        path.update(subsystems=SUBSYSTEMS[path["id"]])
         if path["role"] in ("unbiased", "reference"):
             rate = CHARGE_ONE_HZ[0] * (CALORIMETER_SHARE if path["id"] == "calorimeter" else 1) / results["prescales"][COLUMNS[0]][path["id"]]
             path["budget_share"] = float(rate / largest)
@@ -724,36 +740,36 @@ def design_artifact(draft: dict, results: dict, references: dict) -> dict:
         if sample["id"] == "signal_evaluation":
             sample["roles"].append("online-input")
     design["rate_estimate"]["extrapolation"]["relative_uncertainty"] = 0.0
-    column_of = {column["id"]: column["id"].split(".")[0] for column in design["prescale_columns"]}
+    columns = [column["id"] for column in design["prescale_columns"]]
 
     def plan(path: str, check: dict, bins: list, reference: str = "unbiased", method: str = "unbiased-stream") -> dict:
         return {"id": f"efficiency_of_{path}_from_{reference}", "path": path, "method": method, "reference_path": reference,
                 "both_fired_rule": f"N(both) / N({reference}): an event that fires both counts in both", "bias_check": {
                     "status": "done", "method": "weighted difference between the unbiased and the calorimeter path", "file": evidence,
                     "result": {"difference": float(check["difference"]), "uncertainty": float(check["uncertainty"])}},
-                "sizing": {"samples": "not-applicable", "weight_inflation": 1.0, "background_estimate": "none", "bins": bins}}
+                "sizing": {"samples": "not-applicable", "weight_inflation": 1.0, "background_estimate": "none", "bins": bins},
+                **({"implied_reference": LOOSER_REFERENCE} if reference == "unbiased" else {})}
 
-    def sizing_bins(path: str, efficiency, probes, target: float, reference: str = "unbiased") -> list:
-        return [{"bin": f"{path}, {column.split('.')[1]}", "efficiency": float(efficiency[c]), "target_sigma": target, "columns": [
-            {"column": column, "prescale": results["prescales"][name][reference], "signal_probes": float(probes[c])}]}
-                for c, (column, name) in enumerate(column_of.items())]
+    def sizing_bins(path: str, efficiency, probes, targets, reference: str = "unbiased", merge: bool = False) -> list:
+        """One bin for each cutoff bin, or for each prescale column."""
+        groups = [(name, np.flatnonzero(COLUMN_OF_BIN == g)) for g, name in enumerate(COLUMNS)] if merge else [(name, [c]) for c, name in enumerate(BIN_IDS)]
+        return [{"bin": f"{path}, {name}", "efficiency": float(np.average(np.asarray(efficiency)[members], weights=probes[members])), "target_sigma": target,
+                 "columns": [{"column": columns[c], "prescale": results["prescales"][COLUMNS[COLUMN_OF_BIN[c]]][reference],
+                              "signal_probes": float(probes[c])} for c in members]} for (name, members), target in zip(groups, targets)]
     live = PLANNING_LIVE_FRACTION
-
-    def merged_bins(path: str, efficiency, probes, targets) -> list:
-        return [{"bin": f"{path}, {name}", "efficiency": float(merged(efficiency, probes)[g]), "target_sigma": targets[g], "columns": [
-            {"column": column, "prescale": results["prescales"][name]["unbiased"], "signal_probes": float(probes[c])}
-            for c, (column, group) in enumerate(column_of.items()) if group == name]} for g, name in enumerate(COLUMNS)]
     check = results["closure"]["bias_check"]
     design["efficiency_plan"] = [
-        plan("negative", check, merged_bins("negative", negative_efficiency(), negative_probes(live), TARGET_NEGATIVE)),
-        plan("charge_one", check, sizing_bins("charge_one", charge_one_efficiency(), charge_one_probes(live), TARGET_CHARGE_ONE)),
+        plan("negative", check, sizing_bins("negative", negative_efficiency(), negative_probes(live), TARGET_NEGATIVE, merge=True)),
+        plan("charge_one", check, sizing_bins("charge_one", charge_one_efficiency(), charge_one_probes(live), [TARGET_CHARGE_ONE] * BINS)),
         plan("charge_one", check, sizing_bins("charge_one", charge_one_efficiency(), charge_one_probes(live, CALORIMETER_SHARE),
-                                              TARGET_CALORIMETER, "calorimeter"), "calorimeter", "subsystem-orthogonal"),
-        plan("high_charge", results["closure"]["high_charge_bias_check"], merged_bins(
-            "high_charge", np.full(BINS, 1 - SPECIES["helium"][2]), charge_one_probes(live, HELIUM_SHARE), [TARGET_HIGH_CHARGE] * len(COLUMNS)))]
+                                              [TARGET_CALORIMETER] * BINS, "calorimeter"), "calorimeter", "subsystem-orthogonal"),
+        plan("high_charge", results["closure"]["high_charge_bias_check"], sizing_bins(
+            "high_charge", np.full(BINS, 1 - SPECIES["helium"][2]), charge_one_probes(live, HELIUM_SHARE), [TARGET_HIGH_CHARGE] * len(COLUMNS),
+            merge=True))]
     design["objective"]["live_fraction"]["within_bin_term"] = abs(results["search"]["within_bin_term"])
-    for key, place in (("registration", design["objective"]), ("exposure_record", design)):
-        place[key] = references.get(key, "unknown")
+    design["objective"]["registration"], design["exposure_record"] = references["registration"], references["exposure_record"]
+    document["inputs"][0]["sha256"] = references["search_run"]["sha256"]
+    design["optimization"]["search_run"] = references["search_run"]
     design["offline_binding"][0].update(unit="arbitrary", object_multiplicity=1, plateau_threshold={
         "value": results["search"]["points"]["binned"]["threshold"] + PLATEAU_START, "margin": OFFLINE_MARGIN - PLATEAU_START})
     design["offline_binding"][0]["turn_on"]["model"] = evidence
@@ -762,26 +778,21 @@ def design_artifact(draft: dict, results: dict, references: dict) -> dict:
         **results["online_score_offset"], "file": evidence}]}
     design["robustness"] = [{
         "id": row["variation"], "description": row["variation"].replace("_", " "), "must_hold": row["must_hold"],
-        "columns": [{"column": column, "stages": [{"stage": "trigger", **row["bins"][c]}]} for c, column in enumerate(column_of)],
+        "columns": [{"column": column, "stages": [{"stage": "trigger", **row["bins"][c]}]} for c, column in enumerate(columns)],
         "live_time": [{"stage": "trigger", "condition_bin": name, "input_rate_hz": row["bins"][c]["or_rate_hz"]} for c, name in enumerate(BIN_IDS)],
         "targets": [{"name": "yield relative to nominal", "value": row["yield_over_nominal"], "minimum": YIELD_TARGET}]} for row in results["robustness"]]
 
-    def unknown_leaves(node, where):
-        if isinstance(node, dict):
-            for key, value in node.items():
-                yield from unknown_leaves(value, f"{where}.{key}" if where else key)
-        elif isinstance(node, list):
-            for i, value in enumerate(node):
-                yield from unknown_leaves(value, f"{where}[{i}]")
-        elif node == "unknown":
-            yield where
-    document.update(objective=LABEL, unresolved_inputs=sorted(unknown_leaves(design, "")))
+    document.update(objective=LABEL, unresolved_inputs=[])
     return document
 
 
 # ---- The whole example.
 
-SEARCH_TIME = "2026-12-27T12:00:00Z"                              # fixed, so that the output can be regenerated
+# Times of a synthetic history, fixed so that the output can be regenerated: the objective is registered, then samples are opened, then the search runs.
+DECISION_TIME, EXPOSURE_TIME, SEARCH_TIME = "2026-12-27T10:00:00Z", "2026-12-27T11:00:00Z", "2026-12-27T12:00:00Z"
+SAMPLES = [f"{kind}_{role}" for role in ("optimization", "evaluation") for kind in ("rate", "signal")]
+COMMITTED = ("results.json", "report.md", "rate_table.json", "exposure.json", "decisions/objective.json", "artifacts/trigger_design.json",
+             "artifacts/computational_run.json", "artifacts/pareto.json")
 SAMPLE_SEED, HIT_SEED, CLOSURE_SEED = 20261227, 20261228, 20261229
 WEAK_CORRELATION, STRONG_CORRELATION = 0.01, 0.5                  # of the registered negative closure; run() shows the strong one once
 
@@ -816,10 +827,10 @@ def report_text(results: dict) -> str:
     lines += ["", "| 3 of 4 planes | Validity variable | Independent planes (Hz) | Observed (Hz) | From delayed planes (Hz) | Pair excess |",
               "|---|---|---|---|---|---|"]
     for name, region in results["coincidence"]["regions"].items():
-        test, formula = region["independence_test"], region["independent_planes"]
-        lines.append(f"| {name} | {formula['validity_variable']:.2g} | {formula['rate_hz']:.3g} | {test['accidentals_observed_hz']:.3g} +- "
-                     f"{test['accidentals_observed_error_hz']:.2g} | {test['accidentals_from_delayed_planes_hz']:.3g} +- "
-                     f"{test['accidentals_from_delayed_planes_error_hz']:.2g} | {test['pair_excess_sigma']:.0f} sigma |")
+        planes, formula = region["independence_test"], region["independent_planes"]
+        lines.append(f"| {name} | {formula['validity_variable']:.2g} | {formula['rate_hz']:.3g} | {planes['accidentals_observed_hz']:.3g} +- "
+                     f"{planes['accidentals_observed_error_hz']:.2g} | {planes['accidentals_from_delayed_planes_hz']:.3g} +- "
+                     f"{planes['accidentals_from_delayed_planes_error_hz']:.2g} | {planes['pair_excess_sigma']:.0f} sigma |")
     check, injected = results["closure"]["bias_check"], results["closure_with_injected_correlation"]["bias_check"]
     lines += ["", f"Bias check, unbiased path minus calorimeter path: {check['difference']:.4f} +- {check['uncertainty']:.4f}. "
               f"With an injected correlation between the unbiased path and the orbit position: {injected['difference']:.4f} +- {injected['uncertainty']:.4f}.",
@@ -828,18 +839,48 @@ def report_text(results: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def run(out: Path) -> tuple:
-    """Writes the outputs; returns the results and the optimizer's draft of the design."""
-    out.mkdir(parents=True, exist_ok=True)
+def reference_to(project: Path, name: str) -> dict:
+    return {"ref": name, "sha256": file_sha256(project / name)}
+
+
+def write_records(project: Path) -> None:
+    """The exposure record (what was opened, when) and the decision record of the objective, made before anything was opened."""
+    exposure = {"record_version": "1.0.0", "analysis": "trigger-space-spectrometer", "previous_sha256": None,
+                "source": {"snapshot_id": "SAMPLE_SEED of run.py", "sha256": hashlib.sha256(str(SAMPLE_SEED).encode()).hexdigest()}, "entries": [
+                    {"seq": i, "release_id": f"synthetic-{name}", "via": {"kind": "session", "id": "synthetic-session"}, "seen": ["synthetic"],
+                     "time": EXPOSURE_TIME, "actor": "synthetic example"} for i, name in enumerate(SAMPLES, 1)]}
+    write_json(project / "exposure.json", exposure)
+    write_json(project / "decisions" / "objective.json", {
+        "record_version": "1.0.0", "decision_id": "objective", "analysis": "trigger-space-spectrometer", "category": "selection",
+        "decision": "SYNTHETIC: maximize the yield of the negative signal, the sum over cutoff bins of efficiency x live fraction of the input rate x "
+                    "signal rate per second of live time x wall-clock time, within every budget in every bin; take the design with the largest value",
+        "actor": {"kind": "agent", "id": "synthetic example"}, "time": DECISION_TIME,
+        "seen": {"through_seq": 0, "entries_sha256": entries_digest(exposure, 0)}, "artifacts": []})
+
+
+def name_folders(path: Path, project: Path) -> None:
+    """Folder names of this machine out of the run record: <project>, <plugin> and <python> stand for them."""
+    text = path.read_text(encoding="utf-8")
+    for real, name in ((project, "<project>"), (PLUGIN, "<plugin>"), (sys.executable, "<python>")):
+        text = text.replace(json.dumps(str(real))[1:-1], name)
+    path.write_text(text, encoding="utf-8")
+
+
+def run(project: Path) -> dict:
+    """Writes the whole project, samples included, into an empty folder; returns the results."""
+    project = project.resolve()
+    for folder in ("samples", "decisions"):
+        (project / folder).mkdir(parents=True)
+    write_records(project)
     with tempfile.TemporaryDirectory() as name:
         work = Path(name)
         coincidences = coincidence_study(np.random.default_rng(HIT_SEED))
         sized = sizing(work)
         prescales = all_prescales(sized)
-        files = draw_samples(SAMPLE_SEED, work)
+        files = draw_samples(SAMPLE_SEED, project / "samples")
         searches = {objective: optimize(search_problem(files, prescales, objective), work) for objective in ("efficiency_only", "mean_rate")}
-        searches["binned"] = optimize(search_problem(files, prescales), work, "--out", work / "search", "--root", work, "--created", SEARCH_TIME)
-        draft = json.loads((work / "search" / "trigger_design.json").read_text(encoding="utf-8"))
+        searches["binned"] = optimize(search_problem(files, prescales, registration=reference_to(project, "decisions/objective.json")), project / "samples",
+                                      "--out", project / "artifacts", "--root", project, "--created", SEARCH_TIME)
         points = {objective: report["chosen"]["design"] for objective, report in searches.items()}
         compared = optimize(comparison_problem(files, prescales, points), work)
         differences = paired_differences(compared)
@@ -850,7 +891,7 @@ def run(out: Path) -> tuple:
         chosen = searches["binned"]["chosen"]
         nominal = chosen["evaluation"]["figure_of_merit"]
         variations = robustness(files, points["binned"], prescales, nominal, work)
-        write_json(out / "rate_table.json", rates["rate_table"])
+        write_json(project / "rate_table.json", rates["rate_table"])
     truth = {objective: true_yields(point, prescales) for objective, point in points.items()}
     stages = [column["stages"][0] for column in rates["columns"]]
     results = {
@@ -890,17 +931,28 @@ def run(out: Path) -> tuple:
             r["accidentals_observed_error_hz"], r["accidentals_from_delayed_planes_error_hz"]) for r in regions)),
         "bias check passes without and fails with the correlation": not results["closure"]["bias_check"]["flagged"]
         and results["closure_with_injected_correlation"]["bias_check"]["flagged"]}
-    write_json(out / "results.json", results)
-    results = json.loads((out / "results.json").read_text(encoding="utf-8"))
-    (out / "report.md").write_text(report_text(results), encoding="utf-8")
-    return results, draft
+    write_json(project / "results.json", results)
+    results = json.loads((project / "results.json").read_text(encoding="utf-8"))
+    (project / "report.md").write_text(report_text(results), encoding="utf-8")
+    name_folders(project / "artifacts" / "computational_run.json", project)
+    design = project / "artifacts" / "trigger_design.json"
+    write_json(design, design_artifact(json.loads(design.read_text(encoding="utf-8")), results, {
+        "results": reference_to(project, "results.json"), "search_run": reference_to(project, "artifacts/computational_run.json"),
+        "registration": reference_to(project, "decisions/objective.json"), "exposure_record": reference_to(project, "exposure.json")}))
+    return results
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, default=HERE / "output")
-    with repro.on():
-        results, _ = run(parser.parse_args(argv).out)
+    parser.add_argument("--with-samples", action="store_true", help="also write the event samples and the cut flow")
+    options = parser.parse_args(argv)
+    with repro.on(), tempfile.TemporaryDirectory() as name:
+        project = Path(name) / "project"
+        results = run(project)
+        for file in [path.relative_to(project) for path in project.rglob("*") if path.is_file()] if options.with_samples else COMMITTED:
+            (options.out / file).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(project / file, options.out / file)
     for name, passed in results["pass"].items():
         print("pass" if passed else "FAIL", name)
     return 0 if all(results["pass"].values()) else 1

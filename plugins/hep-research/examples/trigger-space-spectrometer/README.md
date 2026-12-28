@@ -7,10 +7,27 @@ It shows the steps of `skills/hep-measurement/references/trigger-and-selection-d
 ```bash
 python3 examples/trigger-space-spectrometer/run.py                  # from the plugin root; about 25 s; writes output/
 python3 examples/trigger-space-spectrometer/run.py --out FOLDER     # the same into another folder
+python3 examples/trigger-space-spectrometer/run.py --out FOLDER --with-samples     # with the event samples: a complete project
+python3 contracts/trigger_design.py check --root FOLDER --artifacts FOLDER/artifacts --decisions FOLDER/decisions --exposure FOLDER/exposure.json
 ```
 
-Exit 0 when every pre-declared criterion passes, 1 otherwise. Needs NumPy and SciPy. The output holds `report.md` (read this first), `results.json`
-and `rate_table.json` (`trigger-rate-table/1`). It is regenerated with rounded numbers, so a second run gives the same files.
+Exit 0 when every pre-declared criterion passes, 1 otherwise. Needs NumPy and SciPy. Numbers are rounded, so a second run on the same machine gives
+the same files.
+
+| File in `output/` | Content |
+|---|---|
+| `report.md` | read this first |
+| `results.json` | every number, with the closure, the bias check and the tests of the coincidences |
+| `rate_table.json` | rates of the menu in every orbit bin (`trigger-rate-table/1`) |
+| `artifacts/trigger_design.json` | the design (`trigger-design/1`), status `synthetic` |
+| `artifacts/computational_run.json`, `artifacts/pareto.json` | search run and candidates; `<project>`, `<plugin>`, `<python>`: folders of the machine |
+| `decisions/objective.json` | the decision on the objective, made before any sample was opened |
+| `exposure.json` | which sample was opened when |
+
+The times in the decision, the exposure record and the run are those of an invented history.
+
+The event samples (8 MB) and the cut flow are not in `output/`. The design and the run name them by their hashes, so the project check needs a folder that
+`--with-samples` wrote. On `output/` itself it reports the missing files.
 
 ## The menu
 
@@ -42,6 +59,22 @@ heavy particles fire the counter with their own secondaries (60 % of them in thi
 - **Closure and bias check.** The efficiency from `unbiased` is compared with the truth and with the efficiency from `calorimeter`. The hidden variable is
   the orbit position inside a bin: the veto counter is busier at one end. If `unbiased` keeps events more often there, its efficiency is biased, and the check
   sees it. The correlation enters one reference only; one that both share would not show in their difference.
+
+## What the checks of the design still say
+
+`contracts/validate.py` and the project check find no error and nothing open. Their warnings stay on purpose:
+
+| Warning | Why |
+|---|---|
+| `online_inputs_not_stated` | there is no emulator of the online score, so its agreement with one cannot be given |
+| `td5_variable_not_bound`, three paths | no offline cut follows veto, online charge or single planes; the measured efficiency holds their losses |
+| `td13_no_specification` | the example has no measurement-spec, and synthetic events have nothing to blind |
+| `project_check_required`, from `validate.py` only | it reads one file; the project check above does the rest |
+
+**Inefficiency of the reference.** Every physics path asks for three planes, as `unbiased` does, so an event of a path also fires `unbiased`. The efficiency
+plans therefore do not see what the planes themselves lose. The design states this loss: a particle that crosses all four planes fires fewer than three with
+the probability 0.0052, from the plane efficiency of 0.97 in the model. The offline selection asks for three planes, too, so on the events it keeps the
+loss is zero, and it belongs to the efficiency of the offline selection.
 
 ## Limits
 

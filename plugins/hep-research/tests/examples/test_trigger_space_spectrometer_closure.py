@@ -1,18 +1,23 @@
-"""Truth ensembles behind the closure and the objective comparison of examples/trigger-space-spectrometer, and their fast checks.
+"""Gates of examples/trigger-space-spectrometer (closure C5 with its negative form, comparison of the objectives E3) and the truth ensembles behind them.
+
+Seeds, sizes, strengths and limits are registered in docs/dev/trigger-selection/registrations.md, section "T4: examples/trigger-space-spectrometer".
+The gates run with HEP_SLOW_TESTS=1 (about 90 s); a small form with other seeds always runs.
 
 The yields are computed here a second time, without the optimizer: an ensemble of thousands of replicas needs it, and it checks the tool.
 Command line, for the registered numbers (seeds of the ensembles, never those of the gates):
-  python3 -m tests.examples.test_trigger_space_spectrometer_closure objectives|closure --seed N --replicas M [--correlation X] [--processes 8]"""
+  python3 -m tests.examples.test_trigger_space_spectrometer_closure objectives|closure|power --seed N --replicas M [--correlation X] [--processes 8]"""
 from __future__ import annotations
 
 import argparse
 import importlib.util
 import json
+import os
 import sys
 import tempfile
 import unittest
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from unittest import mock
 
 try:
     import numpy as np
@@ -144,10 +149,127 @@ def spread_over(function, tasks: list, processes: int) -> list:
         return list(pool.map(function, tasks, chunksize=max(1, len(tasks) // (8 * processes))))
 
 
-# ---- fast checks; the gates themselves are registered first and run later
+# ---- the gates
 
-SMOKE_SEED = 5150                                                 # of these checks only
+SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
+WEAK, STRONG = 0.01, 0.5                                          # injected correlations
+FLAGGED_AT_MOST, FLAGGED_AT_LEAST = 0.03, 0.99                    # shares of the replicas: 6 and 198 of 200
+SMOKE_SEED = 5150                                                 # of the fast checks
 
+
+def closure_verdict(seed: int, correlation: float, replicas: int = 200) -> dict:
+    """C5 on the replicas of one seed, and how many of them the bias check flags."""
+    example = load_example()
+    r = closure_replicas(np.random.SeedSequence(seed).spawn(replicas), correlation)
+    verdict = closure_gate(r["estimate"], example.closure_truth(PRESCALES), example.sigma_true(PRESCALES), r["low"], r["high"])
+    return {**verdict, "seed": seed, "correlation": correlation, "flagged": int((np.abs(r["z"]) > stats.norm.isf(example.ALPHA_CHECK / 2)).sum())}
+
+
+def objective_verdict(seed: int) -> dict:
+    """E3: the points of the three objectives, the paired differences on the evaluation events, and the budgets of the chosen design."""
+    example = load_example()
+    with tempfile.TemporaryDirectory() as name:
+        work = Path(name)
+        files = example.draw_samples(seed, work)
+        chosen = {objective: example.optimize(example.search_problem(files, PRESCALES, objective), work)["chosen"] for objective in OBJECTIVES}
+        points = {objective: entry["design"] for objective, entry in chosen.items()}
+        differences = example.paired_differences(example.optimize(example.comparison_problem(files, PRESCALES, points), work))
+        with np.load(files["evaluation"][0]) as events:
+            rates = example.menu_rates(dict(events), points["binned"], PRESCALES, work)
+    return {"seed": seed, "points": points, "worse_by": {objective: differences[points[objective]["threshold"]] for objective in OBJECTIVES[1:]},
+            "budgets_of_the_search": chosen["binned"]["evaluation"]["budgets"], "live_fraction": chosen["binned"]["evaluation"]["live_fraction"]["verdict"],
+            "budgets_with_headroom_in_every_bin": rates["ok"], "largest_rate_hz": max(column["stages"][0]["or_rate_hz"] for column in rates["columns"])}
+
+
+class GateRequirements(unittest.TestCase):
+    def report(self, verdict: dict) -> dict:
+        if SLOW:
+            print(json.dumps(verdict, default=lambda x: x.tolist()), file=sys.stderr)
+        return verdict
+
+    def assert_closes(self, verdict: dict) -> None:
+        self.assertTrue(verdict["passed"], verdict)
+        self.assertLessEqual(verdict["flagged"], FLAGGED_AT_MOST * verdict["replicas"], verdict)
+
+    def assert_correlation_noticed(self, verdict: dict) -> None:
+        self.assertFalse(verdict["passed"], verdict)
+
+    def assert_correlation_flagged(self, verdict: dict) -> None:
+        self.assert_correlation_noticed(verdict)
+        self.assertGreaterEqual(verdict["flagged"], FLAGGED_AT_LEAST * verdict["replicas"], verdict)
+
+    def assert_objectives_differ(self, verdict: dict) -> None:
+        self.assertEqual(verdict["points"], {"binned": load_example().CHOSEN, "efficiency_only": {"threshold": 0.0, "planes": 3, "offline_cut": 0.5},
+                                             "mean_rate": {"threshold": 2.5, "planes": 3, "offline_cut": 3.0}})
+        for objective, difference in verdict["worse_by"].items():
+            self.assertGreaterEqual(difference["sigma"], 3, objective)
+        self.assertEqual((verdict["budgets_of_the_search"], verdict["live_fraction"], verdict["budgets_with_headroom_in_every_bin"]), ("hold", "holds", True))
+
+
+@unittest.skipIf(np is None, "needs NumPy and SciPy")
+@unittest.skipUnless(SLOW, "slow gate; run with HEP_SLOW_TESTS=1")
+class RegisteredGateTest(GateRequirements):
+    def test_closure_and_specificity(self):
+        self.assert_closes(self.report(closure_verdict(61001, 0.0)))
+
+    def test_weak_correlation(self):
+        self.assert_correlation_noticed(self.report(closure_verdict(61002, WEAK)))
+
+    def test_strong_correlation(self):
+        self.assert_correlation_flagged(self.report(closure_verdict(61003, STRONG)))
+
+    def test_objectives(self):
+        self.assert_objectives_differ(self.report(objective_verdict(61004)))
+
+
+@unittest.skipIf(np is None, "needs NumPy and SciPy")
+class SmallGateTest(GateRequirements):
+    """The gates with 34 replicas and other seeds. The weak correlation is 0.05 here, which gives a mean pull of 15 of its standard deviations."""
+    REPLICAS = 34
+
+    def test_closure_and_specificity(self):
+        self.assert_closes(closure_verdict(SMOKE_SEED + 1, 0.0, self.REPLICAS))
+
+    def test_weak_correlation(self):
+        self.assert_correlation_noticed(closure_verdict(SMOKE_SEED + 2, 0.05, self.REPLICAS))
+
+    def test_strong_correlation(self):
+        self.assert_correlation_flagged(closure_verdict(SMOKE_SEED + 3, STRONG, self.REPLICAS))
+
+    def test_objectives(self):
+        self.assert_objectives_differ(objective_verdict(SMOKE_SEED + 4))
+
+    def test_strengths_are_those_of_the_example(self):
+        example = load_example()
+        self.assertEqual((WEAK, STRONG), (example.WEAK_CORRELATION, example.STRONG_CORRELATION))
+
+
+@unittest.skipIf(np is None, "needs NumPy and SciPy")
+class PlantedClosureFaultTest(GateRequirements):
+    """Each fault must break a requirement that the correct example meets."""
+
+    def test_independent_decisions_without_the_correlation(self):
+        """A generator that ignores the correlation: the negative closure then closes, and both of its requirements fail."""
+        example = load_example()
+        correlated = example.replica
+        with mock.patch.object(example, "replica", lambda rng, expected, correlation=0.0: correlated(rng, expected, 0.0)):
+            verdict = closure_verdict(SMOKE_SEED + 3, STRONG, 34)
+        for requirement in (self.assert_correlation_noticed, self.assert_correlation_flagged):
+            with self.assertRaises(self.failureException):
+                requirement(verdict)
+
+    def test_sigma_from_the_data_in_the_pull(self):
+        """Estimates that scatter 1.4 times too much, with intervals wide enough to cover: only the sigma of the model shows it."""
+        example, truth = load_example(), load_example().closure_truth(PRESCALES)
+        r = closure_replicas(np.random.SeedSequence(SMOKE_SEED + 1).spawn(34))
+        estimate, low, high = (truth + 1.4 * (r[key] - truth) for key in ("estimate", "low", "high"))
+        with_model = closure_gate(estimate, truth, example.sigma_true(PRESCALES), low, high)
+        with_data = closure_gate(estimate, truth, estimate.std(axis=0, ddof=1), low, high)
+        self.assertEqual((with_model["clauses"]["shape"], with_model["clauses"]["coverage"]), (False, True), with_model)
+        self.assertTrue(with_data["passed"], with_data)
+
+
+# ---- fast checks of the ensembles
 
 @unittest.skipIf(np is None, "needs NumPy and SciPy")
 class EnsembleTest(unittest.TestCase):
