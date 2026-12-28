@@ -145,6 +145,7 @@ def q0_scan(n, b, t, iters=60, budget_mb=None):
         nn = n[start:start + chunk][:, None, :]                  # [T, 1, B]
         s = t[None, :, :]                                        # [1, K, B]
         stot = t.sum(axis=1)[None, :]                            # [1, K]
+        error = 1.0 / np.sqrt(np.sum(t * t / b, axis=1))[None, :]  # of mu on the background: its unit [1, K]
         g0 = np.sum(nn * s / b, axis=2) - stot                   # score at mu = 0
         mu = np.zeros(g0.shape)
         active = g0 > 0
@@ -156,7 +157,7 @@ def q0_scan(n, b, t, iters=60, budget_mb=None):
             h = np.sum(nn * s * s / lam ** 2, axis=2)
             step = np.where(active & (h > 0), g / np.where(h > 0, h, 1.0), 0.0)
             mu = mu + np.maximum(step, 0.0)
-            if np.all(np.abs(step) <= 1e-12 * (1 + mu)):
+            if np.all(np.abs(step) <= 1e-12 * (error + mu)):
                 break
         lam = b + mu[..., None] * s
         with np.errstate(divide="ignore", invalid="ignore"):

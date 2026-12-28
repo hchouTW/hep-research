@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "skills" / "hep-statistics" / "scripts"))
 
 import covariance_fit as cf  # noqa: E402
 import degeneracy as dg  # noqa: E402
+import look_elsewhere as le  # noqa: E402
 import model_comparison as mc  # noqa: E402
 import sweighted_fit as sw  # noqa: E402
 from tests.skills.hep_statistics.test_grid_fit import EDGES, R, components, measurement, prediction  # noqa: E402
@@ -623,6 +624,52 @@ class CovarianceFitUnits(unittest.TestCase):
         with mock.patch.object(cf, "_parameter_units", lambda fun, x, bounds=None: np.ones(len(x)), create=True):
             code, out = run(cf, ["fit", "--input", "@i"], i=self.bounded([2.0, 2.5, 1.0, 2.2], 1e-8))
         self.assertEqual((code, out["theta"], out["at_bound"]), (0, [0.0], [0]))
+
+
+class LookElsewhereUnits(unittest.TestCase):
+    """LOOK-ELSEWHERE-NEWTON-STOP: templates in events per cm^2, strengths of any size."""
+
+    @staticmethod
+    def doc(unit):
+        x = np.arange(20) + 0.5
+        t = np.array([np.exp(-0.5 * ((x - m) / 1.2) ** 2) for m in (4.0, 9.5, 15.0)])
+        n = [12, 9, 11, 10, 8, 13, 9, 14, 25, 31, 24, 13, 10, 8, 9, 11, 12, 10, 7, 9]
+        return {"background": [10.0] * 20, "observed": n, "scan": {"parameter": "m", "grid": [4.0, 9.5, 15.0],
+                                                                 "templates": (t / unit).tolist()}}, t, np.array(n, float)
+
+    def test_q0_and_p_against_scipy(self):
+        from scipy import stats
+        _, t, n = self.doc(1.0)
+
+        def nll(m, row):
+            return -float(np.sum(stats.poisson.logpmf(n, 10.0 + m * row)))
+        want = []
+        for row in t:
+            top = optimize.minimize_scalar(nll, bounds=(0, 60), args=(row,), method="bounded", options={"xatol": 1e-11})
+            want.append(max(0.0, 2 * (nll(0.0, row) - top.fun)))
+        self.assertGreater(want[1], 30.0)
+        for u in (1.0, 1e6, 1e-6, 1e-10, 1e-12, 1e-15, 1e-45):
+            with self.subTest(unit=u):
+                code, out = run(le, ["local", "--input", "@i"], i=self.doc(1 / u)[0])
+                self.assertEqual(code, 0)
+                for row, q in zip(out["scan"], want):
+                    self.assertAlmostEqual(row["q0"], q, delta=1e-6)
+                self.assertAlmostEqual(out["max"]["local_p"] / stats.norm.sf(math.sqrt(want[1])), 1.0, delta=1e-5)
+
+    def test_one_bin_in_closed_form(self):
+        # one bin: q0 = 2 (n ln(n / b) - n + b) for n > b, independent of the template's size (SymPy, 30 digits)
+        import sympy
+        q = float(sympy.N(2 * (30 * sympy.log(3) - 30 + 10), 30))
+        for u in (1.0, 1e-12, 1e-45, 1e12):
+            with self.subTest(unit=u):
+                got = le.q0_scan(np.array([30.0]), np.array([10.0]), np.array([[1.0 / u]]))[0, 0]
+                self.assertAlmostEqual(got, q, delta=1e-9)
+
+    def test_negative_control_one_newton_step_is_not_enough(self):
+        _, t, n = self.doc(1.0)
+        b = np.full(20, 10.0)
+        full, one = le.q0_scan(n, b, t * 1e12)[0, 1], le.q0_scan(n, b, t * 1e12, iters=1)[0, 1]
+        self.assertGreater(full - one, 1.0)
 
 
 if __name__ == "__main__":
