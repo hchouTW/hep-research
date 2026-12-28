@@ -536,7 +536,7 @@ class NumbersAndFolds(Workspace):
             outcome, found = self.comparison(0.0, 4000, smallest)
             self.assertEqual((outcome["verdict"], found["interval"]), (verdict, [low, high]))
         # a test that could have seen the gain with 80% probability, but whose interval contains it
-        result = {"mean_difference": 0.01, "interval": [-0.01, 0.03], "level": 0.95, "uncertainty": {
+        result = {"mean_difference": 0.01, "interval": [-0.01, 0.03], "level": 0.95, "minimum_detectable_effect": 0.02804, "uncertainty": {
             "dof": 1000.0, "test_sample_variance": 0.0001, "seed_variance": 0.0}}
         cfg = {"confirm": {**tool.CONFIRM_DEFAULTS, "smallest_effect": 0.0285}}
         outcome, found = tool.judge(cfg, "auc", result, 1.0, 100.0, 0.6, False)
@@ -623,8 +623,9 @@ class NumbersAndFolds(Workspace):
                 self.assertEqual(report["identical_rows"], copies)
                 self.assertIn(f"content: {copies} rows", report["not_checked"][1])
                 self.assertIn("proves no copy and excludes none", report["not_checked"][1])
+                self.assertIn("cannot tell them from values that repeat inside the tables", report["not_checked"][1])
             else:
-                with self.assertRaisesRegex(tool.InputError, f"^{copies} rows of table .*Chance does not explain") as caught:
+                with self.assertRaisesRegex(tool.InputError, f"^{copies} rows of table .*Independent rows do not explain") as caught:
                     tool.check_new_events(cfg, "table", searched, other)
                 self.assertNotIn("other names", str(caught.exception))
         # one frequent value is one value, however many rows have it
@@ -638,6 +639,30 @@ class NumbersAndFolds(Workspace):
         # repetitions inside the new table alone show that the values repeat by chance
         repeated = self.rows_table(np.vstack([x[:12], np.repeat(fresh[:60], 2, axis=0)]), 10 ** 6)
         self.assertEqual(tool.check_new_events(cfg, "table", searched, repeated)["identical_rows"], 12)
+
+    def test_one_row_for_each_channel_of_a_run(self):
+        """A value can occur once in a run at most, so chance repeats it in other runs only: in the same table and in the other one."""
+        def table(first, runs, mean, rng, channels=1000):
+            channel = np.tile(np.arange(channels), runs)
+            made = self.rows_table(np.column_stack([channel, np.round(mean[channel] + rng.normal(size=len(channel)))]), first)
+            return {**made, "group": (first + np.repeat(np.arange(runs), channels)).astype(str)}
+        for searched, other in ((2, 2), (3, 3), (10, 10), (10, 1), (3, 10)):
+            with self.subTest(searched=searched, other=other):
+                for toy in range(5):
+                    rng = np.random.default_rng([searched, other, toy])
+                    mean = rng.uniform(0, 100, 1000)
+                    found = tool.check_new_events({"group": ["run"], "id": None}, "table", table(0, searched, mean, rng),
+                                                  table(10 ** 6, other, mean, rng))
+                    self.assertGreater(found["identical_rows"], 300)
+
+    def test_a_copied_run_is_refused_although_a_value_repeats_between_runs(self):
+        """One value that two searched runs share by chance does not make 200 copied events of one run a matter of chance."""
+        x = np.random.default_rng(12).normal(size=(2000, 3))
+        x[200] = x[0]
+        searched, copied = self.rows_table(x), self.rows_table(x[400:600], 10 ** 6)
+        searched["group"], copied["group"] = (np.arange(2000) // 200).astype(str), np.full(200, "another name")
+        with self.assertRaisesRegex(tool.InputError, "^200 rows of table"):
+            tool.check_new_events({"group": ["run"], "id": None}, "table", searched, copied)
 
     def test_fresh_samples_of_discrete_features_are_accepted(self):
         rng = np.random.default_rng(7)

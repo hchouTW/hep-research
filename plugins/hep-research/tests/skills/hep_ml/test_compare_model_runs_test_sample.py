@@ -214,6 +214,19 @@ class Uncertainty(unittest.TestCase):
             for value, expected in zip(r["interval"], (d - half, d + half)):
                 self.assertAlmostEqual(value, expected, delta=2e-8 * half)
 
+    def test_detectable_effect_is_seen_with_80_percent_at_every_level(self):
+        """Oracle: the tail of Student's density, integrated here. A true difference of this size leaves the interval above zero
+        unless the estimate is lower by more than the effect minus the half width."""
+        base, var = pair(seed=7, groups=25)
+        for level in (0.8, 0.9, 0.95, 0.99, 0.999):
+            r = events(base, var, level=level)
+            u = r["uncertainty"]
+            half = (r["interval"][1] - r["interval"][0]) / 2
+            start = (r["minimum_detectable_effect"] - half) / math.sqrt(u["test_sample_variance"] + u["seed_variance"])
+            grid, k = np.linspace(start, start + 400, 2000001), u["dof"]
+            density = np.exp(math.lgamma((k + 1) / 2) - math.lgamma(k / 2) - (k + 1) / 2 * np.log1p(grid ** 2 / k)) / math.sqrt(k * math.pi)
+            self.assertAlmostEqual(float((density[1:] + density[:-1]).sum() / 2 * (grid[1] - grid[0])), 0.2, delta=1e-5, msg=str(level))
+
     def test_a_rare_class_sets_the_degrees_of_freedom(self):
         base, var = pair(seed=2, n=2000, spread=0.0)
         for arm in (base, var):
@@ -346,6 +359,16 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(seeds["comparison_kind"], "seed-scores")
         self.assertLessEqual(set(seeds), set(out))                  # the present fields are all there
         self.assertIn("test sample", cli(*self.files(self.base, self.var)).stdout)
+
+    def test_the_text_names_the_level_of_the_interval_and_of_the_effect(self):
+        for options, interval, effect in (((), "95% interval", "(5% two-sided, 80% power)"),
+                                          (("--level", 0.999), "99.9% interval", "(0.1% two-sided, 80% power)")):
+            text = cli(*self.files(self.base, self.var), *options).stdout
+            self.assertIn(f"\n{interval}: ", text)
+            self.assertIn(f"the {interval} on the difference", text)
+            self.assertIn(effect, text)
+        # the effect of seed scores is that of 5% at every level
+        self.assertIn("(5% two-sided, 80% power)", cli("--baseline", 1, 2, 3, "--variant", 2, 3, 5, "--level", 0.999).stdout)
 
     def test_input_that_contradicts_the_interface_is_refused(self):
         b, v = self.base, self.var
