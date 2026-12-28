@@ -743,7 +743,8 @@ class TableModelTests(InferenceCase):
             self.assertEqual((named, record["warnings"]), ([], []))
             self.assertEqual(self.infer(table, "--calibration", path, "--status", "synthetic")["warnings"], [])
         for odd in ("one text", {"a": 1}, [3], 7):                              # read before, so not refused now
-            run({"model_hash": model_hash, "calibration": {**block, "warnings": odd}, "warnings": odd})
+            _, named = run({"model_hash": model_hash, "calibration": {**block, "warnings": odd}, "warnings": odd})
+            self.assertEqual(named, [f"{path}: one text"] * (odd == "one text"))
         self.dense_model(outputs=4, labels=CLASSES)
         self.model_hash = self.infer(table)["model_hash"]
         self.calibration(outcome="biased", warnings=texts)
