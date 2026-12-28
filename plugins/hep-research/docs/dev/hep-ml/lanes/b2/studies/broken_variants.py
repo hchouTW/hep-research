@@ -44,7 +44,7 @@ VARIANTS = {
     "other groups accepted": (FOLDS, "if manifest.group_of[i] != g]:", "if False]:"),
     "leaks accepted": (FOLDS, "check(payload, strict=True, case_sensitive=self.case_sensitive)",
                        '{**check(payload, strict=True, case_sensitive=self.case_sensitive), "passed": True}'),
-    "gaps in the groups accepted": (FOLDS, "check(payload, strict=True,", "check(payload, strict=False,"),
+    "empty folds accepted": (FOLDS, "check(payload, strict=True,", "check(payload, strict=False,"),
     "event in two groups accepted": (FOLDS, "if first.setdefault(key, g) != g:", "if False:"),
     "groups not recorded": (FOLDS, 'state.update(split_groups=groups, fold=fold', 'state.update(split_groups=state["event_keys"], fold=fold'),
     "record not copied": (FOLDS, "assignment=manifest.record,", "assignment=None,"),

@@ -434,6 +434,11 @@ class FoldsOfAManifest(InFolder):
         manifest = {f"fold{k}": [str(i) for i in three["id"][k::3]] for k in range(3)}
         manifest["groups"] = {str(i): p for i, p in zip(three["id"].tolist(), three["period"].tolist())}
         self.refused("training part", "group(s)", table=three, manifest=manifest, fold_group_columns=["period"])
+        six = {**sample(), "period": np.array(list("abcdef") * 150)}  # three groups beside the test fold: two validate, one trains
+        manifest = {f"fold{k}": [str(i) for i, g in zip(six["id"], six["period"]) if g in names] for k, names in enumerate(("abc", "def"))}
+        manifest["groups"] = {str(i): g for i, g in zip(six["id"].tolist(), six["period"].tolist())}
+        six["label"] = (np.arange(900) // 6) % 2
+        self.refused("training part for test fold 0 has 1 group(s) (3", table=six, manifest=manifest, folds=2, fold_group_columns=["period"])
         table = sample()  # only one group has events that the policy for negative weights leaves in training
         manifest, used = manifest_of(table), table["period"] == "P03"
         with self.assertRaisesRegex(bdt_inputs.InputError, r"training part for test fold \d has [01] group"):
@@ -482,6 +487,7 @@ class FoldsOfAManifest(InFolder):
                  "splits": (lambda m: m.update(fold3=[]), "fold0 to fold2"),
                  "ids": (lambda m: m.update(fold0={"a": 1}), "fold0"), "nested": (lambda m: m["fold0"].append([1]), "not a valid ID"),
                  "groups": (lambda m: m.update(groups=[]), "groups"),
+                 "empty": (lambda m: m.update(fold1=[]), "empty fold"),
                  "times": (lambda m: m.update(timestamps={m["fold0"][0]: "x"}), "timestamp")}
         for name, (change, word) in cases.items():
             with self.subTest(name):
