@@ -54,6 +54,12 @@ split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pairs=
 | `critical_auc` | number or null | The smallest AUC that rejects at `alpha` with this standard error and these degrees of freedom (power input) |
 | `classifier`, `alpha`, `seed` | as given | |
 
+Optional keys (N1, reviews 1 and 2): `n_eff_test_groups` and `n_train_rows_per_sample`, objects like `n_test_groups`, with the effective number
+of test groups (1 / sum of the squared weight shares) and the training rows of each sample; `reason_detail`, text or null, what was found, what is
+needed and what helps. `too-few-groups` also covers too few effective groups or degrees of freedom, and a critical AUC of 1 or more: such a test
+could not reject. `auc`, `auc_se`, `dof` and `critical_auc` may then have values, while `rejects`, `t` and `p` are null. So a consumer reads
+`status` first and never takes a test that did not run as "no shift".
+
 A test that cannot run is returned as `"not-run"`; it is no exception. Bad input (shapes, non-finite values, negative
 weights, unknown option) raises `ValueError`. Every key is always present. No value is NaN or infinite.
 
@@ -135,6 +141,8 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
   builds this, and a caller without such a rule must refuse the row. In an `as_stored` column a null is refused with its column and row: an id, event number,
   group or class name must exist, and a column with nulls must never be converted to float to make room for them. In a column of a
   float type a null becomes NaN; in one of an integer type it is refused.
+  A row of a list column whose list is null: `read_cells` returns `None`, the other calls refuse it with column and row. An empty list is
+  a valid row with no entries and is never confused with a null list.
 - `TableError` (a `ValueError`): unreadable, cut or corrupted file, unknown format, missing or repeated column, ragged row, text in a numeric column,
   pickled array; exit 2. `MissingDependency` (an `ImportError`, with `package` and `install`): exit 3, status `missing-dependency`.
 
@@ -149,8 +157,12 @@ consumer does then.
 | `folds.method` | string | Besides the two values of lane A: `"group hash mod K"` (rule in `assignment`, I9 `group_fold`) and `"manifest"` (only the manifest knows the folds) | – |
 | `folds.salt` | string or null | Salt of the group hash; null for every other method | null |
 | `folds.validation_salt` | string or null | Written by lane B2, not by A. Salt of the group order that gives the validation part of a run with `fold_manifest`: `assignment.salt` if the manifest has one, otherwise the fixed text `validation`. For a test fold, the remaining groups (text as in the manifest's `groups`) are ordered by `group_hash(group, validation_salt)`, smallest first, equal hashes by the text, and the first ones are taken. Always written with the methods `group hash mod K` and `manifest`; null otherwise | null |
+| `folds.key_types` | object, optional (B2) | Name of each key or group column to the type in which the table stored it | Unknown |
+| `folds.groups_per_fold`, `folds.validation_groups_per_fold` | list of K integers, optional (B2) | Groups in the test part and in the validation part of each fold; only with `fold_manifest` | Unknown |
+| `folds.validation_draw` | string, optional (B2) | `within each class` or `all groups`: from which groups the validation part was drawn; only with `fold_manifest` | Unknown |
 | `fold_group_columns` | object or null | `{"columns": [names in hash order], "case_sensitive": bool}` of a run with `fold_manifest`; null otherwise | null |
 | `assignment` | object or null | The record of the manifest (I4), copied unchanged; null when the manifest has none | null |
+| `id_column` | object, optional (C2) | `{"name": column of the training table that gave the ids of `scores.csv` and of the manifest, or null, "kind": "column", "event-key" or "row-number"}` | A consumer states that it could not tell what the ids are. `name` may be set for every `kind`; it is null when no single column gave the ids |
 | `rounds_per_fold` | list of K integers ≥ 1 | Trees that prediction uses, in fold order | Read `best_iteration` from the model file |
 | `training_sample_kind` | `"simulation"`, `"data"`, `"mixed"` or null | As declared in the training configuration; null: not declared | null |
 | `missing_rates` | object, feature to number in [0, 1] | Unweighted fraction of rows without a finite value, after sentinels became NaN; every feature is listed | Not compared |
@@ -167,6 +179,19 @@ Entry of `domain_models`:
 | `rows` | integer | Training-table rows with this pattern |
 | `events` | integer ≤ `rows` | Rows of the subsample on which the model was fitted |
 | `seed` | integer | Seed of the subsample |
+
+| `held_out_events` | integer, optional (C2) | Rows of the subsample that set the thresholds and were not used in the fit; absent: unknown |
+| `flagged_fraction` | object, optional (C2) | `{"expected_at_most": number or null, "limit_95": number or null, "reason": string or null}`: fraction of new events of the same population that the model flags, bound on the expectation and 95% upper limit of this training; both null, with a reason, when several rows share a group; absent: unknown |
+
+There is one model per pattern for the whole run, not one per fold: a flag describes the training sample as a whole.
+
+Further optional fields of the summary, written by C2:
+
+- `domain_not_modelled`: object `{"rows": integer, "patterns": [at most 20 of {"missing_features": list, or null for rows with an infinite value,
+  "rows": integer, "reason": string}], "further_patterns": integer, "reason": string or null}`: rows without a model. `reason` is set when no pattern
+  was looked at; `domain_models` is then absent. Absent: older run.
+- `rounded_sentinels`: object, feature to `{"declared": number, "stored": number, "rows": integer}`: rows that hold the declared sentinel rounded to
+  float32 and were trained as numbers. Absent: none found, or older run.
 
 A pattern without an entry is `domain: not-checked`. The scikit-learn backend writes the same fields; its models are not saved.
 
@@ -198,7 +223,7 @@ One CSV file, one row per event, and a sidecar JSON file whose name is the CSV n
 | `calibration` | null or object | `{"sha256": hash of the calibration file, "method": string}` |
 | `fold_rule` | object | `{"rule": "own-fold", "average" or "single-model", "k": integer or null, "method": folds.method or null, "salt": string or null, "reason": string or null, "fallback": string or null}`. `reason` is set exactly for `average`; `k`, `method` and `salt` are null for `single-model`. `fallback`: see below |
 | `fallback_rows` | integer, optional | Rows that got their fold from the fallback; present exactly when `fallback` is set, 0 when no row needed it |
-| `sample_kind` | `"simulation"`, `"data"` or null | null: not declared (`inference.py`) |
+| `sample_kind` | `"simulation"`, `"data"` or null | null: not declared |
 | `region` | `"control"`, `"sideband"`, `"unblinded"` or null | Set for `data`, null for simulation. The user's declaration, not a check |
 | `domain` | object | `{"checked": n, "out_of_domain": n, "not_checked": n}`, numbers of rows. Optional (C1, D2): `"full_model": {"checked": n, "flagged": n}` and `"range_failures": n`; only `flagged / checked` of the full model compares with the quantile of the domain model (1%) |
 | `status_label` | string | Artifact label of the inputs (`--status`) |

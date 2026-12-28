@@ -1,0 +1,27 @@
+{
+ "commit": "a93ee4d1bb6ea964ffd3b8c6d4af92f312d680a4",
+ "reviewer": "reviewer-f1-1",
+ "worker": "worker-f1",
+ "critical": 0,
+ "major": 1,
+ "minor": 1,
+ "findings": [
+  {
+   "id": "F1-1",
+   "severity": "major",
+   "file": "plugins/hep-research/skills/hep-ml/assets/hep_metrics.py:331-333",
+   "title": "On the block route a cell that never reaches a non-negative sum is reported as resolved when max_cell > n; the report then depends on the timing",
+   "reproduction": "review-1/uncovered.py: 40 events, 12 features, 60% negative, max_cell=200: parent cells_still_negative 24, block route 0, tree route 24; 200 identical calls: 196 times 0, 4 times 24. n_negative_after 40 and the weights are right. Occurs for n <= 68, more than 8 features, net negative sum, max_cell > n; reached by training_data.training_weights with its default max_cell 200.",
+   "requirement": "WP-F item 4 and card P1 (report equal to the parent); docstring of _blocks_are_faster ('never its result')",
+   "fix": "resolved = bool(enough.size and size <= cap); size = min(size, cap, len(w)); add a test with n <= 68, net negative sum and max_cell > n on both routes"
+  },
+  {
+   "id": "F1-2",
+   "severity": "minor",
+   "file": "plugins/hep-research/skills/hep-ml/assets/hep_metrics.py:316-322",
+   "title": "Squared norms that overflow (coordinates of about 1e154) let a list with missing events count as proven; weights differ from the parent, by route",
+   "reproduction": "review-1/overflow.py: six events, 9 features: block route puts the wrong event in the cell, tree and parent agree",
+   "fix": "use no list unless all half_norm are finite (checked in review-1/fixed/)"
+  }
+ ]
+}

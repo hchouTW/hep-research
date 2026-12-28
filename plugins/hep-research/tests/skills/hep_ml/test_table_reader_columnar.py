@@ -1,19 +1,328 @@
-"""Lane O1: table_reader.py with Parquet and ROOT files. Skeleton from step S1, to be filled by the lane."""
-import importlib
+"""Shared table reader (interface I1), Parquet and ROOT: ids and nulls as stored, lists, chunks, and what is refused."""
+import datetime
 import importlib.util
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+ASSETS = Path(__file__).resolve().parents[3] / "skills" / "hep-ml" / "assets"
+sys.path.insert(0, str(ASSETS))
+import table_reader as reader  # noqa: E402
+
+BIG = 2 ** 53 + 1
+IDS = [BIG, -2 ** 63, 2 ** 63 - 1, 12, 7]
+UNSIGNED = [2 ** 64 - 1, 0, BIG, 1, 2]
+RUNS = ["007", "8", "é", "", "a,b"]
+PT = [1.5, float("inf"), -2.0, 0.1, 3.0]
+FLAG = [True, False, True, True, False]
+JETS = [[30.5, 20.25], [], [40.0], [1.0, 2.0, 3.0], []]
+HAS_PYARROW, HAS_UPROOT = (bool(importlib.util.find_spec(p)) for p in ("pyarrow", "uproot"))
 
 
-class TableReaderColumnarTests(unittest.TestCase):
-    @unittest.skipUnless(importlib.util.find_spec("pyarrow"), "pyarrow not installed")
-    def test_pyarrow_is_there(self):
-        """Marks the module for the jobs that install pyarrow. Replace with a test that uses it."""
-        self.assertTrue(importlib.import_module("pyarrow").__version__)
+class Folder(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.dir = Path(folder.name)
 
-    @unittest.skipUnless(importlib.util.find_spec("uproot"), "uproot not installed")
-    def test_uproot_is_there(self):
-        """Marks the module for the jobs that install uproot. Replace with a test that uses it."""
-        self.assertTrue(importlib.import_module("uproot").__version__)
+    def refused(self, message, path, read=reader.read_table, **arguments):
+        with self.subTest(message=message, path=path.name), self.assertRaisesRegex(reader.TableError, message):
+            read(path, **arguments)
+
+    def check_values(self, path, **where):
+        """Every value of the common table comes back as it was written."""
+        stored = ("id", "u", "run", "flag")
+        table = reader.read_table(path, as_stored=stored, **where)
+        self.assertEqual([table[c].tolist() for c in stored], [IDS, UNSIGNED, RUNS, FLAG])
+        self.assertEqual([table[c].dtype.kind for c in stored], ["i", "u", "U", "b"])
+        self.assertEqual((table["pt"].tolist(), table["pt"].dtype), (PT, np.dtype("float64")))
+        self.assertEqual((table["jets"].dtype, table["jets"].shape), (np.dtype(object), (5,)))
+        self.assertEqual([row.tolist() for row in table["jets"]], JETS)
+        self.assertEqual({row.dtype for row in table["jets"]}, {np.dtype("float64")})
+        cells = reader.read_cells(path, ["jets", "id", "run", "u", "pt"], **where)
+        self.assertEqual(cells, {"jets": JETS, "id": IDS, "run": RUNS, "u": UNSIGNED, "pt": PT})
+        self.assertEqual(list(cells), ["jets", "id", "run", "u", "pt"])
+        whole = reader.read_table(path, ["id", "jets"], dtype="int64", as_stored="jets", **where)
+        self.assertEqual((whole["id"].tolist(), whole["jets"][0].tolist()), (IDS, JETS[0]))
+        self.assertEqual(reader.read_table(path, ["jets"], dtype="float32", **where)["jets"][0].dtype, np.dtype("float32"))
+        for dtype in ("uint64", "int8", "float32"):
+            self.assertEqual(reader.read_table(path, "flag", dtype=dtype, **where)["flag"].tolist(), FLAG)
+        self.refused("column 'pt', row 1: 1.5 is not", path, columns="pt", dtype="int64", **where)
+        self.refused("column 'jets', row 1: 30.5 is not", path, columns="jets", dtype="int64", **where)
+        self.refused("'u', row 1", path, columns="u", dtype="int64", **where)
+        self.refused("not numbers", path, columns="run", **where)
+        self.refused("not found", path, columns=["id", "z"], **where)
+        self.refused("not found", path, as_stored="z", **where)
+
+    def check_chunks(self, path, rows, stored, **where):
+        table = reader.read_table(path, as_stored=stored, **where)
+        self.assertEqual(table["jets"].shape, (rows,))
+        for size in (1, 7, rows, 10 * rows, None):
+            with self.subTest(size=size):
+                chunks = list(reader.iter_table(path, as_stored=stored, chunk_rows=size, **where))
+                self.assertLessEqual(max(len(c["x"]) for c in chunks), size or rows)
+                for name, column in table.items():
+                    joined = np.concatenate([c[name] for c in chunks])
+                    self.assertEqual([np.asarray(v).tolist() for v in joined], [np.asarray(v).tolist() for v in column])
+        return table
+
+
+def columns_of(rows):
+    rng = np.random.default_rng(3)
+    return {"id": np.arange(rows) + BIG, "x": rng.normal(size=rows), "run": [f"{i % 7:03d}" for i in range(rows)],
+            "jets": [rng.normal(size=i % 4).tolist() for i in range(rows)]}
+
+
+@unittest.skipUnless(HAS_PYARROW, "pyarrow not installed")
+class ParquetTests(Folder):
+    def parquet(self, columns, name="t.parquet", **options):
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+        table = columns if isinstance(columns, pa.Table) else pa.table(columns)
+        pq.write_table(table, self.dir / name, **options)
+        return self.dir / name
+
+    def test_values_as_stored(self):
+        import pyarrow as pa
+        columns = {"id": IDS, "u": pa.array(UNSIGNED, pa.uint64()), "run": RUNS, "pt": PT, "flag": FLAG, "jets": JETS}
+        path = self.parquet(columns)
+        self.assertEqual(reader.table_columns(path), list(columns))
+        self.check_values(path)
+        for kind in (pa.large_string(), pa.binary(), pa.dictionary(pa.int32(), pa.string())):
+            with self.subTest(kind=str(kind)):
+                path = self.parquet({"run": pa.array(RUNS).cast(kind)}, "text.parquet")
+                self.assertEqual(reader.read_table(path, as_stored="run")["run"].tolist(), RUNS)
+
+    def test_nulls(self):
+        """None in read_cells; NaN in a float type; refused as stored and in an integer type. An integer next to a null
+        keeps its last digit."""
+        columns = {"id": [BIG, None, 3], "run": ["007", "8", None], "x": [None, 2.5, float("nan")], "n": [1, 2, 3],
+                   "jets": [[1.0, None], [], [2.0]]}
+        path = self.parquet(columns)
+        cells = reader.read_cells(path)
+        self.assertEqual([cells[c] for c in ("id", "run", "n", "jets")], [columns[c] for c in ("id", "run", "n", "jets")])
+        self.assertIsNone(cells["x"][0])
+        self.assertNotEqual(cells["x"][2], cells["x"][2])  # a stored NaN is no null
+        np.testing.assert_array_equal(reader.read_table(path, ["x"])["x"], [np.nan, 2.5, np.nan])
+        np.testing.assert_array_equal(reader.read_table(path, ["id"])["id"], [float(BIG), np.nan, 3.0])
+        np.testing.assert_array_equal(reader.read_table(path, ["jets"])["jets"][0], [1.0, np.nan])
+        self.refused("'id', row 2: null", path, columns="id", as_stored="id")
+        self.refused("'id', row 2: null", path, columns="id", dtype="int64")
+        self.refused("'run', row 3: null", path, columns="run", as_stored="run")
+        self.refused("'jets', row 1: null", path, columns="jets", as_stored="jets")
+        chunks = reader.iter_table(path, ["run"], as_stored="run", chunk_rows=1)
+        self.assertEqual([next(chunks)["run"].tolist(), next(chunks)["run"].tolist()], [["007"], ["8"]])
+        with self.assertRaisesRegex(reader.TableError, "'run', row 3: null"):
+            next(chunks)
+        import pyarrow as pa
+        path = self.parquet({"none": pa.nulls(2)}, "none.parquet")
+        self.assertTrue(np.isnan(reader.read_table(path)["none"]).all())
+        self.assertEqual(reader.read_cells(path), {"none": [None, None]})
+
+    def test_a_row_without_a_list(self):
+        import pyarrow as pa
+        for kind in (pa.list_(pa.int64()), pa.large_list(pa.int64()), pa.list_(pa.int64(), 2)):
+            with self.subTest(kind=str(kind)):
+                rows = [[1, 2], None, [BIG, 4]]
+                path = self.parquet({"hits": pa.array(rows, kind)})
+                self.assertEqual(reader.read_cells(path), {"hits": rows})
+                self.refused("'hits', row 2: null instead of a list", path)
+                self.refused("'hits', row 2: null instead of a list", path, as_stored="hits")
+                path = self.parquet({"hits": pa.array([[1, 2], [BIG, 4]], kind)})
+                self.assertEqual([r.tolist() for r in reader.read_table(path, as_stored="hits")["hits"]], [[1, 2], [BIG, 4]])
+
+    def test_chunks_across_row_groups(self):
+        columns = columns_of(50)
+        table = self.check_chunks(self.parquet(columns, row_group_size=11), 50, ("id", "run"))
+        self.assertEqual(table["id"].tolist(), columns["id"].tolist())
+        self.assertEqual(table["x"].tobytes(), columns["x"].tobytes())
+        self.assertEqual([r.tolist() for r in table["jets"]], columns["jets"])
+
+    def test_no_rows(self):
+        import pyarrow as pa
+        path = self.parquet({"id": pa.array([], pa.int64()), "x": pa.array([], pa.float32()), "s": pa.array([], pa.string()),
+                             "jets": pa.array([], pa.list_(pa.float32()))})
+        for size in (5, None):
+            chunks = list(reader.iter_table(path, as_stored=("id", "s"), chunk_rows=size))
+            self.assertEqual([[(k, len(v), v.dtype.kind) for k, v in c.items()] for c in chunks],
+                             [[("id", 0, "i"), ("x", 0, "f"), ("s", 0, "U"), ("jets", 0, "O")]])
+        self.assertEqual(reader.read_cells(path), {"id": [], "x": [], "s": [], "jets": []})
+
+    def test_refused(self):
+        import pyarrow as pa
+        types = {"date": [datetime.date(2020, 1, 1)], "record": [{"a": 1}], "nested": [[[1.0]]]}
+        path = self.parquet({**types, "x": [1.0], "s": ["b"]})
+        for name in types:
+            self.refused(f"'{name}' has the type", path, columns=name)
+            self.refused(f"'{name}' has the type", path, columns=name, read=reader.read_cells)
+        self.assertEqual(reader.read_table(path, "x")["x"].tolist(), [1.0])
+        self.refused("ROOT files only", path, tree="t")
+        self.refused("repeated", self.parquet(pa.table([[1], [2]], names=["a", "a"]), "twice.parquet"))
+        self.refused("cannot read", self.dir / "none.parquet")
+        whole = path.read_bytes()
+        for name, content in (("cut", whole[:-20]), ("garbage", b"PAR1 nothing PAR1"), ("empty", b"")):
+            (self.dir / f"{name}.parquet").write_bytes(content)
+            for read in (reader.read_table, reader.read_cells, reader.table_columns):
+                self.refused("cannot read", self.dir / f"{name}.parquet", read=read)
+
+    def test_text_with_a_nul_character(self):
+        path = self.parquet({"id": ["a\0", "a"], "x": [1.0, 2.0]})
+        self.refused("'id' has a text with a NUL", path, as_stored="id")
+        self.refused("'id' has a text with a NUL", path, read=reader.read_cells)
+        self.assertEqual(reader.read_table(path, "x")["x"].tolist(), [1.0, 2.0])
+
+    def test_changed_byte_is_found_by_the_checksum(self):
+        path = self.parquet({"x": np.arange(1000.0)}, compression="none", use_dictionary=False, write_page_checksum=True)
+        content = bytearray(path.read_bytes())
+        content[4000] ^= 0xFF
+        path.write_bytes(bytes(content))
+        self.refused("cannot read", path)
+
+
+@unittest.skipUnless(HAS_UPROOT, "uproot not installed")
+class RootTests(Folder):
+    def root(self, columns, name="t.root", kind="mktree", tree="events", basket_rows=None, mode="recreate"):
+        """kind: mktree (TTree) or mkrntuple (RNTuple). basket_rows: rows written per call, one basket or cluster each."""
+        import awkward as ak
+        import uproot
+        arrays = {k: ak.Array(v) for k, v in columns.items()}
+        rows = len(next(iter(arrays.values())))
+        step = basket_rows or max(rows, 1)
+        with getattr(uproot, mode)(self.dir / name) as file:
+            types = {k: a.type.content if kind == "mkrntuple" else self.branch_type(a) for k, a in arrays.items()}
+            out = getattr(file, kind)(tree, types if kind == "mktree" else ak.zip(arrays, depth_limit=1)[:0])
+            for start in range(0, rows, step):
+                out.extend({k: a[start:start + step] for k, a in arrays.items()} if kind == "mktree"
+                           else ak.zip({k: a[start:start + step] for k, a in arrays.items()}, depth_limit=1))
+        return self.dir / name
+
+    @staticmethod
+    def branch_type(array):
+        kind = str(array.type.content)
+        return kind if kind.startswith("var") or kind == "string" else np.dtype(kind)
+
+    def test_values_as_stored(self):
+        columns = {"id": np.array(IDS), "u": np.array(UNSIGNED, dtype="uint64"), "run": RUNS, "pt": PT, "flag": FLAG, "jets": JETS}
+        for kind in ("mktree", "mkrntuple"):
+            with self.subTest(kind=kind):
+                path = self.root(columns, f"{kind}.root", kind)
+                self.assertEqual(set(reader.table_columns(path)) - {"njets"}, set(columns))  # njets: the counter of a TTree
+                self.check_values(path)
+                self.check_values(path, tree="events")
+
+    def test_agrees_with_the_arrays_of_uproot(self):
+        import uproot
+        path = self.root(columns_of(40), basket_rows=9)
+        table = reader.read_table(path, as_stored=("id", "run"))
+        with uproot.open(path) as file:
+            for name in ("id", "x", "run", "jets"):
+                expected = file["events"][name].array(library="np")
+                self.assertEqual([np.asarray(v).tolist() for v in table[name]], [np.asarray(v).tolist() for v in expected])
+
+    def test_nulls_of_an_rntuple(self):
+        path = self.root({"id": [BIG, None, 3], "x": [None, 2.5, 1.0]}, kind="mkrntuple")
+        self.assertEqual(reader.read_cells(path, ["id", "x"]), {"id": [BIG, None, 3], "x": [None, 2.5, 1.0]})
+        np.testing.assert_array_equal(reader.read_table(path, ["x"])["x"], [np.nan, 2.5, 1.0])
+        self.refused("'id', row 2: null", path, columns="id", as_stored="id")
+        self.refused("'id', row 2: null", path, columns="id", dtype="int64")
+
+    def test_chunks_across_baskets(self):
+        columns = columns_of(50)
+        for kind in ("mktree", "mkrntuple"):
+            with self.subTest(kind=kind):
+                table = self.check_chunks(self.root(columns, f"{kind}.root", kind, basket_rows=11), 50, ("id", "run"))
+                self.assertEqual(table["id"].tolist(), columns["id"].tolist())
+                self.assertEqual(table["x"].tobytes(), columns["x"].tobytes())
+
+    def test_small_chunks_unpack_a_basket_once(self):
+        """Baskets of 40 rows in chunks of 3: each branch is read once per basket, no chunk is longer than asked, and the
+        rows join to the table."""
+        import uproot
+        columns = {k: v for k, v in columns_of(100).items() if k != "jets"}
+        for kind, owner in (("mktree", uproot.TBranch), ("mkrntuple", uproot.models.RNTuple.RField)):
+            path, method = self.root(columns, f"{kind}.root", kind, basket_rows=40), owner.array
+            with self.subTest(kind=kind), mock.patch.object(owner, "array", autospec=True, side_effect=method) as read:
+                chunks = list(reader.iter_table(path, ["id", "x"], as_stored="id", chunk_rows=3))
+                self.assertEqual(read.call_count, 2 * 3)
+                self.assertEqual(max(len(c["id"]) for c in chunks), 3)
+                self.assertEqual(np.concatenate([c["id"] for c in chunks]).tolist(), columns["id"].tolist())
+                self.assertEqual(np.concatenate([c["x"] for c in chunks]).tobytes(), columns["x"].tobytes())
+
+    def test_text_with_a_nul_character(self):
+        path = self.root({"id": ["a\0", "a"]}, kind="mkrntuple")
+        self.refused("'id' has a text with a NUL", path, as_stored="id")
+
+    def test_arrays_of_fixed_length_are_lists(self):
+        values = np.arange(6.0).reshape(2, 3)
+        import uproot
+        with uproot.recreate(self.dir / "fixed.root") as file:
+            file.mktree("events", {"cells": ("f8", (3,))}).extend({"cells": values})
+        table = reader.read_table(self.dir / "fixed.root")
+        self.assertEqual((table["cells"].shape, [r.tolist() for r in table["cells"]]), ((2,), values.tolist()))
+
+    def test_no_rows(self):
+        for kind in ("mktree", "mkrntuple"):
+            path = self.root({"id": np.array([], dtype="int64"), "x": np.array([], dtype="float32")}, f"{kind}.root", kind)
+            chunks = list(reader.iter_table(path, as_stored="id"))
+            self.assertEqual([[(k, len(c[k]), c[k].dtype.kind) for k in ("id", "x")] for c in chunks], [[("id", 0, "i"), ("x", 0, "f")]])
+
+    def test_which_tree(self):
+        path = self.root({"x": [1.0]})
+        self.root({"x": [2.0, 3.0]}, tree="more/other", mode="update")
+        self.refused("name one of the trees", path)
+        self.refused("no tree 'third'", path, tree="third")
+        self.assertEqual(reader.read_table(path, tree="more/other")["x"].tolist(), [2.0, 3.0])
+        self.assertEqual(reader.table_columns(path, tree="events"), ["x"])
+        import uproot
+        with uproot.recreate(self.dir / "h.root") as file:
+            file["h"] = np.histogram([1.0, 2.0])
+        self.refused("no tree in this file", self.dir / "h.root")
+        self.refused("no tree 'h'", self.dir / "h.root", tree="h")
+
+    def test_a_colon_in_the_path(self):
+        self.assertEqual(reader.read_table(self.root({"x": [1.0]}, "run.root:7.root"))["x"].tolist(), [1.0])
+
+    def test_damaged_files(self):
+        whole = self.root({"x": np.random.default_rng(0).normal(size=2000)}).read_bytes()
+        for name, content in (("cut", whole[:len(whole) // 2]), ("garbage", b"root nothing"), ("empty", b"")):
+            (self.dir / f"{name}.root").write_bytes(content)
+            for read in (reader.read_table, reader.read_cells):
+                self.refused("cannot read", self.dir / f"{name}.root", read=read)
+        self.refused("cannot read", self.dir / "none.root")
+
+
+class FormatsTogether(Folder):
+    @unittest.skipUnless(HAS_PYARROW and HAS_UPROOT, "pyarrow and uproot not installed")
+    def test_four_formats_one_table(self):
+        columns = {k: v for k, v in columns_of(30).items() if k != "jets"}
+        paths = [ParquetTests.parquet(self, columns), RootTests.root(self, columns), self.dir / "t.npz", self.dir / "t.csv"]
+        np.savez(paths[2], **{k: np.asarray(v) for k, v in columns.items()})
+        paths[3].write_text("id,x,run\n" + "".join(f"{i},{float(x)!r},{r}\n" for i, x, r in zip(*columns.values())))
+        tables = [reader.read_table(p, ["x", "id", "run"], as_stored=("id", "run")) for p in paths]
+        for table in tables:
+            self.assertEqual(table["x"].tobytes(), columns["x"].tobytes())
+            self.assertEqual([str(i) for i in table["id"].tolist()], [str(i) for i in columns["id"].tolist()])
+            self.assertEqual(table["run"].tolist(), columns["run"])
+
+    branch_type = staticmethod(RootTests.branch_type)
+
+    def test_missing_packages(self):
+        for suffix, package in ((".parquet", "pyarrow"), (".root", "uproot"), (".root", "awkward")):
+            path = self.dir / f"t{suffix}"
+            path.write_bytes(b"x")
+            code = ("import sys; sys.modules[sys.argv[3]] = None; sys.path.insert(0, sys.argv[1]); import table_reader as r\n"
+                    "for read in (r.read_table, r.read_cells, r.table_columns):\n"
+                    "    try: read(sys.argv[2])\n    except r.MissingDependency as exc: print(exc.package, exc.install)")
+            res = subprocess.run([sys.executable, "-B", "-c", code, str(ASSETS), str(path), package], capture_output=True,
+                                 text=True, timeout=120)
+            named = "uproot" if package == "awkward" else package
+            with self.subTest(package=package):
+                self.assertEqual(res.stdout.splitlines(), [f"{named} {reader.INSTALL[named]}"] * 3, res.stderr)
 
 
 if __name__ == "__main__":

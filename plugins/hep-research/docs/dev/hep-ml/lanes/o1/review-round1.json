@@ -1,0 +1,140 @@
+{
+ "commit": "b39fb25669dc68f9bb16ab0ac73df5be39d35628",
+ "reviewer": "reviewer-o1-1",
+ "worker": "worker-o1",
+ "critical": 0,
+ "major": 4,
+ "minor": 7,
+ "findings": [
+  {
+   "id": "M1",
+   "severity": "major",
+   "status": "fixed",
+   "title": "A sentinel declared with --missing-values (or --real-values) does not match in a float32 column",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:649",
+    "skills/hep-ml/scripts/check_training_inputs.py:254",
+    "skills/hep-ml/scripts/check_training_inputs.py:231"
+   ],
+   "reproduction": "review-1/tool2.py: 300 of 6000 rows at -999.9 in a float32 feature. --missing-values s=-999.9 matches 0 rows: declared_missing_rows is {}, and the value is reported again as repeated-extreme -999.9000244140625, exit 1. Same for -99.9, -999.99, -9999.9, -9999.99, -1e30. In float64 all match. interfaces.md (version 4, I7, Sentinels): 'A value is a sentinel s when it equals s or float32(s)'; the trainer will therefore treat the declaration differently. The usual-default rule also misses these values in float32 (another rule finds them).",
+   "fix": "Match s or float32(s) in declared missing and real values, and test the nines after rounding to single precision. Report every declaration that matches no row. Test in float32 with -999.9."
+  },
+  {
+   "id": "M2",
+   "severity": "major",
+   "status": "fixed",
+   "title": "The help and the page promise that the permuted-label check finds copies in two folds; it cannot unless the copies carry the same event id",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:22",
+    "skills/hep-ml/references/ml-analysis-training-and-data.md:127"
+   ],
+   "reproduction": "review-1/tool4.py: a table given twice (every row has a copy, q = 0.8, stated AUC 1/2 + q/2 = 0.90) gives 0.500 without ids, with new ids, with new ids in other runs, and with one-class groups; only the same id in two groups gives 0.901, and check 'keys' finds that already. Copies shifted by 1e-9 under new ids: all checks, exit 0, no-problem-found. Reason: labels are permuted per unit, so a copy under another id gets an independent label. The toys L3 use only copies with the same id.",
+   "fix": "State in help, page and closed form that q counts rows whose own event (same id) is also in the training folds, that copies under other ids are not seen here, and that it overlaps with 'keys'. Add near-copies to 'Not seen' for this check. Test the case with other ids."
+  },
+  {
+   "id": "M3",
+   "severity": "major",
+   "status": "fixed",
+   "title": "A single feature that separates the classes completely, but not monotonically, passes, and the text says only combinations are missed",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:325",
+    "skills/hep-ml/scripts/check_training_inputs.py:35",
+    "skills/hep-ml/references/ml-analysis-training-and-data.md:139"
+   ],
+   "reproduction": "review-1/tool2.py: feature pdg = +-11 for class 1, +-211 for class 0: AUC 0.5005, exit 0, no-problem-found. Same for a continuous feature near 0 in one class and near +-5 in the other. A truth code left in the table is an ordinary label leak. Page: 'Not covered: ... a leak that only a combination of features shows'; help: 'a combination of features that no single feature shows'. Neither covers this case; card objective: 'names every ... leak it finds'.",
+   "fix": "Add a per-feature separation that does not depend on the order (for example AUC of a cross-validated binned or per-value class fraction, by group), with a toy false-alarm check; at least state the limit in help and page."
+  },
+  {
+   "id": "M4",
+   "severity": "major",
+   "status": "fixed",
+   "title": "'ok', exit 0 and 'no-problem-found' although a requested check compared nothing or only part of the table",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:634",
+    "skills/hep-ml/scripts/check_training_inputs.py:632",
+    "skills/hep-ml/scripts/check_training_inputs.py:628",
+    "skills/hep-ml/scripts/check_training_inputs.py:346"
+   ],
+   "reproduction": "review-1/tool3.py, four cases, all exit 0 with not_run []. (a) --source-column without --process-column and no split_test installed, or with a source that is the group: status reported-only, every test not run, top level says nothing. (b) --source-column with --process-column and one file per process: status ok, tests []. (c) --split-manifest that lists 120 of 6000 rows: split ok; 5880 rows appear only as rows_without_split in the check record. (d) weight 0 for a whole class: no single-feature AUC is computed, status ok, and a noisy label copy passes. Help and page: 'Exit code 0: every requested check ran and found nothing'.",
+   "fix": "(a) list the tests that did not run in not_run and return inconclusive when none ran; (b) a status that is not ok, for example nothing-to-compare; (c) not-run or a finding when rows have no split, at least above a stated share; (d) not-run with reason no-weight. If (a) or (b) are to stay exit 0, correct the exit-code text and show them at the top level."
+  },
+  {
+   "id": "m1",
+   "severity": "minor",
+   "status": "fixed",
+   "title": "bool column with dtype uint64 raises OverflowError, not a result or TableError; CSV gives the result",
+   "where": [
+    "skills/hep-ml/assets/table_reader.py:225"
+   ],
+   "reproduction": "review-1/r2.py, reader1.txt: b/uint64 fails for npz, Parquet, TTree, RNTuple. OverflowError is no ValueError, so a script shows a traceback.",
+   "fix": "Skip the range test for bool."
+  },
+  {
+   "id": "m2",
+   "severity": "minor",
+   "status": "fixed",
+   "title": "Help says a usual default must be repeated in at least 10 rows and --min-fraction; two rows are enough",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:12"
+   ],
+   "reproduction": "review-1/tool4.py: two rows of 99 above counts 0 to 87 (20,000 rows) is a finding.",
+   "fix": "Correct the help, or require the count."
+  },
+  {
+   "id": "m3",
+   "severity": "minor",
+   "status": "fixed",
+   "title": "False alarms on ordinary features: ratios of small counts and codes",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:237",
+    "skills/hep-ml/scripts/check_training_inputs.py:227"
+   ],
+   "reproduction": "review-1/fa1.txt, 60 tables each: poisson(5)/poisson(8) gives 78 findings (0, 1, ...); a charge in -1,1,2,6,8,26 or a layer in -1,1..4 gives usual-default -1 in 60 of 60; mass points 200..600 and 2000 give far-spike in 60 of 60.",
+   "fix": "Name these cases on the page beside --real-values; consider a coarse-ratio exception."
+  },
+  {
+   "id": "m4",
+   "severity": "minor",
+   "status": "fixed",
+   "title": "No way to accept one legitimately strong feature",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:730"
+   ],
+   "reproduction": "review-1/tool2.py: a 4 sigma feature (AUC 0.998) gives exit 1; only --max-feature-auc for all features or --skip features silences it, and both hide real copies.",
+   "fix": "An option that names accepted features and records them."
+  },
+  {
+   "id": "m5",
+   "severity": "minor",
+   "status": "fixed",
+   "title": "ROOT reading in small chunks is slow",
+   "where": [
+    "skills/hep-ml/assets/table_reader.py:385"
+   ],
+   "reproduction": "review-1/r2.txt: 1,000,000 rows x 5 columns: 0.4 s with chunks of 100,000, 29.8 s with chunks of 1,000 (baskets of 100,000 rows are unpacked again for every chunk).",
+   "fix": "Keep the unpacked baskets between chunks, or state it in the docstring."
+  },
+  {
+   "id": "m6",
+   "severity": "minor",
+   "status": "fixed",
+   "title": "A text value from Parquet loses a final NUL character without a message",
+   "where": [
+    "skills/hep-ml/assets/table_reader.py:294"
+   ],
+   "reproduction": "review-1/r2.txt: ids 'a\\0' and 'a' both come back as 'a'.",
+   "fix": "Refuse text with NUL."
+  },
+  {
+   "id": "m7",
+   "severity": "minor",
+   "status": "fixed",
+   "title": "A list column as an id gives NumPy's message without file or column",
+   "where": [
+    "skills/hep-ml/scripts/check_training_inputs.py:130"
+   ],
+   "reproduction": "review-1/tool4.txt: 'The truth value of an array with more than one element is ambiguous', exit 2.",
+   "fix": "Refuse object arrays with the column name."
+  }
+ ]
+}

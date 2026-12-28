@@ -112,7 +112,60 @@ final binned result belong to hep-statistics.
 
 ## Input checks before training
 
-In preparation: `<plugin root>/skills/hep-ml/scripts/check_training_inputs.py` looks for sentinel values, leakage and duplicated events. Until it is built, a valid call returns `incomplete`.
+Run `<plugin root>/skills/hep-ml/scripts/check_training_inputs.py` on the training table before any trainer (`.csv`, `.npz`, `.parquet` or
+`.root`). It reports and changes nothing. Exit code 0: every requested check compared the whole table and found nothing; 1: something
+was found; 3: nothing was found, but a check could not run or covers a part of the table only (`not_run` says which and why). Give `--group-column`, `--event-column` and the split; without them the checks that need them are `not-requested`.
+
+| Finding | What it means | What to do |
+| --- | --- | --- |
+| `usual-default`, `far-spike` | -999, -1 or a like value stands for "not there" | Declare it with `--missing-values`; -999.9 also matches its float32 form, and `declared_without_rows` lists a declaration that matches nothing. For a BDT give it as `missing_values`; a network needs a fill value from the training split and an indicator |
+| `repeated-extreme`, `repeated-value` | One exact value is far more frequent than the values next to it: clipping, a filled-in zero, a saturated channel | Look at its origin. If it is real (an isolation of exactly 0), declare it with `--real-values` |
+| `constant`, `class-only` | A feature that does not vary, or does not vary within one class, such as a variable that only simulation fills | Remove it |
+| `implausibly-strong` | One feature alone separates a class (AUC of at least 0.99) | Find out how it is computed. Truth information, or a selection that differs between the classes, is the usual cause. For a feature that is this strong for a known reason use `--accept-features`; the report lists it |
+| `separates-without-order` | One feature alone separates a class, but not by large or small values: a particle code, or a value near zero against values far on both sides. Its rank AUC can be 0.5 | As above |
+| `equal-features-under-different-events` | One event under several ids, which every split by id lets through | Remove the copies, or give them one id |
+| `event-in-several-groups`, `group-in-several-splits` | The group is not the unit that carries the correlation, or the split breaks it | Choose the group again, then split again |
+| `permuted-labels-are-learned` | An event with one id is in several groups, so that it is in the training and the test folds, and a classifier learns its random label. `event-in-several-groups` names the events; this check shows what they are worth | As above |
+| `split-recognized-from-features` | The splits do not have the same distribution. A split by time does this for a good reason | Split again, or state the difference |
+| `source-recognized-from-features` | Files of one class and one process differ: another generator setting, calibration or selection | Settle which file is right before training on both |
+
+- **Permuted labels are permuted by whole group** when each group has one class, and otherwise by whole event over the sample. A permutation
+  within groups keeps the class fraction of each group, so a clean table then gives an AUC above 0.5.
+- **Files are compared only within one class and one declared process** (`--process-column`). Without it the comparison is reported and does
+  not enter the verdict, since files of different processes differ for good reason.
+- **Declare the group for the split and source tests.** With rows as units, the offsets of single runs look like a difference between the
+  splits. A file that is itself the group cannot be judged.
+- **What the permuted labels do not see:** a copy under another id. It gets a label of its own, so the AUC stays 0.5 even for a table given
+  twice. Exact copies under other ids are found by the check `duplicates`.
+- **One file for a class and process** cannot be compared with anything; `not_in_verdict` names it. If that holds for all of them, a comparison
+  asked for with `--source-column` is incomplete.
+- **Rows without a split:** with more than 1% of them the split check counts as incomplete, although it compares the others.
+- **Exit code 0 with the verdict `values-to-check` is not a clean table.** Some values stand out, but a rule lets them through because ordinary
+  features have them too. They are no findings; `values_to_check` lists each with its share, the reason and the two options that declare it:
+
+  | Reason | Ordinary case | Default that looks the same |
+  | --- | --- | --- |
+  | `charge-or-flag` | -1 beside 1 without 0 (a charge) | -1 for "none" in a count that starts at 1, or in a flag |
+  | `code-or-parameter-point` | A far value among fewer than 50 repeated ones: a mass point, a particle code | 50 in a jet count that starts at 1 |
+  | `whole-numbers` | A frequent count | One value filled into a feature of many whole numbers |
+  | `many-values-repeat` | 0, 1/2 or 1 in a ratio of counts | 0 filled into such a ratio |
+  | `negative-among-counts`, `nines-near-the-range` | A code -2; 999 in a feature that reaches 957 | The same values for "not there" |
+
+- **What the rates are** (100 toy tables per setting, 20,000 rows). 1 to 8 default values at 2% or 5% of the rows each, inside or outside the range of a
+  continuous feature: all were findings. -1 in a count that starts at 1, an extra 0 in a ratio of counts, and a value inside many whole numbers,
+  at 2% or 10%: never a finding, always listed. Ratios of Poisson counts with eight pairs of means from 3/5 to 50/60, and the fraction of
+  used hits, without any default: no finding, but a listed value in 42% to 100% of the tables (2,000 rows: 0% to 100%).
+- **Ordinary features that are findings.** An isolation of exactly 0 in a continuous feature, or a real saturation: declare them with `--real-values`.
+- **Few groups.** If each group has one class, `implausibly-strong` and `separates-without-order` count groups, not rows, and also the number of
+  features. With 10 or fewer groups per class even a label copy cannot be told from a run offset: the feature is then in `may_be_chance`, exit
+  code 3. With 20 per class it was a finding in all toys. Without `--group-column` the tool cannot know this, and takes run offsets for leaks.
+- **Large tables.** Above `--max-probe-rows` (20,000) the permuted labels use a random sample of whole events; `sampled` says so.
+- **False alarms.** The split and source tests share an error rate of `--alpha`, 5% by default. In toys with 40 to 2,000 groups, 4% to 7% of
+  clean tables were flagged; with rows as units instead of the 40 runs it was 57%. The other checks flagged none.
+  1,000,000 rows with 20 features take about 40 s and 1 GB.
+- **Not covered:** a copy under another id that is not exact (rounded, in single precision, shifted by 1e-9); a leak that only a combination of
+  features shows; a feature whose classes alternate within 1% of its rows; and a default inside the range of a feature of small whole numbers. An empty report is no proof of a clean table.
+- Do not run it on observed data of a blinded region: it prints values and fractions of the features.
 
 ## Running a hyperparameter search
 
