@@ -22,7 +22,7 @@ share, of = map(int, sys.argv[4:6] or (0, 1))
 cases = [*itertools.product((1.2, 2, 3, 4, 5, 6), (0.5, 1e-2, 1e-3, 1e-5), (10000,)), (1.2, 0.5, 300), (3, 0.5, 300)]
 for number, (separation, prior, signals) in list(enumerate(cases))[share::of]:
     middle = separation ** 2 / 2 + math.log(prior / (1 - prior))
-    found = {"platt": [], "temperature": []}
+    found = {"platt": [], "temperature": [], "offset_alone": []}
     refused = 0
     for toy in range(int(sys.argv[3])):
         rng = np.random.default_rng([20270202, number, toy])
@@ -34,9 +34,10 @@ for number, (separation, prior, signals) in list(enumerate(cases))[share::of]:
         except ValueError:
             refused += 1
             continue
-        for method, a, b in (("platt", line["a"], line["b"]), ("temperature", 1 / value, 0.0)):
+        shift = cal.log_odds_offset(z, y, w)[0]
+        for method, a, b in (("platt", line["a"], line["b"]), ("temperature", 1 / value, 0.0), ("offset_alone", 1.0, -shift)):
             terms = cal.fit_sample_terms((z, a * z + b), y, w)
-            found[method].append((terms["slope"] if method == "temperature" else min(terms.values()), abs(a * middle + b - middle)))
+            found[method].append(({"platt": min(terms.values()), "temperature": terms["slope"], "offset_alone": terms["offset"]}[method], abs(a * middle + b - middle)))
     row = {"separation": separation, "prior": prior, "signals": signals, "fit_refused": refused}
     for method, pairs in found.items():
         terms, errors = np.array(pairs).T

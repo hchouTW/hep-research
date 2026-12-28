@@ -39,7 +39,7 @@ Software checks establish contract consistency only, not physical validity.
     and exit 3, with the map in the output, written, not shown to be right; a two-class call without a new option keeps
     exit 0 and warns on stderr. With platt, isotonic and vector, `map_warnings` and stderr say when the fit sample does not determine the map (`fit_sample_terms` below 25, as for
     rare signals with good separation), with a temperature when it may not, and with every method when the map brings a bias in:
-    keep the uncorrected scores then.
+    keep the uncorrected scores then, or with a prior change given the scores with that change applied, without the fitted map.
   - **Now refused** (exit 2): an id column without one id per event. Damaged files that ended in a traceback give exit 2 as well.
 - hep-ml: `assets/train_classifier.py` is split into `training_data.py`, `training_models.py` (`build_model`, `register_model`) and
   `training_loop.py` (`fit`, which takes the loss as an argument), so that other code can train its own model class. The numbers of

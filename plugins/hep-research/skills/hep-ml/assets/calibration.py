@@ -59,10 +59,18 @@ and 30 % to 85 % at 0.1 % or below. Beyond 4 it is worse, and the evaluation sam
 and a fraction of 0.1 %, half of the maps had the odds of a typical signal event wrong by more than 3.9, a tenth by more than 27.
 "fit_sample_terms" counts the terms in the fit sample that carry an offset and a slope, as above. Below 25 (offset for isotonic,
 the smaller of the two for platt and vector) "map_warnings" and stderr say that the fit sample does not determine the map.
-They also say when the log-odds are biased after the map and were not found to be before it. In both cases keep the uncorrected
-scores. If these are biased themselves, enrich the background in the signal-like range (more events of smaller weight), or give
-known class fractions with --prior-ratio-change and --method temperature, which always fits a temperature on top. Do not
-fit an offset there. For a temperature the count (slope) does not tell good from bad maps: below 25 the odds were right
+They also say when the log-odds are biased after the map and were not found to be before it. In both cases keep the scores
+before the map: the uncorrected scores or, when a prior change was given (--prior-ratio-change, --class-prior-change), the
+scores with the known prior change applied, without the fitted map. Two classes: hep_metrics.undo_prior_shift(p, r), or add
+ln r to a logit. More classes: multiply every score_<class> by the ratio of its class (1 if none was given) and divide by the
+sum over the classes, or add the logarithm of the ratio to a logit. The message adds when the evaluation sample does not
+decide on those scores either. If they are biased themselves, enrich the background in the signal-like range (more events of
+smaller weight), or give known class fractions with --prior-ratio-change and --method temperature, which always fits a
+temperature on top. An offset alone is less wrong there than a Platt map, but not determined either: at a fraction of 0.1 %
+the odds of a mean signal event were wrong by 1.09 against 1.14 (median) at separation 3 and by 1.4 against 3.9 at 5.
+No warning does not mean that the map is right far from the overlap of the classes, also with balanced classes: at separation 5
+these odds were wrong by about 1.4 to 1.6 (median) with Platt or a temperature, and only 10 % of the maps were warned about.
+For a temperature the count (slope) does not tell good from bad maps: below 25 the odds were right
 within 5 % at separations 3 and 4 and a fraction of 0.1 %, but wrong by 3 at separation 6 and 1 %; the message says "may not".
 Assumptions of these uncertainties. Events are independent, or the groups of --group-col are; rows that repeat an id are
 taken as one group, with a warning. The number of events per class fluctuates. In a sample normalized to fixed class
@@ -1452,7 +1460,8 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
     outcome = calibration_outcome(rb["ece"], ra["ece"], ra["ece_floor"])
     if basis == "log-odds":
         outcome = _judge_log_odds({"": judged}, validation, warnings)
-    advice = _map_warnings({"": judged}, a.method, "--prior-ratio-change")
+    advice = _map_warnings({"": judged}, a.method, "--prior-ratio-change", None if prior is None else
+                           f"hep_metrics.undo_prior_shift(p, r) with r = {a.prior_ratio_change}, or add ln r to a logit")
     (warnings if basis == "log-odds" else remarks).extend(advice)
     undecided = ["signal against background"] if judged["after"]["verdict"] == "inconclusive" else []
     return {
@@ -1508,26 +1517,35 @@ def fit_sample_terms(log_odds, labels, weights=None, groups=None):
     return {name: min(values) for name, values in counts.items()}
 
 
-def _map_warnings(tests, method, known_fractions):
-    """When to keep the uncorrected scores: the fit sample does not determine the map, or the map brings a bias in.
+def _map_warnings(tests, method, option, how=None):
+    """When to keep the scores before the map: the fit sample does not determine the map, or the map brings a bias in.
 
     tests: name to _log_odds_test. All classes share one temperature, so that the class with the most terms decides there.
+    option: the one that takes a known prior change; how: the way to apply it by hand, None if no change was given. The
+    scores before the map have it applied, those in the file do not.
     """
-    keep, texts = "keep the uncorrected scores", []
+    scores = "the uncorrected scores" if how is None else "the scores with the known prior change applied"
+    keep = f"keep {scores}" + ("" if how is None else f", without the fitted map ({how})")
+
+    def advice(verdicts):
+        if "biased" in verdicts:
+            return (f"{scores} are biased as well: enrich the background in the signal-like range, or "
+                    + (f"give known class fractions with {option} and --method temperature" if how is None else "check that prior change"))
+        return keep + ("; the evaluation sample does not decide whether these scores are calibrated either" if "inconclusive" in verdicts else "")
+
+    texts = []
     most = max(t["fit_terms"]["slope"] for t in tests.values())
     if method == "temperature" and most < MIN_ENTRIES:
         texts.append(f"the fit sample may not determine the temperature: {most:.3g} effective terms carry it, {MIN_ENTRIES} are needed "
-                     f"to be sure; unless the uncorrected scores are biased, {keep}")
+                     f"to be sure; {advice({t['before']['verdict'] for t in tests.values()})}")
     for name, t in tests.items():
-        where, biased = f"{name}: " if name else "", t["before"]["verdict"] == "biased"
+        where, before = f"{name}: " if name else "", t["before"]["verdict"]
         terms = t["fit_terms"]["offset"] if method == "isotonic" else min(t["fit_terms"].values())
         if method != "temperature" and terms < MIN_ENTRIES:
-            advice = ("the uncorrected scores are biased as well: enrich the background in the signal-like range, or give known class "
-                      f"fractions with {known_fractions} and --method temperature" if biased else keep)
             texts.append(f"{where}the fit sample does not determine the map: {terms:.3g} effective terms carry it, {MIN_ENTRIES} "
-                         f"are needed (a few events with large weight times probability decide it); {advice}")
-        if t["after"]["verdict"] == "biased" and not biased and t["change"]["verdict"] != "better":
-            texts.append(f"{where}the log-odds are biased after the map and were not found to be before it: {keep}")
+                         f"are needed (a few events with large weight times probability decide it); {advice({before})}")
+        if t["after"]["verdict"] == "biased" and before != "biased" and t["change"]["verdict"] != "better":
+            texts.append(f"{where}the log-odds are biased after the map and were not found to be before it: {advice({before})}")
     return texts
 
 
@@ -1678,7 +1696,9 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
     if worse:
         outcome = "worse"                              # also when the mean of the ECE improves
         warnings.append(f"the map makes the log-odds of {', '.join(worse)} worse")
-    advice = _map_warnings(named, a.method, "--class-prior-change")
+    advice = _map_warnings(named, a.method, "--class-prior-change", None if not change else
+                           "multiply every score_<class> by the ratio given for its class, 1 if none, and divide by the sum over the classes, "
+                           "or add the logarithm of the ratio to a logit")
     warnings.extend(advice)
     points = [{"numerator": i, "denominator": j,
                **ratio_working_point((class_map_log_probability(fz, params), fy, fw), (log_after, ey, ew),
@@ -1768,7 +1788,12 @@ def main(argv=None):
                                  "said to be detectable contains an empirical margin, set on toys and not derived. With a rare signal "
                                  "and classes 2 or more standard deviations apart, worse above 4, a fitted offset (platt, isotonic, vector) is "
                                  "often really wrong, because few heavy background events determine it. map_warnings, also on stderr, tells "
-                                 "when the fit sample does not determine the map: keep the uncorrected scores. If they are biased, add "
+                                 "when the fit sample does not determine the map: keep the uncorrected scores or, with a prior change given, keep the "
+                                 "scores with the known prior change applied, without the fitted map (two classes: "
+                                 "hep_metrics.undo_prior_shift; more: multiply every score_<class> by the ratio of its class and "
+                                 "divide by the sum over the classes). No warning does not mean that the map is right far from the overlap of "
+                                 "the classes, also with balanced classes (separation 5: odds wrong by 1.4 to 1.6 in the median, "
+                                 "a tenth of the maps warned about). If the scores before the map are biased, add "
                                  "background events in the signal-like range, or give known class fractions with --prior-ratio-change and "
                                  "--method temperature. Details: the module docstring.")
     add_status_argument(ap)

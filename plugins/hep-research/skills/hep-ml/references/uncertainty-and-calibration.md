@@ -40,12 +40,20 @@ toy scores were really biased at a signal fraction of 1 %, and 30 % to 85 % at 0
 worse, and the evaluation sample no longer shows it: at separation 5 and 0.1 %, half of the maps had the odds of a typical
 signal event wrong by more than 3.9, a tenth by more than 27.
 
-`map_warnings` (also on stderr) says when fewer than 25 effective terms of the fit sample carry a Platt, isotonic or vector map,
-and when the log-odds are biased after the map and were not found to be before it. Then keep the uncorrected scores. If these are
-biased themselves, enrich the background in the signal-like range (more events of smaller weight), or give known class
-fractions with `--prior-ratio-change` and `--method temperature`, which always fits a temperature on top. Do not fit an offset
-there. A temperature is better determined, but the count does not tell its good maps from its bad ones: below 25 terms the odds
-were right within 5 % at separations 3 and 4 and 0.1 %, and wrong by 3 at separation 6 and 1 %. Its message says "may not".
+`map_warnings` (also on stderr) says when fewer than 25 effective terms of the fit sample carry a Platt, isotonic or vector
+map, and when the log-odds are biased after the map and were not found to be before it. Then keep the uncorrected scores or,
+when a prior change was given, the scores with the known prior change applied, without the fitted map:
+`hep_metrics.undo_prior_shift` for two classes; for more, multiply every `score_<class>` by the ratio of its class (1 if none
+was given) and divide by the sum over the classes. The message adds when the evaluation sample does not decide on those
+scores either. If they are biased themselves, enrich the background in the signal-like range (more events of smaller weight),
+or give known class fractions with `--prior-ratio-change` and `--method temperature`, which always fits a temperature on top.
+
+An offset alone is less wrong there than a Platt map, but not determined either: at 0.1 % the odds of a mean signal event
+were wrong by 1.09 against 1.14 (median) at separation 3 and by 1.4 against 3.9 at 5. A temperature is better determined, but
+the count does not tell its good maps from its bad ones: below 25 terms the odds were right within 5 % at separations 3 and 4
+and 0.1 %, and wrong by 3 at separation 6 and 1 %. Its message says "may not". No warning does not mean that the map is right
+far from the overlap of the classes, also with balanced classes: at separation 5 these odds were wrong by about 1.4 to 1.6
+(median) with Platt or a temperature, and only 10 % of the maps were warned about.
 
 Not shown: for well separated classes nearly every fitted map in the toys had a real error, so about half of the sample
 types studied (most of those 4 or more standard deviations apart) had too few correct maps to say how often a correct map is

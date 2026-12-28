@@ -511,7 +511,22 @@ class FitSample(unittest.TestCase):
         shared = {"a": case(slope=100.0), "rare": case(slope=3.0)}                  # one temperature: the class with most terms decides
         self.assertEqual(cal._map_warnings(shared, "temperature", "--known"), [])
         self.assertEqual(len(cal._map_warnings(shared, "vector", "--known")), 1)
+        self.assertIn("the uncorrected scores are biased as well", advice(before="biased", offset=3.0)[0])
         self.assertIn("--known and --method temperature", advice(before="biased", offset=3.0)[0])
+        for method in ("platt", "isotonic", "vector", "temperature"):
+            for before, how, wanted in (("compatible", None, "; keep the uncorrected scores"),
+                                        ("inconclusive", None, "; keep the uncorrected scores" + CommandLine.UNDECIDED),
+                                        ("compatible", "HOW", "; " + CommandLine.KNOWN + "HOW)"),
+                                        ("inconclusive", "HOW", "; " + CommandLine.KNOWN + "HOW)" + CommandLine.UNDECIDED),
+                                        ("biased", "HOW", "; the scores with the known prior change applied are biased as well: enrich the "
+                                                          "background in the signal-like range, or check that prior change")):
+                texts = cal._map_warnings({"": case(before=before, offset=3.0, slope=3.0)}, method, "--known", how)
+                self.assertEqual(len(texts), 1)
+                self.assertTrue(texts[0].endswith(wanted), (method, before, how, texts))
+            brought = cal._map_warnings({"": case(before="inconclusive", after="biased")}, method, "--known", "HOW")
+            self.assertTrue(brought[0].endswith("before it: " + CommandLine.KNOWN + "HOW)" + CommandLine.UNDECIDED))
+        mixed = {"a": case(slope=3.0), "b": case(before="inconclusive", slope=3.0)}
+        self.assertIn(CommandLine.UNDECIDED, cal._map_warnings(mixed, "temperature", "--known")[0])
         self.assertNotIn("keep", advice(before="biased", offset=3.0)[0])
         self.assertTrue(advice(before="inconclusive", after="biased")[0].startswith("pair a/b: the log-odds are biased after the map"))
         self.assertEqual(advice(before="biased", after="biased"), [])
@@ -800,6 +815,62 @@ class CommandLine(unittest.TestCase):
             # with the ECE as basis the calibration block of an old call stays as it was
             self.assertEqual(out["map_warnings"][0] in out["calibration"]["warnings"], prior < 0.01)
 
+    KNOWN = "keep the scores with the known prior change applied, without the fitted map ("
+    UNDECIDED = "; the evaluation sample does not decide whether these scores are calibrated either"
+
+    def test_scores_to_keep_with_and_without_a_prior_change(self):
+        """[review 3, Q2-R3-1] the scores before the map have the known change applied; those in the file do not."""
+        clean = list(self.apart(4, 1e-3))
+        shifted = [self.binary_file(f"wrong{k}.csv", *rare([60, k], 1e-3, 3.0, separation=4), first=k * 20_000) for k in (0, 1)]
+        for method in ("platt", "isotonic", "temperature"):
+            plain = self.run_tool(*clean, "--method", method)
+            known = self.run_tool(*shifted, "--method", method, "--prior-ratio-change", 1 / 3)
+            for out, wanted, other in ((plain, ": keep the uncorrected scores" + self.UNDECIDED, "prior change"),
+                                       (known, ": " + self.KNOWN + "hep_metrics.undo_prior_shift(p, r) with r = 0.3333333333333333, or add ln r", "uncorrected")):
+                self.assertEqual(out["log_odds"]["before"]["verdict"], "inconclusive")
+                self.assertIn("the fit sample", out["map_warnings"][0])
+                for text in out["map_warnings"]:                        # a second one when the map brings a bias in
+                    self.assertIn(wanted, text.replace(";", ":", 1) if "the fit sample" in text else text)
+                    self.assertTrue(text.endswith(self.UNDECIDED))
+                    self.assertNotIn(other, text)
+
+    def test_the_way_described_gives_the_scores_before_the_map(self):
+        """[review 3, Q2-R3-1] scores changed by hand as the message says, judged without the option."""
+        spec = importlib.util.spec_from_file_location("hep_metrics", ASSET.with_name("hep_metrics.py"))
+        metrics = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(metrics)
+        samples = [rare([65, k], 1e-3, 3.0) for k in (0, 1)]
+        def table(out, name=None):
+            t = out["log_odds"]["before"]
+            t = t if name is None else t[name]
+            return t["verdict"], [t["offset"], t["offset_uncertainty"], *(v for r in t["bins"] for v in (r["bias"] or 0.0, r["uncertainty"] or 0.0))]
+        def same(first, second):
+            self.assertEqual(first[0], second[0])
+            np.testing.assert_allclose(first[1], second[1], atol=1e-7)
+        files = [self.binary_file(f"b{k}.csv", *s, first=k * 20_000) for k, s in enumerate(samples)]
+        known = table(self.run_tool(*files, "--method", "platt", "--prior-ratio-change", 0.25))
+        self.assertNotEqual(known[1][0], table(self.run_tool(*files, "--method", "platt"))[1][0])
+        for kind in ("prob", "logit"):
+            by_hand = []
+            for k, (z, y, w) in enumerate(samples):
+                score = metrics.undo_prior_shift(cal.sigmoid(z), 0.25) if kind == "prob" else z + math.log(0.25)
+                by_hand.append(self.write(f"h{k}.csv", {"id": [f"e{k * 20_000 + i}" for i in range(y.size)], "label": list(y), "weight": list(w),
+                                                        "score": list(score)}))
+            same(known, table(self.run_tool(*by_hand, "--method", "platt", "--score-kind", kind)))
+        files, _, _ = self.samples(VECTOR)
+        options = ("--class-prior-change", "charm=3", "--class-prior-change", "tau=0.2")
+        known = self.run_tool(*files, "--method", "vector", *options, code=None)
+        ratio = np.array([1, 3, 1, 0.2])
+        for kind in ("prob", "logit"):
+            by_hand = []
+            for k in (0, 1):
+                p, y = scored(8_000, 30 + k, VECTOR)
+                p = p * ratio / (p * ratio).sum(axis=1, keepdims=True) if kind == "prob" else np.log(p) + np.log(ratio)
+                by_hand.append(self.class_file(f"h{k}.csv", p, y, first=k * 8_000))
+            out = self.run_tool(*by_hand, "--method", "vector", "--score-kind", kind, code=None)
+            for name in CLASSES:
+                same(table(known, name), table(out, name))
+
     def test_undetermined_class_is_named(self):
         fraction = np.array([0.6, 0.399, 0.001])
         files = []
@@ -810,6 +881,9 @@ class CommandLine(unittest.TestCase):
         out = self.run_tool(*files, "--method", "vector", code=None)
         self.assertTrue(any(t.startswith("class rare: the fit sample does not determine the map") for t in out["map_warnings"]))
         self.assertFalse(any(t.startswith("class a: the fit") for t in out["map_warnings"]), out["fit_sample_terms"])
+        change = ("--class-prior-change", "rare=1")
+        known = [t for t in self.run_tool(*files, "--method", "vector", *change, code=None)["map_warnings"] if t.startswith("class rare: the fit")]
+        self.assertIn(self.KNOWN + "multiply every score_<class> by the ratio given for its class, 1 if none, and divide by the sum", known[0])
         # one temperature for all classes: the common ones determine it
         self.assertFalse(any("temperature:" in t for t in self.run_tool(*files, code=None)["map_warnings"]))
 
@@ -1015,7 +1089,8 @@ class CommandLine(unittest.TestCase):
         now = subprocess.run([sys.executable, "-B", str(ASSET), "--help"], capture_output=True, text=True, timeout=60).stdout
         options = set(re.findall(r"--[a-z][a-z-]*[a-z]", now))
         self.assertLessEqual(set(before), options)
-        for statement in ("written, not shown to be right", "fixed class totals", "often really wrong", "keep the uncorrected scores", "empirical margin"):
+        for statement in ("written, not shown to be right", "fixed class totals", "often really wrong", "keep the uncorrected scores", "empirical margin",
+                          "keep the scores with the known prior change applied, without the fitted map", "No warning does not mean"):
             self.assertIn(statement, " ".join(now.split()))
         for option in before:
             for size in range(3, len(option)):
