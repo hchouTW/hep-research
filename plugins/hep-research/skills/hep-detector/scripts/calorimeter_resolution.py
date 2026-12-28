@@ -1023,10 +1023,11 @@ class _Problem:
         return self.objective(clipped) + PENALTY * penalty
 
 
-def _hessian(f, x, room):
-    """Central-difference Hessian; each step at most half the distance to the parameter's nearest bound."""
+def _hessian(f, x, room, unit):
+    """Central-difference Hessian; each step 1e-4 of the parameter's unit (_minimize), at most half the distance to the
+    parameter's nearest bound."""
     n = len(x)
-    h = [min(1e-4 * max(1.0, abs(v)), 0.5 * r) if r > 0 else 1e-4 * max(1.0, abs(v)) for v, r in zip(x, room)]
+    h = [min(1e-4 * u, 0.5 * r) if r > 0 else 1e-4 * u for u, r in zip(unit, room)]
     f0 = f(x)
 
     def at(d):
@@ -1068,7 +1069,11 @@ def _spd_inverse(a):
 
 
 def _minimize(problem, names, fixed, start, settings):
-    from core.stats.fit_diagnostics import newton_fit  # hep-statistics steward: the verdict (EDM, positive Hessian)
+    """Minimize over the free parameters. The steps of newton_fit are 1e-4 max(1, |x|) in the internal units, wider than
+    a small flat term, or than its error. A fit that fails, or whose step is not shown to be fine enough (step_edm), is
+    repeated from the start in units of the conditional widths (fit_diagnostics.conditional_units); 'unit' is the unit of
+    each parameter in the accepted fit."""
+    from core.stats.fit_diagnostics import EDM_TOL, STEP_REFITS, STEP_TARGET, conditional_units, newton_fit  # noqa: E501  hep-statistics steward: the verdict (EDM, positive Hessian)
     free = [k for k in names if k not in fixed]
     calls = [0]
 
@@ -1082,12 +1087,34 @@ def _minimize(problem, names, fixed, start, settings):
         if calls[0] > settings['max_calls']:
             raise _CallLimit()
         return problem.penalized(full(xf), fixed)
+    def resolved(r):
+        return r.ok and (r.step_edm is None or r.step_edm <= STEP_TARGET)
+    x = [start[k] for k in free]
     try:
-        res = newton_fit(f, [start[k] for k in free], max_iter=settings['max_iter'], edm_tol=settings['edm_tol'])
+        res = newton_fit(f, x, max_iter=settings['max_iter'], edm_tol=settings['edm_tol'])
+        unit = [max(1.0, abs(v)) for v in res.x]
+        if not resolved(res) and math.isfinite(f(x)):
+            best, best_unit = res, unit
+            for _ in range(STEP_REFITS):
+                unit = conditional_units(f, x, range(len(x)))
+
+                def scaled(u, _x=x, _unit=unit):
+                    return f([v + w * t for v, w, t in zip(_x, _unit, u)])
+                r = newton_fit(scaled, [0.0] * len(x), max_iter=settings['max_iter'], edm_tol=settings['edm_tol'])
+                r.x = x = [v + w * t for v, w, t in zip(x, unit, r.x)]
+                if not math.isfinite(r.fval):
+                    break
+                if not best.ok or r.ok and (r.step_edm or 0.0) < (best.step_edm or 0.0):
+                    best, best_unit = r, unit
+                if resolved(r):
+                    break
+            res, unit = best, best_unit
+            if res.ok and res.step_edm is not None and res.step_edm > EDM_TOL:
+                res.status, res.reasons = 'failed', ['step_too_coarse']
     except _CallLimit:
         return {'converged': False, 'reasons': ['call_limit'], 'p': None, 'free': free, 'calls': calls[0],
                 'edm': None, 'iterations': None}
-    return {'converged': res.ok, 'reasons': list(res.reasons), 'p': full(res.x), 'free': free, 'calls': calls[0],
+    return {'converged': res.ok, 'reasons': list(res.reasons), 'p': full(res.x), 'free': free, 'calls': calls[0], 'unit': unit,
             'edm': res.edm, 'iterations': res.iterations, 'warnings': list(getattr(res, 'warnings', []) or [])}
 
 
@@ -1140,7 +1167,12 @@ def _fit(problem, model, user_fixed, start, settings, min_tail):
             q.update(zip(free, xf))
             return problem.objective(q)
         room = [min(res['p'][k] - problem.bounds[k][0], problem.bounds[k][1] - res['p'][k]) for k in free]
-        cov = _spd_inverse(_hessian(f, [res['p'][k] for k in free], room)) if free else []
+        # inverted in the units of the fit: a flat term's second derivative is larger by many orders of magnitude
+        unit = res['unit']
+        hess = _hessian(f, [res['p'][k] for k in free], room, unit) if free else []
+        cov = _spd_inverse([[h * u * v for h, v in zip(row, unit)] for row, u in zip(hess, unit)]) if free else []
+        if cov:
+            cov = [[c * u * v for c, v in zip(row, unit)] for row, u in zip(cov, unit)]
         if cov is None:
             res['converged'] = False
             res['reasons'].append('covariance_not_positive_definite')

@@ -10081,12 +10081,95 @@ Rule for old results: a parameter whose error is below 1e-3 or above 1e6 in its 
 Mutants: 3 of 3 killed (the parent's code; the check never refuses; the check refuses every column with a second-order term). Grade C3 D3; S1
 proposed.
 
+### Second part (branch fix/step-core-rest)
+
+Tests of a follow-up were run on the parent of the entry's first fix (ledger) and on the parent of the follow-up (here).
+
+**BACKGROUND-YIELD-ERROR-ROUNDING, follow-up `f34db672b`** (`test_background_fit_scale.py`): the Landau width is fitted in units of the range, the
+last fit is `resolved_fit`, and the covariance is inverted with a unit diagonal. It converges for a Landau peak in MeV, GeV and other units and for
+all families from 1e3 to 1e9 events; before, GeV and sums of exponentials from 1e7 events were refused. 150 seeded fits: one false refusal gone, the
+others move by at most 5e-6 errors. The rule for old results now starts at N = 5e3: an outside review found one error off by 1.9% at 7,861 events.
+
+**TEMPLATE-FIT-NAIVE-STALLED, follow-up `086660bcb`** (`test_template_fit_small_yield.py`): `_polish` ends every fit with `bounded_minimum` in units
+of the errors; a gain below 1e-4 in ln L keeps the old numbers. It was the fit, not the statistics of the example: SciPy finds 2.00 where the search
+gave 2.16 or 0. 193 random naive fits: 31 were more than 0.05 errors off (up to 958 in ln L), none now (largest 0.011). 75 seeded ordinary fits:
+identical. Rule: three or more templates, more than 1e6 data events, a yield below 100, or an outcome other than converged; of 1,090 random yields 61
+changed by more than 0.05 errors, 0 missed; 129 by more than 0.02, 2 missed (0.024); 818 flagged.
+
+**TEMPLATE-FIT-HESSIAN-ROUNDING, follow-up `c10b99a39`** (`test_template_fit_unstable_errors.py`): the Hessian is taken again with 0.7 times the steps
+when two estimates are correlated by more than 0.99; an error that changes by more than 2% gives the covariance `unstable` and the outcome
+covariance-warning. 7,658 random fits: 462 of 464 with an error off by more than 5% are flagged, and 58 of 6,753 good ones. Two nearly identical
+templates: the likelihood is not a parabola there, so no such error is of use.
+
+**EMULATOR-CONSTANT-OBSERVABLE-SCALE, follow-up `80fa6ed75`** (`test_simcal_spot_check_units.py`): `_same_point` compares in the range of the
+parameters, which all callers now give.
+
+**FISHER-JACOBIAN-STEP, follow-up `a92b4388b`** (`test_fisher_jacobian_step.py`): a column lost to rounding is tried with 10, 100 and 1000 times the
+step. 20,000 random models: 933 refusals became right results; 40 slopes of a few rounding units, wrong by 2 to 11%, are now right or refused; the 14
+other wrong ones (an oscillation much faster than the step) are unchanged.
+
+**RESAMPLE-PERMUTATION-TIE-TOLERANCE, rule**: values above 5e3 with repeated values or a common step are added. 0.93.0 against the fixed code on 6,000
+random inputs: 1,824 p-values changed, 0 missed; the 14 with a spread above 1e-7 had values of 1.05e4 and more, and all were too small, by up to 0.06.
+
+### TWO-SAMPLE-DISTANCE-OFFSET (S1, SFA-2026-195, `e57767044`)
+
+Cause: the product form of the distance loses everything below 1e-16 of the square of the values, and the tie tolerance was 1e-12 of the statistic.
+Change: `difference_distances` for all statistics that use distances (`pairwise_distances` is removed); the tolerance is at least the rounding of the
+coordinates.
+Before and after: 5,500 random inputs against 0.93.0, 199 permutations each: below 100 times the spread every p is identical; above 1e7 times most
+change, by up to 0.98. Against exact enumeration with integer distances (reviewer's script): 0 of 500 differ, offsets 0 to 1e8. 3,000 events, 256
+permutations: 0.7 s before and after.
+Rule for old results: largest |value| above 100 (scale none) or 1e4 (pooled-std) pooled standard deviations: no changed p missed in 5,500 inputs.
+
+| Test in `tests/core/test_energy_offset.py` | Parent | Fix |
+|---|---|---|
+| test_against_enumeration (oracle, exhaustive) | fail (assertion) | pass |
+| test_energy_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_negative_control_gram_distances | pass | pass |
+| test_the_p_value_does_not_depend_on_the_offset | error | pass |
+| test_two_dimensions_against_scipy_distances | fail (assertion) | pass |
+
+Mutants: 2 of 2 killed (the parent's code; the tie tolerance leaves out the rounding of the coordinates). Grade C3 D3; S1 proposed.
+
+### SHAPE-LIMIT-SIGNAL-UNIT (S1, SFA-2026-196, `4d36e2a53`, `69f826321`)
+
+Cause: the search started at mu = 0.1 and used steps of 1e-4 max(1, mu).
+Change: `_ShapeModel._mu_unit`, about the error of mu, is the unit of the global fit, of its start and of the contour.
+Before and after: 707 random inputs, error of mu 1e-9 to 1e6: 152 failed before and 2 now; the values of the others agree within 0.004 errors of mu,
+and within 1e-5 for errors between 0.01 and 100.
+Rule for old results: signal below 1e-4 events per unit strength: 0 of 14 silent wrong results missed in 11,104 inputs; a failed result says so.
+
+| Test in `tests/core/test_shape_limit_signal_unit.py` | Parent | Fix |
+|---|---|---|
+| test_against_a_scipy_profile (oracle, independent-implementation) | fail (assertion) | pass |
+| test_contour_follows_the_units_of_the_signals | fail (assertion) | pass |
+| test_negative_control_fit_in_the_given_unit | pass | pass |
+| test_results_follow_the_unit_of_the_signal | fail (assertion) | pass |
+| test_significance_against_sympy_roots (oracle, symbolic) | fail (assertion) | pass |
+
+Mutants: 2 of 2 killed (the parent's code; the unit of the fit is always 1). Grade C3 D3; S1 proposed.
+
+### BOUNDED-MINIMUM-FIXED-STEP (S1, SFA-2026-197, `b944620da`)
+
+Cause: steps of 1e-4 max(1, |x|), and an eigenvalue floor in the given units.
+Change: the step of a coordinate is made smaller, up to 9 times by 10, while it is above 1e-2 of the error of the coordinate; the matrix is taken in
+units of the errors when its eigenvalues differ by more than 1e10; `model_spec` clamps a point rounded over a bound.
+Before and after: 5,387 random models with two free factors: 206 wrong points and 960 refusals before; 0 wrong and 14 refusals (of 5,338) now. The
+only command output that depends on it are the conditional toys of `model_spec`.
+Rule for old results: a free parameter with an error below 1e-3 in its unit: 0 of 731 missed (0.93.0), 2,185 of 3,801 flagged.
+
+| Test in `tests/core/test_bounded_minimum_step.py` | Parent | Fix |
+|---|---|---|
+| test_against_scipy_in_events (oracle, independent-implementation) | fail (assertion) | pass |
+| test_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_negative_control_fixed_step | pass | pass |
+| test_the_minimum_follows_the_unit | fail (assertion) | pass |
+
+Mutants: 2 of 2 killed (the parent's code; the step is never made smaller). Grade C3 D3; S1 proposed.
+
 Open, not fixed:
-- `emulator._same_point` compares spot-check points within an absolute 1e-12; a parameter with a range below 1e-12 can match a wrong point. It needs the parameter ranges at each caller.
-- To test again after the change of `fit_diagnostics.newton_fit`: the Landau background in GeV and MeV, exponential-sum backgrounds above 1e6 events, and
-  shape-limit, shape-significance and contour of `likelihood_limits.py` with a small signal unit.
-- The template-fit errors of data that the model does not describe at all (ln L more than 1e4 below the saturated model), with a yield near 0 and
-  similar templates, can still be lost to rounding: the enlarged step is limited to a quarter of the yield.
+- `bounded_minimum` still refuses 14 of 5,338 random models in which a factor is fixed only by one channel with counts.
+- The effect of a wrong toy generation point on a p-value was not measured.
 
 Not tested: real data; coverage. The random inputs are synthetic. Passing checks show software consistency, not physical validity.
 
@@ -10103,10 +10186,10 @@ code were compared on seeded random inputs, and the rule that tells users which 
 | UNBINNED-SWEIGHTS-COVARIANCE-FIXED-STEP (SFA-2026-181) | 38 of 212 random samples had an error off by more than 1 %; the rule finds all, 0 missed | below 30,000 events the errors change by less than 7e-4 relative |
 | UNBINNED-PROFILE-ROOT-ABSOLUTE-TOLERANCE (SFA-2026-182) | 68 of 268 random profiles had an end off by more than 1 % of the error; the rule finds all, 0 missed | with an error above 1e-3 the ends change by less than 1.4e-4 of the error |
 | UNBINNED-UNIT-DEPENDENT-FAILURES (SFA-2026-189) | no random test: the old code refused such fits (exit 1), so there is no accepted wrong result to find | fits that were accepted keep their verdict in the units tested (x ranges 1e-3 to 1e7) |
-| SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR (SFA-2026-183) | 171 of 375 random spectra had an error off by more than 1 %; the rule finds all, 0 missed | other errors with the constant shape change by less than 5e-4 relative; the power-law shape does not change |
+| SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR (SFA-2026-183) | 171 of 375 random spectra with merged bins and, in a second test over all modes, 134 of 896 (36 of 300 in the default mode, 98 of 300 with the constant shape, none with the power law) had an error off by more than 1 %; the rule finds all, 0 missed. The rule as first written named the constant shape only and missed the 36 | errors outside the rule are identical in the default mode; with the constant shape they change by less than 5e-4 relative; the power-law shape does not change |
 | CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT (SFA-2026-184) | 129 of 661 random spectra had such a break; the rule finds all, 0 missed (130 flagged) | every other output number is identical |
 | CR-SPECTRUM-LAFFERTY-WYATT-RISING (SFA-2026-185) | 1,511 of 3,307 random spectra (single and broken, indices -2 to 4) had a wrong index or centre; the rule finds all, 0 missed (1,518 flagged) | falling spectra: the index changes by less than 1.2e-11 of its error; indices near 1 were right before |
-| PYHF-NUISANCE-ERROR-FIXED-STEP (SFA-2026-186) | 114 of 932 random one-bin workspaces had a POI off by more than 0.1 errors or its error by more than 2 %; the rule finds all, 0 missed (646 flagged). Three simpler rules, tried first, missed cases | otherwise the error changes by less than 1.1e-3 relative; the two committed workspaces by less than 6e-5 |
+| PYHF-NUISANCE-ERROR-FIXED-STEP (SFA-2026-186) | 114 of 932 random one-bin workspaces had a POI off by more than 0.1 errors or its error by more than 2 %, 0 missed. The rule as first written missed 149 of 301 wrong results of 1,385 workspaces with one or two channels of 2 to 6 bins; the rule now given, tested on new seeds, finds all 301, 0 missed (978 of 1,385 flagged) | otherwise the error changes by less than 1.2 % relative; the two committed workspaces by less than 6e-5 |
 | ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION (SFA-2026-187) | 73 of 141 random bins had an upper end off by more than 5 %; the rule finds all, 0 missed (131 flagged) | other intervals are identical |
 | PYHF-CARD-CONDITIONAL-FIT-FIXED-STEP (SFA-2026-188) | 321 of 2,500 random cards had -ln L more than 0.01 above the minimum (1,018 more were refused); the rule finds all, 0 missed | otherwise -ln L changes by less than 1e-8 |
 | HEPDATA-COVARIANCE-SYMMETRY-ABSOLUTE-TOLERANCE (SFA-2026-189) | no random test of the rule: it is the new check itself | the numbers of an accepted record are unchanged; for errors above 1 the tolerance is now wider, 1e-9 of the errors |
@@ -10159,17 +10242,18 @@ The revert of the fix fails 3 of these tests. Limits: both oracles were written 
 
 The revert of the fix fails 3 of these tests. Limits: the oracle compares two estimators and is coarse; the unit tests compare the tool with itself at 2e-3 of an error.
 
-**SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR** (S1). Parent `688fe3496`, fix `23604c05c`. Tests in `tests/skills/hep_measurement/test_spectrum_transform.py`, class `ZeroFluxBins`.
+**SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR** (S1). Parent `688fe3496`, fix `23604c05c`, follow-up `bb4d3d28b` (test). Tests in `tests/skills/hep_measurement/test_spectrum_transform.py`, class `ZeroFluxBins`.
 
 | Test | Parent | Fix |
 |---|---|---|
 | test_against_gaussian_toys (oracle, independent-implementation) | fail (assertion) | pass |
 | test_control_a_step_scaled_to_a_zero_bin_vanishes (negative control) | pass | pass |
 | test_flux_unit_and_values_do_not_matter (invariant) | pass | pass |
+| test_mapped_edges_keep_the_error_of_a_zero_bin | fail (assertion) | pass |
 | test_merged_bins_against_sympy (oracle, symbolic) | fail (assertion) | pass |
 | test_merged_bins_closed_form | fail (assertion) | pass |
 
-The revert of the fix fails 3 of these tests. Limits: both oracles were written by the assistant.
+The revert of the fix fails 4 of these tests. Limits: both oracles were written by the assistant.
 
 **CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT** (S1). Parent `1acfc2550`, fix `7a76b1cfe`. Tests in `tests/skills/hep_measurement/test_broken_power_law.py`, class `BreakAtTheSearchLimitTests`.
 
@@ -10200,7 +10284,7 @@ The revert of the fix fails 8 of these tests. Limits: the oracles were written b
 
 The revert of the fix fails 4 of these tests. Limits: the oracles were written by the assistant; with two solutions in one bin (a maximum inside it) the one nearest to the logarithmic centre is taken, a convention; for a flat model every point of the bin is a solution; the limit of a power law of index 0 is taken.
 
-**PYHF-NUISANCE-ERROR-FIXED-STEP** (S1). Parent `7a76b1cfe`, fix `a324ca0c6`, follow-up `1f52bd1cd`. Tests in `tests/adapters/test_pyhf_nuisance_diagnostics.py`, class `ScaleOfTheSignalYield`.
+**PYHF-NUISANCE-ERROR-FIXED-STEP** (S1). Parent `7a76b1cfe`, fix `a324ca0c6`, follow-up `1f52bd1cd`, `658bf8e1b`. Tests in `tests/adapters/test_pyhf_nuisance_diagnostics.py`, class `ScaleOfTheSignalYield`.
 
 | Test | Parent | Fix |
 |---|---|---|
@@ -10212,7 +10296,14 @@ The revert of the fix fails 4 of these tests. Limits: the oracles were written b
 | test_rounding_of_a_large_likelihood | fail (assertion) | pass |
 | test_shape_workspace_against_the_reference_likelihood (oracle, independent-implementation) | fail (assertion) | pass |
 
-The revert of the fix fails 6 of these tests. Limits: the reference likelihood was written by the assistant; the refits behind the impacts use the minimizer of pyhf, which has fixed steps too; only the nominal fit has the new check; pyhf 0.7.6 with the scipy optimizer only.
+The revert of the fix fails 6 of these tests. Limits: the reference likelihood was written by the assistant; pyhf 0.7.6 with the scipy optimizer only; the refits behind the impacts use the minimizer of pyhf, which has fixed steps too; they are checked and continued only where the nominal fit had to be continued; the fit has one start: with strongly asymmetric normsys factors -ln L can have a second, deeper minimum, which is not found, as before; with channels of about 1e7 events and more the rounding of -ln L can make the Hessian fail, and the fit is refused.
+
+Follow-up `658bf8e1b` (class `SignalStrengthAtItsBound`, not in 0.93.0 and hence not in the ledger tests): the new check refused ordinary fits whose signal
+strength ended at 1e-15 instead of 0. The expected decrease is now taken within the bounds, and a stopped fit is continued. In 4,952 random workspaces with
+one or two channels (signal 3 to 1,000 events and up to 1e6, 4,401 of them with a fit within 1e-3 of its local minimum by SciPy) the check before refused
+1,589 good fits, the bounded one 25, with an expected decrease of at most 0.0075; neither passed a fit above 1e-3. With the continuation, in 1,384 further workspaces none
+was refused of 1,230 good and 151 stopped fits, and none passed above 1e-3; 296 impacts of continued fits agree with separate SciPy refits to 0.1 errors, and
+4 of 33 continued fits were refused for a refit. Rescaled workspaces (signal 0.1 to 1e6 events): the refused fits had really stopped short, and are now continued.
 
 **ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION** (S1). Parent `a324ca0c6`, fix `72d2f70a1`. Tests in `tests/skills/hep_measurement/test_isotope_fraction.py`, class `SmallFractionInterval`.
 
@@ -10260,8 +10351,8 @@ Committed content: the example spectrum of `cr_spectrum_powerlaw_fit.py` (single
 less than 6e-5 relative; the example isotope configuration has no data file and no committed result. No file under `examples/` or `profiles/` holds a result of these paths.
 
 Open, not fixed here:
-- `core/stats/template_fit.py`: the simplex stops early for a component of a few events in 1e6 or more.
-- `core/stats/fit_diagnostics.py bounded_minimum`: the same fixed step as `model_card.py`.
+- `core/stats/template_fit.py`: the simplex stops early for a component of a few events in 1e6 or more (fixed later: HEPSTATS-CORE-ABSOLUTE-SCALES, second part).
+- `core/stats/fit_diagnostics.py bounded_minimum`: the same fixed step as `model_card.py` (fixed later: HEPSTATS-CORE-ABSOLUTE-SCALES, second part).
 - `skills/hep-statistics/scripts/sweighted_fit.py fit_yields`: the same undamped Newton fit.
 - `calorimeter_resolution.py`, flat term far below 1 in the unit of the fit: refused through `newton_fit`; to be tested again after the correction of the core step.
 
@@ -10527,3 +10618,61 @@ One mutant survives and is equivalent: with the second term of the lifetime deri
 Open, not fixed:
 - `propagation_fit.py` toys on a linear axis far from one: run `SurrogateFit` in units of the axes, or require scale log (a refusal).
 - `time-fit` with one start can print another minimum in dm (on the old code 4, on the fixed code 1 of 150 random fits with 700 events).
+
+## DIRECT-NEWTON-CALLERS (2026-12-28, login node, E6): direct callers of the core Newton fit, and the mirror point of the ring reconstruction
+
+`fit_diagnostics.newton_fit` takes derivatives with the step 1e-4 max(1, |x|). `resolved_fit` and `conditional_units` give the shared remedy, but these callers did not use them.
+Tests: `tests/core/test_direct_newton_callers.py`. The parent column is a run of the final test file on the sources before the four fixes. Old and new code were compared on random inputs.
+
+| Correction | Random inputs, old against new | Results outside the rule |
+|---|---|---|
+| CALO-SHAPE-SMALL-FLAT-TERM (SFA-2026-190) | two seeds, 595 accepted old fits: 71 wrong (a value off by more than 0.05 errors, or an error by more than 5 %), rule 0 missed; the rule flags every fit with a free flat term, because a narrower rule on the size of the floor missed cases | other fits change by less than 5e-4 of an error (second seed) |
+| RING-MIRROR-PATH-LOST (SFA-2026-192) | 2.4 million random geometries (distances 0 to 1 radius, angles 0 to 180 degrees): 624,068 failed, every one inside the rule, 0 missed; 60,000 further ones: 15,823 lost before, all found now, law of reflection to 2e-12 | a point that was found before is the same number |
+| BACKGROUND-PROFILE-LARGE-COUNTS (SFA-2026-191) | no accepted old result was wrong by 1 % of the half width of its interval in 4,344 random inputs (counts to 1e9), of which 190 good ones had been refused; none of the accepted ones is refused now | estimates and ends change by at most 5e-3 of the half width |
+| CORE-NEWTON-NARROW-MINIMUM (SFA-2026-191) | 807 of 3,000 random two-parameter likelihoods ended more than 1e-4 above the minimum, now none (largest 3e-9); the output did not show it, so every use is to be repeated | a fit whose step was fine enough is identical |
+
+**CALO-SHAPE-SMALL-FLAT-TERM** (S1). Fix `976717432`, class `SmallFlatTerm`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_control_the_fixed_step_is_wider_than_the_floor (negative control) | pass | pass |
+| test_expected_counts_return_the_true_parameters (oracle, analytic) | fail (assertion) | pass |
+| test_floor_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_the_start_value_of_the_floor_does_not_matter (invariant) | fail (assertion) | pass |
+
+Limits: the likelihood of the SciPy oracle was written by the assistant; the late-tail model has no oracle test in the suite; a separate check found no point lower than the fit by more than 4e-6 in -ln L in 23 of 24 samples (SciPy on the likelihood of the tool), and one sample was refused (step_too_coarse); 6 of 42 and 3 of 25 late-tail histograms with up to 1e9 entries are still refused; 1 of 420 fits without a flat term, with a tail power near its bound and an uncertainty seven times its yield, is now refused.
+
+**RING-MIRROR-PATH-LOST** (S1). Fix `0cde736f7`, class `MirrorPoint`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_control_newton_raphson_leaves_the_interval (negative control) | pass | pass |
+| test_law_of_reflection_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_stationary_path_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_the_path_can_be_reversed_and_scaled (invariant) | fail (assertion) | pass |
+
+Limits: both oracles were written by the assistant; where the mirror has three reflection points between the two directions, one is returned, as before; the others are not reported.
+
+**BACKGROUND-PROFILE-LARGE-COUNTS** (S2). Fix `e7fe078eb`, class `LargeCounts`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_abcd_estimate_closed_form (invariant) | fail (assertion) | pass |
+| test_control_rounding_and_step (negative control) | pass | pass |
+| test_on_off_interval_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+
+Limits: the oracle was written by the assistant; fval in the fit records is now -ln L above its minimum in each Poisson count, not without ln n! only.
+
+**CORE-NEWTON-NARROW-MINIMUM** (S2). Fix `256a41b14`, class `CoreNewton`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_a_failed_fit_gives_no_point | fail (assertion) | pass |
+| test_control_newton_fit_misses_a_narrow_minimum (negative control) | pass | pass |
+| test_signal_strength_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_the_unit_does_not_matter (invariant) | fail (assertion) | pass |
+
+Limits: the oracle was written by the assistant; reached from Python only; no command-line tool of the plugin selects this optimizer.
+
+`model_comparison.py _verdict` calls `newton_fit` in the same way and is open here (edited on another branch).
+Passing checks show software consistency, not physical validity.

@@ -100,13 +100,16 @@ class Pooled:
         self.d = self.z.shape[1]
         self.weighted = [bool(weights is not None and weights[i] is not None) for i in range(self.k)]
         self.scale = scale
+        size = np.abs(self.z).max(axis=0)
         if scale == "pooled-std":
             sd = self.z.std(axis=0)
             if np.any(sd <= 0):
                 raise DistributionTestError("a coordinate takes one value in the pooled sample: it cannot be scaled")
             self.z = (self.z - self.z.mean(axis=0)) / sd
+            size = size / sd
         elif scale != "none":
             raise DistributionTestError("scale is none or pooled-std")
+        self.rounding = float(np.finfo(float).eps * size.sum())     # of a distance, from the rounding of the coordinates
 
     def negative_weights(self) -> int:
         return int((self.w < 0).sum())
@@ -144,18 +147,11 @@ class Pooled:
         return [m[:, 0] for m in self.masses(self.labels[:, None])]
 
 
-def pairwise_distances(z):
-    import numpy as np
-    sq = (z ** 2).sum(axis=1)
-    d2 = np.maximum(sq[:, None] + sq[None, :] - 2.0 * (z @ z.T), 0.0)
-    np.fill_diagonal(d2, 0.0)
-    return np.sqrt(d2)
-
-
 def difference_distances(z):
     """Euclidean distances from the coordinate differences, pair by pair: each entry depends only on the two events
-    (unlike the Gram form, whose rounding depends on the matrix position), so coincident events are exactly 0 apart and
-    the matrix is exactly permutation-equivariant. Used for the kNN neighbours, where ties decide the weights."""
+    (unlike the Gram form |x|^2 + |y|^2 - 2 x.y, whose rounding depends on the matrix position and which loses the
+    distances of data far from zero), so coincident events are exactly 0 apart and the matrix is exactly
+    permutation-equivariant."""
     import numpy as np
     n = z.shape[0]
     d2, diff = np.zeros((n, n)), np.empty((n, n))
@@ -194,14 +190,14 @@ class Statistic:
         self.pair_factor = {(i, j): sizes[i] * sizes[j] / n for i in range(k) for j in range(i + 1, k)}
         self.info: dict = {}
         self.unit = 1.0          # the size of the statistic, for the tie tolerance of _hits
-        if name in ("energy", "mmd"):
-            dist = pairwise_distances(pooled.z)
-        elif name == "knn":
+        rounding = 4.0 * sum(self.pair_factor.values()) * pooled.rounding / TIE_RTOL    # the same for data far from zero
+        if name in ("energy", "mmd", "knn"):
             dist = difference_distances(pooled.z)
         if name == "energy":
             self.matrix = -dist
             if pooled.scale == "none":      # the statistic is a distance, in the unit of the data
                 self.unit = float(dist.mean())
+            self.unit = max(self.unit, rounding)
         elif name == "mmd":
             if bandwidth is None or bandwidth == "median":
                 h, rule = median_bandwidth(dist), "median heuristic: median pooled pairwise distance (label-free)"
@@ -210,6 +206,7 @@ class Statistic:
                 if not (math.isfinite(h) and h > 0):
                     raise DistributionTestError("bandwidth must be a positive number or median")
             self.matrix = np.exp(-dist ** 2 / (2.0 * h * h))
+            self.unit = max(self.unit, rounding / h)     # the kernel changes by at most 0.61 / h per unit of distance
             self.info.update(bandwidth=h, bandwidth_rule=rule)
         elif name == "knn":
             kk = 5 if neighbours is None else neighbours

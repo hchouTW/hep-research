@@ -7,7 +7,7 @@
  "ledger": [
   "TEMPLATE-FIT-NAIVE-STALLED"
  ],
- "summary": "template_fit.py: the naive template fit could stop below the maximum of its likelihood with status ok, when templates are similar or a yield is small; the naive yields, the error inflation and in some cases the Barlow-Beeston yields were wrong.",
+ "summary": "template_fit.py: the template fits could stop below the maximum of their likelihood with status ok, when templates are similar or a yield is small: the naive fit at a yield of 0 instead of 46 events in 2.5e6, the Barlow-Beeston fit at 2.16 +- 1.53 instead of 2.00 +- 1.41 in 1e6. The yields, their errors and the error inflation were wrong.",
  "affected": [
   {
    "paths": [
@@ -26,18 +26,17 @@
    "database_specific": {
     "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
     "introduced_basis": "the naive fit was added in this commit; earlier versions were not run for this advisory",
-    "fixed_commit": "2a250f3624a44942e788b8d4404447cdbe4a0329"
+    "fixed_commit": "086660bcb61a7b273278f25a987aecaaacb73ae8"
    }
   }
  ],
  "impact": {
   "observables": [
-   "naive yields and their errors",
-   "error inflation",
-   "Barlow-Beeston or effective-likelihood yields, which start from the naive ones"
+   "naive, Barlow-Beeston and effective-likelihood yields and their errors",
+   "error inflation"
   ],
   "bias": "in both directions; a yield at its floor 0 while the maximum is elsewhere",
-  "trigger": "several templates of similar shape, or a small yield"
+  "trigger": "several templates of similar shape, or a yield of up to about 100 events beside 1e5 or more"
  },
  "applies_to": {
   "artifact_types": [],
@@ -45,11 +44,12 @@
    "producer": [
     "core/stats/template_fit.py"
    ],
-   "how_to_recognize": "a bb-fit result whose naive diagnostics have an outcome other than converged; any wbb-fit or eff-fit result with three or more templates"
+   "how_to_recognize": "a template fit with three or more templates, with more than 1e6 data events, with a yield below 100 events, or whose diagnostics have an outcome other than converged"
   }
  },
  "remedy": "Repeat the fit with the fixed version.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/2a250f3624a44942e788b8d4404447cdbe4a0329"
+  "https://github.com/hchouTW/hep-research/commit/2a250f3624a44942e788b8d4404447cdbe4a0329",
+  "https://github.com/hchouTW/hep-research/commit/086660bcb61a7b273278f25a987aecaaacb73ae8"
  ]
 }

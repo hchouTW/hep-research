@@ -25436,6 +25436,9 @@
    },
    "severity": "S1",
    "evidence_tests": [
+    "tests/core/test_background_fit_scale.py::FitScale::test_exponentials_with_many_events",
+    "tests/core/test_background_fit_scale.py::FitScale::test_landau_in_a_small_unit_against_scipy",
+    "tests/core/test_background_fit_scale.py::FitScale::test_landau_in_any_unit",
     "tests/core/test_background_yield_error.py::Controls::test_jacobian_rows",
     "tests/core/test_background_yield_error.py::Controls::test_negative_control_difference_quotients_in_the_yield",
     "tests/core/test_background_yield_error.py::YieldError::test_error_against_a_scipy_profile",
@@ -25480,12 +25483,28 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_background_fit_scale.py::FitScale::test_landau_in_a_small_unit_against_scipy",
+     "basis": "third-party",
+     "detail": "the scipy.stats likelihood of the Landau background minimized by scipy.optimize",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
     }
    ],
    "commits": {
     "parent": "467a4e5d7e1e2bd731c026b27fdcca00237288f6",
     "fix": "655dc939c007e4c3f95a19fe7021e5960f03634b",
-    "follow_up": []
+    "follow_up": [
+     "f34db672b8686a7882a427f1519fb4c0ae8db309"
+    ]
    },
    "parent_records": [
     {
@@ -25584,6 +25603,54 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_background_fit_scale.py::FitScale::test_exponentials_with_many_events",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_background_fit_scale.py::FitScale::test_landau_in_a_small_unit_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_background_fit_scale.py::FitScale::test_landau_in_any_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -25597,6 +25664,24 @@
       "tests/core/test_background_yield_error.py::YieldError::test_error_against_a_sympy_hessian",
       "tests/core/test_background_yield_error.py::YieldError::test_mc_error_of_a_spurious_yield",
       "tests/core/test_background_yield_error.py::YieldError::test_the_response_does_not_depend_on_the_unit_of_the_yield"
+     ]
+    },
+    {
+     "function": "core/stats/background_families.py::fit",
+     "mutation": "revert",
+     "detail": "follow-up f34db672b: the code before it",
+     "killed_by": [
+      "tests/core/test_background_fit_scale.py::FitScale::test_exponentials_with_many_events",
+      "tests/core/test_background_fit_scale.py::FitScale::test_landau_in_a_small_unit_against_scipy",
+      "tests/core/test_background_fit_scale.py::FitScale::test_landau_in_any_unit"
+     ]
+    },
+    {
+     "function": "core/stats/background_families.py::fit",
+     "mutation": "other",
+     "detail": "the width of the Landau peak is fitted in units of x",
+     "killed_by": [
+      "tests/core/test_background_fit_scale.py::FitScale::test_landau_in_any_unit"
      ]
     }
    ],
@@ -25620,7 +25705,10 @@
     "tests/core/test_template_fit_hessian.py::LargeSamples::test_similar_templates",
     "tests/core/test_template_fit_hessian.py::Offset::test_negative_control_large_terms_in_the_differences",
     "tests/core/test_template_fit_hessian.py::Offset::test_the_offset_is_a_constant",
-    "tests/core/test_template_fit_hessian.py::SmallYield::test_a_yield_far_below_its_error"
+    "tests/core/test_template_fit_hessian.py::SmallYield::test_a_yield_far_below_its_error",
+    "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_a_wrong_error_is_never_called_converged",
+    "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_good_errors_stay_converged",
+    "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_negative_control_without_the_second_step"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -25664,7 +25752,9 @@
     "fix": "529a21ed82e850314d15baa58793b0e4ad936816",
     "follow_up": [
      "c0d8b071e16a84c627728be002de7d589ab65c93",
-     "cf8c2478cbf1b0a3ed441c77494beba1f794b20b"
+     "cf8c2478cbf1b0a3ed441c77494beba1f794b20b",
+     "c10b99a392c2f4fb535690a2cbe25b361d221ac1",
+     "8b644c0ad6185c29cf2e3378b2eee6a94effec0b"
     ]
    },
    "parent_records": [
@@ -25763,6 +25853,54 @@
       "core": [],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_a_wrong_error_is_never_called_converged",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_good_errors_stay_converged",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_negative_control_without_the_second_step",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -25787,18 +25925,43 @@
      "killed_by": [
       "tests/core/test_template_fit_hessian.py::SmallYield::test_a_yield_far_below_its_error"
      ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_covariance_unstable",
+     "mutation": "revert",
+     "detail": "follow-up c10b99a39: the code before it",
+     "killed_by": [
+      "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_a_wrong_error_is_never_called_converged"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_covariance_unstable",
+     "mutation": "other",
+     "detail": "every change of an error is accepted",
+     "killed_by": [
+      "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_a_wrong_error_is_never_called_converged"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_covariance_unstable",
+     "mutation": "other",
+     "detail": "every fit is unstable",
+     "killed_by": [
+      "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_good_errors_stay_converged",
+      "tests/core/test_template_fit_unstable_errors.py::UnstableErrors::test_negative_control_without_the_second_step"
+     ]
     }
    ],
    "gaps": [
     "the oracles were written by the assistant on third-party densities or by enumeration",
     "synthetic inputs only; coverage and real data not tested",
-    "with data far from the model (ln L more than 1e4 below the saturated model), a yield near 0 and similar templates the errors can still be lost to rounding"
+    "two nearly identical templates: the likelihood is not a parabola, and an error 11% off the second derivatives was found with the outcome converged before the follow-up; such errors are of little use even when they are right"
    ],
    "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-161."
   },
   {
    "id": "RESAMPLE-PERMUTATION-TIE-TOLERANCE",
-   "title": "core/stats/resample.py permutation: a permuted difference counted as equal to the observed one within an absolute 1e-12, so for data in a small unit (lifetimes in seconds) every arrangement was a tie and p was 1 instead of 1e-4. The tolerance is now relative to the data",
+   "title": "core/stats/resample.py permutation: a permuted difference counted as equal to the observed one within an absolute 1e-12, so for data in a small unit (lifetimes in seconds) every arrangement was a tie and p was 1 instead of 1e-4. The tolerance is now relative to the data. For values above about 1e4 the old tolerance was below their rounding: ties were missed and p was too small",
    "changelog": {
     "kind": "unreleased"
    },
@@ -25809,7 +25972,8 @@
     "tests/core/test_permutation_ties.py::Resample::test_exact_enumeration",
     "tests/core/test_permutation_ties.py::Resample::test_negative_control_fixed_tolerance",
     "tests/core/test_permutation_ties.py::Resample::test_random_arrangements_do_not_depend_on_the_unit",
-    "tests/core/test_permutation_ties.py::Resample::test_ties_behind_a_large_offset"
+    "tests/core/test_permutation_ties.py::Resample::test_ties_behind_a_large_offset",
+    "tests/core/test_permutation_ties.py::Resample::test_ties_of_values_far_from_zero"
    ],
    "oracle_kinds": [
     "exhaustive",
@@ -25933,6 +26097,22 @@
      "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
      "requires": {
       "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_permutation_ties.py::Resample::test_ties_of_values_far_from_zero",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
       "backend": []
      }
     }
@@ -26655,7 +26835,9 @@
     "tests/core/test_simcal_emulator_units.py::Units::test_length_is_a_maximum_in_exact_arithmetic",
     "tests/core/test_simcal_emulator_units.py::Units::test_negative_control_a_threshold_that_is_not_relative",
     "tests/core/test_simcal_emulator_units.py::Units::test_the_design_box_in_a_small_unit",
-    "tests/core/test_simcal_emulator_units.py::Units::test_the_surrogate_does_not_depend_on_the_unit"
+    "tests/core/test_simcal_emulator_units.py::Units::test_the_surrogate_does_not_depend_on_the_unit",
+    "tests/core/test_simcal_spot_check_units.py::SpotCheckUnits::test_a_missing_end_is_reported_in_every_unit",
+    "tests/core/test_simcal_spot_check_units.py::SpotCheckUnits::test_rounding_is_allowed"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -26700,7 +26882,8 @@
     "parent": "c4a65dc3139b12f534a5ee32a84a7ebf73df46ba",
     "fix": "28acf720f7f4ee94a3e19839b14b8909a2d411b3",
     "follow_up": [
-     "0f02f3f3765d43af2339def0f4d4508c5cc6fc26"
+     "0f02f3f3765d43af2339def0f4d4508c5cc6fc26",
+     "80fa6ed75f3061707c9f255ada6de5950ef437d9"
     ]
    },
    "parent_records": [
@@ -26800,6 +26983,38 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_simcal_spot_check_units.py::SpotCheckUnits::test_a_missing_end_is_reported_in_every_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_simcal_spot_check_units.py::SpotCheckUnits::test_rounding_is_allowed",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -26830,12 +27045,28 @@
      "killed_by": [
       "tests/core/test_simcal_emulator_units.py::Units::test_the_design_box_in_a_small_unit"
      ]
+    },
+    {
+     "function": "core/simcal/emulator.py::_same_point",
+     "mutation": "revert",
+     "detail": "follow-up 80fa6ed75: the code before it",
+     "killed_by": [
+      "tests/core/test_simcal_spot_check_units.py::SpotCheckUnits::test_a_missing_end_is_reported_in_every_unit",
+      "tests/core/test_simcal_spot_check_units.py::SpotCheckUnits::test_rounding_is_allowed"
+     ]
+    },
+    {
+     "function": "core/simcal/emulator.py::_same_point",
+     "mutation": "other",
+     "detail": "the ranges are not used",
+     "killed_by": [
+      "tests/core/test_simcal_spot_check_units.py::SpotCheckUnits::test_rounding_is_allowed"
+     ]
     }
    ],
    "gaps": [
     "the oracles were written by the assistant on third-party densities or by enumeration",
-    "synthetic inputs only; coverage and real data not tested",
-    "_same_point (spot checks) still compares within an absolute 1e-12"
+    "synthetic inputs only; coverage and real data not tested"
    ],
    "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-167."
   },
@@ -26850,7 +27081,12 @@
     "tests/core/test_template_fit_naive_maximum.py::Maximum::test_a_fit_that_reached_the_maximum_is_unchanged",
     "tests/core/test_template_fit_naive_maximum.py::Maximum::test_against_scipy",
     "tests/core/test_template_fit_naive_maximum.py::Maximum::test_negative_control_one_start",
-    "tests/core/test_template_fit_naive_maximum.py::Maximum::test_not_below_the_true_yields"
+    "tests/core/test_template_fit_naive_maximum.py::Maximum::test_not_below_the_true_yields",
+    "tests/core/test_template_fit_small_yield.py::SmallYield::test_against_scipy",
+    "tests/core/test_template_fit_small_yield.py::SmallYield::test_against_the_count_in_its_own_bins",
+    "tests/core/test_template_fit_small_yield.py::SmallYield::test_an_ordinary_fit_keeps_its_value",
+    "tests/core/test_template_fit_small_yield.py::SmallYield::test_negative_control_the_search_alone",
+    "tests/core/test_template_fit_small_yield.py::SmallYield::test_the_fit_is_not_improved_by_the_true_yields"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -26889,13 +27125,28 @@
       "backend": []
      },
      "expected_from": "general-result"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_template_fit_small_yield.py::SmallYield::test_against_scipy",
+     "basis": "third-party",
+     "detail": "the maximum of the scipy.stats Poisson likelihood over the small yield",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
     }
    ],
    "commits": {
     "parent": "6c29666c0416d34702074e6eb74451d317777f33",
     "fix": "2a250f3624a44942e788b8d4404447cdbe4a0329",
     "follow_up": [
-     "cf8c2478cbf1b0a3ed441c77494beba1f794b20b"
+     "cf8c2478cbf1b0a3ed441c77494beba1f794b20b",
+     "086660bcb61a7b273278f25a987aecaaacb73ae8"
     ]
    },
    "parent_records": [
@@ -26963,6 +27214,86 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_template_fit_small_yield.py::SmallYield::test_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_small_yield.py::SmallYield::test_against_the_count_in_its_own_bins",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_small_yield.py::SmallYield::test_an_ordinary_fit_keeps_its_value",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_small_yield.py::SmallYield::test_negative_control_the_search_alone",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_template_fit_small_yield.py::SmallYield::test_the_fit_is_not_improved_by_the_true_yields",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -26990,6 +27321,26 @@
      "detail": "the weighted model keeps one start",
      "killed_by": [
       "tests/core/test_template_fit_naive_maximum.py::Maximum::test_against_scipy"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_polish",
+     "mutation": "revert",
+     "detail": "follow-up 086660bcb: the code before it",
+     "killed_by": [
+      "tests/core/test_template_fit_small_yield.py::SmallYield::test_against_scipy",
+      "tests/core/test_template_fit_small_yield.py::SmallYield::test_against_the_count_in_its_own_bins",
+      "tests/core/test_template_fit_small_yield.py::SmallYield::test_the_fit_is_not_improved_by_the_true_yields"
+     ]
+    },
+    {
+     "function": "core/stats/template_fit.py::_polish",
+     "mutation": "other",
+     "detail": "the result of the last search is never taken",
+     "killed_by": [
+      "tests/core/test_template_fit_small_yield.py::SmallYield::test_against_scipy",
+      "tests/core/test_template_fit_small_yield.py::SmallYield::test_against_the_count_in_its_own_bins",
+      "tests/core/test_template_fit_small_yield.py::SmallYield::test_the_fit_is_not_improved_by_the_true_yields"
      ]
     }
    ],
@@ -27493,6 +27844,7 @@
    "evidence_tests": [
     "tests/core/test_fisher_jacobian_step.py::Step::test_a_parameter_without_effect",
     "tests/core/test_fisher_jacobian_step.py::Step::test_a_slope_below_the_rounding",
+    "tests/core/test_fisher_jacobian_step.py::Step::test_a_weak_slope_on_a_large_mean",
     "tests/core/test_fisher_jacobian_step.py::Step::test_against_scipy_derivative",
     "tests/core/test_fisher_jacobian_step.py::Step::test_against_sympy",
     "tests/core/test_fisher_jacobian_step.py::Step::test_negative_control_without_the_check",
@@ -27541,7 +27893,8 @@
     "parent": "9658757b1e12e75720b520c15cc8fcfec118b445",
     "fix": "6c29666c0416d34702074e6eb74451d317777f33",
     "follow_up": [
-     "0f02f3f3765d43af2339def0f4d4508c5cc6fc26"
+     "0f02f3f3765d43af2339def0f4d4508c5cc6fc26",
+     "a92b4388b57f0310da4eb39c4971e3a416c608db"
     ]
    },
    "parent_records": [
@@ -27555,7 +27908,8 @@
      "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
      "requires": {
       "core": [
-       "numpy"
+       "numpy",
+       "scipy"
       ],
       "backend": []
      }
@@ -27570,7 +27924,24 @@
      "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
      "requires": {
       "core": [
-       "numpy"
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_fisher_jacobian_step.py::Step::test_a_weak_slope_on_a_large_mean",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
       ],
       "backend": []
      }
@@ -27602,6 +27973,7 @@
      "requires": {
       "core": [
        "numpy",
+       "scipy",
        "sympy"
       ],
       "backend": []
@@ -27617,7 +27989,8 @@
      "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
      "requires": {
       "core": [
-       "numpy"
+       "numpy",
+       "scipy"
       ],
       "backend": []
      }
@@ -27632,7 +28005,8 @@
      "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
      "requires": {
       "core": [
-       "numpy"
+       "numpy",
+       "scipy"
       ],
       "backend": []
      }
@@ -27647,7 +28021,8 @@
      "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
      "requires": {
       "core": [
-       "numpy"
+       "numpy",
+       "scipy"
       ],
       "backend": []
      }
@@ -27687,6 +28062,30 @@
       "tests/core/test_fisher_jacobian_step.py::Step::test_against_sympy",
       "tests/core/test_fisher_jacobian_step.py::Step::test_ordinary_columns_are_unchanged",
       "tests/core/test_fisher_jacobian_step.py::Step::test_right_or_refused"
+     ]
+    },
+    {
+     "function": "core/stats/fisher.py::_enlarged_step",
+     "mutation": "revert",
+     "detail": "follow-up a92b4388b: the code before it",
+     "killed_by": [
+      "tests/core/test_fisher_jacobian_step.py::Step::test_a_weak_slope_on_a_large_mean"
+     ]
+    },
+    {
+     "function": "core/stats/fisher.py::_enlarged_step",
+     "mutation": "other",
+     "detail": "no check against the rounding",
+     "killed_by": [
+      "tests/core/test_fisher_jacobian_step.py::Step::test_a_weak_slope_on_a_large_mean"
+     ]
+    },
+    {
+     "function": "core/stats/fisher.py::_enlarged_step",
+     "mutation": "other",
+     "detail": "only one larger step",
+     "killed_by": [
+      "tests/core/test_fisher_jacobian_step.py::Step::test_a_weak_slope_on_a_large_mean"
      ]
     }
    ],
@@ -28241,13 +28640,14 @@
   },
   {
    "id": "SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR",
-   "title": "spectrum_transform.py: with the constant within-bin shape a source bin with zero flux lost its uncertainty when merged with a neighbour (0.05 instead of 0.255), because the finite-difference step was scaled to its value; the derivative of this linear transform is now exact",
+   "title": "spectrum_transform.py: with the constant within-bin shape, and in the default mode (one isotope, no --to-edges: mapped edges), a source bin with zero or very small flux lost its uncertainty (0.05 instead of 0.255 when merged with a neighbour; 0 instead of 0.433 with mapped edges, where rounding leaves a sliver of the neighbour), because the finite-difference step was scaled to its value; the derivative of this linear transform is now exact",
    "changelog": {
     "kind": "unreleased"
    },
    "severity": "S1",
    "evidence_tests": [
     "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_against_gaussian_toys",
+    "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_mapped_edges_keep_the_error_of_a_zero_bin",
     "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_against_sympy",
     "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_closed_form"
    ],
@@ -28289,12 +28689,26 @@
     "parent": "688fe3496a308000611c8a0ce0936a6e464cd848",
     "fix": "23604c05cda0fdadde583977fca7d1bf3ff2aed3",
     "follow_up": [
-     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a",
+     "bb4d3d28b6b02338bf98abd5eebe1c099df21b3c"
     ]
    },
    "parent_records": [
     {
      "test": "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_against_gaussian_toys",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_mapped_edges_keep_the_error_of_a_zero_bin",
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
@@ -28342,6 +28756,7 @@
      "detail": "the source change of the fix taken out of the final code",
      "killed_by": [
       "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_against_gaussian_toys",
+      "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_mapped_edges_keep_the_error_of_a_zero_bin",
       "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_against_sympy",
       "tests/skills/hep_measurement/test_spectrum_transform.py::ZeroFluxBins::test_merged_bins_closed_form"
      ]
@@ -28350,7 +28765,7 @@
    "gaps": [
     "both oracles were written by the assistant"
    ],
-   "note": "Rule for old results, tested on random inputs: 171 of 375 random spectra had an error off by more than 1 %; the rule finds all, 0 missed. Unchanged results: other errors with the constant shape change by less than 5e-4 relative; the power-law shape does not change. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-183."
+   "note": "Rule for old results, tested on random inputs: 171 of 375 random spectra with merged bins and, in a second test over all modes, 134 of 896 (36 of 300 in the default mode, 98 of 300 with the constant shape, none with the power law) had an error off by more than 1 %; the rule finds all, 0 missed. The rule as first written named the constant shape only and missed the 36. Unchanged results: errors outside the rule are identical in the default mode; with the constant shape they change by less than 5e-4 relative; the power-law shape does not change. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-183."
   },
   {
    "id": "CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT",
@@ -28685,7 +29100,7 @@
   },
   {
    "id": "PYHF-NUISANCE-ERROR-FIXED-STEP",
-   "title": "pyhf_nuisance_diagnostics.py: the Hessian used the step 1e-4 max(1, |p|). For a large nominal signal yield it spans many errors (yield 4e5: the fit stayed at its start and was printed), for a large likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). Steps are now 1e-3 to 1e-2 of each error, and a fit that stopped before the minimum is refused",
+   "title": "pyhf_nuisance_diagnostics.py: the Hessian used the step 1e-4 max(1, |p|). For a large nominal signal yield it spans many errors (yield 4e5: the fit stayed at its start and was printed), for a large likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). Steps are now 1e-3 to 1e-2 of each error, and a fit that stopped before the minimum is continued with Newton steps, or refused",
    "changelog": {
     "kind": "unreleased"
    },
@@ -28746,7 +29161,8 @@
     "fix": "a324ca0c6276815d6eaece89d6758ff3a415be1a",
     "follow_up": [
      "1f52bd1cd1c829e72b29eda2e4cebabf790f2403",
-     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a"
+     "a3050e82f7759c9a5630190f2c3141e22f4e3c2a",
+     "658bf8e1bd7a4eee096aed80bb4e037c6c510d6e"
     ]
    },
    "parent_records": [
@@ -28877,10 +29293,12 @@
    ],
    "gaps": [
     "the reference likelihood was written by the assistant",
-    "the refits behind the impacts use the minimizer of pyhf, which has fixed steps too; only the nominal fit has the new check",
-    "pyhf 0.7.6 with the scipy optimizer only"
+    "pyhf 0.7.6 with the scipy optimizer only",
+    "the refits behind the impacts use the minimizer of pyhf, which has fixed steps too; they are checked and continued only where the nominal fit had to be continued",
+    "the fit has one start: with strongly asymmetric normsys factors -ln L can have a second, deeper minimum, which is not found, as before",
+    "with channels of about 1e7 events and more the rounding of -ln L can make the Hessian fail, and the fit is refused"
    ],
-   "note": "Rule for old results, tested on random inputs: 114 of 932 random one-bin workspaces had a POI off by more than 0.1 errors or its error by more than 2 %; the rule finds all, 0 missed (646 flagged). Three simpler rules, tried first, missed cases. Unchanged results: otherwise the error changes by less than 1.1e-3 relative; the two committed workspaces by less than 6e-5. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-186."
+   "note": "Rule for old results, tested on random inputs: 114 of 932 random one-bin workspaces had a POI off by more than 0.1 errors or its error by more than 2 %, 0 missed. The rule as first written missed 149 of 301 wrong results of 1,385 workspaces with one or two channels of 2 to 6 bins; the rule now given, tested on new seeds, finds all 301, 0 missed (978 of 1,385 flagged). Unchanged results: otherwise the error changes by less than 1.2 % relative; the two committed workspaces by less than 6e-5. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-186."
   },
   {
    "id": "ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION",
@@ -31666,6 +32084,936 @@
     "synthetic inputs only"
    ],
    "note": "S2 proposed; not signed off. VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-179."
+  },
+  {
+   "id": "CALO-SHAPE-SMALL-FLAT-TERM",
+   "title": "calorimeter_resolution.py --shape-fit: the flat term is a small number in the internal units, and the finite-difference step 1e-4 was wider than its value or its error. The fit was refused (20,000 entries on 60 to 2,000 background entries), or printed a shifted floor with exit 0 (42.9 +- 7.0 instead of 39.6 +- 6.8 entries), or a floor of 0 on its bound (9,876 entries: 0 instead of 14.1 +- 7.0). Such a fit is now repeated in units of the conditional widths",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_expected_counts_return_the_true_parameters",
+    "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_floor_against_scipy",
+    "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_the_start_value_of_the_floor_does_not_matter"
+   ],
+   "oracle_kinds": [
+    "analytic",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_floor_against_scipy",
+     "basis": "third-party",
+     "detail": "the Poisson likelihood of a Gaussian and a constant on the bins of the fit, minimized with scipy.stats and Nelder-Mead; five samples, values and errors to 5e-3",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_expected_counts_return_the_true_parameters",
+     "basis": "locator",
+     "detail": "with every count at its expectation the maximum-likelihood estimates are the true parameters (Cowan, Cranmer, Gross, Vitells, arXiv:1007.1727v3, sec. 3.2, eqs. (23)-(25), p. 10); four histograms with 1e4 to 1e7 entries",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "general-result",
+     "source_id": "scifix:S2526",
+     "locator_id": "scifix:C2541"
+    }
+   ],
+   "commits": {
+    "parent": "5134407f293d0b9eae20dc50a3df05c24ad33fc0",
+    "fix": "9767174329b6362b4ce9e973ed465cd52c49ee4d",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_expected_counts_return_the_true_parameters",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_floor_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_the_start_value_of_the_floor_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/calorimeter_resolution.py::_minimize",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out (each test class uses one of the four files)",
+     "killed_by": [
+      "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_expected_counts_return_the_true_parameters",
+      "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_floor_against_scipy",
+      "tests/core/test_direct_newton_callers.py::SmallFlatTerm::test_the_start_value_of_the_floor_does_not_matter"
+     ]
+    }
+   ],
+   "gaps": [
+    "the likelihood of the SciPy oracle was written by the assistant",
+    "the late-tail model has no oracle test in the suite; a separate check found no point lower than the fit by more than 4e-6 in -ln L in 23 of 24 samples (SciPy on the likelihood of the tool), and one sample was refused (step_too_coarse)",
+    "6 of 42 and 3 of 25 late-tail histograms with up to 1e9 entries are still refused",
+    "1 of 420 fits without a flat term, with a tail power near its bound and an uncertainty seven times its yield, is now refused"
+   ],
+   "note": "Old against new on random inputs: two seeds, 595 accepted old fits: 71 wrong (a value off by more than 0.05 errors, or an error by more than 5 %), rule 0 missed; the rule flags every fit with a free flat term, because a narrower rule on the size of the floor missed cases. Unchanged results: other fits change by less than 5e-4 of an error (second seed). VALIDATION DIRECT-NEWTON-CALLERS. Advisory SFA-2026-190."
+  },
+  {
+   "id": "RING-MIRROR-PATH-LOST",
+   "title": "cherenkov_ring_reconstruction.py with a spherical mirror: Newton-Raphson for the reflection point did not converge, or left the interval, for part of the geometry, and the pixel was treated as unreachable without a message (theta null, no expected signal, wrong ln L). Bisection between the two directions now finds the point",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_direct_newton_callers.py::MirrorPoint::test_law_of_reflection_against_sympy",
+    "tests/core/test_direct_newton_callers.py::MirrorPoint::test_stationary_path_against_scipy",
+    "tests/core/test_direct_newton_callers.py::MirrorPoint::test_the_path_can_be_reversed_and_scaled"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_direct_newton_callers.py::MirrorPoint::test_stationary_path_against_scipy",
+     "basis": "third-party",
+     "detail": "Fermat: the path length is stationary at the reflection point; the root of its derivative by scipy.optimize.brentq, five geometries",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_direct_newton_callers.py::MirrorPoint::test_law_of_reflection_against_sympy",
+     "basis": "third-party",
+     "detail": "the law of reflection on the unit circle as a polynomial in tan(beta / 2), its roots by SymPy; three geometries with rational coordinates",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "9767174329b6362b4ce9e973ed465cd52c49ee4d",
+    "fix": "0cde736f76598c29a83ab648198930de91d9c73e",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_direct_newton_callers.py::MirrorPoint::test_law_of_reflection_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::MirrorPoint::test_stationary_path_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::MirrorPoint::test_the_path_can_be_reversed_and_scaled",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py::inverse_mirror",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out (each test class uses one of the four files)",
+     "killed_by": [
+      "tests/core/test_direct_newton_callers.py::MirrorPoint::test_law_of_reflection_against_sympy",
+      "tests/core/test_direct_newton_callers.py::MirrorPoint::test_stationary_path_against_scipy",
+      "tests/core/test_direct_newton_callers.py::MirrorPoint::test_the_path_can_be_reversed_and_scaled"
+     ]
+    }
+   ],
+   "gaps": [
+    "both oracles were written by the assistant",
+    "where the mirror has three reflection points between the two directions, one is returned, as before; the others are not reported"
+   ],
+   "note": "Old against new on random inputs: 2.4 million random geometries (distances 0 to 1 radius, angles 0 to 180 degrees): 624,068 failed, every one inside the rule, 0 missed; 60,000 further ones: 15,823 lost before, all found now, law of reflection to 2e-12. Unchanged results: a point that was found before is the same number. VALIDATION DIRECT-NEWTON-CALLERS. Advisory SFA-2026-192."
+  },
+  {
+   "id": "BACKGROUND-PROFILE-LARGE-COUNTS",
+   "title": "data_driven_background.py (abcd, on-off, matrix-method, fake-factor): with counts of about 1e6 and more the errors of the nuisances are below the finite-difference step, and n ln n hides the curvature by rounding; good inputs were reported as failed. The profiles now use steps of the size of the error and -ln L relative to its minimum in each count",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_direct_newton_callers.py::LargeCounts::test_abcd_estimate_closed_form",
+    "tests/core/test_direct_newton_callers.py::LargeCounts::test_on_off_interval_against_scipy"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_direct_newton_callers.py::LargeCounts::test_on_off_interval_against_scipy",
+     "basis": "third-party",
+     "detail": "the on-off profile minimized with scipy.optimize and its rise by brentq; six inputs with up to 7e8 events",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "0cde736f76598c29a83ab648198930de91d9c73e",
+    "fix": "e7fe078ebba8fce3e669a69c71d160e8603e16e6",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_direct_newton_callers.py::LargeCounts::test_abcd_estimate_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::LargeCounts::test_on_off_interval_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/data_driven_background.py::Profile",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out (each test class uses one of the four files)",
+     "killed_by": [
+      "tests/core/test_direct_newton_callers.py::LargeCounts::test_abcd_estimate_closed_form",
+      "tests/core/test_direct_newton_callers.py::LargeCounts::test_on_off_interval_against_scipy"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracle was written by the assistant",
+    "fval in the fit records is now -ln L above its minimum in each Poisson count, not without ln n! only"
+   ],
+   "note": "Old against new on random inputs: no accepted old result was wrong by 1 % of the half width of its interval in 4,344 random inputs (counts to 1e9), of which 190 good ones had been refused; none of the accepted ones is refused now. Unchanged results: estimates and ends change by at most 5e-3 of the half width. VALIDATION DIRECT-NEWTON-CALLERS. Advisory SFA-2026-191."
+  },
+  {
+   "id": "CORE-NEWTON-NARROW-MINIMUM",
+   "title": "the core-newton component of the sampler-optimizer extension point returned a point beside a minimum narrower than its step 1e-4 max(1, |x|), or the end of a failed fit, without a sign; it now refines the step and raises an error for a failed fit",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/core/test_direct_newton_callers.py::CoreNewton::test_a_failed_fit_gives_no_point",
+    "tests/core/test_direct_newton_callers.py::CoreNewton::test_signal_strength_against_scipy",
+    "tests/core/test_direct_newton_callers.py::CoreNewton::test_the_unit_does_not_matter"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_direct_newton_callers.py::CoreNewton::test_signal_strength_against_scipy",
+     "basis": "third-party",
+     "detail": "the stationary point of a Poisson term with a constrained background by scipy.optimize.root; nominal yields 10 to 1e7",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "e7fe078ebba8fce3e669a69c71d160e8603e16e6",
+    "fix": "256a41b14f6b493225abe097394052af335aa616",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_direct_newton_callers.py::CoreNewton::test_a_failed_fit_gives_no_point",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::CoreNewton::test_signal_strength_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_direct_newton_callers.py::CoreNewton::test_the_unit_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "DIRECT-NEWTON-CALLERS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/extension_points.py::_core_newton",
+     "mutation": "revert",
+     "detail": "the source change of the fix taken out (each test class uses one of the four files)",
+     "killed_by": [
+      "tests/core/test_direct_newton_callers.py::CoreNewton::test_a_failed_fit_gives_no_point",
+      "tests/core/test_direct_newton_callers.py::CoreNewton::test_signal_strength_against_scipy",
+      "tests/core/test_direct_newton_callers.py::CoreNewton::test_the_unit_does_not_matter"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracle was written by the assistant",
+    "reached from Python only; no command-line tool of the plugin selects this optimizer"
+   ],
+   "note": "Old against new on random inputs: 807 of 3,000 random two-parameter likelihoods ended more than 1e-4 above the minimum, now none (largest 3e-9); the output did not show it, so every use is to be repeated. Unchanged results: a fit whose step was fine enough is identical. VALIDATION DIRECT-NEWTON-CALLERS. Advisory SFA-2026-191."
+  },
+  {
+   "id": "TWO-SAMPLE-DISTANCE-OFFSET",
+   "title": "core/stats/distribution_tests.py: the energy and MMD tests took their distances from |x|^2 + |y|^2 - 2 x.y, which loses them to rounding for data far from zero with --scale none (120 times in unix seconds: energy distance -4.27 and p 0.752 instead of 2.917 and 0.014). The distances now come from the coordinate differences, and the tie tolerance includes the rounding of the coordinates",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_energy_offset.py::Offset::test_against_enumeration",
+    "tests/core/test_energy_offset.py::Offset::test_energy_against_scipy",
+    "tests/core/test_energy_offset.py::Offset::test_negative_control_gram_distances",
+    "tests/core/test_energy_offset.py::Offset::test_the_p_value_does_not_depend_on_the_offset",
+    "tests/core/test_energy_offset.py::Offset::test_two_dimensions_against_scipy_distances"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/core/test_energy_offset.py::Offset::test_against_enumeration",
+     "basis": "exhaustive",
+     "detail": "the ties of all 924 arrangements in rational arithmetic",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_energy_offset.py::Offset::test_energy_against_scipy",
+     "basis": "third-party",
+     "detail": "scipy.stats.energy_distance of the data without the offset",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "519fbfe1a6fa6f597c8f5a863b0dd99524dba192",
+    "fix": "e577670447f538356cb950dff62142bef8ee8dd1",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_energy_offset.py::Offset::test_against_enumeration",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_energy_offset.py::Offset::test_energy_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_energy_offset.py::Offset::test_negative_control_gram_distances",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_energy_offset.py::Offset::test_the_p_value_does_not_depend_on_the_offset",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_energy_offset.py::Offset::test_two_dimensions_against_scipy_distances",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/distribution_tests.py::Statistic.__init__",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_energy_offset.py::Offset::test_against_enumeration",
+      "tests/core/test_energy_offset.py::Offset::test_energy_against_scipy",
+      "tests/core/test_energy_offset.py::Offset::test_the_p_value_does_not_depend_on_the_offset",
+      "tests/core/test_energy_offset.py::Offset::test_two_dimensions_against_scipy_distances"
+     ]
+    },
+    {
+     "function": "core/stats/distribution_tests.py::Statistic.__init__",
+     "mutation": "other",
+     "detail": "the tie tolerance leaves out the rounding of the coordinates",
+     "killed_by": [
+      "tests/core/test_energy_offset.py::Offset::test_against_enumeration"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-195."
+  },
+  {
+   "id": "SHAPE-LIMIT-SIGNAL-UNIT",
+   "title": "core/stats/likelihood_limits.py: the global fits of shape-limit, shape-significance and contour started at mu = 0.1 and stepped by 1e-4 max(1, mu), so with signal yields far from one event per unit strength they stopped at the start (significance 0.0016 instead of 0.73) or were refused. They now run in units of the error of mu",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_against_a_scipy_profile",
+    "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_contour_follows_the_units_of_the_signals",
+    "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_negative_control_fit_in_the_given_unit",
+    "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_results_follow_the_unit_of_the_signal",
+    "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_significance_against_sympy_roots"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_against_a_scipy_profile",
+     "basis": "third-party",
+     "detail": "the profile of the likelihood minimized by scipy.optimize",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_significance_against_sympy_roots",
+     "basis": "third-party",
+     "detail": "the stationary points of the likelihood solved by SymPy to 30 digits",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "f34db672b8686a7882a427f1519fb4c0ae8db309",
+    "fix": "4d36e2a5301461e19020b7af4abb5d1a1a04da48",
+    "follow_up": [
+     "69f826321321c3981b1a3486e6b47a57908f37f0"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_against_a_scipy_profile",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_contour_follows_the_units_of_the_signals",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_negative_control_fit_in_the_given_unit",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_results_follow_the_unit_of_the_signal",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_significance_against_sympy_roots",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/likelihood_limits.py::_ShapeModel._glob_from",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_against_a_scipy_profile",
+      "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_contour_follows_the_units_of_the_signals",
+      "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_results_follow_the_unit_of_the_signal",
+      "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_significance_against_sympy_roots"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_ShapeModel._glob_from",
+     "mutation": "other",
+     "detail": "the unit of the fit is always 1",
+     "killed_by": [
+      "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_against_a_scipy_profile",
+      "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_results_follow_the_unit_of_the_signal",
+      "tests/core/test_shape_limit_signal_unit.py::SignalUnit::test_significance_against_sympy_roots"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-196."
+  },
+  {
+   "id": "BOUNDED-MINIMUM-FIXED-STEP",
+   "title": "core/stats/fit_diagnostics.py: bounded_minimum stepped by 1e-4 max(1, |x|), so for factors of large simulated yields it accepted a point several standard deviations beside the minimum, or failed; the conditional toys of the built-in binned-poisson model were generated there. The step now follows the error of each parameter",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/core/test_bounded_minimum_step.py::SmallParameters::test_against_scipy_in_events",
+    "tests/core/test_bounded_minimum_step.py::SmallParameters::test_against_sympy",
+    "tests/core/test_bounded_minimum_step.py::SmallParameters::test_negative_control_fixed_step",
+    "tests/core/test_bounded_minimum_step.py::SmallParameters::test_the_minimum_follows_the_unit"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_bounded_minimum_step.py::SmallParameters::test_against_scipy_in_events",
+     "basis": "third-party",
+     "detail": "the scipy.optimize minimum of the same likelihood with the yields in events",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/core/test_bounded_minimum_step.py::SmallParameters::test_against_sympy",
+     "basis": "third-party",
+     "detail": "the stationary point of the likelihood solved by SymPy",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "4d36e2a5301461e19020b7af4abb5d1a1a04da48",
+    "fix": "b944620dabf8fd45958cf8c6e62633d81f8c6e86",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/core/test_bounded_minimum_step.py::SmallParameters::test_against_scipy_in_events",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_bounded_minimum_step.py::SmallParameters::test_against_sympy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_bounded_minimum_step.py::SmallParameters::test_negative_control_fixed_step",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_bounded_minimum_step.py::SmallParameters::test_the_minimum_follows_the_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-CORE-ABSOLUTE-SCALES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "core/stats/fit_diagnostics.py::bounded_minimum",
+     "mutation": "revert",
+     "detail": "the parent's code",
+     "killed_by": [
+      "tests/core/test_bounded_minimum_step.py::SmallParameters::test_against_scipy_in_events",
+      "tests/core/test_bounded_minimum_step.py::SmallParameters::test_against_sympy",
+      "tests/core/test_bounded_minimum_step.py::SmallParameters::test_the_minimum_follows_the_unit"
+     ]
+    },
+    {
+     "function": "core/stats/fit_diagnostics.py::bounded_minimum",
+     "mutation": "other",
+     "detail": "the step is never made smaller",
+     "killed_by": [
+      "tests/core/test_bounded_minimum_step.py::SmallParameters::test_against_scipy_in_events",
+      "tests/core/test_bounded_minimum_step.py::SmallParameters::test_against_sympy",
+      "tests/core/test_bounded_minimum_step.py::SmallParameters::test_the_minimum_follows_the_unit"
+     ]
+    }
+   ],
+   "gaps": [
+    "the oracles were written by the assistant on third-party densities or by enumeration",
+    "synthetic inputs only; coverage and real data not tested"
+   ],
+   "note": "S1 proposed. VALIDATION HEPSTATS-CORE-ABSOLUTE-SCALES. Advisory SFA-2026-197. bounded_minimum came with the fix of BUILTIN-CONDITIONAL-TOYS; a person confirms the link at merge.",
+   "regression_of": [
+    "BUILTIN-CONDITIONAL-TOYS"
+   ]
   }
  ],
  "documentation_fixes": [

@@ -264,6 +264,8 @@ class Model:
         lin = self.linear if fam == "bernstein" else (self.basis[:, QUAD_NODES // 2, :] if self.basis is not None
                                                       else None)
         self.T = np.eye(self.k)
+        if fam == "landau":                      # the most probable value in units of the fit range (any unit of x)
+            self.T[1, 1] = self.hi - self.lo
         if lin is not None:
             r = np.linalg.qr(lin, mode="r")
             if np.all(np.abs(np.diag(r)) > 1e-12 * np.max(np.abs(r))):
@@ -434,7 +436,7 @@ def fit(model: Model, counts, mu: str | float | None = None, starts=()) -> dict:
     free parameters, theta then mu, or None), means."""
     import numpy as np
     from scipy.optimize import minimize
-    from core.stats.fit_diagnostics import newton_fit
+    from core.stats.fit_diagnostics import resolved_fit
     n = np.asarray(counts, float)
     free_mu = mu == "free"
     held = None if mu in (None, "free") else float(mu)
@@ -502,7 +504,7 @@ def fit(model: Model, counts, mu: str | float | None = None, starts=()) -> dict:
     if best is None:
         return {"theta": None, "mu": None, "nll": math.inf, "converged": False,
                 "verdict": {"status": "failed", "reasons": ["invalid_start"]}, "cov": None, "means": None}
-    res = newton_fit(lambda z: nll_z(z), best[0])
+    res = resolved_fit(lambda z: nll_z(z), best[0])
     x = list(res.x) if res.fval <= best[1] + 1e-9 else best[0]
     fx = nll_z(x)
     cov = None
@@ -511,9 +513,10 @@ def fit(model: Model, counts, mu: str | float | None = None, starts=()) -> dict:
     if res.ok:
         try:
             h = poisson_hessian(model, x, n, "free" if free_mu else held)
-            c = np.linalg.inv(h)
+            d = 1.0 / np.sqrt(np.diag(h))        # unit diagonal: a yield of 1e4 events beside a logarithm to 1e-4
+            c = np.linalg.inv(h * np.outer(d, d))
             if np.all(np.isfinite(c)) and np.all(np.linalg.eigvalsh(0.5 * (c + c.T)) > 0):
-                cov = full @ c @ full.T          # of (theta, mu)
+                cov = full @ (c * np.outer(d, d)) @ full.T          # of (theta, mu)
         except np.linalg.LinAlgError:
             cov = None
     th = [float(v) for v in T @ np.asarray(x[:k], float)]

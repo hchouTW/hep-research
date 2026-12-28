@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-192",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "RING-MIRROR-PATH-LOST"
+ ],
+ "summary": "cherenkov_ring_reconstruction.py lost photon paths by a spherical mirror for large angles between the emission point and the pixel, without a message.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.71.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "ced215c0e2a419a75327e53c522a739cba7a8169",
+    "introduced_basis": "the affected code was added in this commit, by search of the history; the releases were not run for this advisory",
+    "fixed_commit": "0cde736f76598c29a83ab648198930de91d9c73e"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "theta_rad and phi_rad of hits",
+   "ln_likelihood, delta_ln_likelihood, expected signal, theta_c, beta and z_squared"
+  ],
+  "bias": "the lost pixels carry no expected signal: ln L of the electron hypothesis -81.4 instead of -74.9 in one example with 4 lost hits",
+  "trigger": "optics.kind spherical-mirror with a large angle, seen from the mirror centre, between the emission point and the pixel; a mirror with both within 0.8 radii and 34 degrees is not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/cherenkov_ring_reconstruction.py"
+   ],
+   "how_to_recognize": "spherical-mirror input in which the directions from the mirror centre to an emission point and to a pixel differ by more than 60 degrees, or one of the two is farther than 0.87 radii from the centre; a hit with theta_rad null inside the acceptance is a sign of it"
+  }
+ },
+ "remedy": "Repeat the reconstruction with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/0cde736f76598c29a83ab648198930de91d9c73e"
+ ]
+}

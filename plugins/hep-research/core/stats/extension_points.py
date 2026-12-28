@@ -747,8 +747,12 @@ def _core_metropolis(logp, x0, n, seed, params):
 
 
 def _core_newton(f, x0, params):
-    from core.stats.fit_diagnostics import newton_fit
+    from core.stats.fit_diagnostics import STEP_TARGET, newton_fit, resolved_fit
     r = newton_fit(f, list(x0), max_iter=int(params.get("max_iter", 200)))
+    if math.isfinite(r.fval) and not (r.ok and (r.step_edm is None or r.step_edm <= STEP_TARGET)):
+        r = resolved_fit(f, r.x)    # a minimum narrower than newton_fit's step
+    if not r.ok:                    # minimize() hands on x and fun only
+        raise ExtensionError(f"core-newton: the fit did not converge ({', '.join(r.reasons)})")
     return {"x": list(r.x), "fun": r.fval, "status": r.status}
 
 
@@ -780,7 +784,7 @@ def _builtins() -> list:
         b("ordering", "upper", _upper_rank, desc="upper limits: large counts first"),
         b("regularization", "tikhonov", _tikhonov, desc="second-difference Tikhonov penalty, absolute strength"),
         b("sampler-optimizer", "core-newton", _core_newton, {"kind": "optimizer"},
-          desc="fit_diagnostics.newton_fit, the core oracle"),
+          desc="fit_diagnostics.newton_fit, the core oracle, with a finer step where its own does not resolve the minimum"),
         b("sampler-optimizer", "core-metropolis", _core_metropolis, {"kind": "sampler"},
           desc="mcmc.metropolis_chain: adaptive random-walk Metropolis (adaptation during burn-in only; INF-3)"),
     ]

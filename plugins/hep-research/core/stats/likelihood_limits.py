@@ -367,7 +367,9 @@ def _cls_asymptotic(q: float, qa: float) -> float:
 
 
 def _root_increasing(f, lo: float, hi: float, tol: float = 1e-7, max_iter: int = 100) -> float:
-    """Root of an increasing f with f(lo) < 0 by the Illinois method; hi is doubled until f(hi) > 0 (at most 20 times)."""
+    """Root of an increasing f with f(lo) < 0 by the Illinois method; hi is doubled until f(hi) > 0 (at most 20 times).
+    The bracket shrinks to tol times the root, or times the first hi when that is below 1 (a root in a small unit)."""
+    unit = min(1.0, hi)
     flo, fhi = f(lo), f(hi)
     for _ in range(20):
         if fhi > 0.0:
@@ -380,7 +382,7 @@ def _root_increasing(f, lo: float, hi: float, tol: float = 1e-7, max_iter: int =
     for _ in range(max_iter):
         x = hi - fhi * (hi - lo) / (fhi - flo)
         fx = f(x)
-        if abs(fx) < 1e-12 or (hi - lo) < tol * max(1.0, abs(x)):
+        if abs(fx) < 1e-12 or (hi - lo) < tol * max(unit, abs(x)):
             return x
         if fx > 0.0:
             hi, fhi = x, fx
@@ -1187,23 +1189,28 @@ class _ShapeModel:
 
     def _glob_from(self, ns, aux, x0):
         """Global fit over mu >= 0 from x0 = [mu] + theta. An unconstrained optimum below 0 is replaced by the
-        conditional fit at the boundary mu = 0, which is checked by the KKT condition, not by an interior Hessian."""
-        r = resolved_fit(lambda v: self.nll(v[0], v[1:], ns, aux), x0)
+        conditional fit at the boundary mu = 0, which is checked by the KKT condition, not by an interior Hessian.
+        The search runs in mu / _mu_unit, so it does not depend on the unit of the signal yields."""
+        u = self._mu_unit(ns)
+
+        def scaled(v):
+            return self.nll(v[0] * u, v[1:], ns, aux)
+        r = resolved_fit(scaled, [x0[0] / u, *x0[1:]])
         # a search that stalls against the domain edge at mu ~ 0 (for example b = 0 and n = 0: mu < 0 gives a negative
         # mean) has its optimum on the boundary: judge it there by KKT, not as a failed interior fit (STH-T3.11)
-        at_edge = not r.ok and r.x[0] <= 1e-6 / max(sum(self.s), 1e-12) and math.isfinite(r.fval)
+        at_edge = not r.ok and r.x[0] * u <= 1e-6 / max(sum(self.s), 1e-12) and math.isfinite(r.fval)
         if r.x[0] < 0.0 or not math.isfinite(r.fval) or at_edge:
             th, val = self.cond(0.0, ns, aux, r.x[1:] if math.isfinite(r.fval) else None)
             # first- and second-order conditions (R7a): the conditional fit at mu = 0 has judged the free nuisances
             # (free_verified); a weakly active bound needs the full Hessian, mu included, positive definite
             on = [1 + i for i, (t, e) in enumerate(zip(th, self.edge)) if e is not None and t == e]
             if on:   # that fit ended on nuisance bounds (_edge_fit): judge mu = 0 together with them
-                bm = boundary_minimum(lambda v: self.nll(v[0], v[1:], ns, aux), [0.0] + list(th), [0] + on,
+                bm = boundary_minimum(scaled, [0.0] + list(th), [0] + on,
                                       [0.0] + [self.edge[j - 1] for j in on],
-                                      scale=[max(sum(self.s), 1e-12)] + [1.0] * len(on), free_verified=True)
+                                      scale=[max(sum(self.s), 1e-12) * u] + [1.0] * len(on), free_verified=True)
             else:
-                bm = boundary_minimum(lambda v: self.nll(v[0], v[1:], ns, aux), [0.0] + list(th), 0, 0.0,
-                                      scale=max(sum(self.s), 1e-12), free_verified=True)
+                bm = boundary_minimum(scaled, [0.0] + list(th), 0, 0.0,
+                                      scale=max(sum(self.s), 1e-12) * u, free_verified=True)
             if bm.ok:
                 self.log.events["boundary_kkt_ok"] += 1
                 self.log.boundary_minimum(bm.regime)   # by context: the boundary-minimum ledger item (R7b)
@@ -1215,13 +1222,17 @@ class _ShapeModel:
                 self.log.fail(bm.reasons[0])
             return 0.0, th, val
         if not r.ok:
-            r = self._edge_fit(lambda v: self.nll(v[0], v[1:], ns, aux), r, 1,
-                               EDGE_MU_SIZE * (sum(ns) + 1.0) / max(sum(self.s), 1e-12))
+            r = self._edge_fit(scaled, r, 1, EDGE_MU_SIZE * (sum(ns) + 1.0) / max(sum(self.s), 1e-12) / u)
         self.log.record(r)
-        return r.x[0], r.x[1:], r.fval
+        return r.x[0] * u, r.x[1:], r.fval
+
+    def _mu_unit(self, ns):
+        """The statistical error of mu, roughly: 1 / sqrt(sum s^2 / (max(n, b) + 1)); 1 without a signal."""
+        info = sum(s * s / (max(n, b) + 1.0) for s, b, n in zip(self.s, self.b, ns))
+        return 1.0 / math.sqrt(info) if info > 0.0 else 1.0
 
     def glob(self, ns, aux, start=None):
-        mu0 = max((sum(ns) - sum(self.b)) / max(sum(self.s), 1e-12), 0.1)
+        mu0 = max((sum(ns) - sum(self.b)) / max(sum(self.s), 1e-12), 0.1 * self._mu_unit(ns))
         return self._glob_from(ns, aux, list(start) if start else [mu0] + [0.0] * self.k)
 
     def q(self, mu, ns, aux, g=None):
@@ -1787,9 +1798,10 @@ class _TwoPoiModel:
         return r.x, r.fval
 
     def glob(self, ns, aux, start=None):
-        x0 = list(start) if start else [1.0, 1.0] + [0.0] * self.k
-        r = self.log.record(resolved_fit(lambda v: self.nll(v[0], v[1], v[2:], ns, aux), x0))
-        return r.x[0], r.x[1], r.x[2:], r.fval
+        u1, u2 = self.m1._mu_unit(ns), self.m2._mu_unit(ns)     # independent of the units of the two signals
+        x0 = [start[0] / u1, start[1] / u2, *start[2:]] if start else [1.0, 1.0] + [0.0] * self.k
+        r = self.log.record(resolved_fit(lambda v: self.nll(v[0] * u1, v[1] * u2, v[2:], ns, aux), x0))
+        return r.x[0] * u1, r.x[1] * u2, r.x[2:], r.fval
 
     def q(self, mu1, mu2, ns, aux, g=None, probe=False):
         """2 (conditional - global NLL); a conditional minimum below the global one beyond DNLL_TOL triggers a global

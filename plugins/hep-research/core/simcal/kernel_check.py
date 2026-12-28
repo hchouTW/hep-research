@@ -64,13 +64,14 @@ def p0(evaluator, contract: dict, plan: dict, design: dict, points: list[dict], 
     if appl != "applicable":
         return {"gate": "P0", "status": "not-applicable", "reason": "the plan uses none of the P0 methods (section 8.1)"}
     pts = list(points) + [dict(s) for s in spot_checks]
-    missing = missing_spot_checks(pts, required or (), "P0")
+    bounds = sampling_bounds(contract)
+    missing = missing_spot_checks(pts, required or (), "P0", bounds)
     if missing:
         return {"gate": "P0", "status": "rejected", "findings": [{"code": "p0.spot_checks_missing", "message":
                 f"the section 5.4 spot checks {missing} are not among the P0 points (full g4sim_run plus response at "
                 "each; they cannot be omitted, section 8.2 note 1)"}], "required": list(required or ())}
     spots = {i: r["reason"] for i, pt in enumerate(pts) for r in required or () if r["gate"] == "P0"
-             for q in r["points"] if emulator._same_point(pt, q, list(q))}
+             for q in r["points"] if emulator._same_point(pt, q, list(q), bounds)}
     if len(pts) < 3:
         return {"gate": "P0", "status": "rejected", "findings": [{"code": "p0.too_few_points", "message":
                 f"P0 needs >= 3 theta' (section 8.2 note 1), {len(pts)} given"}]}
@@ -212,10 +213,16 @@ def required_spot_checks(contract: dict, plan: dict) -> list[dict]:
     return out
 
 
-def missing_spot_checks(points: list, required, gate: str) -> list:
-    """The required points of `gate` that no given point matches (all of the required point's coordinates)."""
+def sampling_bounds(contract: dict) -> dict:
+    """{name: sampling_bounds} of the contract's parameters, the ranges in which emulator._same_point compares points."""
+    return {p["name"]: p["sampling_bounds"] for p in contract.get("parameters", []) if p.get("sampling_bounds")}
+
+
+def missing_spot_checks(points: list, required, gate: str, bounds: dict | None = None) -> list:
+    """The required points of `gate` that no given point matches (all of the required point's coordinates, compared in
+    the ranges of bounds: sampling_bounds of the contract)."""
     return [q for r in required if r["gate"] == gate for q in r["points"]
-            if not any(emulator._same_point(pt, q, list(q)) for pt in points)]
+            if not any(emulator._same_point(pt, q, list(q), bounds) for pt in points)]
 
 
 def worst_ess_and_next(p5_result: dict, n_more: int = 2) -> list[dict]:

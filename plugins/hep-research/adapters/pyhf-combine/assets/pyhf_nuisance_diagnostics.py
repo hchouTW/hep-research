@@ -23,6 +23,8 @@ Conventions (each echoed in the output):
                (near-degenerate directions).
 Unconstrained parameters (normfactor, shapefactor, lumi with no aux) have no pre-fit width: no pull and no pre-fit
 impact, but a post-fit impact. A refit that fails is listed with status "failed", never dropped.
+A nominal fit that pyhf's minimizer ends short of the minimum is continued with Newton steps, with a warning; it is
+refused when they do not reach the minimum either. The fit has one start: another, deeper minimum is not searched for.
 
 Usage: python3 pyhf_nuisance_diagnostics.py WORKSPACE.json [--measurement NAME] [--groups GROUPS.json]
                                           [--corr-threshold 0.5] [--json OUT.json]
@@ -43,8 +45,9 @@ import sys
 try:
     import numpy as np
     import pyhf
+    from scipy import optimize
 except ImportError:  # pragma: no cover - exercised by the test that hides pyhf
-    np = pyhf = None
+    np = pyhf = optimize = None
 
 TOLERANCE = 1e-10
 EDM_MAX = 1e-3      # largest accepted expected decrease of -ln L below the fitted point (0.045 standard errors)
@@ -138,22 +141,70 @@ def _hessian(data, model, p, free):
     return H, at_bound
 
 
-def _distance_to_minimum(observed, model, p, free, cov):
-    """Expected decrease of -ln L down to its minimum, g^T C g / 2, over the parameters that do not rest on a bound the
-    gradient points out of. Unlike the minimizer's own test it does not depend on the scale of the parameters."""
+def _step_to_minimum(observed, model, p, free, cov):
+    """(decrease, shift): expected decrease of -ln L down to its minimum within the bounds, and the shift of the free
+    parameters that reaches it. The decrease is the largest -(g^T d + d^T H d / 2) over the shifts
+    d that keep every parameter inside its bounds, H = cov^-1. A parameter on a bound, or within rounding of it (the
+    minimizer often returns 1e-15 for 0), whose slope points outward has nowhere to go and does not count.
+    Unlike the minimizer's own test it does not depend on the scale of the parameters."""
     def nll(q):
         return -float(model.logpdf(q, observed)[0])
-    bounds, g, keep = model.config.suggested_bounds(), [], []
-    for k, (i, h) in enumerate(zip(free, _steps(nll, p, free))):
+    bounds, g = model.config.suggested_bounds(), []
+    for i, h in zip(free, _steps(nll, p, free)):
         up, down = np.array(p, float), np.array(p, float)
         up[i] += h
         down[i] -= h
-        slope = (nll(up) - nll(down)) / (2 * h)
-        if not ((p[i] <= bounds[i][0] and slope > 0) or (p[i] >= bounds[i][1] and slope < 0)):
-            g.append(slope)
-            keep.append(k)
-    g = np.array(g)
-    return float(0.5 * g @ np.asarray(cov)[np.ix_(keep, keep)] @ g)
+        g.append((nll(up) - nll(down)) / (2 * h))
+    if not np.all(np.isfinite(g)):
+        return math.nan, np.zeros(len(free))
+    sigma = np.sqrt(np.diag(cov))       # shifts in units of the errors
+    g = np.array(g) * sigma
+    lower = np.array([min(bounds[i][0] - p[i], 0.0) for i in free]) / sigma
+    upper = np.array([max(bounds[i][1] - p[i], 0.0) for i in free]) / sigma
+    root = np.linalg.cholesky(np.linalg.inv(np.asarray(cov) / np.outer(sigma, sigma)))   # H = root root^T
+    d = optimize.lsq_linear(root.T, -np.linalg.solve(root, g), bounds=(lower, upper), method="bvls", tol=1e-14).x
+    return float(-(g @ d + 0.5 * np.sum((root.T @ d) ** 2))), d * sigma
+
+
+def _distance_to_minimum(observed, model, p, free, cov):
+    return _step_to_minimum(observed, model, p, free, cov)[0]
+
+
+def _continue_fit(observed, model, p, fixed_idx=()):
+    """Newton steps within the bounds from a point where the minimizer stopped short of the minimum. Returns the point
+    with -ln L; the caller tests its distance to the minimum (a kink of -ln L can stop these steps too)."""
+    def nll(q):
+        return -float(model.logpdf(q, observed)[0])
+    lo, hi = np.array(model.config.suggested_bounds(), float).T
+    p, value = np.array(p, float), nll(p)
+    for _ in range(20):
+        cov, free, _, _ = _covariance(observed, model, p, fixed_idx)
+        if cov is None:
+            break
+        decrease, shift = _step_to_minimum(observed, model, p, free, cov)
+        if not decrease > 1e-3 * EDM_MAX:
+            break
+        for halving in range(12):
+            q = p.copy()
+            q[free] = np.clip(p[free] + shift / 2 ** halving, lo[free], hi[free])
+            if nll(q) < value:
+                break
+        else:
+            break
+        p, value = q, nll(q)
+    return p, value
+
+
+def _refit(observed, model, p_hat, fixed, continued):
+    """Fit with parameters fixed, from the best fit. Where the nominal fit had to be continued, the refits are too, and
+    one that does not reach its minimum raises an error."""
+    p, value = _fit(observed, model, fixed=fixed, init=p_hat)
+    if continued:
+        p, value = _continue_fit(observed, model, p, tuple(fixed))
+        cov, free, _, _ = _covariance(observed, model, p, tuple(fixed))
+        if cov is None or not _distance_to_minimum(observed, model, p, free, cov) <= EDM_MAX:
+            raise RuntimeError("the refit stopped before its minimum")
+    return p, value
 
 
 def _covariance(data, model, p, fixed_idx=()):
@@ -192,6 +243,13 @@ def diagnostics(spec, measurement=None, groups=None, corr_threshold=0.5):
         out.update(status="failed", failures=[{"fit": "nominal Hessian", "error": f"not positive definite (min eigenvalue {min_eig:.3g})"}])
         return out, 1
     edm = _distance_to_minimum(data, model, p_hat, free, cov)
+    continued = not edm <= EDM_MAX
+    if continued:
+        short, (p_hat, nll_hat) = edm, _continue_fit(data, model, p_hat)
+        cov, free, at_bound, min_eig = _covariance(data, model, p_hat)
+        edm = short if cov is None else _distance_to_minimum(data, model, p_hat, free, cov)
+        out["warnings"].append(f"the minimizer of pyhf stopped before the minimum (expected decrease of -ln L {short:.3g}); the fit "
+                               "and the refits were continued with Newton steps. A fit by pyhf alone gives other values")
     if not edm <= EDM_MAX:
         out.update(status="failed", failures=[{"fit": "nominal", "error": f"the minimizer stopped before the minimum (expected "
                    f"decrease of -ln L {edm:.3g} > {EDM_MAX:g}): rescale the nominal yields so that the parameters are of order 1"}])
@@ -221,7 +279,7 @@ def diagnostics(spec, measurement=None, groups=None, corr_threshold=0.5):
         for kind, s in kinds:
             for sign, label in ((1, "up"), (-1, "down")):
                 try:
-                    p_fix, _ = _fit(data, model, fixed={i: float(p_hat[i] + sign * s)}, init=p_hat)
+                    p_fix, _ = _refit(data, model, p_hat, {i: float(p_hat[i] + sign * s)}, continued)
                     impacts[f"{kind}_{label}"] = float(p_fix[poi] - p_hat[poi])
                 except Exception as exc:
                     impacts[f"{kind}_{label}"] = None
@@ -251,7 +309,7 @@ def diagnostics(spec, measurement=None, groups=None, corr_threshold=0.5):
                                       for k, i in enumerate(free) if i != poi), key=lambda x: -abs(x["rho"]))
 
     if groups:
-        out["breakdown"] = _breakdown(data, model, p_hat, comps, groups, sigma_total, out)
+        out["breakdown"] = _breakdown(data, model, p_hat, comps, groups, sigma_total, out, continued)
     if out["failures"]:
         out["status"] = "failed"
         return out, 1
@@ -268,10 +326,10 @@ def _expand(model, comps, names):
     return idx
 
 
-def _sigma_frozen(data, model, p_hat, idx, out, label):
+def _sigma_frozen(data, model, p_hat, idx, out, label, continued):
     poi = model.config.poi_index
     try:
-        p, _ = _fit(data, model, fixed={i: float(p_hat[i]) for i in idx}, init=p_hat)
+        p, _ = _refit(data, model, p_hat, {i: float(p_hat[i]) for i in idx}, continued)
     except Exception as exc:
         out["failures"].append({"fit": f"breakdown {label}", "status": "failed", "error": str(exc)})
         return None
@@ -282,19 +340,19 @@ def _sigma_frozen(data, model, p_hat, idx, out, label):
     return math.sqrt(cov[free.index(poi), free.index(poi)])
 
 
-def _breakdown(data, model, p_hat, comps, groups, sigma_total, out):
+def _breakdown(data, model, p_hat, comps, groups, sigma_total, out, continued):
     nuis = [c["index"] for c in comps if c["index"] != model.config.poi_index and not model.config.suggested_fixed()[c["index"]]]
     res = {"sigma_total": sigma_total, "freeze_one": {}, "sequential": {}}
     for g, names in groups.items():
-        s = _sigma_frozen(data, model, p_hat, _expand(model, comps, names), out, g)
+        s = _sigma_frozen(data, model, p_hat, _expand(model, comps, names), out, g, continued)
         res["freeze_one"][g] = None if s is None else math.sqrt(max(sigma_total ** 2 - s ** 2, 0.0))
-    s_stat = _sigma_frozen(data, model, p_hat, nuis, out, "all nuisances")
+    s_stat = _sigma_frozen(data, model, p_hat, nuis, out, "all nuisances", continued)
     res["sigma_stat_all_frozen"] = s_stat
     for order_name, order in (("given", list(groups)), ("reversed", list(groups)[::-1])):
         frozen, prev, seq = [], sigma_total, {}
         for g in order:
             frozen += _expand(model, comps, groups[g])
-            s = _sigma_frozen(data, model, p_hat, frozen, out, f"sequential {g}")
+            s = _sigma_frozen(data, model, p_hat, frozen, out, f"sequential {g}", continued)
             seq[g] = None if s is None or prev is None else math.sqrt(max(prev ** 2 - s ** 2, 0.0))
             prev = s
         res["sequential"][order_name] = seq
