@@ -563,6 +563,7 @@ def joint_fit(doc: dict, pois: list, cls: list, starts=(), restarts: int = 3) ->
                          "intervals": {k: v for k, v in ivs.items() if k in {_cl_key(c) for c in cls}}}
     out["results"] = results
     out["bracketed"] = bracketed
+    out["several_minima"] = prob.several_minima()
     return out
 
 
@@ -855,6 +856,9 @@ def run_fit(a, options: dict) -> dict:
     cov = jf["covariance"]
     out["covariance"] = cov
     out["results"] = jf["results"]
+    if jf["several_minima"]:
+        out["several_minima"] = jf["several_minima"]
+        out.setdefault("warnings", []).append("several-minima: " + jf["several_minima"]["note"])
     fitted = {}
     for nu in nuisances:
         for q in nu["parameters"]:

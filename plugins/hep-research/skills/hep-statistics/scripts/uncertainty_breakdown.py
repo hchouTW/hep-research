@@ -208,24 +208,11 @@ class Engine:
         self.failed_fits = 0
 
     def fit(self, fixed: dict | None = None, starts=()) -> iv.Fit:
-        """Bounded fit with the parameters of fixed (index -> value) held; starts are tried in order, then init."""
-        fixed = fixed or {}
-        free = [i for i in self.free if i not in fixed]
-        best = None
-        for s in list(starts) + [self.model.init()]:
-            x0 = [float(v) for v in s]
-            for i, v in fixed.items():
-                x0[i] = float(v)
-            x0 = [self.prob._inside(i, v) if i in free else v for i, v in enumerate(x0)]
-            r = iv._bounded_fit(self.f, x0, free, self.prob.lower, self.prob.upper)
-            self.n_fits += 1
-            if best is None or (r.ok and (not best.ok or r.nll < best.nll - 1e-12)):
-                best = r
-            if best.ok:
-                break
-        if not best.ok:
-            self.failed_fits += 1
-        best.constant = self.model.objective_constant()
+        """The fit of intervals.Problem (its starts, and its search for other minima) with the parameters of fixed (index -> value)
+        held."""
+        best = self.prob.fit_held(fixed or {}, starts)
+        self.n_fits += 1
+        self.failed_fits += not best.ok
         return best
 
     def covariance(self, x, frozen=(), watch=None) -> tuple[dict | None, list]:
@@ -256,7 +243,8 @@ class Engine:
         def rise(mu):
             if mu not in cache:
                 c = self.fit({**frozen, self.p: mu}, [x_hat])
-                cache[mu] = (c.nll - nll_hat) if c.ok else None
+                # a fit below the minimum given as nll_hat: that was not the minimum, and there is no width around it
+                cache[mu] = (c.nll - nll_hat) if c.ok and c.nll >= nll_hat - iv.DNLL_TOL else None
             return cache[mu]
         out: dict = {}
         for key, direction, limit in (("up", +1, hi_b), ("down", -1, lo_b)):
@@ -301,6 +289,15 @@ def _common(eng: Engine, op: str) -> dict:
             "model": {"implementation": impl or {"kind": "builtin", "ref": "binned-poisson"},
                       "data_sha256": eng.model.data_sha256() if eng.model.blocks else None},
             "conventions": dict(CONVENTIONS), "seed": None}
+
+
+def _several(eng: Engine, out: dict) -> None:
+    """The result says when the data were seen to have several minima, or when the model easily has them."""
+    seen = eng.prob.several_minima()
+    if seen:
+        out["several_minima"] = seen
+    if eng.prob.minima_warnings():
+        out.setdefault("warnings", []).extend(eng.prob.minima_warnings())
 
 
 def _fits(eng: Engine) -> dict:
@@ -389,6 +386,7 @@ def impacts(eng: Engine, prefit: dict, ctx) -> dict:
     ctx.check("refits-converged", not failures, evidence={"failed": [f["fit"] for f in failures]} if failures else None)
     out["failures"] = failures
     out["fit_count"] = _fits(eng)
+    _several(eng, out)
     return out
 
 
@@ -582,6 +580,7 @@ def breakdown(eng: Engine, prefit: dict, groups: dict, method: str, stat_definit
               evidence={"failed": [f["fit"] for f in failures]} if failures else None)
     out["failures"] = failures
     out["fit_count"] = _fits(eng)
+    _several(eng, out)
     out["artifact_uncertainty_breakdown"] = {
         "method": "group-freeze", "order": list(groups),
         "groups": [{"name": g, "freeze_one": {s: freeze_one[g][s]["component"] for s in sides},

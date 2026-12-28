@@ -463,20 +463,19 @@ def _clamp(v: float, lo, hi) -> float:
     return v
 
 
-def multistart_fit(model, exp: Experiment, dataset, free: list, x0: list, extra=()) -> iv.Fit:
+def multistart_fit(model, exp: Experiment, dataset, free: list, x0: list, extra=(), further=None) -> iv.Fit:
     """The lowest converged bounded fit (intervals._bounded_fit, judged by the boundary conditions of section 3.7) over
-    the starts extra and the expanded images of x0 (the domain's multistart default)."""
+    the starts extra and the expanded images of x0 (the domain's multistart default); refused when a fit from another start was
+    refused at a lower -ln L. further(found), when given, looks for more minima (intervals.Problem.look_further)."""
     f = (lambda x: model.nll(x, dataset))
     lower = [p.lower for p in model.parameters]
     upper = [p.upper for p in model.parameters]
-    best = None
+    found = iv._Lowest(f, free, lower, upper)
     for s in list(extra) + _expanded_starts(model, exp, x0, free):
-        z = [_clamp(v, lower[i], upper[i]) for i, v in enumerate(s)]
-        r = iv._bounded_fit(f, z, free, lower, upper)
-        if best is None or (r.ok and (not best.ok or r.nll < best.nll - 1e-12)) or (not best.ok and r.nll < best.nll):
-            best = r
-    assert best is not None
-    return best
+        found.attempt([_clamp(v, lower[i], upper[i]) for i, v in enumerate(s)])
+    if further is not None:
+        further(found)
+    return found.result()
 
 
 class OscProblem(iv.Problem):
@@ -489,10 +488,13 @@ class OscProblem(iv.Problem):
     def fit(self, dataset=None, mu: float | None = None, starts=()) -> iv.Fit:
         free = [i for i in self.free if mu is None or i != self.p]
         base = self.model.init()
+        if mu is None and dataset is None:
+            starts = [*starts, *self.observed_starts]
         if mu is not None:
             base[self.p] = float(mu)
             starts = [list(s[:self.p]) + [float(mu)] + list(s[self.p + 1:]) for s in starts]
-        best = multistart_fit(self.model, self.exp, dataset, free, base, starts)
+        best = multistart_fit(self.model, self.exp, dataset, free, base, starts,
+                              None if dataset is not None else lambda found: self.look_further(found, {} if mu is None else {self.p: float(mu)}))
         self.log.record(iv._Verdict(best))   # type: ignore[arg-type]  (duck-typed as intervals.Problem.fit does)
         return best
 
@@ -588,14 +590,12 @@ def _octant_check(ctx, exp: Experiment, model, glob: iv.Fit) -> dict | None:
         x0 = list(glob.x)
         if not lo <= x0[i] <= hi:          # start from the mirror image of the best fit in the other octant
             x0[i] = _clamp(exp.right - x0[i], lo, hi)
-        best = None
+        found = iv._Lowest(lambda x: model.nll(x), free, lw, up)
         for start in (x0[i], 0.5 * (lo + hi), lo + 0.1 * (hi - lo), hi - 0.1 * (hi - lo)):   # a few starts per side
             xs = list(x0)
             xs[i] = start
-            r = iv._bounded_fit(lambda x: model.nll(x), xs, free, lw, up)
-            if best is None or (r.ok and (not best.ok or r.nll < best.nll)):
-                best = r
-        r = best
+            found.attempt(xs)
+        r = found.result()
         edge = 0.5 * exp.right     # theta23 = 45 deg (pi/4): the boundary between the octants
         at_boundary = abs(r.x[i] - edge) <= 1e-6 * exp.right
         out[side] = {"ok": r.ok, "nll": r.nll, OCTANT: r.x[i], "at_octant_boundary": at_boundary}
@@ -638,7 +638,7 @@ def interval(exp: Experiment, args, options) -> tuple[dict, list]:
                        "parameters violate Wilks' conditions; no asymptotic interval is offered)")
     sub = _neyman_args(args.cl, args.toys, args.seed, args.ensemble, args.theta_gen, lo, hi, n)
     run.args = sub
-    res = iv.run_neyman(run, sub)
+    res = iv.restarted(run, lambda r: iv.run_neyman(r, sub))
     run.contexts.append(own)
     out = {"label": LABEL, "operation": "interval", "poi": prob.poi, "cl": args.cl, "periodic": periodic,
            "method": "Feldman-Cousins (Neyman construction, two-sided profile likelihood ratio, nuisances profiled; "
@@ -949,7 +949,7 @@ def raster(exp: Experiment, args, options) -> tuple[dict, list]:
         sub = _neyman_args(args.cl, args.toys, args.seed, args.ensemble, args.theta_gen, mix[0], mix[-1], len(mix))
         run = DomainRun(sub, options, model, prob)
         try:
-            res = iv.run_neyman(run, sub)
+            res = iv.restarted(run, lambda r, _sub=sub: iv.run_neyman(r, _sub))
         except iv.FitFailed as exc:
             own.check("fit-converged", False, evidence={"dm2": m, "reasons": [str(exc)]})
             return {"label": LABEL, "operation": "raster", "status": "failed", "rows": rows,

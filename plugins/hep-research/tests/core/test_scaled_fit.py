@@ -176,7 +176,8 @@ class WideParameter(unittest.TestCase):
         """Negative control: without the certificate the fit in the parameter's own unit prints no signal at all."""
         with mock.patch.object(iv, "_certified", return_value=True):
             prob = iv.Problem(ms.from_document(card(UNITS[2])))
-            with mock.patch.object(sf, "minimum", side_effect=lambda f, x, *_: sf.Minimum(list(x), math.inf, False, ["emulated"])):
+            with mock.patch.object(sf, "minimum", side_effect=lambda f, x, *_: sf.Minimum(list(x), math.inf, False, ["emulated"])), \
+                    mock.patch.object(iv.minima, "search", return_value=[]):
                 best = prob.fit(None, None)
         self.assertTrue(best.ok)
         self.assertLess(best.x[0] * UNITS[2], 1e-3)

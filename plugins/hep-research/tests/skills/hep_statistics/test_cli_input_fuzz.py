@@ -41,6 +41,7 @@ NO_CLI = {
     "distributions.py",
     "fit_diagnostics.py",
     "scaled_fit.py",
+    "minima.py",
     "multiplicity.py",
     "distribution_tests.py",
     "tail_estimation.py",

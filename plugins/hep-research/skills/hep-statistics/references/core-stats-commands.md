@@ -673,6 +673,10 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
   does not depend on the units of the parameters. Any other fit is repeated by a search in those axes, within the bounds;
   without a certificate it fails (`no_certificate`) for every subcommand. A minimum on a bound is accepted only when no
   step away from the bound, on any scale, lowers -ln L.
+- **Other minima** (`minima.py`, helper, no CLI). Cheap descents from displaced nuisances look for other minima of -ln L
+  of the data; the starts and the limits are given with the `profile` subcommand. They only choose starts: each printed
+  number comes from a certified fit from the lowest end, and a refused start that ended lower refuses the fit
+  (`refused_start_is_lower`).
 - **Numerical guards** (`fit_diagnostics.py`, hep-statistics R7a). Hessian rules: the free-parameter Hessian is
   classified on its unit-diagonal form, so parameter units do not matter: a negative eigenvalue (a saddle, or not yet
   at the minimum) adds the reason `hessian_negative_eigenvalue`, a zero one (within three times the noise of the
@@ -1160,10 +1164,17 @@ wrong, or the interval was empty, with status ok, when one signal event was a sm
 - `profile [--sides ...]`: where -ln L_profile rises by z^2/2 (two-sided z = Phi^-1((1 + cl)/2), one-sided
   Phi^-1(cl)); an end that is not bracketed inside the POI's range fails (`profile-bracketed`).
   Each fit needs a certificate that does not depend on the units of the parameters ([certified
-  fits](#conventions-in-detail)); a refused fit gives no end. An end is accepted only where the rise equals the level: a
-  jump of the conditional fit to another minimum is no end. A conditional fit below the best fit restarts the global fit
+  fits](#conventions-in-detail)); a refused fit gives no end. A conditional fit below the best fit restarts the global fit
   from there, also for `wald`, `lrt`, `cls` and `neyman`. Up to 0.93.0 a narrow or very wide unit, or a second
   minimum, could give a wrong end.
+- Several minima of -ln L are ordinary when the up and down templates of a systematic lie on the same side, also for one
+  of 1 to 3 %, and possible with any strongly correlated nuisances. The fits of the data (best fit, the fit at each end,
+  the fit at `--mu0`) therefore also start from each constrained nuisance displaced by 0.75, 1.5 and 3 widths, and use
+  the lowest minimum; the scan goes on when an end is not on the lowest branch. When more than one minimum is seen, the
+  output has `several_minima` and a warning; a card with same-side factors where one was seen has the warning
+  `several-minima-possible`. A minimum that no start reaches cannot be excluded: in 600 random cards with same-side
+  factors this happened in 2 of 579 accepted fits, both with more than 5e9 events.
+  Toys, the Asimov data set of `cls`, and models without constraint information (matrix elements) take fewer starts.
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts
