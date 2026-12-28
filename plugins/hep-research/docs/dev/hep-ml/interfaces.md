@@ -182,6 +182,9 @@ Entry of `domain_models`:
 
 | `held_out_events` | integer, optional (C2) | Rows of the subsample that set the thresholds and were not used in the fit; absent: unknown |
 | `flagged_fraction` | object, optional (C2) | `{"expected_at_most": number or null, "limit_95": number or null, "reason": string or null}`: fraction of new events of the same population that the model flags, bound on the expectation and 95% upper limit of this training; both null, with a reason, when several rows share a group; absent: unknown |
+| `dropped_directions` | integer ≥ 0, optional (C2) | Directions that are not whitened, because their spread is at most 100 times the float32 rounding along them; checked only through the residual; absent: unknown |
+| `constant_features` | integer ≥ 0, optional (C2) | Features with a single value in the fitted rows; an event is flagged when its value lies outside the range of all training rows of the pattern. Each adds 3/(rows + 1) to both numbers of `flagged_fraction` (capped at 1); absent: unknown |
+| `rounding_allowance` | number from 0 to 0.1, optional (C2) | Largest fraction by which rounding raises the Mahalanobis or k-NN threshold; thresholds of zero and the residual threshold are not included; absent: unknown |
 
 There is one model per pattern for the whole run, not one per fold: a flag describes the training sample as a whole.
 

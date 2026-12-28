@@ -1,0 +1,394 @@
+[
+ {
+  "id": "DOMAIN-SHIFT-CORRELATION-BLIND",
+  "title": "domain_shift_report.py did not see a change of correlation: the classifier test used the features and their squares only. Its p-value also took the pooled out-of-fold AUC as that of a fixed classifier. The logistic fit now has the products of feature pairs, and the AUC comes from one split into halves of whole groups, with the delete-one-group variance, Student's t and Welch-Satterthwaite degrees of freedom from the weight shares of the groups",
+  "changelog": {
+   "kind": "unreleased",
+   "detail": "domain-shift report"
+  },
+  "severity": "S2",
+  "correctness": "C2",
+  "discrimination": "D3",
+  "negative_control_emulates_pre_fix": false,
+  "evidence_tests": [
+   "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_auc_agrees_with_the_likelihood_ratio",
+   "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_change_of_correlation_is_a_shift"
+  ],
+  "oracle_kinds": [
+   "independent-implementation"
+  ],
+  "gaps": [
+   "synthetic Gaussian features only",
+   "the default classifier still does not see dependence among three or more features; the output says so (blind_to)",
+   "sizes and powers are from the toy study of the lane record, which is not run in CI"
+  ],
+  "note": "Present since the script exists (1a844ba0d, 0.14.0). Also new: the feature distances and the classifier test get half of alpha each, and shift_detected is null (exit 3, domain_shift.status not-checked) when a test could not run and none rejects.",
+  "independence": [
+   {
+    "kind": "independent-implementation",
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_auc_agrees_with_the_likelihood_ratio",
+    "basis": "third-party",
+    "detail": "AUC of the log-likelihood ratio of correlated Gaussians from scipy.stats.multivariate_normal and scipy.stats.mannwhitneyu on 400,000 other rows; tolerance 0.01 for the mean of four draws",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    },
+    "expected_from": "third-party-definition"
+   }
+  ],
+  "commits": {
+   "parent": "33407bfa97bfaf957c055f04b5857083241bbb22",
+   "fix": "b4d2a292004812db396e107cc28a413dab25e331",
+   "follow_up": [
+    "b8823a69a7ce8137b90321c94e4f86cb687fa9b8",
+    "308f140e613a4ef0b8cfffacaeb25332f8afe9b9",
+    "321f553d797e033d53c7f699e128d20ad171cca8",
+    "6f98cec3a64ba2ef966d87c6597700c51db62184",
+    "1d9ca1982f14f551e74fef9e3d52aee80baafdef"
+   ]
+  },
+  "parent_records": [
+   {
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_auc_agrees_with_the_likelihood_ratio",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "DOMAIN-SHIFT-CORRELATION-BLIND",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_change_of_correlation_is_a_shift",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "DOMAIN-SHIFT-CORRELATION-BLIND",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   }
+  ],
+  "mutants": [
+   {
+    "function": "skills/hep-ml/scripts/domain_shift_report.py::_checked_pairs",
+    "mutation": "revert",
+    "detail": "no products of pairs",
+    "killed_by": [
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_auc_agrees_with_the_likelihood_ratio",
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_change_of_correlation_is_a_shift"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/domain_shift_report.py::auc_test",
+    "mutation": "other",
+    "detail": "degrees of freedom from the total number of groups",
+    "killed_by": [
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::SplitTest::test_statistic_equals_the_brunner_munzel_test"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+  "title": "domain_shift_report.py used --group-column for the classifier folds only; the p-values of the Kolmogorov-Smirnov distance and the binned chi2 counted every row as independent, so samples of one population in runs were called shifted. With a group column they come from a centred bootstrap of whole groups now, with the delete-one-group variance, and there is none when a sample, grouped or not, has fewer than 8 effective units (1 / sum of the squared weight shares of its groups or rows) or without the degrees of freedom to find a shift of 1 sigma. The p-value is the larger one of this bootstrap and of independent rows drawn from the pooled cell fractions; the latter also decides without groups for features with ties, where the asymptotic p-value is far too large",
+  "changelog": {
+   "kind": "unreleased",
+   "detail": "domain-shift report"
+  },
+  "severity": "S2",
+  "correctness": "C2",
+  "discrimination": "D3",
+  "negative_control_emulates_pre_fix": false,
+  "evidence_tests": [
+   "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_enumeration_of_all_resamples",
+   "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_of_one_population_in_runs",
+   "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_t_test_of_the_runs",
+   "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_one_large_run",
+   "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_no_shift_is_not_reported_without_the_power_to_see_one",
+   "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_few_dominating_rows",
+   "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_a_rare_value",
+   "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_rare_value_in_runs_is_found",
+   "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_flag_in_single_rows_is_found"
+  ],
+  "oracle_kinds": [
+   "exhaustive",
+   "independent-implementation"
+  ],
+  "gaps": [
+   "the bootstrap is asymptotic in the number of groups: measured sizes of the verdict are in the reference page",
+   "unequal groups make the test conservative; with 20 groups, one of them with more than about 18% of the rows, it never reports no shift",
+   "a rare condition shared by whole groups is not covered when the other sample has no groups; the page says so",
+   "a value with large weights that a weighted sample does not contain is not covered when the other sample is unweighted, for example weighted simulation beside data in runs: false alarms in 3% to 83% of 400 comparisons for rows that weigh 5 to 200 times the others (the version before gave 2% to 4% there with runs); a remark in the output names the values",
+   "with both samples weighted alike and the value 50 to 100 times heavier the rate of false alarms is 10% to 14%, above the 10% limit of the study, mostly from the classifier test; no remark",
+   "the enumeration covers a feature with two values and nine groups per sample; the grid for many values is covered by an analytic check of the spread and by the toy study"
+  ],
+  "note": "Present since the script exists (1a844ba0d, 0.14.0). Input without a group column keeps its distances, and their p-values from 8 effective rows on; below there is none any more. For features with ties p_ties decides there, so the verdict can change to a shift. The first version of the fix (e9a96e956, never released) held its rate for groups of equal size only, and the second (b8823a69a, never released) called samples 1 sigma apart no shift when one group held 25% to 30% of the rows. The third (308f140e6, never released) gave false alarms for a weighted sample of single rows with few dominating weights beside a grouped one, and for a value in 1% of the rows beside 8 short groups. The fourth (321f553d7, never released) stopped these with the Kolmogorov distribution, which is far too strict for ties: a flag in 1% against 4% of the rows in 20 runs of 100 was no shift in most cases; the fix commit named here is the one at which all evidence tests pass. The price is power for few or unequal groups: rates are on the reference page.",
+  "independence": [
+   {
+    "kind": "exhaustive",
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_enumeration_of_all_resamples",
+    "basis": "exhaustive",
+    "detail": "all 24310 x 24310 pairs of resamples of nine groups per sample, with their multinomial probabilities, averaged over the chi2 factor of each sample at 40 midpoint quantiles, for a two-valued feature; tolerance four standard deviations of the drawing plus 1 / (B + 1)",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    },
+    "expected_from": "exhaustive"
+   },
+   {
+    "kind": "independent-implementation",
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_t_test_of_the_runs",
+    "basis": "third-party",
+    "detail": "scipy.stats.ttest_ind (Welch) on the fractions of 20 + 20 runs of equal size, two-valued feature; tolerance 0.02",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    },
+    "expected_from": "third-party-definition"
+   }
+  ],
+  "commits": {
+   "parent": "b4d2a292004812db396e107cc28a413dab25e331",
+   "fix": "6f98cec3a64ba2ef966d87c6597700c51db62184",
+   "follow_up": [
+    "1d9ca1982f14f551e74fef9e3d52aee80baafdef"
+   ]
+  },
+  "parent_records": [
+   {
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_enumeration_of_all_resamples",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_of_one_population_in_runs",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_t_test_of_the_runs",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_one_large_run",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_rare_value_in_runs_is_found",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_flag_in_single_rows_is_found",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_no_shift_is_not_reported_without_the_power_to_see_one",
+    "parent": "pass",
+    "fix": "pass",
+    "failure": null,
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_few_dominating_rows",
+    "parent": "error",
+    "fix": "pass",
+    "failure": "error",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_a_rare_value",
+    "parent": "error",
+    "fix": "pass",
+    "failure": "error",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   }
+  ],
+  "mutants": [
+   {
+    "function": "skills/hep-ml/scripts/domain_shift_report.py::_set_p_values",
+    "mutation": "revert",
+    "detail": "row-level p-values on grouped data",
+    "killed_by": [
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_enumeration_of_all_resamples",
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_of_one_population_in_runs",
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_t_test_of_the_runs"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/domain_shift_report.py::_set_p_values",
+    "mutation": "other",
+    "detail": "group bootstrap without the row-level condition",
+    "killed_by": [
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_a_rare_value"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/domain_shift_report.py::_set_p_values",
+    "mutation": "other",
+    "detail": "row-level condition from the Kolmogorov distribution",
+    "killed_by": [
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_rare_value_in_runs_is_found"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/domain_shift_report.py::cell_spread",
+    "mutation": "other",
+    "detail": "weights taken as independent of the feature",
+    "killed_by": [
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedData::test_row_level_test_with_weights_that_depend_on_the_feature"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/domain_shift_report.py::_set_p_values",
+    "mutation": "other",
+    "detail": "single rows beside groups without the minimum of effective rows",
+    "killed_by": [
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedData::test_every_sample_needs_eight_effective_units"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/domain_shift_report.py::_Resampler",
+    "mutation": "other",
+    "detail": "resamples not centred",
+    "killed_by": [
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedData::test_resamples_have_mean_zero_and_the_delete_one_group_variance"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/domain_shift_report.py::_Resampler",
+    "mutation": "other",
+    "detail": "change of the distribution without leaving the group out",
+    "killed_by": [
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_enumeration_of_all_resamples"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/domain_shift_report.py::_shortage",
+    "mutation": "other",
+    "detail": "minimum degrees of freedom not applied",
+    "killed_by": [
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedData::test_distances_need_three_degrees_of_freedom"
+    ]
+   }
+  ]
+ }
+]

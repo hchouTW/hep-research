@@ -1,0 +1,162 @@
+{
+ "commit": "45210a10ce1d82fd2c5bfe0dd7bd6f4ac6da6d91",
+ "run_again_or_new_at_09b732673": [
+  "channels seen by their set only",
+  "delay of absent pulses tested",
+  "delay of absent pulses trained",
+  "delay undetermined only at amplitude 0",
+  "finer scan advised for saturated pulses",
+  "limit of the delay counts saturated samples",
+  "pulse seen by one fit only not checked",
+  "saturation blamed without saturated samples",
+  "unconverged fit accepted",
+  "undetermined delays kept"
+ ],
+ "variants": 39,
+ "caught": 39,
+ "failing_tests": {
+  "filter ignores the covariance": [
+   "test_filter_equals_the_one_of_hep_detector"
+  ],
+  "held-out channels are the trained ones": [
+   "test_samples_are_independent"
+  ],
+  "refinement without neighbours": [
+   "test_convergence_of_the_default_fit",
+   "test_delay_of_an_absent_second_pulse",
+   "test_time_of_the_default_fit",
+   "test_two_free_times",
+   "test_unconverged_fit_is_refused"
+  ],
+  "channels seen by their set only": [
+   "test_channels_of_the_samples"
+  ],
+  "variance as if the matrix were its inverse": [
+   "test_filter_equals_the_one_of_hep_detector"
+  ],
+  "truth leaks into the first sample": [
+   "test_not_better_than_the_posterior_mean",
+   "test_optimal_case",
+   "test_two_pulses"
+  ],
+  "unconverged fit accepted": [
+   "test_delay_of_an_absent_second_pulse",
+   "test_unconverged_fit_is_refused"
+  ],
+  "undetermined delays kept": [
+   "test_delay_of_an_absent_second_pulse"
+  ],
+  "noise with the transposed factor": [
+   "test_noise_covariance_of_the_pulses"
+  ],
+  "sigma read as variance": [
+   "test_pull",
+   "test_saturated_pulses",
+   "test_time_and_own_arrays",
+   "test_warnings_of_the_report"
+  ],
+  "equal minima resolved by rounding": [
+   "test_convergence_of_the_default_fit",
+   "test_delay_of_an_absent_second_pulse",
+   "test_unconverged_fit_is_refused"
+  ],
+  "delay undetermined only at amplitude 0": [
+   "test_delay_of_an_absent_second_pulse"
+  ],
+  "ratio without the slope": [
+   "test_a_linear_shrinkage_is_no_better_resolution",
+   "test_error_of_the_ratio"
+  ],
+  "loss without the factor one half": [
+   "test_loss",
+   "test_noise_of_training_and_test_differ",
+   "test_pull",
+   "test_saturated_pulses",
+   "test_time_and_own_arrays",
+   "test_warnings_of_the_report"
+  ],
+  "validation on the channels of training": [
+   "test_channels_of_the_samples"
+  ],
+  "limit of the delay counts saturated samples": [
+   "test_delay_of_an_absent_second_pulse"
+  ],
+  "ratio error without the correlation": [
+   "test_error_of_the_ratio"
+  ],
+  "reference always with training noise": [
+   "test_noise_of_training_and_test_differ"
+  ],
+  "channels redrawn when their number changes": [
+   "test_samples_are_independent"
+  ],
+  "pulse seen by one fit only not checked": [
+   "test_delay_of_an_absent_second_pulse"
+  ],
+  "level itself not counted": [
+   "test_filter_leaves_saturated_samples_out",
+   "test_saturation_in_single_precision",
+   "test_two_free_times"
+  ],
+  "network without saturation flags": [
+   "test_saturation_in_single_precision"
+  ],
+  "coverage error counts pulses, not channels": [
+   "test_pull_summary_and_warnings"
+  ],
+  "level only in double precision": [
+   "test_saturation_in_single_precision"
+  ],
+  "uncertainty of the channels from the pulses": [
+   "test_held_out_channels"
+  ],
+  "no warning on the coverage": [
+   "test_pull_summary_and_warnings"
+  ],
+  "filter uses saturated samples": [
+   "test_filter_leaves_saturated_samples_out"
+  ],
+  "saturated pulses not flagged": [
+   "test_saturated_pulses"
+  ],
+  "flagged pulses not apart": [
+   "test_warnings_of_the_report"
+  ],
+  "fit without the sides of the bounds": [
+   "test_delay_of_an_absent_second_pulse",
+   "test_template_fit_against_scipy"
+  ],
+  "fit without refinement": [
+   "test_convergence_of_the_default_fit",
+   "test_delay_of_an_absent_second_pulse",
+   "test_time_of_the_default_fit",
+   "test_two_free_times",
+   "test_unconverged_fit_is_refused"
+  ],
+  "no lower limit of sigma": [
+   "test_warnings_of_the_report"
+  ],
+  "samples share one stream": [
+   "test_samples_are_independent"
+  ],
+  "refinement from the lowest scan point only": [
+   "test_convergence_of_the_default_fit",
+   "test_delay_of_an_absent_second_pulse"
+  ],
+  "lower limit of sigma too high": [
+   "test_warnings_of_the_report"
+  ],
+  "finer scan advised for saturated pulses": [
+   "test_delay_of_an_absent_second_pulse"
+  ],
+  "delay of absent pulses tested": [
+   "test_delay_needs_a_second_pulse"
+  ],
+  "delay of absent pulses trained": [
+   "test_delay_needs_a_second_pulse"
+  ],
+  "saturation blamed without saturated samples": [
+   "test_delay_of_an_absent_second_pulse"
+  ]
+ }
+}

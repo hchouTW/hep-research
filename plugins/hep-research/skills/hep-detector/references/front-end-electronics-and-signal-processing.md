@@ -31,7 +31,7 @@ or DAQ networking. For those, say so and point to engineering sources (for examp
 Spieler and Radeka references in the [bibliography](detector-principles-bibliography.md)). Production code that implements
 a filter or a digitizer model in an experiment's software is a hep-computing deliverable
 (this page and the toy give its specification and its checks); ML waveform reconstruction
-is hep-ml's.
+is hep-ml's ([waveforms](../../hep-ml/references/detector-signal-ml.md#waveforms)).
 
 Labels: *exact* (follows from the stated model), *approximate*, *empirical*,
 *device-specific* (take the number from the apparatus, never from memory).

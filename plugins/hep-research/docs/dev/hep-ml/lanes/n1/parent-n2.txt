@@ -1,0 +1,35 @@
+FFF
+======================================================================
+FAIL: test_false_alarms_of_one_population_in_runs (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_false_alarms_of_one_population_in_runs)
+General result: a test at 5% nominal calls equal populations different in few cases. With at most 10% true
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<worktree>/plugins/hep-research/tests/skills/hep_ml/test_domain_shift_verdict.py", line 312, in test_false_alarms_of_one_population_in_runs
+    self.assertLessEqual(alarms, 8)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+AssertionError: 19 not less than or equal to 8
+
+======================================================================
+FAIL: test_p_value_agrees_with_the_enumeration_of_all_resamples (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_p_value_agrees_with_the_enumeration_of_all_resamples) (shift=0.0)
+Exhaustive oracle: a two-valued feature has one cell boundary, so the distance is the difference of the
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<worktree>/plugins/hep-research/tests/skills/hep_ml/test_domain_shift_verdict.py", line 304, in test_p_value_agrees_with_the_enumeration_of_all_resamples
+    self.assertAlmostEqual(out["features"]["x0"]["ks"]["p"], expected, delta=delta)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0.011890605972799976 != 0.054494909441057615 within 0.020802501521941543 delta (0.04260430346825764 difference)
+
+======================================================================
+FAIL: test_p_value_agrees_with_the_enumeration_of_all_resamples (tests.skills.hep_ml.test_domain_shift_verdict.GroupedDataOracle.test_p_value_agrees_with_the_enumeration_of_all_resamples) (shift=0.1)
+Exhaustive oracle: a two-valued feature has one cell boundary, so the distance is the difference of the
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<worktree>/plugins/hep-research/tests/skills/hep_ml/test_domain_shift_verdict.py", line 304, in test_p_value_agrees_with_the_enumeration_of_all_resamples
+    self.assertAlmostEqual(out["features"]["x0"]["ks"]["p"], expected, delta=delta)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0.0894485001911328 != 0.1880018267498791 within 0.03544623949237901 delta (0.09855332655874628 difference)
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.121s
+
+FAILED (failures=3)

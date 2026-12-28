@@ -1,0 +1,9 @@
+distance 0.368, non-centrality 10.36; AUC 0.751, non-centrality 8.16
+1 power distances (2 features) 0.1612 classifier 0.478
+2 power distances (2 features) 0.7399 classifier 0.963
+3 power distances (2 features) 0.9834 classifier 0.9987
+4 power distances (2 features) 0.9994 classifier 0.9999
+5 power distances (2 features) 1.0 classifier 1.0
+6 power distances (2 features) 1.0 classifier 1.0
+distances: smallest f {1: 3, 2: 3, 5: 4, 10: 5, 20: 5, 50: 6, 100: 7}
+classifier: smallest f 2
