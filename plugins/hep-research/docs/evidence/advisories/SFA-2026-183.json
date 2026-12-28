@@ -7,7 +7,7 @@
  "ledger": [
   "SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR"
  ],
- "summary": "spectrum_transform.py gave a too small statistical covariance for a target bin that contains a source bin with zero or very small flux.",
+ "summary": "spectrum_transform.py gave a too small statistical covariance, or zero, for a target bin with a source bin of zero or very small flux, also in the default mode with mapped edges.",
  "affected": [
   {
    "paths": [
@@ -34,8 +34,8 @@
   "observables": [
    "covariance and total_covariance of a transformed spectrum"
   ],
-  "bias": "the uncertainty of that bin is lost or wrong in size (0.05 instead of 0.255 in the example)",
-  "trigger": "--within-bin-shape constant, a target bin over several source bins, one of them with zero flux or a flux many orders of magnitude below the others"
+  "bias": "the uncertainty of that bin is lost or wrong in size (0.05 instead of 0.255 with merged bins, 0 instead of 0.433 with mapped edges)",
+  "trigger": "a source bin with zero flux or a flux many orders of magnitude below the others, in the default mode (one isotope, no --to-edges) or with --within-bin-shape constant; the power-law shape is not affected"
  },
  "applies_to": {
   "artifact_types": [],
@@ -43,7 +43,7 @@
    "producer": [
     "skills/hep-measurement/scripts/spectrum_transform.py"
    ],
-   "how_to_recognize": "within_bin_shape constant and an input bin with zero flux or below 1e-7 of the largest value"
+   "how_to_recognize": "no --to-edges with one isotope (within_bin_shape \"exact (mapped edges)\"), or within_bin_shape constant; and an input bin with zero flux or below 1e-7 of the largest value"
   }
  },
  "remedy": "Repeat the transform with the fixed version.",

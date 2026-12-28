@@ -10186,10 +10186,10 @@ code were compared on seeded random inputs, and the rule that tells users which 
 | UNBINNED-SWEIGHTS-COVARIANCE-FIXED-STEP (SFA-2026-181) | 38 of 212 random samples had an error off by more than 1 %; the rule finds all, 0 missed | below 30,000 events the errors change by less than 7e-4 relative |
 | UNBINNED-PROFILE-ROOT-ABSOLUTE-TOLERANCE (SFA-2026-182) | 68 of 268 random profiles had an end off by more than 1 % of the error; the rule finds all, 0 missed | with an error above 1e-3 the ends change by less than 1.4e-4 of the error |
 | UNBINNED-UNIT-DEPENDENT-FAILURES (SFA-2026-189) | no random test: the old code refused such fits (exit 1), so there is no accepted wrong result to find | fits that were accepted keep their verdict in the units tested (x ranges 1e-3 to 1e7) |
-| SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR (SFA-2026-183) | 171 of 375 random spectra had an error off by more than 1 %; the rule finds all, 0 missed | other errors with the constant shape change by less than 5e-4 relative; the power-law shape does not change |
+| SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR (SFA-2026-183) | 171 of 375 random spectra with merged bins and, in a second test over all modes, 134 of 896 (36 of 300 in the default mode, 98 of 300 with the constant shape, none with the power law) had an error off by more than 1 %; the rule finds all, 0 missed. The rule as first written named the constant shape only and missed the 36 | errors outside the rule are identical in the default mode; with the constant shape they change by less than 5e-4 relative; the power-law shape does not change |
 | CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT (SFA-2026-184) | 129 of 661 random spectra had such a break; the rule finds all, 0 missed (130 flagged) | every other output number is identical |
 | CR-SPECTRUM-LAFFERTY-WYATT-RISING (SFA-2026-185) | 1,511 of 3,307 random spectra (single and broken, indices -2 to 4) had a wrong index or centre; the rule finds all, 0 missed (1,518 flagged) | falling spectra: the index changes by less than 1.2e-11 of its error; indices near 1 were right before |
-| PYHF-NUISANCE-ERROR-FIXED-STEP (SFA-2026-186) | 114 of 932 random one-bin workspaces had a POI off by more than 0.1 errors or its error by more than 2 %; the rule finds all, 0 missed (646 flagged). Three simpler rules, tried first, missed cases | otherwise the error changes by less than 1.1e-3 relative; the two committed workspaces by less than 6e-5 |
+| PYHF-NUISANCE-ERROR-FIXED-STEP (SFA-2026-186) | 114 of 932 random one-bin workspaces had a POI off by more than 0.1 errors or its error by more than 2 %, 0 missed. The rule as first written missed 149 of 301 wrong results of 1,385 workspaces with one or two channels of 2 to 6 bins; the rule now given, tested on new seeds, finds all 301, 0 missed (978 of 1,385 flagged) | otherwise the error changes by less than 1.2 % relative; the two committed workspaces by less than 6e-5 |
 | ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION (SFA-2026-187) | 73 of 141 random bins had an upper end off by more than 5 %; the rule finds all, 0 missed (131 flagged) | other intervals are identical |
 | PYHF-CARD-CONDITIONAL-FIT-FIXED-STEP (SFA-2026-188) | 321 of 2,500 random cards had -ln L more than 0.01 above the minimum (1,018 more were refused); the rule finds all, 0 missed | otherwise -ln L changes by less than 1e-8 |
 | HEPDATA-COVARIANCE-SYMMETRY-ABSOLUTE-TOLERANCE (SFA-2026-189) | no random test of the rule: it is the new check itself | the numbers of an accepted record are unchanged; for errors above 1 the tolerance is now wider, 1e-9 of the errors |
@@ -10242,17 +10242,18 @@ The revert of the fix fails 3 of these tests. Limits: both oracles were written 
 
 The revert of the fix fails 3 of these tests. Limits: the oracle compares two estimators and is coarse; the unit tests compare the tool with itself at 2e-3 of an error.
 
-**SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR** (S1). Parent `688fe3496`, fix `23604c05c`. Tests in `tests/skills/hep_measurement/test_spectrum_transform.py`, class `ZeroFluxBins`.
+**SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR** (S1). Parent `688fe3496`, fix `23604c05c`, follow-up `bb4d3d28b` (test). Tests in `tests/skills/hep_measurement/test_spectrum_transform.py`, class `ZeroFluxBins`.
 
 | Test | Parent | Fix |
 |---|---|---|
 | test_against_gaussian_toys (oracle, independent-implementation) | fail (assertion) | pass |
 | test_control_a_step_scaled_to_a_zero_bin_vanishes (negative control) | pass | pass |
 | test_flux_unit_and_values_do_not_matter (invariant) | pass | pass |
+| test_mapped_edges_keep_the_error_of_a_zero_bin | fail (assertion) | pass |
 | test_merged_bins_against_sympy (oracle, symbolic) | fail (assertion) | pass |
 | test_merged_bins_closed_form | fail (assertion) | pass |
 
-The revert of the fix fails 3 of these tests. Limits: both oracles were written by the assistant.
+The revert of the fix fails 4 of these tests. Limits: both oracles were written by the assistant.
 
 **CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT** (S1). Parent `1acfc2550`, fix `7a76b1cfe`. Tests in `tests/skills/hep_measurement/test_broken_power_law.py`, class `BreakAtTheSearchLimitTests`.
 
@@ -10283,7 +10284,7 @@ The revert of the fix fails 8 of these tests. Limits: the oracles were written b
 
 The revert of the fix fails 4 of these tests. Limits: the oracles were written by the assistant; with two solutions in one bin (a maximum inside it) the one nearest to the logarithmic centre is taken, a convention; for a flat model every point of the bin is a solution; the limit of a power law of index 0 is taken.
 
-**PYHF-NUISANCE-ERROR-FIXED-STEP** (S1). Parent `7a76b1cfe`, fix `a324ca0c6`, follow-up `1f52bd1cd`. Tests in `tests/adapters/test_pyhf_nuisance_diagnostics.py`, class `ScaleOfTheSignalYield`.
+**PYHF-NUISANCE-ERROR-FIXED-STEP** (S1). Parent `7a76b1cfe`, fix `a324ca0c6`, follow-up `1f52bd1cd`, `658bf8e1b`. Tests in `tests/adapters/test_pyhf_nuisance_diagnostics.py`, class `ScaleOfTheSignalYield`.
 
 | Test | Parent | Fix |
 |---|---|---|
@@ -10295,7 +10296,14 @@ The revert of the fix fails 4 of these tests. Limits: the oracles were written b
 | test_rounding_of_a_large_likelihood | fail (assertion) | pass |
 | test_shape_workspace_against_the_reference_likelihood (oracle, independent-implementation) | fail (assertion) | pass |
 
-The revert of the fix fails 6 of these tests. Limits: the reference likelihood was written by the assistant; the refits behind the impacts use the minimizer of pyhf, which has fixed steps too; only the nominal fit has the new check; pyhf 0.7.6 with the scipy optimizer only.
+The revert of the fix fails 6 of these tests. Limits: the reference likelihood was written by the assistant; pyhf 0.7.6 with the scipy optimizer only; the refits behind the impacts use the minimizer of pyhf, which has fixed steps too; they are checked and continued only where the nominal fit had to be continued; the fit has one start: with strongly asymmetric normsys factors -ln L can have a second, deeper minimum, which is not found, as before; with channels of about 1e7 events and more the rounding of -ln L can make the Hessian fail, and the fit is refused.
+
+Follow-up `658bf8e1b` (class `SignalStrengthAtItsBound`, not in 0.93.0 and hence not in the ledger tests): the new check refused ordinary fits whose signal
+strength ended at 1e-15 instead of 0. The expected decrease is now taken within the bounds, and a stopped fit is continued. In 4,952 random workspaces with
+one or two channels (signal 3 to 1,000 events and up to 1e6, 4,401 of them with a fit within 1e-3 of its local minimum by SciPy) the check before refused
+1,589 good fits, the bounded one 25, with an expected decrease of at most 0.0075; neither passed a fit above 1e-3. With the continuation, in 1,384 further workspaces none
+was refused of 1,230 good and 151 stopped fits, and none passed above 1e-3; 296 impacts of continued fits agree with separate SciPy refits to 0.1 errors, and
+4 of 33 continued fits were refused for a refit. Rescaled workspaces (signal 0.1 to 1e6 events): the refused fits had really stopped short, and are now continued.
 
 **ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION** (S1). Parent `a324ca0c6`, fix `72d2f70a1`. Tests in `tests/skills/hep_measurement/test_isotope_fraction.py`, class `SmallFractionInterval`.
 

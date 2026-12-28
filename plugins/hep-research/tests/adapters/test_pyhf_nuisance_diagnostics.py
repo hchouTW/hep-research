@@ -267,5 +267,88 @@ class ScaleOfTheSignalYield(unittest.TestCase):
         self.assertGreater(abs(err / math.sqrt(8) - 1), 0.05)
 
 
+@unittest.skipUnless(HAVE, "pyhf, numpy or scipy not installed: nuisance diagnostics unverified")
+class SignalStrengthAtItsBound(unittest.TestCase):
+    """Data below the background: the fit ends at mu = 0, or at 1e-15, where -ln L still falls outward. That is the
+    minimum within the bounds, and it is accepted; a point short of that minimum is not."""
+    SIGNAL, BACKGROUND = (5.0, 10.0, 5.0), (50.0, 52.0, 45.0)
+
+    @classmethod
+    def workspace(cls, observed, rel=0.05):
+        return {"channels": [{"name": "synthetic", "samples": [
+                    {"name": "signal", "data": list(cls.SIGNAL), "modifiers": [{"name": "mu", "type": "normfactor", "data": None}]},
+                    {"name": "background", "data": list(cls.BACKGROUND), "modifiers": [
+                        {"name": "k", "type": "normsys", "data": {"hi": 1 + rel, "lo": 1 - rel}}]}]}],
+                "observations": [{"name": "synthetic", "data": [float(v) for v in observed]}],
+                "measurements": [{"name": "synthetic", "config": {"poi": "mu", "parameters": []}}], "version": "1.0.0"}
+
+    @staticmethod
+    def model(spec):
+        pyhf.set_backend("numpy", pyhf.optimize.scipy_optimizer(tolerance=diag.TOLERANCE))
+        ws = pyhf.Workspace(spec)
+        model = ws.model()
+        return model, ws.data(model)
+
+    @staticmethod
+    def decrease_by_scipy(model, observed_data, p):
+        """Independent of the quadratic form: -ln L at p minus its minimum within the bounds."""
+        def nll(q):
+            return -float(model.logpdf(np.asarray(q), observed_data)[0])
+        r = minimize(nll, p, method="L-BFGS-B", bounds=model.config.suggested_bounds(), options={"ftol": 1e-15, "gtol": 1e-9})
+        return nll(p) - min(r.fun, nll(p))
+
+    def test_under_fluctuation_is_accepted(self):
+        out, code = diag.diagnostics(self.workspace((45, 44, 43)))
+        self.assertEqual(code, 0, out["failures"])
+        self.assertAlmostEqual(out["best_fit"]["poi_hat"], 0.0, delta=1e-9)
+        self.assertTrue(any("bound" in w for w in out["warnings"]))
+
+    def test_random_under_fluctuations_are_accepted(self):
+        rng = np.random.default_rng(20261228)
+        at_zero = 0
+        for _ in range(25):
+            observed = [int(b) + int(rng.integers(-12, 3)) for b in self.BACKGROUND]
+            with self.subTest(observed=observed):
+                spec = self.workspace(observed)
+                out, code = diag.diagnostics(spec)
+                self.assertEqual(code, 0, out["failures"])
+                model, observed_data = self.model(spec)
+                p, _ = diag._fit(observed_data, model)
+                self.assertLess(self.decrease_by_scipy(model, observed_data, p), 1e-3)
+                at_zero += out["best_fit"]["poi_hat"] < 1e-6
+        self.assertGreater(at_zero, 10)
+
+    def test_a_point_short_of_the_minimum_is_not(self):
+        # the expected decrease against SciPy: from points off the minimum, both at the bound and beside it
+        model, observed_data = self.model(self.workspace((45, 44, 43)))
+        best, _ = diag._fit(observed_data, model)
+        poi = model.config.poi_index
+        self.assertLess(diag._distance_to_minimum(observed_data, model, best, [0, 1], diag._covariance(observed_data, model, best)[0]), 1e-6)
+        for mu, k in ((0.0, 0.3), (0.05, 0.0), (0.005, 0.0), (0.2, -0.2)):
+            with self.subTest(mu=mu, k=k):
+                p = np.array(best)
+                p[poi], p[1 - poi] = mu, best[1 - poi] + k
+                got = diag._distance_to_minimum(observed_data, model, p, [0, 1], diag._covariance(observed_data, model, p)[0])
+                want = self.decrease_by_scipy(model, observed_data, p)
+                self.assertGreater(got, diag.EDM_MAX)
+                self.assertAlmostEqual(got / want, 1.0, delta=0.05)
+
+    def test_a_stopped_fit_is_continued_to_the_minimum(self):
+        # one bin, closed form: mu = (n - b) / s = 20 / s with the nuisance at its nominal value; pyhf stays at mu = 1
+        for signal in (4e5, 1e-6):
+            with self.subTest(signal=signal):
+                spec = ScaleOfTheSignalYield.one_bin(signal, 100.0, 120.0, 0.05)
+                model, observed_data = self.model(spec)
+                stopped = np.array(model.config.suggested_init(), float)
+                p, _ = diag._continue_fit(observed_data, model, stopped)
+                cov, free, _, _ = diag._covariance(observed_data, model, p)
+                self.assertLessEqual(diag._distance_to_minimum(observed_data, model, p, free, cov), diag.EDM_MAX)
+                poi = model.config.poi_index
+                self.assertAlmostEqual(p[poi] * signal, 20.0, delta=0.5)
+                # a refit with the nuisance at +1: the background is 105 and mu s = 15
+                q, _ = diag._refit(observed_data, model, p, {1 - poi: 1.0}, True)
+                self.assertAlmostEqual(q[poi] * signal, 15.0, delta=0.5)
+
+
 if __name__ == "__main__":
     unittest.main()
