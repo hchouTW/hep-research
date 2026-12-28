@@ -9021,3 +9021,70 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.93.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## ROUTING-DOCUMENTED-HANDOVER (2026-12-28, claude-sonnet-5-5): two simulator-tuning cases may be handed over
+
+The expected owners of `st-simcal-2` (hep-detector) and `st-simcal-nat-1` (hep-statistics) follow the owner table of `simcal.md` and stay.
+Each skill hands the topic to the other in its own text, and in most runs that failed the strict score the owner was opened second. The strict
+score counted these as misses. A case may now name one skill that opens first (`handover_from`); it passes only when the owner is
+opened after it, and the static check requires the hand-over line in the text of the first skill. Only these two cases use the field.
+
+The rule was written after the old results were known, so it was tested on 16 new runs with the pass mark, 7 of 8 each, committed before them.
+`st-simcal-nat-1`: 8 of 8, closed. `st-simcal-2`: 6 of 8, below the mark; it stays open. Its two misses opened hep-statistics alone. Strict scores of the two
+cases before and after this change must not be compared.
+
+## G4SIM-DIGI-LOG-GAMMA (2026-12-28, E6, Linux login host; macOS values from CI logs): one log Gamma for Python and C++
+
+**Problem**: fuzz seed 3417218870 failed on macOS arm64 (`platforms` run 51570108306, job 159400801722): dark counts of mean
+0.05 * 2^53 = 4.5e14 differed between `g4sim_digi` and Python. G4SIM-DIGI-PLATFORM had found that `math.lgamma` is fused
+there; its remedy was to refuse the host.
+
+**Cause, measured on Linux**: with CPython's `m_lgamma` transcribed and its last multiply-add fused, Python on Linux gives
+the 4 charges that the macOS log prints for Python, bit for bit; without the fused step it gives the 4 that the log prints for C++.
+Changing every `log` by one unit in the last place reproduces 3 of the 4 accepted counts, not all. g++ with
+`-ffp-contract=fast -march=haswell` also gives 3 of 4; with `-ffp-contract=off`, also with FMA hardware, `g4sim_digi` is unchanged.
+At this mean the two sides of the acceptance test are differences of numbers near 1.5e16, where doubles are 2 apart.
+
+**Change**: `rng.log_gamma` replaces `math.lgamma` in `rng._poisson_ptrs`. No C++ change.
+
+**Checks** (Python 3.13.18, g++ 11.5, glibc 2.34):
+- Transcription against `math.lgamma`: 650,000 arguments from 1 to 1e19, no difference. Old against current `rng.py`:
+  150,000 PTRS draws at means from 30 to 8e18, no difference; 12.5 against 12.9 microseconds per draw.
+- The fuzz module at the seed with `math.lgamma` fused in the process: before the change both halves fail with the rows
+  of the macOS log; after it both pass. Without that replacement it passes on Linux as before.
+- `tests/core/test_simulation_rng.py` pins the 4 draws, forbids `math.lgamma`, and shows that a fused log Gamma gives the
+  recorded macOS counts. `test_g4sim_digi_equiv.py` compares the same streams with C++.
+
+**Not shown**: agreement on macOS after the change; no run there was made. The platform list is unchanged.
+**Seen on the way, not changed**: from means of about 2e14 the variance of PTRS draws is too large on every host
+(1.09 times the mean at 2e14, 1.22 at 4.5e14, 1.57 at 1e18): see follow-ups.
+Passing checks show software consistency, not physical validity.
+
+## SCIFIX-EVIDENCE-RAISE-REST (2026-12-28, E6): last seven science corrections below their minimum grade
+
+Same method as SCIFIX-EVIDENCE-RAISE-S1: real runs on `git archive` exports of the parent and the fix with only the test file copied in
+(for the g4sim_digi tests also their helper `g4sim_digi_support.py`, which is identical in all versions; for the older ML commits the
+skill folder name inside the copy was mapped), then on the current code. No code under test was changed. Python 3.13.18, g++, NumPy 2.4.6,
+SymPy 1.14.0, PyTorch 2.14.1 (CPU). Tolerances were fixed before the first run and not changed.
+
+| Evidence test | Oracle kind | Parent | Fix | Current |
+|---|---|---|---|---|
+| `test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_fourth_moment_follows_the_symbolic_binomial` | symbolic | fail, assertion (4 of 4 cases) | pass | pass |
+| `test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_exchanging_the_two_channels_exchanges_the_counts` | invariant | pass | pass | pass |
+| `test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_equal_bins_are_summed_exactly_up_to_the_closed_form_limit` | analytic | fail, assertion (14 of 22 cases) | pass | pass |
+| `test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_negative_codes_scale_with_the_lsb_down_to_minus_2_63` | analytic | fail, assertion (52 cases) | pass | pass |
+| `test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_order_and_partition_of_the_bins_do_not_matter` | invariant | pass | pass | pass |
+| `test_trainer_oracles.py::NegativeWeights::test_every_offered_treatment_keeps_the_class_totals_or_warns` | exhaustive | fail, assertion (15 of 32 cases) | pass | pass |
+| `test_trainer_oracles.py::NegativeWeights::test_every_offered_treatment_learns_the_symbolic_optimum_or_warns` | symbolic | fail, assertion (0.386 instead of 0.25) | pass | pass |
+| `test_audit_metric_layer.py::MetricTests::test_asimov_against_the_likelihood_ratio_on_the_asimov_dataset` | analytic | fail, assertion (4.1e-5, tolerance 1e-14) | pass | pass |
+| `test_trainer_oracles.py::WeightsHash::test_hash_changes_exactly_when_the_stored_weights_change` | exhaustive | fail, assertion (18 of 51 cases) | pass | pass |
+
+- Raised: G4SIM-DIGI-BTPE-K-SQUARED and G4SIM-DIGI-INT64-RANGE (C2 D3 to C3 D3; the recorded revert mutants were not run again),
+  ML-NEGWEIGHTS (C3 D1 to C3 D2), ML-SMALL-C26 (C1 D2 to C2 D2).
+- Not raised: G4SIM-DIGI-SQUARES-LIBM-POW (C2 D3: the target is CPython's own `x ** 2`, so there is no second source for it),
+  GEANT4-LOW-COUNT-EXACT (C4 D1: parent and fix share no input that reaches the estimate), DR-WP2-06-MS (C3 D0: the parent has no mass input).
+
+Limits: ML-NEGWEIGHTS still bundles several defects; its refusals of bad input have regression tests only. The parent's treatment `dropped`
+is refused by the fix, so the two training oracles run over the treatments that each version offers. The two kinds of
+G4SIM-DIGI-BTPE-K-SQUARED both look at moments of the production draws. The dark-count sum and the transit counts of
+G4SIM-DIGI-INT64-RANGE have regression tests only.

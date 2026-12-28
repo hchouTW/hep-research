@@ -3,6 +3,19 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+- **Poisson draws of the response pipeline no longer depend on how Python was compiled**: at a mean of 30 or more,
+  `core/simulation/rng.py` used `math.lgamma`. On macOS arm64 CPython compiles it with fused multiply-adds, which moves its
+  last bit, so at very large means (1 of 200 test draws at 4.5e13; 3 % of draws at 4.5e14) Python drew another count than
+  `g4sim_digi` and than Python on Linux. The module now has its own `log_gamma`, the unfused algorithm that `g4sim_digi`
+  already follows. Draws on Linux x86_64 are unchanged. The C++ is unchanged (G5's source hash stands), and `g4sim_digi`
+  still runs only on Linux x86_64. Self-check caches of `g4sim_digi` are renewed once, because the hash of `rng.py`
+  enters their key. Evidence: VALIDATION G4SIM-DIGI-LOG-GAMMA.
+- Routing evaluation: a case can record a documented hand-over (`handover_from`); used by two simulator-tuning cases. No skill text changes.
+- Evidence of four science corrections raised to the minimum grade; three stay below it with the reason. Tests and records only.
+  Evidence: VALIDATION SCIFIX-EVIDENCE-RAISE-REST.
+
 ## 0.93.0 (2026-12-28)
 
 Minor release (PR #536): contracts 3.39.0, three science corrections (one S1, two S2) and an optional blinding mode.

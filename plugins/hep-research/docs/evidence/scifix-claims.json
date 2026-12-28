@@ -3194,5 +3194,63 @@
   "verification_strength": "page",
   "numeric_quotation_allowed": true,
   "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2542",
+  "claim": "A signed integer type of width N represents the values from -2^(N-1) to 2^(N-1) - 1; converting a floating-point value whose truncated value the integer type cannot represent is undefined behaviour.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2527"
+  ],
+  "location": "N4861 6.8.1 [basic.fundamental] paragraph 1; 7.3.10 [conv.fpint] paragraph 1",
+  "scope": {
+   "text": "g4sim_digi int64 limits (G4SIM-DIGI-INT64-RANGE)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2543",
+  "claim": "A binary classifier trained with the cross-entropy loss, in which event weights may be negative, has its minimum where g / (1 - g) is the local average weight at x.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2528"
+  ],
+  "location": "arXiv:2007.11586v2 sec. III A eqs. (13)-(14), p. 4",
+  "scope": {
+   "text": "train_classifier.py with signed weights (ML-NEGWEIGHTS)"
+  },
+  "limitations": "the paper compares a weighted sample with the same sample at unit weight; the oracle uses two samples that both carry signed weights, and SymPy takes the derivative of the loss for that case",
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2544",
+  "claim": "For a counting experiment with known background b the median discovery significance is the root of q0 on the Asimov value n = s + b, sqrt(2((s + b) ln(1 + s/b) - s)).",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2526"
+  ],
+  "location": "arXiv:1007.1727v3 sec. 5.1.1 eqs. (94)-(97), pp. 25-26",
+  "scope": {
+   "text": "hep_metrics.asimov_significance (ML-NEGWEIGHTS)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
  }
 ]

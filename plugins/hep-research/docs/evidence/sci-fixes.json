@@ -4128,49 +4128,75 @@
     "tests/skills/hep_ml/test_audit_metric_layer.py::MetricTests::test_fractional_label_is_refused_by_both_clis",
     "tests/skills/hep_ml/test_audit_metric_layer.py::MetricTests::test_prior_shift_needs_positive_ratio",
     "tests/skills/hep_ml/test_calibration.py::Cli::test_cli_strict_json_and_calibration_block",
-    "tests/skills/hep_ml/test_training_pipeline.py::TrainClassifierPipelineTests::test_negative_weights_signed_with_net_weight_batch_report"
+    "tests/skills/hep_ml/test_training_pipeline.py::TrainClassifierPipelineTests::test_negative_weights_signed_with_net_weight_batch_report",
+    "tests/skills/hep_ml/test_trainer_oracles.py::NegativeWeights::test_every_offered_treatment_keeps_the_class_totals_or_warns",
+    "tests/skills/hep_ml/test_trainer_oracles.py::NegativeWeights::test_every_offered_treatment_learns_the_symbolic_optimum_or_warns",
+    "tests/skills/hep_ml/test_audit_metric_layer.py::MetricTests::test_asimov_against_the_likelihood_ratio_on_the_asimov_dataset"
    ],
    "oracle_kinds": [
+    "exhaustive",
+    "symbolic",
     "analytic",
-    "independent-implementation",
     "invariant"
    ],
    "correctness": "C3",
-   "discrimination": "D1",
+   "discrimination": "D2",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "D scope: the analytic oracle test_asimov_against_pyhf passes on parent 153307a6 and the brute-force eq. 2.2 oracle errors there (cell_resample is new in the fix); only the regression tests have parent records: D1, and no killed revert mutant is recorded (VALIDATION SCIFIX-PLAN-B3-B6)",
+    "the entry bundles several defects of one commit. Negative weights in the training have two independent kinds and the precision of the Asimov significance has one; the refusals (fractional labels, a prior ratio that is not positive, a bad sigma_b, negative weights in the DisCo penalty) have regression tests only, which fail on the parent",
+    "the parent's treatment dropped is refused by the fix, so the two training oracles run over the treatments that each version offers and require that none of them biases the result without a warning; the treatment abs is covered by its warning only",
+    "the oracles test_asimov_against_pyhf (passes on the parent) and the brute-force reading of eq. 2.2 (errors there, cell_resample is new) stay as parent records and no longer count in independence",
     "mutants: VALIDATION SCIFIX-ORACLES-BATCH2 names the rule and the reference each mutant failed, not the function; the file is the advisory's"
    ],
    "note": "per-test parent record of fix ef5d068f (VALIDATION SCIFIX-PARENT-RECORDS 2026-10-20); Asimov Z against q0 on the Asimov dataset and Eq. 20 against the profiled on/off likelihood (mpmath), cell resampling against a brute-force reading of eq. 2.2, the pre-fix float expression and dropped negative events as negative controls; 4 local mutants killed (VALIDATION SCIFIX-ORACLES-BATCH2 2026-10-20)",
    "independence": [
     {
-     "kind": "analytic",
-     "test": "tests/skills/hep_ml/test_audit_metric_layer.py::MetricTests::test_asimov_against_pyhf",
-     "basis": "third-party",
-     "detail": "pyhf q0 on the Asimov dataset, shapesys for sigma_b, 6e-13 (required stats-backends gate)",
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_trainer_oracles.py::NegativeWeights::test_every_offered_treatment_keeps_the_class_totals_or_warns",
+     "basis": "exhaustive",
+     "detail": "all 16 sign patterns of four signal weights of size 1, 2, 4, 8, for every treatment that the command offers for --negative-weights: the total training weight of each class is the exact sum of the input weights, or the summary carries a bias warning. On the parent the offered treatment dropped changes the total without a warning in all 15 patterns with a negative weight",
      "requires": {
       "core": [
        "numpy",
        "scipy"
       ],
       "backend": [
-       "pyhf"
+       "torch"
       ]
      },
-     "expected_from": "third-party-definition"
+     "expected_from": "exhaustive"
     },
     {
-     "kind": "independent-implementation",
-     "test": "tests/skills/hep_ml/test_audit_metric_layer.py::MetricTests::test_cell_resampling_matches_a_brute_force_reading_of_eq_2_2",
+     "kind": "symbolic",
+     "test": "tests/skills/hep_ml/test_trainer_oracles.py::NegativeWeights::test_every_offered_treatment_learns_the_symbolic_optimum_or_warns",
      "basis": "locator",
-     "detail": "Andersen & Maier, arXiv:2109.07851v2 Sec. 2, eq. (2.2), p. 3 (read 2026-10-22; it was cited as sect. 2.2, which is the nearest-neighbour search): seed, cell grown until its summed weight is non-negative, w_i -> |w_i| sum_C w / sum_C |w|",
-     "source_id": "scifix:S11",
-     "locator_id": "scifix:C27",
+     "detail": "SymPy minimizes the signed cross-entropy of a cell over the score (Nachman and Thaler, arXiv:2007.11586v2, eqs. (13) and (14), p. 4, read 2026-12-28); a network trained through the command on two cells of mixed-sign events reaches 1/4 and 2/3 within 0.02 for every offered treatment without a warning. On the parent dropped gives 0.386 instead of 0.25",
+     "source_id": "scifix:S2528",
+     "locator_id": "scifix:C2543",
      "requires": {
       "core": [
+       "mpmath",
        "numpy",
-       "scipy"
+       "scipy",
+       "sympy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     },
+     "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_ml/test_audit_metric_layer.py::MetricTests::test_asimov_against_the_likelihood_ratio_on_the_asimov_dataset",
+     "basis": "locator",
+     "detail": "precision part of the fix: Z^2 = q0 on the Asimov data set n = s + b (Cowan et al., arXiv:1007.1727v3, eqs. (95) and (97), p. 26, read 2026-12-28), evaluated with mpmath at 50 digits for s/b from 1e-12 to 1e4; the parent is off by 4.1e-5 at s/b = 1e-12 (tolerance 1e-14)",
+     "source_id": "scifix:S2526",
+     "locator_id": "scifix:C2544",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy"
       ],
       "backend": []
      },
@@ -4312,6 +4338,60 @@
       "backend": [
        "torch"
       ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_trainer_oracles.py::NegativeWeights::test_every_offered_treatment_keeps_the_class_totals_or_warns",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-REST",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_trainer_oracles.py::NegativeWeights::test_every_offered_treatment_learns_the_symbolic_optimum_or_warns",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-REST",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_audit_metric_layer.py::MetricTests::test_asimov_against_the_likelihood_ratio_on_the_asimov_dataset",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-REST",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy"
+      ],
+      "backend": []
      }
     }
    ],
@@ -4641,19 +4721,37 @@
    "severity": "S2",
    "evidence_tests": [
     "tests/skills/hep_ml/test_training_pipeline.py::TrainClassifierPipelineTests::test_clean_manifest_summary_shape_and_hash",
-    "tests/skills/hep_ml/test_trainer_oracles.py::TrainerOracles::test_model_hash_is_the_hash_of_the_stored_weights"
+    "tests/skills/hep_ml/test_trainer_oracles.py::TrainerOracles::test_model_hash_is_the_hash_of_the_stored_weights",
+    "tests/skills/hep_ml/test_trainer_oracles.py::WeightsHash::test_hash_changes_exactly_when_the_stored_weights_change"
    ],
    "oracle_kinds": [
+    "exhaustive",
     "behavioral"
    ],
-   "correctness": "C1",
+   "correctness": "C2",
    "discrimination": "D2",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
-    "C1: no independent oracle kind; S2 needs C2. The test that reads the checkpoint with zipfile and pickle repeats the tool's own hash recipe (names, dtypes, shapes, bytes)"
+    "one small network on the CPU; the edits are made through a wrapper around write_scores, which both commits have, because the command has no option that changes a stored checkpoint; the test that repeats the tool's hash recipe stays a regression test and is not counted"
    ],
    "note": "split from ML-SMALL (sci-fix improvement plan B6, 2026-10-22); train_classifier.py hashed the checkpoint file with its paths and optimizer state; fix fd637dcc hashes the weights only (names, dtypes, shapes, bytes); the test fails by assertion on parent f5cc59a7 (another hash) (VALIDATION SCIFIX-PARENT-RECORDS 2026-10-20)",
-   "independence": [],
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_trainer_oracles.py::WeightsHash::test_hash_changes_exactly_when_the_stored_weights_change",
+     "basis": "exhaustive",
+     "detail": "every single edit of the checkpoint of a network with 15 parameters in 6 tensors, made between the training and the run summary: 33 edits of the weights (each parameter moved to the next float32; each tensor renamed, or given another dtype or shape with the same bytes) give 33 different new hashes; replacing or removing each other entry, storing the tensors in another order, or another folder leaves the hash. Expected from what was edited; no hash recipe is repeated",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
    "commits": {
     "parent": "f5cc59a75c9a57d16549c647b7fb31fc773822d1",
     "fix": "fd637dcc8b5469e1e5fd882e1b61e42c5fc216db",
@@ -4688,6 +4786,23 @@
      "env": "E6",
      "adapted_parent": false,
      "validation": "SCIFIX-EVIDENCE-RAISE-S2A",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_trainer_oracles.py::WeightsHash::test_hash_changes_exactly_when_the_stored_weights_change",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-REST",
      "requires": {
       "core": [
        "numpy"
@@ -6735,7 +6850,7 @@
    "discrimination": "D1",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "D1 only: not every evidence node fails on the parent by assertion (parent_records: an error where the test needs an interface new in the fix, a pass where the core function predates the wiring commit); risk 11 of the program spec"
+    "D1 only: the parent and the fix share no input that reaches the corrected estimate. On the parent only 'check_geant4_study.py summarize' gives a proportion an error, and the fix removes that command; the fix takes proportions from a simulation-summary/1, which the parent refuses, and reads the parent's geant4-run-summary/1 with its old error unchanged. The interval functions predate the fix, so their oracles pass on the parent (run 2026-12-27); risk 11 of the program spec"
    ],
    "note": "Clopper-Pearson and Garwood reuse tail_estimation and poisson_diagnostics; invariants (complement symmetry, nesting in the level); negative control: the pre-fix normal interval covers below 0.75 at n = 20, p = 0.05 by the same enumeration (VALIDATION GEANT4-CORRECTNESS)",
    "independence": [
@@ -12844,16 +12959,17 @@
    "severity": "S1",
    "oracle_kinds": [
     "analytic",
+    "symbolic",
+    "invariant",
     "behavioral"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D3",
    "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "below the S1 minimum (C3 and D2): one counted independent kind, the analytic moment oracle (basis locator: PDG RPP 2026, 39. Probability, Table 39.1, binomial mean Np and variance Npq; scifix:S2519, scifix:C2536), whose expected values come from a formula transcribed from the table (transcription rule, reported, not enforced); no second kind was found: the Python reference core/simulation/digitize.py (with rng.py and response.py) is not counted as an independent kind, although A68's table names it one: it was written by the same AI assistant as g4sim_digi (g4sim S4 8b75203c7 and S8 44c6688d2, Co-Authored-By Claude), g4sim_digi being its draw-for-draw port, and no person checked its values, so under the maintainer's rule on oracle independence (2026-10-20) it has none of the four bases; its comparisons are recorded as behavioural consistency evidence (the reverse of the reading taken in G4SIM-EFFMAP-ROW-BY-BIN)",
+    "two counted independent kinds, analytic (mean and variance, PDG RPP 2026 Table 39.1) and symbolic (fourth moment, SymPy); both look at moments of the same production draws at the same four (N_b, p), and neither checks the step-52 term by itself. The Python reference core/simulation/digitize.py (with rng.py and response.py) is not counted: the same AI assistant wrote it and g4sim_digi, and no person checked its values, so it has none of the four bases of the maintainer's rule (2026-10-20)",
     "third-party implementations checked and not usable as a basis: NumPy 2.2.2's binomial (Generator and RandomState) shows the parent's excess tails at these N (tail fraction beyond k = 3.04e9 at N = 8e18, p = 0.3: 0.034 against 0.019 for the normal limit), consistent with the same int64 k * k in its BTPE (its source was not read for this entry): it serves as the negative control; scipy.stats.binom.cdf returns 0 or 1 at N ~ 8e18; CPython 3.13's random.binomialvariate gives standardized standard deviations of 1.6 to 5 at these N (lgamma of 1e19 loses the precision its acceptance test needs). The 1988 BTPE paper (Kachitvichyanukul and Schmeiser) was not read, so no locator on the algorithm itself is claimed",
     "the moment oracle is statistical: five standard errors at 40,000 events per case (mean of z within 0.025, variance within 0.0354); on the parent the variance is 1.077 (N 6e18, p 0.2) to 1.193 (9.2e18, 0.45), 2.2 to 5.5 times the tolerance; a defect that changed fewer draws could pass it",
-    "what would raise it to C3: a person's check of rng._binomial_btpe's step-52 term against the published algorithm or NumPy's distributions.c (basis person or locator), or a test hook exposing t on the parent tree (none exists there)",
     "the author allowed the S1 entries of task g4sim-digi at the evidence obtained on 2026-12-05 ('allow S1 evidence', the user to the lead, 2026-12-05): a decision to proceed below the S1 minimum, not a per-entry sign-off (no review record)",
     "agent work only: no review of this entry yet; the task's final review (rule 12) is run by a lead session the user starts"
    ],
@@ -12871,6 +12987,22 @@
       "backend": []
      },
      "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_fourth_moment_follows_the_symbolic_binomial",
+     "basis": "third-party",
+     "detail": "SymPy's own generating function of one Bernoulli trial (sympy.stats), N independent trials, cumulants k2 and k4 by symbolic differentiation: the mean of z^4 is 3 + k4 / k2^2. The production binary at the four (N_b, p) of the moment oracle, 40,000 events each, another seed (403), within five standard errors (0.245), fixed before the first run. Parent: 4.31, 4.52, 3.79, 4.53 instead of 3",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
     }
    ],
    "commits": {
@@ -12919,6 +13051,37 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_fourth_moment_follows_the_symbolic_binomial",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-REST",
+     "requires": {
+      "core": [
+       "mpmath",
+       "numpy",
+       "scipy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_exchanging_the_two_channels_exchanges_the_counts",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-REST",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -12935,7 +13098,9 @@
    "evidence_tests": [
     "tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_binomial_counts_have_the_table_39_1_mean_and_variance",
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_btpe_at_photon_numbers_from_6e18_to_2_63",
-    "tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_negative_control_numpy_binomial_fails_the_same_moments"
+    "tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_negative_control_numpy_binomial_fails_the_same_moments",
+    "tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_fourth_moment_follows_the_symbolic_binomial",
+    "tests/adapters/test_g4sim_digi_scifix_oracles.py::BinomialMoments::test_exchanging_the_two_channels_exchanges_the_counts"
    ],
    "review": {
     "by": "maintainer (hchouTW)",
@@ -12953,18 +13118,20 @@
    "severity": "S1",
    "oracle_kinds": [
     "exhaustive",
+    "analytic",
+    "invariant",
     "behavioral"
    ],
-   "correctness": "C2",
+   "correctness": "C3",
    "discrimination": "D3",
-   "negative_control_emulates_pre_fix": false,
+   "negative_control_emulates_pre_fix": true,
    "gaps": [
-    "below the S1 minimum (C3 and D2): one counted independent kind, the exhaustive boundary oracle (basis exhaustive: every ordered pair of six photon numbers around 2^53, 2^62 and 2^63, expected from CPython's exact integer sum and digitize.digitize's rows); C4 is not claimed: the stated domain is a boundary set, not the defect's domain; no second kind was found: the Python reference core/simulation/digitize.py (with rng.py and response.py) is not counted as an independent kind, although A68's table names it one: it was written by the same AI assistant as g4sim_digi (g4sim S4 8b75203c7 and S8 44c6688d2, Co-Authored-By Claude), g4sim_digi being its draw-for-draw port, and no person checked its values, so under the maintainer's rule on oracle independence (2026-10-20) it has none of the four bases; its comparisons are recorded as behavioural consistency evidence (the reverse of the reading taken in G4SIM-EFFMAP-ROW-BY-BIN)",
+    "two counted independent kinds: the exhaustive boundary oracle (every ordered pair of six photon numbers around 2^53, 2^62 and 2^63; C4 is not claimed, the stated domain is a boundary set) and the closed-form limits of the photon draw, the photoelectron sum and the code (analytic). The dark-count sum and the transit counts have regression tests only. The Python reference core/simulation/digitize.py is not counted: the same AI assistant wrote it and g4sim_digi, and no person checked its values",
     "the PTRS part (candidate kept as a double, accepted count outside int64) is evidenced only through the test-hook build (--test-poisson, new in the fix: parent error, not counted) against rng._poisson_ptrs on a stub stream, and through test_an_accepted_poisson_dark_count_outside_int64_exits_2; the injected-uniform tests have no parent record that counts",
     "on the parent c436c03c2 several cases already exit 2 for another reason: the cast of 2^63 gives INT64_MIN and then binomial-parameters (11 of the oracle's 19 refused pairs and test_a_photon_draw_of_2_63_or_more_exits_2), and a wrapped sum gives a NaN charge and signal-nan (8 pairs and the two dark-count tests); at the release f744e72b0, before ff22ee412 moved the clamp, the draw cast gave 0 photons with exit 0. These records fail by assertion on the reason (int64-range); the remaining cases exit 0 with wrapped or clamped numbers",
-    "what would raise it to C3: a second independent kind, for example a person's check of the int64 sites or a third-party exact integer reference for the PTRS candidate; the boundary oracle could be widened (more neighbours of 2^63, the dark-count sum) but stays one kind",
     "the author allowed the S1 entries of task g4sim-digi at the evidence obtained on 2026-12-05 ('allow S1 evidence', the user to the lead, 2026-12-05): a decision to proceed below the S1 minimum, not a per-entry sign-off (no review record)",
-    "agent work only: no review of this entry yet; the task's final review (rule 12) is run by a lead session the user starts"
+    "agent work only: no review of this entry yet; the task's final review (rule 12) is run by a lead session the user starts",
+    "the closed-form oracle has 14 refused cases on the parent: 6 exit 0 with a wrapped count, 8 exit 2 for another reason and fail on the reason only"
    ],
    "note": "Task g4sim-digi WP1a item 5 ('Integer ranges' and 'PoissonPtrs candidate outside int64'; rule 13, S1 approved in A68, advisory SFA-2026-068). The released binary (g4sim S8, 44c6688d2, 0.64.0) cast and summed in int64 where rng.py and response.py keep exact Python ints; values beyond int64 are now refused (C++ stricter, class (b); the evaluator gives digitizer_divergence). Parent c436c03c2: the boundary oracle fails on all 19 pairs whose sum reaches 2^63 (the 17 below pass), and the six regression tests fail by assertion (exit 0, or exit 2 for another reason); the two injected-uniform PTRS tests cannot run there (no hook: parent error). Local mutants on the records commit's tree: CheckedSum reverted to the parent's plain int64 sum, killed by the boundary oracle and the photoelectron-sum, dark-count and transit-count tests; the photon-draw range check removed (the parent's cast), killed by the boundary oracle and the photon-draw test. Parent records: VALIDATION G4SIM-DIGI-WP1A-SCIFIXES.",
    "independence": [
@@ -12978,6 +13145,32 @@
       "backend": []
      },
      "expected_from": "exhaustive"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/adapters/test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_equal_bins_are_summed_exactly_up_to_the_closed_form_limit",
+     "basis": "locator",
+     "detail": "a signed type of width 64 holds -2^63 to 2^63 - 1, so m bins of a photons have a photoelectron number exactly when a < 2^63 / m: for m = 1 to 8 the last double below the limit gives m a, the first one at or above it exits 2 (int64-range), and so does the first one at or above 2^64 / m (m = 3 to 8), where the parent prints a small wrapped count with exit 0. digitize.py is not used",
+     "source_id": "scifix:S2527",
+     "locator_id": "scifix:C2542",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
+    },
+    {
+     "kind": "analytic",
+     "test": "tests/adapters/test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_negative_codes_scale_with_the_lsb_down_to_minus_2_63",
+     "basis": "locator",
+     "detail": "code = signal / lsb: a code c that is an exact integer at lsb 2^-60 is c 2^j at lsb 2^-(60 + j), printed down to -2^63 and refused below; the parent prints -9e18 with exit 0. digitize.py is not used",
+     "source_id": "scifix:S2527",
+     "locator_id": "scifix:C2542",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "transcribed-formula"
     }
    ],
    "commits": {
@@ -13102,6 +13295,45 @@
       "core": [],
       "backend": []
      }
+    },
+    {
+     "test": "tests/adapters/test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_equal_bins_are_summed_exactly_up_to_the_closed_form_limit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-REST",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_negative_codes_scale_with_the_lsb_down_to_minus_2_63",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-REST",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/adapters/test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_order_and_partition_of_the_bins_do_not_matter",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SCIFIX-EVIDENCE-RAISE-REST",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -13135,7 +13367,10 @@
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_code_below_minus_2_63_exits_2",
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_a_transit_count_above_2_53_exits_2",
     "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_poisson_candidates_outside_int64_are_rejected_as_in_python",
-    "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_poisson_on_injected_uniforms_matches_python"
+    "tests/adapters/test_g4sim_digi_equiv.py::Equivalence::test_poisson_on_injected_uniforms_matches_python",
+    "tests/adapters/test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_equal_bins_are_summed_exactly_up_to_the_closed_form_limit",
+    "tests/adapters/test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_negative_codes_scale_with_the_lsb_down_to_minus_2_63",
+    "tests/adapters/test_g4sim_digi_scifix_oracles.py::Int64Boundary::test_order_and_partition_of_the_bins_do_not_matter"
    ],
    "review": {
     "by": "maintainer (hchouTW)",
@@ -13160,7 +13395,8 @@
    "negative_control_emulates_pre_fix": false,
    "gaps": [
     "below the S1 minimum (C3 and D2): one counted independent kind, the production-path comparison whose expected squares are CPython's own float ** (basis third-party: float_pow takes |x| and calls the C library's pow); the target is by definition Python's x ** 2, so no second definition of the square exists, and both the oracle and the fix call the same glibc pow: the record shows that g4sim_digi reproduces CPython's evaluation, not that pow is right. The rest of each expected row comes from the Python reference: the Python reference core/simulation/digitize.py (with rng.py and response.py) is not counted as an independent kind, although A68's table names it one: it was written by the same AI assistant as g4sim_digi (g4sim S4 8b75203c7 and S8 44c6688d2, Co-Authored-By Claude), g4sim_digi being its draw-for-draw port, and no person checked its values, so under the maintainer's rule on oracle independence (2026-10-20) it has none of the four bases; its comparisons are recorded as behavioural consistency evidence (the reverse of the reading taken in G4SIM-EFFMAP-ROW-BY-BIN)",
-    "the bit-level comparison of the variance and shape (test_squares_give_the_variance_and_shape_bits_of_python, 360 cases) runs only in the test-hook build (--test-moments, new in the fix: parent error, not counted); it is kept as supporting evidence. A second kind could be an exhaustive record over a stated range of consecutive doubles, through the production path so that it can fail on the parent, or a person's check",
+    "a second independent kind was looked for again on 2026-12-28 and does not exist for this claim: the target is CPython's own x ** 2. Exact arithmetic would favour the parent, because x * x is correctly rounded and the C library's pow is not always, and an exhaustive run over a range of doubles would take its expected values from the same CPython and digitize.py",
+    "the bit-level comparison of the variance and shape (test_squares_give_the_variance_and_shape_bits_of_python, 360 cases) runs only in the test-hook build (--test-moments, new in the fix: parent error, not counted); it is kept as supporting evidence.",
     "the oracle discriminates on 16 of its 80 jobs (14 widths, 2 scales) on the parent: a 1-ulp change moves N_b only near a rounding boundary, so the jobs use means near 1e15; the search is seeded and its found values depend on the host's libm (glibc 2.34 here)",
     "test_the_source_has_no_foldable_square is a static check of the source text: it fails on the parent by assertion and counts as a regression record, not as an oracle",
     "the author allowed the S1 entries of task g4sim-digi at the evidence obtained on 2026-12-05 ('allow S1 evidence', the user to the lead, 2026-12-05): a decision to proceed below the S1 minimum, not a per-entry sign-off (no review record)",

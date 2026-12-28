@@ -1604,6 +1604,44 @@
   "supersedes": [],
   "superseded_by": [],
   "attribution": "G. Cowan, K. Cranmer, E. Gross, O. Vitells",
-  "notes": "sec. 3.2, pp. 10-11 of the e-print read 2026-12-28 for MODEL-SPEC-AUXILIARY-ORDER"
+  "notes": "sec. 3.2, pp. 10-11 of the e-print read 2026-12-28 for MODEL-SPEC-AUXILIARY-ORDER; sec. 5.1.1, pp. 25-26, read 2026-12-28 for ML-NEGWEIGHTS"
+ },
+ {
+  "id": "scifix:S2527",
+  "title": "Working Draft, Standard for Programming Language C++ (N4861)",
+  "authors": "ISO/IEC JTC1 SC22 WG21, R. Smith (editor)",
+  "year": 2020,
+  "url": "https://timsong-cpp.github.io/cppwp/n4861/basic.fundamental",
+  "dois": [],
+  "arxiv_id": null,
+  "journal_ref": "N4861",
+  "tier": 1,
+  "verification_level": "page",
+  "verification_date": "2026-12-28",
+  "publication_date": "2020",
+  "formal_status": "published",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": "ISO/IEC JTC1 SC22 WG21",
+  "notes": "HTML rendering of the draft, sections 6.8.1 and 7.3.10 read 2026-12-28 for G4SIM-DIGI-INT64-RANGE; the draft of C++20, while g4sim_digi is built as C++17"
+ },
+ {
+  "id": "scifix:S2528",
+  "title": "A Neural Resampler for Monte Carlo Reweighting with Preserved Uncertainties",
+  "authors": "B. Nachman, J. Thaler",
+  "year": 2020,
+  "url": "https://arxiv.org/abs/2007.11586v2",
+  "dois": [],
+  "arxiv_id": "2007.11586v2",
+  "journal_ref": null,
+  "tier": 1,
+  "verification_level": "page",
+  "verification_date": "2026-12-28",
+  "publication_date": "2020",
+  "formal_status": "preprint",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": "B. Nachman, J. Thaler",
+  "notes": "pp. 1-4 of the e-print read 2026-12-28 for ML-NEGWEIGHTS; the journal version was not looked up"
  }
 ]
