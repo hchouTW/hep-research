@@ -195,6 +195,27 @@ class KnownPairTests(unittest.TestCase):
                     for column in ("width", "depth", "correction_out_of_domain"):
                         np.testing.assert_array_equal(part[column], whole[column][part["id"]])
 
+    def test_inconsistent_correction_is_refused(self):
+        """Fitting hashes, but a state that can not be used: exit 2, since exit 1 is a verdict."""
+        def state(**changes):
+            return lambda record: record["chains"][0][0][0]["state"].update(changes)
+        for name, change in (("scale", state(scale="a")), ("centre", state(centre=[1, 2, 3, 4, 5])), ("levels", state(levels=[0.1, 0.5])),
+                             ("offset", lambda r: r["chains"][0][1][1]["state"].pop("offset")), ("infinite", state(offset=[1e308] * 5)),
+                             ("farthest", lambda r: r["domain"].pop("farthest")), ("low", lambda r: r["domain"].pop("condition_low")),
+                             ("range", lambda r: r["domain"].update(data_low=["x", "y"])), ("spike", lambda r: r["domain"].pop("spike_at")),
+                             ("inputs", lambda r: r.pop("inputs"))):
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder:
+                copy = Path(folder) / "correction"
+                shutil.copytree(self.work.folder / "out" / "correction", copy)
+                record = json.loads((copy / "correction.json").read_text())
+                del record["content_sha256"]
+                change(record)
+                (copy / "correction.json").write_text(json.dumps({**record, "content_sha256": tool.content_digest(record)}))
+                code, answer = self.work.call("--correction", copy, "--apply", self.work.folder / "other.npz", "--out-dir", Path(folder) / "later")
+                self.assertEqual((code, answer["status"]), (2, "rejected"), answer)
+                self.assertIn("damaged correction", answer["error"])
+                self.assertFalse((Path(folder) / "later").exists())
+
     def test_damaged_correction_is_refused(self):
         for damage in ("trees", "exchanged", "record", "missing"):
             with self.subTest(damage), tempfile.TemporaryDirectory() as folder:
@@ -312,6 +333,109 @@ class ChainTests(unittest.TestCase):
         self.assertEqual(len(np.unique(moved)), len(moved))
         self.assertLess(distance(moved, reference["Y"][:, 0]), 0.03)
 
+    @staticmethod
+    def random_feature(rng, name):
+        """(declaration, function that draws n values, largest and smallest whole or real value that may appear)."""
+        kind = rng.choice(["continuous", "spike", "integer"])
+        low, high = [(None, None), (0, None), (None, 0), (-2.5, 4.5)][rng.integers(4)]
+        feature = {"name": name, "kind": str(kind), **{k: v for k, v in (("lower", low), ("upper", high)) if v is not None}}
+
+        def body(n, moved):
+            y = rng.gamma(2, 0.5 + 0.2 * moved, n)
+            y = y + low if low is not None else (high - y if high is not None else rng.normal(0.2 * moved, 1, n))
+            if None not in (low, high):
+                y = low + (high - low) * rng.beta(1 + moved, 1.5, n)
+            if kind == "integer":
+                return np.clip(np.round(y), *(None if b is None else step(b) for b, step in ((low, math.ceil), (high, math.floor))))
+            # some rows exactly on a bound, fewer than a spike would have
+            y[:3], y[3:6] = (y[:3] if low is None else low), (y[3:6] if high is None else high)
+            return y
+        if kind != "spike":
+            return feature, body
+        below = rng.random() < 0.5
+        edge = (low if below else high)
+        far = -999 if below else 999
+        spike = edge if edge is not None and rng.random() < 0.5 else far
+
+        def with_spike(n, moved):
+            y = body(n, moved)
+            return np.where(rng.random(n) < rng.uniform(0.05, 0.6), spike, y)
+        return {**feature, "spike_at": spike}, with_spike
+
+    def test_no_value_crosses_a_declared_bound(self):
+        """Any combination of kinds, bounds and spikes, for rows that reach beyond the fit; also for replicas."""
+        spikes = set()
+        for seed in range(24):
+            with self.subTest(seed):
+                rng = np.random.default_rng([44, seed])
+                features, draws = zip(*(self.random_feature(rng, f"f{k}") for k in range(3)))
+                config = settings(list(features), training={"rounds": 8, "min_child_weight": 20})
+                events, target = (rows_of([rng.uniform(0, 1, 2500)], [d(2500, side) for d in draws]) for side in (0, 1))
+                chain = fitted(config, events, target)
+                n = 20_000
+                C, Y = rng.uniform(-1, 2, (n, 1)), np.column_stack([d(n, 0) for d in draws])
+                uniform = rng.random(Y.shape)
+                uniform[:50], uniform[50:100] = 0, np.nextafter(1, 0)
+                moved = chain.correct(C, Y, uniform)
+                self.assertTrue(np.isfinite(moved).all())
+                for feature, before, after in zip(config["features"], Y.T, moved.T):
+                    body = after
+                    if feature["kind"] == "spike":
+                        body = after[after != feature["spike_at"]]
+                        self.assertFalse(tool.on_spike(feature, body).any())
+                        others = before[before != feature["spike_at"]]
+                        self.assertEqual(set(np.sign(body - feature["spike_at"])), set(np.sign(others - feature["spike_at"])))
+                        spikes.add((feature["lower"], feature["upper"], feature["spike_at"]))
+                    if feature["kind"] == "integer":
+                        np.testing.assert_array_equal(body, np.round(body))
+                    self.assertGreaterEqual(body.min(), -np.inf if feature["lower"] is None else feature["lower"], feature)
+                    self.assertLessEqual(body.max(), np.inf if feature["upper"] is None else feature["upper"], feature)
+        self.assertGreater(len(spikes), 6)
+
+    def test_integer_bounds_are_whole_numbers(self):
+        feature = settings([{"name": "h", "kind": "integer", "lower": 0.3, "upper": 3.7}])["features"][0]
+        self.assertEqual((feature["lower"], feature["upper"]), (1, 3))
+
+    def test_rounding_at_a_bound(self):
+        """Values next to a spike stay apart from it in single precision; the last whole number is not passed."""
+        rng = np.random.default_rng(52)
+        config = settings([{"name": "y", "kind": "spike", "spike_at": 1000}])
+        events, target = (rows_of([rng.uniform(0, 1, 5000)], [1000 + np.where(rng.random(5000) < share, 0, rng.exponential(scale, 5000))])
+                          for share, scale in ((0.5, 1), (0.2, 0.1)))
+        Y = np.full((100_000, 1), 1000.0)      # rows that leave the spike, some of them at the very lowest level
+        moved = fitted(config, events, target).correct(np.full(Y.shape, 0.5), Y, np.linspace(0, 1, len(Y), endpoint=False)[:, None])
+        self.assertFalse(tool.on_spike(config["features"][0], moved[moved != 1000]).any())
+        self.assertTrue((moved >= 1000).all())
+        feature = settings([{"name": "h", "kind": "integer", "upper": 0}])["features"][0]
+        chain = fitted(settings([feature]), *(rows_of([rng.uniform(0, 1, 5000)], [-rng.poisson(mean, 5000)]) for mean in (1, 1.5)))
+        last = chain.links[0][1]
+        knots = last.at(np.array([[0.5]]))[0]
+        with unittest.mock.patch.object(tool.Conditional, "level_of", lambda *_: np.array([700.0])):
+            self.assertEqual(last.value_at(np.array([700.0]), knots)[0], 0.5)       # rounded to the bound of the smeared values
+            self.assertEqual(chain.correct(np.array([[0.5]]), np.array([[0.0]]), np.array([[0.9]]))[0, 0], 0)
+
+    def test_far_spike_beside_a_bounded_body(self):
+        """A default of -999 beside values above 0, and its mirror image: distribution, range and flags of the other values."""
+        for sign in (1, -1):
+            with self.subTest(sign):
+                rng = np.random.default_rng(45)
+                bound = {"lower": 0} if sign > 0 else {"upper": 0}
+                config = settings([{"name": "y", "kind": "spike", "spike_at": -999 * sign, **bound}])
+
+                def sample(share, scale):
+                    return rows_of([rng.uniform(0, 1, 30_000)],
+                                   [sign * np.where(rng.random(30_000) < share, -999.0, rng.exponential(scale, 30_000))])
+                events, target, judged, reference = (sample(*a) for a in ((0.4, 1.0), (0.2, 1.3)) * 2)
+                moved = fitted(config, events, target).correct(judged["C"], judged["Y"], rng.random(judged["Y"].shape))
+                self.assertLessEqual(distance(moved[:, 0], reference["Y"][:, 0]), 0.03)
+                body = moved[moved != -999 * sign] * sign
+                self.assertGreaterEqual(body.min(), 0)
+                domain = tool.Domain.fit(config["features"], events, target, rng)
+                for before, after, reason in ((-500, 1, "feature-outside-range"), (1, -400, "corrected-outside-data-range"), (-999, -999, None),
+                                              (1, 1, None)):
+                    flags = domain.flags(np.array([[0.5]]), np.array([[before * sign]]), np.array([[after * sign]]))
+                    self.assertEqual([k for k, v in flags.items() if v[0]], [reason] if reason else [])
+
     def test_order_of_the_rows_is_kept(self):
         """At fixed conditions the map rises, far into both tails."""
         config, (events, target, *_), _ = self.pair(10_000, 4)
@@ -340,7 +464,7 @@ class ChainTests(unittest.TestCase):
         self.assertLessEqual(found["signed"], 0.03)
         self.assertGreater(found["absolute"], 0.03)
         # the judgement of the tool uses the signs as well
-        domain = tool.Domain.fit(events, target, rng)
+        domain = tool.Domain.fit(config["features"], events, target, rng)
         result = tool.judge(tool.Trees(config, THREADS), chains["signed"], [], domain, judged, reference, (events, target), 0.0, 0)
         self.assertLessEqual(result["largest_ks"], 0.03)
 
@@ -399,7 +523,7 @@ class ChainTests(unittest.TestCase):
         rng = np.random.default_rng(12)
         x = np.concatenate([rng.uniform(0, 1, 10_000), rng.uniform(2, 3, 10_000)])
         events, target = (rows_of([rng.permutation(x)], [rng.normal(size=20_000)]) for _ in range(2))
-        domain = tool.Domain.fit(events, target, np.random.default_rng(0))
+        domain = tool.Domain.fit(settings(["y"])["features"], events, target, np.random.default_rng(0))
         for condition, y, moved, reason in ((3.5, 0, 0, "condition-outside-range"), (1.5, 0, 0, "condition-in-sparse-region"),
                                             (0.5, 9, 0, "feature-outside-range"), (0.5, 0, -9, "corrected-outside-data-range"), (0.5, 0, 0, None)):
             flags = domain.flags(np.array([[condition]]), np.array([[y]]), np.array([[moved]]))
@@ -504,6 +628,44 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(tool.compare_samples(events, target, settings(["y"], **loose), 0.0)["verdict"], "closes")
         binned = tool.compare_samples(events, target, settings(["y"], condition_bins={"x": [0, 0.25, 0.75, 1]}, **loose), 0.0)
         self.assertEqual(binned["verdict"], "does-not-close")
+
+    def test_last_bin_holds_its_upper_edge(self):
+        rng = np.random.default_rng(46)
+        samples = [rows_of([np.repeat([0.0, 1.0], 2000)], [rng.normal(size=4000)]) for _ in range(2)]
+        result = tool.compare_samples(*samples, settings(["y"], condition_bins={"x": [0, 0.5, 1]}), 0.0)
+        last = [e for e in result["entries"] if e["selection"]][-1]
+        self.assertEqual((last["reason"], round(last["effective_groups"]["events"])), (None, 2000))
+
+    def test_cut_sees_a_tail_that_the_distance_does_not(self):
+        """2% of the data in a far tail: closes at 0.05, and a cut in the tail is wrong by a factor of about 6."""
+        rng = np.random.default_rng(47)
+
+        def sample(tail):
+            y = np.where(rng.random(40_000) < tail, rng.uniform(3, 6, 40_000), rng.normal(0.2, 1.1, 40_000))
+            return rows_of([rng.uniform(0, 1, 40_000)], [y])
+        cut = {"name": "tight", "above": {"y": 3.2}, "tolerance": 0.002}
+        events, target = sample(0), sample(0.02)
+        self.assertEqual(tool.compare_samples(events, target, settings(["y"]), 0.0)["verdict"], "closes")
+        result = tool.compare_samples(events, target, settings(["y"], cuts=[cut]), 0.0)
+        entry = result["entries"][-1]
+        self.assertEqual((result["verdict"], entry["statistic"], entry["state"]), ("does-not-close", "cut", "does-not-close"))
+        for side, table in (("events", events), ("target", target)):
+            self.assertAlmostEqual(entry["efficiency"][side], (table["Y"][:, 0] > 3.2).mean(), places=12)
+        self.assertGreater(entry["efficiency"]["target"], 5 * entry["efficiency"]["events"])
+        self.assertEqual(tool.compare_samples(events, sample(0), settings(["y"], cuts=[cut]), 0.0)["verdict"], "closes")
+        # a background of 2% may explain the difference
+        self.assertNotEqual(tool.compare_samples(events, target, settings(["y"], cuts=[cut]), 0.02)["verdict"], "does-not-close")
+
+    def test_cut_on_two_features_and_empty_cut(self):
+        rng = np.random.default_rng(48)
+        samples = [rows_of([rng.uniform(0, 1, 20_000)], [rng.normal(size=20_000), rng.normal(size=20_000)]) for _ in range(2)]
+        cuts = [{"name": "both", "above": {"a": 0}, "below": {"b": 0}, "tolerance": 0.05}, {"name": "none", "above": {"a": 50}, "tolerance": 0.5}]
+        result = tool.compare_samples(*samples, settings(["a", "b"], cuts=cuts), 0.0)
+        both, none = result["entries"][-2:]
+        Y = samples[0]["Y"]
+        self.assertAlmostEqual(both["efficiency"]["events"], ((Y[:, 0] > 0) & (Y[:, 1] < 0)).mean(), places=12)
+        self.assertEqual((both["state"], none["state"], none["reason"]), ("closes", "inconclusive", "too-few-rows-pass-the-cut"))
+        self.assertEqual((result["verdict"], result["reason"]), ("inconclusive", "too-few-rows-pass-the-cut"))
 
     def test_differing_conditions_are_no_failure_of_the_correction(self):
         rng = np.random.default_rng(28)
@@ -629,6 +791,91 @@ class RunTests(unittest.TestCase):
             self.assertTrue(train and judged)
             self.assertFalse(train & judged)
 
+    def test_same_rows_in_single_precision_are_found(self):
+        rng = np.random.default_rng(49)
+        first = rows_of([rng.normal(size=500)], [rng.normal(size=500)])
+        rounded = {**first, "C": first["C"].astype(np.float32).astype(float), "Y": first["Y"].astype(np.float32).astype(float)}
+        self.assertEqual(tool.shared_rows(first, rounded), 1.0)
+        self.assertEqual(tool.shared_rows(first, rows_of([rng.normal(size=500)], [rng.normal(size=500)])), 0.0)
+
+    def test_marks_in_any_table_are_named(self):
+        """An undeclared -999 in few rows: too few for a refusal, but named in the warnings, also for a stored correction."""
+        with workspace(rows=1500) as work:
+            work.config["id_column"] = "id"
+            work.tables["other"]["width"][:3] = -999
+            work.tables["control_target"]["depth"][:8] = work.tables["control_target"]["depth"].max() + 0.5
+            code, answer = work.save().fit("--apply", work.folder / "other.npz")
+            self.assertEqual(code, 3, answer)
+            text = "\n".join(answer["warnings"])
+            self.assertRegex(text, "other.npz: 3 row\\(s\\) have 'width' = -999.0")
+            self.assertRegex(text, "control_target.npz: 8 row\\(s\\) have 'depth'")
+            self.assertEqual(text.count("apart from the other values"), 2)
+            self.assertRegex(text, "validation, events: 100% of the ids")
+            code, answer = work.call("--correction", work.folder / "out" / "correction", "--apply", work.folder / "other.npz", "--out-dir",
+                                     work.folder / "later")
+            self.assertIn("'width' = -999.0", "\n".join(answer["warnings"]))
+        rng = np.random.default_rng(50)
+        self.assertEqual(tool.repeated_marks(rng.exponential(1, 100_000).astype(np.float32), False), [])
+        self.assertEqual(tool.repeated_marks(rng.poisson(3, 100_000), True), [])
+        self.assertEqual(tool.repeated_marks(np.append(rng.poisson(3, 1000), [-999, -999]), True), [(-999.0, 2)])
+
+    def test_data_are_never_corrected(self):
+        with workspace(rows=1500) as work:
+            work.save()
+            for name in ("control_target", "validation_target"):
+                code, answer = work.fit("--apply", work.folder / f"{name}.npz")
+                self.assertEqual((code, answer["status"]), (2, "rejected"))
+                self.assertIn("never corrected", answer["error"])
+            self.assertEqual(work.fit()[0], 3)
+            for name in ("control_target", "validation_target"):
+                shutil.copy(work.folder / f"{name}.npz", work.folder / "renamed.npz")
+                code, answer = work.call("--correction", work.folder / "out" / "correction", "--apply", work.folder / "renamed.npz",
+                                         "--out-dir", work.folder / "later")
+                self.assertEqual(code, 2)
+                self.assertIn("never corrected", answer["error"])
+
+    def test_every_setting_has_an_effect(self):
+        """No setting is taken and then ignored: each one changes the corrected values, the comparison or the warnings."""
+        changes = {
+            "weight_column": {"weight_column": "w"}, "group_column": {"group_column": "g"}, "id_column": {"id_column": "id"},
+            "target_background_fraction": {"target_background_fraction": {"control": 0.0, "validation": 0.01}}, "chained": {"chained": False},
+            "match_conditions": {"match_conditions": False}, "condition_bins": {"condition_bins": {"energy": [0, 1, 9]}},
+            "cuts": {"cuts": [{"name": "c", "below": {"depth": 0}, "tolerance": 0.1}]}, "replicas": {"replicas": 2},
+            "confidence_level": {"confidence_level": 0.9}, "quantile_levels": {"quantile_levels": 11}, "seed": {"seed": 1},
+            "tolerances": {"tolerances": {"ks": 0.9, "correlation": 0.04}}, "lower": {"features": [{"name": "width", "lower": -60}, "depth"]},
+            "upper": {"features": ["width", {"name": "depth", "upper": 60}]},
+            **{f"training.{k}": {"training": {k: v}} for k, v in (("rounds", 20), ("max_depth", 2), ("eta", 0.3), ("min_child_weight", 5))}}
+        self.assertEqual({k.split(".")[0] for k in changes} | {"negative_weights", "classifier"},
+                         {*tool.DEFAULTS, "tolerances", "lower", "upper"})
+
+        def outcome(work, changed):
+            before = work.config
+            work.config = {**before, **changed}
+            with tempfile.TemporaryDirectory() as folder:
+                code, answer = work.save().fit("--apply", work.folder / "other.npz", out=f"{folder}/out")
+                work.config = before
+                self.assertIn(code, (0, 1, 3), answer)
+                report = json.loads((Path(folder) / "out" / "closure_report.json").read_text())
+                with np.load(Path(folder) / "out" / "other.corrected.npz") as written:
+                    values = [written[c].tolist() for c in ("width", "depth")]
+            return json.dumps([values, report["warnings"], report["control"], report["validation"]], sort_keys=True)
+        with workspace(rows=1200, classifier="logistic") as work:
+            rng = np.random.default_rng(51)
+            for table in work.tables.values():
+                table.update(w=rng.uniform(0.5, 1.5, 1200), g=np.arange(1200) // 2)
+            plain = outcome(work, {})
+            self.assertEqual(plain, outcome(work, {}))
+            for name, changed in changes.items():
+                with self.subTest(name):
+                    self.assertNotEqual(plain, outcome(work, changed))
+
+    def test_unexpected_error_is_not_exit_1(self):
+        """Exit 1 means does-not-close and nothing else."""
+        with unittest.mock.patch.object(tool, "run", side_effect=ZeroDivisionError("x")), workspace(rows=5) as work:
+            code, answer = work.call("--out-dir", work.folder / "out")
+        self.assertEqual((code, answer["status"]), (2, "rejected"))
+        self.assertIn("ZeroDivisionError", answer["error"])
+
     def test_random_numbers_follow_the_id(self):
         """D3 for spike features: another row order gives every row the same value."""
         with workspace(rows=6000, features=[{"name": "isolation", "kind": "spike", "spike_at": 0}], conditioning=["energy"],
@@ -687,7 +934,19 @@ class RunTests(unittest.TestCase):
 
         def one_value(work):
             work.tables["control_target"]["width"][:90] = 0.5
+        def other_side(work):
+            for name, table in work.tables.items():
+                table["width"] = np.where(np.arange(1500) % 5 == 0, 0, np.abs(table["width"]) * (-1 if name == "validation_target" else 1))
+            work.config.update(features=[{"name": "width", "kind": "spike", "spike_at": 0}], id_column="id")
         cases = {
+            "other side of its spike": other_side,
+            "beyond 1e\\+100": put("control_events", "width", 5, 1e200),
+            "weight_column is also": configure(weight_column="width"),
+            "id_column is also": configure(id_column="width"),
+            "at least one entry": configure(cuts=[{"name": "c", "tolerance": 0.1}]),
+            "tolerance must be a number above 0": configure(cuts=[{"name": "c", "tolerance": 0, "above": {"width": 1}}]),
+            "above and below are objects": configure(cuts=[{"name": "c", "tolerance": 0.1, "above": {"energy": 1}}]),
+            "fewer than two whole numbers": configure(features=[{"name": "width", "kind": "integer", "lower": 0.2, "upper": 1.5}], id_column="id"),
             "\\['width'\\] not found": drop("control_events", "width"),
             "'angle' is not finite": put("validation_target", "angle", 5, np.nan),
             "'depth' is not finite": put("other", "depth", 5, np.inf),
@@ -734,6 +993,8 @@ class RunTests(unittest.TestCase):
                                        (("--correction", f, "--out-dir", f / "out"), "needs --apply"),
                                        (("--correction", f, "--config", f / "config.json", "--apply", f / "other.npz", "--out-dir", f / "out"), "takes no"),
                                        (("--correction", f, "--apply", f / "other.npz", "--out-dir", f / "out"), "no such file"),
+                                       (("--events", f / "control_events.npz", "--target", f / "control_target.npz", "--config", f / "config.json",
+                                         "--keep-columns", "energy", "--out-dir", f / "out"), "there are none"),
                                        (("--corr", f, "--out-dir", f / "out"), "unrecognized")):
                 code, answer = work.call(*arguments)
                 self.assertEqual((code, answer["status"]), (2, "rejected"))

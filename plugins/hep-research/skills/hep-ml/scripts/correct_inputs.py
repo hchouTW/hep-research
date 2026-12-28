@@ -9,14 +9,15 @@ data)
 
   fit    --events SIMULATION --target DATA --config FILE --out-dir PATH [--apply SIMULATION ...]
   apply  --correction PATH/correction --apply SIMULATION [...] --out-dir PATH       a stored correction, no fit
-Tables: CSV, .npz, Parquet, ROOT. --apply is for simulation only: data are never corrected. The data of both samples must
-come from control regions; never give a blinded signal region.
+Tables: CSV, .npz, Parquet, ROOT. --apply is for simulation only: data are never corrected, and a file that was given as data is
+refused. The data of both samples must come from control regions; never give a blinded signal region.
 
 --config: a JSON object. Paths in it are relative to its folder. Required:
   features       the features in the order of the chain. Each one is a name (continuous) or an object:
                    {"name": , "kind": "continuous" | "spike" | "integer", "lower": , "upper": , "spike_at": }
-                 lower, upper: physical bounds (optional). spike: a share of the rows has exactly the value spike_at, at the
-                 lower or upper edge of all values (isolation of zero, a default of -999); integer: whole numbers
+                 lower, upper: physical bounds (optional) that no corrected value crosses. spike: a share of the rows has
+                 exactly the value spike_at, at the lower or upper edge of all values (isolation of zero, a default of
+                 -999); the bounds then hold for the other values. integer: whole numbers
   conditioning   the kinematic columns on which the correction depends; every condition that the mismodelling depends on
   tolerances     {"ks": , "correlation": }: the largest distance of two distribution functions, and the largest
                  difference of a rank correlation, that your use of the features can stand
@@ -24,23 +25,30 @@ come from control regions; never give a blinded signal region.
 Optional, with the default:
   weight_column, group_column   null, a name, or {"events": , "target": }. Group: rows that fluctuate together (event,
                  run); a group is never split. Without it every row counts as independent
-  id_column      null; name or list of names that identify a row of --apply; needed for spike and integer features
+  id_column      null; name or list of names that identify a row; needed in --apply for spike and integer features. In the
+                 control and validation tables it is optional: equal ids are then reported
   negative_weights  "refuse", or "average": train on the regression of the signed weight. Closure uses signed weights
   target_background_fraction  null, or {"control": f, "validation": f}: background left in the data. It widens the bounds
   chained        true; false corrects every feature alone and leaves the correlations wrong (for comparison)
   match_conditions  true: for the comparison only, weight the simulation to the conditions of the data, with a
                  classifier fitted on rows that are not judged
-  condition_bins {}, or {condition: rising edges}: distributions are also compared in these bins
+  condition_bins {}, or {condition: rising edges}: distributions are also compared in these bins (rows outside are not)
+  cuts           [], or [{"name": , "above": {feature: value}, "below": {feature: value}, "tolerance": }]: the share of
+                 the rows that pass all conditions of a cut is compared as well; tolerance: absolute, in that share
   replicas       10 refits on resampled groups (0: none), the statistical uncertainty of the correction
-  confidence_level 0.95    quantile_levels 21 (between 0.01 and 0.99)    seed 0    classifier "logistic" or "bdt"
+  confidence_level 0.95    quantile_levels 21 (between 0.01 and 0.99)    seed 0
+  classifier     "logistic" or "bdt", of the split test only
   training       {"rounds": 50, "max_depth": 3, "eta": 0.1, "min_child_weight": 100}
 
 Verdict, for the held-out half of the control sample and for the validation sample:
   closes          every distance is shown to be below its tolerance
   does-not-close  at least one is shown to be above
   inconclusive    neither (too few entries for the tolerance), or the conditions themselves could not be matched
-The statistics see pairs of features and feature-condition pairs, not a dependence that needs three variables. The split
-test of domain_shift_report.py is reported as well and is no part of the verdict: any correction fails it at some size.
+A ks tolerance d allows an absolute error d on the efficiency of ANY cut on one feature. A tail or a narrow bump that holds a
+share of the rows below d can therefore be wrong by a large factor and still close: d must be well below the efficiency of
+the tightest cut, or the cut is named in "cuts". Neither does the verdict see a dependence that needs three variables. The
+split test of domain_shift_report.py is reported as well and is no part of the verdict: any correction fails it at some
+size.
 
 Output in --out-dir (must not exist, or be empty):
   correction/              correction.json and the trees, to be applied later; "domain" holds rows of the conditions
@@ -95,12 +103,15 @@ CLOSES, OPEN, UNDECIDED = "closes", "does-not-close", "inconclusive"
 KINDS = ("continuous", "spike", "integer")
 TRAINING = {"rounds": 50, "max_depth": 3, "eta": 0.1, "min_child_weight": 100}
 DEFAULTS = {"weight_column": None, "group_column": None, "id_column": None, "negative_weights": "refuse",
-            "target_background_fraction": None, "chained": True, "match_conditions": True, "condition_bins": {}, "replicas": 10,
+            "target_background_fraction": None, "chained": True, "match_conditions": True, "condition_bins": {}, "cuts": [], "replicas": 10,
             "confidence_level": 0.95, "quantile_levels": 21, "seed": 0, "classifier": "logistic", "training": TRAINING}
 REQUIRED = ("features", "conditioning", "tolerances", "validation")
 OUTER_LEVEL = 0.01
 MIN_FIT_ROWS = 500              # [Proposal] effective rows of a sample for a fit: five beyond the outermost quantile
 MIN_GROUPS = 10                 # [Proposal] effective groups of a sample for a verdict
+MIN_PASSING = 25                # [Proposal] effective rows of each sample that pass a cut before it can close
+LARGEST_VALUE = 1e100           # larger numbers overflow when they are squared
+FAR = 10                        # [Proposal] widths of the central 90% beyond which a repeated value looks like a mark
 REPEATED_SHARE = 0.01           # [Proposal] share of one repeated value above which a feature is not continuous
 SHARED_SHARE = 0.01             # [Proposal] share of validation rows that are rows of the derivation half
 CELLS = 512                     # points at which two distribution functions are compared with their errors
@@ -193,7 +204,27 @@ def check_feature(entry) -> dict:
             raise InputError(f"feature {name!r}: {key} must be a number")
     if None not in (full["lower"], full["upper"]) and full["lower"] >= full["upper"]:
         raise InputError(f"feature {name!r}: lower must be below upper")
+    if full["kind"] == "integer":       # the smallest and largest whole number inside
+        full.update({k: None if full[k] is None else step(full[k]) for k, step in (("lower", math.ceil), ("upper", math.floor))})
+        if None not in (full["lower"], full["upper"]) and full["lower"] >= full["upper"]:
+            raise InputError(f"feature {name!r}: fewer than two whole numbers lie between lower and upper")
     return full
+
+
+def check_cuts(cuts, names: list) -> None:
+    if not isinstance(cuts, list):
+        raise InputError("cuts: need a list")
+    for cut in cuts:
+        check_keys(cut, ("name", "tolerance"), ("above", "below"), "cuts")
+        check_name(cut["name"], "cuts: name")
+        if not is_number(cut["tolerance"]) or not 0 < cut["tolerance"] < 1:
+            raise InputError(f"cut {cut['name']!r}: tolerance must be a number above 0 and below 1")
+        limits = [cut.get("above", {}), cut.get("below", {})]
+        if not all(isinstance(side, dict) and set(side) <= set(names) and all(is_number(v) for v in side.values()) for side in limits) or \
+                not any(limits):
+            raise InputError(f"cut {cut['name']!r}: above and below are objects {{feature: number}} with at least one entry")
+    if len({cut["name"] for cut in cuts}) != len(cuts):
+        raise InputError("cuts: a name is used twice")
 
 
 def check_pair(value, what: str) -> dict:
@@ -225,11 +256,15 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
         check_name(value, f"validation: {key}")
     for key in ("weight_column", "group_column"):
         config[key] = check_pair(config[key], key)
+    if set(config["weight_column"].values()) & set(names):
+        raise InputError("weight_column is also a feature or a condition")
     if config["id_column"] is not None:
         given = config["id_column"] if isinstance(config["id_column"], list) else [config["id_column"]]
         config["id_column"] = [check_name(c, "id_column") for c in given]
         if not given:
             raise InputError("id_column: the list is empty")
+        if {f["name"] for f in config["features"]} & set(given):
+            raise InputError("id_column is also a feature")
     elif any(f["kind"] != "continuous" for f in config["features"]):
         raise InputError("spike and integer features draw a random number per row that must follow the row: name its id_column")
     if config["negative_weights"] not in ("refuse", "average"):
@@ -250,6 +285,7 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
         if not isinstance(edges, list) or len(edges) < 2 or not all(is_number(e) for e in edges) or \
                 any(a >= b for a, b in zip(edges, edges[1:])):
             raise InputError(f"condition_bins: {name}: need at least two numbers in rising order")
+    check_cuts(config["cuts"], [f["name"] for f in config["features"]])
     if not is_number(config["confidence_level"]) or not 0.5 < config["confidence_level"] < 1:
         raise InputError("confidence_level must be between 0.5 and 1")
     for key, low, high in (("replicas", 0, 1000), ("quantile_levels", 5, 199), ("seed", 0, 2 ** 31 - 1)):
@@ -291,6 +327,8 @@ def stack_numbers(path, table: dict, names):
             row = int(np.flatnonzero(~np.isfinite(table[name]))[0])
             raise InputError(f"{path}: {name!r} is not finite (first in row {row}); give missing values a number and declare it as "
                              "a spike, or leave these rows out in all samples")
+        if (np.abs(table[name].astype(float)) > LARGEST_VALUE).any():
+            raise InputError(f"{path}: {name!r} holds a number beyond {LARGEST_VALUE:g}")
     return np.column_stack([table[n] for n in names]).astype(float)
 
 
@@ -341,6 +379,29 @@ def check_continuous(path, config: dict, Y) -> None:
                              "spike can not be corrected by this tool")
 
 
+def repeated_marks(values, integer: bool, centre=None, edges=None) -> list:
+    """[(value, rows)]: values that several rows share and that lie apart from the others, as marks of missing entries do.
+
+    centre: the central 90% (low, high) of the reference, edges: its smallest and largest value; default: the values
+    themselves. Far away two equal rows are enough; at or beyond the edge of a continuous feature more than five."""
+    import numpy as np
+    if not len(values):
+        return []
+    found, counts = np.unique(values, return_counts=True)
+    low, high = np.quantile(values, (0.05, 0.95)) if centre is None else centre
+    width = max(high - low, 1.0 if integer else 0.0)
+    marks = (counts >= 2) & ((found < low - FAR * width) | (found > high + FAR * width))
+    if not integer:
+        first, last = (found[0], found[-1]) if edges is None else edges
+        marks |= (counts > 5) & (((found <= first) | (found >= last)) if edges is None else ((found < first) | (found > last)))
+    return [(float(v), int(n)) for v, n in zip(found[marks], counts[marks])]
+
+
+def mark_notes(path, name: str, marks: list) -> list:
+    return [f"{path}: {rows} row(s) have {name!r} = {value!r}, apart from the other values. If this marks a missing entry, declare it "
+            "as a spike in all samples or leave these rows out; it was treated as a measured value" for value, rows in marks]
+
+
 def read_sample(path, side: str, config: dict) -> dict:
     """One table of a control or validation sample: conditions C, features Y, signed weights w, group codes g."""
     import numpy as np
@@ -368,7 +429,18 @@ def read_sample(path, side: str, config: dict) -> dict:
         raise InputError(f"{path}: group_column {group!r} has more than one entry per row")
     codes = np.arange(rows) if labels is None else np.unique(labels, return_inverse=True)[1]
     return {"path": str(path), "C": stack_numbers(path, table, config["conditioning"]), "Y": Y, "w": w, "g": codes,
-            "labels": labels, "grouped": labels is not None}
+            "labels": labels, "grouped": labels is not None, "ids": read_ids(path, config["id_column"])}
+
+
+def read_ids(path, columns):
+    """The ids of the rows as a set, or None when the table does not have the columns."""
+    if not columns or not set(columns) <= set(table_reader.table_columns(path)):
+        return None
+    table = read_columns(path, columns, as_stored=columns)
+    try:
+        return {fold_rules.event_key(parts) for parts in zip(*(fold_rules.key_form(table[c])[1] for c in columns))}
+    except ValueError as exc:
+        raise InputError(f"{path}: id_column: {exc}") from None
 
 
 def take(sample: dict, chosen) -> dict:
@@ -439,8 +511,8 @@ class Conditional:
     """The conditional distribution of one feature in one sample: quantiles, and the probability of a spike.
 
     Everything is in the coordinate y * sign, in which a spike is at the lower edge, and with a bound in the logarithm of the
-    distance to it (quantiles move along with a rising function), so that no value can cross the bound or fall on it. The
-    quantiles are an offset by least squares (linear and squared terms, inputs clipped to their central 99%) plus trees on
+    distance to it (quantiles move along with a rising function), so that no value crosses the bound. The bound of the
+    continuous part is the declared one, or the spike when none is declared on its side of the spike. The quantiles are an offset by least squares (linear and squared terms, inputs clipped to their central 99%) plus trees on
     the scaled residual. Level z is the logit of the distribution function; beyond the outermost quantile the tail is
     exponential in this coordinate, a power of the distance near a bound."""
 
@@ -454,11 +526,14 @@ class Conditional:
         low, high = (bounds if sign > 0 else (None if b is None else -b for b in reversed(bounds)))
         centre, spread = X.mean(axis=0), X.std(axis=0)
         spread = np.where(spread > 0, spread, 1.0)
-        state = {"centre": centre.tolist(), "spread": spread.tolist(), "sign": sign, "levels": list(levels), "spike_share": None}
+        state = {"centre": centre.tolist(), "spread": spread.tolist(), "sign": sign, "levels": list(levels), "spike_share": None,
+                 "least": None}
         spike = None
         if spike_at is not None:
-            low = spike_at * sign
-            at = y == low
+            at = y == spike_at * sign
+            low = spike_at * sign if low is None else max(low, spike_at * sign)
+            # the nearest value that is not taken for the spike in a table of single precision
+            state["least"] = float(np.nextafter(np.float32(spike_at * sign), np.float32(np.inf)))
             state["spike_share"] = share = float(w[at].sum() / w.sum())
             if 0 < share < 1:
                 spike = trees.fit((X - centre) / spread, at.astype(float), mean_one(w), "binary:logistic", base_score=share)
@@ -569,7 +644,10 @@ class Conditional:
         scales = self.tail_scales(knots)
         low = knots[:, 0] - scales[0] * (math.log(levels[0]) - log_u)
         high = knots[:, -1] + scales[1] * (math.log(1 - levels[-1]) - log_v)
-        return self.bounded(np.where(above, high, np.where(below, low, y)), s) * s["sign"]
+        y = self.bounded(np.where(above, high, np.where(below, low, y)), s)
+        for limit, choose in ((s["low"], np.maximum), (s["high"], np.minimum), (s["least"], np.maximum)):   # rounding
+            y = y if limit is None else choose(y, limit)
+        return y * s["sign"]
 
 
 def move(simulated: Conditional, real: Conditional, feature: dict, X_simulated, X_real, y, uniform):
@@ -581,7 +659,11 @@ def move(simulated: Conditional, real: Conditional, feature: dict, X_simulated, 
         y = y + uniform - 0.5
     if feature["kind"] != "spike":
         moved = real.value_at(simulated.level_of(y, knots_s), knots_d)
-        return np.floor(moved + 0.5) if feature["kind"] == "integer" else moved
+        if feature["kind"] != "integer":
+            return moved
+        moved = np.floor(moved + 0.5)
+        moved = moved if feature["lower"] is None else np.maximum(moved, feature["lower"])
+        return moved if feature["upper"] is None else np.minimum(moved, feature["upper"])
     at = y == feature["spike_at"]
     # log of 1 - F over spike and continuous part together; a row in the spike gets a random level inside it
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -595,13 +677,20 @@ def move(simulated: Conditional, real: Conditional, feature: dict, X_simulated, 
 
 
 def spike_sign(feature: dict, *samples) -> int:
-    """+1 when the spike is the smallest value, -1 when it is the largest; the same in every sample."""
+    """samples: columns of values. +1 when the spike is the smallest value, -1 when it is the largest; the same in every sample."""
     if feature["kind"] != "spike":
         return 1
     signs = {1 if (y >= feature["spike_at"]).all() else -1 for y in samples if (y != feature["spike_at"]).any()}
     if len(signs) > 1:
         raise InputError(f"feature {feature['name']!r}: the spike is at the lower edge in one sample and at the upper one in the other")
     return signs.pop() if signs else 1
+
+
+def check_spike_side(path, chain, Y) -> None:
+    """The other values must be on the side of the spike on which they were in the fit."""
+    for k, (feature, (simulated, _)) in enumerate(zip(chain.config["features"], chain.links)):
+        if feature["kind"] == "spike" and ((Y[:, k] - feature["spike_at"]) * simulated.state["sign"] < 0).any():
+            raise InputError(f"{path}: {feature['name']!r} has values on the other side of its spike than the control sample")
 
 
 class Chain:
@@ -672,7 +761,8 @@ class Domain:
 
     Conditions: outside the range of either derivation sample, or farther from its rows than all but 0.1% of them are
     from each other (distance to the 10th neighbour, columns scaled by their interquartile range), which finds gaps.
-    Features: outside the range of the simulated derivation rows; corrected values outside the range of the data."""
+    Features: outside the range of the simulated derivation rows; corrected values outside the range of the data. A spike is
+    no part of a range: it is outside only when the derivation rows have none."""
     REASONS = ("condition-outside-range", "condition-in-sparse-region", "feature-outside-range", "corrected-outside-data-range")
 
     def __init__(self, state: dict, points: tuple) -> None:
@@ -682,17 +772,23 @@ class Domain:
         self.trees = [cKDTree(p / np.array(state["scale"])) for p in points]
 
     @classmethod
-    def fit(cls, events: dict, target: dict, rng):
+    def fit(cls, features: list, events: dict, target: dict, rng):
         import numpy as np
+        ranges = {"spike_at": [f["spike_at"] for f in features]}
+        for side, sample in (("feature", events), ("data", target)):
+            bodies = [y[y != f["spike_at"]] if f["kind"] == "spike" else y for f, y in zip(features, sample["Y"].T)]
+            ranges.update({f"{side}_low": [float(y.min()) for y in bodies], f"{side}_high": [float(y.max()) for y in bodies],
+                           f"{side}_has_spike": [len(b) < len(sample["Y"]) for b in bodies]})
+            if side == "feature":
+                ranges["feature_centre"] = [np.quantile(y, (0.05, 0.95)).tolist() for y in bodies]
+        ranges["condition_centre"] = [np.quantile(c, (0.05, 0.95)).tolist() for c in events["C"].T]
         both = np.vstack([events["C"], target["C"]])
         scale = np.subtract(*np.quantile(both, (0.75, 0.25), axis=0))
         scale = np.where(scale > 0, scale, np.where(both.std(axis=0) > 0, both.std(axis=0), 1.0))
         points = tuple(s["C"][np.sort(rng.permutation(len(s["C"]))[:DOMAIN_ROWS])] for s in (events, target))
         state = {"scale": scale.tolist(), "neighbours": NEIGHBOURS, "quantile": DOMAIN_QUANTILE,
                  "condition_low": np.maximum(events["C"].min(axis=0), target["C"].min(axis=0)).tolist(),
-                 "condition_high": np.minimum(events["C"].max(axis=0), target["C"].max(axis=0)).tolist(),
-                 "feature_low": events["Y"].min(axis=0).tolist(), "feature_high": events["Y"].max(axis=0).tolist(),
-                 "data_low": target["Y"].min(axis=0).tolist(), "data_high": target["Y"].max(axis=0).tolist()}
+                 "condition_high": np.minimum(events["C"].max(axis=0), target["C"].max(axis=0)).tolist(), **ranges}
         domain = cls(state, points)
         state["farthest"] = [float(np.quantile(tree.query(p / scale, NEIGHBOURS + 1)[0][:, -1], DOMAIN_QUANTILE))
                              for tree, p in zip(domain.trees, points)]
@@ -701,13 +797,27 @@ class Domain:
     def flags(self, C, Y, corrected) -> dict:
         """{reason: one bool per row}."""
         import numpy as np
-        s = {k: np.array(v) for k, v in self.state.items()}
+        s = {k: np.array(v) for k, v in self.state.items() if k != "spike_at"}
+        spike = np.array([np.nan if v is None else v for v in self.state["spike_at"]])      # equal to nothing without a spike
+
+        def beyond(values, side):
+            return np.where(values == spike, ~s[f"{side}_has_spike"], (values < s[f"{side}_low"]) | (values > s[f"{side}_high"])).any(axis=1)
         far = np.zeros(len(C), dtype=bool)
         for tree, limit in zip(self.trees, self.state["farthest"]):
             far |= tree.query(C / s["scale"], NEIGHBOURS)[0][:, -1] > limit
         return dict(zip(self.REASONS, (((C < s["condition_low"]) | (C > s["condition_high"])).any(axis=1), far,
-                                       ((Y < s["feature_low"]) | (Y > s["feature_high"])).any(axis=1),
-                                       ((corrected < s["data_low"]) | (corrected > s["data_high"])).any(axis=1))))
+                                       beyond(Y, "feature"), beyond(corrected, "data"))))
+
+    def marks(self, path, config: dict, C, Y) -> list:
+        """Warnings for repeated values apart from the derivation rows."""
+        s, notes = self.state, []
+        for i, name in enumerate(config["conditioning"]):
+            notes += mark_notes(path, name, repeated_marks(C[:, i], True, s["condition_centre"][i]))
+        for k, feature in enumerate(config["features"]):
+            body = Y[:, k][Y[:, k] != feature["spike_at"]] if feature["kind"] == "spike" else Y[:, k]
+            notes += mark_notes(path, feature["name"], repeated_marks(body, feature["kind"] == "integer", s["feature_centre"][k],
+                                                                      (s["feature_low"][k], s["feature_high"][k])))
+        return notes
 
 
 # ---------------------------------------------------------------- comparison and verdict
@@ -779,7 +889,8 @@ def compare_samples(events: dict, target: dict, config: dict, background: float,
     for name, edges in config["condition_bins"].items():
         i = config["conditioning"].index(name)
         for low, high in zip(edges, edges[1:]):
-            selections.append(({"condition": name, "low": low, "high": high}, [(s["C"][:, i] >= low) & (s["C"][:, i] < high) for s in samples]))
+            inside = [(s["C"][:, i] >= low) & ((s["C"][:, i] < high) | ((high == edges[-1]) & (s["C"][:, i] == high))) for s in samples]
+            selections.append(({"condition": name, "low": low, "high": high}, inside))
     for cut, masks in selections:
         wanted += [("feature", "ks", (name,), cut, [s["Y"][:, k] for s in samples], masks) for k, name in enumerate(names)]
     scores = [[rank_scores(target["Y"][:, k], s["Y"][:, k]) for k in range(len(names))] for s in samples]
@@ -789,10 +900,15 @@ def compare_samples(events: dict, target: dict, config: dict, background: float,
                  [(c, [s[i] for s in scores_c]) for i, c in enumerate(config["conditioning"])]
         wanted += [("feature", "correlation", (other, name), None, [(z[0], s[k]), (z[1], t[k])], everywhere)
                    for other, z in others for s, t in [scores]]
+    for cut in config["cuts"]:
+        above, below = cut.get("above", {}), cut.get("below", {})
+        fails = [np.any([s["Y"][:, names.index(n)] <= v for n, v in above.items()] + [s["Y"][:, names.index(n)] >= v for n, v in below.items()],
+                        axis=0).astype(float) for s in samples]
+        wanted.append(("feature", "cut", tuple(dict.fromkeys([*above, *below])), cut, fails, everywhere))
     entries, spreads = [], []
     for of, statistic, columns, cut, values, masks in wanted:
         entry = {"of": of, "statistic": statistic, "columns": list(columns), "selection": cut, "value": None, "standard_error": None,
-                 "lower": None, "upper": None, "tolerance": config["tolerances"][statistic], "state": UNDECIDED, "reason": None}
+                 "lower": None, "upper": None, "tolerance": cut["tolerance"] if statistic == "cut" else config["tolerances"][statistic], "state": UNDECIDED, "reason": None}
         entries.append(entry)
         w = [s["w"][m] for s, m in zip(samples, masks)]
         effective = [effective_groups(v, s["g"][m]) for v, s, m in zip(w, samples, masks)]
@@ -800,7 +916,16 @@ def compare_samples(events: dict, target: dict, config: dict, background: float,
         if min(effective) < MIN_GROUPS:
             entry["reason"] = "too-few-effective-groups"
             continue
-        if statistic == "ks":
+        degrees = min(effective)
+        if statistic == "cut":          # the share of rows with the value 0: they pass
+            found = [distribution_influence(v, u, b, n, np.zeros(1)) for v, u, (b, n) in zip(values, w, block)]
+            exact = abs(float(found[0][0][0] - found[1][0][0]))
+            entry["efficiency"] = {side: float(f[0][0]) for side, f in zip(("events", "target"), found)}
+            passing = [effective_groups(u[v == 0], s["g"][v == 0]) for v, u, s in zip(values, w, samples)]
+            degrees = max(min(degrees, *passing), 2)
+            if min(passing) < MIN_PASSING:
+                entry["reason"] = "too-few-rows-pass-the-cut"
+        elif statistic == "ks":
             x = [v[m] for v, m in zip(values, masks)]
             pooled = np.sort(np.concatenate(x))
             edges = np.unique(pooled[np.linspace(0, len(pooled) - 1, CELLS).astype(int)])
@@ -814,9 +939,9 @@ def compare_samples(events: dict, target: dict, config: dict, background: float,
             exact = abs(float(found[0][0][0] - found[1][0][0]))
         difference = np.abs(found[0][0] - found[1][0])
         error = np.sqrt(sum(n / (n - 1) * (influence ** 2).sum(axis=0) for (_, n), (_, influence) in zip(block, found)))
-        t = float(stats.t.ppf(1 - alpha, min(effective) - 1))
+        t = float(stats.t.ppf(1 - alpha, degrees - 1))
         sup = np.abs(noise[0] @ found[0][1] - noise[1] @ found[1][1]).max(axis=1) * t / stats.norm.ppf(1 - alpha)
-        bias = background if statistic == "ks" else 0.0
+        bias = background if statistic != "correlation" else 0.0
         # the errors are known at the edges only; what the exact distance has beyond them is added to the bound
         upper = float((difference + t * error).max()) + max(exact - float(difference.max()), 0.0) + bias
         entry.update(value=exact, standard_error=float(error.max()), upper=upper, lower=exact - bias)
@@ -826,7 +951,7 @@ def compare_samples(events: dict, target: dict, config: dict, background: float,
         factor = float(np.quantile(studentized, 1 - alpha))
         for entry, _, middle in spreads:
             entry["lower"] = max(entry["lower"] - factor * middle, 0.0)
-            entry["state"] = CLOSES if entry["upper"] < entry["tolerance"] else OPEN if entry["lower"] > entry["tolerance"] else UNDECIDED
+            entry["state"] = CLOSES if entry["upper"] < entry["tolerance"] and not entry["reason"] else OPEN if entry["lower"] > entry["tolerance"] else UNDECIDED
     states = {of: [e["state"] for e in entries if e["of"] == of] for of in ("condition", "feature")}
     reason = None
     if OPEN in states["condition"]:
@@ -839,8 +964,9 @@ def compare_samples(events: dict, target: dict, config: dict, background: float,
         verdict = UNDECIDED
         reason = next((e["reason"] for e in entries if e["of"] == "feature" and e["reason"]), "errors-too-large-for-the-tolerances")
     largest = {key: max((e["value"] for e in entries if e["of"] == "feature" and e["statistic"] == key and e["value"] is not None),
-                        default=None) for key in ("ks", "correlation")}
+                        default=None) for key in ("ks", "correlation", "cut")}
     return {"verdict": verdict, "reason": reason, "largest_ks": largest["ks"], "largest_correlation_difference": largest["correlation"],
+            "largest_cut_difference": largest["cut"],
             "rows": {"events": len(events["w"]), "target": len(target["w"])}, "entries": entries}
 
 
@@ -898,7 +1024,8 @@ def judge(trees: Trees, chain: Chain, replicas: list, domain: Domain, events: di
     result = compare_samples(corrected, target, config, background, (number, 1))
     result["split_test"] = split_test_record(corrected, target, config)
     first = compare_samples(events, target, config, background, (number, 0))
-    result["before_correction"] = {**{k: first[k] for k in ("verdict", "reason", "largest_ks", "largest_correlation_difference")},
+    result["before_correction"] = {**{k: first[k] for k in ("verdict", "reason", "largest_ks", "largest_correlation_difference",
+                                                                              "largest_cut_difference")},
                                    "split_test": split_test_record(events, target, config)}
     result["matching_of_conditions"] = {"used": config["match_conditions"], "effective_rows_before": before,
                                         "effective_rows_after": effective_groups(events["w"])}
@@ -918,9 +1045,11 @@ def judge(trees: Trees, chain: Chain, replicas: list, domain: Domain, events: di
 
 
 def shared_rows(first: dict, second: dict) -> float:
-    """Share of the rows of the second table whose conditions and features are those of a row of the first."""
+    """Share of the rows of the second table whose conditions and features are those of a row of the first, in single
+    precision, so that a copy stored with fewer digits is found."""
     import numpy as np
-    known, asked = ({row.tobytes() for row in np.column_stack([s["C"], s["Y"]]) + 0.0} for s in (first, second))
+    with np.errstate(over="ignore"):
+        known, asked = ({row.tobytes() for row in np.column_stack([s["C"], s["Y"]]).astype(np.float32) + np.float32(0)} for s in (first, second))
     return len(known & asked) / len(asked)
 
 
@@ -995,7 +1124,17 @@ def load_correction(folder: Path, threads: int) -> tuple[list, Domain, dict]:
             domain = Domain(record["domain"], (points["events"], points["target"]))
         for key in ("status", "verdict", "status_labels", "status_label"):
             record[key]
+        [(i["side"], i["sha256"]) for i in record["inputs"]]
         exit_code(record["status"])
+        # every part must work together on rows that the correction knows
+        s, C = domain.state, domain.points[0][:20]
+        Y = np.tile([max(f["spike_at"], low) if f["kind"] == "spike" else low for f, low in zip(config["features"], s["feature_low"])], (len(C), 1))
+        for chain in chains:
+            corrected = chain.correct(C, Y, np.full(Y.shape, 0.5))
+            if not np.isfinite(corrected).all():
+                raise ValueError("a corrected value is not finite")
+        domain.flags(C, Y, corrected)
+        domain.marks(folder, config, C, Y)
     except InputError:
         raise
     except Exception as exc:  # a record with fitting hashes that this version can not read
@@ -1066,6 +1205,7 @@ class Application:
     def write(self, folder: Path, chains: list, domain: Domain, record: dict) -> dict:
         import numpy as np
         stored, C, Y, uniform = self.read()
+        check_spike_side(self.path, chains[0], Y)
         names = [f["name"] for f in self.config["features"]]
         written = []
         for number, chain in enumerate(chains):
@@ -1083,7 +1223,7 @@ class Application:
             else:
                 write_csv(path, columns)
             written.append({"file": path.name, "replica": number or None, "sha256": file_digest(path)})
-        summary = {"input": str(self.path), "input_sha256": file_digest(self.path), "rows": len(Y), "files": written,
+        summary = {"input": str(self.path), "marks": domain.marks(self.path, self.config, C, Y), "input_sha256": file_digest(self.path), "rows": len(Y), "files": written,
                    "out_of_domain": {"share": float(outside.mean()), "rows": {k: int(v.sum()) for k, v in flags.items()}}}
         write_json(folder / f"{self.path.stem}.corrected{self.suffix}.json", {**record, **summary})
         return summary
@@ -1115,6 +1255,13 @@ def current_umask() -> int:
 
 # ---------------------------------------------------------------- runs
 
+def refuse_data(paths, data_hashes: set) -> None:
+    for path in paths:
+        if file_digest(existing_file(path)) in data_hashes:
+            raise InputError(f"{path} is a table of data of this correction. Data are never corrected: the correction maps simulation to data, "
+                             "and applied to data it would shift them away from it")
+
+
 def applications(paths, config: dict, keep) -> list:
     found = [Application(p, config, keep) for p in paths]
     names = [f"{a.path.stem}{a.suffix}" for a in found]
@@ -1133,6 +1280,12 @@ def fit_and_judge(args, config: dict, notes: list) -> tuple:
         same = [" ".join(k) for k, v in hashes.items() if list(hashes.values()).count(v) > 1]
         raise InputError(f"the tables of {same} have the same content; control and validation, simulation and data must differ")
     samples = {key: read_sample(path, key[1], config) for key, path in files.items()}
+    for sample in samples.values():
+        for k, feature in enumerate(config["features"]):
+            body = sample["Y"][:, k][sample["Y"][:, k] != feature["spike_at"]] if feature["kind"] == "spike" else sample["Y"][:, k]
+            notes += mark_notes(sample["path"], feature["name"], repeated_marks(body, feature["kind"] == "integer"))
+        for i, name in enumerate(config["conditioning"]):
+            notes += mark_notes(sample["path"], name, repeated_marks(sample["C"][:, i], True))
     parts = {}
     for number, side in enumerate(("events", "target")):
         sample = samples["control", side]
@@ -1149,6 +1302,11 @@ def fit_and_judge(args, config: dict, notes: list) -> tuple:
         if share > SHARED_SHARE:
             raise InputError(f"{validation['path']}: {share:.1%} of the rows are rows of the control sample that the correction is fitted to; "
                              "the validation sample must be independent")
+        if sample["ids"] and validation["ids"]:
+            same = len(sample["ids"] & validation["ids"]) / len(validation["ids"])
+            if same > SHARED_SHARE:
+                notes.append(f"validation, {side}: {same:.0%} of the ids occur in the control sample as well. If they name the same events, the "
+                             "validation sample is not independent")
         if share:
             notes.append(f"validation, {side}: {share:.2%} of the rows are equal to rows of the derivation half")
         if sample["grouped"]:
@@ -1162,7 +1320,10 @@ def fit_and_judge(args, config: dict, notes: list) -> tuple:
     for number in range(1, config["replicas"] + 1):
         rng = random_numbers(config["seed"], "replicas", number)
         chains.append(Chain.fit(trees, config, events, target, (number,), tuple(group_counts(s, rng) for s in (events, target))))
-    domain = Domain.fit(events, target, random_numbers(config["seed"], "domain"))
+    for side in ("events", "target"):
+        check_spike_side(samples["validation", side]["path"], chains[0], samples["validation", side]["Y"])
+        check_spike_side(samples["control", side]["path"], chains[0], samples["control", side]["Y"])
+    domain = Domain.fit(config["features"], events, target, random_numbers(config["seed"], "domain"))
     fraction = config["target_background_fraction"] or {"control": 0.0, "validation": 0.0}
     closure = judge(trees, chains[0], chains[1:], domain, parts["events"][1], parts["target"][1], (events, target), fraction["control"], 0)
     validation = judge(trees, chains[0], chains[1:], domain, samples["validation", "events"], samples["validation", "target"], None,
@@ -1181,7 +1342,7 @@ def fit_and_judge(args, config: dict, notes: list) -> tuple:
         if result["out_of_domain"]["share"] > 0.05:
             notes.append(f"{name}: {result['out_of_domain']['share']:.0%} of the simulated rows are outside the domain of the correction")
         if result["split_test"]["status"] != "ok":
-            notes.append(f"{name}: the split test did not run ({result['split_test']['reason']})")
+            notes.append(f"{name}: the split test (setting classifier) did not run ({result['split_test']['reason']})")
         if result["reason"] == "conditions-differ":
             notes.append(f"{name}: simulation and data differ in the conditions beyond the tolerance, so a difference of the features can not "
                          "be assigned to the correction")
@@ -1211,6 +1372,8 @@ def run(args) -> tuple[str, dict]:
             existing_file(path)
     elif given or not args.apply:
         raise InputError("--correction needs --apply and takes no --events, --target or --config")
+    if args.keep_columns is not None and not args.apply:
+        raise InputError("--keep-columns is about the tables of --apply, and there are none")
     out_dir = check_out_dir(args.out_dir)
     keep = None if args.keep_columns is None else [c.strip() for c in args.keep_columns.split(",") if c.strip()]
     if args.correction is None:
@@ -1225,12 +1388,15 @@ def run(args) -> tuple[str, dict]:
     if args.correction is not None:
         folder = Path(args.correction)
         chains, domain, record = load_correction(folder, args.threads)
+        refuse_data(args.apply, {i["sha256"] for i in record["inputs"] if i["side"] == "target"})
         status, labels = record["status"], sorted({*record["status_labels"], args.status})
         report = {"verdict": record["verdict"], "correction": {"folder": str(folder), "sha256": file_digest(folder / "correction.json")}}
         if record["verdict"] != CLOSES:
             notes.append(f"the stored correction has the verdict {record['verdict']}")
         tables = applications(args.apply, chains[0].config, keep)
     else:
+        base = Path(args.config).resolve().parent
+        refuse_data(args.apply or [], {file_digest(existing_file(p)) for p in (args.target, base / config["validation"]["target"])})
         tables = applications(args.apply or [], config, keep)
         chains, domain, report = fit_and_judge(args, config, notes)
         status = {CLOSES: "ok", OPEN: "failed", UNDECIDED: "incomplete"}[report["verdict"]]
@@ -1246,6 +1412,7 @@ def run(args) -> tuple[str, dict]:
             report["correction"] = {"folder": "correction", "sha256": file_digest(working / "correction" / "correction.json")}
         report["applied"] = [t.write(working, chains, domain, {**marks, "correction_sha256": report["correction"]["sha256"]}) for t in tables]
         for table in report["applied"]:
+            notes += table["marks"]
             if table["out_of_domain"]["share"] > 0.05:
                 notes.append(f"{table['input']}: {table['out_of_domain']['share']:.0%} of the rows are outside the domain of the correction")
         report["warnings"] = notes
@@ -1255,7 +1422,7 @@ def run(args) -> tuple[str, dict]:
     finally:
         shutil.rmtree(working, ignore_errors=True)
     if args.correction is None:
-        brief = ("verdict", "reason", "largest_ks", "largest_correlation_difference")
+        brief = ("verdict", "reason", "largest_ks", "largest_correlation_difference", "largest_cut_difference")
         report = {"verdict": report["verdict"], **{s: {**{k: report[s][k] for k in brief}, "out_of_domain": report[s]["out_of_domain"]["share"]}
                                                     for s in ("control", "validation")},
                   "applied": report["applied"], "correction": report["correction"], "warnings": notes, "report": "closure_report.json"}
@@ -1282,6 +1449,10 @@ def main(argv=None) -> int:
         status, report = "incomplete", {"verdict": UNDECIDED, "reason": "too-few-rows", "detail": str(exc)}
     except table_reader.MissingDependency as exc:
         status, report = "missing-dependency", {"error": str(exc), "install": exc.install}
+    except Exception as exc:  # exit 1 is kept for does-not-close
+        import traceback
+        place = traceback.extract_tb(exc.__traceback__)[-1]
+        status, report = "rejected", {"error": f"unexpected {type(exc).__name__}: {exc} ({Path(place.filename).name}, line {place.lineno})"}
     print(json.dumps({"status": status, "status_label": args.status, **report}, indent=1, allow_nan=False))
     return exit_code(status)
 

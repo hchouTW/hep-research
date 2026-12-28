@@ -1,5 +1,5 @@
 """Broken variants of correct_inputs.py on a copy of the needed files: which tests catch each one?
-Usage: broken_variants.py PLUGIN_ROOT WORK_DIR [TASK TASKS]; one line per variant, exit 1 when one survives."""
+Usage: broken_variants.py PLUGIN_ROOT WORK_DIR [TASK TASKS [NUMBERS]] (3,5,37-58: only these); one line per variant, exit 1 when one survives."""
 import re
 import shutil
 import signal
@@ -36,7 +36,7 @@ VARIANTS = [
     ("repeated ids accepted", "if len(set(keys)) != len(keys):", "if False:"),
     ("range of the conditions not checked", '(C < s["condition_low"]) | (C > s["condition_high"])', "C != C"),
     ("gaps of the conditions not checked", "far |= tree.query", "far &= tree.query"),
-    ("features outside not flagged", '(Y < s["feature_low"]) | (Y > s["feature_high"])', "Y != Y"),
+    ("features outside not flagged", 'beyond(Y, "feature")', 'beyond(Y, "feature") & False'),
     ("spike rows get the lower edge of their level", "np.log1p(-spike_s * uniform)", "np.log1p(-spike_s * 0)"),
     ("spike fraction of data ignored", "stays = -np.expm1(log_v) < spike_d", "stays = -np.expm1(log_v) < spike_s"),
     ("tails cut at the outermost quantile", "self.bounded(np.where(above, high, np.where(below, low, y)), s)", "self.bounded(y, s)"),
@@ -50,7 +50,33 @@ VARIANTS = [
     ("bins of the conditions ignored", "    for cut, masks in selections:", "    for cut, masks in selections[:1]:"),
     ("undeclared spike accepted", "if share > REPEATED_SHARE and counts.max() > 5:", "if False:"),
     ("shared rows accepted", "if share > SHARED_SHARE:", "if share > 1:"),
+    # lines of review round 1
+    ("declared bound beside a spike ignored", "low = spike_at * sign if low is None else max(low, spike_at * sign)", "low = spike_at * sign"),
+    ("other values may equal the spike", '(s["high"], np.minimum), (s["least"], np.maximum))', '(s["high"], np.minimum))'),
+    ("whole numbers not kept inside", 'np.minimum(moved, feature["upper"])', 'np.minimum(moved, feature["upper"] + 1)'),
+    ("bounds of whole numbers not made whole", 'if full["kind"] == "integer":       #', "if False:  #"),
+    ("spike counted in the ranges", 'bodies = [y[y != f["spike_at"]] if f["kind"] == "spike" else y for', "bodies = [y for"),
+    ("spike flagged as outside", '~s[f"{side}_has_spike"], (values', "True, (values"),
+    ("other side of the spike accepted", '* simulated.state["sign"] < 0).any():', '* simulated.state["sign"] < 0).all():'),
+    ("cut not compared", '    for cut in config["cuts"]:\n', '    for cut in []:\n'),
+    ("cut with few rows closes", "if min(passing) < MIN_PASSING:", "if False:"),
+    ("reason of a cut ignored", ' and not entry["reason"] else', " else"),
+    ("background not added for cuts", 'if statistic != "correlation" else 0.0', 'if statistic == "ks" else 0.0'),
+    ("tolerance of the cut ignored", 'cut["tolerance"] if statistic == "cut" else config', 'config["tolerances"]["ks"] if statistic == "cut" else config'),
+    ("upper edge of the last bin lost", '| ((high == edges[-1]) & (s["C"][:, i] == high))', ""),
+    ("data accepted for correction", "        if file_digest(existing_file(path)) in data_hashes:", "        if False:"),
+    ("data of the validation sample accepted", 'for p in (args.target, base / config["validation"]["target"])}', "for p in (args.target,)}"),
+    ("marks in --apply not named", '            notes += table["marks"]\n', "            pass\n"),
+    ("marks in the samples not named", 'repeated_marks(body, feature["kind"] == "integer"))', "[])"),
+    ("rows compared as stored", '.astype(np.float32) + np.float32(0)', " + 0.0"),
+    ("equal ids not named", "            if same > SHARED_SHARE:", "            if same > 1:"),
+    ("state of a stored correction not tried", "        for chain in chains:\n            corrected = chain.correct(C, Y,", "        for chain in []:\n            corrected = chain.correct(C, Y,"),
+    ("unexpected error ends with 1", '    except Exception as exc:  # exit 1', '    except ArithmeticError if False else MemoryError as exc:  # exit 1'),
+    ("large numbers accepted", "> LARGEST_VALUE).any():", "> 1e307).any():"),
 ]
+if len(sys.argv) > 5:
+    ends = [part.split("-") for part in sys.argv[5].split(",")]
+    VARIANTS = [VARIANTS[i] for e in ends for i in range(int(e[0]), int(e[-1]) + 1)]
 
 
 def outcome(number, title, old, changed):
@@ -60,7 +86,7 @@ def outcome(number, title, old, changed):
     place = work / f"variant{number}"
     shutil.copytree(root, place, ignore=shutil.ignore_patterns("__pycache__", "*.md"))
     (place / SCRIPT).write_text(text.replace(old, changed) if old else text)
-    run = subprocess.Popen([sys.executable, "-B", "-X", "faulthandler", "-m", "unittest", "--durations", "3", MODULE], cwd=place,
+    run = subprocess.Popen([sys.executable, "-B", "-X", "faulthandler", "-m", "unittest", "-f", "--durations", "3", MODULE], cwd=place,
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     try:
         text = run.communicate(timeout=LIMIT)[1]

@@ -4,7 +4,7 @@
 
 - hep-ml: `scripts/correct_inputs.py` corrects simulated classifier inputs to data with chained quantile regression (extra `bdt`): conditional on declared
   kinematics, with correlations, for continuous, zero-inflated and integer features and signed weights. It is fitted on half of a control sample and judged on the
-  other half and on a required validation sample, with the verdicts `closes`, `does-not-close` and `inconclusive` against declared tolerances. Replicas carry
+  other half and on a required validation sample, with the verdicts `closes`, `does-not-close` and `inconclusive` against declared tolerances, for distributions, correlations and named cuts. Replicas carry
   the statistical uncertainty; rows outside the control sample are flagged. The decorrelation page compares event weights, scale factors and corrected inputs.
 
 **`skills/hep-ml/README.md`**: take `correct_inputs.py` out of the line "In preparation" and add to the list:

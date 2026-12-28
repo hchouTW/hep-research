@@ -56,11 +56,16 @@ All tolerances are fixed here, before the first run of the built tool. "KS" is t
 | D3 | Same input and seed twice; rows in another order for `--apply`; a table split in two; a stored correction applied later | identical corrected values per id | invariant |
 | D4 | Rows outside the conditions of the derivation half, in a gap of them, or outside the range of a feature | flagged; at most 1% of rows of the same population flagged by the distance rule | known truth |
 | D5 | Background of fraction f declared | `closes` only if the bound plus f is below the tolerance | by hand |
+| E1 | Added after review round 1, limits fixed before the run. Whole tool, 80 toys per case (10,000 and 40,000 rows) for a first feature with a spike at its bound 0, with a spike at -999 beside a body above 0, with two bounds, and with whole numbers; a correlated continuous feature follows. Verdict against the true distances from 100,000 fresh rows | as C3: false `closes` and false `does-not-close` each at most 5% plus 3 standard deviations (12.3%) at every tolerance | known truth |
+| E2 | In E1, corrected values beyond a declared bound, or not whole for an integer feature | none | invariant |
+| E3 | In E1, replicas (5 and 4) against the scatter over toys, efficiency of a cut on both features | as C4: ratio between 0.75 and 1.5 | known truth |
+| E4 | In E1, a declared cut on the first feature that keeps about 1% to 5%: verdict of the cut against the true difference, tolerances 0.002 to 0.03 | as E1 | known truth |
+| E5 | 24 random configurations of three features (kind, bounds, spike at a bound or far, either edge), rows beyond the range of the fit, random numbers 0 and nearly 1 | no value beyond a declared bound; whole numbers stay whole; no other value equal to the spike in single precision | invariant |
 
 - Broken variants that must be killed: closure on the derivation rows; conditioning on corrected instead of uncorrected features in simulation; quantiles of the two samples exchanged; |w| in the closure; no matching of the conditions; groups ignored; `inconclusive` reported as `closes`; the validation sample ignored; replicas without resampling; spike random number from the row number; no flag outside the domain; matching fitted on the judged rows.
 - Gates G1 to G9 and ACC. G4 may show only the lines of `elsewhere.md`.
 - Reported without a limit: time and peak memory for fitting 200,000 rows per sample with 5 features and applying to 1,000,000 rows.
-- Core-hours: 40 (C3 and C4 15, C1 3, G1 to G3 12, repeats after review the rest).
+- Core-hours: 54, set by the coordinator after review round 1; 40 before (C3 and C4 15, C1 3, G1 to G3 12, repeats after review the rest).
 - Fix rounds: at most three; after that stop and report.
 
 ## Validation

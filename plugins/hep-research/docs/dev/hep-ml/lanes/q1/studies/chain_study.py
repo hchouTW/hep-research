@@ -58,7 +58,7 @@ def run(args):
             except tool.TooFewRows:
                 found.append({**case, "toy": toy, "refused": True})
                 continue
-            domain = tool.Domain.fit(*train, rng)
+            domain = tool.Domain.fit(config["features"], *train, rng)
             result = tool.judge(trees, chain, [], domain, *(tool.take(s, ~p) for s, p in zip((events, target), parts)), train, 0.0, 0)
             fresh, reference = draw(FRESH, rng, False, mean), draw(REFERENCE, rng, True, mean)
             moved = {**fresh, "Y": chain.correct(fresh["C"], fresh["Y"], np.zeros_like(fresh["Y"]))}

@@ -212,7 +212,7 @@ The tool is `<plugin root>/skills/hep-ml/scripts/correct_inputs.py` (extra `bdt`
    correction is used. A missing one gives perfect closure in the control sample and none elsewhere.
 3. **Name a validation sample** nearer to the use: other kinematics, another process, a loosened selection. The configuration
    requires it. The transfer from the control sample is an assumption, and this is its only test; it says nothing about differences
-   that neither sample shows (electrons for photons).
+   that neither sample shows (electrons for photons). Its rows must be new: copies are refused, also in single precision, and equal ids are reported.
 4. **Read both verdicts.** The correction is fitted on half of the groups (events, runs) of the control sample. Closure is measured on the
    other half and on the validation sample, never on the rows of the fit, with signed weights and at equal conditions: a second
    classifier, fitted on other rows, weights the simulation to the conditions of the data for this comparison only.
@@ -220,12 +220,13 @@ The tool is `<plugin root>/skills/hep-ml/scripts/correct_inputs.py` (extra `bdt`
 
 | Verdict | Meaning | Exit |
 | --- | --- | --- |
-| `closes` | Every KS distance and every difference of a rank correlation is below your tolerance, its error included | 0 |
+| `closes` | Every KS distance, every difference of a rank correlation and every declared cut is below its tolerance, its error included | 0 |
 | `does-not-close` | At least one is above, its error included | 1 |
 | `inconclusive` | The samples are too small for this tolerance, or simulation and data still differ in the conditions. This is no agreement | 3 |
 
-**How many rows a tolerance needs.** Share of 200 synthetic experiments with verdict `closes` (two features, two conditions, rows per
-sample before the split; no false `closes` occurred in any of them):
+**How many rows a tolerance needs.** Share of 200 synthetic experiments with verdict `closes` (two continuous features, two conditions, rows
+per sample before the split, the same number as `ks` and `correlation` tolerance; no false `closes` occurred in any of them). This is the verdict of
+the held-out half alone. The tool closes only when the validation sample closes too, which happens less often:
 
 | Rows, weights | tolerance 0.03 | 0.05 | 0.07 | 0.10 | true largest difference after the correction (median; 95% below) |
 | --- | --- | --- | --- | --- | --- |
@@ -240,7 +241,14 @@ a difference of twice the tolerance was never missed as `closes` in more than 0.
 spread weights cost further rows. Set the tolerance by the effect
 on the result, before the run; loosening it until the verdict is `closes` makes the verdict worthless.
 
-**What the verdict does not see.** A dependence among three or more variables; differences inside a kinematic bin (name
+**What the verdict does not see: tails and narrow structures.** A KS tolerance d allows an absolute error d on the efficiency of any cut on one
+feature. Example: 40,000 rows, tolerance 0.05, and 2% of the validation data in a tail at y = 3 to 6 that simulation lacks. The verdict is `closes` (KS
+0.025, upper bound 0.030), while the cut y > 3.2 keeps 0.0034 of the corrected simulation and 0.0214 of the data, a factor of 6. A narrow bump
+with 3% of the rows closes as well (KS 0.020). So d must be well below the efficiency of your tightest cut. If it can not be, name the cut:
+`"cuts": [{"name": "tight", "above": {"y": 3.2}, "tolerance": 0.001}]` compares the share of rows that pass, in both samples, with an absolute
+tolerance of its own. It can only close when at least 25 effective rows of each sample pass.
+
+**What it does not see either.** A dependence among three or more variables; differences inside a kinematic bin (name
 `condition_bins` for these); and background in the data, which the correction reproduces together with the signal. Declare the fraction
 f that is left in `target_background_fraction`: a KS distance to the pure sample can be larger by up to f, and the bound is widened by it.
 For correlations there is no such bound. Better, subtract the background with weights. The split test of `domain_shift_report.py` is in the
@@ -252,9 +260,17 @@ report too, without a part in the verdict: with enough rows it finds any imperfe
   first what matters most to the classifier, and compare two orders. `"chained": false` corrects each feature alone and leaves the correlations wrong.
 - *Spike* (isolation of exactly zero, a default value): declare it with `spike_at`. Its fraction is corrected as well: rows
   that leave the spike, chosen at random among equals, get the values next to it, and the rank order is kept. Only one spike, at the edge of the distribution.
-- *Bounds* (`lower`, `upper`): no corrected value crosses or reaches a declared bound. Without a declaration a tail can go negative.
-- *Integer* features are smeared over their unit interval, corrected and rounded.
-- Random numbers follow `id_column`, not the order of the rows, so a variation of the same events moves the same rows. An undeclared repeated value is refused.
+  The random choice weakens the relation to variables outside the chain: in a test a rank correlation of 0.755 became 0.697.
+- *Bounds* (`lower`, `upper`): no corrected value crosses a declared bound. Beside a spike the bounds hold for the other values, so declare
+  `"spike_at": -999, "lower": 0` for a default beside positive values. Without a declaration a tail can go negative.
+- *Integer* features are smeared over their unit interval, corrected and rounded. With few possible values an error stays that more rows do not remove,
+  because the distribution is interpolated between 21 levels: for a count from 0 to 3 (binomial, p from 0.5 to 0.7) the probability of 0 came out as
+  0.045 for a true 0.027, and as 0.030 with `"quantile_levels": 99`. Raise the levels for such features and look at their KS distance.
+- Random numbers follow `id_column`, not the order of the rows, so a variation of the same events moves the same rows. A value repeated by more than 1% of the
+  control or validation rows is refused unless declared. Repeated values apart from the others, such as a few -999, are corrected like measured values
+  and named in the warnings, also for `--apply` tables: read these.
+- *Data are never corrected.* The map leads from simulation to data; applied to data it would move them away from themselves and count the
+  difference twice. The tool refuses the files given as data; it can not recognise other data files.
 - *Relations between features* that hold by construction (one isolation sum is never below another) are not kept. Correct the
   difference as a feature of its own, with `"lower": 0`.
 - *Negative weights* are refused unless `"negative_weights": "average"` is set. Training then uses the regression of the signed weight on the conditions and
