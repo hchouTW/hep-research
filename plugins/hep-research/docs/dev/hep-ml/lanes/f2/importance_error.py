@@ -31,8 +31,8 @@ def main():
         weight = np.where(rng.random(n) < 0.2, -1.0, 1.0) * rng.uniform(0.2, 2.0, n)
         fold, backend, models = group % 2, bdt_backends.Xgb(cfg, FEATURES), []
         for k in range(2):
-            data = backend.prepare(np, x, label, np.abs(weight), fold != k, np.zeros(n, dtype=bool))
-            models.append(backend.fit(np, data, {"max_depth": 4, "learning_rate": 0.1, "n_estimators": 60}))
+            matrices = backend.prepare(np, x, label, np.abs(weight), fold != k, np.zeros(n, dtype=bool))
+            models.append(backend.fit(np, matrices, {"max_depth": 4, "learning_rate": 0.1, "n_estimators": 60}))
         whole = backend.importance(np, models, x, fold)["tree_shap_mean_abs"]
         pulls = []
         for draw in range(DRAWS):

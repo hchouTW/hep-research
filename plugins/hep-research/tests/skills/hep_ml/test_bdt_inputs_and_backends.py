@@ -109,6 +109,11 @@ class Reading(InFolder):
                 self.assertEqual([int(v) for v in state["columns"]["event"]], table["event"].tolist())
                 self.assertEqual(set(state["columns"]), {"event", "label", "w", "mass"})
 
+    def test_the_table_is_not_held_twice(self):
+        chunks = [{"f0": np.arange(3.0)}, {"f0": np.arange(3.0, 5.0)}]
+        self.assertEqual(bdt_inputs.feature_matrix(np, chunks, ["f0"], 5).tolist(), [[0.0], [1.0], [2.0], [3.0], [4.0]])
+        self.assertEqual(chunks, [{}, {}])
+
     def test_a_sentinel_is_the_declared_number_in_double_precision(self):
         table = events(50)
         table["f1"][:4] = [-999.9, float(np.float32(-999.9)), np.nan, -999.8]
@@ -396,6 +401,11 @@ class Matrices(unittest.TestCase):
                 bdt_backends.train_and_select(None, state)
             self.assertEqual((len(alive), most[0]), (count, together))
 
+    def test_the_reason_of_an_error_has_no_path_and_no_time(self):
+        text = "[12:48:36] /build/xgboost/src/data/data.cc:1161: Check failed: valid: Input data contains `inf`\nStack trace:\n  (0) /lib"
+        self.assertEqual(bdt_backends.reason_of(ValueError(text)), "Check failed: valid: Input data contains `inf`")
+        self.assertEqual((bdt_backends.reason_of(ValueError("a [b] c: d")), bdt_backends.reason_of(KeyError())), ("a [b] c: d", "KeyError"))
+
     def test_single_precision_is_that_of_the_values(self):
         x = np.array([[0.1, 1e-50], [2 ** 24 + 1, np.nan], [3.0, -0.0]])
         with unittest.mock.patch.object(bdt_backends, "BLOCK_ROWS", 1):
@@ -419,7 +429,7 @@ class Selection(unittest.TestCase):
                 def prepare(self, *args):
                     return True
 
-                def fit(self, np_, data, hp):
+                def fit(self, np_, prepared, hp):
                     model = Model(point=hp["n_estimators"])
                     models.append(weakref.ref(model))
                     most[0] = max(most[0], sum(r() is not None for r in models))
@@ -494,10 +504,13 @@ class Importance(InFolder):
         self.assertNotIn("subsample", whole["note"])
         x, chosen = np.column_stack([table[f] for f in CONFIG["features"]]), bdt_backends.explained_rows(np, 3000, {"importance_events": 700, "seed": 0})
         sizes = np.empty((3000, 3))
+        fold_models = [xgboost.Booster(model_file=str(self.folder / f"out/model_fold{k}.json")) for k in range(2)]
+        for kind, name in itertools.product(("gain", "cover"), CONFIG["features"]):
+            expected = sum(m.get_score(importance_type=kind).get(name, 0.0) for m in fold_models) / 2
+            self.assertAlmostEqual(whole[kind][name] / expected, 1, places=5)
         for k in range(2):
-            booster = xgboost.Booster(model_file=str(self.folder / f"out/model_fold{k}.json"))
             rows = table["event"] % 2 == k
-            sizes[rows] = np.abs(booster.predict(xgboost.DMatrix(x[rows], feature_names=CONFIG["features"]), pred_contribs=True)[:, :3])
+            sizes[rows] = np.abs(fold_models[k].predict(xgboost.DMatrix(x[rows], feature_names=CONFIG["features"]), pred_contribs=True)[:, :3])
         for j, name in enumerate(CONFIG["features"]):
             used = sizes[chosen, j]
             self.assertAlmostEqual(whole["tree_shap_mean_abs"][name], sizes[:, j].mean(), places=6)

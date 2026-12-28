@@ -205,8 +205,8 @@ def verdict(name, parent, changed, earlier):
     """(kind, faults). earlier: files of a run before this one in the same folder."""
     code, faults = (parent["exit code"], changed["exit code"]), []
     files = [{k: v for k, v in r.items() if k.startswith("file ")} for r in (parent, changed)]
-    if code[1] != b"0" and (new := sorted(set(files[1]) - earlier)) and "split_report" not in changed["stdout"].decode():
-        faults.append(f"new files after exit {code[1].decode()}: {new}")
+    if code[1] != b"0" and (added := sorted(set(files[1]) - earlier)) and "split_report" not in changed["stdout"].decode():
+        faults.append(f"new files after exit {code[1].decode()}: {added}")
     if changed["stderr"].startswith(b"traceback"):
         faults.append(changed["stderr"].decode()[-300:])
     if parent["stderr"].startswith(b"traceback"):

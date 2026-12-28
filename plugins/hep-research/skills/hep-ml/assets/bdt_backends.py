@@ -341,11 +341,11 @@ def train_and_select(args, state: dict) -> None:
         for k in range(K):
             parts = fold_parts(state, k)
             with refusals_of(backend):
-                data = prepared.get(k) or backend.prepare(np, x, state["y"], state["fold_weights"][k], parts["train"], parts["early_stopping"])
+                matrices = prepared.get(k) or backend.prepare(np, x, state["y"], state["fold_weights"][k], parts["train"], parts["early_stopping"])
                 if backend.keeps_matrix and len(grid) > 1:
-                    prepared[k] = data
-                model = backend.fit(np, data, hp)
-            del data
+                    prepared[k] = matrices
+                model = backend.fit(np, matrices, hp)
+            del matrices
             models.append(model)
             if not state["validation_usable"][k]:  # nothing to score (scikit-learn refuses an empty array); nanmean skips it
                 vals.append(float("nan"))

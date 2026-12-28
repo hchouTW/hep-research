@@ -66,11 +66,11 @@ def tree_memory(pid):
     return total * os.sysconf("SC_PAGE_SIZE") / 2 ** 20
 
 
-def one_run(root, folder, data):
+def one_run(root, folder, table):
     shutil.rmtree(folder / "out", ignore_errors=True)
     start = time.perf_counter()
     with open(folder / "stdout", "w") as out, open(folder / "stderr", "w") as err:
-        child = subprocess.Popen([sys.executable, "-B", str(root / "skills/hep-ml/scripts/train_bdt.py"), "--data", str(data), "--config",
+        child = subprocess.Popen([sys.executable, "-B", str(root / "skills/hep-ml/scripts/train_bdt.py"), "--data", str(table), "--config",
                                   str(folder / "bdt.json"), "--negative-weights", "reject", "--out-dir", str(folder / "out")], stdout=out, stderr=err)
     peak, stop = [0.0], threading.Event()
 
@@ -97,14 +97,14 @@ def main():
     for case in sys.argv[6:] or CASES:
         suffix, config = CASES[case]
         with tempfile.TemporaryDirectory() as top:
-            folder, data = Path(top), Path(top) / f"events{suffix}"
-            write_events(n, data)
+            folder, table = Path(top), Path(top) / f"events{suffix}"
+            write_events(n, table)
             runs = {name: [] for name in roots}
             for number in range(repetitions + 1):
                 for name in (("parent", "changed") if number % 2 == 0 else ("changed", "parent")):
                     known = "importance_events" not in config or name == "changed"
                     (folder / "bdt.json").write_text(json.dumps({**COMMON, **({k: v for k, v in config.items() if known or k != "importance_events"})}))
-                    runs[name].append(one_run(roots[name], folder, data))
+                    runs[name].append(one_run(roots[name], folder, table))
         same = all(r["files"] == runs["parent"][0]["files"] for part in runs.values() for r in part)
         rows = {name: {key: [round(r[key], 3) for r in part[1:]] for key in ("seconds", "memory_mb", "processor_seconds")} for name, part in runs.items()}
         pairs = [c / p for p, c in zip(rows["parent"]["seconds"], rows["changed"]["seconds"])]

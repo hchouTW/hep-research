@@ -117,8 +117,8 @@ def load_config(path, modules) -> tuple[dict, list[str]]:
     if not isinstance(cfg, dict):
         raise InputError("the config must be a JSON object")
     if (where := non_finite(cfg)) is not None:
-        raise InputError(f"{where} holds NaN or an infinite number; the config must hold finite numbers (NaN in a feature always "
-                         "counts as missing and needs no entry)")
+        raise InputError(f"{where} holds NaN or an infinite number; the config must hold finite numbers"
+                         + (" (NaN always counts as missing and needs no entry)" if where.startswith("missing_values") else ""))
     missing = [k for k in REQUIRED if k not in cfg]
     if missing:
         raise InputError(f"config is missing {missing} (no defaults for these)")
@@ -158,7 +158,7 @@ def check_types(cfg: dict) -> None:
     keys = cfg["event_number"] if isinstance(cfg["event_number"], list) else [cfg["event_number"]]
     if not all(isinstance(key, str) for key in keys):
         raise InputError("event_number must be the name of a column or a list of names")
-    if not isinstance(cfg["missing_values"], dict):
+    if not isinstance(cfg["missing_values"], dict) and cfg["missing_values"] != []:
         raise InputError("missing_values must map features to numbers")
     for key, convert in (("seed", int), ("n_threads", int), ("early_stopping_rounds", int), ("asimov_scale", float),
                          *((("missing_values", name), float) for name in cfg["features"] if name in cfg["missing_values"])):
@@ -435,13 +435,12 @@ def read_events(args, state: dict) -> None:
     needed = [c for module in state["modules"] for c in module.needed_columns(cfg)]
     keys = cfg["event_number"] if isinstance(cfg["event_number"], list) else [cfg["event_number"]]
     others = [c for module in state["modules"] if module.__name__ != __name__ for c in module.needed_columns(cfg) if c != cfg.get("mass_column")]
-    stored = list(dict.fromkeys([*keys, *others, *([cfg["id"]] if cfg.get("id") else []), *([] if reg else [label])]))
-    numeric = [c for c in dict.fromkeys([*features, cfg["weight"], *([label] if reg else []), *([cfg["mass_column"]] if cfg.get("mass_column") else [])])
-               if c not in stored]
+    stored = list(dict.fromkeys([*keys, *others, *(cfg[c] for c in ("id", "mass_column") if cfg.get(c)), *([] if reg else [label])]))
+    numeric = [c for c in dict.fromkeys([*features, cfg["weight"], *([label] if reg else [])]) if c not in stored]
     header, chunks, with_nulls = read_columns(Path(args.data), cfg, stored, numeric, others)
     if absent := [c for c in needed if c not in header]:
         raise InputError(f"columns {absent} are not in the data")
-    kept = [*stored, *(c for c in numeric if c in (label, cfg["weight"], cfg.get("mass_column")))]
+    kept = [*stored, *(c for c in numeric if c in (label, cfg["weight"]))]
     columns = {c: with_nulls[c] if c in with_nulls else whole_column(np, chunks, c) for c in kept if c in header}
     n = len(columns[label])
     if n < 2 * cfg["folds"]:
