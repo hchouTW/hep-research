@@ -267,9 +267,9 @@ classes there and their uncertainties; with `working_point_bins` also for each b
 - **Too few events.** An uncertainty needs 10 effective entries, (Σw)²/Σw², **[Proposal]** in the passing part, in the failing part and in the whole of each
   class it uses; with negative weights that can take many more rows. Below that it is null, `statistics` is `statistics-limited`, and
   `limitations` names the part. The rejection 1/ε_b is still given but not measured. Without a passing background row there is no
-  rejection: quote an upper limit on the efficiency with hep-statistics' `efficiency.py`, starting from the raw count in `entries`. When the
-  needed rejection exceeds what the sample can show, as in a search for a rare species, only more simulated events or
-  a control sample in data helps.
+  rejection: quote an upper limit on the efficiency with `<plugin root>/skills/hep-statistics/scripts/efficiency.py`, starting
+  from the raw count in `entries`. When the needed rejection exceeds what the sample can show, as in a search for a rare species,
+  only more simulated events or a control sample in data helps.
   Just above the limit the points are a selection: with 10 expected entries (no ties) about half of the toys got a chosen-cut uncertainty, and
   among those the background efficiency was too high by 0.3 standard deviations in the median setting and by 1.1 in the worst. With 15, 0.1 and 0.5.
 - **What counts as one event.** The rows with one event key (`event_number`) are one entry of every variance and of the effective entries, also

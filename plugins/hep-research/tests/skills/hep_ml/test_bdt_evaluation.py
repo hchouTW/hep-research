@@ -570,7 +570,7 @@ class XgboostProgram(Program, unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stdout[-1500:] + done.stderr[-1500:])
 
 
-@unittest.skipUnless(HAS_SKLEARN, "scikit-learn not installed")
+@unittest.skipUnless(HAS_SKLEARN, "sklearn (scikit-learn) not installed")
 class SklearnProgram(Program, unittest.TestCase):
     backend = "sklearn"
 
