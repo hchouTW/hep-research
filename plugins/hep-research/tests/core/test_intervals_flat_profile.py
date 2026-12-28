@@ -4,7 +4,7 @@ than the fixed finite-difference step of the fitter, which then accepted a point
 
 The expected ends do not use the fitter: for one count without background the conditional best fit of e is the root of a
 quadratic (Gaussian constraint) or (n + tau) / (s + tau) (Poisson-form constraint, tau = 1 / width^2), so the profile is
-in closed form; scipy.optimize checks it on the likelihood itself."""
+in closed form. SciPy and SymPy give the same ends from their own densities."""
 import math
 import sys
 import unittest
@@ -21,9 +21,14 @@ from core.stats import matrix_element as me  # noqa: E402
 from core.stats import model_spec as ms  # noqa: E402
 
 try:
-    from scipy import optimize
+    from scipy import optimize, stats
 except ImportError:
-    optimize = None
+    optimize = stats = None
+try:
+    import sympy
+    import sympy.stats as symbolic_stats
+except ImportError:
+    sympy = symbolic_stats = None
 
 # constraint, observed count, efficiency, its uncertainty, confidence level
 CASES = (("gaussian", 25481, 0.37, 0.1877, 0.95), ("gaussian", 14697, 0.25, 0.1508, 0.90),
@@ -108,16 +113,47 @@ class FlatProfile(unittest.TestCase):
                 self.assertLess(error, TOL)
 
     @unittest.skipIf(optimize is None, "needs scipy")
-    def test_profile_at_the_end_is_at_the_level_by_scipy(self):
+    def test_upper_end_against_scipy_densities(self):
+        """Oracle (third party): scipy.stats' Poisson and normal densities, minimized over ln e by scipy.optimize (bounded
+        Brent), and the crossing of the chi2 quantile by brentq."""
         for case in CASES[:3]:
             with self.subTest(case):
-                kind, n, e, width, cl = case
-                s = printed_upper(case)
-                centre = math.log(n / s)
-                low = optimize.minimize_scalar(lambda u: rise(kind, n, e, width, s, math.exp(u)),
-                                               bounds=(centre - 1.0, centre + 1.0), method="bounded",
-                                               options={"xatol": 1e-12}).fun
-                self.assertLess(abs(low - level(cl)), 1e-4)
+                _, n, e, width, cl = case
+
+                def nll(s, value):
+                    return -stats.poisson.logpmf(n, s * value) - stats.norm.logpdf(value, e, width)
+
+                def excess(log_s):
+                    s = math.exp(log_s)
+                    centre = math.log(n / s)
+                    low = optimize.minimize_scalar(lambda u: nll(s, math.exp(u)), bounds=(centre - 2.0, centre + 1.0),
+                                                   method="bounded", options={"xatol": 1e-12}).fun
+                    return 2.0 * (low - nll(n / e, e)) - stats.chi2.ppf(cl, 1)
+                start = math.log(n / e)
+                expected = optimize.brentq(excess, start + 1.0, start + 15.0, xtol=1e-10)
+                self.assertLess(abs(math.log(printed_upper(case)) - expected), TOL)
+
+    @unittest.skipIf(sympy is None, "needs sympy")
+    def test_profile_at_the_end_against_sympy_stats(self):
+        """Oracle (third party): the conditional best efficiency is the root SymPy finds for the derivative of its own
+        Poisson and normal log densities; twice the drop of the log density at the printed end is the chi2 quantile."""
+        n, s, e, e0, w = (sympy.Symbol(name, positive=True) for name in ("n", "s", "e", "e0", "w"))
+        count = sympy.Symbol("count", positive=True, integer=True)
+        rate = sympy.Symbol("rate", positive=True)
+        poisson = symbolic_stats.density(symbolic_stats.Poisson("N", rate))(count).subs({rate: s * e, count: n})
+        log_density = sympy.expand_log(sympy.log(poisson), force=True) + sympy.expand_log(
+            sympy.log(symbolic_stats.density(symbolic_stats.Normal("E", e0, w))(e)), force=True)
+        roots = sympy.solve(sympy.together(sympy.diff(log_density, e) * e * w ** 2), e)
+        for case in CASES[:3]:
+            with self.subTest(case):
+                _, count_seen, eff, width, cl = case
+                put = {n: count_seen, e0: sympy.Rational(str(eff)), w: sympy.Rational(str(width))}
+                end = sympy.Float(printed_upper(case), 40)
+                best = [v for v in (root.subs(put).subs(s, end).evalf(40) for root in roots) if v > 0]
+                self.assertEqual(len(best), 1)
+                top = log_density.subs(put).subs({s: count_seen / put[e0], e: put[e0]})
+                drop = (top - log_density.subs(put).subs({s: end, e: best[0]})).evalf(30)
+                self.assertLess(abs(float(drop) - level(cl)), 1e-4)
 
     def test_the_end_does_not_depend_on_the_unit_of_the_nuisance(self):
         for case in CASES[:3]:
@@ -125,6 +161,7 @@ class FlatProfile(unittest.TestCase):
                 # in the unit 1e-6 the efficiency is a large number and the fitter's step is relative to it
                 self.assertLess(abs(math.log(printed_upper(case) / printed_upper(case, 1e6))), TOL)
 
+    @unittest.skipIf(optimize is None, "needs scipy")
     def test_matrix_element_interval_uses_the_same_fits(self):
         kind, n, e, width, cl = MATRIX_ELEMENT
         prob = problem(kind, n, e, width)
