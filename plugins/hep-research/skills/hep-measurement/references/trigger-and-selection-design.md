@@ -86,7 +86,7 @@ The mean rate selects the wrong trigger. Live fractions:
 - **Seeds**: `seeds` says what may start a path. If the analysis asks for one of them, name it in `required_seeds` of the plan and of the
   offline binding; its cuts then replace those of the other seeds.
 - **Special references**: a looser reference that every event of the path fires states `implied_reference` with its own inefficiency.
-  Method `subsystem-orthogonal` compares the `subsystems` of path and reference. Method `simulation` needs a bias check on `data`
+  Method `subsystem-orthogonal` compares the `subsystems` of path and reference, with their seeds. Method `simulation` needs a bias check on `data`
   (`bias_check.samples`). A path that takes every event (`accept`) is covered by the plans of its seeds.
 - **Artifact**: `graph.stages[].inputs`, `graph.streams[]` (`event_content`, `event_size_bytes`), `paths[]` (`logic`, `seeds`, `role`,
   `probed_variables`), `efficiency_plan[]` (`method`, `reference_path`, `bias_check`, `both_fired_rule`). While a bias check is only

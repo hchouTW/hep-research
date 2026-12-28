@@ -72,3 +72,21 @@ The streaming example found both. They are part of the same revision.
   mistake. A coincidence with a veto and one single term behind seeds passes with the warning that `veto` on the path says the same.
 - The uncertainty of a measured efficiency above the target of the sizing is a warning, not an error: it may hold systematic parts.
 - With the method `none`, the block `objective` may stay.
+
+## Corrections after an independent probe
+
+192 designs were tried on the finished rules, and 14 findings came out. They are corrected without a new field or value; the cases are in `CORRECTIONS` of
+`test_trigger_design_accepted_designs.py`.
+
+- A streaming stage whose paths all have `accept` needs no unreduced sample. If it writes smaller events than it reads, it gets a warning: the
+  design does not say whether signals were compressed or dropped below a threshold.
+- `accept` with seeds `[]` asks for the plans of the physics paths only. With a plan of its own, the reference is compared with the cuts of its seeds.
+- Required seeds that are switched off are reported.
+- A looser reference must be looser, and must not lose every event. Counts without terms are compared (table in `rule-inputs.md`).
+- `subsystem-orthogonal` reads the seeds of the path that have no plan. A seed of both paths is left out, since neither sample knows what it rejects:
+  that keeps its own warning.
+- The rates of a stage are those of its live time.
+- Lists of windows are compared with the number of terms, too. A window multiplicity has no list.
+- In a synthetic design a second synthetic sample stands for data in the bias check of the method `simulation`.
+- New findings: warnings for a result with uncertainty 0 and for a variation from the monitoring; errors for a veto that rejects every event and for
+  columns that overlap for every value of an unknown edge.
