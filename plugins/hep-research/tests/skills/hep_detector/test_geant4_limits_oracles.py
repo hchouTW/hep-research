@@ -363,6 +363,16 @@ class ThickSlab(_IntegratedLoss):
                     self.assertLess(abs(r["relative_se"] / want - 1), 0.002)
                     self.assertAlmostEqual(r["tolerance"]["parts"]["mc_statistics"], K_SIGMA * want, delta=0.006 * want)
 
+    def test_the_oracle_rejects_a_fixed_reference(self):
+        """Negative control: the rule before the correction (SE of the loss over the reference), rebuilt here, is off the
+        derivative by more than 5 % in slabs with loss fractions of 0.14 and more, and by less than 0.2 % at 0.004."""
+        for fraction in (0.004, 0.14, 0.25, 0.29):
+            loss = self.ENERGY * fraction
+            e_mid = self.ENERGY - loss / 2
+            before = 1 / (1 + loss * self.slope(e_mid) / (2 * self.rate(e_mid)))
+            with self.subTest(fraction=fraction):
+                self.assertTrue(before > 1.05 if fraction >= 0.14 else abs(before - 1) < 0.002, before)
+
     def injected(self, fraction, change):
         """(areal density, nominal loss, loss with the density changed), by integration."""
         depth = self.depth(self.ENERGY, self.ENERGY * (1 - fraction))
