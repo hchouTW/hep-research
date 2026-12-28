@@ -52,7 +52,9 @@ All tolerances are fixed here, before the first run.
 | R3 | Manifest of the user at a path that the run writes, also through a link | exit 2, file unchanged byte for byte; the same manifest elsewhere is accepted | behavioral |
 | R4 | `class-only` with groups: 60 tables with 5 flags per run that have no relation to the class, 8, 12, 20 and 40 one-class runs | no finding in any; a variable that varies within a run and is filled in one class only is a finding also with 2 runs | by construction |
 
-### Round 2, fixed before its first run
+### Round 2, limits fixed before its first run
+
+After a pilot with 4 seeds, which had no near miss in the burst case, only the sizes of that case were changed: with 1,000 training stamps the training holds two events of one burst, so `t` is tiny and nothing is tested.
 
 Names of events that are nearly a training number (R2, R5, R6). `t` is 0.001 of the smallest step between the `n` training numbers, `m` the number of new names.
 
@@ -64,8 +66,8 @@ Names of events that are nearly a training number (R2, R5, R6). `t` is 0.001 of 
 
 | Id | Check | Expected value and tolerance | Basis |
 | --- | --- | --- | --- |
-| R5 | Honest new stamps, 100 seeds for each case: uniform with n/m = 1,000/100,000, 1,000/400,000, 5,000/400,000; milliseconds; spills (5 s every 100 s); bursts (three events within 0.3 ms on average) | at most 1 refusal in 100 for every case; the uniform cases with near misses in at least 5 of 100 samples, else the check says nothing | simulation of known origin |
-| R6 | The training names with noise of up to 0.0009 of the smallest step, all of them alone and all of them among the new stamps of R5, 100 seeds; 50 of them alone | refused in 100 of 100 | by construction |
+| R5 | Honest new stamps, 100 seeds for each case: uniform with n/m = 1,000/100,000, 1,000/400,000, 5,000/400,000; milliseconds; spills (5 s every 100 s); bursts (three events within 0.3 ms on average, 100/100,000 and 300/300,000) | at most 1 refusal in 100 for every case; the uniform cases with near misses in at least 5 of 100 samples, else the check says nothing | simulation of known origin |
+| R6 | The training names with noise of up to 0.0009 of the smallest step, all of them alone and all of them among the new stamps of R5, 100 seeds; 50 of them alone. Samples whose noise is below the resolution of the stamps do not count. Among bursts chance hides the noise, so there only the first and the last | refused in all | by construction |
 
 - Repairs without a row here have a test each; the list is in `todo-answers.md`.
 - Every changed line that decides something has a broken variant that a named test kills, and an unchanged copy passes.

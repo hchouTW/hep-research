@@ -250,16 +250,21 @@ class Resampling(InFolder):
             self.assertTrue((state["fold_weights"][0][~train_rows] >= 0).all())
 
     def test_a_small_negative_rest_is_not_taken_for_rounding(self):
-        """0.95 - 1 = -0.05 is a real negative weight, 5% of the weight of its event."""
+        """0.95 - 1 = -0.05 is a real negative weight, 2.6% of |w| for both events. They lie in one test fold, so no training part
+        holds the -1 alone."""
         table = sample(negative=0.0)
         signal = np.flatnonzero(table["label"] == 1)
         table["w"][signal] = 0.0
         state = weights_state(sample(negative=0.0))
-        rows = signal[state["fold"][signal] != 0]
-        rows = rows[bdt_folds.fold_parts(state, 0)["train"][rows]]
-        table["w"][rows[0]], table["w"][rows[1]] = -1.0, 0.95
-        with self.assertRaises(bdt_inputs.Stop):
+        rows = signal[state["fold"][signal] == 1]
+        rows = rows[bdt_folds.fold_parts(state, 0)["train"][rows] & bdt_folds.fold_parts(state, 2)["train"][rows]][:2]
+        table["w"][rows] = -1.0, 0.95
+        with self.assertRaises(bdt_inputs.Stop) as caught:
             weights_state(table)
+        cells = caught.exception.fields["weights"]["resampling"]["folds"][0]["cells"]
+        left = [c for c in cells if c["part"] == "training" and c["class"] == "signal"][0]
+        self.assertEqual((left["n_negative_after"], left["rounded_to_zero"]), (2, 0))
+        self.assertIn("test fold 0", str(caught.exception))
 
     def test_a_negative_copy_that_cell_resample_does_not_count_is_refused(self):
         """Copies of one point: the cell can close before it reaches its seed; cells_still_negative is then 0."""

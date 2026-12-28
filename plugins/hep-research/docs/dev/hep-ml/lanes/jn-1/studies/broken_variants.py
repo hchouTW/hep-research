@@ -23,6 +23,8 @@ READER, INTEGRITY, SPLITS, CHECKS = ("assets/table_reader.py", "scripts/check_sp
                                      "scripts/check_training_inputs.py")
 OWN, BALANCED, REFUSED = (NULLS + n for n in ("test_own_group_with_a_hash_manifest", "test_own_group_with_balanced_folds",
                                               "test_events_without_a_group_that_cannot_be_placed"))
+CHANCE, DENSE = OTHER + "test_chance_does_not_make_new_time_stamps_training_events", OTHER + "test_a_dense_run_in_a_long_sample_is_no_noise"
+LARGE = OTHER + "test_a_large_sample_of_time_stamps"
 STAMPS, NOISE = OTHER + "test_time_stamps_as_names_of_events", OTHER + "test_names_of_events_with_rounding_noise_are_still_refused"
 RUNS = INPUTS + "FeatureTests.test_flags_of_whole_runs_are_judged_by_the_number_of_runs"
 # (name, file under skills/hep-ml, old, changed, test)
@@ -41,15 +43,27 @@ VARIANTS = [
     ("the text of a null in the event key follows the file", APPLY, "if name in run.group_columns and any(map(is_null_group, values)):", "if False:",
      BALANCED),
     ("nulls of Parquet not passed on", APPLY, "nulls_allowed=groups):", "nulls_allowed=()):", FORMATS + "test_parquet"),
-    ("group names alone: not in not_checked", APPLY, 'self.not_checked = [GROUP_NAMES_ALONE] if self.compared_by == ["group"] else []',
+    ("group names alone: not in not_checked", APPLY, 'self.not_checked = [GROUP_NAMES_ALONE] if self.names_alone else []',
      "self.not_checked = []", OTHER + "test_group_names_alone"),
     ("group names alone: not on stderr", APPLY, "        print(GROUP_NAMES_ALONE, file=sys.stderr)\n", "        pass\n", OTHER + "test_group_names_alone"),
-    ("group names alone: always said", APPLY, '    if sample.compared_by == ["group"]:\n', "    if True:\n", OTHER + "test_group_names_alone"),
+    ("group names alone: always said", APPLY, '    if sample.names_alone:\n', "    if True:\n", OTHER + "test_group_names_alone"),
     ("relative tolerance for time stamps", APPLY, "self._relative = 0.0 if self.events and len(steps) else NAME_TOLERANCE",
      "self._relative = NAME_TOLERANCE", STAMPS),
     ("rounded forms of time stamps at any distance", APPLY, "if abs(form - number) <= reach]", "if True]", STAMPS),
     ("a column of single-precision stamps accepted", APPLY, "        if known.events:\n", "        if False:\n", STAMPS),
-    ("no step tolerance for events", APPLY, "max(self._relative * abs(near), self._step)", "self._relative * abs(near)", NOISE),
+    ("no step tolerance for events", APPLY, "np.maximum(self._relative * np.abs(centres), self._step)", "self._relative * np.abs(centres)", NOISE),
+    ("one near miss is enough", APPLY, '"clear": clear,', '"clear": True,', CHANCE),
+    ("near misses never refused", APPLY, '"clear": clear,', '"clear": False,', NOISE),
+    ("events in bursts not considered", APPLY, "binomial_tail(count, count + among, odds / (1 + odds)) < CHANCE", "True", CHANCE),
+    ("the numbers beside not considered", APPLY, "binomial_tail(count, count + beside, 1 / REACH) < CHANCE", "True", DENSE),
+    ("near misses not stated", APPLY, "        warnings += sample.near_misses\n", "        pass\n", LARGE),
+    ("near misses not in not_checked", APPLY, "    sample.not_checked += sample.near_misses\n", "", NOISE),
+    ("noise refused between data and simulation", APPLY, 'if near["clear"] and not opposed:', 'if near["clear"]:', NOISE),
+    ("only the last chunk counted", APPLY, "                self._unknown.append((kind is int, np.array(found)))\n",
+     "                self._unknown = [(kind is int, np.array(found))]\n", CHANCE),
+    ("group names alone: also between data and simulation", APPLY,
+     'self.compared_by == ["group"] and {args.sample_kind, run.sample_kind} != {"simulation", "data"}', 'self.compared_by == ["group"]',
+     OTHER + "test_group_names_alone"),
     ("no single-precision forms", APPLY, "                forms.append(float(narrow))\n", "                pass\n", NOISE),
     ("no relative tolerance for groups", APPLY, "else NAME_TOLERANCE\n        reach", "else 0.0\n        reach",
      RULES + "test_random_forms_of_training_groups_get_their_fold_or_are_refused"),
@@ -65,6 +79,13 @@ VARIANTS = [
      FOLDS + "Resampling.test_an_unused_validation_part_does_not_end_the_run"),
     ("a used validation part is not looked at", WEIGHTS, '(stops or c["part"] == "training")', 'c["part"] == "training"',
      FOLDS + "Resampling.test_an_unused_validation_part_does_not_end_the_run"),
+    *((f"a rest of {limit:.0%} taken for rounding", WEIGHTS, "ROUNDING = 1e-12", f"ROUNDING = {limit}",
+       FOLDS + "Resampling.test_a_small_negative_rest_is_not_taken_for_rounding") for limit in (0.03, 0.1, 0.5)),
+    ("no status label for rejected input", INTEGRITY, '"status_label": args.status, "error"', '"error"',
+     CHECKER + "test_rejected_input_carries_the_status_label"),
+    ("the event key not looked up", APPLY, "self.look_up_key = run.ids_can_be_keys and bool(self.key_columns)", "self.look_up_key = False",
+     HASH + "test_a_changed_run_number_is_noticed_by_the_event"),
+    ("the model of the next fold", APPLY, "run.boosters[k].predict(table", "run.boosters[k - 1].predict(table", HASH + "test_no_training_event_is_scored_by_a_model_that_saw_it"),
     ("a null is an empty cell in every column", READER, "if nulls_allowed and stored and", "if stored and",
      ML + "test_table_reader_columnar.ParquetTests.test_nulls_that_are_allowed"),
     ("a null flag is false", READER, ' and column.values.dtype.kind != "b"', "", ML + "test_table_reader_columnar.ParquetTests.test_nulls_that_are_allowed"),

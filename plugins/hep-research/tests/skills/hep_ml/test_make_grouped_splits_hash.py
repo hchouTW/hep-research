@@ -685,6 +685,15 @@ class CheckerTests(SplitCase):
         code, report = self.verdict(self.made(rows, *old)[1], "--strict")
         self.assertEqual((code, report["assignment_check"]["mode"], report["assignment_check"]["verified"]), (0, "random-groups", False))
 
+    def test_rejected_input_carries_the_status_label(self):
+        path = self.folder / "damaged.json"
+        for content in ("{", "[]", '{"train": 3}'):
+            path.write_text(content)
+            shown = subprocess.run([sys.executable, "-I", "-B", str(SCRIPT.with_name("check_split_integrity.py")), str(path), "--status", "synthetic"],
+                                   capture_output=True, text=True, timeout=300)
+            report = json.loads(shown.stdout)
+            self.assertEqual((shown.returncode, report["status"], report["status_label"]), (2, "rejected", "synthetic"), content)
+
     def test_ids_without_a_group_are_not_called_verified(self):
         good = self.made(run_rows(80), "--mode", "hash")[1]
         lost = good["train"][:3]

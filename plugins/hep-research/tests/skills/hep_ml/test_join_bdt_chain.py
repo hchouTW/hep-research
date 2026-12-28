@@ -15,6 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tests.skills.hep_ml import interface_checks as checks  # noqa: E402
 from tests.skills.hep_ml.test_apply_bdt import Workspace, call, hashed, read_csv, write_csv  # noqa: E402
 
+sys.path.insert(0, str(checks.ML / "scripts"))
+import apply_bdt  # noqa: E402
+
 HAS_XGBOOST = importlib.util.find_spec("xgboost") is not None
 SALT = "study-a"
 OF_DATA = ("--region", "control")
@@ -265,12 +268,18 @@ class OtherManifestTests(Chain):
         table = self.table("train.csv", columns)
         run = self.train(table, self.split(table)[0])
         without = {n: v for n, v in columns.items() if n != "id"}
-        for name, sample, alone in (("with.csv", columns, False), ("without.csv", without, True)):
-            res = call("apply_bdt.py", "--run-summary", run, "--events", self.table(name, sample), "--sample-kind", "simulation",
-                       "--out", self.folder / f"out_{name}")
+        summary = checks.strict_json(run)
+        self.assertEqual(summary.pop("training_sample_kind"), "simulation")
+        undeclared = run.with_name("undeclared.json")
+        undeclared.write_text(json.dumps(summary))
+        for name, sample, used, kind, alone in (
+                ("with.csv", columns, run, "simulation", False), ("without.csv", without, run, "simulation", True),
+                ("undeclared.csv", without, undeclared, "data", True), ("data.csv", without, run, "data", False)):  # data cannot be simulation
+            res = call("apply_bdt.py", "--run-summary", used, "--events", self.table(name, sample), "--sample-kind", kind,
+                       "--out", self.folder / f"out_{name}", *(OF_DATA if kind == "data" else ()))
             self.assertEqual(res.returncode, 0, res.stdout)
             report = json.loads(res.stdout)
-            self.assertEqual(report["compared_by"] == ["group"], alone)
+            self.assertEqual(report["compared_by"] == ["group"], sample is without)
             for text in (res.stderr, " ".join(report["not_checked"])):
                 self.assertEqual("its events may be training events scored by a model that saw them" in text, alone)
 
@@ -294,6 +303,69 @@ class OtherManifestTests(Chain):
             self.assert_same([r[1:] for r in self.scored(f"{name}_same.csv")], [r[1:] for r in self.out_of_fold(run)])
             self.assertIn("rounded to float32", self.apply(run, copies, "x.csv", code=2, more=more)["error"])
 
+    def near_misses(self, training, sample):
+        known = apply_bdt.KnownTexts([repr(v) for v in training.tolist()], events=True)
+        for first in range(0, len(sample), 100_000):
+            known.add_unknown(map(repr, sample[first:first + 100_000].tolist()))
+        return known.near_misses() or {"names": 0, "clear": False}
+
+    def test_chance_does_not_make_new_time_stamps_training_events(self):
+        """Many seeds and up to 1,000 new events for each training event; the same stamps with noise are refused."""
+        import numpy as np
+
+        def uniform(rng, count):
+            return rng.uniform(0, 1e6, count)
+
+        def spills(rng, count):
+            return np.floor(uniform(rng, count) / 100) * 100 + rng.uniform(0, 5, count)
+
+        def bursts(rng, count):  # three events within 0.3 ms on average
+            size = rng.geometric(1 / 3, count)
+            return rng.permutation(np.repeat(uniform(rng, count), size) + rng.exponential(1e-4, size.sum()) * (rng.random(size.sum()) > 0.3))[:count]
+        found = {}
+        for draw, count, size, seeds in ((uniform, 1000, 100_000, 12), (uniform, 1000, 400_000, 8), (spills, 1000, 100_000, 8), (bursts, 100, 100_000, 8)):
+            for seed in range(seeds):
+                rng = np.random.default_rng([count, size, seed])
+                stamps = rng.permutation(np.unique(np.round(1.7e9 + draw(rng, count + size), 6)))
+                training, fresh = stamps[:count], stamps[count:]
+                near = self.near_misses(training, fresh)
+                self.assertFalse(near["clear"], (draw.__name__, count, size, seed, near))
+                found.setdefault((draw.__name__, size), []).append(near["names"])
+                step = np.diff(np.sort(training)).min()
+                noisy = training + 0.0008 * step
+                if draw is not bursts and (noisy != training).all():
+                    self.assertTrue(self.near_misses(training, noisy)["clear"])
+                    self.assertTrue(self.near_misses(training, np.concatenate([fresh, noisy]))["clear"])
+        self.assertGreater(sum(map(bool, found["uniform", 400_000])), 1)
+        self.assertGreater(sorted(found["bursts", 100_000])[4], 20)  # far more than an even density gives
+
+    def test_a_dense_run_in_a_long_sample_is_no_noise(self):
+        """The training is one run of 100 s; the sample holds this run and a long period. New names are then nearer to the training
+        than to each other on average, and only the numbers beside the training names tell what chance gives."""
+        import numpy as np
+        rng = np.random.default_rng(1)
+        training = np.unique(np.round(1.7e9 + rng.uniform(0, 100, 30), 6))
+        sample = np.setdiff1d(np.round(1.7e9 + np.concatenate([rng.uniform(0, 100, 200_000), rng.uniform(100, 1e6, 500_000)]), 6), training)
+        near = self.near_misses(training, sample)
+        self.assertGreater(near["names"], 5)
+        self.assertFalse(near["clear"], near)
+
+    def test_a_large_sample_of_time_stamps(self):
+        """The whole tool with 400,000 new events, one of them beside a training stamp by chance."""
+        import numpy as np
+        columns = toy(1000, range(100, 130), 2)
+        rng = np.random.default_rng(8)
+        columns["event"] = np.round(1.7e9 + rng.uniform(0, 1e6, 1000), 6)
+        stamps = np.round(1.7e9 + rng.uniform(0, 1e6, 400_000), 6)
+        near, seed = self.near_misses(columns["event"], stamps), 0
+        while not near["names"]:
+            seed += 1
+            stamps = np.round(1.7e9 + np.random.default_rng(seed).uniform(0, 1e6, 400_000), 6)
+            near = self.near_misses(columns["event"], stamps)
+        run = self.train(self.table("train.npz", columns))
+        report = self.apply(run, self.table("fresh.npz", {**toy(400_000, range(100, 130), 3, first=90000), "event": stamps}))
+        self.assertTrue(any(f"{near['names']} training value(s) have a number" in t for t in report["warnings"]), report["warnings"])
+
     def test_names_of_events_with_rounding_noise_are_still_refused(self):
         """Names on a grid: the limits for time stamps must not let through what is a training name in another spelling."""
         import numpy as np
@@ -302,11 +374,19 @@ class OtherManifestTests(Chain):
         columns["event"] = grid
         run = self.train(self.table("train.npz", columns))
         noisy = {"one bit up": np.nextafter(grid, np.inf), "7 digits": np.array([f"{v * 1.00000004:.7g}0" for v in grid]),
-                 "single in one of 600 rows": np.where(np.arange(600) == 77, grid.astype(np.float32), np.round(grid + 6, 2)),
+                 "single in 60 of 600 rows": np.where(np.arange(600) % 10 == 7, grid.astype(np.float32), np.round(grid + 6, 2)),
                  "single": grid.astype(np.float32).astype(float), "single as text": np.array([f"{v:.9g}" for v in grid.astype(np.float32)])}
         for name, values in noisy.items():
             with self.subTest(name):
-                self.apply(run, self.table("noisy.npz", {**columns, "event": values}), code=2)
+                error = self.apply(run, self.table("noisy.npz", {**columns, "event": values}), code=2)["error"]
+                self.assertIn({"7 digits": "same number", "single": "rounded to float32"}.get(name, "by chance"), error)
+        one = {**columns, "id": [f"n{i}" for i in range(600)], "event": np.where(np.arange(600) == 77, np.nextafter(grid, 2000), np.round(grid + 6, 2))}
+        report = self.apply(run, self.table("one.npz", one), "one.csv")  # one near miss proves nothing: stated
+        for place in ("warnings", "not_checked"):
+            self.assertTrue(any("1 training value(s) have a number of the sample beside them" in t for t in report[place]), report[place])
+        report = self.apply(run, self.table("data.npz", {**one, "event": np.nextafter(grid, 2000)}), "data.csv", kind="data", more=OF_DATA)
+        self.assertTrue(any("600 training value(s)" in t and "not refused" in t for t in report["not_checked"]))
+        self.assertFalse(any("training value(s)" in t for t in report["warnings"]))
         self.apply(run, self.table("next.npz", {**columns, "id": [f"n{i}" for i in range(600)], "event": np.round(grid + 6, 2)}))
 
     def test_expected_fraction_of_flags(self):

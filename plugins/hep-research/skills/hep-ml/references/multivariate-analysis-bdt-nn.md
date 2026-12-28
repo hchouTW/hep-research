@@ -338,8 +338,10 @@ python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/r
   single-precision value, is rejected; so is a whole number written differently (`007` for 7). A value printed with six or
   fewer digits, or in another notation (`0,15`), can still pass as a new group and give a wrong fold. So prefer integers or
   words as group names, and copy the column unchanged into every sample. Event keys and ids that are time stamps lie closer than
-  1e-6; for them only 0.001 of the smallest step between training values counts, and noise wider than that is not noticed.
-- **Group names alone are not proof.** When `compared_by` is only `group`, a wrong or rounded group name that is itself a
+  1e-6; for them only 0.001 of the smallest step between training values counts, and noise wider than that is not noticed. In a
+  large sample some new events come that near by chance. Many more than chance gives are refused; otherwise the number, examples
+  and the expectation are a warning and stand in `not_checked`. Then look at the examples: if they are training events, restore their names.
+- **Group names alone are not proof.** When `compared_by` is only `group`, and the sample can hold training events, a wrong or rounded group name that is itself a
   training group (1.05 written as 1.1) cannot be noticed, and its training events can be scored by a model that saw them;
   `unknown_groups` then says 0. Give the training an `id` that names the event, and keep that column in every sample: the
   tool then refuses such events.

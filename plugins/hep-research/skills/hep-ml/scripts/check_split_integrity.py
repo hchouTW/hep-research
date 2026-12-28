@@ -552,7 +552,7 @@ def main():
         report["status_label"] = args.status
         text = json.dumps(report, indent=2, allow_nan=False) if args.json else _format(report)
     except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:  # JSON status, exit 2 (F-04)
-        print(json.dumps({"status": "rejected", "error": f"{type(exc).__name__}: {exc}"}))
+        print(json.dumps({"status": "rejected", "status_label": args.status, "error": f"{type(exc).__name__}: {exc}"}))
         sys.exit(2)
 
     print(text)

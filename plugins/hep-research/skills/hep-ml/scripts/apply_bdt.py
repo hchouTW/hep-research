@@ -22,8 +22,9 @@ samples".
            training numbers of its column: it is rejected within 1e-6 (relative) or 1e-3 of the smallest training step of
            one of them, or within that of its half- or single-precision value. Event keys and ids may be time stamps, which are
            closer than 1e-6: for them only the 1e-3 of the smallest step counts, also around their values with 7 digits or in half or
-           single precision when these lie nearer than half a step; coarser ones are rejected when a whole chunk consists of
-           numbers of that type. Two whole numbers are compared exactly, and
+           single precision when these lie nearer than half a step. New events come that near by chance, so they are counted: many more
+           than chance gives are rejected, others are a warning and stand in not_checked. Coarser ones are rejected when a whole chunk
+           consists of numbers of that type. Two whole numbers are compared exactly, and
            are rejected when they are equal and written differently (007 and 7). Fractions in a type narrower than double
            that the manifest does not confirm, floats from the size on where their type merges integers, flags, and
            infinity are rejected too. A value printed with six or fewer digits can still look like another group:
@@ -31,7 +32,7 @@ samples".
            training did not have, with examples and the nearest training group, and how many training groups occur. For the
            training sample itself these are 0 and all; anything else there means that the group column was changed.
            When only the group is compared (compared_by), a wrong name that is itself a training group cannot be noticed; stderr
-           says so. Keep the training id in the sample to close this gap.
+           says so, except between simulation and a run trained on data, or the reverse. Keep the training id in the sample to close this gap.
   no group a row whose group is empty or null (also nan, none, na) is the group "<null>:ID" of its own if the training manifest was made
            with --null-group-policy own-group. ID is the column that gave the ids of the training, which the sample must have. The rule
            of the manifest then gives a training event its own fold and a new event a fold like any new group. For another
@@ -538,6 +539,8 @@ NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d{1,3})?", re.ASCII | re
 NO_NUMBER = re.compile(r"[+-]?(?:inf|infinity|nan)", re.IGNORECASE)
 NAME_TOLERANCE = 1e-6  # relative: single precision (6e-8) and printing with 7 digits (5e-7) stay below it
 NARROW_TYPES = ("float32", "float16")
+REACH = 500  # half a step in units of its tolerance: the surroundings that tell how many near misses chance gives
+CHANCE = 1e-4  # near misses among names of events are refused only when chance gives as many with a smaller probability
 STEP_TOLERANCE = 1e-3  # of the smallest step between training numbers: rounding noise of values near zero
 NAME_REMEDY = ("If it is the training value, store it as in the training table: as text, as an integer or in double precision. If it is "
                "another group or event, give it a name that is not a number near a training number, such as 'g6.10', in all samples alike")
@@ -553,14 +556,31 @@ def number_of(text):
     return float(text) if math.isfinite(float(text)) else None
 
 
+def binomial_tail(least: int, trials: int, share: float) -> float:
+    """Probability of at least this many successes; 1 when no more than the mean, where the exact value does not matter."""
+    if least <= trials * share:
+        return 1.0
+    term = math.exp(math.lgamma(trials + 1) - math.lgamma(least + 1) - math.lgamma(trials - least + 1)
+                    + least * math.log(share) + (trials - least) * math.log1p(-share))
+    total = 0.0
+    for successes in range(least, trials + 1):  # above the mean each term is smaller than the one before
+        total += term
+        term *= (trials - successes) / (successes + 1) * share / (1 - share)
+        if term <= 1e-12 * total:
+            break
+    return min(total, 1.0)
+
+
 class KnownTexts:
     """The texts of one column in the training manifest, and the search for a number that is one of them but written otherwise.
     events: the names of events, which can be closer to each other than NAME_TOLERANCE (time stamps). Then only the smallest training
-    step sets the tolerance, and a rounded form counts by itself only if it lies nearer to its number than to the next one."""
+    step sets the tolerance, a rounded form counts by itself only if it lies nearer to its number than to the next one, and only an
+    equal number is found one by one. Near ones also occur by chance among many events: near_misses counts them."""
 
     def __init__(self, texts, events=False):
         self.texts, self.events = set(texts), events
         self._read = False
+        self._unknown: list = []  # numbers of the sample that are no training text, as arrays
 
     def _read_numbers(self):
         """Sorted numbers with their texts: fractions and what a narrower type makes of them, and the same with the whole numbers."""
@@ -580,6 +600,7 @@ class KnownTexts:
         self._step = STEP_TOLERANCE * float(steps.min()) if len(steps) else NAME_TOLERANCE
         self._relative = 0.0 if self.events and len(steps) else NAME_TOLERANCE
         reach = 0.5 * float(steps.min()) if self.events and len(steps) else math.inf
+        self._equal = dict(whole + self.fractions)
         near = list(self.fractions)
         for number, text in self.fractions:
             forms = [float(f"{number:.7g}")] if self.events else []  # groups: within NAME_TOLERANCE
@@ -607,11 +628,62 @@ class KnownTexts:
             pairs = self._near_fractions
         else:
             pairs = self._near
+        if self.events:
+            return self._equal.get(float(number)) if isinstance(number, float) else None
         place = bisect.bisect_left(pairs, (float(number), ""))
         for near, same in pairs[max(place - 1, 0):place + 1]:
             if abs(near - number) <= max(self._relative * abs(near), self._step):
                 return same
         return None
+
+    def add_unknown(self, texts):
+        """Remembers the numbers of one chunk that name no training event."""
+        import numpy as np
+        numbers = [number_of(text) for text in texts if text not in self.texts]
+        for kind in (int, float):  # whole numbers are near a fraction only
+            found = [float(n) for n in numbers if isinstance(n, kind) and abs(n) < 1e300]
+            if found:
+                self._unknown.append((kind is int, np.array(found)))
+
+    def near_misses(self) -> dict | None:
+        """Names of the sample that are nearly a training number: how many, how many chance gives, and whether that explains them.
+
+        A new event lies within the tolerance t of a training number now and then. Two estimates of how often, each from the sample:
+        1. Beside: the numbers between t and half a step (500 t) from a training number. No other training number is there, so with a
+           density that is even over one step, a share of 1/500 of all numbers within half a step is within t. Runs and spills do not matter.
+        2. Among themselves: how often new names are within t of each other. If new and training events come from one process, m new and n
+           training names have 2 n m near pairs across for every m^2 + n^2 within the two samples (none within the training, by the
+           choice of t). This covers events in bursts, which are closer than chance.
+        "clear" needs both to give a probability below CHANCE; one near miss is never clear."""
+        import numpy as np
+        if not self._unknown:
+            return None
+        if not self._read:
+            self._read_numbers()
+        texts, examples, beside = set(), [], 0
+        everything = np.unique(np.concatenate([numbers for _, numbers in self._unknown]))
+        for whole, pairs in ((True, self._near_fractions), (False, self._near)):
+            chosen = [numbers for is_whole, numbers in self._unknown if is_whole == whole]
+            if not chosen or not pairs:
+                continue
+            numbers, centres = np.unique(np.concatenate(chosen)), np.array([number for number, _ in pairs])
+            tolerance = np.maximum(self._relative * np.abs(centres), self._step)
+            (first, last), (left, right) = ((np.searchsorted(numbers, centres - width, "left"), np.searchsorted(numbers, centres + width, "right"))
+                                            for width in (tolerance, tolerance * REACH))
+            beside += int((right - left - (last - first)).sum())
+            for place in np.flatnonzero(last > first).tolist():
+                texts.add(pairs[place][1])
+                if len(examples) < 3:
+                    examples.append((float(numbers[first[place]]), pairs[place][1]))
+        if not texts:
+            return None
+        centres = np.array([number for number, _ in self._near])
+        places = 1 + int((np.diff(centres) > self._step).sum())
+        among = int((np.diff(everything) <= self._step).sum())
+        odds = 2 * places * len(everything) / (len(everything) ** 2 + places ** 2)
+        count = len(texts)
+        clear = (binomial_tail(count, count + beside, 1 / REACH) < CHANCE and binomial_tail(count, count + among, odds / (1 + odds)) < CHANCE)
+        return {"names": count, "by_chance": max(beside / (REACH - 1), among * odds), "clear": clear, "examples": examples}
 
     def has_fractions(self) -> bool:
         if not self._read:
@@ -662,6 +734,7 @@ class NameColumn:
                                  f"rounding, as its {other!r}: another text gives another fold, or hides a training event. {NAME_REMEDY}")
         if known.events:
             self._refuse_rounded_events(where, texts)
+            known.add_unknown(texts.values())
         self._watch_half_precision(texts.values())
 
     def _refuse_rounded_events(self, where, texts):
@@ -750,7 +823,8 @@ class Sample:
         self.look_up_id = self.training_id is not None and run.look_up_ids
         self.compared_by = ([] if run.by_formula else ["group"]) + (["event key"] if run.by_formula or self.look_up_key else []) \
             + (["id"] if self.look_up_id else [])
-        self.not_checked = [GROUP_NAMES_ALONE] if self.compared_by == ["group"] else []
+        self.names_alone = self.compared_by == ["group"] and {args.sample_kind, run.sample_kind} != {"simulation", "data"}
+        self.not_checked = [GROUP_NAMES_ALONE] if self.names_alone else []
         self.null_events = self.null_training_events = 0
         if run.look_up_ids and run.id_name and run.id_name not in header:
             self.not_checked.append(f"the table lacks the column {run.id_name!r}, which gave the ids of the training: "
@@ -779,6 +853,7 @@ class Sample:
                 raise InputError(f"{args.events}, chunk that starts after row {first}: {exc}") from exc
         self._check_unique()
         self.merged = self._check_merged_names()
+        self.near_misses = self._check_near_misses()
 
     def _check_merged_names(self) -> list[str]:
         found = []
@@ -794,6 +869,25 @@ class Sample:
                                  "(--id-column), which shows whether training events are concerned")
             found.append(reason)
         return found
+
+    def _check_near_misses(self) -> list[str]:
+        """Names of events that are nearly training names: refused when chance does not explain them, otherwise stated."""
+        found, opposed = {}, {self.args.sample_kind, self.run.sample_kind} == {"simulation", "data"}
+        for column in self.names:
+            near = column.known.near_misses() if column.known is not None and column.known.events else None
+            if near is None:
+                continue
+            shown = ", ".join(f"{number!r} beside {text!r}" for number, text in near["examples"])
+            reason = (f"column {column.name!r}: {near['names']} training value(s) have a number of the sample beside them that differs by at most "
+                      f"rounding noise ({shown}); by chance about {near['by_chance']:.2g} are expected")
+            if near["clear"] and not opposed:
+                raise InputError(f"{self.args.events}: {reason}. Such names have another text than in the training, which gives another fold, "
+                                 f"or hides a training event. {NAME_REMEDY}")
+            found[column.name] = reason + ("; not refused, because the sample is " + f"{self.args.sample_kind} and the run was trained on "
+                                           f"{self.run.sample_kind}" if opposed else
+                                           ". That is no proof of an error; if they are training events with a changed name, they were not "
+                                           "recognized, and a model that saw them may score them")
+        return list(found.values())
 
     def unknown_group_report(self) -> dict | None:
         """Events in groups that the training did not have: the check that depends on no rule about names."""
@@ -855,7 +949,8 @@ class Sample:
         if run.id_kind != "column" or run.id_name not in cells:
             raise InputError(f"{what}. In the training such an event was a group of its own, named by its id"
                              + (f" in the column {run.id_name!r}, which this table lacks: without it a training event would get the fold of "
-                                "another model. Add this column with the ids as in the training" if run.id_kind == "column" else
+                                "another model. Add this column with the ids as in the training; for events that were not in the training any "
+                                "unique id will do" if run.id_kind == "column" else
                                 ", but the run does not record which column that was: train again with the present train_bdt.py")
                              + ", or leave the events without a group out")
         return null_group(canonical_key(cells[run.id_name][row], run.case_sensitive))
@@ -1276,9 +1371,12 @@ def run(args) -> tuple[str, dict]:
     if without_group and without_group["events"]:
         print(f"{without_group['events']} event(s) have no group and are groups of their own, named by the column {training.id_name!r}; "
               f"{without_group['in_training']} of them are in the training manifest", file=sys.stderr)
-    if sample.compared_by == ["group"]:
+    if sample.names_alone:
         print(GROUP_NAMES_ALONE, file=sys.stderr)
     warnings += sample.merged
+    sample.not_checked += sample.near_misses
+    if {args.sample_kind, training.sample_kind} != {"simulation", "data"}:
+        warnings += sample.near_misses
     sample.check_training_events(warnings)
     fractions = sample.fold_fractions(warnings)
     if not sample.rows:

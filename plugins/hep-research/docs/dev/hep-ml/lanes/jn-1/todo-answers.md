@@ -1,15 +1,19 @@
 # The list of small repairs, item by item
 
-"Test" names the test that fails on the parent and with the broken variant of `studies/broken_variants.py`.
+"Test" names the test of the item. The review of round 1 ran the tests of commit 96434600f on the files of the parent 764678f9c: the named tests fail there,
+`test_expected_fraction_of_flags` and `test_ids_without_a_group_are_not_called_verified` by an error and not by an assertion, except three that pass, because the
+code was already right: `test_a_changed_run_number_is_noticed_by_the_event`, `test_no_training_event_is_scored_by_a_model_that_saw_it` and
+`test_a_small_negative_rest_is_not_taken_for_rounding`. These three have a broken variant in `studies/broken_variants.py` since round 2. Tests added or changed in
+round 2 were not run on the parent; that they can fail is shown by the broken variants only.
 
 | Item | Answer |
 | --- | --- |
-| C1 review 4, minor 1 (required): statement for group names alone | Done, with the wording of the review, on stderr, in `not_checked` and on the page. Test `test_group_names_alone`. It is printed whenever `compared_by` is `["group"]`, so also for data scored with a run trained on simulation |
-| C1 review 4, minor 2 (required): time stamps as event keys and ids | Done. Test `test_time_stamps_as_names_of_events`; the refusals for real rounding stay, test `test_names_of_events_with_rounding_noise_are_still_refused`. Not covered: noise wider than 0.001 of the smallest step in a column that also holds other numbers; the page says so |
+| C1 review 4, minor 1 (required): statement for group names alone | Done, with the wording of the review, on stderr, in `not_checked` and on the page. Test `test_group_names_alone`. Not printed between simulation and a run declared as trained on data, or the reverse (round 2) |
+| C1 review 4, minor 2 (required): time stamps as event keys and ids | Done in round 2, by the number of near misses against chance. Tests `test_time_stamps_as_names_of_events`, `test_chance_does_not_make_new_time_stamps_training_events`, `test_a_dense_run_in_a_long_sample_is_no_noise`, `test_a_large_sample_of_time_stamps`, study `near_names.py`; the refusals for real rounding stay, test `test_names_of_events_with_rounding_noise_are_still_refused`. Not covered: a few noisy names among many new ones (a warning), and noise wider than 0.001 of the smallest step in a column that also holds other numbers; the page says so |
 | B2 review 1, minor 4: manifest of the user overwritten | Done: refused, exit 2, also through symbolic and hard links. Test `test_the_manifest_of_the_user_is_never_replaced` |
 | B2, minor 2: noise in the comparison of the policies | Done, one sentence on the page |
 | B2, minor 3: refusal for an unused validation part | Done. Test `test_an_unused_validation_part_does_not_end_the_run` |
-| B2, minor 5: three variants without a test | Done: `test_a_small_negative_rest_is_not_taken_for_rounding`, `test_an_unused_validation_part_does_not_end_the_run`, and path and SHA-256 of the manifest in the existing test of the summary |
+| B2, minor 5: three variants without a test | Done: `test_a_small_negative_rest_is_not_taken_for_rounding` (corrected in round 2: it now fails for a limit of 3%, 10% and 50%), `test_an_unused_validation_part_does_not_end_the_run`, and path and SHA-256 of the manifest in the existing test of the summary |
 | B2, minor 6: fields in I2 and the changelog | Done in the changelog; I2 had them already |
 | B2, minor 1 | Not done here: file of lane B1 |
 | O2 review 2, finding 1: `verified` with ids that have no group | Done. Test `test_ids_without_a_group_are_not_called_verified` |
