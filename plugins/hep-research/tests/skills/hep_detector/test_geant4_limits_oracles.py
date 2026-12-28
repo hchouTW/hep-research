@@ -526,7 +526,7 @@ class Transport:
     def scattering(self, e):
         """Mean 1 - cos(theta) per g/cm2 by SciPy's integral over u = 1 - cos(theta) of the cross section in the Geant4
         Physics Reference Manual 11.5: Wentzel's with the screening parameter of Moliere and Bethe (eq. 9.15, p. 99),
-        its Z^2 part times the nuclear form factor squared (eqs. 9.57, 9.60, 9.61, pp. 112-113), its Z part, the
+        its Z^2 part times the nuclear form factor squared (eqs. 9.57, 9.60, 9.61, p. 113), its Z part, the
         electrons, up to the largest angle in a collision with one at rest, sin(theta) = m_e / M. The projectile's
         charge in the screening parameter follows Gottschalk, arXiv:1804.00022v1 eqs. 12-15, p. 11."""
         from scipy import constants

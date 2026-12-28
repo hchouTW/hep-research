@@ -257,12 +257,12 @@ J_LANDAU = 0.200  # PDG RPP 2024 eq. 34.12
 # estimated error is above this fraction of the declared reference accuracy
 REFERENCE_ERROR_FRACTION = 0.1
 # <theta_space^2> = (E_S z / (p beta))^2 x / X0, E_S = m_e c^2 sqrt(4 pi / alpha) = 21.2052 MeV (PDG RPP 2026 Table
-# 34.1): Rossi's mean square space angle over all angles (MICE, arXiv:2209.10251, eq. 1; the plane angle has 15.0 MeV), not
-# Highland's core width (13.6 MeV and a logarithm, RPP eq. 34.16), which leaves out the tails. The constant belongs to
-# Rossi's radiation length, 1 / X0 = 4 alpha N_A r_e^2 Z^2 / A ln(C Z^(-1/3)) with C about 170, whose logarithm cancels
-# that of the scattering; with Tsai's X0 (the PDG tables) it is an estimate. Against the integrated single-scattering
-# cross section (test_geant4_limits_oracles.Transport.scattering) it is 0.98 to 1.23 times the strength for charge 1 in
-# water, Al, Si, Fe and Pb, up to 1.36 times for alphas of 100 MeV.
+# 34.1): Rossi's mean square space angle over all angles (MICE, arXiv:2209.10251v1 eq. 1; 15.0 MeV for the plane angle,
+# Gottschalk, arXiv:0908.1413v1 eq. 19), not Highland's core width (13.6 MeV and a logarithm, RPP eq. 34.16), which
+# leaves out the tails. The constant is exact for 1 / X0 = 4 alpha N_A r_e^2 Z^2 / A ln(C Z^(-1/3)) with the logarithm of
+# the scattering itself (C = 156 to 174 from the cut-offs of Gottschalk's eqs. 15 and 16); with Tsai's X0, the one of the
+# PDG tables, it is an estimate: 0.98 to 1.23 times the integrated single-scattering cross section for charge 1 in water,
+# Al, Si, Fe and Pb (test_geant4_limits_oracles.Transport.scattering), up to 1.36 times for alphas of 100 MeV.
 E_SCATTER = ME * math.sqrt(4 * math.pi / K.constant("fine_structure_constant").value)  # MeV
 RANGE_TABLES = ("proton", "alpha")  # PSTAR and ASTAR, the references of the range benchmark
 SHORTEST_X0 = 5.6  # g/cm^2, below the radiation length of every element (core/constants: 5.68 for Cf, 6.00 for U)
