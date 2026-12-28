@@ -136,6 +136,7 @@ ASIMOV_MIN_BACKGROUND = 10.0    # [Proposal] background below which the Asimov d
 TABLE_TOL = 1e-12               # run-time calibration against the registered table
 REFIT_AGREE = 1e-10             # two refits of a failed Rolke conditional fit must agree this well in NLL
 EXACT_EVENT = "rolke_exact_minimum"   # fit_diagnostics event: fits replaced by the exact minimum of the Rolke model
+IMPOSSIBLE_NLL = 1e300          # stands for +inf at probability 0 (n > 0, s = b = 0): the engine takes finite values only
 ON_BOUND = 1.0                  # e sits on its lower bound 1e-9 when within ON_BOUND x 1e-9 of it
 _ND = NormalDist()
 _LOADED: dict = {}
@@ -529,7 +530,8 @@ class RolkeSetup:
                 self.bkg = ("gaussian", b, float(sigma_b))
             else:
                 self.bkg = ("known", b, None)
-            b0 = max(b, 1e-3)
+            # a known background is the value itself; 1e-3 is only the start of a fitted one (not on its bound 0)
+            b0 = b if self.bkg[0] == "known" else max(b, 1e-3)
         else:
             raise RareError("give the background: --b (known), --b with --sigma-b, or --off with --tau")
         if eff_trials is not None or eff_passed is not None:
@@ -566,6 +568,10 @@ class RolkeSetup:
             return None
         e, lo = th[2], self.rows[2]["lower"]
         return ("e", e, lo) if e - lo <= ON_BOUND * lo else None
+
+    def impossible(self, n, s) -> bool:
+        """True when n events have probability 0 at the signal s: no signal and a known background of 0."""
+        return n > 0 and s == 0 and self.bkg[0] == "known" and self.bkg[1] == 0
 
     def limit_at_infinite_s(self):
         """With a Gaussian efficiency, the limit of the profile NLL as s -> infinity (then e -> 0 with e s finite): the
@@ -608,6 +614,8 @@ class RolkeSetup:
         box: list = []
 
         def nll(th, blk):
+            if setup.impossible(blk["observed"][0], th[0]):
+                return IMPOSSIBLE_NLL
             return setup.nll_parts(th, blk["observed"][0], blk["aux"])
 
         def draw_aux(rng, th):
@@ -964,6 +972,10 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
                               poi_range=[lo, hi], points=points, allow_plugin=False, extension_registry=None)
     run = _DomainRun(args, options, model, _RolkeProblem(model, setup))
     res = iv.run_neyman(run, args)
+    for row in (res.get("construction") or {}).get("rows", []):
+        if setup.impossible(setup.n, row["mu"]):
+            row["tests"]["two-sided"]["t_obs"] = None   # IMPOSSIBLE_NLL is never printed
+            row["note"] = "the observed count has probability 0 at this signal (no background): t is infinite"
     calibrated = res.get("interval")
     own.check("asymptotic-counts", mexp, calibration={
         "method": "Feldman-Cousins neyman construction with toys on the same model (core/stats/intervals.py)",

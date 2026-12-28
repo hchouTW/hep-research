@@ -789,12 +789,12 @@ class Rolke(unittest.TestCase):
         self.assertGreater(fits["events"]["rolke_exact_minimum"], 0)
 
     def test_fit_without_a_finite_minimum_stays_failed_and_counted(self):
-        """Negative: three events, a background held at 0 and s = 0 have probability 0: the fit fails, and the log
-        counts it once as failed and as no replaced fit."""
-        setup = R.RolkeSetup(3, b=0.0, eff_trials=50, eff_passed=49)
-        setup.rows[1]["init"] = 0.0
+        """Negative: where the NLL is infinite everywhere (mocked) the fit fails, and the log counts it once as failed and
+        as no replaced fit."""
+        setup = R.RolkeSetup(3, b=1.0, eff_trials=50, eff_passed=49)
         prob = R._RolkeProblem(setup.model(), setup)
-        self.assertFalse(prob.fit(None, 0.0).ok)
+        with mock.patch.object(R.RolkeSetup, "nll_parts", lambda *a: math.inf):
+            self.assertFalse(prob.fit(None, 0.0).ok)
         found = prob.log.summary()
         self.assertEqual((found["observed"]["fits"], found["observed"]["failed"], found["events"]), (1, 1, {}))
 
@@ -870,6 +870,54 @@ class Rolke(unittest.TestCase):
             for mu in (0.0, 20.0, 45.0, 90.0):
                 self.assertEqual(prob.profile(None, mu, glob).x, prob._numerical_fit(None, mu, [glob.x]).x)
             self.assertEqual(prob.log.summary()["events"], {})
+
+    # sci-fix ROLKE-KNOWN-BACKGROUND-FLOOR: a known background below 0.001 was computed as 0.001
+    def test_small_known_background_against_scipy_poisson(self):
+        """Oracle (third party): the ends of {s : 2 ln[Pois(n; e s_hat + b) / Pois(n; e s + b)] <= z^2} from scipy.stats and
+        brentq, with the background given. Before, b below 0.001 was held at 0.001: both ends were off by (0.001 - b) / e."""
+        try:
+            from scipy import optimize, stats
+        except ImportError:
+            self.skipTest("SciPy is not installed")
+        for n, b, eff, cl in ((1, 0.0, 1.0, 0.9), (3, 0.0, 0.5, 0.9), (20, 0.0, 1.0, 0.95), (20, 1e-4, 0.1, 0.95),
+                              (1, 5e-4, 1.0, 0.9), (2, 0.0, 1.0, 0.9999999), (20, 0.002, 1.0, 0.95)):
+            z2 = float(stats.chi2.ppf(cl, 1))
+            t = lambda s: 2 * (stats.poisson.logpmf(n, n) - stats.poisson.logpmf(n, eff * s + b)) - z2  # noqa: E731, B023
+            best = (n - b) / eff
+            out, _ = R.rolke(R.RolkeSetup(n, b=b, eff=eff), cl, None)
+            asym = out.get("rolke") or out["not_used"]["rolke_asymptotic"]
+            self.assertEqual(asym["theta_hat"]["b"], b)
+            for side, lo, hi in (("lower", 1e-12, best), ("upper", best, 40 * best + 40)):
+                self.assertAlmostEqual(asym[side], optimize.brentq(t, lo, hi, xtol=1e-13), delta=3e-7 * max(1.0, hi / 40),
+                                       msg=str((n, b, eff, cl, side)))
+
+    def test_no_background_excludes_no_signal(self):
+        """Exhaustive over n = 1 to 12: with b = 0 any event has probability 0 at s = 0, so the lower end is above 0 at
+        every CL, also at 0.9999999, where b = 0.001 gave 0 for n = 1 and 2."""
+        for n in range(1, 13):
+            for cl in (0.9, 0.999, 0.9999999):
+                out, _ = R.rolke(R.RolkeSetup(n, b=0.0, eff_trials=50, eff_passed=49), cl, None)
+                self.assertGreater((out.get("rolke") or out["not_used"]["rolke_asymptotic"])["lower"], 0.0, (n, cl))
+
+    def test_toys_without_background_reject_no_signal(self):
+        """n 3, b 0: every toy at s = 0 has no event, so s = 0 is rejected with the smallest p-value 1 / (toys + 1), and
+        its infinite statistic is null with a note. No toy fails."""
+        code, out = main_in_process("rolke", "--n", "3", "--b", "0", "--cl", "0.9", "--toys", "60", "--seed", "5",
+                                    "--ensemble", "conditional-fixed-aux", "--poi-range", "0", "10", "--points", "6")
+        self.assertEqual((code, out["status"]), (0, "ok"), out.get("error"))
+        row = out["engine"]["construction"]["rows"][0]
+        self.assertFalse(row["accepted"])
+        two_sided = row["tests"]["two-sided"]
+        self.assertEqual((two_sided["t_obs"], two_sided["k"], two_sided["n"], two_sided["p"]), (None, 0, 60, 1 / 61))
+        self.assertIn("probability 0", row["note"])
+
+    def test_background_start_values_keep_their_floor(self):
+        """Negative control: the floor stays as the start value of a fitted background (OFF count or Gaussian), where the
+        fit must not start at b = 0; the fitted values do not depend on it."""
+        for extra in ({"off": 0, "tau": 2.0}, {"b": 0.0, "sigma_b": 1.0}):
+            setup = R.RolkeSetup(5, **extra)
+            self.assertEqual((setup.rows[1]["role"], setup.rows[1]["init"]), ("nuisance", 1e-3))
+        self.assertEqual(R.RolkeSetup(5, b=0.0).rows[1]["init"], 0.0)
 
     def test_toys_keep_the_calibrated_interval_and_withhold_the_unbounded_end(self):
         """With --toys the printed interval is the calibrated Feldman-Cousins construction, which the unbounded
