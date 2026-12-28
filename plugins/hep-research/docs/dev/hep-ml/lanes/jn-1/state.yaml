@@ -1,14 +1,15 @@
 unit: JN-1
-status: building            # round 2: all fixes are in, the gates of the last code change have not run (budget used up)
+status: gates passed        # round 2; waits for the second review
 branch: task/hep-ml-jn1
-base: 8ca719649             # integration branch after train 16, taken in
-card_sha256: see Git; round 2 added R5 and R6 before their first run, three dated notes after runs
+base: 3d26b2a8d             # integration branch after train 18, taken in
+card_sha256: see Git; round 2 added R5 and R6 before their first run, four dated notes after runs
 interfaces: interface-notes.md
-gates: not entered for the present head
-jobs_at_67151b1f5: {static: pass, modules: pass, readers: pass, torch: pass, acceptance: pass, broken_variants: 55 of 55, bdt: "no verdict: 30 min limit reached; passed at the commit before, 356 tests"}
+gates: {commit: b1e2c608c, G1: pass, G2: "pass, 1944 tests", G3: "pass: bdt 410, torch 382, readers 113 tests", G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: "pass, 51 tests"}
+broken_variants: {at_67151b1f5: 55 of 55, at_b1e2c608c: "16 of 16, only those of the near-miss tests, whose code changed since; the others count from 67151b1f5"}
 studies:
-  near_names: {commit: b98482b12, seeds: 100, result: "R5 failed in one case: bursts 100/100000 in whole seconds, 35 of 100 refused; 0 refused in all others; R6 passed"}
-  after_the_repair: "login node only: that case 0 of 60, three other cases 0 of 19; the full study has not been repeated"
-core_hours: 17.4        # budget 15, exceeded
+  near_names_run_2: {commit: b98482b12, seeds: 100, result: "R5 failed in one case: bursts 100/100000 in whole seconds, 35 of 100 refused; 0 refused in all others; R6 passed"}
+  near_names_run_3: {commit: b1e2c608c, seeds: 100, result: "after the repair: R5 passed, 0 refused in all cases, also in whole seconds; R6 passed"}
+failed_runs: "0704, 0708, 0711, 0712: damaged Git object on the shared file system; 0716 first attempt: 12 min limit reached, passed when restarted"
+core_hours: 22.1        # first budget 15, exceeded; limit 23 set afterwards
 reviews: {rounds: 1, round_1: {critical: 0, major: 2, minor: 6}}
-next_action: "core-hours for the study and the gates at the head, then the re-review"
+next_action: "second review"

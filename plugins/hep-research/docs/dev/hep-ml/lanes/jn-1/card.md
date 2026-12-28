@@ -63,6 +63,9 @@ Second full run (commit b98482b12): R5 failed for one case, bursts 100/100,000 i
 new names are never within `t` of each other and estimate 2 sees no bursts; the study had also dropped the repeated names. Now repetitions count as near pairs when the new names are coarser than `t`,
 except when most new names are near misses, as in a copy of the training sample; the study keeps the repeated names. The limits are unchanged.
 
+Third full run (commit b1e2c608c, the same cases, seeds and limits): R5 passed, no refusal in 700 samples and none in the same 700 in whole seconds; near misses in 13, 54 and 15 of 100 for the uniform cases.
+R6 passed. The rule was changed after the failure in the second run, on the same case and seeds; so for that case this run is a check of the repair, not an independent test.
+
 Names of events that are nearly a training number (R2, R5, R6). `t` is 0.001 of the smallest step between the `n` training numbers, `m` the number of new names.
 
 - **What chance gives.** For stamps that are uniform over a period T the smallest step is about T/n^2, so about 2 t m n / T = 0.002 m/n training numbers have a new one within t: 0.2, 0.8 and 0.16 for the three sizes of R5. Within runs or spills the density is higher than m/T and this formula is too small. So it is not used; two estimates from the sample replace it:
