@@ -23,6 +23,8 @@ VARIANTS = [
      "return (weights * per_event).mean()", REGRESSION + "a_factor_on_all_weights_changes_nothing"),
     ("classification loss without the weights", LOOP, 'return weighted_bce(logits, targets, weights, norm="abs")',
      'return weighted_bce(logits, targets, torch.ones_like(weights), norm="abs")', CLASSES + "network"),
+    ("classification loss with the square root of the weights", LOOP, 'return weighted_bce(logits, targets, weights, norm="abs")',
+     'return weighted_bce(logits, targets, weights.abs().sqrt(), norm="abs")', CLASSES + "network"),
     ("AUC of the network without the weights", LOOP, "return weighted_auc(score, y, w)", "return weighted_auc(score, y, np.ones_like(w))",
      CLASSES + "network"),
     ("RMS error without the weights", LOOP, "np.sum(w * residual ** 2)) / total", "np.mean(residual ** 2))", REGRESSION + "printed_errors_by_hand"),

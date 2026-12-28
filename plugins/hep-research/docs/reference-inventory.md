@@ -324,7 +324,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `data-strategy.md` | hep-ml | 3.0 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `debugging-pytorch.md` | hep-ml | 1.2 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `deep-learning-guide.md` | hep-ml | 11.7 | yes | 10 | hep-computing | 2295bf8b4 2026-12-05 |
-| `detector-signal-ml.md` | hep-ml | 31.5 | yes | 10 | hep-detector | 3f8dfc827 2026-12-28 |
+| `detector-signal-ml.md` | hep-ml | 31.8 | yes | 10 | hep-detector | 3f8dfc827 2026-12-28 |
 | `distributed-training.md` | hep-ml | 4.6 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `efficient-finetuning.md` | hep-ml | 2.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `evaluation-metrics.md` | hep-ml | 2.0 | no | 4 | - | 9257d7b5d 2026-10-15 |

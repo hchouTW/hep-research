@@ -3,7 +3,7 @@
  "asset": "skills/hep-ml/assets/waveform_regressor.py",
  "commit": "3f8dfc8279a5705bba9d896c2a5390a17d5f1aa2",
  "gates_of_p2_at": "09b732673",
- "note": "values: text in the page -> text in the row of the file, old values in brackets removed. from_help: statements of the asset itself. Whole rows and phrases, so that an exchanged value is found. headers: heads of the tables and other fixed text of the page.",
+ "note": "values: text in the page -> text in the row of the file, old values in brackets removed. from_help: statements and settings of the asset itself. Whole rows and phrases, so that an exchanged value is found. headers: heads of the tables and other fixed text of the page.",
  "taken": [
   {
    "page": "noise",
@@ -246,6 +246,14 @@
    "values": {
     "white noise, σ_F = 0.793": "| 0.793 | 0.793 |"
    }
+  },
+  {
+   "page": "overlapping-pulses",
+   "section": "Time",
+   "row": "## Time (new;",
+   "values": {
+    "white noise, amplitudes 5 to 20, start free within half a period": "amplitudes 5 to 20, start of the pulse free within half a period, white noise"
+   }
   }
  ],
  "from_help": [
@@ -263,6 +271,46 @@
    "page": "splits-by-run-and-by-channel",
    "text": "the same `set`, `gain_spread` and `stretch_spread`",
    "source": "for key in (\"set\", \"gain_spread\", \"stretch_spread\")"
+  },
+  {
+   "page": "splits-by-run-and-by-channel",
+   "text": "16 channels in training, gain spread 5%, shape spread 10%",
+   "source": "\"channels\": {\"number\": 16, \"gain_spread\": 0.05, \"stretch_spread\": 0.1, \"set\": 0}"
+  },
+  {
+   "page": "splits-by-run-and-by-channel",
+   "text": "amplitudes 0 to 50 in units of the noise per sample",
+   "source": "\"channels\": {\"amplitude\": [0.0, 50.0], \"channels\": {}"
+  },
+  {
+   "page": "splits-by-run-and-by-channel",
+   "text": "200 other channels",
+   "source": "\"held-out channels\": {\"channels\": {\"set\": 1, \"number\": 200}}"
+  },
+  {
+   "page": "noise",
+   "text": "tested on noise with the correlation 0.7 per sample",
+   "source": "\"correlated\": {\"noise\": {\"sigma\": 1.0, \"correlation\": 0.7}}"
+  },
+  {
+   "page": "noise",
+   "text": "Pulse CR-(RC)⁴ with its peak at 1.8 sampling periods, 10 samples from 3 periods before the peak",
+   "source": "\"pulse\": {\"shape\": \"cr-rc\", \"order\": 4, \"peaking_time\": 1.8, \"times\": None, \"values\": None, \"period\": 1.0, \"samples\": 10, \"first_sample\": -3.0}"
+  },
+  {
+   "page": "predicted-uncertainty",
+   "text": "(synthetic, amplitudes 0 to 20 in units of the noise)",
+   "source": "\"amplitude\": [0.0, 20.0], # flat spectrum"
+  },
+  {
+   "page": "predicted-uncertainty",
+   "text": "With the cut at 14 in training and test",
+   "source": "\"saturation\": {\"noise\": WHITE, \"saturation\": 14.0}"
+  },
+  {
+   "page": "overlapping-pulses",
+   "text": "both amplitudes flat from 0 to 20 in units of the noise per sample, delay flat from 0 to 6 sampling periods",
+   "source": "\"second_pulse\": {\"amplitude\": [0.0, 20.0], \"delay\": [0.0, 6.0], \"probability\": 1.0}"
   }
  ],
  "headers": [

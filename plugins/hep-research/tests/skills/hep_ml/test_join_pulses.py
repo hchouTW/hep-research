@@ -33,6 +33,7 @@ SIGMA_F = 1 / math.sqrt(SHAPE @ SHAPE)
 TOP = 20.0  # of the flat spectrum
 FALL = 2.0  # the falling spectrum is exp(-A / FALL) from 0 to 10
 DISTANCE = 1.5  # of the two pulse shapes, in units of the noise
+SHIFT = 0.8  # of the signal sample across the difference of the shapes, in the same units; the weights take it away
 FACTOR = 2.0 ** -13  # exact in binary numbers
 NETWORK = ("--device", "cpu", "--hidden-dim", "64", "--dropout", "0", "--batch-size", "512", "--lr", "0.003", "--weight-decay", "0",
            "--status", "synthetic")
@@ -105,21 +106,25 @@ def read_columns(path):
     return {name: np.array([float(row[name]) for row in rows]) for name in rows[0]}
 
 
+def pulse_directions():
+    """(difference of the two shapes, unit vector at right angles to it along which the signal sample is shifted)."""
+    difference = wave.template(wave.read_config({"noise": WHITE})["pulse"], 0.0, 1.3) - SHAPE
+    across = np.ones(10) - (np.ones(10) @ difference) / (difference @ difference) * difference
+    return difference, across / math.sqrt(across @ across)
+
+
 @functools.lru_cache(maxsize=None)
 def classification_table(rows=60_000):
     """Two pulse shapes of one amplitude at the distance DISTANCE, class 1 the wider one, with weights of mean 1. The waveforms of
-    class 1 are drawn around a mean that is 0.8 noise units off, at right angles to the difference of the shapes, and the weights bring
-    them back. A training that ignores the weights learns another direction, with an AUC that is 0.030 lower."""
+    class 1 are drawn around a mean that is SHIFT off, at right angles to the difference of the shapes, and the weights bring them back.
+    A training that ignores the weights learns another direction, with an AUC that is 0.030 lower."""
     rng = np.random.default_rng(72)
-    pulse = wave.read_config({"noise": WHITE})["pulse"]
-    other = wave.template(pulse, 0.0, 1.3)
-    amplitude = DISTANCE / math.sqrt((other - SHAPE) @ (other - SHAPE))
+    difference, across = pulse_directions()
+    amplitude, shift = DISTANCE / math.sqrt(difference @ difference), SHIFT * across
     label, noise = rng.integers(0, 2, rows), rng.standard_normal((rows, 10))
-    shift = np.ones(10) - (np.ones(10) @ (other - SHAPE)) / ((other - SHAPE) @ (other - SHAPE)) * (other - SHAPE)
-    shift *= 0.8 / math.sqrt(shift @ shift)
     noise[label == 1] += shift
     weight = np.where(label == 1, np.exp(0.5 * shift @ shift - noise @ shift), rng.lognormal(-0.125, 0.5, rows))
-    return amplitude * np.where(label[:, None] == 1, other, SHAPE) + noise, {"label": label, "weight": weight}
+    return amplitude * (SHAPE + label[:, None] * difference) + noise, {"label": label, "weight": weight}
 
 
 @functools.lru_cache(maxsize=None)
@@ -140,8 +145,18 @@ def tree_run(factor, scale="mean-one", code=0):
 
 def likelihood_ratio(waveforms):
     """log ratio of the two known shapes, up to a constant: linear in the samples."""
-    other = wave.template(wave.read_config({"noise": WHITE})["pulse"], 0.0, 1.3)
-    return waveforms @ (other - SHAPE)
+    return waveforms @ pulse_directions()[0]
+
+
+def learned_displacement(score, waveforms, weight):
+    """Distance of the two classes across the difference of the shapes, in units of the noise, that the score P(class 1) stands for. The
+    log odds of two Gaussians of unit covariance have the slopes of the difference of the means, which is DISTANCE along."""
+    difference, across = pulse_directions()
+    score = np.clip(score, 1e-6, 1 - 1e-6)
+    along = waveforms @ difference / math.sqrt(difference @ difference)
+    columns, root = np.stack([along, waveforms @ across, np.ones(len(along))], axis=1), np.sqrt(weight)
+    slopes = np.linalg.lstsq(columns * root[:, None], np.log(score / (1 - score)) * root, rcond=None)[0]
+    return DISTANCE * slopes[1] / slopes[0]
 
 
 def weighted_auc(score, label, weight):
@@ -319,7 +334,9 @@ class PulseClasses(SharedRuns):
 
     @needs_torch
     def test_network(self):
-        summary, found, _ = network_run("classes")
+        """P5b: a training with the square root of the weights learns the displacement SHIFT / 2, one without them SHIFT."""
+        summary, found, waveforms = network_run("classes")
+        self.assertAlmostEqual(learned_displacement(found["score"], waveforms, found["weight"]), 0.0, delta=0.10)
         reached = self.compare(found["score"], found["id"].astype(int), 0.01)
         self.assertAlmostEqual(summary["metrics"]["test"]["auc_weighted"], reached, delta=1e-9)
 

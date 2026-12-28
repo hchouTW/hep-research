@@ -304,6 +304,8 @@ class LaneP1Tests(unittest.TestCase):
 
     def test_limits_stand_with_the_recommendation(self):
         wanted = {"the-reference-to-beat": ("gain over the filter", "a fit that has the same freedom", "Where the filter or a converged fit is as good, use it"),
+                  "training-example": ("`train_regressor` in Python, without weights", "reads no table and no split manifest",
+                                       "`train_classifier.py --task regression`", "a value without σ"),
                   "deployment": ("#the-reference-to-beat", "only where it is needed"),
                   "comparing-at-equal-bias": ("edge", "3 σ_F inside", "bias"),
                   "overlapping-pulses": ("no advantage of the network", "`second_delay`", "82%", "not resolutions at equal bias", "converged",

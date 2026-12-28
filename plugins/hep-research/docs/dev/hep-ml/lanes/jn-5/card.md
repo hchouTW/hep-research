@@ -64,6 +64,7 @@ All tolerances are fixed here, before the first run. sigma_F: standard deviation
 - P5 made stricter before the gates: in the first version the weights did not depend on the class, so a trainer that ignores them would have passed. Now the signal is drawn around a displaced mean and the weights correct it (AUC without them 0.825). Tolerances unchanged.
 - P9: the RMS error of the reloaded model is compared with the report of the run too.
 - Review round 1 (bff8fa415, three minor findings). j2: P5b added; P5 itself is unchanged. j1: the page says how to train on recorded pulses. j3: the settings of the examples on the page are compared with the asset. The integration branch was taken in first. Core-hours: at most 9 in all (rule 1.5 times 6).
+- P5b in its first run: met. After it, five training seeds each on the same table (login node, nothing changed afterwards): 0.03 to 0.04 with the weights, 0.41 to 0.43 with their square root (closed form 0.40), 0.79 to 0.81 without weights (0.80). In the broken variants only the training loss changes, and the best epoch is still chosen with the right weights: 0.41 and 0.66.
 
 ## Open Questions
 - None that blocks.

@@ -259,6 +259,10 @@ Synthetic pulses, a small network with a predicted uncertainty, and the comparis
 
     python3 "<plugin root>/skills/hep-ml/assets/waveform_regressor.py" --example noise --out-dir ml-work/noise
 
+Your own pulses with a predicted σ go through its function `train_regressor` in Python, without weights, because its command
+line reads no table and no split manifest. `train_classifier.py --task regression` takes table, split manifest and weights on
+the command line, but gives a value without σ and cannot train the network of this asset.
+
 Repeat it with your own pulse shape and covariance before you choose a network. Architectures:
 [sequence models](sequence-models.md); training loop: [training-loop.md](training-loop.md).
 

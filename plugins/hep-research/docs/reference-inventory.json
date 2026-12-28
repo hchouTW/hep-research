@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 306832,
+   "bytes": 307176,
    "uncited": 0
   },
   "hep-review": {
@@ -4664,8 +4664,8 @@
   {
    "path": "skills/hep-ml/references/detector-signal-ml.md",
    "owner": "hep-ml",
-   "bytes": 31457,
-   "lines": 428,
+   "bytes": 31801,
+   "lines": 432,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
