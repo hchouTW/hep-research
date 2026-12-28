@@ -22,6 +22,12 @@ rate: it depends on the binning, can hide miscalibration within a class or slice
 predicting the base rate is "calibrated"), and has a finite-sample floor (`assets/calibration.py` reports it). Report a
 reliability diagram with the scalar, per slice. With event weights, compute all of them weighted.
 
+**Rare signals and density ratios.** ECE is an absolute difference of probabilities and vanishes with the prior: odds
+wrong by a factor of 3 give about 0.16 at prior 0.5 and 2e-5 at 1e-5. There, judge the log-odds: `assets/calibration.py`
+reports their bias per bin and one common offset, with uncertainties, and says `inconclusive` when the sample has too few
+events (block `log_odds`). It bases its outcome on them below a class fraction of 1 % or with `--output-semantics
+density-ratio`. Its uncertainties take events as independent, and it judges the sample given, not the data.
+
 ## Calibration and uncertainty methods
 
 No single technique is universally correct; match the method to what is actually
@@ -30,6 +36,10 @@ needed:
 - **Temperature scaling** - a single learned scalar rescaling logits post-hoc, fit on a
   held-out set. Cheap and effective for in-distribution miscalibration; does not fix
   miscalibration under distribution shift and does not change ranking/accuracy.
+- **More than two classes** - temperature or vector scaling, softmax(scale · ln p + offset) with
+  one scale and offset per class (`assets/calibration.py --method vector` on `score_<class>`
+  columns). Vector scaling can change the ranking and the most probable class. Judge each class
+  against the rest; for a cut on p_i / (p_i + p_j) use `--working-point I/J=EFF`.
 - **Deep ensembles** - train several models from different seeds/initializations;
   disagreement across members is an epistemic-uncertainty signal. Costs N times the
   training and inference compute; the seed variance already measured for

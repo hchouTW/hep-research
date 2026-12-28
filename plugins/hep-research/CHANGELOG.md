@@ -19,6 +19,17 @@ Software checks establish contract consistency only, not physical validity.
   - `scripts/compare_quantized_scores.py`: compares the scores of a model and its quantized version.
   - `references/detector-signal-ml.md`: machine learning on waveforms, clusters and particle identification, with the asset
     `assets/waveform_regressor.py`.
+- hep-ml: `assets/calibration.py` calibrates more than two classes and judges rare signals on the log-odds.
+  - Files with columns `score_<class>`: `--method temperature` or `vector`, reliability of each class against the rest, prior
+    changes (`--class-prior-change CLASS=R`) and cuts on p_i / (p_i + p_j) (`--working-point I/J=EFF`: cut from the fit sample,
+    efficiencies with uncertainties from the evaluation sample). A vector fit that does not converge gives no map (exit 1).
+  - New block `log_odds`: bias of the log-odds per bin and one common offset, with uncertainties, for events with weights of either
+    sign; the verdict is `biased`, `compatible` or `inconclusive`, the last when the sample is too small.
+  - **Changed results**: with a class fraction below 1 % (weighted, evaluation sample) `calibration.outcome` and
+    `calibration.validation` rest on the log-odds and no longer on ECE, which vanishes with the prior; `validation.metric` says so,
+    and `biased` and `inconclusive` are new outcomes. `--outcome-basis ece` gives the former outcome. Everything else in
+    the output of present calls is unchanged, and calibration files keep their form.
+  - **Now refused** (exit 2): an id column without one id per event. Damaged files that ended in a traceback give exit 2 as well.
 - hep-ml: `assets/train_classifier.py` is split into `training_data.py`, `training_models.py` (`build_model`, `register_model`) and
   `training_loop.py` (`fit`, which takes the loss as an argument), so that other code can train its own model class. The numbers of
   its runs do not change. `build_model` also knows the set models `PFN` and `ParTLite`; the command line does not offer them yet.
