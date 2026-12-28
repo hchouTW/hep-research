@@ -8,6 +8,7 @@ import json
 import math
 import sys
 import tempfile
+import types
 import unittest
 from fractions import Fraction
 from pathlib import Path
@@ -30,6 +31,7 @@ import look_elsewhere as le  # noqa: E402
 import model_comparison as mc  # noqa: E402
 import oscillation_stats as osc  # noqa: E402
 import partial_pooling as pp  # noqa: E402
+import propagation_fit as pf  # noqa: E402
 import resonance_search as rs  # noqa: E402
 import split_consistency as sc  # noqa: E402
 import state_space as sp  # noqa: E402
@@ -955,6 +957,85 @@ class ConstantRatio(unittest.TestCase):
                 with self.subTest(ratio=name, unit=u), mock.patch.object(rs, "_profiled_inverse_info", lambda *a: 1.0):
                     out = rs.regime({"background": b}, {"signal": (s / u ** 2).tolist(), "interference": (i / u).tolist()}, None)
                     self.assertEqual(out["constant_ratio"], name == "constant")
+
+
+class PropagationFitUnits(unittest.TestCase):
+    """PROPAGATION-FIT-AXIS-UNIT: a diffusion coefficient near 3e28 cm^2/s on a linear axis (the default scale)."""
+    X = np.geomspace(2, 200, 12)
+    UNITS = (1.0, 1e2, 1e4, 1e6, 1e28, 1e-3, 1e-4)
+
+    @staticmethod
+    def flux(d0, slope, x):
+        return (x / 10.0) ** -slope / (1 + d0)
+
+    @staticmethod
+    def plane(d0, slope, x):
+        return d0 + slope * x
+
+    def fitted(self, unit, function, y, error, truth):
+        model = object.__new__(pf.Model)
+        model.params = {"D0": {"start": 1.05 * truth[0] * unit, "scale": "linear", "step": None, "prior": None},
+                        "slope": {"start": truth[1] + 0.05, "scale": "linear", "step": None, "prior": None}}
+        model.domain = {"D0": {"min": 1.0 * unit, "max": 8.0 * unit}, "slope": {"min": 0.2, "max": 0.9}}
+        model.nuisances, model.n_nu, model.channels, model.mult_of_channel = [], 0, ["a"], {}
+        model.assign = np.zeros((1, 0))
+        model.datasets = [types.SimpleNamespace(name="d", y=y, chol=np.diag(error))]
+        model.ev = types.SimpleNamespace(components=lambda v: {"d": function(v["D0"] / unit, v["slope"], self.X)[None, :]},
+                                         barrier=lambda *_: None)
+        return pf.fit_family(model, {"name": "f", "free": ["D0", "slope"]},
+                             {"max_iterations": 100, "max_restarts": 2, "seed": 0}, {})
+
+    def compare(self, fit, unit, want, cov, chi2):
+        sigma = np.sqrt(np.diag(cov))
+        self.assertEqual((fit["status"], fit["dof"]), ("converged", 10))
+        self.assertAlmostEqual(fit["chi2"], chi2, delta=1e-4)
+        got = fit["_internal"]["cov_full"] / np.outer([unit, 1.0], [unit, 1.0])
+        for k, scale in enumerate((unit, 1.0)):
+            self.assertAlmostEqual(fit["parameters"][k]["best_fit"] / scale, want[k], delta=0.005 * sigma[k])
+        np.testing.assert_allclose(got / np.outer(sigma, sigma), cov / np.outer(sigma, sigma), atol=5e-3)
+        self.assertAlmostEqual(fit["parameters"][1]["sigma_coordinate"] / sigma[1], 1.0, delta=5e-3)
+
+    def test_against_scipy(self):
+        exact = self.flux(3.0, 0.5, self.X)
+        y, error = exact * (1 + 0.01 * np.random.default_rng(4).standard_normal(12)), 0.01 * exact
+        want, cov = optimize.curve_fit(lambda x, a, b: self.flux(a, b, x), self.X, y, [3, 0.5], sigma=error,
+                                       absolute_sigma=True, xtol=1e-14, ftol=1e-14)
+        chi2 = float(np.sum(((y - self.flux(*want, self.X)) / error) ** 2))
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                self.compare(self.fitted(u, self.flux, y, error, (3.0, 0.5)), u, want, cov, chi2)
+
+    def test_a_linear_model_against_exact_least_squares(self):
+        # y = D0 + slope x with integer weights: normal equations in exact arithmetic (SymPy)
+        import sympy
+        x = [sympy.Rational(str(float(v))) for v in self.X]
+        noise = [3, -2, 1, 0, -1, 2, -3, 1, 2, -1, 0, -2]
+        y = [3 + v / 2 + sympy.Rational(k, 100) for v, k in zip(x, noise)]
+        a = sympy.Matrix([[1, v] for v in x]) * 100
+        b = sympy.Matrix(y) * 100
+        cov = (a.T * a).inv()
+        want = cov * a.T * b
+        chi2 = float(((b - a * want).T * (b - a * want))[0])
+        for u in self.UNITS:
+            with self.subTest(unit=u):
+                fit = self.fitted(u, self.plane, np.array([float(v) for v in y]), np.full(12, 0.01), (3.0, 0.5))
+                self.compare(fit, u, [float(v) for v in want], np.array(cov.tolist(), float), chi2)
+
+    def test_an_exact_degeneracy_is_still_held(self):
+        # only D0 slope enters: one combination is measured, 12 - 1 degrees of freedom in every unit
+        def product(d0, slope, x):
+            return d0 * slope * x ** 0.5
+        y = product(3.0, 0.5, self.X)
+        for u in (1.0, 1e28, 1e4):
+            with self.subTest(unit=u):
+                fit = self.fitted(u, product, y, 0.01 * y, (3.0, 0.5))
+                self.assertEqual((fit["dof"], len(fit["convergence"]["held"])), (11, 1))
+
+    def test_negative_control_without_units_a_parameter_is_lost(self):
+        exact = self.flux(3.0, 0.5, self.X)
+        with mock.patch.object(pf, "UNIT_SPANS", (0.0, math.inf), create=True):
+            fit = self.fitted(1e28, self.flux, exact, 0.01 * exact, (3.0, 0.5))
+        self.assertEqual((fit["status"], fit["dof"]), ("converged", 11))
 
 
 if __name__ == "__main__":
