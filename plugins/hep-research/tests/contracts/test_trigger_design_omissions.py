@@ -71,8 +71,9 @@ def two_sources(given: float, written: float):
         for i, column in enumerate(ext["rate_estimate"]["columns"]):
             for name, name_of_path, rate in (("second_hardware", "second_random", 500.0), ("collector", "collected", written + 1000.0 * i)):
                 column["stages"].append({
-                    "stage": name, "or_rate_hz": rate, "or_rate_uncertainty_hz": 1.0, "bandwidth_Bps": rate, "bandwidth_uncertainty_Bps": 1.0,
-                    "pattern_table": {"prescale_state": "after-prescale", "patterns": [{"paths": [name_of_path], "rate_hz": rate, "bandwidth_Bps": rate}]}})
+                    "stage": name, "or_rate_hz": rate, "or_rate_uncertainty_hz": 1.0, "bandwidth_Bps": 1000.0 * rate, "bandwidth_uncertainty_Bps": 1.0,
+                    "pattern_table": {"prescale_state": "after-prescale", "patterns": [
+                        {"paths": [name_of_path], "rate_hz": rate, "bandwidth_Bps": 1000.0 * rate}]}})
             column["stages"][-1]["usage"] = {"input_rate_hz": given + 1000.0 * i}
     return extension(edit)
 
@@ -104,9 +105,9 @@ def behind(*stages: list, named: bool = False, sized: int = 1, stated: float | N
             rate = 0.0 if rows and not on else rate / 10.0
             for column in ext["rate_estimate"]["columns"] if rows else []:
                 column["stages"].append({
-                    "stage": stage_id, "or_rate_hz": rate, "or_rate_uncertainty_hz": 1.0, "bandwidth_Bps": rate, "bandwidth_uncertainty_Bps": 1.0,
+                    "stage": stage_id, "or_rate_hz": rate, "or_rate_uncertainty_hz": 1.0, "bandwidth_Bps": 1000.0 * rate, "bandwidth_uncertainty_Bps": 1.0,
                     "pattern_table": {"prescale_state": "after-prescale", "patterns": [
-                        {"paths": on, "rate_hz": rate, "bandwidth_Bps": rate}] if on else [{"paths": [], "rate_hz": 1.0, "bandwidth_Bps": 1.0}]}})
+                        {"paths": on, "rate_hz": rate, "bandwidth_Bps": 1000.0 * rate}] if on else [{"paths": [], "rate_hz": 1.0, "bandwidth_Bps": 1000.0}]}})
         measured = plan(ext, plan_id)
         path(ext, measured["reference_path"])["role"] = "monitoring"
         measured["reference_path"] = "late_reference"

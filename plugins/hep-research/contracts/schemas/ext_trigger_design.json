@@ -168,7 +168,7 @@
     "buffer_bytes": {"$ref": "#/$defs/limit"},
     "storage_or_downlink_Bps": {"$ref": "#/$defs/limit"},
     "averaged_over_columns": {
-     "$comment": "the limits that hold for the mean over the prescale columns, weighted with conditions.bins[].wall_clock_s, and not in each column (TD4)",
+     "$comment": "the limits that hold for the mean over the prescale columns, weighted with conditions.bins[].wall_clock_s, and not in each column (TD4). rate_hz and bandwidth_Bps are multiplied with the live fraction of the stage in live_time, since rates are those of its live time; farm_cores are not, and storage_or_downlink_Bps is the stated use",
      "type": "array",
      "minItems": 1,
      "items": {"enum": ["rate_hz", "bandwidth_Bps", "farm_cores", "storage_or_downlink_Bps"]}},
@@ -244,7 +244,7 @@
    "properties": {
     "id": {"$ref": "#/$defs/id"},
     "event_content": {"$ref": "#/$defs/text"},
-    "event_size_bytes": {"$ref": "#/$defs/nonnegative"},
+    "event_size_bytes": {"$comment": "mean size of an event in this stream; TD3 warns when a pattern table differs from it by more than a factor of 5", "$ref": "#/$defs/nonnegative"},
     "evidence_ids": {"$ref": "#/$defs/evidence_ids"},
     "notes": {"type": "string"}}},
   "accidentals": {

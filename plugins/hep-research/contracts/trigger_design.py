@@ -16,7 +16,8 @@ in the file; a verdict written in the artifact is ignored. Finding codes are tri
   TD2  reference and unbiased paths have a budget share, and run wherever a plan counts on them; the sizing meets the target
        sigma in every bin
   TD3  OR rate and bandwidth of every stage equal the values recomputed from the exclusive bit-pattern table, which holds
-       the same paths as the stage; those of a stage without paths equal what feeds it, and need no table
+       the same paths as the stage; those of a stage without paths equal what feeds it, and need no table;
+       a stage of which one path accepts everything has the event rate of what feeds it, and rejects nothing
   TD4  every budget component holds with its headroom in every prescale column and must-hold variation, or on the mean over the
        columns where averaged_over_columns names it; live fractions
   TD5  offline cuts lie on the plateau over the whole selected range, or the turn-on is applied with a shape uncertainty; every
@@ -108,6 +109,7 @@ DELTA_PLATEAU = 0.01
 ACCIDENTAL_VALIDITY = 0.01                # n R tau up to which the leading-order accidental formula is used
 VALIDITY_ROUNDING = 1e-9                  # the rounding of n R tau that still counts as the limit
 LIVE_FRACTION_NEGLIGIBLE = 0.99
+SIZE_FACTOR = 5.0                         # between the event size of a stream and that of its rates, from which TD3 warns
 MAX_COVER_CELLS = 200000
 MAX_BOXES = 500                           # alternatives of the logic of a path with its seeds that TD1 compares
 MAX_BOX_STEPS = 200000                    # comparisons of two boxes for one bootstrap plan
@@ -670,6 +672,12 @@ def opaque(stated, nodes: list, place: str, words: str | None = None) -> list:
     return [{("opaque", condition(f"{place} {text}" if is_open else text, words), variables, is_open): (1, math.inf)}]
 
 
+def vetoes_itself(box: dict) -> bool:
+    """Whether the box asks for a signal and has a veto on it: no event is in it."""
+    texts = {str(k[1]) for k in box if k[0] == "opaque"}
+    return any(f'{{"veto": {text}}}' in texts for text in texts)
+
+
 def both(first: dict, second: dict) -> dict | None:
     """The common part of two boxes, None when there is none."""
     out = dict(first)
@@ -724,13 +732,19 @@ def count_region(node: dict) -> list | None:
     """The region of a count of channels or hits that has no terms: at least so many of the same ones within a window. The number of
     channels, cut_variables and the class of the hits say which are counted. None when one of them is not stated."""
     least = node.get("k" if node["op"] == "k-of-n" else "minimum_multiplicity", "unknown")
-    names, window = node.get("cut_variables", []), node.get("window_s")
+    names, window = node.get("cut_variables", []), None if least == 1 else node.get("window_s", math.inf)  # one hit fits in any window
     needed = [least, *names, *(window if isinstance(window, list) else [window]), node.get("n", None if node["op"] == "window-multiplicity" else "unknown")]
-    if not names or "unknown" in needed or node.get("terms") or (window is None and node["op"] == "window-multiplicity"):
+    if not names or "unknown" in needed or node.get("terms") or (window == math.inf and node["op"] == "window-multiplicity"):
         return None
-    by_width = isinstance(window, (int, float))
-    identity = json.dumps(plain([node["op"], node.get("n"), sorted(names), node.get("counted"), "one width" if by_width else window]))
-    return [{("count", identity, frozenset(names), window if by_width and least > 1 else None): (least, math.inf)}]  # one hit fits in any window
+    identity = json.dumps(plain([node["op"], node.get("n"), sorted(names), node.get("counted")]))
+    return [{("count", identity, frozenset(names), tuple(map(float, window)) if isinstance(window, list) else window): (least, math.inf)}]
+
+
+def fits_in(window, other) -> bool:
+    """Whether hits within the first window are within the second one. inf: no window; None: a count of one; a tuple: a width for each channel."""
+    if window == other or None in (window, other) or other == math.inf:
+        return True
+    return not (isinstance(window, tuple) or isinstance(other, tuple) or exceeds(window, other))
 
 
 def one_condition(node: dict, stated: dict, place: str) -> list:
@@ -758,11 +772,10 @@ def one_condition(node: dict, stated: dict, place: str) -> list:
                 [without_limits(t) for t in terms], further]
     text = json.dumps(plain(identity), sort_keys=True)
     if '"unknown"' in text or any(value == "unknown" for _, value in strictness):
-        return opaque([identity, strictness], [dict(node, veto=None), *logic_nodes(node.get("veto"))], place, in_words(node))
-    nodes = [dict(node, op="and"), *(n for t in terms for n in logic_nodes(t)), *logic_nodes(stated.get("veto"))]
+        return opaque([identity, strictness], list(logic_nodes(node)), place, in_words(node))
+    nodes = [dict(node, op="and"), *(n for t in terms for n in logic_nodes(t))]
     names = None if any(map(is_opaque, nodes)) else frozenset(v for n in nodes for v in cut_variables(n))
-    words = in_words({k: v for k, v in node.items() if k in stated or k not in ("veto", "window_s")})
-    return [{("node", condition(text, words), names, tuple((sign, float(value)) for sign, value in strictness)): (1, math.inf)}]
+    return [{("node", condition(text, in_words(node)), names, tuple((sign, float(value)) for sign, value in strictness)): (1, math.inf)}]
 
 
 def stricter(first: tuple, second: tuple) -> bool:
@@ -784,6 +797,9 @@ def node_region(node: dict, place: str) -> list:
 def region_of(node: dict, place: str) -> list:
     op, terms = node["op"], node.get("terms", [])
     used = {"op", "terms"}
+    if "veto" in node:  # it rejects the event, whatever the terms and their window are: a condition of its own
+        bare, words = {k: v for k, v in node.items() if k != "veto"}, f"the veto {in_words(node['veto'])}"
+        return all_hold([region_of(bare, place), opaque({"veto": node["veto"]}, list(logic_nodes(node["veto"])), place, words)])
     if op == ACCEPTS:
         return [{}]
     if op == "threshold":
@@ -819,14 +835,8 @@ def region_of(node: dict, place: str) -> list:
     if not further:
         return region
     if op == "threshold":
-        return all_hold([region, opaque(further, [dict(node, op="and"), *logic_nodes(node.get("veto"))], place, in_words(node))])
-    in_time = {k: v for k, v in further.items() if k in ("window_s", "cut_variables")}
-    if in_time:
-        region = all_hold([region, one_condition(node, in_time, place)])
-    if set(further) - set(in_time):  # with a veto it accepts less than without
-        kept = {k: node[k] for k in ("window_s", "cut_variables") if k in node}
-        region = all_hold([region, one_condition(node, {**kept, **further}, place)])
-    return region
+        return all_hold([region, opaque(further, [dict(node, op="and")], place, in_words(node))])
+    return all_hold([region, one_condition(node, further, place)])
 
 
 def settled(first: list, second: list) -> tuple[list, list]:
@@ -845,8 +855,7 @@ def settled(first: list, second: list) -> tuple[list, list]:
 
     def comparable(group: tuple) -> bool:
         own = [key for key, _ in counts if key[:2] == group]
-        windows = [key[3] for key in own if key[3] is not None]
-        if windows and exceeds(max(windows), min(windows)):
+        if not all(fits_in(a[3], b[3]) for a in own for b in own):
             return False
         others = {name for key, _ in found if key[:2] != group and key[0] != "parts" for name in key[2] or ()}
         return group in sides[0] & sides[1] and not own[0][2] & (cut | others)
@@ -864,11 +873,11 @@ def settled(first: list, second: list) -> tuple[list, list]:
                     if k[:2] == key[:2] and k[0] == "node" and stricter(key[3], k[3])]
         out = []
         for other, limit in counts:
-            if other[:2] == key[:2] and limit <= least and (None in (key[3], other[3]) or not exceeds(key[3], other[3])):
-                op, n, names, _, width = json.loads(other[1])
-                width = width if isinstance(width, list) else other[3]
-                stated = {"op": op, "k": limit, "n": int(n or 0), "cut_variables": names} | ({} if width is None else {"window_s": width})
-                out.append(("opaque", condition(f"at least {limit} in {other[3] and float(other[3])} s: {other[1]}", in_words(stated)), other[2], False))
+            if other[:2] == key[:2] and limit <= least and fits_in(key[3], other[3]):
+                op, n, names, _ = json.loads(other[1])
+                width = other[3] if other[3] is None or isinstance(other[3], tuple) else float(other[3])
+                stated = {"op": op, "k": limit, "n": int(n or 0), "cut_variables": names} | ({} if width in (None, math.inf) else {"window_s": width})
+                out.append(("opaque", condition(f"at least {limit} in {width} s: {other[1]}", in_words(stated)), other[2], False))
         return out
 
     def settle(box: dict) -> dict:
@@ -935,7 +944,7 @@ class RegionPair:
     when it depends on a condition that is no threshold and that the two do not share."""
 
     def __init__(self, tight: list, loose: list, steps: int = 0):
-        self.tight, self.loose = on_grid(*settled(tight, loose))
+        self.tight, self.loose = on_grid(*([b for b in region if not vetoes_itself(b)] for region in settled(tight, loose)))
         self.channels: dict = {}                      # (name, n) -> the keys of its channels, the largest value first
         for key in sorted({k for box in self.tight + self.loose for k in box if k[0] == "channel"}, key=lambda k: k[3]):
             self.channels.setdefault(key[1:3], []).append(key)
@@ -1044,14 +1053,17 @@ class RegionPair:
 
     def missed_in(self, variables: set) -> bool | None:
         """Whether the reference misses an event of the path because of its value of these variables: it accepts others with the
-        same values of everything else. None: a condition that is no threshold may depend on them."""
-        for true, false in self.settings():
-            tight = self.when(self.tight, true, false | (self.tight_only - true))
-            reached = [{k: v for k, v in box.items() if not concerns(k, variables)}
-                       for box in self.when(self.loose, true, false | (self.loose_only - true))]
-            loose = self.when(self.loose, true | self.loose_only, false - self.loose_only)
-            if any(self.uncovered(box, loose) for box in self.common(tight, reached)):
-                return True
+        same values of everything else. None: a condition that is no threshold may depend on them, or decides. The further conditions
+        of the reference are tried twice, all of them true and all of them false, for the events it accepts and for those it misses."""
+        free = {k for k in self.loose_only if not may_follow(k, variables) and not k[3]} - self.alike
+        for of_path, answer in ((frozenset(), True), (self.tight_only, None)):
+            for (true, false), holds in itertools.product(self.settings(), (free, frozenset()) if free else (free,)):
+                tight = self.when(self.tight, true | of_path, false | (self.tight_only - of_path - true))
+                reached = [{k: v for k, v in box.items() if not concerns(k, variables)}
+                           for box in self.when(self.loose, true | holds, false | (self.loose_only - holds - true))]
+                loose = self.when(self.loose, true | (self.loose_only - (free - holds)), (false - self.loose_only) | (free - holds))
+                if any(self.uncovered(box, loose) for box in self.common(tight, reached)):
+                    return answer
         return None if any(may_follow(k, variables) for k in self.shared | self.tight_only | self.loose_only) else False
 
     def reaches_further(self, variable: str) -> bool | None:
@@ -1100,6 +1112,7 @@ class DesignRules:
         self.samples = {s["id"]: s for s in ext.get("samples", [])}
         self.plans = {p["id"]: p for p in ext.get("efficiency_plan", [])}
         self.rates = ext.get("rate_estimate") or {}
+        self.opened: dict = {}                        # {place: table} of the rate-table files, which only the project check opens
         self.views: dict = {}
         for name in ("sources", "prescales", "switched", "active_seeds", "with_seeds", "runs", "feeding", "seeds_feeding", "region",
                      "seed_region", "share_bounds", "stage_paths", "off"):
@@ -1191,6 +1204,9 @@ class DesignRules:
                 self.omitted(13, "sample_not_named", f"samples.{sample['id']}", f"no block names data sample '{sample['id']}' "
                              f"with the roles {sample['roles']}")
         for sample in self.samples.values():
+            wrong = sorted({o["variable"] for o in sample.get("observables_read", []) if reversed_limits(o)})
+            if wrong and not self.illustrative:
+                self.add(13, "interval_reversed", f"samples.{sample['id']}.observables_read", f"low is above high for {wrong}: nothing would be read")
             uses = {role for role, names in self.sample_uses().items() if sample["id"] in names}
             stated = set(sample["roles"]) - {"measurement"}
             if uses and uses != stated:
@@ -2164,8 +2180,10 @@ class DesignRules:
                 used = {c["column"]: self.path_rate(entry, c["column"], path_id) for c in self.rates.get("columns", [])
                         for entry in c["stages"] if entry["stage"] == stage_id}
                 if averaged:  # the share is one of the mean, too; without the times TD4 says what is missing
-                    known_times = not {None, "unknown"} & set(times.values()) and any(times.values())
-                    used = {"mean of all": math.fsum(used.get(c, 0.0) * t for c, t in times.items()) / math.fsum(times.values())} if known_times else {}
+                    live = {c: self.live_share(stage, self.rates, c) if used.get(c) and t else 1.0 for c, t in times.items()} if (
+                        not {None, "unknown"} & set(times.values()) and any(times.values())) else {None: None}
+                    used = {} if None in live.values() else {
+                        "mean of all": math.fsum(used.get(c, 0.0) * t * live[c] for c, t in times.items()) / math.fsum(times.values())}
                 above = sorted(c for c, rate in used.items() if share and limit != "unknown" and exceeds(rate, share * limit))
                 if above:
                     self.add(2, "budget_share_below_rate", f"paths.{path_id}", f"the budget share {share:g} of {limit:g} Hz is below the rate "
@@ -2269,7 +2287,7 @@ class DesignRules:
                                     "give the exclusive bit-pattern table, inline or as {ref, sha256}")
                     if isinstance(table, dict) and "patterns" in table:
                         self.compare_totals(at, table, entry, column["column"])
-                        self.table_paths(at, table, entry["stage"], column["column"])
+                        self.table_events(at, table, entry["stage"], column["column"])
                     elif table is None:
                         self.path_rates(at, entry)
                     if self.ext["mode"] == "incremental" and where == "rate_estimate" and not self.illustrative:
@@ -2302,31 +2320,36 @@ class DesignRules:
 
     def passed_on_rates(self, where: str, block: dict) -> None:
         """The stated rates of a stage without paths against those of the stages in 'after': their sum at most, and the largest at
-        least. Beside a stage that selects, one that only hands on unselected data gives no lower bound: the selection reads it."""
+        least. Beside a stage that selects, one that only hands on unselected data gives no lower bound: the selection reads it. A stage
+        of which one path takes everything has the event rate of its inflow, too; its events may have another size."""
         entries, rounding = self.stage_entries(block), self.rates.get("declared_rounding", RATE_TOLERANCE)
         largest = MAX_ROUNDING if rounding == "unknown" else max(rounding, RATE_TOLERANCE)
         for column, entry in ((c["column"], s) for c in block.get("columns", []) for s in c["stages"]):
             stage_id, after = entry["stage"], self.stages[entry["stage"]].get("after", [])
-            if self.stage_paths(stage_id) or not after:
-                continue
+            paths = sorted(self.stage_paths(stage_id))
+            whole = self.takes_everything(paths, column) if paths else True
             at, missing = f"{where}.columns.{column}.{stage_id}", [s for s in after if (column, s) not in entries]
+            if not after or whole is False or (paths and missing):
+                continue
             if missing:
                 self.omitted(3, "inflow_not_stated", at, "the stage has no paths, so its rates are those of the stages that feed it: give the "
                              f"rates of {missing}")
                 continue
             selecting = [s for s in after if self.stage_paths(s) or not self.sources(s)[1]] or after
-            for key in ("or_rate_hz", "bandwidth_Bps"):
+            for key in ("or_rate_hz",) if paths else ("or_rate_hz", "bandwidth_Bps"):
                 fed = {s: entries[column, s][key] for s in after}
                 if "unknown" in (entry[key], *fed.values()):
                     continue  # reported with the markers
                 low, high = max(fed[s] for s in selecting), math.fsum(fed.values())
                 above = entry[key] / high - 1.0 if high else (math.inf if entry[key] else 0.0)
                 off = max(above, 1.0 - entry[key] / low if low else 0.0)
-                if off > largest:
-                    self.add(3, "passed_rate_differs", at, f"{key} is {entry[key]:g}, and a stage without paths passes on what feeds it: {low:g} to {high:g}. "
+                if off > largest and whole:
+                    who = "a path that accepts everything without a prescale" if paths else "a stage without paths"
+                    self.add(3, "passed_rate_differs", at, f"{key} is {entry[key]:g}, and {who} passes on what feeds it: {low:g} to {high:g}. "
                              "Rates are those of the live time of the stage, so its own dead time is not in them. "
-                             "A stage that rejects events has a path; one that changes the event size has a path with the operator 'accept'")
-                elif off > RATE_TOLERANCE and rounding == "unknown":
+                             "A stage that rejects events, or joins hits into events, has a path with that condition; one that changes the event "
+                             "size only has a path with the operator 'accept'")
+                elif off > RATE_TOLERANCE and (rounding == "unknown" or (off > largest and whole is None)):
                     self.unknown(3, at, f"{key} against the stages that feed this one")
 
     def rate_uncertainties(self) -> None:
@@ -2342,18 +2365,61 @@ class DesignRules:
     def stage_paths(self, stage_id: str) -> frozenset:
         return frozenset(k for k, p in self.paths.items() if p["stage"] == stage_id)
 
+    def table_events(self, where: str, table: dict, stage_id: str, column_id: str) -> None:
+        """What a table says about the paths of its stage, inline or in a file."""
+        self.table_paths(where, table, stage_id, column_id)
+        self.table_rejected(where, table, stage_id, column_id)
+        self.event_sizes(where, table, stage_id)
+
+    def table_rejected(self, where: str, table: dict, stage_id: str, column_id: str) -> None:
+        """No event of a stage is without the path that takes everything."""
+        takes = {p: self.takes_everything([p], column_id) for p in sorted(self.stage_paths(stage_id))}
+        name = next((p for state in (True, None) for p, whole in takes.items() if whole is state), None)
+        rates = {given: [p["rate_hz"] for p in table["patterns"] if (name in p["paths"]) is given] for given in (True, False)}
+        if name is None or "unknown" in rates[False]:
+            return  # an unknown rate is reported with the markers
+        left, rounding = math.fsum(rates[False]), self.rates.get("declared_rounding", RATE_TOLERANCE)
+        largest = MAX_ROUNDING if rounding == "unknown" else max(rounding, RATE_TOLERANCE)
+        total = math.inf if "unknown" in rates[True] else left + math.fsum(rates[True])
+        if left > largest * total and takes[name]:
+            self.add(3, "passed_rate_differs", where, f"patterns with {left:g} Hz do not hold '{name}', which accepts every event without a prescale: "
+                     "the stage rejects nothing")
+        elif left > RATE_TOLERANCE * total and (rounding == "unknown" or (left > largest * total and takes[name] is None)):
+            self.unknown(3, where, f"patterns with {left:g} Hz that do not hold '{name}', which accepts every event")
+
+    def event_sizes(self, where: str, table: dict, stage_id: str) -> None:
+        """The mean event size of each stream in a stage that no other stage reads, against event_size_bytes: a warning at a large factor."""
+        if any(stage_id in s.get("after", []) for s in self.stages.values()):
+            return  # its bandwidth is what the next stage reads
+        sizes, streams = {s["id"]: s.get("event_size_bytes", "unknown") for s in self.ext["graph"]["streams"]}, self.path_streams()
+        found: dict = {}
+        for pattern in table["patterns"]:
+            written = sorted({s for p in pattern["paths"] for s in streams.get(p, ())})
+            by_stream = pattern.get("stream_bandwidth_Bps", {written[0]: pattern["bandwidth_Bps"]} if len(written) == 1 else {})
+            for stream, bandwidth in by_stream.items():
+                if "unknown" not in (bandwidth, pattern["rate_hz"]):
+                    rate, total = found.get(stream, (0.0, 0.0))
+                    found[stream] = rate + pattern["rate_hz"], total + bandwidth
+        other = [f"{stream}: {total / rate:.3g} B, stated {sizes[stream]:g} B" for stream, (rate, total) in sorted(found.items())
+                 if rate and sizes.get(stream) not in (None, 0, "unknown")
+                 and not 1.0 / SIZE_FACTOR <= total / rate / sizes[stream] <= SIZE_FACTOR]
+        if other:
+            self.add(3, "event_size_differs", where, f"bandwidth over rate is far from event_size_bytes ({'; '.join(other)})", "warning")
+
     def table_paths(self, where: str, table: dict, stage_id: str, column_id: str) -> None:
-        """An inline table holds every path of its stage; one of rate 0 is a pattern of rate 0. A path that is off in the column,
-        itself or with all its seeds, may be left out, and has no rate after prescales."""
+        """A table holds every path of its stage; one of rate 0 is a pattern of rate 0. A path that is off in the column, itself or with
+        all its seeds, may be left out, and has no rate after prescales. In raw bits a path without a running seed does not fire."""
         fired = {p for pattern in table["patterns"] for p in pattern["paths"]}
         for state in (False, None):
             left = sorted(p for p in self.stage_paths(stage_id) - fired if self.off(p, column_id) is state)
             if left:
                 self.demand(state, 3, "table_paths_missing", where, f"no pattern holds {left}: the totals are those of a smaller menu")
         counted = {p for pattern in table["patterns"] if pattern["rate_hz"] not in (0, "unknown") for p in pattern["paths"]}
-        off = sorted(p for p in counted if self.off(p, column_id))
-        if off and table["prescale_state"] == "after-prescale":
-            self.add(3, "switched_off_path_fires", where, f"{off} or all their seeds have the prescale 0, and a rate after prescales")
+        raw, own = table["prescale_state"] == "raw", self.prescales(column_id)
+        off = sorted(p for p in counted if self.off(p, column_id) and not (raw and own[p] in (0, "unknown")))
+        if off and table["prescale_state"] != "unknown":
+            self.add(3, "switched_off_path_fires", where, f"all seeds of {off} have the prescale 0, and the raw bits have a rate of them" if raw else
+                     f"{off} or all their seeds have the prescale 0, and a rate after prescales")
 
     def path_rates(self, where: str, entry: dict) -> None:
         """Without a table: a path fires no more often than its stage, and alone no more often than at all."""
@@ -2399,7 +2465,7 @@ class DesignRules:
                     else:
                         self.components(at, stage["budget"], entry, severity, column, averaged)
                 for name, used in averaged.items():
-                    self.averaged(f"{where}.columns.mean.{stage['id']}", stage, name, used, severity)
+                    self.averaged(f"{where}.columns.mean.{stage['id']}", stage, name, used, severity, block)
             self.live_fractions(where, block, severity)
             self.stage_inputs(where, block, entries)
             for target in block.get("targets", []):
@@ -2466,7 +2532,7 @@ class DesignRules:
         usage, limits = entry.get("usage", {}), {k: v for k, v in budget.items() if k not in UNLIMITED_FIELDS and v != "not-applicable"}
         used: dict = {k: usage[k] for k in USAGE_COMPONENTS if k in usage}
         used.update(rate_hz=entry["or_rate_hz"], bandwidth_Bps=entry["bandwidth_Bps"])
-        table = entry.get("pattern_table")
+        table = self.opened.get(where, entry.get("pattern_table"))
         if isinstance(table, dict) and "patterns" in table:  # the recomputed totals decide, not the declared ones
             try:
                 totals = table_totals(table, self.prescales(column_id), self.path_streams()) if self.stage_paths(entry["stage"]) else passed_totals(table)
@@ -2492,9 +2558,10 @@ class DesignRules:
             self.add(4, "budget_exceeded", where, f"{name}: {used:.6g} used, {limit * (1.0 - headroom):.6g} "
                      f"allowed ({limit:g} with headroom {headroom:g})", severity)
 
-    def averaged(self, where: str, stage: dict, name: str, used: dict, severity: str) -> None:
+    def averaged(self, where: str, stage: dict, name: str, used: dict, severity: str, block: dict) -> None:
         """A limit on the mean over the columns, each with its time. An idle column uses nothing; one without a use is reported where
-        its rates are missing."""
+        its rates are missing. Rates are those of the live time of the stage, so its live fraction enters; where it is not known, the
+        mean is an upper value."""
         used = {**{c: 0.0 for c in self.columns if self.idle(stage["id"], c)}, **used}
         if set(used) != set(self.columns):
             return
@@ -2505,8 +2572,25 @@ class DesignRules:
                                 "conditions.bins with wall_clock_s, each inside one column")
         if "unknown" in (*times.values(), *used.values()):
             return self.unknown(4, where, f"mean of '{name}' over the columns")
-        mean = math.fsum(used[c] * times[c] for c in times) / math.fsum(times.values())
-        self.within_limit(where, name, self.limits(stage)[name], stage["budget"]["headroom"], mean, severity)
+        live = {c: self.live_share(stage, block, c) if used[c] and times[c] and name in ("rate_hz", "bandwidth_Bps") else 1.0
+                for c in times}
+        mean = math.fsum(used[c] * times[c] * (1.0 if live[c] is None else live[c]) for c in times) / math.fsum(times.values())
+        limit, headroom = self.limits(stage)[name], stage["budget"]["headroom"]
+        if None not in live.values() or "unknown" in (limit, headroom) or not exceeds(mean, limit * (1.0 - headroom)):
+            return self.within_limit(where, name, limit, headroom, mean, severity)
+        self.unknown(4, where, f"mean of '{name}' over the columns, at most {mean:.6g} and less with the live fraction, {limit * (1.0 - headroom):.6g} allowed")
+
+    def live_share(self, stage: dict, block: dict, column_id: str) -> float | None:
+        """The share of the wall-clock time of a column in which the stage is live, None when it is not known."""
+        dead_time, rows = stage.get("dead_time", {"model": "unknown"}), {(r["stage"], r["condition_bin"]): r for r in block.get("live_time", [])}
+        if dead_time["model"] == "none":
+            return 1.0
+        times = [(row["id"], row["wall_clock_s"]) for row in self.ext["conditions"]["bins"] if boxes_overlap(
+            row["intervals"], self.columns[column_id]["intervals"])]
+        try:
+            return math.fsum(t * live_fraction(dead_time, rows[stage["id"], name]) for name, t in times if t) / math.fsum(t for _, t in times)
+        except (KeyError, UnknownInput, ZeroDivisionError):
+            return None
 
     def column_times(self) -> dict:
         """{column: the wall-clock time of the condition bins inside it, 'unknown', or None when it is not stated or a bin lies in
@@ -2736,6 +2820,7 @@ class DesignRules:
         for row in block.get("search_space", []):
             needed = {"categorical": {"values"}, "unknown": set()}.get(row["kind"], {"low", "high"})
             missing += [f"search_space.{row['name']}.{k}" for k in sorted(needed - set(row))]
+            missing += [f"search_space.{row['name']}: low is above high"] if reversed_limits(row) else []
         if missing:
             self.add(6, "search_not_stated", "optimization", f"the search does not state {missing}", "warning")
 
@@ -2985,7 +3070,8 @@ class DesignRules:
         if "unknown" in classes:
             self.unknown(10, "rate_estimate.source_class", "source class")
         origins = {self.samples[s]["origin"] for s in self.rates.get("samples", [])}
-        if "simulation" in origins and not {"simulation", "unknown"} & classes:
+        own = {c.get("source_class", self.rates["source_class"]) for c in self.rates.get("columns", [])}  # not those of the variations
+        if "simulation" in origins and not {"simulation", "unknown"} & own:
             self.add(10, "source_class_mismatch", "rate_estimate", "a simulated sample gives rates of the 'simulation' source class")
 
     # -- TD11
@@ -3266,6 +3352,23 @@ class ProjectCheck:
                     key = ref_key(entry.get("pattern_table"))
                     if key in opened:
                         self.rate_table(rules, f"{where}.columns.{column['column']}.{entry['stage']}", opened[key], column, entry)
+        if rules.opened:
+            self.budgets_of_tables(rules)
+
+    def budgets_of_tables(self, rules: DesignRules) -> None:
+        """TD4 again with the totals of the opened tables in place of the declared ones."""
+        found, tables = [], rules.opened
+        try:
+            for rules.opened in ({}, tables):
+                rules.rep = Report()
+                rules.budgets()
+                found.append([f.as_dict() for f in rules.rep.findings])
+        except (OverflowError, ZeroDivisionError):  # reported with the single file
+            rules.rep = self.rep
+            return
+        self.rep.findings = [f for f in self.rep.findings if f.as_dict() not in found[0] or f.as_dict() in found[1]]
+        self.rep.findings += [f for f in rules.rep.findings if f.as_dict() not in found[0]]
+        rules.rep = self.rep
 
     def rate_table(self, rules: DesignRules, at: str, table, column: dict, entry: dict) -> None:
         report = check_rate_table(table, self.vocab)
@@ -3286,7 +3389,9 @@ class ProjectCheck:
         if set(table.get("samples", [])) != set(rules.rates.get("samples", [])):
             rules.add(3, "table_other_samples", at, f"the rate table names the samples {table.get('samples', [])}, the rate estimate "
                       f"{rules.rates.get('samples', [])}", "warning")
+        rules.opened[at] = row["table"]
         try:
+            rules.table_events(at, row["table"], entry["stage"], column["column"])
             rules.compare_totals(at, row["table"], entry, column["column"])
         except (OverflowError, ZeroDivisionError) as exc:
             self.rep.add("error", at, "trigger_design.number_out_of_range", f"a number is too large or too small to compute with ({exc})")
@@ -3457,8 +3562,12 @@ class ProjectCheck:
             if "observables_read" not in sample or "regions_read" not in sample:
                 rules.add(13, "reads_not_declared", where, f"{name} is blinded: state observables_read and regions_read", "unresolved")
             read = {_norm_id(r) for r in sample.get("regions_read", [])} & regions
-            overlap = [i["variable"] for i in mask.get("intervals", []) for o in sample.get("observables_read", [])
-                       if _norm_id(i["variable"]) == _norm_id(o["variable"]) and intervals_overlap(i, o)]
+            pairs = [(i["variable"], intervals_overlap(i, o)) for i in mask.get("intervals", []) for o in sample.get("observables_read", [])
+                     if _norm_id(i["variable"]) == _norm_id(o["variable"])]
+            overlap = [variable for variable, shared in pairs if shared]
+            if None in {shared for _, shared in pairs}:
+                rules.add(13, "input_unknown", where, f"whether the design read what {name} blinds in {sorted({v for v, s in pairs if s is None})}: a limit "
+                          "is unknown, or low is above high", "unresolved")
             if read or overlap or seen & EXPOSING:
                 rules.add(13, "blinded_data_read", where, f"{name} blinds {sorted(read | set(overlap)) or sorted(seen & EXPOSING)}, "
                                                           f"which the design read in sample '{sample_id}'")
@@ -3483,13 +3592,32 @@ class ProjectCheck:
                 "note": "consistency of the recorded design; not evidence that the trigger performs as stated"}
 
 
-def intervals_overlap(blinded: dict, read: dict) -> bool:
-    """Whether [low, high] of the two overlap; a limit that is missing or not a number does not restrict."""
-    def limit(item: dict, key: str, default: float) -> float:
-        value = item.get(key)
-        return value if isinstance(value, (int, float)) and not isinstance(value, bool) else default
-    return (exceeds(limit(read, "high", math.inf), limit(blinded, "low", -math.inf))
-            and exceeds(limit(blinded, "high", math.inf), limit(read, "low", -math.inf)))
+def reversed_limits(item: dict) -> bool:
+    """Whether an interval has its lower limit above the upper one, so that it holds nothing."""
+    low, high = item.get("low"), item.get("high")
+    return isinstance(low, (int, float)) and isinstance(high, (int, float)) and low > high
+
+
+def intervals_overlap(blinded: dict, read: dict) -> bool | None:
+    """Whether [low, high] of the two overlap; a limit that is missing does not restrict. None: a limit that is no number decides, or
+    the limits are in the wrong order, which says nothing about what was meant."""
+    if reversed_limits(blinded) or reversed_limits(read):
+        return None
+
+    def limit(item: dict, key: str, missing: float) -> float | None:
+        value = item.get(key, missing)
+        return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+    def above(upper: dict, lower: dict) -> bool | None:
+        """Whether upper.high > lower.low. An unknown limit of an interval is at least known by the other one."""
+        high, low = limit(upper, "high", math.inf), limit(lower, "low", -math.inf)
+        if high == math.inf or low == -math.inf:
+            return True
+        least, most = limit(upper, "low", -math.inf) if high is None else high, limit(lower, "high", math.inf) if low is None else low
+        if None not in (least, most) and exceeds(least, most):
+            return True
+        return None if None in (high, low) else False
+    return all_true([above(read, blinded), above(blinded, read)])
 
 
 def report_status(findings) -> str:
