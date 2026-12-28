@@ -53,8 +53,8 @@ signal events, a common error of the odds by 1.25 is called improved in about ha
 The limits are proposals, not a published standard.
 
 Rare signal and good separation: do not trust a Platt map because it converged. For classes 2 to 4 standard deviations
-apart and 10,000 events per class, 8 % to 18 % of the Platt maps fitted to calibrated scores were found to be biased at a
-signal fraction of 1 %, and 31 % to 85 % at 0.1 % or below, because a few heavy background events determine the fit. Compare
+apart and 10,000 events per class, 10 % to 20 % of the Platt maps fitted to calibrated scores were found to be biased at
+a signal fraction of 1 %, and 30 % to 85 % at 0.1 % or below (positive weights), because a few heavy background events determine the fit. Compare
 before and after: when the scores before the map are not biased, keep them. Otherwise enrich the background in the
 signal-like range (more events of smaller weight), or fit an offset alone with --prior-ratio-change from known fractions.
 

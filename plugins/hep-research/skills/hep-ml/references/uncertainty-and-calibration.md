@@ -35,8 +35,8 @@ below a class fraction of 1 % or with `--output-semantics density-ratio`. Read `
   events a common error by 1.25 is called `improved` in about half of the cases, one by 1.5 nearly always.
 
 A rare signal and classes 2 to 4 standard deviations apart are a trap: a few heavy background events at high score
-determine a Platt fit. With 10,000 events per class, 8 % to 18 % of the maps fitted to calibrated toy scores were really
-biased at a signal fraction of 1 %, and 31 % to 85 % at 0.1 % or below. If the scores before the map show no bias, keep them; otherwise enrich the
+determine a Platt fit. With 10,000 events of positive weight per class, 10 % to 20 % of the maps fitted to calibrated
+toy scores were really biased at a signal fraction of 1 %, and 30 % to 85 % at 0.1 % or below. If the scores before the map show no bias, keep them; otherwise enrich the
 background in the signal-like range (more events of smaller weight), or correct a known prior change alone (`--prior-ratio-change`).
 
 Not shown: for well separated classes nearly every fitted map in the toys had a real error, so about half of the sample
