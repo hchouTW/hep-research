@@ -1,4 +1,4 @@
-"""Shared table reader of hep-ml: CSV and .npz tables as arrays, only the needed columns, in chunks if wanted.
+"""Shared table reader of hep-ml: CSV, .npz, Parquet and ROOT tables as arrays, only the needed columns, in chunks.
 
   table_columns(path)                          the column names, in file order
   read_table(path, columns, as_stored=...)     {column: NumPy array}, every array with one entry (or row) per table row
@@ -18,9 +18,15 @@ line is refused, except after the last row of a table with several columns. Ther
 with "#" is the header or a row like any other. A table without rows gives empty arrays.
 
 Formats: .csv (header row, UTF-8, also with a byte-order mark) and .npz (one array per column, first axis = rows; an
-array may have more axes, for example rows x particles). iter_table reads CSV as a stream; an .npz array is loaded
-whole, column by column, and handed out in slices. Any other suffix raises TableError. tree names the tree of a ROOT
-file and is refused for the formats above.
+array may have more axes, for example rows x particles); .parquet (package pyarrow) and .root (package uproot; a TTree
+or an RNTuple, the leaves of a split branch as "branch/leaf"). iter_table reads CSV, Parquet and ROOT as a stream; an
+.npz array is loaded whole, column by column, and handed out in slices. Any other suffix raises TableError. tree names the
+tree of a ROOT file, needed when the file has several, and is refused for the other formats.
+
+List columns (Parquet, ROOT; also of fixed length) come back as an object array with one array per row, not padded.
+Nulls (Parquet, RNTuple): None in read_cells; NaN in a float type; refused with column and row in as_stored and in an
+integer type. A row without a list (null, not an empty list) is refused outside read_cells. Dates, decimals, records and
+lists of lists are refused.
 Errors: TableError (bad input, exit 2 in a script) and MissingDependency (a package is missing, exit 3).
 """
 from __future__ import annotations
@@ -28,12 +34,17 @@ from __future__ import annotations
 import csv
 import zipfile
 import zlib
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Any, NamedTuple
 
-FORMATS = (".csv", ".npz")
+FORMATS = (".csv", ".npz", ".parquet", ".root")
+_COLUMNAR = (".parquet", ".root")
+_TREES = ("TTree", "TNtuple", "TNtupleD", "ROOT::RNTuple")
 # what NumPy and zipfile raise for a file that is no archive, cut, corrupted, encrypted or packed in an unknown way
 _DAMAGED = (OSError, ValueError, EOFError, zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError)
-INSTALL = {"numpy": "pip install 'numpy>=2.4,<3'"}
+INSTALL = {"numpy": "pip install 'numpy>=2.4,<3'", "pyarrow": "pip install 'pyarrow>=20'",
+           "uproot": "pip install 'uproot>=5.7,<6' 'awkward>=2.14,<3'"}
 
 
 class TableError(ValueError):
@@ -60,9 +71,14 @@ def _table_format(path, tree=None) -> str:
     suffix = Path(path).suffix.lower()
     if suffix not in FORMATS:
         raise TableError(f"{path}: unsupported table format {suffix!r} (supported: {', '.join(FORMATS)})")
-    if tree is not None:
+    if tree is not None and suffix != ".root":
         raise TableError(f"{path}: tree={tree!r} applies to ROOT files only")
     return suffix
+
+
+def _check_names(path, header) -> None:
+    if len(set(header)) != len(header) or "" in header:
+        raise TableError(f"{path}: empty or repeated column names in the header {list(header)}")
 
 
 def _select(path, header, columns) -> list[str]:
@@ -86,8 +102,7 @@ def _csv_chunks(path, columns, chunk_rows):
             header = next(reader, None)
             if not header:
                 raise TableError(f"{path}: no header row")
-            if len(set(header)) != len(header) or "" in header:
-                raise TableError(f"{path}: empty or repeated column names in the header {header}")
+            _check_names(path, header)
             wanted = _select(path, header, columns)
             places = [header.index(c) for c in wanted]
             first, count, cells, blank = 0, 0, [[] for _ in wanted], None
@@ -188,7 +203,8 @@ def _stored_array(path, name, array):
     return array
 
 
-def _numeric_array(np, path, name, array, dtype):
+def _numeric_array(np, path, name, array, dtype, row_of=int):
+    """The array in dtype. row_of gives the table row (from 0) of an index of the first axis, for the message."""
     if array.dtype.kind not in "iufb":
         raise TableError(f"{path}: column {name!r} has the type {array.dtype}, not numbers (name it in as_stored "
                          "to get it as stored)")
@@ -199,8 +215,215 @@ def _numeric_array(np, path, name, array, dtype):
             fits &= (np.abs(array) < 2.0 ** 53) & (np.floor(array) == array)
         if not fits.all():
             place = tuple(np.argwhere(~fits)[0])
-            raise TableError(f"{path}: column {name!r}, row {place[0] + 1}: {array[place]} is not a whole number of type {dtype}")
+            raise TableError(f"{path}: column {name!r}, row {row_of(place[0]) + 1}: {array[place]} is not a "
+                             f"whole number of type {dtype}")
     return array.astype(dtype, copy=False)
+
+
+# ---------------------------------------------------------------- Parquet and ROOT
+
+class _Column(NamedTuple):
+    """One column of a chunk. For a list column values holds the elements of all rows in one array, lengths their number
+    per row, and absent marks the rows without a list. null marks single values that are null (stored as 0 or "")."""
+    values: Any
+    null: Any
+    lengths: Any = None
+    absent: Any = None
+
+
+@contextmanager
+def _reading(path, package, what=""):
+    """Errors of a reader package become TableError. The packages raise many types for a damaged file, so all are taken;
+    only their calls belong inside."""
+    try:
+        yield
+    except (TableError, MissingDependency, MemoryError):
+        raise
+    except ImportError as exc:  # a part of the package is not there, for example a decompressor
+        raise MissingDependency(package) from exc
+    except Exception as exc:
+        raise TableError(f"cannot read {what}{path}: {type(exc).__name__}: {exc}") from exc
+
+
+def _with_nulls(np, valid, null):
+    """valid: the values of the rows that are not null. All rows, with 0 or "" at the nulls."""
+    values = np.zeros(len(null), dtype=valid.dtype)
+    values[~null] = valid
+    return values
+
+
+def _refuse_type(path, name, kind):
+    raise TableError(f"{path}: column {name!r} has the type {kind}; need numbers, flags, text, or lists of these")
+
+
+def _arrow_column(np, path, name, array, inner=False) -> _Column:
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    if isinstance(array, pa.ChunkedArray):
+        array = array.combine_chunks()
+        if isinstance(array, pa.ChunkedArray):  # one array cannot hold it (offsets of 32 bits)
+            array = pa.concat_arrays([c.cast(pa.large_string()) for c in array.chunks])
+    if pa.types.is_dictionary(array.type):
+        array = array.dictionary_decode()
+    kind, types = array.type, pa.types
+    null = np.asarray(array.is_null().to_numpy(zero_copy_only=False), dtype=bool)
+    if types.is_list(kind) or types.is_large_list(kind) or types.is_fixed_size_list(kind):
+        if inner:
+            _refuse_type(path, name, f"{kind} inside a list")
+        lengths = pc.fill_null(pc.list_value_length(array), 0).to_numpy(zero_copy_only=False).astype(np.int64)
+        return _arrow_column(np, path, name, array.flatten(), inner=True)._replace(lengths=lengths, absent=null)
+    if types.is_null(kind):
+        return _Column(np.zeros(len(array)), null)
+    valid = array.drop_null()
+    if types.is_binary(kind) or types.is_large_binary(kind):  # text of writers that do not mark it as such
+        valid = valid.cast(pa.large_string())
+        kind = valid.type
+    if types.is_string(kind) or types.is_large_string(kind) or types.is_string_view(kind):
+        return _Column(_with_nulls(np, np.array(valid.to_pylist(), dtype=np.str_), null), null)
+    if not (types.is_integer(kind) or types.is_floating(kind) or types.is_boolean(kind)):
+        _refuse_type(path, name, kind)
+    return _Column(_with_nulls(np, valid.to_numpy(zero_copy_only=False), null), null)
+
+
+def _parquet_file(path):
+    try:
+        import pyarrow.parquet as parquet
+    except ImportError as exc:
+        raise MissingDependency("pyarrow") from exc
+    with _reading(path, "pyarrow"):
+        return parquet.ParquetFile(path, page_checksum_verification=True)
+
+
+def _parquet_chunks(np, path, columns, chunk_rows):
+    with _parquet_file(path) as source:
+        header = source.schema_arrow.names
+        _check_names(path, header)
+        wanted, first = _select(path, header, columns), 0
+        with _reading(path, "pyarrow"):
+            parts = (iter([source.read(columns=wanted)]) if chunk_rows is None or not wanted else
+                     source.iter_batches(batch_size=chunk_rows, columns=wanted))
+        while True:
+            with _reading(path, "pyarrow"):
+                part = next(parts, None)
+                if part is None and first == 0:
+                    part = source.schema_arrow.empty_table()
+                if part is None:
+                    return
+                if len(part) == 0 and first:
+                    continue
+                chunk = {name: _arrow_column(np, path, name, part.column(name)) for name in wanted}
+            yield first, chunk
+            if not len(part) or not wanted:
+                return
+            first += len(part)
+
+
+def _awkward_column(np, path, name, array, inner=False) -> _Column:
+    import awkward as ak
+    null = np.asarray(ak.to_numpy(ak.is_none(array)), dtype=bool)
+    layout = array[~null].layout
+    while layout.is_option or layout.is_indexed:
+        layout = layout.project()
+    if layout.is_numpy and layout.purelist_depth > 1:
+        layout = layout.to_RegularArray()
+    if layout.parameter("__array__") in ("string", "bytestring"):
+        text = [t.decode("utf-8") if isinstance(t, bytes) else t for t in ak.to_list(layout)]
+        return _Column(_with_nulls(np, np.array(text, dtype=np.str_), null), null)
+    if layout.is_unknown:  # an empty list column has no element type
+        return _Column(np.zeros(len(null)), null)
+    if layout.is_list and not inner:
+        lengths = np.zeros(len(null), dtype=np.int64)
+        lengths[~null] = ak.to_numpy(ak.num(layout, axis=1))
+        return _awkward_column(np, path, name, ak.flatten(ak.Array(layout), axis=1), inner=True)._replace(
+            lengths=lengths, absent=null)
+    if not layout.is_numpy or layout.dtype.kind not in "iufb":
+        _refuse_type(path, name, ak.type(array))
+    return _Column(_with_nulls(np, np.asarray(layout.data), null), null)
+
+
+@contextmanager
+def _root_tree(path, tree):
+    """(the tree, its column names). Without a name the file must hold exactly one tree."""
+    try:
+        import awkward  # noqa: F401
+        import uproot
+    except ImportError as exc:
+        raise MissingDependency("uproot") from exc
+    if not Path(path).is_file():
+        raise TableError(f"cannot read {path}: no such file")
+    with _reading(path, "uproot"):
+        source = uproot.open({str(Path(path).absolute()): None})  # a mapping: a colon in the path is no separator
+    with source:
+        with _reading(path, "uproot"):
+            trees = [k for k, kind in source.classnames(cycle=False).items() if kind in _TREES]
+            if tree is None and len(trees) != 1:
+                raise TableError(f"{path}: {'name one of the trees ' + str(trees) if trees else 'no tree in this file'}")
+            tree = trees[0] if tree is None else tree
+            if tree.partition(";")[0].strip("/") not in trees:
+                raise TableError(f"{path}: no tree {tree!r} (the file has {trees})")
+            found = source[tree]
+            if found.classname != "ROOT::RNTuple":
+                names = [k for k, b in found.iteritems(recursive=True, full_paths=True) if not b.branches]
+            else:
+                names = list(found.keys(recursive=False))
+        _check_names(path, names)
+        yield found, names
+
+
+def _root_chunks(np, path, columns, chunk_rows, tree):
+    with _root_tree(path, tree) as (found, names):
+        wanted, rows = _select(path, names, columns), int(found.num_entries)
+        step = chunk_rows or max(rows, 1)
+        for first in range(0, max(rows, 1), step):
+            chunk = {}
+            for name in wanted:
+                with _reading(path, "uproot", f"column {name!r} of "):
+                    array = found[name].array(library="ak", entry_start=first, entry_stop=min(first + step, rows))
+                    chunk[name] = _awkward_column(np, path, name, array)
+            yield first, chunk
+
+
+def _column_chunks(np, kind, path, columns, chunk_rows, tree):
+    if kind == ".parquet":
+        return _parquet_chunks(np, path, columns, chunk_rows)
+    return _root_chunks(np, path, columns, chunk_rows, tree)
+
+
+def _column_cells(np, column: _Column) -> list:
+    cells = column.values.tolist()
+    for i in np.flatnonzero(column.null):
+        cells[i] = None
+    if column.lengths is None:
+        return cells
+    ends = np.cumsum(column.lengths).tolist()
+    return [None if absent else cells[end - length:end]
+            for absent, length, end in zip(column.absent.tolist(), column.lengths.tolist(), ends)]
+
+
+def _column_array(np, path, name, column: _Column, first, stored, dtype):
+    """The array of the interface; first: the table row of the first row of the chunk."""
+    ends = None if column.lengths is None else np.cumsum(column.lengths)
+
+    def row_of(i):
+        return first + int(i if ends is None else np.searchsorted(ends, i, side="right"))
+    if ends is not None and column.absent.any():
+        raise TableError(f"{path}: column {name!r}, row {first + int(np.argmax(column.absent)) + 1}: null instead of a list")
+    if column.null.any() and (stored or dtype.kind in "iu"):
+        where = f"{path}: column {name!r}, row {row_of(np.argmax(column.null)) + 1}"
+        raise TableError(f"{where}: null in a column that is read {'as stored' if stored else f'as {dtype}'}")
+    if stored:
+        values = _stored_array(path, name, column.values)
+    else:
+        values = _numeric_array(np, path, name, column.values, dtype, row_of)
+        if column.null.any():
+            values = values.copy()
+            values[column.null] = np.nan
+    if ends is None:
+        return values
+    out = np.empty(len(ends), dtype=object)
+    for i, (length, end) in enumerate(zip(column.lengths.tolist(), ends.tolist())):
+        out[i] = values[end - length:end]
+    return out
 
 
 def _float_or_integer_type(np, dtype):
@@ -217,21 +440,35 @@ def _float_or_integer_type(np, dtype):
 
 def table_columns(path, *, tree: str | None = None) -> list[str]:
     """The column names in file order, without reading the rows."""
-    if _table_format(path, tree) == ".csv":
+    kind = _table_format(path, tree)
+    if kind == ".csv":
         chunks = _csv_chunks(path, None, 1)
         try:
             return list(next(chunks)[1])
         finally:
             chunks.close()
     np = _numpy()
+    if kind == ".parquet":
+        with _parquet_file(path) as source:
+            names = source.schema_arrow.names
+        _check_names(path, names)
+        return names
+    if kind == ".root":
+        with _root_tree(path, tree) as (_, names):
+            return names
     with _open_npz(np, path) as archive:
         return list(archive.files)
 
 
 def read_cells(path, columns=None, *, tree: str | None = None) -> dict[str, list]:
-    """Every wanted column as a list of its values as stored: text for CSV, text, int, float or bool for .npz."""
-    if _table_format(path, tree) == ".csv":
+    """Every wanted column as a list of its values as stored: text for CSV; text, int, float or bool otherwise, None
+    for a null, and a list for a row of a list column."""
+    kind = _table_format(path, tree)
+    if kind == ".csv":
         return next(_csv_chunks(path, columns, None))[1]
+    if kind in _COLUMNAR:
+        np = _numpy()
+        return {name: _column_cells(np, c) for name, c in next(_column_chunks(np, kind, path, columns, None, tree))[1].items()}
     return {name: _stored_array(path, name, a).tolist() for name, a in _npz_arrays(_numpy(), path, columns).items()}
 
 
@@ -251,6 +488,10 @@ def iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows:
         for first, cells in _csv_chunks(path, columns, chunk_rows):
             yield {name: np.array(c, dtype=np.str_) if name in stored else _numbers(np, path, name, c, first, dtype)
                    for name, c in cells.items()}
+        return
+    if kind in _COLUMNAR:
+        for first, chunk in _column_chunks(np, kind, path, columns, chunk_rows, tree):
+            yield {name: _column_array(np, path, name, c, first, name in stored, dtype) for name, c in chunk.items()}
         return
     arrays = {name: _stored_array(path, name, a) if name in stored else _numeric_array(np, path, name, a, dtype)
               for name, a in _npz_arrays(np, path, columns).items()}
