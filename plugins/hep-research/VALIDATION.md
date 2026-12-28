@@ -10527,3 +10527,61 @@ One mutant survives and is equivalent: with the second term of the lifetime deri
 Open, not fixed:
 - `propagation_fit.py` toys on a linear axis far from one: run `SurrogateFit` in units of the axes, or require scale log (a refusal).
 - `time-fit` with one start can print another minimum in dm (on the old code 4, on the fixed code 1 of 150 random fits with 700 events).
+
+## DIRECT-NEWTON-CALLERS (2026-12-28, login node, E6): direct callers of the core Newton fit, and the mirror point of the ring reconstruction
+
+`fit_diagnostics.newton_fit` takes derivatives with the step 1e-4 max(1, |x|). `resolved_fit` and `conditional_units` give the shared remedy, but these callers did not use them.
+Tests: `tests/core/test_direct_newton_callers.py`. The parent column is a run of the final test file on the sources before the four fixes. Old and new code were compared on random inputs.
+
+| Correction | Random inputs, old against new | Results outside the rule |
+|---|---|---|
+| CALO-SHAPE-SMALL-FLAT-TERM (SFA-2026-190) | two seeds, 595 accepted old fits: 71 wrong (a value off by more than 0.05 errors, or an error by more than 5 %), rule 0 missed; the rule flags every fit with a free flat term, because a narrower rule on the size of the floor missed cases | other fits change by less than 5e-4 of an error (second seed) |
+| RING-MIRROR-PATH-LOST (SFA-2026-192) | 2.4 million random geometries (distances 0 to 1 radius, angles 0 to 180 degrees): 624,068 failed, every one inside the rule, 0 missed; 60,000 further ones: 15,823 lost before, all found now, law of reflection to 2e-12 | a point that was found before is the same number |
+| BACKGROUND-PROFILE-LARGE-COUNTS (SFA-2026-191) | no accepted old result was wrong by 1 % of the half width of its interval in 4,344 random inputs (counts to 1e9), of which 190 good ones had been refused; none of the accepted ones is refused now | estimates and ends change by at most 5e-3 of the half width |
+| CORE-NEWTON-NARROW-MINIMUM (SFA-2026-191) | 807 of 3,000 random two-parameter likelihoods ended more than 1e-4 above the minimum, now none (largest 3e-9); the output did not show it, so every use is to be repeated | a fit whose step was fine enough is identical |
+
+**CALO-SHAPE-SMALL-FLAT-TERM** (S1). Fix `976717432`, class `SmallFlatTerm`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_control_the_fixed_step_is_wider_than_the_floor (negative control) | pass | pass |
+| test_expected_counts_return_the_true_parameters (oracle, analytic) | fail (assertion) | pass |
+| test_floor_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_the_start_value_of_the_floor_does_not_matter (invariant) | fail (assertion) | pass |
+
+Limits: the likelihood of the SciPy oracle was written by the assistant; the late-tail model has no oracle test in the suite; a separate check found no point lower than the fit by more than 4e-6 in -ln L in 23 of 24 samples (SciPy on the likelihood of the tool), and one sample was refused (step_too_coarse); 6 of 42 and 3 of 25 late-tail histograms with up to 1e9 entries are still refused; 1 of 420 fits without a flat term, with a tail power near its bound and an uncertainty seven times its yield, is now refused.
+
+**RING-MIRROR-PATH-LOST** (S1). Fix `0cde736f7`, class `MirrorPoint`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_control_newton_raphson_leaves_the_interval (negative control) | pass | pass |
+| test_law_of_reflection_against_sympy (oracle, symbolic) | fail (assertion) | pass |
+| test_stationary_path_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_the_path_can_be_reversed_and_scaled (invariant) | fail (assertion) | pass |
+
+Limits: both oracles were written by the assistant; where the mirror has three reflection points between the two directions, one is returned, as before; the others are not reported.
+
+**BACKGROUND-PROFILE-LARGE-COUNTS** (S2). Fix `e7fe078eb`, class `LargeCounts`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_abcd_estimate_closed_form (invariant) | fail (assertion) | pass |
+| test_control_rounding_and_step (negative control) | pass | pass |
+| test_on_off_interval_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+
+Limits: the oracle was written by the assistant; fval in the fit records is now -ln L above its minimum in each Poisson count, not without ln n! only.
+
+**CORE-NEWTON-NARROW-MINIMUM** (S2). Fix `256a41b14`, class `CoreNewton`.
+
+| Test | Parent | Fix |
+|---|---|---|
+| test_a_failed_fit_gives_no_point | fail (assertion) | pass |
+| test_control_newton_fit_misses_a_narrow_minimum (negative control) | pass | pass |
+| test_signal_strength_against_scipy (oracle, independent-implementation) | fail (assertion) | pass |
+| test_the_unit_does_not_matter (invariant) | fail (assertion) | pass |
+
+Limits: the oracle was written by the assistant; reached from Python only; no command-line tool of the plugin selects this optimizer.
+
+`model_comparison.py _verdict` calls `newton_fit` in the same way and is open here (edited on another branch).
+Passing checks show software consistency, not physical validity.
