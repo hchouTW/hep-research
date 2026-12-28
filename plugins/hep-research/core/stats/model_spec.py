@@ -135,6 +135,8 @@ class Binding:
     # -ln L minus a constant of the data set, summed without the rounding of large terms; and that constant
     relative: Callable[[list, Mapping], float] | None = None
     constant: Callable[[Mapping], float] | None = None
+    # (relative, rows A, residuals r) with relative = |r|^2 / 2, gradient A^T r, positive curvature A^T A; for minima.py
+    expansion: Callable[[list, Mapping], tuple] | None = None
 
 
 _ADAPTERS: dict[str, Callable] = {}
@@ -356,6 +358,14 @@ class ModelSpec:
         """nll() - objective(), a constant of the data set."""
         constant = self._binding.constant
         return 0.0 if constant is None or self._binding.relative is None else float(constant(self._blocks(dataset)))
+
+    def expansion(self, dataset=None):
+        """x -> (objective, rows A, residuals r) with objective = |r|^2 / 2, gradient A^T r, curvature A^T A; None when the model has no such function."""
+        e = self._binding.expansion
+        if e is None:
+            return None
+        blocks = self._blocks(dataset)
+        return lambda x: e(x, blocks)
 
     def _value(self, function, theta, dataset) -> float:
         th = self.theta(theta)
@@ -651,6 +661,46 @@ class _Card:
                 nu[off + k] += f * y
         return nu
 
+    @property
+    def convex(self) -> bool:
+        """-ln L has one minimum: every sample has at most one factor, a normalization, so that the expected counts are linear
+        in the parameters, and n ln nu is then concave; the constraint terms are convex."""
+        return all(len(mods) <= 1 and all(kind == "scale" for kind, _, _ in mods) for _, _, mods in self.samples)
+
+    def slopes(self, th: list) -> tuple[list, dict, dict]:
+        """(expected counts, {parameter index: their derivatives}, {index: their second derivatives in that parameter});
+        OverflowError at a factor too large for a float."""
+        nu, rows, second = [0.0] * self.nbins, {}, {}
+        for off, ys, mods in self.samples:
+            pairs = []
+            for kind, i, extra in mods:
+                t = th[i]
+                if kind == "scale":
+                    pairs.append((i, t, 1.0, 0.0))
+                elif kind == "lognormal":
+                    v = math.exp(extra * t)
+                    pairs.append((i, v, extra * v, extra * extra * v))
+                else:
+                    hi, lo, poly = extra
+                    v = code4_factor(t, hi, lo, poly)
+                    if abs(t) >= 1.0:
+                        w = math.log(hi) if t > 0 else -math.log(lo)
+                        pairs.append((i, v, w * v, w * w * v))
+                    else:
+                        pairs.append((i, v, math.fsum((k + 1) * b * t ** k for k, b in enumerate(poly)),
+                                      math.fsum((k + 1) * k * b * t ** (k - 1) for k, b in enumerate(poly) if k)))
+            whole = math.prod(q[1] for q in pairs)
+            for k, y in enumerate(ys):
+                nu[off + k] += whole * y
+            for a, (i, v, d, e) in enumerate(pairs):
+                rest = whole / v if v != 0.0 else math.prod(q[1] for b, q in enumerate(pairs) if b != a)
+                for part, table in ((d * rest, rows), (e * rest, second)):
+                    if table is rows or part:
+                        row = table.setdefault(i, [0.0] * self.nbins)
+                        for k, y in enumerate(ys):
+                            row[off + k] += part * y
+        return nu, rows, second
+
     def constraint_terms(self, th: list, aux: list) -> list:
         out = []
         for (i, form, w), a in zip(self.constraints, aux):
@@ -686,6 +736,15 @@ def _saturated_term(n: float, v: float) -> float:
     """v - n ln v minus its value at v = n, without the cancellation of the two large terms."""
     r = (v - n) / n
     return n * (r - math.log1p(r)) if r > -1.0 else math.inf
+
+
+def _deviance_residual(n: float, v: float) -> tuple[float, float]:
+    """r with r^2 / 2 = v - n ln v minus its value at v = n (the sign of v - n), and dr/dv, for v > 0."""
+    x = (v - n) / n if n > 0.0 else math.inf
+    if abs(x) < 1e-3:
+        return math.sqrt(n) * x * (1.0 - x / 3.0 + 7.0 * x * x / 36.0), (1.0 - 2.0 * x / 3.0 + 7.0 * x * x / 12.0) / math.sqrt(n)
+    r = math.copysign(math.sqrt(2.0 * (_saturated_term(n, v) if n > 0.0 else v)), x)
+    return r, (1.0 - n / v) / r
 
 
 def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
@@ -726,6 +785,31 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
             else:
                 terms.append(_saturated_term(a, th[i]) / (w * w) if a > 0 else th[i] / (w * w))
         return math.fsum(terms) if all(map(math.isfinite, terms)) else math.inf
+
+    def expansion(th, b):
+        fx = relative(th, b)
+        if not math.isfinite(fx):
+            return math.inf, None, None
+        try:
+            nu, rows, second = card.slopes(th)
+        except OverflowError:
+            return math.inf, None, None
+        out, res = [], []
+        for k, (n, v) in enumerate(zip(b["observed"], nu)):
+            if v > 0.0:
+                r, d = _deviance_residual(n, v)
+                out.append([rows[i][k] * d if i in rows else 0.0 for i in range(len(th))])
+                res.append(r)
+        for (i, form, w), a in zip(card.constraints, b["aux"]):
+            r, d = (th[i] - a, 1.0) if form != "poisson" else _deviance_residual(a / (w * w), th[i] / (w * w))
+            out.append([(d if form != "poisson" else d / (w * w)) if j == i else 0.0 for j in range(len(th))])
+            res.append(r)
+        for i, row in second.items():       # where nu turns back in a parameter, A vanishes and this term is the curvature
+            v = math.fsum(d * (1.0 - n / m) for d, n, m in zip(row, b["observed"], nu) if m > 0.0)
+            if v > 0.0:
+                out.append([math.sqrt(v) if j == i else 0.0 for j in range(len(th))])
+                res.append(0.0)
+        return (fx, out, res) if all(math.isfinite(v) for r in out for v in r) else (math.inf, None, None)
 
     def constant(b):
         return math.fsum([n - n * math.log(n) for n in b["observed"] if n > 0] + [
@@ -794,7 +878,7 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
 
     return Binding(nll, flat, shapes, magnitude, generator, None, ENSEMBLE_KINDS, "python-random", AUX,
                    {"family": "binned-poisson"}, aux_names=tuple(params[i].name for i, _, _ in card.constraints),
-                   relative=relative, constant=constant)
+                   relative=relative, constant=constant, expansion=expansion)
 
 
 def _bb_bin(n: float, p: list, m: list) -> tuple[float, float]:

@@ -40,6 +40,10 @@ Subcommands:
 Sidedness (flip-flopping, Part B section 3.5): --sides unified (default: two-sided, the unified construction) needs
 no declaration; a one-sided choice is recorded in the ledger and bound to a decision record when --applicability
 names one, else it stays not-checked (the publication gate holds it).
+Several minima: systematics whose up and down templates lie on the same side, and nuisances that can take up the same
+excess, give -ln L of the data several minima. The fits of the data look for them (core/stats/minima.py) and use the
+lowest; several_minima and a warning say when more than one was seen. A minimum that no start reaches cannot be
+excluded. Toys and Asimov data sets take fewer starts (Problem.fit).
 Boundary route: a POI or nuisance at a valid boundary minimum routes wald and profile to the Feldman-Cousins
 neyman construction (for --sides unified and upper; with --sides upper the FC interval's upper end at the
 requested CL is the one-sided result, conservative at the boundary: it over-covers a one-sided statement), run
@@ -100,6 +104,7 @@ from typing import cast
 from core import trace
 from core.stats import applicability
 from core.stats import extension_points as xp
+from core.stats import minima
 from core.stats import model_spec as ms
 from core.stats import scaled_fit
 from core.stats import toy_ensemble as te
@@ -115,7 +120,11 @@ BOUND_TOL = 1e-4                    # a fitted value within BOUND_TOL max(1, |bo
 SIGMA_STEP_TOL = 0.01               # [Proposal] largest estimated step error of a Hessian sigma
 STEP_REFUSAL = f"the estimated error of a sigma from the finite-difference step is above {SIGMA_STEP_TOL:.0%} of its value"
 END_TOL = 1e-3                      # [Proposal] largest deviation of the rise at an interval end, relative to the level
-FAR_RISE = 8.0                      # rise of -ln L (4 sigma) above which a test tries one more start per nuisance
+FAR_RISE = 8.0                      # rise of -ln L (4 sigma) above which a test tries one more start per nuisance (no expansion)
+LOWER_TOL = 1e-4                    # a refused start that ended lower than the accepted fit by more than this refuses the fit
+MAX_ATTEMPTS = 2                    # certified fits tried from each kind of start (_descents)
+FAR_END = 8.0                       # rise (4 sigma) up to which another minimum of the data is reported
+MAX_BRANCHES = 12                   # changes of branch in the scan for one interval end
 SAME_MINIMUM = 1e-9                 # a second start replaces the first only when it ends lower than this
 MAX_RESTARTS = 5                    # repeats of a run whose conditional fits found a lower minimum than its best fit
 STALL_TOL = 0.05                    # a failed fit within this relative distance of a bound is retried on it
@@ -140,6 +149,10 @@ class IntervalsError(ValueError):
 class FitFailed(IntervalsError):
     """A fit on the data failed inside a construction (fit-converged fails: status failed, exit 1 from the CLI).
     A subclass of IntervalsError, so library callers that catch IntervalsError (the INF-1 studies) are unchanged."""
+
+
+SEVERAL_NOTE = ("-ln L of the data has several minima; the lowest one found is used. The search starts from each constrained nuisance "
+                "displaced by up to 3 widths of its constraint: a minimum that no start reaches cannot be excluded")
 
 
 class LowerMinimum(FitFailed):
@@ -242,6 +255,62 @@ class Fit:
         return out
 
 
+class _Lowest:
+    """The lowest of the bounded fits of f from several starts; refused when a refused one ended lower."""
+
+    def __init__(self, f, free, lower, upper) -> None:
+        self.f, self.free, self.lower, self.upper = f, free, lower, upper
+        self.best: Fit | None = None
+        self.tried: list = []
+        self.ends: list = []            # -ln L of each fit, inf for a refused one
+        self.low = math.inf             # the lowest -ln L at which a refused fit ended
+
+    @property
+    def ok(self) -> bool:
+        return self.best is not None and self.best.ok
+
+    def attempt(self, x0) -> bool:
+        if x0 in self.tried:
+            return False
+        self.tried.append(x0)
+        r = _bounded_fit(self.f, x0, self.free, self.lower, self.upper)
+        if self.best is None or r.ok and (not self.best.ok or r.nll < self.best.nll - SAME_MINIMUM):
+            self.best = r
+        self.ends.append(r.nll if r.ok else math.inf)
+        if not r.ok and math.isfinite(r.nll) and r.nll < self.low:
+            self.low, self.where = r.nll, r
+        return r.ok
+
+    def result(self) -> Fit:
+        best = self.best
+        assert best is not None
+        if best.ok and self.low < best.nll - LOWER_TOL:
+            low = self.where
+            return Fit(low.x, low.nll, False, ["refused_start_is_lower", *low.reasons], low.at_bound, low.boundary)
+        return best
+
+
+def other_minima(found: _Lowest, spread: dict) -> list:
+    """The search of minima.py around the accepted fit of found, with derivatives from differences: a certified fit follows from the
+    lowest end below it. spread is {index: (centre, width)} of the constrained nuisances. The ends, the fit's own first."""
+    fit, free = cast(Fit, found.best), found.free
+    inside = [i for i in free if i not in fit.at_bound]
+    if not spread or (fit.matrix is None and inside):
+        return []
+    hess = [[fit.matrix[inside.index(i)][inside.index(j)] if i in inside and j in inside else
+             max(1.0, abs(fit.x[i])) ** -2 if i == j else 0.0 for j in free] for i in free]
+    expand = minima.Differences(found.f, hess, free)
+    here = expand(fit.x)
+    if here[1] is None:
+        return []
+    known = (fit.nll, fit.x, here[1], True)
+    ends = minima.search(expand, minima.displaced(fit.x, spread, False), free, found.lower, found.upper, [known], minima.MAX_LOOKS)
+    for e in ends[:MAX_ATTEMPTS]:
+        if e[0] < fit.nll - DNLL_TOL and found.attempt(e[1]):
+            break
+    return [known, *ends]
+
+
 class Problem:
     """A model and its POI, with bounded fits counted in a FitLog."""
 
@@ -263,7 +332,22 @@ class Problem:
         self.upper = [q.upper for q in model.parameters]
         self.log = log or FitLog()
         self.observed_starts: list = []      # further starts of the global fit on the data (LowerMinimum)
-        self.one_minimum = False             # both starts of the global fit on the data ended in the same minimum
+        card = _card(model)
+        self.one_minimum = card is not None and card.convex      # one start is enough for a toy
+        self._convex = self.one_minimum
+        self._centres = self._constrained(card)
+        self.scan = False                    # True inside a scan: the conditional fits of the data follow the known minima only
+        self.pool: list = []                 # points of the minima of the data seen by the last fit
+        self.several: dict = {}              # {POI value, None for the global fit: [(rise, point)]} where the data have several
+
+    def _constrained(self, card) -> dict:
+        """{index: (centre, width)} of the constrained nuisances; width None where the model does not give it."""
+        if card is not None:
+            aux = self.model.blocks.get("aux") or [None] * len(card.constraints)
+            return {i: ((a if a is not None else 1.0, w) if form == "poisson" else (a or 0.0, 1.0))
+                    for (i, form, w), a in zip(card.constraints, aux) if i in self.free}
+        rows = self.model.parameters
+        return {i: (rows[i].init, 1.0 if rows[i].init == 0.0 else None) for i in self.free if rows[i].constraint and i != self.p}
 
     @property
     def poi_bounds(self) -> tuple:
@@ -274,50 +358,150 @@ class Problem:
         return lambda x: self.model.objective(x, dataset)
 
     def fit(self, dataset=None, mu: float | None = None, starts=()) -> Fit:
-        """Global fit (mu None) or conditional fit at POI = mu, from the first of the given starts that converges and from the
-        model's init, whichever ends lower. Without given starts the global fit starts at the init and, as a second start, at
-        the init with the POI alone fitted, so that a nuisance does not take up what the POI should. A toy (dataset given)
-        takes its second start only when the first fails, or when the two starts on the data did not agree (one_minimum)."""
-        f = self.nll_fn(dataset)
-        free = [i for i in self.free if mu is None or i != self.p]
-        base = self.model.init()
-        again = self.observed_starts if dataset is None and mu is None else []
-        given = [*starts, *again]
-        best: Fit | None = None
-        tried: list = []
-        ends: list = []
-        once = dataset is not None and self.one_minimum
+        """Global fit (mu None) or conditional fit at POI = mu. Without given starts the global fit starts at the model's init and
+        at the init with the POI alone fitted, so that a nuisance does not take up what the POI should; a conditional fit
+        starts at the given points and at the init. The lowest end is kept.
 
-        def attempt(point) -> bool:
-            nonlocal best
-            x0 = [float(v) for v in point]
-            if mu is not None:
-                x0[self.p] = float(mu)
-            x0 = [self._inside(i, v) if i in free else v for i, v in enumerate(x0)]
-            if x0 in tried:
-                return False
-            tried.append(x0)
-            r = _bounded_fit(f, x0, free, self.lower, self.upper)
-            if best is None or r.ok and (not best.ok or r.nll < best.nll - SAME_MINIMUM):
-                best = r
-            ends.append(r.nll if r.ok else math.inf)
-            return r.ok
-        for s in given:
-            if attempt(s) and not again:
-                break
-        if best is None or not best.ok or (mu is not None and not once) or again:
-            attempt(base)
-        if mu is None and not given and len(free) > 1 and not (once and best is not None and best.ok):
-            alone = scaled_fit.minimum(lambda z: f([z[0] if i == self.p else v for i, v in enumerate(base)]), [base[self.p]],
-                                       [self.lower[self.p]], [self.upper[self.p]])
-            if math.isfinite(alone.fval):
-                attempt([alone.x[0] if i == self.p else v for i, v in enumerate(base)])
-        assert best is not None
-        best.constant = self.model.objective_constant(dataset)
-        if dataset is None and mu is None and not given:
-            self.one_minimum = best.ok and max(ends) - min(ends) <= DNLL_TOL
+        The data (dataset None) can have several minima. Their fit also looks for others (_descents, look_further), except where
+        one can be shown to be the only one (_Card.convex). A toy, or an Asimov data set, takes the second start only when the
+        first fails, or when the starts on the data did not agree (one_minimum), and looks for no other minimum."""
+        best = self.fit_held({} if mu is None else {self.p: float(mu)}, starts, dataset)
         self.log.record(cast(FitResult, _Verdict(best)))   # duck-typed: ok, reasons, warnings
         return best
+
+    def fit_held(self, held: dict, starts=(), dataset=None) -> Fit:
+        """fit() with any parameters held (index -> value); it is not recorded in the log."""
+        f = self.nll_fn(dataset)
+        free = [i for i in self.free if i not in held]
+        base = self.model.init()
+        again = self.observed_starts if dataset is None and not held else []
+        given = [*starts, *again]
+        once = self._convex or dataset is not None and self.one_minimum
+        found = _Lowest(f, free, self.lower, self.upper)
+
+        def inside(point) -> list:
+            x = [float(v) for v in point]
+            for i, v in held.items():
+                x[i] = float(v)
+            return [self._inside(i, v) if i in free else v for i, v in enumerate(x)]
+
+        def alone() -> list:
+            """The init with the POI alone fitted."""
+            m = scaled_fit.minimum(lambda z: f([z[0] if i == self.p else v for i, v in enumerate(base)]), [base[self.p]],
+                                   [self.lower[self.p]], [self.upper[self.p]])
+            return [[m.x[0] if i == self.p else v for i, v in enumerate(base)]] if math.isfinite(m.fval) else []
+        second = self.p in free and not given and len(free) > 1
+        look = dataset is None and self._searchable()
+        expansion = self._own_expansion() if dataset is None else None
+        if expansion is not None and free:
+            expand = minima.Analytic(expansion, free)
+            moved = [minima.carried(expand, x, held, self.lower, self.upper) for x in (*given, *self.pool)] if held else []
+            points = [inside(x) for x in (*moved, *([] if held and self.scan else given), base, *(alone() if second else ()))]
+            self._descents(found, expand, points, held)
+        else:
+            for s in given:
+                if found.attempt(inside(s)) and not again:
+                    break
+            if not found.ok or held and not once or again:
+                found.attempt(inside(base))
+            if second and not (once and found.ok):
+                for x in alone():
+                    found.attempt(inside(x))
+            if dataset is None and not held and not given and not self._convex:
+                self.one_minimum = found.ok and max(found.ends) - min(found.ends) <= DNLL_TOL
+            if look and not self.scan and free:
+                self.look_further(found, held)
+        best = found.result()
+        best.constant = self.model.objective_constant(dataset)
+        return best
+
+    def _searchable(self) -> bool:
+        """Other minima are possible, there are nuisances to displace, and nll_fn is the model's -ln L in the model's parameters."""
+        return (not self._convex and bool(self._centres) and "nll_fn" not in self.__dict__
+                and type(self).nll_fn is Problem.nll_fn)
+
+    def _own_expansion(self):
+        return self.model.expansion() if self._searchable() else None
+
+    def _spread(self, free, fit=None) -> dict:
+        """{index: (centre, width)} for minima.displaced; an unknown width is taken from the fit's Hessian."""
+        out = {}
+        for i, (centre, width) in self._centres.items():
+            if i in free:
+                if width is None and fit is not None and fit.matrix and i not in fit.at_bound:
+                    k = [j for j in free if j not in fit.at_bound].index(i)
+                    inv = _inverse_hessian(fit.matrix)
+                    width = math.sqrt(inv[k][k]) if inv and inv[k][k] > 0 else None
+                if width is not None:
+                    out[i] = (centre, width)
+        return out
+
+    def _descents(self, found, expand, points, held) -> None:
+        """The fit of the data of a model with an expansion: descents (minima.py) from the points and, outside a scan, from the
+        displaced nuisances; then certified fits from the lowest end, and from those that did not converge."""
+        free = found.free
+        ends = minima.search(expand, points, free, self.lower, self.upper)
+        if ends and not self.scan:
+            spread = self._spread(free)
+            looks = minima.displaced(ends[0][1], spread)
+            for _ in range(minima.MAX_ROUNDS):
+                lowest = ends[0][0]
+                looks += minima.beside(ends[0][1], spread)
+                ends += minima.search(expand, looks, free, self.lower, self.upper, ends, minima.MAX_LOOKS)
+                ends.sort(key=lambda q: q[0])
+                if ends[0][0] >= lowest - DNLL_TOL:
+                    break
+                looks = []
+        for e in ends[:MAX_ATTEMPTS]:
+            if found.attempt(e[1]):
+                break
+        if found.ok and not self.scan:
+            for e in [e for e in ends if not e[3] and e[0] <= found.best.nll + FAR_END][:MAX_ATTEMPTS]:
+                found.attempt(e[1])
+        if not found.ok:
+            for x in points[:MAX_ATTEMPTS]:
+                if found.attempt(x):
+                    break
+        self._note(ends, free, held)
+
+    def look_further(self, found, held: dict) -> None:
+        """_descents for a model without an expansion: other_minima around its accepted fit of the data."""
+        if found.ok:
+            ends = other_minima(found, self._spread(found.free, found.best))
+            if ends:
+                self._note(ends, found.free, held)
+
+    def below(self, glob: Fit, x) -> list | None:
+        """A point below the best fit of the data that a descent of all parameters from the conditional point x reaches, or None."""
+        expansion = self._own_expansion()
+        if expansion is None:
+            return None
+        end = minima.descend(minima.Analytic(expansion, self.free), x, self.free, self.lower, self.upper)
+        return end[1] if end is not None and end[0] < glob.nll - DNLL_TOL else None
+
+    def _note(self, ends, free, held) -> None:
+        self.pool = [e[1] for e in ends][:MAX_BRANCHES]
+        if self.scan or set(held) - {self.p}:
+            return
+        own = [e for e in minima.distinct(ends, free) if e[0] - ends[0][0] <= FAR_END]
+        key = held.get(self.p)
+        self.several.pop(key, None)
+        if len(own) > 1:
+            self.several[key] = [(e[0] - own[0][0], e[1]) for e in own]
+        if key is None:
+            self.one_minimum = len(own) == 1 and all(e[3] for e in ends)
+
+    def several_minima(self) -> dict | None:
+        """What a result says when the data were seen to have several minima; None otherwise."""
+        if not self.several:
+            return None
+        out: dict = {"note": SEVERAL_NOTE}
+        if None in self.several:
+            out["global_fit"] = [{"poi": x[self.p], "delta_nll": rise} for rise, x in self.several[None]]
+        at = sorted(k for k in self.several if k is not None)
+        if at:
+            out["conditional_fits_at"] = at
+        return out
 
     def _inside(self, i: int, v: float) -> float:
         lo, hi = self.lower[i], self.upper[i]
@@ -328,7 +512,7 @@ class Problem:
         return v
 
     def profile(self, dataset, mu: float, glob: Fit, start=None) -> Fit:
-        """The conditional fit at mu, from start (the nearest accepted point of a scan) or the best fit, and from the init."""
+        """The conditional fit at mu, from start (the nearest accepted point of a scan), the best fit and the init."""
         starts = [s for s in (start, glob.x) if s is not None]
         return self.fit(dataset, mu, starts)
 
@@ -336,10 +520,13 @@ class Problem:
         """Two-sided t = 2 (NLL(mu, profiled) - NLL_min) >= 0; a conditional NLL below the global one by more than
         DNLL_TOL triggers a global refit from the conditional point (and failure if it stays below)."""
         cond = cond or self.profile(dataset, mu, glob)
-        if dataset is None and cond.ok and glob.ok and cond.nll - glob.nll > FAR_RISE:
+        if dataset is None and cond.ok and glob.ok and cond.nll - glob.nll > FAR_RISE and self._own_expansion() is None:
             cond = self._other_branches(mu, glob, cond)
-        if cond.ok and glob.ok and cond.nll < glob.nll - DNLL_TOL:
-            refit = self.fit(dataset, None, [cond.x])
+        lower = cond.x if cond.nll < glob.nll - DNLL_TOL else None
+        if cond.ok and glob.ok and lower is None and dataset is None:
+            lower = self.below(glob, cond.x)
+        if cond.ok and glob.ok and lower is not None:
+            refit = self.fit(dataset, None, [lower])
             if refit.ok and refit.nll < glob.nll:
                 glob = refit
             if cond.nll < glob.nll - DNLL_TOL:
@@ -407,15 +594,19 @@ class _Verdict:
 def _bounded_fit(f, x0, free, lower, upper) -> Fit:
     """The fit within bounds. The search of _active_set_fit is kept when scaled_fit's certificate confirms its end, in steps of
     one standard deviation and, on a bound, by a probe of f from the bound inwards. Any other fit is repeated by scaled_fit.minimum,
-    whose steps and tolerances do not depend on the units, from x0 and then from the end of the first search; without a
-    certificate the fit fails. Every caller (wald, profile, lrt, cls, neyman, toys) therefore refuses the same fits."""
+    whose steps and tolerances do not depend on the units, from the end of the first search and then from x0; without a
+    certificate the fit fails. An accepted end is never above the start, or above the end of an earlier search. Every caller
+    (wald, profile, lrt, cls, neyman, toys) therefore refuses the same fits."""
+    first = f(x0)
     r = _active_set_fit(f, x0, free, lower, upper)
+    if not (math.isfinite(r.nll) and r.nll <= first + DNLL_TOL):
+        r = Fit(x0, first, False, r.reasons or ["search_ended_higher"])      # an end above the start is no minimum of this search
     if r.ok and _certified(f, r, free, lower, upper):
         return r
     if "invalid_domain_nearby" in r.reasons and all(w >= max(1.0, abs(r.x[i])) for w, i in zip(conditional_units(f, r.x, free), free)):
         return r        # the edge of the domain is within a step that suits every parameter: f falls up to the edge
-    failed = None
-    for start in [x0] + [r.x] * (list(r.x) != list(x0)):
+    failed, low, where = None, r.nll if math.isfinite(r.nll) else math.inf, r
+    for start in ([r.x] if math.isfinite(r.nll) else []) + [x0] * (list(r.x) != list(x0) or not math.isfinite(r.nll)):
         def inner(z, _x=start):
             w = list(_x)
             for i, v in zip(free, z):
@@ -426,10 +617,19 @@ def _bounded_fit(f, x0, free, lower, upper) -> Fit:
         for i, v in zip(free, m.x):
             x[i] = v
         out = _bound_verdict(f, x, m, free, lower, upper) if m.ok else Fit(x, m.fval, False, m.reasons)
-        if out.ok:
+        if out.ok and out.nll <= low + DNLL_TOL:
             return out
+        if out.ok:
+            out = Fit(where.x, low, False, ["lower_point_not_certified", *where.reasons], where.at_bound)
+        elif math.isfinite(out.nll) and out.nll < low:
+            low, where = out.nll, out
         failed = failed or out
-    return failed if r.ok or not r.reasons else Fit(r.x, r.nll, False, r.reasons, r.at_bound, r.boundary)
+    assert failed is not None
+    if not r.ok and r.reasons:
+        failed = Fit(r.x, r.nll, False, r.reasons, r.at_bound, r.boundary)
+    if low < failed.nll:                    # the point reported is the lowest one seen
+        failed = Fit(where.x, low, False, failed.reasons, where.at_bound, where.boundary)
+    return failed
 
 
 def _certified(f, r: Fit, free, lower, upper) -> bool:
@@ -453,7 +653,8 @@ def _bound_verdict(f, x, m, free, lower, upper) -> Fit:
     """The accepted scaled_fit.minimum m at x as a Fit; a stop on a bound is judged by boundary_minimum in units in which its fixed
     steps are 0.02 standard deviations."""
     if not m.pinned:
-        return Fit(x, m.fval, True)
+        cov = [[math.fsum(axis[a] * axis[b] for axis in m.axes) for b in range(len(free))] for a in range(len(free))]
+        return Fit(x, m.fval, True, matrix=_inverse_hessian(cov))      # the axes are one standard deviation long
     sub = [i for a, i in enumerate(free) if a not in m.pinned]
     sides = {free[a]: side for a, side in m.pinned.items()}
     unit = {free[a]: 200.0 * w for a, w in m.widths.items()}
@@ -666,14 +867,14 @@ def wald_interval(prob: Problem, glob: Fit, cl: float, sides: str) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ profile
-def _crossing(g, start: float, step: float, limit: float | None, direction: int, level: float):
-    """The POI where g(mu) (the profile rise, >= 0, 0 at start) first reaches level, moving from start in direction;
+def _crossing(g, start: float, step: float, limit: float | None, direction: int, level: float, rise: float = 0.0):
+    """The POI where g(mu) (the profile rise, >= 0; rise at start, below level) first reaches level, moving from start in direction;
     (value, at_bound, ok). The steps grow until the level is bracketed; the root is then found on sqrt(g), which is almost a
     straight line. An end is accepted only when g there equals the level within END_TOL of it: at a jump of g (a fit in another
     minimum) there is no end. g(mu) is None for a failed fit; a shorter step is then tried."""
     def height(v):
         return math.sqrt(max(v, 0.0)) - math.sqrt(level)
-    a, ha, s = start, -math.sqrt(level), step
+    a, ha, s = start, height(rise), step
     for _ in range(80):
         for shorter in range(8):
             b = a + direction * s
@@ -717,7 +918,8 @@ def _crossing(g, start: float, step: float, limit: float | None, direction: int,
 
 def profile_interval(prob: Problem, glob: Fit, cl: float, sides: str, scale: float) -> dict:
     """The POI values where the profile rises by z^2 / 2 above the best fit glob. Each conditional fit starts at the accepted
-    point nearest in the POI. When one lies below glob, the global fit is repeated from there, glob is replaced in place
+    point nearest in the POI and at the other known minima; at each end the other minima are searched again, and the scan goes on when
+    one of them is below the level there. When one lies below glob, the global fit is repeated from there, glob is replaced in place
     (best_fit_replaced) and the interval starts again."""
     for _ in range(MAX_RESTARTS):
         try:
@@ -742,6 +944,7 @@ def _profile_ends(prob: Problem, glob: Fit, cl: float, sides: str, scale: float)
     level = 0.5 * z * z
     mu_hat = glob.x[prob.p]
     lo_b, hi_b = prob.poi_bounds
+    pool = list(prob.pool)
     out: dict = {"level_delta_nll": level, "z": z}
     if getattr(glob, "replaced", False):
         out["best_fit_replaced"] = True
@@ -750,21 +953,42 @@ def _profile_ends(prob: Problem, glob: Fit, cl: float, sides: str, scale: float)
         if not wanted:
             out[key] = None
             continue
+        scanning, ends = True, []
         accepted = [(mu_hat, 0.0, glob.x)]       # (POI, rise, point) of the conditional fits below the level
 
-        def rise(mu, _accepted=accepted):
+        def rise(mu, _accepted=accepted, ends=ends):
             c = prob.profile(None, mu, glob, min(_accepted, key=lambda q: abs(q[0] - mu))[2])
             if not c.ok:
                 return None
             if c.nll < glob.nll - DNLL_TOL:
                 raise LowerMinimum(c.x)
+            ends.append(c.x)
             if c.nll - glob.nll < level:
                 _accepted.append((mu, c.nll - glob.nll, c.x))
             return c.nll - glob.nll
-        v, at_bound, ok = _crossing(rise, mu_hat, scale, limit, direction, level)
-        if not ok and len(accepted) > 1:         # a jump: once more, from the end of the branch that was followed
+        prob.pool, step = list(pool), scale
+        for _ in range(MAX_BRANCHES):
             far = max(accepted, key=lambda q: direction * q[0])
-            v, at_bound, ok = _crossing(rise, far[0], 0.1 * scale, limit, direction, level)
+            prob.scan = scanning
+            try:
+                v, at_bound, ok = _crossing(rise, far[0], step, limit, direction, level, far[1])
+            finally:
+                prob.scan = False
+            step = 0.1 * scale
+            if ok:                               # is the followed branch the lowest one there?
+                height = rise(v)
+                ok = height is not None
+                lower = prob.below(glob, ends[-1]) if ok else None
+                if lower is not None:
+                    raise LowerMinimum(lower)
+                if not ok or at_bound or height >= (1.0 - END_TOL) * level:
+                    break                        # else: a lower branch, and the scan goes on from it
+            elif scanning:                       # a jump: again from the last accepted point, with a full search at each step
+                scanning = False
+            else:
+                break
+        else:
+            ok = False
         if not ok:
             out[key], out[f"{key}_bracketed"] = None, False
         else:
@@ -2289,6 +2513,10 @@ def finish(run: Run, result: dict) -> dict:
         reasons += [r for r in part.get("incomplete_reasons", []) if r not in reasons]
     result["assumption_ledger"] = ledger
     result["status"] = status
+    seen = run.prob.several_minima()
+    if seen:
+        result["several_minima"] = seen
+        warnings.append("several-minima: " + seen["note"])
     if warnings:
         result["warnings"] = warnings
     if reasons and status == "incomplete":

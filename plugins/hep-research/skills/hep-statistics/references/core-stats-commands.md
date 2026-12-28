@@ -1156,10 +1156,15 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
 - `profile [--sides ...]`: where -ln L_profile rises by z^2/2 (two-sided z = Phi^-1((1 + cl)/2), one-sided
   Phi^-1(cl)); an end that is not bracketed inside the POI's range fails (`profile-bracketed`).
   Each fit needs a certificate that does not depend on the units of the parameters ([certified
-  fits](#conventions-in-detail)); a refused fit gives no end. An end is accepted only where the rise equals the level: a
-  jump of the conditional fit to another minimum is no end. A conditional fit below the best fit restarts the global fit
+  fits](#conventions-in-detail)); a refused fit gives no end. A conditional fit below the best fit restarts the global fit
   from there, also for `wald`, `lrt`, `cls` and `neyman`. Up to 0.93.0 a narrow or very wide unit, or a second
   minimum, could give a wrong end.
+- Several minima of -ln L are ordinary when the up and down templates of a systematic lie on the same side, also for one
+  of 1 to 3 %, and possible with any strongly correlated nuisances. The fits of the data (best fit, the fit at each end,
+  the fit at `--mu0`) therefore also start from each constrained nuisance displaced by 0.75, 1.5 and 3 widths, and use
+  the lowest minimum; the scan goes on when an end is not on the lowest branch. When more than one minimum is seen, the
+  output has `several_minima` and a warning. A minimum that no start reaches cannot be excluded.
+  Toys, the Asimov data set of `cls`, and models without constraint information (matrix elements) take fewer starts.
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts
