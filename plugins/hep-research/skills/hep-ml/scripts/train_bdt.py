@@ -31,6 +31,13 @@ Method:
            that both classes have the same sum; it needs a positive sum in each class. It changes the prior, by a
            slightly different factor in each fold (class_factors_per_fold): use calibration.py on the out-of-fold scores
            before reading them as probabilities. Evaluation keeps the physical weights.
+           training_weight_scale "mean-one" (default) then divides the training weights of each fold by their mean |w|
+           (recorded per fold) and rounds them to float32, so that a constant factor on all weights changes nothing.
+           Both backends compare weight sums with absolute limits: min_child_weight and reg_lambda (xgboost) and
+           reg_lambda (sklearn) refer to these normalized weights, while min_child_weight of the sklearn backend is
+           min_samples_leaf, a number of rows. An integer weight equals that many copies of the event only with "none".
+           The run warns when the lighter class of a fold keeps too little weight to be split off, and fails when a
+           selected fold model has no split at all.
   checks   overtraining: the weighted Kolmogorov distance between the training and test score distributions per
            class and the effective entries n_eff = (sum w)^2 / sum w^2; a distance, never a p-value. Importance
            (xgboost): gain, cover and TreeSHAP (mean |pred_contribs| on the test folds). Working points: score cuts
@@ -57,14 +64,14 @@ Input:
                   "mass_column", "seed" (0), "n_threads" (1), "early_stopping_rounds" (0 = off),
                   "validation_fraction" (0.2), "working_point_efficiencies" ([]), "tree_method" (xgboost, "hist"),
                   "model_format" ("json"|"ubj"), "asimov_scale" (1.0), "units" ({feature: unit}), "tree" (ROOT),
-                  "class_balancing" ("none"|"equal-sum")}
+                  "class_balancing" ("none"|"equal-sum"), "training_weight_scale" ("mean-one"|"none")}
 Output (--out-dir): fold_manifest.json, split_report.json, scores.csv (id, fold, label, weight, score), the models,
 run_summary.json (accepted by write_ml_artifact.py); JSON on stdout with "status", "status_label", "inputs",
 "defaults_used", metrics, working points, overtraining, importance, weights and "warnings" (the negative-weight
-policy's training density, when negative weights are present).
+policy's training density, when negative weights are present; a class with too little training weight).
 Validity: binary classification; deterministic for a fixed seed and thread count on one machine and library version.
-Exit codes: 0 ok; 2 bad input (missing column, bad config, missing --negative-weights, a fold or all validation
-parts too small); 3 incomplete or a missing dependency (numpy, xgboost or scikit-learn, pyarrow, uproot: the output
+Exit codes: 0 ok; 1 failed (a selected fold model has no split; no run_summary.json is left); 2 bad input (missing
+column, bad config, missing --negative-weights, a fold or all validation parts too small); 3 incomplete or a missing dependency (numpy, xgboost or scikit-learn, pyarrow, uproot: the output
 gives the pip command; negative weights under reject; a leaky or incomplete fold manifest).
 Run: python3 <plugin root>/skills/hep-ml/scripts/train_bdt.py --data events.csv --config bdt.json \
        --negative-weights abs-train-signed-eval --out-dir bdt_run
@@ -111,8 +118,10 @@ INSTALL = {"numpy": "pip install 'numpy>=2.4,<3'",
            "uproot": "pip install uproot awkward  (optional extra `root-uproot`; for ROOT input)"}
 DEFAULTS = {"signal_label": 1, "seed": 0, "n_threads": 1, "early_stopping_rounds": 0, "validation_fraction": 0.2,
             "working_point_efficiencies": [], "tree_method": "hist", "model_format": "json", "asimov_scale": 1.0,
-            "missing_values": {}, "units": {}, "task": "classification", "mass_bins": 20, "class_balancing": "none"}
+            "missing_values": {}, "units": {}, "task": "classification", "mass_bins": 20, "class_balancing": "none",
+            "training_weight_scale": "mean-one"}
 BALANCING = ("none", "equal-sum")
+WEIGHT_SCALES = ("mean-one", "none")
 REQUIRED = ("features", "label", "weight", "event_number", "folds", "backend", "hyperparameters", "objective")
 
 
@@ -121,7 +130,7 @@ class InputError(ValueError):
 
 
 class Stop(Exception):
-    """A run that cannot finish: status incomplete or missing-dependency (exit 3)."""
+    """A run that ends without a result: status incomplete or missing-dependency (exit 3), or failed (exit 1)."""
 
     def __init__(self, status, **fields):
         super().__init__(fields.get("reason") or fields.get("error"))
@@ -171,6 +180,8 @@ def load_config(path) -> tuple[dict, list[str]]:
         raise InputError("objective must be auc or asimov")
     if cfg["class_balancing"] not in BALANCING:
         raise InputError(f"class_balancing must be one of {BALANCING}")
+    if cfg["training_weight_scale"] not in WEIGHT_SCALES:
+        raise InputError(f"training_weight_scale must be one of {WEIGHT_SCALES}")
     if cfg["class_balancing"] != "none" and cfg["task"] == "regression":
         raise InputError("class_balancing applies to a classifier only")
     if not isinstance(cfg["mass_bins"], int) or isinstance(cfg["mass_bins"], bool) or cfg["mass_bins"] < 2:
@@ -298,6 +309,17 @@ def class_factors(y, w) -> dict[str, float]:
     return factors
 
 
+def mean_abs_weight(w) -> float:
+    """Mean |w| with an exactly rounded sum: equal weights then divide to exactly 1 after rounding to float32."""
+    try:
+        mean = math.fsum(abs(v) for v in w.tolist()) / len(w)
+    except OverflowError:
+        mean = math.inf
+    if not 0 < mean < math.inf:
+        raise InputError(f"the mean |training weight| of a fold is {mean:g}; it must be positive and finite")
+    return mean
+
+
 def n_eff(np, w):
     sw2 = float(np.sum(w * w))
     return float(np.sum(w)) ** 2 / sw2 if sw2 > 0 else 0.0
@@ -412,6 +434,15 @@ class Xgb:
         d = self.xgb.DMatrix(x, missing=np.nan, feature_names=self.features)
         return np.asarray(model["booster"].predict(d, iteration_range=(0, model["rounds"])), dtype=float)
 
+    def has_split(self, model) -> bool:
+        """Whether any tree that the prediction uses has a split."""
+        return model["rounds"] > 0 and bool(model["booster"][:model["rounds"]].get_score(importance_type="weight"))
+
+    def minimum_class_weight(self, hp) -> float:
+        """Below this sum of training weights a class can be too light to be split off: 10 min_child_weight, the
+        smallest summed hessian of a leaf, which is at most a quarter of the summed weight."""
+        return 10.0 * float(hp.get("min_child_weight", 1))
+
     def save(self, model, path: Path) -> Path:
         out = path.with_suffix("." + self.cfg["model_format"])
         model["booster"].save_model(str(out))
@@ -496,6 +527,14 @@ class Skl:
             return np.asarray(model["est"].predict(x), dtype=float)
         return np.asarray(model["est"].predict_proba(x)[:, 1], dtype=float)
 
+    def has_split(self, model) -> bool:
+        """Whether any tree that the prediction uses has a split."""
+        return any(len(tree.nodes) > 1 for it in model["est"]._predictors for tree in it)
+
+    def minimum_class_weight(self, hp) -> float:
+        """The same for scikit-learn, whose limit is a fixed summed hessian of 1e-3 (min_hessian_to_split)."""
+        return 0.02
+
     def save(self, model, path: Path):
         return None  # scikit-learn has no pickle-free model format: not saved
 
@@ -526,6 +565,20 @@ def negative_weight_warning(policy: str, n_negative: int) -> str | None:
             "one; show the effect against a signed-weight or resampled training (compare weighted output "
             "distributions or the downstream sensitivity) before using the result (references/ml-analysis-weights.md, "
             '"Negative weights", options 3 and 4); evaluation uses the signed weights')
+
+
+def light_class_warnings(backend, hp, class_sums: list[dict], balancing: str) -> list[str]:
+    """One warning when, in some fold, the training weights of the lighter class sum to less than the backend needs."""
+    limit = backend.minimum_class_weight(hp)
+    light = [(k, min(sums, key=sums.get), min(sums.values())) for k, sums in enumerate(class_sums)
+             if min(sums.values()) < limit]
+    if not light:
+        return []
+    remedy = ("use class_balancing: equal-sum" if balancing == "none" else
+              "class_balancing: equal-sum is already set, so use more events or a smaller min_child_weight")
+    where = ", ".join(f"fold {k}: {name} {total:.3g}" for k, name, total in light)
+    return [f"the training weights of the lighter class sum to less than {limit:g} ({where}); the {backend.name} backend "
+            f"may not be able to split that class off, and the separation is then lost; {remedy}"]
 
 
 def run(args) -> tuple[str, dict]:
@@ -587,6 +640,7 @@ def run(args) -> tuple[str, dict]:
     out_dir = Path(args.out_dir)
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "run_summary.json").unlink(missing_ok=True)  # an earlier run's summary never outlives this run
     except OSError as exc:
         raise InputError(f"cannot create {out_dir}: {exc}") from exc
     K = cfg["folds"]
@@ -616,7 +670,7 @@ def run(args) -> tuple[str, dict]:
                          "validation_fraction, use fewer folds, a finer key or more events")
 
     # the training weights of each fold; the early-stopping weights take the same factors, the evaluation never does
-    fold_weights, factors_per_fold = [], []
+    fold_weights, factors_per_fold, scale_per_fold, class_sums = [], [], [], []
     for k in range(K):
         tr = (fold != k) & ~is_val & train_ok
         if not reg and len(np.unique(y[tr])) < 2:
@@ -626,8 +680,14 @@ def run(args) -> tuple[str, dict]:
             factors = class_factors(y[tr], wk[tr])
             factors_per_fold.append(factors)
             wk = wk * np.where(y == 1, factors["signal"], factors["background"])
+        scale_per_fold.append(1.0)
+        if cfg["training_weight_scale"] == "mean-one":  # the backends compare weight sums with absolute limits
+            scale_per_fold[k] = mean_abs_weight(wk[tr])
+            wk = (wk / scale_per_fold[k]).astype(np.float32).astype(float)
         fold_weights.append(wk)
-    weights_out.update(class_balancing=cfg["class_balancing"], class_factors_per_fold=factors_per_fold or None)
+        class_sums.append({name: float(wk[tr & (y == cls)].sum()) for cls, name in ((1, "signal"), (0, "background"))})
+    weights_out.update(class_balancing=cfg["class_balancing"], class_factors_per_fold=factors_per_fold or None,
+                       training_weight_scale={"option": cfg["training_weight_scale"], "factor_per_fold": scale_per_fold})
 
     grid_names = sorted(cfg["hyperparameters"])
     grid = [dict(zip(grid_names, combo)) for combo in itertools.product(*(cfg["hyperparameters"][g] for g in grid_names))]
@@ -657,6 +717,16 @@ def run(args) -> tuple[str, dict]:
                          "weight or separable events); raise validation_fraction, use fewer folds or more events")
     best = max(range(len(grid)), key=lambda i: (objective[i] if math.isfinite(objective[i]) else -math.inf, -i))
     models = [trained[(best, k)] for k in range(K)]
+    blind = [k for k in range(K) if not backend.has_split(models[k])]
+    if blind:
+        raise Stop("failed", reason=(f"the selected model of fold {', '.join(map(str, blind))} has no split in any tree: "
+                                     "nothing was learned, and every event of the fold would get the same score. Check that "
+                                     "the features separate the target, the size of the fold against min_child_weight, and "
+                                     "the training weights (training_weight_scale, class_balancing)"),
+                   folds_without_a_split=blind, hyperparameters={"selected": grid[best]}, weights=weights_out)
+    warnings = [t for t in (negative_weight_warning(args.negative_weights, int(neg.sum())),) if t]
+    if not reg:
+        warnings += light_class_warnings(backend, grid[best], class_sums, cfg["class_balancing"])
 
     score = np.empty(n)
     train_s, train_w, train_y = [], [], []
@@ -769,6 +839,7 @@ def run(args) -> tuple[str, dict]:
                                                                if neg.any() else "none-present"),
                                  "n_negative": int(neg.sum()) if args.negative_weights != "drop" else 0,
                                  "description": weights_out["training_weights"],
+                                 "scale": weights_out["training_weight_scale"],
                                  "class_factors_per_fold": weights_out["class_factors_per_fold"]},
                     "evaluation": {"weights": "signed physical weights", "n_negative": int(neg.sum()),
                                    "negative_sum": weights_out["negative_sum"]}},
@@ -790,7 +861,7 @@ def run(args) -> tuple[str, dict]:
               "rounds_per_fold": [m["rounds"] for m in models],
               "metrics": {"test": test_metrics}, "working_points": wps, "overtraining": overtraining,
               "importance": importance, "weights": weights_out, "model_hash": model_hash,
-              "warnings": [t for t in (negative_weight_warning(args.negative_weights, int(neg.sum())),) if t],
+              "warnings": warnings,
               **({"mass_sculpting": sculpting} if sculpting else {}),
               "run_summary": str((out_dir / "run_summary.json").resolve()), "defaults_used_config": defaults_used}
     return "ok", result

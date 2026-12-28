@@ -159,6 +159,15 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
   the signed physical weights; the run records the negative fraction and sum and keeps training and physical weights
   apart. Resampling (`assets/hep_metrics.py` `cell_resample`) is the alternative that keeps positive weights without
   |w|.
+- **Scale of the training weights.** Both backends compare weight sums with absolute limits (XGBoost `min_child_weight`,
+  default 1; scikit-learn a fixed summed hessian of 10^-3), so small physical weights would stop every split. The
+  training weights of each fold are therefore divided by their mean |w| (`training_weight_scale: mean-one`, the
+  default; `none` keeps them as they are), and the factor is recorded. `min_child_weight` and `reg_lambda` of XGBoost
+  and `reg_lambda` of scikit-learn refer to these normalized weights; with the scikit-learn backend `min_child_weight` is
+  `min_samples_leaf`, a number of rows. Results of runs whose mean |w| was not 1 differ from those before this
+  normalization, and an integer weight no longer equals that many copies of the event (it does with `none`). A run
+  whose selected model has no split in some fold ends as `failed`. A warning names the folds where the lighter class
+  keeps too little weight; the remedy is class balancing.
 - **Class balancing.** `class_balancing: equal-sum` gives both classes the same sum of training weights in each fold, for
   a signal whose physical weights are tiny beside the background's. Metrics, yields and working points keep the
   physical weights. It changes the prior by a factor that differs slightly between folds (recorded), so a probability

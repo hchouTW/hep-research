@@ -8,6 +8,7 @@ reject exits 3 with an explanation, a missing backend exits 3 with an install hi
 pickle is written. The backend tests skip when xgboost or scikit-learn is not installed (optional extra `bdt`).
 All data are SYNTHETIC."""
 import csv
+import hashlib
 import importlib.util
 import json
 import math
@@ -203,9 +204,13 @@ class Backend:
     def test_one_empty_validation_part_still_trains(self):
         """SYNTHETIC, runs 7, 8, 9 keyed by run with 3 folds (run mod 3): validation_fraction 0.67 sends only run 8
         to validation (sha256 0.666; runs 7 and 9 hash to 0.944 and 0.679), so fold 2's validation part is empty and
-        folds 0 and 1 choose the hyperparameters. This trains, as before #153 (which refused it)."""
+        folds 0 and 1 choose the hyperparameters. This trains, as before #153 (which refused it). Fold 0 trains on 20
+        events, so scikit-learn needs a leaf size below its default of 20 to split at all."""
+        hp = {"max_depth": [2, 3], "learning_rate": [0.2], "n_estimators": [60]}
+        if self.backend == "sklearn":
+            hp["min_child_weight"] = [5]
         with tempfile.TemporaryDirectory() as d:
-            code, out, err = self.fit(d, n=60, event_number="run", folds=3, validation_fraction=0.67)
+            code, out, err = self.fit(d, n=60, event_number="run", folds=3, validation_fraction=0.67, hyperparameters=hp)
             self.assertEqual(code, 0, (out, err))
             self.assertEqual(len(list(Path(d, "out").glob("model_fold*"))), 3 if self.backend == "xgboost" else 0)
 
@@ -314,6 +319,109 @@ class Backend:
             self.assertEqual(d_check.returncode, 0, d_check.stdout + d_check.stderr)
 
 
+class TrainingWeightScale:
+    """Defect A1: a constant factor on all weights must not change a classifier. Mixed into one TestCase per backend."""
+
+    def test_a_constant_factor_on_the_weights_changes_nothing(self):
+        for spread in (False, True):
+            reference = None
+            for factor in (1.0, 1e-8, 1e-4, 1e3):
+                with self.subTest(spread=spread, factor=factor), tempfile.TemporaryDirectory() as d:
+                    data = shifted_gaussians(n=3000, seed=4, spread=spread)
+                    data["w"] = data["w"] * factor
+                    code, out, folder = train(d, data, backend=self.backend, early_stopping_rounds=5, hyperparameters={
+                        "max_depth": [2, 3], "learning_rate": [0.1], "n_estimators": [40]})
+                    self.assertEqual(code, 0, out)
+                    got = (out["hyperparameters"]["selected"], [float(r["score"]) for r in read_scores(folder)])
+                    reference = reference or got
+                    self.assertEqual(got[0], reference[0])
+                    self.assertLess(max(abs(a - b) for a, b in zip(got[1], reference[1])), 1e-6)
+
+    def test_small_weights_reach_the_analytic_auc(self):
+        """AUC of two unit Gaussians at distance sqrt(1.36): Phi(sqrt(1.36) / sqrt 2) = 0.795."""
+        for factor in (1e-4, 1e-8):
+            with self.subTest(factor=factor), tempfile.TemporaryDirectory() as d:
+                code, out, _ = train(d, shifted_gaussians(signal=factor, background=factor), backend=self.backend)
+                self.assertEqual(code, 0, out)
+                self.assertAlmostEqual(out["metrics"]["test"]["auc_weighted"], TOY_AUC, delta=0.015)
+
+    @unittest.skipUnless(HAS_SKL, "optional package scikit-learn (sklearn) not installed (extra `bdt`)")
+    def test_small_weights_agree_with_scikit_learn_called_directly(self):
+        """Independent implementation: HistGradientBoostingClassifier on the same folds with unit weights, and
+        scikit-learn's own AUC, against the tool with all weights at 1e-4 and at 1e-8."""
+        import numpy as np
+        from sklearn.ensemble import HistGradientBoostingClassifier
+        from sklearn.metrics import roc_auc_score
+        data = shifted_gaussians()
+        x = np.column_stack([data[f"f{i}"] for i in range(4)])
+        y, fold = data["label"], data["evt"] % 2
+        direct = np.empty(len(y))
+        for k in (0, 1):
+            est = HistGradientBoostingClassifier(max_depth=3, learning_rate=0.1, max_iter=60, early_stopping=False,
+                                                 random_state=0).fit(x[fold != k], y[fold != k])
+            direct[fold == k] = est.predict_proba(x[fold == k])[:, 1]
+        for factor in (1e-4, 1e-8):
+            with self.subTest(factor=factor), tempfile.TemporaryDirectory() as d:
+                code, out, _ = train(d, {**data, "w": data["w"] * factor}, backend=self.backend)
+                self.assertEqual(code, 0, out)
+                self.assertAlmostEqual(out["metrics"]["test"]["auc_weighted"], roc_auc_score(y, direct), delta=0.01)
+
+    def test_constant_features_fail_and_leave_no_summary(self):
+        """No split is possible: status failed, exit 1, and the summary of an earlier run in the folder is gone."""
+        import numpy as np
+        with tempfile.TemporaryDirectory() as d:
+            data = shifted_gaussians(n=1000)
+            code, out, folder = train(d, data, backend=self.backend)
+            self.assertEqual(code, 0, out)
+            self.assertTrue((folder / "run_summary.json").exists())
+            data.update({f"f{i}": np.ones(1000) for i in range(4)})
+            code, out, folder = train(d, data, backend=self.backend)
+            self.assertEqual((code, out["status"]), (1, "failed"))
+            self.assertEqual(out["folds_without_a_split"], [0, 1])
+            self.assertIn("fold 0, 1", out["reason"])
+            self.assertFalse((folder / "run_summary.json").exists())
+
+    def test_one_fold_without_a_split_is_named(self):
+        """Every training event of fold 0 has the same features; the other fold model learns."""
+        with tempfile.TemporaryDirectory() as d:
+            data = shifted_gaussians(n=2000)
+            for i in range(4):
+                data[f"f{i}"][data["evt"] % 2 == 1] = 1.0
+            code, out, _ = train(d, data, backend=self.backend)
+            self.assertEqual((code, out["status"]), (1, "failed"))
+            self.assertEqual(out["folds_without_a_split"], [0])
+
+    def test_the_factor_is_recorded_after_class_balancing(self):
+        """The recorded factor is the mean |w| of the training rows, here recomputed from the input; with equal-sum it
+        is taken after the class factors, which keep the total, so it is the same number."""
+        import numpy as np
+        data = shifted_gaussians(n=2000, signal=0.02, background=3.0, spread=True)
+        for over in ({}, {"class_balancing": "equal-sum"}, {"training_weight_scale": "none"}):
+            with self.subTest(**over), tempfile.TemporaryDirectory() as d:
+                code, out, folder = train(d, data, backend=self.backend, **over)
+                self.assertEqual(code, 0, out)
+                weights = json.loads((folder / "run_summary.json").read_text())["weights"]
+                scale = weights["training"]["scale"]
+                self.assertEqual(scale, out["weights"]["training_weight_scale"])
+                self.assertEqual(scale["option"], over.get("training_weight_scale", "mean-one"))
+                held = np.array([int(hashlib.sha256(f"validation:{e}".encode()).hexdigest()[:16], 16) / 2.0 ** 64 < 0.2
+                                 for e in data["evt"].tolist()])
+                for k, factor in enumerate(scale["factor_per_fold"]):
+                    mean = data["w"][(data["evt"] % 2 != k) & ~held].mean()
+                    self.assertAlmostEqual(factor / (1.0 if scale["option"] == "none" else mean), 1.0, delta=1e-12)
+
+    def test_the_fold_weights_must_have_a_positive_mean(self):
+        import numpy as np
+        with tempfile.TemporaryDirectory() as d:
+            data = shifted_gaussians(n=600)
+            data["w"] = np.where(data["evt"] % 2 == 1, 0.0, 1.0)
+            code, out, _ = train(d, data, backend=self.backend)
+            self.assertEqual((code, out["status"]), (2, "rejected"))
+            self.assertIn("positive and finite", out["error"])
+            code, out, _ = train(d, data, backend=self.backend, training_weight_scale="sum-one")
+            self.assertEqual(code, 2)
+
+
 class ClassBalancing:
     """class_balancing equal-sum, mixed into one TestCase per backend."""
 
@@ -362,12 +470,59 @@ def manifest_train_ids(manifest, fold):
             for i in manifest[f"fold{k}"]} - set(manifest[f"fold{fold}"])
 
 
+def light_class(out):
+    return [t for t in out["warnings"] if "lighter class" in t]
+
+
 @unittest.skipUnless(HAS_XGB, "optional package xgboost not installed (extra `bdt`)")
-class XgboostBackend(Backend, ClassBalancing, unittest.TestCase):
+class XgboostBackend(Backend, TrainingWeightScale, ClassBalancing, unittest.TestCase):
     backend = "xgboost"
 
+    def test_a_starved_class_warns_or_fails_and_equal_sum_cures_it(self):
+        for ratio in (1e-4, 1e-5):
+            with self.subTest(ratio=ratio), tempfile.TemporaryDirectory() as d:
+                code, out, _ = train(d, shifted_gaussians(signal=ratio))
+                if code:
+                    self.assertEqual((code, out["status"]), (1, "failed"))
+                else:
+                    self.assertEqual(len(light_class(out)), 1, out["warnings"])
+                    self.assertIn("class_balancing: equal-sum", light_class(out)[0])
+                code, out, _ = train(d, shifted_gaussians(signal=ratio), class_balancing="equal-sum")
+                self.assertEqual(code, 0, out)
+                self.assertEqual(light_class(out), [])
+                self.assertAlmostEqual(out["metrics"]["test"]["auc_weighted"], TOY_AUC, delta=0.015)
+
+    def test_the_warning_limit_follows_min_child_weight(self):
+        """About 4,000 signal events per fold at weight 2 r: the sum is about 16 for r = 2e-3, above 10 x 1 and below
+        10 x 5."""
+        for floor, count in ((1, 0), (5, 1)):
+            with self.subTest(min_child_weight=floor), tempfile.TemporaryDirectory() as d:
+                code, out, _ = train(d, shifted_gaussians(signal=2e-3), hyperparameters={
+                    "max_depth": [3], "learning_rate": [0.1], "n_estimators": [20], "min_child_weight": [floor]})
+                self.assertEqual(code, 0, out)
+                self.assertEqual(len(light_class(out)), count, out["warnings"])
+
+    def test_negative_control_unscaled_weights_still_starve(self):
+        """training_weight_scale none is the old behaviour: no split at 1e-4 (now failed instead of ok), and at 1e-3 a
+        degraded AUC or no split."""
+        with tempfile.TemporaryDirectory() as d:
+            code, out, _ = train(d, shifted_gaussians(signal=1e-4, background=1e-4), training_weight_scale="none")
+            self.assertEqual((code, out["status"]), (1, "failed"))
+            code, out, _ = train(d, shifted_gaussians(signal=1e-3, background=1e-3), training_weight_scale="none")
+            if code:
+                self.assertEqual((code, out["status"]), (1, "failed"))
+            else:
+                self.assertLess(out["metrics"]["test"]["auc_weighted"], TOY_AUC - 0.05)
+
     def test_integer_weights_equal_duplicated_events(self):
-        """weight 2 on every other event equals that event written twice (same event number, same fold)."""
+        """weight 2 on every other event equals that event written twice (same event number, same fold): for weights as
+        they are, and for normalized ones when no parameter refers to their absolute size."""
+        for scale, hp in (("none", {}), ("mean-one", {"reg_lambda": [0], "min_child_weight": [0]})):
+            with self.subTest(training_weight_scale=scale):
+                self.check_duplicates(training_weight_scale=scale, hyperparameters={
+                    "max_depth": [2], "learning_rate": [0.3], "n_estimators": [20], **hp})
+
+    def check_duplicates(self, **over):
         with tempfile.TemporaryDirectory() as d:
             rows = gaussians(Path(d, "w.csv"), n=600, weight=lambda i, rng: 2.0 if i % 2 == 0 else 1.0)
             dup = []
@@ -379,9 +534,7 @@ class XgboostBackend(Backend, ClassBalancing, unittest.TestCase):
                 wr = csv.DictWriter(fh, fieldnames=["id", "event", "run", "label", "weight", "x0", "x1"])
                 wr.writeheader()
                 wr.writerows(dup)
-            over = {"tree_method": "exact", "hyperparameters": {"max_depth": [2], "learning_rate": [0.3],
-                                                                 "n_estimators": [20]}, "early_stopping_rounds": 0}
-            config(Path(d, "c.json"), backend="xgboost", **over)
+            config(Path(d, "c.json"), backend="xgboost", tree_method="exact", early_stopping_rounds=0, **over)
             scores = []
             for data in ("w.csv", "d.csv"):
                 code, out, err = run("--data", Path(d, data), "--config", Path(d, "c.json"), "--out-dir",
@@ -405,8 +558,33 @@ class XgboostBackend(Backend, ClassBalancing, unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_SKL, "optional package scikit-learn (sklearn) not installed (extra `bdt`)")
-class SklearnBackend(Backend, ClassBalancing, unittest.TestCase):
+class SklearnBackend(Backend, TrainingWeightScale, ClassBalancing, unittest.TestCase):
     backend = "sklearn"
+
+    def test_a_light_class_needs_no_help(self):
+        for ratio in (1e-4, 1e-5):
+            with self.subTest(ratio=ratio), tempfile.TemporaryDirectory() as d:
+                code, out, _ = train(d, shifted_gaussians(signal=ratio), backend="sklearn")
+                self.assertEqual(code, 0, out)
+                self.assertEqual(light_class(out), [])
+                self.assertAlmostEqual(out["metrics"]["test"]["auc_weighted"], TOY_AUC, delta=0.015)
+
+    def test_negative_control_unscaled_weights_starve_later(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, out, _ = train(d, shifted_gaussians(signal=1e-4, background=1e-4), backend="sklearn",
+                                 training_weight_scale="none")
+            self.assertEqual(code, 0, out)
+            code, out, _ = train(d, shifted_gaussians(signal=1e-8, background=1e-8), backend="sklearn",
+                                 training_weight_scale="none")
+            self.assertEqual((code, out["status"]), (1, "failed"))
+
+    def test_a_fold_smaller_than_the_leaf_size_fails(self):
+        """The set-up of test_one_empty_validation_part_still_trains with the default leaf size of 20 rows: the 20
+        training events of fold 0 cannot be split. Before, the run ended with status ok."""
+        with tempfile.TemporaryDirectory() as d:
+            code, out, err = self.fit(d, n=60, event_number="run", folds=3, validation_fraction=0.67)
+            self.assertEqual((code, out["status"]), (1, "failed"), err)
+            self.assertIn(0, out["folds_without_a_split"])
 
 
 if __name__ == "__main__":
