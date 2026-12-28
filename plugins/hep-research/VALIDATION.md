@@ -9598,14 +9598,18 @@ Open, not fixed:
   did not reach the bound: one datum 100 +- 1 = s e, e = 0.5 +- 0.4999, s in [0, 1e12] gives 1e12; the crossing is at 1.0e6.
 - Direct callers of `newton_fit` (background families, likelihood_limits, shapes, simulator inference and others) do not use `step_edm`.
 
-## ROUTING-SMALL-ITEMS (2026-12-28, archived runs read again; no new model runs): one hand-over line, one closed case, one grader
+## ROUTING-SMALL-ITEMS (2026-12-28, claude-sonnet-5-5): one hand-over line that is not enough, one closed case, one grader
 
 1. **`st-simcal-2`.** All 78 archived runs, over all wordings, read the RICH page. In every one the skills are opened in the first message that opens any:
    hep-detector alone 30, both 36, hep-statistics alone 12. None of these 12 opened hep-detector later: they followed the path in `simcal.md`
    to the page. The hand-over line of hep-statistics read "detector types: hep-detector", which names an owner and asks for nothing. It now reads
    "detector types and their parameters: load hep-detector". The same kind of line in hep-detector ("load hep-statistics", 0.91.2) worked for
    `st-simcal-nat-1`: since then no counted run stayed in hep-detector alone. The expected owner and the scoring stay; the static check follows the
-   new line. No description changes, so the first skill cannot change. **The effect is not tested on a model.**
+   new line. No description changes.
+   **Result: failed.** 24 runs, mark fixed before at 23: 15 pass (9 hep-detector first, 6 hand-overs), 9 opened hep-statistics alone. All 9 searched
+   the RICH page and read it without opening hep-detector. Of the runs that started in hep-statistics alone 6 of 15 now opened hep-detector later
+   (0 of 12 before, Fisher p = 0.02, one comparison chosen before the runs), so the line helps and stays; the case stays open. Neighbours:
+   `st-simcal-nat-1` 8 of 8, `st-simcal-1`, `st-simcal-nat-3`, `r4-simcal-nb-1`, `pr-bt-nb-1` 8 of 8 together. 40 runs, USD 3.77.
 2. **`v1-r4-transition-2`.** The misses open hep-theory. Since hep-theory hands "fits to data or of time variations" to hep-statistics: 8 of 8. The
    descriptions of all nine skills are identical to the tested ones, so the case is closed without a change.
 3. **`l2-meas-wrong-crosscheck-failed` and `-zh`** already are the case of a user who folds an unexplained failed check into the systematic

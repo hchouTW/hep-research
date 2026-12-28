@@ -5,7 +5,8 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
-- hep-statistics: the simulator-parameter row says to load hep-detector for detector types and their parameters. No description changes.
+- hep-statistics: the simulator-parameter row says to load hep-detector for detector types and their parameters. No description changes. The question `st-simcal-2` still
+  opens hep-statistics alone in 9 of 24 runs; the answer reads the right page in those too.
 - sci-fix INTERVALS-PROFILE-STEP-TOO-COARSE (S1, advisory SFA-2026-146; affected since 0.81.0): `core/stats/intervals.py profile` no
   longer accepts a conditional fit beside the minimum of a flat profile. **Changed results**: with a constrained efficiency or normalization factor
   of the signal, an upper end above about 2000 sqrt(n) (n observed events) can have been too low with exit 0, by a factor up to 7.3 in the inputs
