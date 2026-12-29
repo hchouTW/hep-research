@@ -64,6 +64,11 @@ lane I still saw after that rule came from the split test (its follow-ups), whic
 
 **Broken variants** (studies/port_variants.py, login node): 22 of 22 caught, both controls pass. The first pass missed one, "names of the groups not compared": the test looked for the text with two names only. Corrected and caught.
 
+**Third caller, found by the gates.** `test_join_network_chain` demanded a finding of `check_training_inputs.py` for a scale of 1.3 in 10 validation runs beside 50 others.
+With the repaired split test this is `too-few-groups` (exit 3): the price of the condition, not a fault of the port. The test now demands both, no decision for this case and a
+finding for a validation part 4 standard deviations away. Docstring and page say what few runs can show, with numbers of studies/few_runs_study.py (few-runs-results.json).
+
 ## Record of hours
-19.1 of 22 were used before. Study: 0.3 (job 0869). Gates: planned 1.8; the numbers of the last set are in the hand-over, because the set runs on the commit that holds this card.
+19.1 of 22 were used before. Study: 0.3 (job 0869). Gates: static check 0.5 (one name in a test refused), backends 0.5 (bdt stopped after 11 minutes, because the limit of 24 would not have been enough; torch complete),
+lane modules 0.9. That is about 21.3 of 22 in all. The static check, the bdt modules that use the changed scripts, the readers and every module affected by the last repair ran again on the login node.
 Pilots, variants, P7 and the regenerated inventories ran on the login node.

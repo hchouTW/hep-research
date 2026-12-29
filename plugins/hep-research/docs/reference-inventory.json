@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 363075,
+   "bytes": 363594,
    "uncited": 0
   },
   "hep-review": {
@@ -4783,7 +4783,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "027a46096 2026-12-28"
+   "last_commit": "0a1287fea 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/generative-models.md",
@@ -4880,13 +4880,13 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0593b92c7 2026-12-28"
+   "last_commit": "0a1287fea 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 25830,
-   "lines": 280,
+   "bytes": 26349,
+   "lines": 284,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",

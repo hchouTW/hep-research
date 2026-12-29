@@ -6,3 +6,5 @@ Beside the words that the merge brings, for the lines on the two scripts (CHANGE
   when ... only one sample has groups" in the entry of the script: "without findings it is inconclusive when only one sample has groups".
 - hep-ml: `scripts/correct_inputs.py` has the option `same_group_kind` for its split test: by default true if both tables name the same group column.
   Before, groups always counted as of different kinds, which cost power. Every `split_test` states the value used. The verdict does not depend on it.
+- hep-ml: `scripts/check_training_inputs.py`, **changed results** through the split test: a split or source with few groups beside at least 1.5 times as many is often
+  `too-few-groups` (exit 3) where it was a finding. 10 runs beside 50 show a move of 3 standard deviations, not one of 1; 20 beside 40 show 1.

@@ -135,6 +135,10 @@ was found; 3: nothing was found, but a check could not run or covers a part of t
   not enter the verdict, since files of different processes differ for good reason.
 - **Declare the group for the split and source tests.** With rows as units, the offsets of single runs look like a difference between the
   splits. A file that is itself the group cannot be judged.
+- **A split needs enough groups.** If the others together have 1.5 times as many, it can miss a value that whole groups share, and
+  a difference that this could explain is not decided (`too-few-groups`, exit 3). In 20 toys per case with 100 rows per run and small run
+  offsets, a feature moved by 1 standard deviation was found in none for 10 runs beside 50, in all for 20 beside 40; a move of 0.3
+  in none for 20 beside 100, 3 for 30 beside 150, 16 for 40 beside 200. 10 runs beside 50 did show a move of 3 in all.
 - **What the permuted labels do not see:** a copy under another id. It gets a label of its own, so the AUC stays 0.5 even for a table given
   twice. Exact copies under other ids are found by the check `duplicates`.
 - **One file for a class and process** cannot be compared with anything; `not_in_verdict` names it. If that holds for all of them, a comparison
