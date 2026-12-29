@@ -65,6 +65,7 @@ MISSING_FILE_ARGS = {
                                                      "--out", OUT],
     "skills/hep-measurement/scripts/extract_names.py": ["--surface", "N9", "--root", "/nonexistent/hep-research-cli-check",
                                                         "--out", OUT],
+    "skills/hep-ml/scripts/compare_quantized_scores.py": ["--reference", M, "--quantized", M, "--tolerances", M],
     "skills/hep-ml/scripts/extract_names.py": ["--surface", "N12", "--root", "/nonexistent/hep-research-cli-check",
                                                "--out", OUT],
     "skills/hep-statistics/scripts/extract_names.py": ["--surface", "N10", "--root", "/nonexistent/hep-research-cli-check",

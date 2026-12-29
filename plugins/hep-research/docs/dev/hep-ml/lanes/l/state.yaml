@@ -1,0 +1,24 @@
+status: gates-passed        # fix round 1 done; waits for the second review
+branch: task/hep-ml-l
+base: 3583459cd             # integration branch taken in, with train 29 (27e173696)
+head: 786523be2e03c598dca6312424add089066a47d4     # later commits change only this folder
+card_sha256: 66cf81da99f14e934eb96deccc0de35862d9dfff52ac97969769b8e0a28e9113
+gates:                      # entered for the head; evidence in the lane folder outside Git
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}
+studies:                    # not repeated at the head; the script is the same since e25a263ab
+  interval_toys: {seed: 20261228, tasks: 4, cases: 48, met: 48, commit: e25a263ab}
+  held_out_models: {row: U8, seed: 20261228, cases: 16, met: 16, runs: 1, commit: 4326132a2}
+  broken_variants: {entries: 65, as_expected: 65, commit: 4326132a2}      # 64 broken ones and the unchanged script; at e25a263ab one survived, its test was added
+  large_input: {events: 1000000, seconds: 10.0, peak_memory_mb: 643, commit: e25a263ab}
+card_change: >-
+  Round 1: the first rule for more than one layer of weights missed U1 in pilots (seeds 501 to 505) and was replaced; no tolerance was changed.
+  The toy case "0.12% weight 50" was added after the first pilots
+core_hours:
+  first_budget: 4
+  used: 13.63               # 7.63 before review 1, 6.00 in fix round 1
+  limit: 17.6
+  raised_by: >-
+    coordinator, to 8.5 for repeats after a storage fault and a merge, and to 17.6 for fix round 1 after the user allowed more core-hours
+  repeat_in_round_1: G1 failed once on the name of a local variable in a test (check_naming); G1, G2 and G3 ran again in full on the head
+reviews: {rounds: 1, findings: {critical: 1, major: 2, minor: 4}, answers: review-dispositions.md}
+next_action: second review by the same reviewer
