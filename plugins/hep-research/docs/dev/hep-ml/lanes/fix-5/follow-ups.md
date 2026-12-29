@@ -1,0 +1,5 @@
+- FIX-5, limit: which group is in which part must be decided by chance or by something unrelated to the group. For a split by size or by weight the permutation is not exact; two cases with sizes that differ four times
+  between the parts gave 84 and 77 rejections of 2,000 (5% is 100), because the test from the spread between groups has to reject too. Weights that differ between the parts were not studied.
+- FIX-5, limit: a part with fewer than 8 effective groups is never judged, also not by the permutation, although 5 groups beside 25 could be dealt out in 142,506 ways. The limit belongs to the other tests of `split_test`.
+- FIX-5, not done: the same permutation for `domain_shift_report.py` with one column name (second review of FIX-2). There one kind does not mean one population: files beside runs under one name would be false shifts.
+- FIX-5: the time grows with the square of the held-out groups and with 1 / level: for 1,950 held-out groups of 10 rows 1 s at 5% and 18 s at 0.1% (one core, 215 MB); of 500 rows (1.9 million rows) 55 s at 0.1%, 4 s without. 50 tests on such a table take 15 to 45 minutes.

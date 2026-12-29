@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 364504,
+   "bytes": 364909,
    "uncited": 0
   },
   "hep-review": {
@@ -4767,8 +4767,8 @@
   {
    "path": "skills/hep-ml/references/fast-simulation-validation.md",
    "owner": "hep-ml",
-   "bytes": 14482,
-   "lines": 186,
+   "bytes": 14587,
+   "lines": 187,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
@@ -4783,7 +4783,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "bac8365c9 2026-12-29"
+   "last_commit": "2028d45c2 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/generative-models.md",
@@ -5125,8 +5125,8 @@
   {
    "path": "skills/hep-ml/references/robustness-and-distribution-shift.md",
    "owner": "hep-ml",
-   "bytes": 26774,
-   "lines": 283,
+   "bytes": 27074,
+   "lines": 285,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5148,7 +5148,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "6b68a7bdb 2026-12-29"
+   "last_commit": "2028d45c2 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",
