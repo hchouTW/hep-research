@@ -1101,6 +1101,7 @@ class RuleTests(Workspace):
                 self.assertIn("SIGTERM", json.loads(text.getvalue())["reason"])
                 self.assertEqual(apply_bdt.Interrupted.received, [])
                 self.assertEqual([p.name for p in self.folder.iterdir() if "scores.csv" in p.name], [])
+                apply_bdt.Interrupted.received.append("SIGINT")  # left by anything before
                 again = io.StringIO()  # the next run of this process is another one
                 with contextlib.redirect_stdout(again), unittest.mock.patch.object(apply_bdt, place, original):
                     code = apply_bdt.main(call)

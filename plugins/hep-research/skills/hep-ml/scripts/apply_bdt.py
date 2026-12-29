@@ -182,16 +182,15 @@ def events_table(path, out) -> Path:
     path = Path(path)
     if not (path.is_dir() and path.suffix.lower() == ".parquet"):
         return existing_file(path)
-    if path.resolve() in out.resolve().parents:
+    folders = {path, *(q for part in table_files(path) for q in part.parents if path in q.parents)}  # with those behind links
+    if not {q.resolve() for q in folders}.isdisjoint(out.resolve().parents):
         raise InputError(f"--out {out} lies in the folder {path} of the events: the scores would become a part of the table")
     return path
 
 
 def table_files(path) -> list[Path]:
-    """The file, or the parts of a folder; pyarrow leaves out names that begin with a dot or an underscore."""
-    if path.is_file():
-        return [path]
-    return sorted(p for p in path.rglob("*") if p.is_file() and not any(part.startswith((".", "_")) for part in p.relative_to(path).parts))
+    """The file, or the parts of a folder that are read, also those behind links."""
+    return [path] if path.is_file() else sorted(map(Path, table_reader.parquet_files(path)))
 
 
 def table_state(path) -> list[tuple]:

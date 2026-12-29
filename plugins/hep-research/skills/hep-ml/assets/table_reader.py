@@ -26,7 +26,7 @@ but their cells count.
 Formats: .csv (header row, UTF-8, also with a byte-order mark) and .npz (one array per column, first axis = rows; an
 array may have more axes, for example rows x particles); .parquet (package pyarrow) and .root (package uproot; a TTree
 or an RNTuple, the leaves of a split branch as "branch/leaf"). A folder with the suffix .parquet is one table: its parts in the order of
-pyarrow, hive partitions as columns; a part with rows that lacks a wanted column is refused. A leaf is also found by its last part
+pyarrow, hive partitions as columns; a part with rows that lacks a wanted column, or stores it in a type that loses values in the type of the first part, is refused. A leaf is also found by its last part
 alone when no other leaf has it; the result has the name that was asked for. A ROOT branch with fewer entries than the
 tree is refused: it was made after the first events, and its values would stand beside the wrong ones. iter_table reads CSV, Parquet and ROOT as a stream; an
 .npz array is loaded whole, column by column, and handed out in slices. Any other suffix
@@ -371,11 +371,38 @@ def parquet_schema(path):
         return source.schema_arrow
 
 
+def parquet_files(path) -> list[str]:
+    """The files of a folder that make up the table, also those behind links."""
+    return list(_parquet_folder(path).files)
+
+
+def _keeps_values(stored, common) -> bool:
+    """Whether a cast between two Arrow types gives the same values or an error."""
+    import pyarrow as pa
+    kinds = pa.types
+    stored, common = (t.value_type if kinds.is_dictionary(t) else t for t in (stored, common))
+    if stored == common or kinds.is_null(stored):
+        return True
+    lists = [kinds.is_list(t) or kinds.is_large_list(t) or kinds.is_fixed_size_list(t) for t in (stored, common)]
+    if any(lists):
+        return all(lists) and _keeps_values(stored.value_type, common.value_type)
+    text = [kinds.is_string(t) or kinds.is_large_string(t) or kinds.is_string_view(t) or kinds.is_binary(t) or kinds.is_large_binary(t) for t in (stored, common)]
+    if any(text):
+        return all(text)
+    if kinds.is_floating(stored) and kinds.is_floating(common):
+        return stored.bit_width <= common.bit_width
+    if kinds.is_boolean(common):
+        return False
+    numbers = [kinds.is_integer(t) or kinds.is_floating(t) or kinds.is_boolean(t) for t in (stored, common)]
+    return all(numbers) or stored.id == common.id
+
+
 def parquet_batches(path, names, rows):
     """(all column names, iterator of record batches of at most rows rows with the columns of names that the table has); at least one batch.
 
     pyarrow fills a column that a part of a folder lacks with nulls; when the parts are samples, these tell a model the class. So such a
-    part is refused."""
+    part is refused; and so is one whose type would be cast to that of the first part with other values, such as the text 04 to 4 or double
+    to single precision. A cast that keeps every value, or that pyarrow refuses when it does not, stays."""
     table = _parquet_folder(path)
     header = table.schema.names
     wanted = [name for name in dict.fromkeys(names) if name in header]
@@ -388,6 +415,11 @@ def parquet_batches(path, names, rows):
                 own = {*fragment.physical_schema.names, *get_partition_keys(fragment.partition_expression)}
                 if (absent := [name for name in wanted if name not in own]) and fragment.count_rows():
                     raise TableError(f"the part {fragment.path} has no column(s) {absent}, which other parts of the folder have")
+                for name in own.intersection(wanted, fragment.physical_schema.names):
+                    stored, common = fragment.physical_schema.field(name).type, table.schema.field(name).type
+                    if not _keeps_values(stored, common) and fragment.count_rows():
+                        raise TableError(f"the part {fragment.path} stores column {name!r} as {stored}, the first part as {common}: the conversion can "
+                                         "change values. Write all parts with one type")
             for fragment in table.fragments:
                 for batch in fragment.to_batches(schema=table.schema, columns=wanted, batch_size=rows):
                     if len(batch):

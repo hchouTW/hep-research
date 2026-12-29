@@ -226,6 +226,32 @@ class ParquetTests(Folder):
         chunks = list(reader.iter_table(self.dir / "none.parquet", as_stored="id"))
         self.assertEqual([(c["id"].dtype.kind, len(c["id"]), len(c["x"])) for c in chunks], [("i", 0, 0)])
 
+    def test_parts_with_other_types(self):
+        """A cast to the type of the first part: refused where it can change a value, kept where it cannot."""
+        import pyarrow as pa
+        kept = ((pa.int64(), pa.int16(), [3, 4]), (pa.float64(), pa.float32(), [0.5, 3]), (pa.float64(), pa.int64(), [3, 4]), (pa.int64(), pa.bool_(), [True, False]),
+                (pa.string(), pa.large_string(), ["04", "b"]), (pa.string(), pa.dictionary(pa.int32(), pa.string()), ["04", "b"]),
+                (pa.list_(pa.float64()), pa.list_(pa.float32()), [[0.5], []]), (pa.int64(), pa.float64(), [3.0, 4.0]))
+        refused = ((pa.int64(), pa.string(), ["3", "04"]), (pa.string(), pa.int64(), [3, 4]), (pa.float32(), pa.float64(), [0.1, 3.0]), (pa.float64(), pa.string(), ["1", "2"]),
+                   (pa.bool_(), pa.int64(), [2, 0]), (pa.list_(pa.float32()), pa.list_(pa.float64()), [[0.1], []]), (pa.float64(), pa.list_(pa.float64()), [[0.1], []]))
+        first = {pa.string(): ["a", "b"], pa.bool_(): [True, False], pa.list_(pa.float64()): [[1.0], []], pa.list_(pa.float32()): [[1.0], []]}
+        for number, (common, stored, values) in enumerate([*kept, *refused]):
+            folder = self.dir / f"t{number}.parquet"
+            folder.mkdir()
+            self.parquet({"id": [1, 2], "e": pa.array(first.get(common, [1, 0]), common)}, f"t{number}.parquet/a.parquet")
+            self.parquet({"id": [3, 4], "e": pa.array(values, stored)}, f"t{number}.parquet/b.parquet")
+            with self.subTest(common=common, stored=stored):
+                if number < len(kept):
+                    self.assertEqual([np.asarray(v).tolist() for v in reader.read_table(folder, ["e"], as_stored="e")["e"][2:]], values)
+                else:
+                    self.refused(f"b.parquet stores column 'e' as {stored}, the first part as {common}".replace("item", "element"), folder, columns=["e"], as_stored="e")
+                self.assertEqual(reader.read_table(folder, ["id"])["id"].tolist(), [1, 2, 3, 4])
+        for number, column in ((2, [2 ** 53 + 1, 1]), (7, [0.5, 1.0])):  # pyarrow itself refuses these
+            self.parquet({"id": [3, 4], "e": column}, f"t{number}.parquet/b.parquet")
+            self.refused("cannot read", self.dir / f"t{number}.parquet", columns=["e"])
+        self.parquet({"id": pa.array([], pa.int64()), "e": pa.array([], pa.string())}, "t0.parquet/c.parquet")  # no rows, no values
+        self.assertEqual(len(reader.read_table(self.dir / "t0.parquet", ["e"])["e"]), 4)
+
     def test_changed_byte_is_found_by_the_checksum(self):
         path = self.parquet({"x": np.arange(1000.0)}, compression="none", use_dictionary=False, write_page_checksum=True)
         content = bytearray(path.read_bytes())

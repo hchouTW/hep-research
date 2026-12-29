@@ -1,10 +1,12 @@
 unit: JN-6
 status: gates-running
 branch: task/hep-ml-jn6
-found_by_the_gates: apply_bdt.py ignored SIGTERM or SIGINT that arrived while Python closed a file, and wrote its scores; an old fault (JN-1), repaired here with a test
+found_by_the_gates: apply_bdt.py ignored SIGTERM or SIGINT that arrived while Python closed a file, and wrote its scores; an old fault (JN-1), repaired here with a test. The first
+  repair kept the record for the next run of the same process (run 848); it is now empty before and after each run
 base: f1198dd7c13911ab4e003dbbda660016bd4da16b  # train 23
-taken_in: 34221e5deb640ced6f214d2544c8000233bdb5ce  # train 25 (JN-4 and I)
-head: PENDING
+taken_in: 34221e5deb640ced6f214d2544c8000233bdb5ce  # train 25 (JN-4 and I); then 9d63e5f01, train 26 (Q3). Both by a plain merge with the attributes of the driver,
+  # because the test list in tests.yml collided: both additions kept
+head: ef6355e9c38cc1fa221f73c9065e35cd1a7582c0  # commit of the gates; later commits change only this folder
 card_sha256: d6664cec8ba28a076ddc64342da27abcdeb922b2ce8c8688f09c9712f9cbcda7
 items:  # one line for each item of the list of this join
   near misses in bursts (R2-m1 of JN-1, required): done, the line of the review; test_bursts_in_milliseconds, study coarse_stamps.py, 300/1,000,000 included.
@@ -30,18 +32,23 @@ rows:
   T4: met with the split test of the base, run 840 - null 4 and 1 of 200 (limit 19), fault of one bin found 100 of 100 with "all bins" silent 100, 100 events inconclusive
     51 of 51. Toys, seeds and limits of the study of lane I (its card rows Z1, L1, P2), fixed there before this run
   W2: met, at most 0.1% for every k; 200 of 200 real cases named
-  variants: 58 of 58 found (55 in run 841, 3 for the signal alone on the login node)
+  variants: 59 of 59 found (55 in run 841, 4 for the signal alone on the login node)
 notes:
-  - T3, one file per process: no finding, but exit 3, because the asked comparison of sources does not exist; this is the rule of lane O1
+  - T3, one file per process - no finding, but exit 3, because the asked comparison of sources does not exist; this is the rule of lane O1
+  - the other scripts with signals (looked at, not changed) - search_hyperparameters.py keeps the signal and checks it before and after every training, so only a signal that is lost
+    after the last one has no effect. train_bdt.py has no handler; a Ctrl-C can be lost in the same way, as in every Python program, and a second one works. table_reader.py has none
+  - interfaces.md, I2, still names bdt_inputs.sentinel_forms; now table_reader.sentinel_forms
   - check_training_inputs.py keeps its answer "split-test-not-installed"; its tests use it
   - most other tools ask for a file and refuse a Parquet folder with exit 2; make_grouped_splits.py, train_classifier.py and inference.py read it now
 pilots:  # on the login node, before the runs that count
   - compare_readers.py same, once; speed of the two ROOT formats, 1 pair; coarse_stamps.py, seed 900 of every case; one_class_chance.py, the full run (no random difference to the job)
 failed_runs:
   831: speed part ended by a KeyError in the study itself (table for ROOT); study corrected, run again as 834
-  832: variants, 2 of 56 not found. "rows of a folder numbered from 0": test added, found since. "baskets of the short name": taken out, uproot finds a leaf by its
+  832: variants, 2 of 56 not found. "rows of a folder numbered from 0" - test added, found since. "baskets of the short name" - taken out, uproot finds a leaf by its
     short name too, so the change has no effect
-  839: gates at 7138c8099, 2 of 12 tasks failed. (1) test_a_signal_leaves_nothing: the fault above, a rare race. (2) test_pyproject: a new test in test_apply_bdt_formats.py
+  839: gates at 7138c8099, 2 of 12 tasks failed. (1) test_a_signal_leaves_nothing - the fault above, a rare race. (2) test_pyproject - a new test in test_apply_bdt_formats.py
     needed xgboost, but the module is not in that list; test moved to test_join_split_test.py
-core_hours: PENDING
+  848: gates at 6b423a3a8, 2 of 10 tasks failed, both in test_apply_bdt - the record of a signal stayed set. Repaired; the whole module passed 4 times, twice in each of two
+    processes at the same time
+core_hours: 14.1  # 12 declared, 15 hard limit; two repeats of the gates
 next_action: review

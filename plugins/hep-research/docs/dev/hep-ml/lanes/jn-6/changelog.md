@@ -1,8 +1,11 @@
 - hep-ml: `apply_bdt.py` reads three inputs that `train_bdt.py` already took: a `.parquet` folder of parts, the short name of a leaf of a split ROOT branch, and
   RNTuple fields with a dot in their names. The reading is now in `assets/table_reader.py`, so other tools with that reader know the names, too. The hash of a
-  folder is that of the sorted list of its files with their hashes. `--out` inside the folder is refused.
+  folder is that of the sorted list of its files with their hashes, those behind links included. `--out` inside the folder is refused.
 - hep-ml: **Refused now** by `assets/table_reader.py`: a ROOT branch that was created after the first events. Its values were returned at the wrong rows (from
   row 0), without a message.
+- hep-ml: **Refused now** by `train_bdt.py`, which read such folders before: a `.parquet` folder whose parts store a needed column in different types, when the
+  conversion to the type of the first part can change values (the text 04 to 4, double to single precision, numbers to text). Wider types stay allowed. Write
+  all parts with one type.
 - hep-ml: **Changed numbers** in `apply_bdt.py`: a run that records `"single_precision": true` for its sentinels is followed in that: the declared number is missing
   also as stored in single precision, and the short form of a declared single-precision number, too. Before, such a sample was refused, or its values were used as numbers
   with a warning. Runs without the record are scored as before.

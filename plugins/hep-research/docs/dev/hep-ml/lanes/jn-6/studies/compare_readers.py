@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """The table readers and both BDT tools of two trees: same answers (card rows R3, S1), and time and memory at 200,000 rows (R4). SYNTHETIC data.
 
-Run: python3 compare_readers.py BASE_PLUGIN HEAD_PLUGIN REPORT.json same | speed [PAIRS] [FORMAT ...]
+Run: python3 compare_readers.py BASE_PLUGIN HEAD_PLUGIN REPORT.json same | speed [PAIRS] [FORMAT ...] | memory [PAIRS] [FORMAT ...]
+
+memory judges the memory only, so it may run on a busy node. It also reads with a copy of the head that holds 100 MB more: that copy has to fail in every format.
 """
 import hashlib
 import json
 import os
-import resource
+import shutil
 import statistics
 import subprocess
 import sys
@@ -132,6 +134,17 @@ def answers(plugin, folder):
     return out
 
 
+def peak_memory():
+    """The peak of this program alone, in MB. ru_maxrss would start at the size of the process that started it."""
+    return int(next(line for line in Path("/proc/self/status").read_text().splitlines() if line.startswith("VmHWM")).split()[1]) / 1024
+
+
+def write_large(path):
+    rng = np.random.default_rng(0)
+    write(path, {**{f"f{i}": rng.normal(size=200_000) for i in range(20)}, "event": np.arange(200_000)})
+    return {}
+
+
 def timed(path):
     """Seconds to read the whole table in chunks, as the tools do, and the peak memory of the process in MB."""
     import table_reader as reader
@@ -140,7 +153,7 @@ def timed(path):
         break
     start = time.perf_counter()
     rows = sum(len(c["f0"]) for c in reader.iter_table(path, [f"f{i}" for i in range(20)], as_stored=("event",), **tree))
-    return {"seconds": time.perf_counter() - start, "memory_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, "rows": rows}
+    return {"seconds": time.perf_counter() - start, "memory_mb": peak_memory(), "rows": rows}
 
 
 CONFIG = {"features": FEATURES, "label": "label", "weight": "w", "event_number": "event", "id": "event", "folds": 2, "backend": "xgboost", "objective": "auc",
@@ -199,12 +212,29 @@ def same(base, head, folder):
             "ok": not faults and not different and all(v[0] == 0 for v in scored)}
 
 
-def speed(base, head, folder, count, names):
-    rng = np.random.default_rng(0)
-    table = {**{f"f{i}": rng.normal(size=200_000) for i in range(20)}, "event": np.arange(200_000)}
+def memory(base, head, folder, count, names):
+    heavy = folder / "heavy"
+    shutil.copytree(head, heavy, ignore=lambda _, found: [n for n in found if n in ("docs", "examples", "release-manifests", "profiles", "tests", "__pycache__")])
+    with open(heavy / "skills/hep-ml/assets/table_reader.py", "a", encoding="utf-8") as source:
+        source.write('\nHELD = b"x" * (100 << 20)\n')
     report = {"node": os.uname().nodename, "pairs": count}
     for name in names:
-        write(path := folder / f"large.{name}", table)
+        child(head, "write", path := folder / f"large.{name}")
+        middle = {}
+        for side, plugin in (("base", base), ("head", head), ("heavy", heavy)):
+            middle[side] = statistics.median(child(plugin, "timed", path)["memory_mb"] for _ in range(count))
+        path.unlink()
+        ratios = {side: middle[side] / middle["base"] for side in ("head", "heavy")}
+        report[name] = {"memory_mb": middle, "ratios": ratios, "met": ratios["head"] <= 1.10, "heavy_copy_fails": ratios["heavy"] > 1.10}
+        print(name, json.dumps(report[name]), flush=True)
+    report["ok"] = all(report[name]["met"] and report[name]["heavy_copy_fails"] for name in names)
+    return report
+
+
+def speed(base, head, folder, count, names):
+    report = {"node": os.uname().nodename, "pairs": count}
+    for name in names:
+        child(head, "write", path := folder / f"large.{name}")  # by another process
         runs = {"base": [], "head": []}
         for pair in range(count + 1):  # the first pair fills the file caches and is not counted
             for side, plugin in (("base", base), ("head", head))[::1 if pair % 2 else -1]:
@@ -222,14 +252,14 @@ def main():
     if sys.argv[1] == "child":
         plugin, what, place = Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4])
         sys.path[:0] = [str(plugin / "skills/hep-ml" / part) for part in ("scripts", "assets")]
-        print(json.dumps(answers(plugin, place) if what == "answers" else timed(place)))
+        print(json.dumps(answers(plugin, place) if what == "answers" else {"timed": timed, "write": write_large}[what](place)))
         return 0
     base, head, target, what = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), Path(sys.argv[3]), sys.argv[4]
     with tempfile.TemporaryDirectory() as folder:
         if what == "same":
             report = same(base, head, Path(folder))
         else:
-            report = speed(base, head, Path(folder), int(sys.argv[5]) if len(sys.argv) > 5 else 5, sys.argv[6:] or FORMATS)
+            report = {"speed": speed, "memory": memory}[what](base, head, Path(folder), int(sys.argv[5]) if len(sys.argv) > 5 else 5, sys.argv[6:] or FORMATS)
     target.write_text(json.dumps(report, indent=1))
     print(json.dumps(report, indent=1))
     return int(not report["ok"])

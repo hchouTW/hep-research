@@ -200,8 +200,18 @@ class FormsOfOneTable(InFolder):
         self.assertNotEqual(digest, apply_bdt.table_digest(folder))
         (folder / "part=1/_SUCCESS").write_text("")
         self.assertEqual(len(apply_bdt.table_files(folder)), 3)
+        (self.folder / "elsewhere").mkdir()  # pyarrow follows links, so what lies behind them belongs to the table
+        (folder / "part=1/renamed.parquet").rename(self.folder / "elsewhere/events.parquet")
+        (folder / "part=1/_SUCCESS").unlink()
+        (folder / "part=1").rmdir()
+        (folder / "part=1").symlink_to(self.folder / "elsewhere")
+        self.assertEqual(digest, apply_bdt.table_digest(folder))
+        state = apply_bdt.table_state(folder)
+        parquet.write_table(pa.table({k: v[:5] for k, v in self.table(3).items()}), self.folder / "elsewhere/events.parquet")
+        self.assertNotEqual(digest, apply_bdt.table_digest(folder))
+        self.assertNotEqual(state, apply_bdt.table_state(folder))
         options = ("--run-summary", self.folder / "folder_run/run_summary.json", "--sample-kind", "simulation")
-        for place in (folder / "s.csv", folder / "part=1/s.csv"):
+        for place in (folder / "s.csv", folder / "part=1/s.csv", folder / "part=2/s.csv", self.folder / "elsewhere/s.csv"):
             self.assertIn("lies in the folder", self.run_tool(apply_bdt, *options, "--events", folder, "--out", place, code=2)["error"])
         (self.folder / "other").mkdir()
         self.assertIn("no such file", self.run_tool(apply_bdt, *options, "--events", self.folder / "other", "--out", self.folder / "s.csv", code=2)["error"])
