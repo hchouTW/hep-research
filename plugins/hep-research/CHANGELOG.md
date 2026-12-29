@@ -182,8 +182,9 @@ Software checks establish contract consistency only, not physical validity.
   kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer
   stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now
   goes on inside the cells it touches, also from the 16 lowest nodes and, in the fit and the scan points, from the
-  lowest points that a linearized prediction gives for the cells, and keeps the lowest end. Whether the fit converged is judged at that end.
+  lowest points that a linearized prediction gives for the cells from their centre and corners, and keeps the lowest end. Whether the fit converged is judged at that end.
   A point of a direction scan whose search left the box is now found on its edge (`converged_by`: `cells`).
+  A warning says when a grid has too many cells to look at all that can hold a lower chi2.
   **Changed results** (affected since: `covariance_fit.py` 0.11.0, `degeneracy.py` 0.43.0): run an older result again
   when covariance_fit fitted a tabulated grid (grid.parameters) with two or more parameters, or with one and a
   normalization nuisance; the output does not show whether a lower minimum exists.
@@ -194,7 +195,7 @@ Software checks establish contract consistency only, not physical validity.
   **Changed results** (affected since: `covariance_fit.py` 0.11.0): run an older result again when the best fit of a
   parameter is an inner grid node whose two cells have unequal widths (on a log axis: unequal in ln).
 - These fixes make some tools slower than 0.93.0, by the factors in VALIDATION HEPSTATS-STEP-SCRIPTS: tabulated grids
-  3 times (40 x 40 nodes) to about 30 times (4^5 nodes, 15.6 s), 21-point grid scans 13 to 25 times (four parameters: 55 s),
+  3 times (40 x 40 nodes) to about 45 times (4^5 nodes, about 25 s), 21-point grid scans 13 to 25 times (four parameters: 55 s),
   time-fit 5 to 7 times (20,000 events: 8.8 s, with resolution 36 s), other covariance_fit models 3 to 4 times.
 - sci-fix SWEIGHTED-YIELD-STOP (S4): sweighted_fit.py: the yield fit stopped on a step of 1e-10 events, which rounding
   does not reach from about 1e5 events on, so some large samples were refused; the tolerance grows with the sample.

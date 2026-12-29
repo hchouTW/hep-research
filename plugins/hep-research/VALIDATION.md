@@ -11050,7 +11050,7 @@ Mutant killed: S and C start from the first fit at every point of the scan (othe
 | test_the_distance_is_the_rise_of_a_parabola | error | pass |
 | test_the_minimum_found_in_the_cells_is_converged | fail (assertion) | pass |
 
-Mutants killed: no estimate in the cells (revert); gradient of the first search (revert). Limit: above 1e6 linear systems per iteration only the cells with the lowest nodes are looked at.
+Mutants killed: no estimate in the cells (revert); gradient of the first search (revert). Limit: above 1e6 linear systems per iteration only the cells with the lowest nodes are looked at, of those that can be lower, and the fit warns.
 The sentence "the errors at a node use the mean slope over the cells on both sides" is replaced by GRID-FIT-NODE-ERROR.
 
 **GRID-FIT-NODE-ERROR** (S1, C3 D3). Parent `1a048a994`, fix `4a245d24d`. Class `GridNodeErrors`.
@@ -11111,6 +11111,52 @@ Tests in `GridKinks`:
 
 Mutant killed: no starts from the cells in a direction scan (revert). Limit: the starts changed no point of the parameter scans studied, so no test shows that they are used
 there.
+
+### Several minima in one cell
+
+Cause of the wrong fit (four parameters, chi2 809,846 instead of 792,513): the cell with the lowest chi2 holds two minima, and the estimate started from its centre only,
+which leads to the higher one (831,646). The cell limit played no part. The estimate now starts from the centre and every corner. Cells that cannot be lower are left out first: inside a cell
+every residual lies between its values at the corners, also in the normalization nuisance, whose size is limited by its own term in chi2. This bound is exact.
+The reviewer's grid is now refused, as in 0.93.0, because its lowest chi2 is on the grid edge.
+
+900 random grids, half with 3 or 4 parameters from the reviewer's generator, half coarser with stronger curvature (3 to 6 nodes per axis). Reference: SciPy least squares, eight starts in
+every cell that can hold the minimum. "Too high": more than 0.001 + 1e-8 chi2.
+
+| | 0.93.0 | `3c53f8d73` | now |
+|---|---|---|---|
+| lowest chi2, converged | 279 | 500 | 502 |
+| too high, converged | 124 | 2 | 0 |
+| not converged | 83 | 2 | 2 |
+| refused | 414 | 396 | 396 |
+
+Of these, 500 grids have seeds that were first used after the change; both wrong fits of `3c53f8d73` are among them. One is an ordinary fit: chi2 2.267 instead of 2.232, four parameters.
+Every fit that `3c53f8d73` had right is right. One fit that 0.93.0 had within 0.001 is refused, as in `3c53f8d73`: its lowest chi2 is on the grid edge. For refused fits the
+reference is weaker; in one case the tool's point on the edge (859.1) was below it (863.5).
+Parameter scans on 70 of the coarse grids with three parameters: 0 of 468 points too high, before and now; no point changed.
+
+Times in s, one run each, login node under load:
+
+| Nodes | `3c53f8d73` | now | with a nuisance: `3c53f8d73` | now |
+|---|---|---|---|---|
+| 40 x 40 | 1.0 | 1.0 | 1.8 | 1.5 |
+| 15^3 | 1.9 | 1.6 | 3.6 | 2.8 |
+| 30^3 | 5.6 | 1.7 | 10.8 | 4.1 |
+| 6^4 | 5.7 | 5.6 | 7.9 | 7.5 |
+| 4^5 | 12.2 | 20.4 | 17.5 | 27.8 |
+
+Median CPU time in the study: 2.6 to 3.7 s (coarse grids) and 3.5 to 4.6 s (the reviewer's).
+
+Tests, class `GridCellMinima`:
+
+| Test | Parent `3d7c370ef` | `3c53f8d73` | Fix |
+|---|---|---|---|
+| test_the_lowest_of_two_minima_in_a_cell | pass (refused) | fail (assertion) | pass |
+| test_every_cell_against_scipy | error | fail (assertion) | pass |
+| test_negative_control_the_centre_only (negative control) | error | error | pass |
+| test_a_grid_with_too_many_cells_is_announced | error | error | pass |
+
+Mutants killed: start from the centre only; one instead of eight iterations in the cells (named as surviving in F8 of the review).
+Limit: a minimum to which neither the centre nor a corner leads can still be missed without a warning.
 
 ## DIRECT-NEWTON-CALLERS (2026-12-28, login node, E6): direct callers of the core Newton fit, and the mirror point of the ring reconstruction
 

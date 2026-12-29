@@ -36380,12 +36380,16 @@
   },
   {
    "id": "GRID-FIT-KINK",
-   "title": "covariance_fit.py, tabulated grid: the interpolated chi2 has kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now goes on inside the cells it touches, also from the 16 lowest nodes and, in the fit and the scan points, from the lowest points that a linearized prediction gives for the cells, and keeps the lowest end",
+   "title": "covariance_fit.py, tabulated grid: the interpolated chi2 has kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now goes on inside the cells it touches, also from the 16 lowest nodes and, in the fit and the scan points, from the lowest points that a linearized prediction gives for the cells from their centre and corners, and keeps the lowest end",
    "changelog": {
     "kind": "unreleased"
    },
    "severity": "S1",
    "evidence_tests": [
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridCellMinima::test_a_grid_with_too_many_cells_is_announced",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridCellMinima::test_every_cell_against_scipy",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridCellMinima::test_negative_control_the_centre_only",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::GridCellMinima::test_the_lowest_of_two_minima_in_a_cell",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_a_direction_scan_in_a_narrow_valley",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_a_valley_between_the_nodes",
     "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_every_point_of_a_direction_scan_is_found",
@@ -36447,10 +36451,75 @@
      "a0be827c06d855a08367d2a26c637977193bff93",
      "60ee89424699510672bf56f0043615e7486979c6",
      "2508b581a297d6128828b2e96d40c3db247cc1ba",
-     "069b05ab0681c93c5f6d82bdc20df0ddf9fdb05f"
+     "069b05ab0681c93c5f6d82bdc20df0ddf9fdb05f",
+     "6d9394de400e2d3234abe3de0c8bb87691946d23"
     ]
    },
    "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridCellMinima::test_a_grid_with_too_many_cells_is_announced",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridCellMinima::test_every_cell_against_scipy",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridCellMinima::test_negative_control_the_centre_only",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridCellMinima::test_the_lowest_of_two_minima_in_a_cell",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEP-SCRIPTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
     {
      "test": "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_a_direction_scan_in_a_narrow_valley",
      "parent": "fail",
@@ -36696,15 +36765,34 @@
       "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_a_direction_scan_in_a_narrow_valley",
       "tests/skills/hep_statistics/test_units_of_parameters.py::GridKinks::test_every_point_of_a_direction_scan_is_found"
      ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/covariance_fit.py::_cell_starts",
+     "mutation": "other",
+     "detail": "the search in a cell starts from its centre only",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridCellMinima::test_every_cell_against_scipy",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridCellMinima::test_the_lowest_of_two_minima_in_a_cell"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/covariance_fit.py::_points_below",
+     "mutation": "other",
+     "detail": "one instead of eight iterations in the cells",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridCellMinima::test_every_cell_against_scipy",
+      "tests/skills/hep_statistics/test_units_of_parameters.py::GridCellMinima::test_the_lowest_of_two_minima_in_a_cell"
+     ]
     }
    ],
    "gaps": [
     "the errors at a node are those of the parabola through the three nodes (GRID-FIT-NODE-ERROR); the fit then warns",
     "the starts from the cells changed no point of the parameter scans studied, so no test shows that they are used there",
-    "above 1e6 linear systems per iteration only the cells with the lowest nodes are looked at",
+    "a minimum in a cell to which neither the centre nor a corner leads can be missed without a warning (0 of 502 accepted fits of the last study with 3 and 4 parameters)",
+    "above 1e6 linear systems per iteration only the cells with the lowest nodes are looked at, of those that can be lower; the fit then warns",
     "the starts of a scan point from the lowest nodes are covered by the random study only, not by a test",
     "a scan with more than 5,000 nodes in its free parameters starts from the end of the search only",
-    "a fit takes longer: 0.5 s instead of 0.15 s for 40 x 40 nodes, 8 to 10 s instead of 0.3 to 0.7 s for 6^4, 15.6 s instead of 0.55 s for 4^5",
+    "a fit takes longer than in 0.93.0: 0.5 s instead of 0.15 s for 40 x 40 nodes, 8 to 10 s instead of 0.3 to 0.7 s for 6^4, about 25 s instead of 0.55 s for 4^5",
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
