@@ -304,9 +304,10 @@ def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: f
     free = [0] + [1 + j for j in range(k) if j not in fixed]
     kinks = [1 + j for j, d in enumerate(ts.nuis) if d.get("interpolation", "code0" if d["kind"].endswith("_shape") else "") in ("code0", "code1")]
     found = iv._Lowest(f, free, lower, upper, kinks)
+    found.plain = lambda x: model.nll(x[0], list(x[1:]), counts, aux)
     found.attempt(x0)
     if found.ok:                             # the search itself is not a point of the fit: the guard does not judge it
-        found.f = lambda x: model.nll(x[0], list(x[1:]), counts, aux)
+        found.f = found.plain
         first = found.best
         ends = iv.other_minima(found, {1 + j: (0.0, 1.0) for j in range(k) if j not in fixed})
         if found.best is not first:
