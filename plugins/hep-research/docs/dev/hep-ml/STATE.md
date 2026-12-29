@@ -39,3 +39,5 @@ interfaces: {version: 4, changes: ["4: reader accepts unnamed columns and other 
 - 2026-12-29 02:53 UTC train 28 landed: FIX-3; FIX-2 went 0.9 core-hours beyond the 22 allowed by the author (recorded)
 - 2026-12-29 03:21 UTC train 29 landed: FIX-2; author: do L, K, H, total budget 1,100 core-hours; FIX-5 opened
 - 2026-12-29 05:33 UTC train 30 landed: FIX-5 (whole-group permutation in the split check)
+- 2026-12-29 06:13 UTC train 31 landed: L (comparison of a quantized model)
+- 2026-12-29 06:14 UTC train 31 landed: L (comparison of a quantized model)
