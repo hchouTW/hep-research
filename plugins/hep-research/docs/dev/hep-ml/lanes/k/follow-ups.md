@@ -4,6 +4,11 @@
   called sculpting. The limit is now the smaller one of 0.2 and what step c would reject.
 - **Not done, not asked for:** event weights; a narrower training sideband in the built-in path; templates as background estimate; runs split over a job array (one job with `--jobs` is enough: 500 runs take 13 to 17 minutes on 4 cores).
 - `search_hyperparameters.py` holds the functions that start and end a user command (`command_arguments`, `call`, `ended_by_signals`). Two scripts use them now; a module in `assets/` would be the better place.
-- **V2 is met with little margin.** The offset between folds at depth 1 was -0.43 +- 0.08 and -0.32 +- 0.07 in the pilots and -0.23 +- 0.05 in the counted run; the limit of the task file is -0.2. A pooled cut with a
-  smaller offset is not called `fold-offset`; the note "one cut was made on the scores of all folds" is always there.
+- **One cut on all folds (review K1-M1).** The first version judged a hole of such a chain like one of a chain with folds, and called it sculpting in one of five seeds of the review. Now such a chain is `failed` for a
+  bump only, and passes only when the reference excludes an offset down to -0.2 by 3 standard errors. The price: a good chain with one cut and no offset ends as `fold-offset` in most tests with up to 200 runs
+  (normal toys: 88% at 100 runs, 71% at 200, 19% at 500). The way out is the column `fold`.
+- **Constant scores (review K1-m3)** end as `inconclusive`, reason `random-cut`, when more than half of the kept events were drawn from equal scores: a pass would say something about random events, not about the
+  classifier. Above 10% there is a note. A bump that such scores make is still `failed`.
+- **Equal rows declared as expected (review K1-m2).** Only runs that are equal as a whole can be recognized then, and count as one. A generator whose runs share a part of their events is not noticed in this mode; the note is in
+  `anomaly_validation` too.
 - **Few runs.** "3 standard errors" in steps a and b is a t test for few runs: with 12 runs chance exceeds it in 1.2% (two-sided) instead of 0.3%. Steps c and d allow for this.

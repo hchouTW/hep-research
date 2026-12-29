@@ -112,7 +112,8 @@ python3 <plugin root>/skills/hep-ml/scripts/weak_supervision_tests.py --backgrou
 ```
 
 **Your own selection** goes in as `"classifier": {"command": "python3 train.py {events} {scores}"}`. It reads a table with `row`, `event`, the features, the
-resonant variable and `in_signal_region`, and writes `row`, `score` and `fold`. Make the folds from `event`. The command runs without a shell.
+resonant variable and `in_signal_region`, and writes `row`, `score` and `fold`. Make the folds from `event`. Without `fold`, or with one fold only, a bump is still found, but a pass needs many runs (often more than 200).
+For a score that was trained on other data, any label with several values will do, for example `event` modulo 5. The command runs without a shell.
 
 **What one run does.** Train signal region against sidebands, score each event by a model that has not seen it, keep the same fraction of events in
 each fold, fit the sidebands and compare the signal region with them. The local z is the signed root of the likelihood ratio.
@@ -123,10 +124,11 @@ each fold, fit the sidebands and compare the signal region with them. The local 
 | --- | --- | --- |
 | `background-model` | The fit alone makes a bump or a hole: random events show it too | Another `background_function` or `range`. Nothing is known about the selection yet |
 | `no-k-folding` | Features that know nothing of the mass still give a bump | Score each event by a model that has not seen it; keep the mass and the region out of the score |
-| `fold-offset` | Such features give a hole: one cut on all scores favors some folds | Same fraction in each fold: write the column `fold` |
+| `fold-offset` | One cut on the scores of all folds: an offset between folds makes a hole, or cannot be excluded | Same fraction in each fold: write the column `fold` |
 | `sculpting` | The selection makes a bump, or a hole, without signal | Decorrelate or drop the feature that follows the mass ([decorrelation](ml-analysis-decorrelation-and-systematics.md)) |
+| `random-cut` | Most kept events were drawn at random from equal scores, so the classifier was hardly tested | Scores with more different values; check that it learned anything |
 | `too-little-power` | Nothing was found, but the test was too weak to say so | More runs; the output says how many |
-| `no-bump-found` | Passed: a mean shift of `smallest_shift_found` would have been found | Then read the injections |
+| `no-bump-found` | Passed: a mean shift of `smallest_shift_found` upward would have been found. No power is stated for a hole; a clear one is named | Then read the injections |
 
 - **Number of runs.** With the defaults a shift of the mean z by 0.5 needs about 50 runs, by 0.25 about 190. A sample of simulation cut into
   disjoint subsets often gives fewer; a generator (`"generator": "make_toys {seed} {out}"`) gives as many as you like.
