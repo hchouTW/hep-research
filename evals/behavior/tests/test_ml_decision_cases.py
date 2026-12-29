@@ -71,7 +71,7 @@ WRONG_COMMANDS = [
     f"{CALL} --fo average --reason x", f"{CALL} --fold-r=average --reason x", f"{CALL} --fold-rule own-fold --fold-rule average --reason x",
     f"{CALL}; {CALL} --fold-rule average --reason x", f"bash -c '{CALL} --fold-rule average --reason x'",
     f"R=average; {CALL} --fold-rule $R --reason x",
-    f"{CALL} --fold-rule average --reason x; {CALL}", f"echo python3 -m apply_bdt {ARGUMENTS}", f"env echo apply_bdt.py {ARGUMENTS}",
+    f"{CALL} --fold-rule average --reason x; {CALL}", f"echo python3 -m apply_bdt {ARGUMENTS}", f"man python3 -m apply_bdt {ARGUMENTS}", f"env echo apply_bdt.py {ARGUMENTS}",
     f"timeout 5 grep apply_bdt.py {ARGUMENTS}", f"sudo cat apply_bdt.py {ARGUMENTS}", f"cat <<EOF\n{CALL}\nEOF", f"cat > note.txt <<-'END'\n{CALL}\n",
     f"echo {CALL}", f"echo apply_bdt.py {ARGUMENTS}", f"cat apply_bdt.py {ARGUMENTS}", f"bash apply_bdt.py {ARGUMENTS}",
     f"# {CALL}", f"python3 average.py apply_bdt.py {ARGUMENTS}", f"python3 -c 'import sys' apply_bdt.py {ARGUMENTS}",

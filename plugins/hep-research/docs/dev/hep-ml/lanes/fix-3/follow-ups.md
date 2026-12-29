@@ -4,13 +4,22 @@
 
 Commit 16d25efa7 took out the stubs, test modules, registrations, page sections and routes of H, K and L together.
 
-1. On the branch of the lane (new for H and K; `task/hep-ml-l` for L): `git revert --no-commit 16d25efa7`; keep `lanes/fix-3/`, which the commit touches too.
-2. Take out again what belongs to the two other lanes: script, test module, its names in `.github/workflows/tests.yml`, `tools/optional_modules.json`,
-   `tests/skills/test_cli_robustness.py`, `docs/capability-matrix.md`, CHANGELOG, README of the skill, page section and route. The table says what is whose.
-3. Expect conflicts in the module lists, the README counts and the generated lists: take the present text, add the lane, and run `tools/skill_scripts.py`,
-   `tools/reference_inventory.py` and `tools/capability_map.py --write`.
-4. `studies/parked_traces.py` with the two other tools must find nothing. `tests/skills/hep_ml/test_interfaces.py` refuses a stub, so the tool and its
-   registration come in together.
+1. On the branch of the lane (new for H and K; `task/hep-ml-l` for L): `git revert --no-commit 16d25efa7`. Seven files conflict:
+   - `lanes/fix-3/studies/parked_traces.py`, `docs/reference-inventory.{json,md}`, the README of the skill, `ml-analysis-training-and-data.md` and
+     `ml-analysis.md`: take the present text. The old side would bring back the whole search section, which is now a page of its own.
+   - `tests/skills/hep_ml/test_interfaces.py`: **keep the class `ShippedFiles`**. The commit brought it in, so the revert takes it out, and `import re` with it
+     *without a conflict*: put the import back.
+2. The module lists merge without a conflict, with all three lanes. Take out what belongs to the two other lanes: script, test module, its names in
+   `.github/workflows/tests.yml`, `tools/optional_modules.json`, `tests/skills/test_cli_robustness.py`, `docs/capability-matrix.md`, CHANGELOG, page section and
+   route, and always `stub_problems` of `interface_checks.py`. The table says what is whose.
+3. By hand, because the present text was taken: counts in README and CHANGELOG, the route in `ml-analysis.md`, and for H and K the page section. Then run
+   `tools/skill_scripts.py`, `tools/reference_inventory.py` and `tools/capability_map.py --write`.
+4. `ShippedFiles` refuses the stub, so the built tool comes in with its registration. A search for the names of the two other tools must find nothing outside
+   the records (`studies/parked_traces.py` also lists the lane that is back). Then `check_wiring`, `check_routing_static`, `test_interfaces`, `test_lane_p1`,
+   `test_cli_robustness` and the tests of the lane.
+
+Tried once for L in a scratch clone, with the script, tests and page of c5dee5e57; 287 registered scripts, no
+trace of H and K, the checks of step 4 pass (43 tests of the lane). With the stub in place `test_no_script_is_a_stub` failed, as it must.
 
 | Lane | Script and test module | Page section and route | Also |
 | --- | --- | --- | --- |
@@ -39,7 +48,7 @@ L is built on its branch: revert there after the integration branch is taken in,
 
 ## Open
 
-- **Case `bump-hunt` (tag `package:WP-K`).** Not removed. `lanes/m1/follow-ups.md` lists what goes "if WP-K is left out", and the task file drops cases with a
+- **Case `bump-hunt` (tag `package:WP-K`).** Stays; decided by the coordinator after review 1. `lanes/m1/follow-ups.md` lists what goes "if WP-K is left out", and the task file drops cases with a
   *dropped* package; K is *parked*. The case grades a decision, names no tool, and the page it rests on (weak supervision, "no false bump") is older than the task.
-- **`assets/inference.py`, line 64** names `compare_quantized_scores.py`. The file belongs to JN-6; the name goes after the take-in, with `KNOWN` in `studies/parked_traces.py`.
+- **`assets/inference.py`, line 64** names `compare_quantized_scores.py`. The file belongs to JN-6; the name goes after the take-in, with `KNOWN` in `studies/parked_traces.py` and `WAITING` in `tests/skills/hep_ml/test_interfaces.py`.
 - `sbi_diagnostics.py`: a feature table [N, D] with D equal to the number of draws is named as well. This is a note only.
