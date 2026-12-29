@@ -272,7 +272,9 @@ block every feature: drop it, or cut on it. `reason_entry` names the columns.
 `condition_bins` for these); and background in the data, which the correction reproduces together with the signal. Declare the fraction
 f that is left in `target_background_fraction`: a KS distance to the pure sample can be larger by up to f, and the bound is widened by it.
 For correlations there is no such bound. Better, subtract the background with weights. The split test of `domain_shift_report.py` is in the
-report too, without a part in the verdict: with enough rows it finds any imperfect correction.
+report too, without a part in the verdict: with enough rows it finds any imperfect correction. With groups in both tables `same_group_kind` tells it whether
+they are one kind of thing. By default they are if both tables name the same column; files beside runs under one name need `false`, or equal
+samples can look different. Each `split_test` in the report states the value used.
 
 **Order and kinds of features**
 

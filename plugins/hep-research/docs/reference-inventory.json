@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 44,
-   "bytes": 362019,
+   "bytes": 363075,
    "uncited": 0
   },
   "hep-review": {
@@ -4767,8 +4767,8 @@
   {
    "path": "skills/hep-ml/references/fast-simulation-validation.md",
    "owner": "hep-ml",
-   "bytes": 13377,
-   "lines": 177,
+   "bytes": 14147,
+   "lines": 183,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
@@ -4864,8 +4864,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
    "owner": "hep-ml",
-   "bytes": 29269,
-   "lines": 325,
+   "bytes": 29555,
+   "lines": 327,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
@@ -5138,7 +5138,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "e5e642504 2026-12-28"
+   "last_commit": "6b68a7bdb 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",

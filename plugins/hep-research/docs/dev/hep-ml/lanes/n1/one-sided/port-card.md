@@ -43,3 +43,27 @@ Seeds: counted run 20261901, pilot 20261801. Broken variants: each deciding line
 ## Cost, estimated before the first job
 2.9 core-hours are left of 22 and are the end: gates 1.8 (static 0.5, backends 0.3, modules 1.0), study 0.4 to 0.6. The pilot, the broken variants and the reader part of G3 run on
 the login node (at most 2 processes) or in the merge train.
+
+## Results of the counted run (job 0869, commit edf6d1798, 3 x 0.1 core-hours; numbers in port-results.json)
+| Row | Result | Limit | Met |
+| --- | --- | --- | --- |
+| P1 | 0, 0, 0, 0 and 0 of 240 | 22 | yes |
+| P2 | 0, 0, 1 of 240 | 22 | yes |
+| P3 | 40 beside 64: 0, 0; beside 120: 0, 0; beside 2,500: 0, 1 of 240 | 22 | yes |
+| P4 | 0, 0 of 240 | 22 | yes |
+| P5 | toy A 0 of 400, toy B 0 of 240 | 33, 22 | yes |
+| P6 | 100 and 100 of 100 | at least 90 | yes |
+| P7 | 60 of 60 equal (login node) | all | yes |
+| P9 | 0 (5,000 rows), 1 (64 groups), 2 (2,500 groups), 1 (two kinds) of 240 | 22 | yes |
+| P8 | Shift 0.5: 100 of 100 in all four cases. The flag from 25% to 50% of 40 groups: 49 of 100 beside 5,000 rows, 37 beside 2,500 groups | none | |
+
+**Is the condition in the feature tests needed?** By the rule fixed above it stays, but only just: without it the feature tests alone gave 15 false alarms of 240 (more than 14) for 20 flags beside
+5,000 rows, 12 beside 2,500 groups and 0 to 6 in every other row, and no report exceeded 22. The rule that a share needs 10 expected groups had already removed most of
+the fault. The price is small: the change of the flag is found in 49 instead of 54 and 37 instead of 39 of 100, the shifts always. The false alarms that
+lane I still saw after that rule came from the split test (its follow-ups), which the merge repairs.
+
+**Broken variants** (studies/port_variants.py, login node): 22 of 22 caught, both controls pass. The first pass missed one, "names of the groups not compared": the test looked for the text with two names only. Corrected and caught.
+
+## Record of hours
+19.1 of 22 were used before. Study: 0.3 (job 0869). Gates: planned 1.8; the numbers of the last set are in the hand-over, because the set runs on the commit that holds this card.
+Pilots, variants, P7 and the regenerated inventories ran on the login node.

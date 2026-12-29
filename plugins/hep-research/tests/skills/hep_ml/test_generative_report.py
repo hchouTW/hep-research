@@ -518,7 +518,7 @@ class WholeReportTests(unittest.TestCase):
                                      (("run", "run"), {}, False), (("run", None), {}, False)):
             config = configuration(conditions=[], group_column=dict(zip(("reference", "generated"), group)), **option)
             data = [p if g else {**p, "groups": None, "labels": None} for p, g in zip(pair, group)]
-            self.assertEqual(any("run and file) count as of one kind" in n for n in quick(config, data)["notes"]), noted, (group, option))
+            self.assertEqual(any("count as of one kind" in n for n in quick(config, data)["notes"]), noted, (group, option))
 
     def test_tail_without_a_test_is_a_reason(self):
         """150 groups of 30 rows and 2% negative energies: 3 expected groups, so nothing is said, and this is a reason."""
