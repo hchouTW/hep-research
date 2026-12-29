@@ -534,7 +534,7 @@ def evidence_ids(block: dict) -> list:
 
 def without_not_applicable(ext: dict) -> tuple[dict, set]:
     """(the extension without the blocks that say 'not-applicable', the paths of those blocks)."""
-    excluded = set()
+    excluded: set[str] = set()
 
     def strip(block: dict, path: str, *keys: str) -> dict:
         found = {k for k in keys if block.get(k) == "not-applicable"}
@@ -797,6 +797,7 @@ def node_region(node: dict, place: str) -> list:
 
 def region_of(node: dict, place: str) -> list:
     op, terms = node["op"], node.get("terms", [])
+    region: list
     used = {"op", "terms"}
     if "veto" in node:  # it rejects the event, whatever the terms and their window are: a condition of its own
         bare, words = {k: v for k, v in node.items() if k != "veto"}, f"the veto {in_words(node['veto'])}"
@@ -979,7 +980,7 @@ class RegionPair:
                     return None
         return box
 
-    def uncovered(self, box: dict | None, cover: list, start: int = 0) -> bool:
+    def uncovered(self, box: Any, cover: list, start: int = 0) -> bool:
         """Whether an event of the box lies in no box of the cover: what the first box leaves over is cut into boxes, and each
         of them is compared with the others."""
         box = self.ordered(box)
@@ -1016,7 +1017,7 @@ class RegionPair:
                     yield part
 
     @staticmethod
-    def when(region: list, true: set = frozenset(), false: set = frozenset()) -> list:
+    def when(region: list, true: set | frozenset = frozenset(), false: set | frozenset = frozenset()) -> list:
         """The region when these conditions hold and those do not."""
         return [{k: v for k, v in box.items() if k not in true} for box in region if not false & set(box)]
 
@@ -1155,7 +1156,7 @@ class DesignRules:
             severity = "warning"
         self.rep.add(severity, f"$.extension.{path}", f"trigger_design.td{rule}_{name}", message)
 
-    def narrowed(self, block: dict) -> "DesignRules":
+    def narrowed(self, block: dict) -> DesignRules:
         """The rules on the events that a plan or a binding uses: a path of its required_seeds has these seeds only, and no
         stated kept share, since that holds for all events of the path."""
         required = block.get("required_seeds")
@@ -1829,7 +1830,8 @@ class DesignRules:
                          "which the sizing or the rates count", "warning")
 
     def plan_method(self, where: str, plan: dict) -> None:
-        method, reference = known(plan["method"]), plan.get("reference_path")
+        method = known(plan["method"])
+        reference: Any = plan.get("reference_path")
         if method in INJECTION_METHODS:
             if "injection" not in plan:
                 self.add(1, "injection_missing", where, f"{method} describes what is injected, where and at what rate")
@@ -1981,7 +1983,7 @@ class DesignRules:
             self.add(1, "column_not_counted", where, f"'{reference}' is not shown to be looser than '{path_id}' and to hold its events in "
                      f"columns {sorted(uncounted)}; the sizing of the plan does not count them", "warning")
 
-    def scores_by_threshold(self, path_ids: set) -> dict:
+    def scores_by_threshold(self, path_ids: set | frozenset) -> dict:
         """{variable: the models of the paths that cut on it with a threshold at the working point of their score block}."""
         out: dict = {}
         for path in (self.paths[k] for k in path_ids if "working_point" in self.paths[k].get("score", {})):
@@ -3030,7 +3032,8 @@ class DesignRules:
         """In each column in which the stage runs: share that the sizing assumes <= fraction <= share that the random trigger keeps.
         perhaps: those of the columns in which an unknown prescale decides whether it runs; what is wrong only there is open."""
         plan = self.plans[sample["sizing_plan"]]
-        trigger, view = plan.get("reference_path") if sample["kind"] == "random-trigger" else None, self.narrowed(plan)
+        trigger: Any = plan.get("reference_path") if sample["kind"] == "random-trigger" else None
+        view = self.narrowed(plan)
         needed, kept, shares = dict.fromkeys(columns, 0.0), {}, {}
         try:
             shares = assumed_shares(sizing)
@@ -3136,7 +3139,8 @@ class DesignRules:
         for bin_id in self.bins:
             product = 1.0
             for stage in self.stages.values():
-                row, dead_time = rows.get((stage["id"], bin_id)), stage.get("dead_time", {"model": "none"})
+                row: Any = rows.get((stage["id"], bin_id))
+                dead_time = stage.get("dead_time", {"model": "none"})
                 idle = dead_time["model"] == "none" or row is None or self.idle_bin(stage["id"], bin_id)
                 if idle:
                     continue
@@ -3481,7 +3485,7 @@ class ProjectCheck:
     # -- TD6
     def exposure_record(self, rules: DesignRules, opened: dict):
         from contracts.lineage import check_exposure
-        named = rules.ext.get("exposure_record")
+        named: Any = rules.ext.get("exposure_record")
         if named is None:
             rules.add(13, "exposure_record_missing", "exposure_record", "the design names its exposure record")
         if ref_key(named) not in opened:
@@ -3497,7 +3501,7 @@ class ProjectCheck:
 
     def registration(self, rules: DesignRules, opened: dict, exposure) -> None:
         from contracts.lineage import check_decision
-        named = (rules.ext.get("objective") or {}).get("registration")
+        named: Any = (rules.ext.get("objective") or {}).get("registration")
         run = (rules.ext.get("optimization") or {}).get("search_run")
         for item, key in ((named, "objective.registration"), (run, "optimization.search_run")):
             if item is None:
@@ -3664,7 +3668,7 @@ def intervals_overlap(blinded: dict, read: dict) -> bool | None:
         if high == math.inf or low == -math.inf:
             return True
         least, most = limit(upper, "low", -math.inf) if high is None else high, limit(lower, "high", math.inf) if low is None else low
-        if None not in (least, most) and exceeds(least, most):
+        if least is not None and most is not None and exceeds(least, most):
             return True
         return None if None in (high, low) else False
     return all_true([above(read, blinded), above(blinded, read)])
