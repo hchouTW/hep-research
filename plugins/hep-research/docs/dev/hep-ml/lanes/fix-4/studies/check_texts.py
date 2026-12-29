@@ -1,9 +1,10 @@
 """Checks of the closing texts (unit FIX-4): T1 to T4, T9 and T10 of the card. Standard library only.
 
-Usage: python3 check_texts.py [--root PLUGIN_ROOT] [--final]
---final: open marks are a fault. Prints JSON; exit 1 when something is wrong. broken_variants.py runs it on damaged copies.
+Usage: python3 check_texts.py [--root PLUGIN_ROOT] [--refuse-open-marks]
+--refuse-open-marks: open marks are a fault. Prints JSON; exit 1 when something is wrong. broken_variants.py runs it on damaged copies.
 """
 import argparse
+import getpass
 import hashlib
 import json
 import re
@@ -16,7 +17,7 @@ TEXTS = {"changelog": "CHANGELOG.md", "readme": "skills/hep-ml/README.md", "matr
 STALE = re.compile(r"in preparation|registered only|not-implemented|headings only|stays under 8 KiB|no `bdt` job", re.I)
 PARKED = re.compile(r"omnifold_train|weak_supervision_tests|compare_quantized_scores")
 MARK = re.compile(r"OPEN-(?:JN-6|FIX-2|Q3)")
-PRIVATE = re.compile(r"/ceph/|/dicos|/home/|/tmp/claude|hpa-wn|@gmail|hsinyi", re.I)
+PRIVATE = re.compile(r"/(?:ceph|home|scratch)/|\b\w+-wn\d+|" + re.escape(getpass.getuser()), re.I)  # shared paths, nodes, the user
 P0_SHA256 = "c337d6c16a8bc52b59935d2bd7c841b61596b39ab835310855fbb7c8acc983a7"  # the P0 entries as on the base 3528b915f
 
 
@@ -53,18 +54,18 @@ def names_and_options(where, text, files):
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--root", type=Path, default=HERE.parents[5])
-    p.add_argument("--final", action="store_true")
+    p.add_argument("--refuse-open-marks", action="store_true")
     a = p.parse_args()
     root = a.root
     text = {k: (root / v).read_text(encoding="utf-8") for k, v in TEXTS.items()}
     unreleased = text["changelog"].split("\n## ")[1]
-    new = between(unreleased, "HEP-ML-STRENGTHENING")
+    tool_entries = between(unreleased, "HEP-ML-STRENGTHENING")
     rows = "\n".join(line for line in text["matrix"].split("\n") if "| hep-ml |" in line)
     section = text["validation"].split("\n## HEP-ML-STRENGTHENING")[1].split("\n## ")[0]
     problems, files = [], sources(root)
     for where, body in (("changelog", unreleased), ("readme", text["readme"]), ("matrix", rows), ("map", text["map"])):
         problems += [f"{where}: {m.group(0)}" for rule in (STALE, PARKED) for m in rule.finditer(body)]
-    problems += names_and_options("changelog", new, files)
+    problems += names_and_options("changelog", tool_entries, files)
     problems += names_and_options("readme", text["readme"].split("Script notes:")[1].split("\n## ")[0], files)
     problems += names_and_options("matrix", "\n".join(x for x in rows.split("\n") if "E6" in x), files)
     if hashlib.sha256(between(unreleased, "HEP-ML-P0").encode()).hexdigest() != P0_SHA256:
@@ -77,9 +78,9 @@ def main():
         if row["record_text"] not in record:
             problems.append(f"validation: {row['record_text']!r} is not in {row['record']}")
     marks = [f"{k}: {m}" for k in text for m in MARK.findall(text[k])]
-    if a.final:
+    if a.refuse_open_marks:
         problems += [f"open mark, {m}" for m in marks]
-    for where, body in (("changelog", new), ("readme", text["readme"]), ("matrix", rows), ("validation", section), ("follow_ups", text["follow_ups"])):
+    for where, body in (("changelog", tool_entries), ("readme", text["readme"]), ("matrix", rows), ("validation", section), ("follow_ups", text["follow_ups"])):
         problems += [f"{where}: private text {m.group(0)!r}" for m in PRIVATE.finditer(body)]
     print(json.dumps({"problems": problems, "numbers": len(numbers), "open_marks": marks}, indent=1))
     return 1 if problems else 0

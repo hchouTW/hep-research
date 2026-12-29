@@ -2,7 +2,7 @@ unit: FIX-4
 status: draft          # closed after JN-6, FIX-2, FIX-3 and train 26 (Q3) are taken in
 branch: task/hep-ml-fix-4
 base: 3528b915f        # head of FIX-3, before its merge
-open_marks:            # python3 studies/check_texts.py --final refuses them
+open_marks:            # python3 studies/check_texts.py --refuse-open-marks refuses them
   OPEN-JN-6: [CHANGELOG.md (two), docs/capability-matrix.md, VALIDATION.md, follow-ups.md]
   OPEN-FIX-2: [CHANGELOG.md, docs/capability-matrix.md, VALIDATION.md, follow-ups.md]
   OPEN-Q3: [VALIDATION.md]
