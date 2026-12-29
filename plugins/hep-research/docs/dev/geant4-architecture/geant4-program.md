@@ -841,10 +841,10 @@ A1 只改 Python。統計量由 Python 從逐事件 CSV 產生的 summary 計算
 
 **修改：** `geant4_benchmarks.py`；偵測極限的計算在 `core/stats/decisions.py` 的 `detection_limit()`。
 
-- 判定量：shift = (control − nominal)/reference，SE 由兩個 run 合成。
+- 判定量：shift = control/reference_c − nominal/reference_n，SE 由兩個 run 合成。兩個參考值是同一個數，只有 stopping-power 例外：它的參考值取在各 run 自己的平均能量。
 - **抓到（caught）：** 控制組的 benchmark 判定為失敗，即 |rel_c| > tol（rel_c 為控制組相對參考值的偏差）；和現行程式以控制組 benchmark 判定的做法一致（`geant4_benchmarks.py` 約行 672）。
-- 偵測極限：DL = tol + |rel| + t_{0.977}(ν)·se_rel（取代行 275 的 `2 * se_rel`）。tol 為該 benchmark 的總容許值（`_tol()` 回傳的 total，行 261–269）；rel 為 nominal 相對參考值的偏差；se_rel = √(se_control² + se_nominal²)/|reference|，即 shift 的合成 SE；ν 為其 Welch 自由度。toy 使用同樣的定義。
-- 設計要求：toy 證明在 DL 注入時抓到的機率 ≥ 0.977。依上述定義，真實檢定力在 0.977 附近（審查者的計算約 0.9785），所以 toy 的驗收門檻是 0.977 − 3σ_MC（A1.15）。
+- 偵測極限：DL = tol + |rel| + t_{0.977}(ν)·se_rel（取代行 275 的 `2 * se_rel`）。tol 取 nominal 與控制組兩者總容許值中較大的一個，各自的 k SE 都以參考值為單位：控制組是以自己的容許值判定是否抓到；而落在 nominal 容許值以內的位移，控制組再精確也無法分辨。rel 為 nominal 相對參考值的偏差；se_rel 為 shift 的合成 SE（以參考值為單位）；ν 為其 Welch 自由度。控制組執行前規劃的極限，假設控制組的 SE 和 nominal 相同。toy 使用同樣的定義。
+- 設計要求：對 SE 為 nominal 的 0.5、1、2、4 倍的控制組，toy 都證明在 DL 注入時抓到的機率 ≥ 0.977。依上述定義，控制組遠比 nominal 不精確時真實檢定力約 0.977，兩者 SE 相同時約 0.99，控制組較精確時接近 1；toy 的驗收門檻是 0.977 − 3σ_MC（A1.15）。
 - 正負兩個方向都注入；否則把宣稱限縮為單向，寫入 `scope.detection_limit_sign`。位於偵測極限 = caught 且 |shift| ≤ 1.1 × DL。
 - 單次未抓到時記錄並說明，不自動失敗；不得換種子重跑。
 - J14 現有控制組只注入 +密度；在負方向控制組錄製前，兩個 J14 宣稱限縮為 `detection_limit_sign: "+"`。
@@ -3036,9 +3036,9 @@ N = ceil(N_trial·(SE_trial/target)²·f)，f = F₀.₉₀(K − 1, K_trial −
 ### §R.7.7 negative control 與偵測極限
 
 - 判定量：shift = (control − nominal)/reference，SE 由兩個 run 合成。
-- 偵測極限：DL = tol + |rel| + t_{0.977}(ν)·se_rel。
+- 偵測極限：DL = tol + |rel| + t_{0.977}(ν)·se_rel，tol 取 nominal 與控制組總容許值中較大的一個。
 - caught：控制組的 benchmark 判定為失敗（|rel_c| > tol）。
-- 設計要求：toy 證明在 DL 注入時抓到的機率 ≥ 0.977；真實檢定力在 0.977 附近，所以驗收門檻為 0.977 − 3σ_MC（A1 的驗收條件）。
+- 設計要求：toy 證明在 DL 注入時抓到的機率 ≥ 0.977；真實檢定力至少約 0.977，所以驗收門檻為 0.977 − 3σ_MC（A1 的驗收條件）。
 - 實現：正負兩個方向都注入（否則宣稱限縮為單向）；位於偵測極限 = caught 且 |shift| ≤ 1.1 × DL。單次未抓到時記錄並說明，不自動失敗，不得換種子重跑。
 
 ### §R.7.8 停止規則與證據相關性
