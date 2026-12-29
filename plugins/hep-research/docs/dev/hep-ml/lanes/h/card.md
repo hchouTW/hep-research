@@ -48,6 +48,26 @@ Fixed before the first counted run. Pilots used 2 toys per row with other seeds 
 | G | Tests: a missing declaration of each of the four is refused and named; a declaration that the table contradicts is refused; measured events outside the simulation, and one event with most of the weight, give `inconclusive`; same seed same result; row order without effect on the folds and the Poisson numbers; interruption leaves nothing; missing backend exit 3; damaged input exit 2 without a traceback | as stated | behavioral |
 | J | JN-5: rows A2 and B1 with both backends, the network through the merged trainer modules | as A2 and B1 | - |
 
+### Round 1 of fixes (written before the code and the counted runs)
+
+Row G, "measured events outside the simulation give `inconclusive`", was **not met** at a0a2a3471 with the default training (review 1, H-C1; the only test of a gap had other training settings). It stays recorded as failed at first. Class of the fault: an answer `ok` with nothing behind it.
+
+Support test, once per run and without the classifier: both samples are thinned to one size n. A measured event has support unless the ball that holds its 50 nearest measured events holds at most 2 simulated events and less than 1/20 of the measured weight (less the background there). The balls are taken in ranks, for each feature, each pair and all features together. With unequal weights 50 grows as n / effective n. The same test with the samples exchanged gives the share of simulation without a measured counterpart. Stated smallest share for a compact group of events: s = 1.5 max(limit, 50 / effective n), limit 0.01 (measured) and 0.05 (simulated).
+
+| Id | Check | Expected value and tolerance | Basis |
+| --- | --- | --- | --- |
+| V1 | Power, 100 toys each: a compact group with share s in a gap of one feature, and in the empty corner of a correlated pair (correlation 0.95, each feature inside its range), alone and among 5 features, n = 2,000 and 20,000; n = 200,000 with 20 toys | found in at least 95% | known truth |
+| V2 | False alarms, 100 toys each (20 at 100,000): equal densities, n = 1,000, 5,000, 20,000, 100,000, with 1, 2, 5 and 10 features, half of them Gaussian and half with long tails (Student, 3 degrees of freedom) | `inconclusive` in at most 2% of each case | known truth |
+| V3 | False alarms for good simulation of another shape, n = 20,000, 2 features, 100 toys: truth N(0.2, 0.8) and N(0.3, 1.2) for the prior N(0, 1); exponential spectra with slopes 1 and 0.8; simulation in slices with weights over 3 decades; rows in groups of 5 nearly equal ones | at most 2% of each case | known truth |
+| V4 | Whole tool, default training, both backends: gap of the review with 400, 1,000 and 2,000 of 20,000 events; corner of a pair with 3% | exit 3, `inconclusive`, reason names the features | review 1 |
+| V5 | Measured sample: 20 events; 4 runs; one event with 10%, 30%, 50% of the weight; the same net of a subtracted background | exit 3, the reason names the measured sample; 1,000 equal events pass | review 1 |
+| V6 | Lost events without declaration: r = -999, -9999, -1 below a positive feature: refused. -5 and other values: `inconclusive`. nan: refused. A placeholder for a missing object that both samples hold: `ok` | as stated | review 1 |
+| V7 | Units, one feature constant in one sample, simulation much smaller than the data, prior weights that kill a region, nearly all fakes, few simulated events with a detector level, detector level without relation to the particle level | none gives `ok`; what the tool cannot see is listed on the page | behavioral |
+| V8 | Rows A1 to F1 again at the final code | as above, exit 0 in every toy | as above |
+
+- Limit for the largest share of one group: 0.05 (was 0.1), for the simulated and the measured sample.
+- Core-hours of this round: 25, total 38 of 45.
+
 - Broken variants that must be caught by a test: listed in `studies/broken_variants.py`.
 - Gates G1 to G9 and ACC.
 - Core-hours: 45 (studies 10, gates of two rounds 30, repeats 5); hard limit 70.
