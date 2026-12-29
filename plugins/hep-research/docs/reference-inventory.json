@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 332390,
+   "bytes": 354058,
    "uncited": 0
   },
   "hep-review": {
@@ -4462,6 +4462,7 @@
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/measurements-and-unfolding.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
+    "skills/hep-ml/references/data-strategy.md",
     "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
     "skills/hep-ml/references/ml-analysis.md",
@@ -4610,17 +4611,18 @@
   {
    "path": "skills/hep-ml/references/data-strategy.md",
    "owner": "hep-ml",
-   "bytes": 2978,
-   "lines": 48,
+   "bytes": 22864,
+   "lines": 281,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/deep-learning-guide.md",
+    "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
     "skills/hep-ml/references/optimization-and-training-dynamics.md",
     "skills/hep-ml/scripts/check_split_integrity.py",
     "tests/skills/hep_ml/test_lane_q3.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "0593b92c7 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/debugging-pytorch.md",
@@ -4876,10 +4878,11 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
    "owner": "hep-ml",
-   "bytes": 28276,
-   "lines": 317,
+   "bytes": 29554,
+   "lines": 327,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-ml/references/data-strategy.md",
     "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
     "skills/hep-ml/references/ml-analysis.md",
@@ -4891,7 +4894,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9b234f284 2026-12-28"
+   "last_commit": "ef6355e9c 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
@@ -4900,6 +4903,7 @@
    "lines": 175,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-ml/references/data-strategy.md",
     "skills/hep-ml/references/hyperparameter-search.md",
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
@@ -4937,6 +4941,7 @@
     "skills/hep-ml/assets/calibration.py",
     "skills/hep-ml/assets/hep_losses.py",
     "skills/hep-ml/assets/set_classifier.py",
+    "skills/hep-ml/references/data-strategy.md",
     "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/learned-density-ratio-reweighting.md",
     "skills/hep-ml/references/ml-analysis.md",
@@ -5007,8 +5012,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 36554,
-   "lines": 419,
+   "bytes": 37058,
+   "lines": 423,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
@@ -5030,7 +5035,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "66bb65799 2026-12-28"
+   "last_commit": "985d8c493 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
@@ -6082,6 +6087,7 @@
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
     "skills/hep-detector/references/resolution-shape-models.md",
     "skills/hep-measurement/references/measurements-and-unfolding.md",
+    "skills/hep-ml/references/data-strategy.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/astroparticle-statistics.md",
@@ -6099,7 +6105,8 @@
    "cited_by_other_skills": [
     "hep-computing",
     "hep-detector",
-    "hep-measurement"
+    "hep-measurement",
+    "hep-ml"
    ],
    "last_commit": "4d07e5985 2026-12-12"
   },

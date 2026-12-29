@@ -26,8 +26,7 @@ SEARCHES = {
     "shared checks and fixtures": ("stub_problems|\\bscore_pair_problems|scored_sample_other_tool", RECORDS),
     "stubs": ("not-implemented", [PLUGIN + "skills/hep-ml", PLUGIN + "tests/skills/hep_ml", ":!" + PLUGIN + "tests/skills/hep_ml/test_interfaces.py"]),
 }
-KNOWN = {PLUGIN + "skills/hep-ml/assets/inference.py": "belongs to join JN-6; goes when it has landed",
-         PLUGIN + "tests/skills/hep_ml/test_interfaces.py": "WAITING, the exception for that file; goes with it"}
+KNOWN = {}  # file: reason; empty since JN-6 is in
 
 
 def git(repository, *arguments):

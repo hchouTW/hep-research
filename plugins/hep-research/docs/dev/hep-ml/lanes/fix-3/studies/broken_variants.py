@@ -20,6 +20,9 @@ POSTERIOR = (PLUGIN, "tests.skills.hep_ml.test_sbi_diagnostics.PosteriorReport.t
              "tests.skills.hep_ml.test_sbi_diagnostics.PosteriorReport.test_weights_are_mentioned")
 MANIFEST = (PLUGIN, "tests.skills.hep_ml.test_search_hyperparameters.NumbersAndFolds.test_a_refused_split_manifest_says_what_is_wrong")
 SHIPPED = (PLUGIN, "tests.skills.hep_ml.test_interfaces")
+READER, CALIBRATION = PLUGIN + "skills/hep-ml/assets/table_reader.py", PLUGIN + "skills/hep-ml/assets/calibration.py"
+COLUMNAR = (PLUGIN, "tests.skills.hep_ml.test_table_reader_columnar.ParquetTests")
+IDS = (PLUGIN, "tests.skills.hep_ml.test_calibration_multiclass.CommandLine.test_correlated_rows")
 # name -> (file, text, replacement, tests)
 VARIANTS = {
     "any program may name the script": (GRADERS, "if not before or _LAUNCHERS.fullmatch(_base(before[0])) else None", "if True else None", COMMANDS),
@@ -82,6 +85,15 @@ VARIANTS = {
     "route to a tool that does not exist": (PLUGIN + "skills/hep-ml/references/ml-analysis.md", "(OmniFold, DCTR)", "(OmniFold: `omnifold_train.py`; DCTR)", SHIPPED),
     "page names it with its folder only": (PLUGIN + "skills/hep-ml/references/sbi-training.md", "# ", "`scripts/omnifold_train.py` # ", SHIPPED),
     "help names a bare file": (PLUGIN + "skills/hep-ml/scripts/apply_bdt.py", "from __future__ import annotations", "from __future__ import annotations  # omnifold_train.py", SHIPPED),
+    "integer to half precision": (READER, "        return stored.bit_width == 8\n", "        return True\n", COLUMNAR),
+    "8 bits to half precision refused": (READER, "        return stored.bit_width == 8\n", "        return False\n", COLUMNAR),
+    "link to a missing file left out": (READER, "not os.path.exists(os.path.join(folder, name))", "False", COLUMNAR),
+    "linked folders not searched": (READER, "os.walk(path, followlinks=True)", "os.walk(path)", COLUMNAR),
+    "ignored names refused": (READER, 'if not name.startswith(("_", ".")) and not os.path', "if not os.path", COLUMNAR),
+    "ignored folders searched": (READER, 'inside[:] = [name for name in inside if not name.startswith(("_", "."))]', "pass", COLUMNAR),
+    "empty ids accepted": (CALIBRATION, "    if blank:\n", "    if False:\n", IDS),
+    "blank ids accepted": (CALIBRATION, "if not str(v).strip()]", "if not str(v)]", IDS),
+    "events counted from 0": (CALIBRATION, "enumerate(ids or [], 1) if", "enumerate(ids or []) if", IDS),
     "page names a tool that does not exist": (PLUGIN + "skills/hep-ml/references/hyperparameter-search.md", "scripts/search_hyperparameters.py", "scripts/omnifold_train.py", SHIPPED),
 }
 

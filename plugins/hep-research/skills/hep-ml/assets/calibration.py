@@ -1248,6 +1248,10 @@ def _weights_and_ids(d, path, id_col, n):
     ids = d[id_col] if id_col else None
     if ids is not None and (not isinstance(ids, list) or len(ids) != n or any(v is None for v in ids)):
         raise ValueError(f"{path}: id column {id_col!r} does not have one id per event")
+    blank = [k for k, v in enumerate(ids or [], 1) if not str(v).strip()]
+    if blank:
+        raise ValueError(f"{path}: id column {id_col!r} is empty for {len(blank)} event(s), first event {blank[0]}: without an id an event "
+                         "cannot be looked for in the other sample")
     for name, size in (("label", len(d["label"])), ("weight", n if w is None else w.size)):
         if size != n:
             raise ValueError(f"{path}: {size} values of {name!r} for {n} events")

@@ -280,7 +280,6 @@ class ShippedFiles(unittest.TestCase):
     skill named with the folder of this one, and a stub that gives another reason than "not-implemented" are not seen."""
     # file names of the reader's own project in the examples of the PyTorch pages
     EXAMPLES = {"train.py", "train_ddp.py", "data.py", "infer.py", "losses.py", "evaluate.py"}
-    WAITING = {"compare_quantized_scores.py": "inference.py"}  # its help belongs to join JN-6: delete this line with that name
 
     def test_no_script_is_a_stub(self):
         scripts = sorted([*SCRIPTS.glob("*.py"), *(checks.ML / "assets").glob("*.py")])
@@ -303,7 +302,7 @@ class ShippedFiles(unittest.TestCase):
                 missing |= set() if name in in_folder else {(path.name, name)}
             for name in re.findall(r"(?<![\w.*<{-])[A-Za-z]\w*\.py\b", text):
                 named += 1
-                if name not in known | self.EXAMPLES and self.WAITING.get(name) != path.name:
+                if name not in known | self.EXAMPLES:
                     missing.add((path.name, name))
         self.assertGreater(named, 200)
         self.assertEqual(missing, set())

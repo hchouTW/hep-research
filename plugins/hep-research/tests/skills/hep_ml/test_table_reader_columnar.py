@@ -231,10 +231,11 @@ class ParquetTests(Folder):
         import pyarrow as pa
         kept = ((pa.int64(), pa.int16(), [3, 4]), (pa.float64(), pa.float32(), [0.5, 3]), (pa.float64(), pa.int64(), [3, 4]), (pa.int64(), pa.bool_(), [True, False]),
                 (pa.string(), pa.large_string(), ["04", "b"]), (pa.string(), pa.dictionary(pa.int32(), pa.string()), ["04", "b"]),
-                (pa.list_(pa.float64()), pa.list_(pa.float32()), [[0.5], []]), (pa.int64(), pa.float64(), [3.0, 4.0]))
+                (pa.list_(pa.float64()), pa.list_(pa.float32()), [[0.5], []]), (pa.int64(), pa.float64(), [3.0, 4.0]), (pa.float16(), pa.int8(), [-127, 4]), (pa.float16(), pa.uint8(), [255, 4]))
         refused = ((pa.int64(), pa.string(), ["3", "04"]), (pa.string(), pa.int64(), [3, 4]), (pa.float32(), pa.float64(), [0.1, 3.0]), (pa.float64(), pa.string(), ["1", "2"]),
-                   (pa.bool_(), pa.int64(), [2, 0]), (pa.list_(pa.float32()), pa.list_(pa.float64()), [[0.1], []]), (pa.float64(), pa.list_(pa.float64()), [[0.1], []]))
-        first = {pa.string(): ["a", "b"], pa.bool_(): [True, False], pa.list_(pa.float64()): [[1.0], []], pa.list_(pa.float32()): [[1.0], []]}
+                   (pa.bool_(), pa.int64(), [2, 0]), (pa.list_(pa.float32()), pa.list_(pa.float64()), [[0.1], []]), (pa.float64(), pa.list_(pa.float64()), [[0.1], []]),
+                   (pa.float16(), pa.int16(), [2049, 1]), (pa.float16(), pa.uint64(), [3, 4]), (pa.list_(pa.float16()), pa.list_(pa.int32()), [[2049], []]))
+        first = {pa.string(): ["a", "b"], pa.bool_(): [True, False], pa.list_(pa.float64()): [[1.0], []], pa.list_(pa.float32()): [[1.0], []], pa.list_(pa.float16()): [[1.0], []]}
         for number, (common, stored, values) in enumerate([*kept, *refused]):
             folder = self.dir / f"t{number}.parquet"
             folder.mkdir()
@@ -251,6 +252,28 @@ class ParquetTests(Folder):
             self.refused("cannot read", self.dir / f"t{number}.parquet", columns=["e"])
         self.parquet({"id": pa.array([], pa.int64()), "e": pa.array([], pa.string())}, "t0.parquet/c.parquet")  # no rows, no values
         self.assertEqual(len(reader.read_table(self.dir / "t0.parquet", ["e"])["e"]), 4)
+
+    def test_a_link_to_a_missing_file(self):
+        """pyarrow leaves it out without a message; names that it ignores and links to files stay as they are."""
+        self.parquet({"id": [1, 2]}, "elsewhere.parquet")
+        (self.dir / "linked").mkdir()
+        self.parquet({"id": [3]}, "linked/c.parquet")
+        folder = self.dir / "t.parquet"
+        (folder / "year=2020").mkdir(parents=True)
+        (folder / "_kept").mkdir()
+        self.parquet({"id": [4, 5]}, "t.parquet/year=2020/a.parquet")
+        (folder / "year=2020/b.parquet").symlink_to(self.dir / "elsewhere.parquet")
+        (folder / "year=2021").symlink_to(self.dir / "linked", target_is_directory=True)
+        for name in ("_a.parquet", ".b.parquet", "_kept/c.parquet"):
+            (folder / name).symlink_to(self.dir / "none.parquet")
+        self.assertEqual(sorted(reader.read_table(folder, ["id"])["id"].tolist()), [1, 2, 3, 4, 5])
+        for place in ("t.parquet/z.parquet", "t.parquet/year=2020/z.parquet", "linked/z.parquet"):
+            link = self.dir / place
+            link.symlink_to(self.dir / "none.parquet")
+            with self.subTest(place=place):
+                for read in (reader.read_table, reader.table_columns, reader.parquet_files):
+                    self.refused("z.parquet is a link to a file that does not exist", folder, read=read)
+            link.unlink()
 
     def test_changed_byte_is_found_by_the_checksum(self):
         path = self.parquet({"x": np.arange(1000.0)}, compression="none", use_dictionary=False, write_page_checksum=True)
