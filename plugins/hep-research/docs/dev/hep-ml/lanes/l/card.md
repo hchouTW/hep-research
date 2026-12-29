@@ -52,7 +52,7 @@ Conditions. Weights of either sign; the net weight of a class must be positive. 
 ## Deliverables
 - Script, page section, test module, `studies/`, `elsewhere.md`, `state.yaml`.
 
-## Fix round 1 (review 1, written before the code of this round)
+**Fix round 1 (review 1; written before the code of this round)**
 
 Items 3 to 5 above are replaced where they differ from this section. U1 to U4, V1 and V2 stay in force with their numbers.
 
@@ -61,9 +61,13 @@ weight 50, most samples show no heavy migrated event, and nothing said that one 
 entry, a factor of 2 wide. The layers are those of all units of the cell and of all migrated amounts; a layer without a migrated entry counts with 0 entries. The amount of a group can
 be anything up to the size of the whole group, so the layer of the whole group counts too.
 - Limits of one layer: s times the Poisson limits of k as in item 3; below 10 entries s is not below the size of the units of the layer. An empty layer has the upper limit 3.0 s, not 0.
-- Limits of the sum: value + sqrt(sum over layers of (upper - value)^2), lower likewise (the MOVER rule of item 3 for independent layers). For K empty layers of equal size this gives
-  3.0 sqrt(K) s, never less than the exact 3.0 s of one layer. Events of one weight have one layer: nothing changes for them.
-- A change: P and N of all layers enter the same root.
+- One layer (events of one weight): item 3 as before, nothing changes. More layers, first version: root of squares of the distances of all layers. It met U5 and U6 but not U1 in pilots
+  (half-width over spread 1.23 to 1.36 with spread weights): the correction for few entries was added once per layer. Replaced, tolerances unchanged, by the larger of two distances:
+  - *seen*: the largest sum (or difference P - N) whose expected numbers in all layers have a joint Poisson deviance of at most z^2, with 1/6 entry more in the layer of the largest variance;
+  - *not seen*: the heaviest layers together show k < 10 entries of size s although mu are expected. The chance is p = P(K <= k; mu), so the rest may fluctuate at the error (1 - level)/p;
+    the largest (mu - k) s + rest over mu. An empty heavy layer gives at least 3.0 s.
+  The 1/6 (first 2/3 above and -1/3 below, as for a whole number of entries) and the skewness term of the rest (first without cancellation between P and N) were also set in pilots,
+  on U1, U5 and U6 with seeds 501 to 505. These rows are therefore confirmed with the official seeds, not held out.
 - The denominator W fluctuates with the number of heavy events: z |x| sqrt(sum W_u^2)/W is added in quadrature.
 - No limits, and `inconclusive` with the reason, below 10 effective entries of the cell: then a few units carry it.
 - Not covered, and to be said in help and page: weights that the sample does not contain at all.
@@ -86,7 +90,7 @@ be anything up to the size of the whole group, so the layer of the whole group c
 - `replicas` and `seed` disappear from the settings; nothing is random any more.
 
 **C. Range of the number format (L-3, L-5).** An event is *beyond the range* when the reference lies beyond an end by more than one step, whatever was stored. `clipped_fraction` judges all of
-them. The report divides them exactly: `clipped` (stored at the end), `wrapped` (stored on the other half of the range), `other_overflow` (stored anywhere else, as after an overflow to zero or in a
+them. The report divides them exactly: `clipped` (stored at the end), `wrapped` (stored on the other half of the range, more than one step past its middle, so that a stored zero does not count), `other_overflow` (stored anywhere else, as after an overflow to zero or in a
 symmetric format that never uses its lowest value). Wrapped and other events give a warning. Events beyond the end by one step or less are counted as `up_to_one_step_beyond` and not judged.
 
 **Models.** Development used the models of review 1 (its files `fixed.py`, `sim.py`, `edge.py`) and pilots with other seeds. The held-out models of U8 are listed in
@@ -123,7 +127,7 @@ All tolerances are fixed here, before the first run. Rows U5 to U9, S4, S5 and T
 | E1 | No tolerance, unknown quantity, a class or threshold that does not exist | exit 2 with the possible names | behavioral |
 | E2 | No scored event in common, an empty bin, one class only | never `pass` for a cell without events; the other cells are reported | behavioral |
 
-- Broken variants that must be killed: independent-sample variance; unweighted counts; |w| in the efficiency; groups ignored; pass on the central value; no limit for zero migrated events; cut at a tied value taken as strict; cut of the reference used for the quantized target; clipping counted as events at the end; ends from the data judged; order of rows trusted; missing scores ignored; empty cell passes; no correction for many cells. Round 1: one layer for all weights; empty layers left out; layer of the whole group left out; no paired tests; no marginal tests; error not divided; condition on the target events left out; unusable cut judged; only events at the end judged as clipped.
+- Broken variants that must be killed: independent-sample variance; unweighted counts; |w| in the efficiency; groups ignored; pass on the central value; no limit for zero migrated events; cut at a tied value taken as strict; cut of the reference used for the quantized target; clipping counted as events at the end; ends from the data judged; order of rows trusted; missing scores ignored; empty cell passes; no correction for many cells. Round 1: one layer for all weights; empty layers left out; layer of the whole group left out; no paired tests; no marginal tests; error not divided; condition on the target events left out; unusable cut judged; only what was seen; only what was not seen; a few heavy events judged; a zero taken as wrapped; only events at the end judged as clipped.
 - Gates G1, G2, G4 to G9 and ACC. G3 `na`: no BDT or PyTorch file. G4 may show only the lines of `elsewhere.md`.
 - Reported without a limit: time and peak memory for 1,000,000 events with two classes, 10 bins, one declared and one target threshold.
 - Core-hours: 4 declared first (G1 0.5, G2 1.3, toys 0.7, repeats after review the rest); 7.63 used up to review 1. The coordinator raised the limit to 8.5 for repeats after a storage fault and a merge, and to

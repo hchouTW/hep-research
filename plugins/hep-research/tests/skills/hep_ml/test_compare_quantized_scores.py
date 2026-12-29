@@ -115,12 +115,26 @@ class ClosedForms(ComparisonCase):
     def test_limits_of_few_and_many_entries(self):
         """Equal entries give the Poisson limits of their number; one small entry says nothing about the size of the next one."""
         from scipy.stats import chi2
-        for count in (12, 100):
-            total, low, high = self.tool.scaled_limits(np.full(count, 0.5), 7.0, 0.95)
+        layers = self.tool.Layers(np.full(1000, 0.5))
+        for count in (0, 1, 12, 100):
+            total, down, up = self.tool.scaled_limits(np.full(count, 0.5), None, layers, 0.95)
             self.assertEqual(total, count / 2)
-            self.assertAlmostEqual(low, 0.25 * chi2.ppf(0.05, 2 * count), places=9)
-            self.assertAlmostEqual(high, 0.25 * chi2.ppf(0.95, 2 * count + 2), places=9)
-        self.assertAlmostEqual(self.tool.scaled_limits(np.array([0.1]), 2.0, 0.95)[2], 2.0 * chi2.ppf(0.95, 2.1) / 2, places=9)
+            self.assertAlmostEqual(total - down, 0.25 * chi2.ppf(0.05, 2 * count) if count else 0.0, places=9)
+            self.assertAlmostEqual(total + up, 0.25 * chi2.ppf(0.95, 2 * count + 2), places=9)
+        total, _, up = self.tool.scaled_limits(np.array([0.1]), None, self.tool.Layers(np.full(100, 2.0)), 0.95)
+        self.assertGreaterEqual(total + up, 2.0 * -math.log(0.05))
+        self.assertLess(total + up, 2.0 * chi2.ppf(0.95, 4) / 2)
+
+    def test_layers_that_differ_little_change_little(self):
+        """Weights 1.0 and 0.49 lie in two layers, 1.0 and 0.51 in one: nearly the same limits, near the normal ones."""
+        found = []
+        for light in (0.49, 0.51):
+            layers = self.tool.Layers(np.repeat([1.0, light], 5000))
+            moved = np.repeat([1.0, light], 200)
+            value, down, up = self.tool.scaled_limits(moved, moved[::2], layers, 0.95)
+            normal = 1.645 * math.sqrt((moved ** 2).sum() + (moved[::2] ** 2).sum())
+            found.append((down / normal, up / normal))
+        np.testing.assert_allclose(found, 1.0, atol=0.06)
 
     def test_relative_change_against_a_bootstrap(self):
         """Interval of the relative change against 1,000 replicas of the events, for a small and for a large change."""
@@ -176,7 +190,8 @@ class HandMadeTables(ComparisonCase):
 
     def test_groups_are_one_entry(self):
         """Rows c and d of one group move together by +3; without groups they are two entries of 1 and 4."""
-        cell = self.tool.Cell
+        def cell(events, rows, before, after):
+            return self.tool.Cell(self.tool.Members(events, rows), before, after)
         events = {"weight": np.array([r[3] for r in self.ROWS[:5]]), "unit": None}
         before, after = (np.array([bool(r[k]) for r in self.ROWS[:5]]) for k in (4, 5))
         alone = cell(events, np.arange(5), before, after)
@@ -184,8 +199,10 @@ class HandMadeTables(ComparisonCase):
         self.assertEqual(sorted(alone.moves), [-2.0, -1.0, 4.0])
         self.assertEqual(sorted(grouped.moves), [-2.0, 3.0])
         self.assertEqual(alone.values(), grouped.values())
-        with_groups = self.cell(self.report(group_column="run"), label="signal")
-        self.assertNotEqual(with_groups["efficiency_change"]["limits"], self.cell(self.report(), label="signal")["efficiency_change"]["limits"])
+        with_groups, without = (self.cell(self.report(**s), label="signal") for s in ({"group_column": "run"}, {}))
+        self.assertAlmostEqual(with_groups["effective_entries"]["all"], 100 / (25 + 9 + 4), places=12)
+        self.assertAlmostEqual(without["effective_entries"]["all"], 100 / (9 + 4 + 1 + 16 + 4), places=12)
+        self.assertIsNone(with_groups["efficiency_change"]["limits"])     # five events have no limits
 
     def test_groups_widen_the_interval(self):
         """Ten copies of every event: with the group column the limits are those of the single events."""
@@ -250,6 +267,41 @@ class NumberFormat(ComparisonCase):
                                                                 "tolerances": ANY})
         cell = report["number_format"]["cells"][0]
         self.assertEqual((cell["wrapped"]["events"], cell["clipped"]["events"]), (2, 0))
+
+    def test_everything_beyond_the_range_is_judged(self):
+        """S4: overflow that wraps, that gives zero, and a symmetric format that never stores its lowest value."""
+        step, scores = 1 / 16, np.linspace(-4, 4, 4001)
+        rounded = np.floor(scores / step + 0.5) * step
+        over = (rounded > 2 - step) | (rounded < -2)
+        beyond = (scores > 2 - step + step) | (scores < -2 - step)        # by more than one step
+        stored = {"wrapped": (rounded + 2) % 4 - 2, "other_overflow": np.where(over, 0.0, rounded), "clipped": np.clip(rounded, -2, 2 - step),
+                  "symmetric": np.clip(rounded, -2 + step, 2 - step)}
+        for kind, values in stored.items():
+            code, report = self.compare(scores, values, {"number_format": {"total_bits": 6, "integer_bits": 2, "signed": True},
+                                                         "tolerances": [{"quantity": "clipped_fraction", "limit": 0.4}]})
+            cell = {key: v["events"] for key, v in report["number_format"]["cells"][0].items() if isinstance(v, dict)}
+            expected = dict.fromkeys(("wrapped", "clipped", "other_overflow"), 0)
+            if kind == "symmetric":
+                expected.update(clipped=int((scores > 2).sum()), other_overflow=int((scores < -2 - step).sum()))
+            elif kind == "wrapped":                                       # some come out on their own half of the range
+                past = np.where(scores > 0, values < -1.5 * step, values > 0.5 * step)
+                at_end = np.where(scores > 0, values == 2 - step, values == -2)
+                expected.update(wrapped=int((beyond & past).sum()), clipped=int((beyond & at_end).sum()),
+                                other_overflow=int((beyond & ~past & ~at_end).sum()))
+            else:
+                expected[kind] = int(beyond.sum())
+            self.assertEqual(cell["beyond_the_range"], int(beyond.sum()), kind)
+            self.assertEqual({key: cell[key] for key in expected}, expected, kind)
+            self.assertEqual((code, report["judged"][0]["value"]), (1, beyond.mean()), kind)
+            self.assertEqual(any("beyond the range" in w for w in report["warnings"]), kind != "clipped", kind)
+
+    def test_coarse_format_and_events_up_to_one_step_beyond(self):
+        """S5: 0 to 2 in a range from 0 to 1 with the step 0.5: events between 1 and 1.5 are reported, those above are judged."""
+        scores = np.linspace(0, 2, 2001)
+        _, report = self.compare(scores, np.minimum(np.round(scores * 2) / 2, 1.0), {
+            "number_format": {"minimum": 0, "maximum": 1, "step": 0.5}, "tolerances": [{"quantity": "clipped_fraction", "limit": 0.9}]})
+        cell = report["number_format"]["cells"][0]
+        self.assertEqual((cell["up_to_one_step_beyond"]["events"], cell["beyond_the_range"]["events"]), (500, 500))
 
     def test_score_outside_the_declared_format(self):
         code, report = self.compare([0.5, 3.0], [0.5, 3.0], {"number_format": {"total_bits": 8, "integer_bits": 1, "signed": True},
@@ -328,12 +380,13 @@ class Thresholds(ComparisonCase):
         self.assertEqual((report["reachable_efficiencies"]["cuts"], report["reachable_efficiencies"]["listed"]), ([], False))
 
     def test_target_that_no_cut_reaches(self):
-        """Half of the events share the highest score: at most 10% means that nothing passes, and the change says so."""
+        """T2: half of the events share the highest score, so at most 10% means that nothing passes: no usable cut, no verdict on it."""
         scores = np.arange(1000) / 1000
         code, report = self.compare(scores, np.minimum(scores, 0.5), {
             "thresholds": [{"name": "t", "class": "all", "efficiency": 0.1, "reach": "at-most"}],
-            "tolerances": [{"quantity": "efficiency_change", "class": "all", "limit": 0.02}]})
-        self.assertEqual(code, 1)
+            "tolerances": [{"quantity": "efficiency_change", "class": "all", "limit": 0.2}]})
+        self.assertEqual(code, 3)
+        self.assertIn("no usable cut: nothing passes in the quantized model", report["judged"][0]["reason"])
         cut = report["thresholds"][0]["cuts"][0]["quantized"]
         self.assertEqual((cut["score_cut"], cut["passes"]), (None, "nothing"))
         self.assertAlmostEqual(cut["looser_cut"]["all"], 0.5)
@@ -372,7 +425,7 @@ class Thresholds(ComparisonCase):
         self.assertEqual(self.cell(report)["events"], n - outside)
 
     def test_error_of_a_chosen_cut_is_wider(self):
-        """The cuts are chosen again in every replica: more than the error at fixed cuts for the class of the target."""
+        """The interval covers every pair of cuts that may be right: more than the error at fixed cuts."""
         rng, n = np.random.default_rng(17), 4000
         scores = rng.random(n)
         moved = scores + rng.normal(0, 0.1, n)
@@ -385,6 +438,134 @@ class Thresholds(ComparisonCase):
         widths = [np.ptp(self.cell(r, label="signal")["efficiency_change"]["limits"]) for r in (target, fixed)]
         self.assertEqual(self.cell(target, label="signal")["efficiency"], self.cell(fixed, label="signal")["efficiency"])
         self.assertGreater(widths[0], 1.1 * widths[1])
+
+    def threshold(self, reference, quantized, target=0.1, reach="at-most", weight=None, unit=None):
+        n = len(reference)
+        events = {"class": np.zeros(n, dtype=int), "weight": np.ones(n) if weight is None else weight, "bin": np.zeros(n, dtype=int),
+                  "unit": unit, "reference": reference, "quantized": quantized}
+        entry = {"name": "t", "per_bin": False, "target": {"class": "all", "efficiency": target, "reach": reach}}
+        return self.tool.Threshold(entry, events, {"classes": {"signal": ["1"]}, "bins": None})
+
+    def test_cuts_that_may_be_right(self):
+        """1,000 events, target 10%: cuts within about z binomial errors of 100 events stay, not more; groups of 4 double the error."""
+        rng, z = np.random.default_rng(43), 2.0
+        level, error = 0.5 * (1 + math.erf(z / math.sqrt(2))), math.sqrt(1000 * 0.1 * 0.9)
+        scores = rng.random(1000)
+        for goal, centre in ((0.1, 100), (0.9, 900)):
+            for reach in ("at-most", "at-least"):
+                threshold = self.threshold(scores, scores, goal, reach)
+                kept = threshold.ladders["reference"][0].compatible(np.ones(1000), None, goal, reach, centre, level)
+                self.assertTrue(kept[0] <= centre - 1.6 * error and kept[-1] >= centre + 1.6 * error, (goal, reach, kept[0], kept[-1]))
+                self.assertTrue(kept[0] >= centre - 2.8 * error and kept[-1] <= centre + 2.8 * error, (goal, reach, kept[0], kept[-1]))
+        together = np.repeat(rng.random(250), 4) + np.tile(np.arange(4) * 1e-9, 250)
+        alone, grouped = (self.tool.Ladder(together).compatible(np.ones(1000), unit, 0.1, "at-most", 100, level)
+                          for unit in (None, np.repeat(np.arange(250), 4)))
+        self.assertAlmostEqual(np.ptp(grouped) / np.ptp(alone), 2.0, delta=0.4)
+
+    def test_interval_is_the_hull_over_all_pairs(self):
+        """Few levels: every pair of cuts tried here one by one, with 0.4 of the error for the six tests and 0.6 for the limits."""
+        rng, n, inner, test = np.random.default_rng(47), 3000, 1 - 0.05 * 0.6, 1 - 0.05 * 0.4 / 6
+        scores = rng.random(n)
+        reference, quantized = np.round(scores * 60) / 60, np.round((scores + rng.normal(0, 0.03, n)) * 40) / 40
+        for reach, a, b in (("at-most", 1, 0), ("at-least", 0, 1)):
+            threshold = self.threshold(reference, quantized, 0.25, reach)
+            first, second = (threshold.ladders[s][0] for s in ("reference", "quantized"))
+            ranks, members = (first.ranks(), second.ranks()), self.tool.Members(threshold.events, np.arange(n))
+
+            def change(i, j):
+                return self.tool.Cell(members, ranks[0] <= i, ranks[1] <= j)
+            hull, dropped = [], 0
+            for i in first.compatible(np.ones(n), None, 0.25, reach, threshold.passing["reference"][0], test):
+                for j in second.compatible(np.ones(n), None, 0.25, reach, threshold.passing["quantized"][0], test):
+                    if change(i + a, j - b).limits("efficiency_change", test)[0] > 0 or change(i - b, j + a).limits("efficiency_change", test)[1] < 0:
+                        dropped += 1
+                    else:
+                        hull.append(change(i, j).limits("efficiency_change", inner))
+            _, before, after = threshold.decisions()
+            found = threshold.limits(self.tool.Cell(members, before, after), None, 0.95)["efficiency_change"]
+            self.assertGreater(dropped, 0)
+            np.testing.assert_allclose(found, (min(h[0] for h in hull), max(h[1] for h in hull)), atol=1e-12)
+
+    def test_identical_models_pass_at_a_target(self):
+        """U9, short: the correlation of the two choices is used."""
+        rng, n = np.random.default_rng(53), 20_000
+        label = np.arange(n) % 2
+        scores = rng.normal(2.0 * label, 1.0)
+        code, report = self.compare(scores, scores, {"label_column": "label", "thresholds": [
+            {"name": "t", "class": "background", "efficiency": 0.01, "reach": "at-most"}], "tolerances": [
+                {"quantity": "efficiency_change", "class": "signal", "limit": 0.03}]}, more={"label": label})
+        self.assertEqual(code, 0, report["judged"])
+
+    def test_target_with_too_few_events_has_no_verdict(self):
+        """T2: the rarer side of the target must hold 10 times the largest weight of an event or group."""
+        rng = np.random.default_rng(59)
+        weight = np.ones(2000)
+        for efficiency, extra, code in ((0.004, {}, 3), (0.996, {}, 3), (0.02, {}, 0), (0.02, {"weight": np.append(weight[1:], 5.0)}, 3),
+                                        (0.02, {"run": np.repeat(np.arange(400), 5)}, 3)):
+            scores = rng.random(2000)
+            settings = {"weight": {"weight_column": "weight"}, "run": {"group_column": "run"}}.get(next(iter(extra), None), {})
+            found, report = self.compare(scores, scores, {**settings, "thresholds": [
+                {"name": "t", "class": "all", "efficiency": efficiency, "reach": "at-most"}],
+                "tolerances": [{"quantity": "efficiency_change", "class": "all", "limit": 0.2}]}, more=extra)
+            self.assertEqual(found, code, (efficiency, list(extra), report["judged"]))
+            if code:
+                self.assertIn("largest weight of an event or group", report["judged"][0]["reason"])
+
+
+class UnequalWeights(ComparisonCase):
+    """L-1: heavy events, or whole groups, that did not migrate here may do so in another sample."""
+    HEAVY = -math.log(0.05)                                               # upper limit of an expected number when none is seen
+
+    def sample(self, heavy=40, n=2000, value=50.0):
+        """40 light events with a score that migrates, none of the heavy ones."""
+        scores, moved = np.linspace(0.6, 0.9, n), np.linspace(0.6, 0.9, n)
+        moved[:40] = 0.4
+        return scores, moved, np.append(np.ones(n - heavy), np.full(heavy, value))
+
+    def test_heavy_events_that_did_not_migrate(self):
+        scores, moved, weight = self.sample()
+        quantities = ("migrated_fraction", "efficiency_change")
+        code, report = self.compare(scores, moved, {"weight_column": "weight", "thresholds": [{"name": "t", "cut": 0.5}], "tolerances": [
+            {"quantity": q, "class": "all", "limit": 0.03} for q in quantities]}, more={"weight": weight})
+        self.assertEqual(code, 3)
+        total, cell = weight.sum(), self.cell(report)
+        self.assertGreaterEqual(cell["migrated_fraction"]["limits"][1], (40 + self.HEAVY * 50) / total)
+        self.assertLessEqual(cell["efficiency_change"]["limits"][0], -(40 + self.HEAVY * 50) / total)
+        self.assertGreaterEqual(cell["efficiency_change"]["limits"][1], (self.HEAVY * 50 - 40) / total)
+        self.assertLess(cell["migrated_fraction"]["limits"][1], 2 * (40 + self.HEAVY * 50) / total)
+
+    def test_heavy_events_that_are_not_beyond_the_range(self):
+        scores, _, weight = self.sample()
+        scores[:40] = 1.5
+        code, report = self.compare(scores, np.minimum(np.round(scores * 64) / 64, 63 / 64), {
+            "weight_column": "weight", "number_format": {"total_bits": 6, "integer_bits": 0, "signed": False},
+            "tolerances": [{"quantity": "clipped_fraction", "class": "all", "limit": 0.03}]}, more={"weight": weight})
+        self.assertEqual(code, 3)
+        self.assertGreaterEqual(report["judged"][0]["limits"][1], (40 + self.HEAVY * 50) / weight.sum())
+
+    def test_whole_groups_that_did_not_migrate(self):
+        n = 2000
+        scores, moved = np.full(n, 0.9), np.full(n, 0.9)
+        moved[::50] = 0.1                                                 # single events of 40 of the 200 groups
+        _, report = self.compare(scores, moved, {"group_column": "run", "thresholds": [{"name": "t", "cut": 0.5}], "tolerances": ANY},
+                                 more={"run": np.repeat(np.arange(n // 10), 10)})
+        self.assertGreaterEqual(self.cell(report)["migrated_fraction"]["limits"][1], (40 + self.HEAVY * 10) / n)
+
+    def test_a_few_heavy_events_carry_the_cell(self):
+        scores, moved, weight = self.sample(heavy=5, value=1e5)
+        code, report = self.compare(scores, moved, {"weight_column": "weight", "thresholds": [{"name": "t", "cut": 0.5}], "tolerances": [
+            {"quantity": "migrated_fraction", "class": "all", "limit": 0.9}]}, more={"weight": weight})
+        self.assertEqual((code, report["judged"][0]["limits"]), (3, None))
+        self.assertIn("a few heavy ones carry it", report["judged"][0]["reason"])
+
+    def test_upper_limit_in_toys(self):
+        """U5, short: 300 samples with 2% of weight 50 and 5% migration; the upper limit is below the truth in at most 7%."""
+        rng, missed = np.random.default_rng(61), 0
+        for _ in range(300):
+            weight = np.where(rng.random(2000) < 0.02, 50.0, 1.0)
+            cell = self.tool.Cell(self.tool.Members({"weight": weight, "unit": None}, np.arange(2000)), np.zeros(2000, dtype=bool), rng.random(2000) < 0.05)
+            missed += cell.limits("migrated_fraction", 0.95)[1] < 0.05
+        self.assertLessEqual(missed, 21)
 
 
 class Input(ComparisonCase):

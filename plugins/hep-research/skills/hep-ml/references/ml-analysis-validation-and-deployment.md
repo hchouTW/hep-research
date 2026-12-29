@@ -117,7 +117,7 @@ efficiency may be lost, by how much the rate may rise. Declare them before you l
 | --- | --- | --- |
 | `pass` | Every interval lies inside its tolerance, in the whole sample and in every bin | 0 |
 | `fail` | At least one lies outside, at a level corrected for the number of comparisons | 1 |
-| `inconclusive` | Too few events, an empty bin, or a cut that separates nothing | 3 |
+| `inconclusive` | Too few events, a few heavy events or groups that carry a cell, an empty bin, or a cut that separates nothing or lets nothing pass; `reason` says which | 3 |
 
 **How to read it**
 
@@ -125,16 +125,22 @@ efficiency may be lost, by how much the rate may rise. Declare them before you l
   far when few events migrate. Name a `group_column` when rows are correlated.
 - **No migrated event is no proof.** With 0 of n equal-weight events the migrated fraction is below 3/n at 95% confidence. A limit on the 99% quantile of
   the difference needs at least 299 independent events.
+- **Heavy events and groups.** One event of weight 50 that did not migrate here may do so in another sample. The limits allow for that: up to 3 such events
+  more, or 3 whole groups, even when none was seen. With widely spread weights they are therefore wide, often several times the value. Weights that
+  the sample does not contain are not covered. Below 10 effective entries a cell has no limits.
 - **The largest difference** is a statement on these events only. `largest_difference` with the limit 0 tests bit-exactness on them.
 - **Declared cut or target.** With the same cut on both models, a shift of the scores changes the rate. A target gives each model its
-  own cut, which is how a trigger is tuned to a rate; its uncertainty includes the choice of both cuts on these events.
+  own cut, which is how a trigger is tuned to a rate. Its interval covers every pair of cuts that these events do not exclude; it is conservative, often two
+  or more times as wide as needed. The rarer side of the target must hold at least 10 times the largest weight of an event or group of that class:
+  a target of 1% needs 1,000 background events of equal weight, better many more. Compare at a declared cut when that is enough.
 - **Discrete scores.** A quantized score has few values and many ties, so not every efficiency can be set. A chosen cut lies between two
   distinct scores; `tighter_cut` and `looser_cut` show the neighbours, `reachable_efficiencies` all of them. If the
   steps are too coarse for the rate, the output needs more fraction bits or the cut belongs on the logit, before the sigmoid.
-- **Saturation.** An event is clipped when its quantized score is at an end of the declared `number_format` and the reference lies beyond that end
-  by more than one step. A sigmoid that reaches 1.0 in floating point is one step above the last value 1 − 2⁻ⁿ and does not count. Without a
-  declared format the ends of the sample are only a hint: a sample that never reached the end looks the same. `wrapped`
-  counts events beyond the range that came out on the other side.
+- **Saturation.** `clipped_fraction` judges every event whose reference lies beyond an end of the declared `number_format` by more than one step,
+  whatever was stored. The report divides them into `clipped` (stored at that end), `wrapped` (on the other half of the range) and `other_overflow` (elsewhere,
+  as after an overflow to zero); the last two give a warning. Events beyond by one step or less are only counted (`up_to_one_step_beyond`): look at them when the step
+  is coarse. A sigmoid that reaches 1.0 in floating point is one step above the last value 1 − 2⁻ⁿ and does not count. Without a
+  declared format the ends of the sample are only a hint: a sample that never reached the end looks the same.
 - **Scales.** Declare `quantized_unit` for scores stored as integers, and the transform `sigmoid` for a file that holds logits.
 - Look at the bins with the largest inputs and at the rarest classes; a sample that lacks them shows nothing about them.
 

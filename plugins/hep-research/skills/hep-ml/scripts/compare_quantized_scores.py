@@ -20,7 +20,8 @@ Label, weight, group and bin columns are read from either file; where both have 
                      efficiency_change             quantized - reference, absolute
                      relative_efficiency_change    quantized / reference - 1
                      relative_rejection_change     the same for 1 / efficiency
-                     clipped_fraction              needs number_format
+                     clipped_fraction              reference beyond the range by more than one step, whatever was stored
+                                                   (saturated, wrapped, set to zero); needs number_format
                    The two on differences count every event once; the others use the weights
   thresholds       list: {"name": n, "cut": c} with a number or one per bin, and "quantized_cut" if that model has another
                    cut; or a target for which each model gets its own cut: {"name": n, "class": c, "efficiency": e,
@@ -37,12 +38,15 @@ Label, weight, group and bin columns are read from either file; where both have 
                    probability (the number format then refers to the logit); default "none"
   score_column     default "score"; missing_score: "refuse" (default) or "leave-out"
   empty_bins       "inconclusive" (default) or "leave-out": the verdict then does not cover them
-  confidence_level (0.95, one-sided), replicas (200) and seed (1) of the bootstrap for targets, list_efficiencies (50)
+  confidence_level (0.95, one-sided), list_efficiencies (50)
 
 Uncertainties are those of a difference between two models on the same events: only events whose decision changes
-contribute. Zero migrated events have an upper limit, not a zero error. For a target the choice of both cuts is repeated
-in every replica. pass: the interval lies inside the tolerance in every cell (class and bin). fail: in one cell it lies
-outside, at a level corrected for the number of cells. Otherwise the verdict is inconclusive.
+contribute. Zero migrated events have an upper limit, not a zero error, and so has every layer of weights (a factor of 2
+wide) without one: a few heavy events, or whole groups, widen the interval even when none of them migrated. Weights that
+the sample does not contain are not covered. For a target the interval holds for every pair of cuts that these events do not
+exclude; it is conservative. It needs 10 times the largest weight of the target class on each side of the cut.
+pass: the interval lies inside the tolerance in every cell (class and bin). fail: in one cell it lies outside, at a level
+corrected for the number of cells. Otherwise the verdict is inconclusive, with the reason.
 
 Output: one JSON object on stdout with "status", "status_label" (--status, default unvalidated) and "verdict". Nothing is
 written. Exit codes: 0 pass; 1 fail; 2 bad input; 3 inconclusive ("status": "incomplete"), or NumPy or SciPy missing.
@@ -85,7 +89,7 @@ from score_systematics import (FORMAT, InputError, JsonArgumentParser, SampleRea
 DEFAULTS = {"score_column": "score", "label_column": None, "classes": {"signal": ["1"], "background": ["0"]}, "other_labels": [],
             "weight_column": None, "group_column": None, "bins": None, "thresholds": [], "number_format": None, "quantized_unit": 1.0,
             "reference_transform": "none", "quantized_transform": "none", "missing_score": "refuse", "empty_bins": "inconclusive",
-            "confidence_level": 0.95, "replicas": 200, "seed": 1, "list_efficiencies": 50}
+            "confidence_level": 0.95, "list_efficiencies": 50}
 CHOICES = {"reference_transform": ("none", "sigmoid"), "quantized_transform": ("none", "sigmoid"),
            "missing_score": ("refuse", "leave-out"), "empty_bins": ("inconclusive", "leave-out")}
 CHANGES = ("efficiency_change", "relative_efficiency_change", "relative_rejection_change")
@@ -94,6 +98,8 @@ QUANTITIES = ("largest_difference", "difference_quantile", "clipped_fraction", *
 EVERY = "all"                 # the class of every event
 MIN_ENTRIES = evaluation.WORKING_POINT_NEFF
 ROUNDING = 1e-12
+CHOICE_SHARE = 0.4            # part of the error that goes to the choice of the cuts, divided over 6 tests; the rest to fixed cuts
+CUTS_TRIED = 15               # cuts of the reference, evenly over those that may be right
 SAME_VALUE = 1e-6             # relative difference of a weight or bin value in both files, as in compare_model_runs.py
 LOGIT_OF_ONE = 16.6           # a probability stored as exactly 1 in single precision has at least this logit
 SINGLE = 1.2e-7               # relative spacing of single-precision numbers
@@ -218,8 +224,6 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
         raise InputError("quantized_unit: need a positive number")
     if not is_number(config["confidence_level"]) or not 0.5 < config["confidence_level"] < 1:
         raise InputError("confidence_level: need a number between 0.5 and 1")
-    whole_number(config["replicas"], 50, 10_000, "replicas")
-    whole_number(config["seed"], 0, 2 ** 63 - 1, "seed")
     whole_number(config["list_efficiencies"], 0, 1_000_000, "list_efficiencies")
     if config["label_column"] is None:
         if "classes" in document or "other_labels" in document:
@@ -515,51 +519,139 @@ def scale_warnings(reference, counts, config: dict, warnings: list[str]) -> None
 
 # ---------------------------------------------------------------- limits
 
-def scaled_limits(entries, whole: float, level: float) -> tuple[float, float, float]:
-    """(sum, lower, upper) of a sum of positive entries for a Poisson number of them, each limit one-sided at `level`.
-
-    k = (sum x)^2 / sum x^2 effective entries of the size s = sum x^2 / sum x. With few entries s says little about the size of the
-    next one, so it is not taken below `whole`, that of all units of the cell; without an entry only `whole` is left."""
-    from scipy.special import gammaincinv
-    total = float(entries.sum())
-    size = float((entries ** 2).sum()) / total if total > 0 else 0.0
-    if size == 0 or total / size < MIN_ENTRIES:
-        size = max(size, whole)
-    count = total / size
-    low = size * float(gammaincinv(count, 1 - level)) if count > 0 else 0.0
-    return total, min(low, total), max(size * float(gammaincinv(count + 1, level)), total)
-
-
 def normal_quantile(level: float) -> float:
     return evaluation.NormalDist().inv_cdf(level)
 
 
-class Cell:
-    """The events of one class in one bin (or of all) at one threshold: which decisions change, relative to the cell."""
+class Layers:
+    """The sizes of all units of a cell, in layers a factor of 2 wide below the largest one."""
+    COUNT = 64
 
-    def __init__(self, events: dict, rows, before, after) -> None:
+    def __init__(self, sizes) -> None:
         import numpy as np
-        weight, unit = events["weight"][rows], evaluation._part(events["unit"], rows)
-        if unit is not None:
-            unit = np.unique(unit, return_inverse=True)[1]
-        before, after = before[rows], after[rows]
-        moved = before != after
+        self.top = float(sizes.max()) if len(sizes) else 0.0
+        sums, squares = self.divide(sizes)
+        self.sums, self.present = sums, sums > 0
+        edges = self.top * 0.5 ** np.arange(self.COUNT)
+        self.size = np.divide(squares, sums, out=edges, where=self.present)  # a layer without a whole unit: its upper edge
 
-        def per_unit(values, chosen):
-            return evaluation._event_sums(np, evaluation._part(unit, chosen), values[chosen])
-        size = np.abs(weight)
-        self.rows, self.migrated_rows = len(weight), {"gained": int((after & ~before).sum()), "lost": int((before & ~after).sum())}
-        self.net, self.sum_of_sizes = float(weight.sum()), float(size.sum())
+    def divide(self, entries) -> tuple:
+        """Sum and sum of squares of the entries of each layer."""
+        import numpy as np
+        entries = entries[entries > 0]
+        place = np.clip(np.floor(np.log2(self.top / entries)), 0, self.COUNT - 1).astype(np.int64)
+        return tuple(np.bincount(place, weights=values, minlength=self.COUNT) for values in (entries, entries ** 2))
+
+
+def scaled_limits(gained, lost, layers: Layers, level: float) -> tuple[float, float, float]:
+    """(difference of the two sums, distance to its lower limit, distance to its upper limit), each one-sided at `level`.
+    gained, lost: positive entries, a Poisson number of each; lost is None for a sum that can only gain.
+
+    In one layer a sum of entries is k = (sum x)^2 / sum x^2 effective entries of the size s = sum x^2 / sum x; with few entries s
+    is not taken below the size of all units of the layer. Entries of one layer: the exact Poisson limits, combined for the
+    difference as the root of squares. More layers: the larger of two distances.
+    (a) What was seen: the largest difference whose expected numbers have a Poisson deviance of at most z^2 in total,
+        with 1/6 entry more in the layer of the largest variance (Poisson limits of k entries correspond to k + 1/2 + 1/6 and
+        k - 1/2 + 1/6; the 1/2 of a whole-numbered count is absent from a sum of unequal weights).
+    (b) What was not seen: the heaviest layers, taken together, show few entries (k < 10) although mu are expected. The chance of that is
+        p = P(K <= k; mu), so the rest may fluctuate at the error (1 - level) / p: the largest (mu - k) s + rest over mu. With
+        light events only it adds nothing; for a heavy layer without an entry it gives the 3.0 s of zero events."""
+    import numpy as np
+    from scipy.special import gammaincc, gammaincinv, ndtri
+    sides = []
+    for entries in (gained, gained[:0] if lost is None else lost):
+        sums, squares = layers.divide(entries)
+        size = np.divide(squares, sums, out=layers.size.copy(), where=sums > 0)
+        size = np.where(sums < MIN_ENTRIES * size * (1 - ROUNDING), np.maximum(size, layers.size), size)
+        sides.append((sums, size, sums / np.maximum(size, sys.float_info.min)))
+    used = layers.present | (sides[0][0] > 0) | (sides[1][0] > 0)
+    value = float(sides[0][0].sum() - sides[1][0].sum())
+    if used.sum() == 1:
+        low, high = [], []
+        for total, size, count in ((float(a[used][0]), float(s[used][0]), float(k[used][0])) for a, s, k in sides):
+            low.append(total - (size * float(gammaincinv(count, 1 - level)) if count > 0 else 0.0))
+            high.append(size * float(gammaincinv(count + 1, level)) - total)
+        return value, math.hypot(max(low[0], 0), max(high[1], 0) if lost is not None else 0.0), math.hypot(max(high[0], 0), max(low[1], 0))
+
+    def seen(rising, falling, possible: bool) -> float:
+        (_, up, more), (_, down, fewer) = rising, falling
+        if possible:
+            more = more.copy()
+            more[int(np.argmax(more * up ** 2)) if more.any() else int(np.flatnonzero(used)[0])] += 1 / 6
+        elif not fewer.any():
+            return 0.0
+        a, b = more > 0, fewer > 0
+        up, more, down, fewer = up[a], more[a], down[b], fewer[b]
+        left, right, budget = 0.0, 1 / float(up.max()) if possible else 1e9 / float(down.min()), normal_quantile(level) ** 2 / 2
+        steps = np.arange(1, 64) / 64
+        for _ in range(11):  # expected numbers more / (1 - x s) and fewer / (1 + x s): the deviance rises with x
+            x = left + (right - left) * steps[:, None]
+            grown, shrunk = 1 / np.maximum(1 - x * up, 1e-300), 1 / (1 + x * down)
+            spent = (more * (grown - 1 - np.log(grown))).sum(axis=1) + (fewer * (shrunk - 1 - np.log(shrunk))).sum(axis=1)
+            below = int((spent < budget).sum())
+            left, right = left + (right - left) * below / 64, left + (right - left) * (below + 1) / 64
+        return float((more * up / np.maximum(1 - left * up, 1e-300)).sum() - (fewer * down / (1 + left * down)).sum())
+
+    def not_seen(rising, falling) -> float:
+        """The same for (b), as a distance. The rest: Poisson limits expanded, z sqrt(V) + (z^2/3 + 1/6) s without the 1/2; the
+        second term is the skewness, in which the two sides cancel."""
+        (total, up, more), (_, down, fewer), farthest = rising, falling, 0.0
+        places = np.flatnonzero(used)
+        whole, whole_squares = layers.sums[places], layers.sums[places] * layers.size[places]
+        for heavy in range(1, len(places) + 1):
+            inside, outside = places[:heavy], places[heavy:]
+            size = float(whole_squares[:heavy].sum() / whole[:heavy].sum()) if whole[:heavy].sum() > 0 else float(layers.size[places[0]])
+            count = float(total[inside].sum()) / size
+            if count >= MIN_ENTRIES:
+                break
+            above, below = float((more[outside] * up[outside] ** 2).sum()), float((fewer * down ** 2).sum())
+            linear = float((more[outside] * up[outside]).sum() + (fewer * down).sum())
+            expected = np.linspace(count, float(gammaincinv(count + 1, level)), 40)
+            z = np.maximum(ndtri(np.clip(1 - (1 - level) / gammaincc(count + 1, expected), 0.5, 1.0)), 0.0)
+            rest = z * math.sqrt(above + below) + (z > 0) * (z ** 2 / 3 + 1 / 6) * (max(above - below, 0.0) / linear if linear > 0 else 0.0)
+            farthest = max(farthest, float(((expected - count) * size + rest).max()))
+        return farthest
+    down = max(seen(sides[1], sides[0], lost is not None) + value, not_seen(sides[1], sides[0]) if lost is not None else 0.0, 0.0)
+    return value, down, max(seen(sides[0], sides[1], True) - value, not_seen(*sides), 0.0)
+
+
+class Members:
+    """The events of one class in one bin (or of all): what does not depend on a threshold."""
+
+    def __init__(self, events: dict, rows) -> None:
+        import numpy as np
+        self.rows, self.weight, unit = rows, events["weight"][rows], evaluation._part(events["unit"], rows)
+        self.unit = None if unit is None else np.unique(unit, return_inverse=True)[1]
+        self.size = np.abs(self.weight)
+        self.net, self.sum_of_sizes = float(self.weight.sum()), float(self.size.sum())
         self.usable = self.net > ROUNDING * self.sum_of_sizes
+        sizes, nets = self.per_unit(self.size), self.per_unit(self.weight)
+        self.layers, self.size_squares, self.net_squares = Layers(sizes), float((sizes ** 2).sum()), float((nets ** 2).sum())
+        self.largest_unit = self.layers.top
+
+    def per_unit(self, values, chosen=None):
+        import numpy as np
+        chosen = np.ones(len(values), dtype=bool) if chosen is None else chosen
+        return evaluation._event_sums(np, evaluation._part(self.unit, chosen), values[chosen])
+
+
+class Cell:
+    """The decisions of both models for these events at one threshold: which of them change, relative to the cell."""
+
+    def __init__(self, members: Members, before, after) -> None:
+        """before, after: one decision for each of these events."""
+        import numpy as np
+        weight, size = members.weight, members.size
+        moved = before != after
+        self.members, self.net, self.sum_of_sizes, self.usable = members, members.net, members.sum_of_sizes, members.usable
+        self.rows, self.migrated_rows = len(weight), {"gained": int((after & ~before).sum()), "lost": int((before & ~after).sum())}
         self.efficiency = {name: float(weight[passed].sum()) / self.net if self.usable else None
                            for name, passed in (("reference", before), ("quantized", after))}
-        whole = per_unit(size, np.ones(len(size), dtype=bool))
-        self.unit_size = float((whole ** 2).sum()) / self.sum_of_sizes if self.sum_of_sizes > 0 else 0.0
-        self.effective_entries = {"accepted_by_reference": evaluation._event_n_eff(np, evaluation._part(unit, before), weight[before]),
-                                  "all": evaluation._event_n_eff(np, unit, weight)}
-        self.moves = per_unit(weight * (after.astype(float) - before), moved)
-        self.moved_sizes = per_unit(size, moved)
-        common = per_unit(weight, before & after)
+        self.effective_entries = {"accepted_by_reference": evaluation._event_n_eff(np, evaluation._part(members.unit, before), weight[before]),
+                                  "all": members.net ** 2 / members.net_squares if members.net_squares else 0.0}
+        self.moves = members.per_unit(weight * (after.astype(float) - before), moved)
+        self.moved_sizes = members.per_unit(size, moved)
+        common = members.per_unit(weight, before & after)
         self.common_squares = float((common ** 2).sum())
         self.accepted = {"reference": float(weight[before].sum()), "quantized": float(weight[after].sum())}
 
@@ -572,41 +664,42 @@ class Cell:
                 "efficiency_change": change, "relative_efficiency_change": relative,
                 "relative_rejection_change": a / b - 1 if relative is not None and b > ROUNDING * self.sum_of_sizes else None}
 
-    def limits(self, quantity: str, level: float, spread: dict | None) -> tuple[float, float] | None:
-        """One-sided limits at `level` on both sides, or None. spread: the values of the replicas of a target."""
-        value = self.values()
+    def few(self, quantity: str) -> bool:
+        """A few units carry the cell: what it does not show can not be bounded by them."""
+        members = self.members
+        entries = members.sum_of_sizes ** 2 / members.size_squares if members.size_squares else 0.0
+        if quantity != "migrated_fraction":
+            entries = min(entries, self.effective_entries["all"])
+        if quantity in ("relative_efficiency_change", "relative_rejection_change"):
+            entries = min(entries, self.effective_entries["accepted_by_reference"])
+        return entries < MIN_ENTRIES * (1 - 1e-9)
+
+    def limits(self, quantity: str, level: float) -> tuple[float, float] | None:
+        """One-sided limits at `level` on both sides at these cuts, or None."""
         if quantity == "relative_rejection_change":
-            found = self.limits("relative_efficiency_change", level, spread)
-            if found is None:
-                return None
-            low, high = found
-            return 1 / (1 + high) - 1 if high > -1 else math.inf, 1 / (1 + low) - 1 if low > -1 else math.inf
-        if value[quantity] is None or not self.rows:
+            return rejection_limits(self.limits("relative_efficiency_change", level))
+        value, z = self.values()[quantity], normal_quantile(level)
+        if value is None or not self.rows or self.few(quantity):
             return None
+        members, layers = self.members, self.members.layers
         if quantity == "migrated_fraction":
-            _, low, high = scaled_limits(self.moved_sizes / self.sum_of_sizes, self.unit_size / self.sum_of_sizes, level)
+            _, down, up = scaled_limits(self.moved_sizes, None, layers, level)
+            base, common = self.sum_of_sizes, members.size_squares
         else:
-            base = self.net if quantity == "efficiency_change" else self.accepted["reference"]
-            gained, gained_low, gained_high = scaled_limits(self.moves[self.moves > 0] / base, self.unit_size / base, level)
-            lost, lost_low, lost_high = scaled_limits(-self.moves[self.moves < 0] / base, self.unit_size / base, level)
-            up, down = math.hypot(gained_high - gained, lost - lost_low), math.hypot(gained - gained_low, lost_high - lost)
-            if quantity == "relative_efficiency_change":
-                if self.effective_entries["accepted_by_reference"] < MIN_ENTRIES:
-                    return None
-                extra = normal_quantile(level) * abs(value[quantity]) * math.sqrt(self.common_squares) / base
-                up, down = math.hypot(up, extra), math.hypot(down, extra)
-            low, high = value[quantity] - down, value[quantity] + up
-        if spread is not None:
-            if spread[quantity] is None:
-                return None
-            import numpy as np
-            # With tied scores the choice jumps between two cuts. The quantiles hold both where the width alone does not; they are
-            # taken at half the error, because the efficiency at the other cut fluctuates as well.
-            replicas, tail = spread[quantity], (1 - level) / 2
-            half = normal_quantile(level) * float(np.std(replicas, ddof=1))
-            low = min(low, value[quantity] - half, float(np.quantile(replicas, tail)))
-            high = max(high, value[quantity] + half, float(np.quantile(replicas, 1 - tail)))
+            _, down, up = scaled_limits(self.moves[self.moves > 0], -self.moves[self.moves < 0], layers, level)
+            base, common = (self.net, members.net_squares) if quantity == "efficiency_change" else \
+                (self.accepted["reference"], self.common_squares)
+        extra = z * abs(value) * math.sqrt(common)
+        low, high = value - math.hypot(down, extra) / base, value + math.hypot(up, extra) / base
         return (max(low, 0.0), min(high, 1.0)) if quantity == "migrated_fraction" else (low, high)
+
+
+def rejection_limits(found):
+    """The limits of the relative change of the rejection from those of the efficiency."""
+    if found is None:
+        return None
+    low, high = found
+    return 1 / (1 + high) - 1 if high > -1 else math.inf, 1 / (1 + low) - 1 if low > -1 else math.inf
 
 
 # ---------------------------------------------------------------- thresholds
@@ -620,6 +713,13 @@ class Ladder:
         falling = score[self.order]
         self.ends = np.flatnonzero(np.append(falling[1:] != falling[:-1], True)) if len(falling) else np.empty(0, dtype=int)
         self.scores = falling[self.ends]
+
+    def ranks(self):
+        """For each event the number of distinct scores that must pass so that it passes."""
+        import numpy as np
+        rank = np.empty(len(self.order), dtype=np.int64)
+        rank[self.order] = np.repeat(np.arange(1, len(self.ends) + 1), np.diff(np.append(-1, self.ends)))
+        return rank
 
     def efficiencies(self, weight):
         """The efficiency of the cut below each distinct score, or None without a positive net weight."""
@@ -648,9 +748,45 @@ class Ladder:
         middle = following + (lowest - following) / 2
         return middle if following < middle <= lowest else lowest
 
+    def compatible(self, weight, unit, target: float, reach: str, chosen: int, level: float):
+        """The numbers of passing scores that may be the choice in an infinite sample: neither neighbour refutes them at `level`.
+        weight: 0 for the events outside the class of the target."""
+        import numpy as np
+        w = weight[self.order]
+        if unit is None:
+            entry_squares = w ** 2
+            whole = entry_squares
+            all_squares, largest = float(entry_squares.sum()), float(np.abs(w).max())
+        else:
+            u = unit[self.order]
+            by_unit = np.argsort(u, kind="stable")  # the events of a unit in the order in which they pass
+            running = np.cumsum(w[by_unit])
+            starts = np.flatnonzero(np.append(True, np.diff(u[by_unit]) != 0))
+            before = np.empty(len(w))
+            before[by_unit] = running - w[by_unit] - np.repeat(running[starts] - w[by_unit][starts], np.diff(np.append(starts, len(w))))
+            totals = np.bincount(u, weights=w)
+            entry_squares, whole = 2 * w * before + w ** 2, w * totals[u]
+            all_squares, largest = float((totals ** 2).sum()), float(np.bincount(u, weights=np.abs(w)).max())
+        passed, squares, mixed = (np.append(0.0, np.cumsum(v)[self.ends]) for v in (w, entry_squares, whole))
+        total, z = float(w.sum()), normal_quantile(level)
+        side, side_squares, goal = (passed, squares, target) if target <= 0.5 else \
+            (total - passed, all_squares - 2 * mixed + squares, 1 - target)
+        variance = np.maximum(np.maximum(side_squares, squares - 2 * target * mixed + target ** 2 * all_squares), 0.0)
+        # Poisson limits of effective entries, expanded; the correction for the skewness only where it widens
+        refuted_low = side + z * np.sqrt(variance + largest ** 2) + largest * (z ** 2 + 2) / 3 < goal * total
+        refuted_high = side - z * np.sqrt(variance) > goal * total
+        too_small, too_large = (refuted_low, refuted_high) if target <= 0.5 else (refuted_high, refuted_low)
+        count = len(self.scores)
+        if reach == "at-most":  # eps(i) <= target < eps(i + 1)
+            keep = ~too_large & ~np.append(too_small[1:], False)
+        else:                   # eps(i - 1) < target <= eps(i)
+            keep = ~too_small & ~np.append(True, too_large[:-1])
+        keep[chosen] = True
+        return np.flatnonzero(keep[:count + 1])
+
 
 class Threshold:
-    """One threshold: the cut of both models in each stratum (the whole sample, or each bin) and the decisions."""
+    """One threshold: the cut of both models in each stratum (the whole sample, or each bin), the decisions and their limits."""
 
     def __init__(self, entry: dict, events: dict, config: dict) -> None:
         import numpy as np
@@ -661,70 +797,155 @@ class Threshold:
         self.covered = self.stratum >= 0
         self.rows = [np.flatnonzero(self.stratum == s) for s in range(strata)]
         self.ladders = {side: [Ladder(events[side][rows]) for rows in self.rows] for side in ("reference", "quantized")}
+        self.problems, self.found_pairs, self.members, self.stratum_cells = [None] * strata, {}, {}, {}
         if self.target:
-            self.cuts = self.chosen_cuts(events["weight"])
+            self.choose_cuts()
         else:
             self.cuts = {side: [evaluation._comparable_edges(np, events[side], [cut])[0] for cut in
                                 (entry[side] if entry["per_bin"] else [entry[side]])] for side in ("reference", "quantized")}
 
-    def chosen_cuts(self, weight) -> dict:
-        """The cut of each model that meets the target with these event weights; NaN in a stratum without the class."""
+    def choose_cuts(self) -> None:
+        """The cut of each model that meets the target; NaN in a stratum without the class. Notes why a choice has no limits."""
         import numpy as np
-        own = weight if self.class_number is None else np.where(self.events["class"] == self.class_number, weight, 0.0)
-        cuts = {}
+        weight = self.events["weight"]
+        self.own = weight if self.class_number is None else np.where(self.events["class"] == self.class_number, weight, 0.0)
+        self.cuts, self.passing = {}, {}
         for side, ladders in self.ladders.items():
-            cuts[side] = []
+            self.cuts[side], self.passing[side] = [], []
             for ladder, rows in zip(ladders, self.rows):
-                efficiency = ladder.efficiencies(own[rows])
-                cuts[side].append(math.nan if efficiency is None else
-                                  ladder.cut(ladder.choose(efficiency, self.target["efficiency"], self.target["reach"])))
-        return cuts
+                efficiency = ladder.efficiencies(self.own[rows])
+                passing = None if efficiency is None else ladder.choose(efficiency, self.target["efficiency"], self.target["reach"])
+                self.passing[side].append(passing)
+                self.cuts[side].append(math.nan if passing is None else ladder.cut(passing))
+        for number, rows in enumerate(self.rows):
+            if self.passing["reference"][number] is None:
+                continue
+            unit = evaluation._part(self.events["unit"], rows)
+            sizes = np.abs(self.own[rows]) if unit is None else np.bincount(unit, weights=np.abs(self.own[rows]))
+            rarer = min(self.target["efficiency"], 1 - self.target["efficiency"]) * float(self.own[rows].sum())
+            empty = [side for side in self.ladders if self.passing[side][number] == 0]
+            if empty:
+                self.problems[number] = f"no usable cut: nothing passes in the {' and the '.join(empty)} model, because no cut reaches the target"
+            elif rarer < MIN_ENTRIES * float(sizes.max()) * (1 - 1e-9):
+                self.problems[number] = (f"the target leaves {rarer / float(sizes.max()):.3g} times the largest weight of an event or group on one side of "
+                                         f"the cut; the error of the choice needs {MIN_ENTRIES}")
 
-    def decisions(self, cuts: dict) -> tuple:
+    def decisions(self) -> tuple:
         """(covered, passed by the reference, passed by the quantized model): one entry per event."""
         import numpy as np
-        table = {side: np.array([*values, math.nan]) for side, values in cuts.items()}  # stratum -1: the last entry
+        table = {side: np.array([*values, math.nan]) for side, values in self.cuts.items()}  # stratum -1: the last entry
         covered = self.covered & ~(np.isnan(table["reference"]) | np.isnan(table["quantized"]))[self.stratum]
         return covered, *(covered & (self.events[side] >= table[side][self.stratum]) for side in ("reference", "quantized"))
 
-    def spreads(self, cells: dict, config: dict) -> dict:
-        """Every quantity in every cell for each replica: the events fluctuate and both cuts are chosen again. None: too few
-        replicas in which the quantity exists."""
+    def pairs(self, number: int, level: float) -> list[tuple[int, int]]:
+        """Pairs of cuts, as numbers of passing scores, that may be the choice of the two models in an infinite sample: neither
+        model alone nor the paired difference of their efficiencies refutes them, each test at `level`."""
         import numpy as np
-        rng, events = np.random.default_rng(config["seed"]), self.events
-        units = len(events["weight"]) if events["unit"] is None else int(events["unit"].max(initial=-1)) + 1
-        names, width = list(config["classes"]), int(events["bin"].max(initial=0)) + 2  # column 0: outside the bins
-        place = events["class"] * width + events["bin"] + 1
-        shape = (max(len(names), 1), width)
+        if (number, level) in self.found_pairs:
+            return self.found_pairs[number, level]
+        rows, reach = self.rows[number], self.target["reach"]
+        own, unit = self.own[rows], evaluation._part(self.events["unit"], rows)
+        ladders = [self.ladders[side][number] for side in ("reference", "quantized")]
+        chosen = [self.passing[side][number] for side in ("reference", "quantized")]
+        kept = [ladder.compatible(own, unit, self.target["efficiency"], reach, start, level) for ladder, start in zip(ladders, chosen)]
+        ranks = [ladder.ranks() for ladder in ladders]
+        members = Members({"weight": self.own, "unit": self.events["unit"]}, rows[own != 0])
+        # events that pass, or fail, at every pair of cuts in question do not count
+        always = [r <= k[0] - 1 for r, k in zip(ranks, kept)]
+        never = [r > k[-1] + 1 for r, k in zip(ranks, kept)]
+        near = (own != 0) & ~(always[0] & always[1]) & ~(never[0] & never[1])
+        first, second = (r[near] for r in ranks)
+        weight, near_unit = own[near], evaluation._part(unit, near)
 
-        def sums(values) -> dict:
-            """The sum of the values in every cell."""
-            table = np.bincount(place, weights=values, minlength=shape[0] * width).reshape(shape)
-            found = {}
-            for name, b in cells:
-                own = table if name == EVERY else table[names.index(name)][None]
-                found[name, b] = float(own.sum() if b is None else own[:, b + 1].sum() if b + 1 < width else 0.0)
-            return found
-        found = {key: {q: [] for q in AT_THRESHOLD} for key in cells}
-        for _ in range(config["replicas"]):
-            times = rng.poisson(1.0, units).astype(float)
-            weight = events["weight"] * (times if events["unit"] is None else times[events["unit"]])
-            covered, before, after = self.decisions(self.chosen_cuts(weight))
-            sizes = np.abs(weight)
-            nets, totals, moved = sums(weight * covered), sums(sizes * covered), sums(sizes * (before != after))
-            accepted, others = sums(weight * before), sums(weight * after)
-            for key in cells:
-                usable = nets[key] > ROUNDING * totals[key]
-                values = {"migrated_fraction": moved[key] / totals[key] if totals[key] > 0 else None,
-                          "efficiency_change": (others[key] - accepted[key]) / nets[key] if usable else None,
-                          "relative_efficiency_change": others[key] / accepted[key] - 1
-                          if usable and accepted[key] > ROUNDING * totals[key] else None}
-                for name, value in values.items():
-                    if value is not None:
-                        found[key][name].append(value)
-        enough = 0.95 * config["replicas"]
-        return {key: {name: np.array(v) if len(v) >= enough else None for name, v in values.items()}
-                for key, values in found.items()}
+        def difference(i, j) -> tuple[float, float]:
+            """Limits of the weight that the quantized model accepts with j scores minus that of the reference with i scores."""
+            change = weight * ((second <= j).astype(float) - (first <= i))
+            moves = evaluation._event_sums(np, evaluation._part(near_unit, change != 0), change[change != 0])
+            value, down, up = scaled_limits(moves[moves > 0], -moves[moves < 0], members.layers, level)
+            return value - down, value + up
+        a, b = (1, 0) if reach == "at-most" else (0, 1)
+        last = [len(ladder.scores) for ladder in ladders]
+
+        def too_loose(i, j) -> bool:   # the quantized cut accepts more than the reference with the next score
+            return i + a <= last[0] and difference(i + a, j - b)[0] > 0
+
+        def too_tight(i, j) -> bool:
+            return j + a <= last[1] and difference(i - b, j + a)[1] < 0
+        choices, found = kept[1], {tuple(chosen)}
+        spots = np.unique(np.round(np.linspace(0, len(kept[0]) - 1, min(len(kept[0]), CUTS_TRIED))).astype(int))
+        shares = [np.append(0.0, np.cumsum(own[ladder.order])[ladder.ends]) for ladder in ladders]
+        for i in map(int, kept[0][spots]):
+            low, high = 0, len(choices)  # the first choice that is not too tight
+            while low < high:
+                middle = (low + high) // 2
+                low, high = (middle + 1, high) if too_tight(i, int(choices[middle])) else (low, middle)
+            tightest, high = low, len(choices)
+            low = 0                      # the first choice that is too loose
+            while low < high:
+                middle = (low + high) // 2
+                low, high = (low, middle) if too_loose(i, int(choices[middle])) else (middle + 1, high)
+            if tightest < low:
+                between = choices[tightest:low]
+                nearest = between[np.argmin(np.abs(shares[1][between] - shares[0][i]))]
+                found |= {(i, int(j)) for j in (between[0], nearest, between[-1])}
+        self.found_pairs[number, level] = sorted(found)
+        return self.found_pairs[number, level]
+
+    def cell_limits(self, rows, number: int, level: float) -> dict:
+        """Limits of every quantity in the events `rows` of one stratum: the hull over the pairs of cuts that may be right."""
+        import numpy as np
+        part = 1 - level
+        if "ranks" not in self.stratum_cells:
+            self.stratum_cells["ranks"] = {side: np.zeros(len(self.stratum), dtype=np.int64) for side in self.ladders}
+            for side, ladders in self.ladders.items():
+                for ladder, own in zip(ladders, self.rows):
+                    self.stratum_cells["ranks"][side][own] = ladder.ranks()
+        first, second = (self.stratum_cells["ranks"][side][rows] for side in ("reference", "quantized"))
+        members, hull = Members(self.events, rows), {}
+        for i, j in self.pairs(number, 1 - part * CHOICE_SHARE / 6):
+            cell = Cell(members, first <= i, second <= j)
+            for quantity in AT_THRESHOLD:
+                hull.setdefault(quantity, []).append(cell.limits(quantity, 1 - part * (1 - CHOICE_SHARE)))
+        return {q: None if None in found else (min(v[0] for v in found), max(v[1] for v in found)) for q, found in hull.items()}
+
+    def limits(self, cell: Cell, number: int | None, level: float) -> dict:
+        """The limits of every quantity of a cell at `level`. number: the bin of the cell, None for the whole sample."""
+        import numpy as np
+        if not self.target:
+            return {q: cell.limits(q, level) for q in AT_THRESHOLD}
+        nothing = dict.fromkeys(AT_THRESHOLD)
+        if not cell.rows or self.problem(number):
+            return nothing
+        rows = cell.members.rows
+        if not self.entry["per_bin"]:
+            return self.cell_limits(rows, 0, level)
+        if number is not None:
+            return self.cell_limits(rows, number, level)
+        # one choice per bin: the bins are independent parts of the whole sample
+        z, parts, out = normal_quantile(level), [], {}
+        _, before, after = self.decisions()
+        for s in np.unique(self.stratum[rows]):
+            inside = rows[self.stratum[rows] == s]
+            own = Cell(Members(self.events, inside), before[inside], after[inside])
+            parts.append((own, own.values(), self.cell_limits(inside, int(s), level)))
+        value = cell.values()
+        for quantity in AT_THRESHOLD[:3]:
+            if value[quantity] is None or any(v[quantity] is None or found[quantity] is None for _, v, found in parts):
+                out[quantity] = None
+                continue
+            share = [{"migrated_fraction": c.sum_of_sizes / cell.sum_of_sizes, "efficiency_change": c.net / cell.net,
+                      "relative_efficiency_change": c.accepted["reference"] / max(cell.accepted["reference"], ROUNDING)}[quantity] for c, _, _ in parts]
+            spread = [z * abs(v[quantity] - value[quantity]) * abs(s) / math.sqrt(max(c.effective_entries["all"], ROUNDING)) for s, (c, v, _) in zip(share, parts)]
+            join = sum if self.events["unit"] is not None else lambda terms: math.sqrt(sum(t * t for t in terms))
+            down, up = (join([abs(s) * abs(found[quantity][k] - v[quantity]) for s, (_, v, found) in zip(share, parts)] + spread) for k in (0, 1))
+            out[quantity] = value[quantity] - down, value[quantity] + up
+        out["relative_rejection_change"] = rejection_limits(out["relative_efficiency_change"])
+        return out
+
+    def problem(self, number: int | None) -> str | None:
+        """Why the choice of the cuts has no limits in this bin (None: in the whole sample), or None."""
+        problems = [self.problems[number]] if self.entry["per_bin"] and number is not None else self.problems
+        return next((p for p in problems if p), None)
 
 
 def number_or_null(value):
@@ -802,7 +1023,8 @@ def difference_report(ordered, signed, units: int, level: float) -> dict:
 
 
 def format_flags(events: dict, config: dict, warnings: list[str]) -> dict:
-    """Per event: quantized score at an end, clipped (the reference lies beyond that end by more than one step), wrapped."""
+    """Per event: quantized score at an end; reference beyond the range by more than one step, and then stored at that end
+    (clipped), on the other half of the range (wrapped) or elsewhere; reference beyond the range by one step or less."""
     import numpy as np
     raw, reference, declared = events["quantized_stored"], events["reference_stored"], config["number_format"]
     if declared:
@@ -819,11 +1041,19 @@ def format_flags(events: dict, config: dict, warnings: list[str]) -> dict:
         at_low, at_high = (raw - low < max(step / 4, stored)), (high - raw < max(step / 4, stored))
         slack = step * (1 + 1e-6) + stored
         below, above = reference < low - slack, reference > high + slack
-        return {"at_smallest": at_low, "at_largest": at_high, "clipped": (at_low & below) | (at_high & above),
-                "wrapped": (below & (raw > (low + high) / 2)) | (above & (raw < (low + high) / 2))}
-    if not len(raw):
-        return {"at_smallest": raw < 0, "at_largest": raw < 0, "clipped": None, "wrapped": None}
-    return {"at_smallest": raw == raw.min(), "at_largest": raw == raw.max(), "clipped": None, "wrapped": None}
+        beyond, clipped = below | above, (at_low & below) | (at_high & above)
+        middle = (low + high) / 2  # a zero lies within a step of the middle of a signed format: no sign of wrapping
+        wrapped = ((below & (raw > middle + step)) | (above & (raw < middle - step))) & ~clipped
+        flags = {"at_smallest": at_low, "at_largest": at_high, "beyond_the_range": beyond, "clipped": clipped, "wrapped": wrapped,
+                 "other_overflow": beyond & ~clipped & ~wrapped,
+                 "up_to_one_step_beyond": ((reference < low - stored) | (reference > high + stored)) & ~beyond}
+        for key, text in (("wrapped", "came out on the other half of the range (overflow that wraps)"),
+                          ("other_overflow", "were not stored at that end (an overflow set to zero, or a format with another end)")):
+            if flags[key].any():
+                warnings.append(f"{int(flags[key].sum())} event(s) with a reference beyond the range of number_format {text}")
+        return flags
+    ends = (raw == raw.min(), raw == raw.max()) if len(raw) else (raw < 0, raw < 0)
+    return {"at_smallest": ends[0], "at_largest": ends[1]}
 
 
 def format_report(events: dict, flags: dict, config: dict, rows_of: dict) -> dict:
@@ -842,10 +1072,9 @@ def format_report(events: dict, flags: dict, config: dict, rows_of: dict) -> dic
     for (name, b), rows in rows_of.items():
         size, entry = np.abs(events["weight"][rows]), {"class": name, "bin": None if b is None else bin_name(config, b), "events": len(rows)}
         for key, flag in flags.items():
-            if flag is not None:
-                chosen = flag[rows]
-                entry[key] = {"events": int(chosen.sum()), "fraction": float(chosen.mean()) if len(rows) else None,
-                              "weighted_fraction": float(size[chosen].sum() / size.sum()) if size.sum() > 0 else None}
+            chosen = flag[rows]
+            entry[key] = {"events": int(chosen.sum()), "fraction": float(chosen.mean()) if len(rows) else None,
+                          "weighted_fraction": float(size[chosen].sum() / size.sum()) if size.sum() > 0 else None}
         report["cells"].append(entry)
     return report
 
@@ -898,21 +1127,20 @@ def run(args) -> tuple[str, dict]:
     units = {key: unit_count(events, rows) for key, rows in rows_of.items()}
     differences = [{"class": name, "bin": None if b is None else bin_name(config, b),
                     **difference_report(ordered[name, b], signed[rows], units[name, b], level)} for (name, b), rows in rows_of.items()]
-    thresholds, cells, spreads, separates_nothing = [], {}, {}, {}
+    thresholds, cells, bounds_of, chosen_at, separates_nothing = [], {}, {}, {}, {}
     for entry in config["thresholds"]:
         threshold = Threshold(entry, events, config)
-        covered, before, after = threshold.decisions(threshold.cuts)
+        covered, before, after = threshold.decisions()
         inside = {key: rows[covered[rows]] for key, rows in rows_of.items()}
-        own = {key: Cell(events, rows, before, after) for key, rows in inside.items()}
-        spread = threshold.spreads(rows_of, config) if threshold.target and covered.any() else {}
-        cells[entry["name"]], spreads[entry["name"]] = own, spread
+        own = {key: Cell(Members(events, rows), before[rows], after[rows]) for key, rows in inside.items()}
+        cells[entry["name"]], chosen_at[entry["name"]] = own, threshold
         cuts = ladder_report(threshold, config)
         both = [c["reference"]["passes"] == c["quantized"]["passes"] != "part" for c in cuts]
         separates_nothing[entry["name"]] = {b: all(both) if b is None or not entry["per_bin"] else both[b] for _, b in rows_of}
         listed = []
         for (name, b), cell in own.items():
             values = cell.values()
-            found = {q: cell.limits(q, level, spread.get((name, b))) for q in AT_THRESHOLD}
+            found = bounds_of[entry["name"], (name, b), level] = threshold.limits(cell, b, level)
             listed.append({"class": name, "bin": None if b is None else bin_name(config, b), "events": cell.rows,
                            "effective_entries": cell.effective_entries, "migrated_events": cell.migrated_rows,
                            "efficiency": cell.efficiency,
@@ -936,9 +1164,10 @@ def run(args) -> tuple[str, dict]:
         quantity, bounds, reason = tolerance["quantity"], (tolerance["minimum"], tolerance["maximum"]), None
         rows, allowed = rows_of[key], bounds
         if name is not None:
-            cell, spread = cells[name][key], spreads[name].get(key)
-            value = cell.values()[quantity]
-            limits, strict = (cell.limits(quantity, c, spread) for c in (level, corrected))
+            cell, value = cells[name][key], cells[name][key].values()[quantity]
+            if (name, key, corrected) not in bounds_of:
+                bounds_of[name, key, corrected] = chosen_at[name].limits(cell, key[1], corrected)
+            limits, strict = (bounds_of[name, key, c][quantity] for c in (level, corrected))
             if not cell.rows:
                 reason = "no event"
             elif value is None:
@@ -946,8 +1175,11 @@ def run(args) -> tuple[str, dict]:
             elif separates_nothing[name][key[1]]:
                 limits, reason = None, ("both models accept every event or both reject every event at this threshold: nothing was compared; "
                                         "check the cut and the scale of the scores")
+            elif chosen_at[name].problem(key[1]):
+                limits, reason = None, chosen_at[name].problem(key[1])
             elif limits is None:
-                reason = f"fewer than {MIN_ENTRIES} effective entries accepted by the reference, or too few replicas with a value"
+                reason = (f"fewer than {MIN_ENTRIES} effective entries in the cell, or accepted by the reference for a relative change: too few events, "
+                          "or a few heavy ones carry it")
         elif not len(rows):
             value = limits = strict = None
             reason = "no event"
@@ -962,12 +1194,14 @@ def run(args) -> tuple[str, dict]:
             limits, strict = (quantile_limits(ordered[key], units[key], p, c) for c in (level, corrected))
             if limits[1] == math.inf:
                 reason = f"{units[key]} independent entries are too few for an upper limit of this quantile"
-        else:  # clipped_fraction: a cell in which the decision "clipped" is the change
-            cell = Cell(events, rows, np.zeros(len(flags["clipped"]), dtype=bool), flags["clipped"])
+        else:  # clipped_fraction: a cell in which "beyond the range" is the change of the decision
+            cell = Cell(Members(events, rows), np.zeros(len(rows), dtype=bool), flags["beyond_the_range"][rows])
             value = cell.values()["migrated_fraction"]
-            limits, strict = (cell.limits("migrated_fraction", c, None) for c in (level, corrected))
+            limits, strict = (cell.limits("migrated_fraction", c) for c in (level, corrected))
             if value is None:
                 reason = "all weights are 0"
+            elif limits is None:
+                reason = f"fewer than {MIN_ENTRIES} effective entries: too few events, or a few heavy ones carry the cell"
         verdict = judge(value, limits, strict, *allowed)
         if verdict == "inconclusive" and reason is None:
             reason = "the interval reaches across the tolerance: more events, or another tolerance declared beforehand, are needed"
