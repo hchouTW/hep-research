@@ -3,7 +3,15 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
-## Unreleased
+## 0.94.0 (2026-12-29)
+
+Minor release (PR #538): joint design of triggers and offline selections. Contracts 3.40.0 with the new artifact type `trigger-design`, `CORE_VERSION` 2.7.0, profiles
+`experiment:ams-02` 2.4.0 and `experiment:eic` 0.6.3; adapter versions unchanged. Five new scripts in hep-detector, opt-in options of `efficiency.py turn-on`, two reference
+pages and three worked examples on synthetic data. Existing artifacts keep their validation results, and no earlier result changes. The descriptions of hep-detector and
+hep-measurement change. The release regenerates no committed output.
+
+Known limits: the rules do not notice three kinds of wrong trigger design, among them a path that can never fire (`docs/dev/trigger-selection/gates/T6.md`). hep-ml does not yet
+point to hep-measurement for a cut on a trained score under a rate budget. The routing changes were checked from the texts, not with a live model.
 
 - **AMS-02: the heavy-nuclei paper PRL 136, 241002 (2026; doi 10.1103/d2vf-fw3v) is recorded in full.** Ten new dataset records with values from the
   official AMS tables: the P, Cl, Ar, K and Ca fluxes, the F and S fluxes updated to 13.5 years, and the P/S, Cl/Ar and K/Ca ratios (the Si flux was

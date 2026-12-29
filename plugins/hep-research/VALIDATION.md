@@ -9162,3 +9162,31 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.93.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## 0.94.0 release check (2026-12-29, CI, Slurm and login node)
+
+Release branch `release/0.94.0`, based on `da7788d2`, the head of PR #538. Minor release, approved by the maintainer on 2026-12-29 together with the merge of PR #538 and the
+publication:
+- PR #538: artifact type `trigger-design`, five scripts in hep-detector, options of `efficiency.py turn-on`, two reference pages, three worked examples, profile and routing
+  changes (entries TRIGSEL-T0 to TRIGSEL-T6);
+- contracts 3.40.0, `CORE_VERSION` 2.7.0, profiles `experiment:ams-02` 2.4.0 and `experiment:eic` 0.6.3, adapter versions unchanged. No science correction.
+
+What changed on the release branch: version 0.94.0 in the same 15 files as 0.93.0; a CHANGELOG `0.94.0` section made from the former `Unreleased` entries; the manifest window of
+the plugin's `.gitattributes` moves to 0.71.0..0.94.0 (0.70.0 dropped). No committed output is regenerated: the records of the three trigger examples keep the version 0.93.0 that
+produced them.
+
+| Check | Result |
+|---|---|
+| full run, slow tier and speed gate of `dc917527` (working history; the later commits change records and one word of the CHANGELOG), Slurm | pass, no failing test id |
+| static checks of the merged branch before the author of four commits was replaced (same files) | pass |
+| ruff and mypy as in CI, and the tests of the contract, after type hints were added to `contracts/trigger_design.py` (no change of behaviour) | pass |
+| the changed and new test modules, after the mutations of the trigger-design fixtures moved from `test_robustness.py` (over the 600 s limit in CI) to two modules of their own and one test was made to accept Windows paths | pass here; Windows only in CI |
+| tests of the three trigger examples with version 0.94.0 | pass |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `check_ownership.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check` | pass |
+| CI on PR #538 at its final head | required to pass before its merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.94.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
