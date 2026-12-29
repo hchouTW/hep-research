@@ -34,3 +34,4 @@ interfaces: {version: 4, changes: ["4: reader accepts unnamed columns and other 
 - 2026-12-28 22:14 UTC trains 22 and 23 landed: JN-5, Q1, J; author allowed hours for Q1, Q3, I; sign-off pack on hold, FIX-2 repairs N1
 - 2026-12-28 23:13 UTC trains 24 and 25 landed: JN-4, I; FIX-2 round 2 after review 1; FIX-3 opened (T8 step 1)
 - 2026-12-28 23:37 UTC train 26 landed: Q3
+- 2026-12-29 02:00 UTC author allowed FIX-2 up to 22 core-hours; FIX-2 passed review 3; FIX-4 opened (closing texts)

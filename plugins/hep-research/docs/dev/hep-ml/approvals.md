@@ -18,3 +18,4 @@ Date 2026-12-28. Origin: `author` (answers of that day), `discovered` (driver `f
 | Paid model runs; public data (WP-M2) | no | author |
 | Q1: up to 5 more core-hours, beyond 1.5 times its card and from the 30% reserve, for its final checks (2026-12-28) | yes; Q1 only | author |
 | Q3: up to 3 more core-hours, beyond 1.5 times its card; I: up to 6 more, within its own limit; both from the 30% reserve (2026-12-28) | yes; these two only | author |
+| FIX-2: up to 4 more core-hours, beyond 1.5 times its card (22 in all), from the 30% reserve (2026-12-29) | yes; FIX-2 only | author |
