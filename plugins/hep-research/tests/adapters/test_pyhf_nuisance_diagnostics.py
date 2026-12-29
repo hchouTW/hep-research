@@ -200,8 +200,8 @@ class ScaleOfTheSignalYield(unittest.TestCase):
         for b, w in ((1e4, 0.2), (5e5, 0.05), (5e5, 0.2), (3e6, 0.2)):
             signal, want = math.sqrt(b) * 1e2, math.sqrt(b + (self.slope(w) * b) ** 2)
             for alpha, across in ((0.0, -0.04), (0.0, 0.001), (0.0, 0.04), (0.04, 0.0), (0.06, 0.0)):
-                def ends_there(data, model, fixed=None, init=None, _alpha=alpha, _across=across, _b=b, _signal=signal):
-                    p, value = fit(data, model, fixed=fixed, init=init)
+                def ends_there(observed, model, fixed=None, init=None, _alpha=alpha, _across=across, _b=b, _signal=signal):
+                    p, value = fit(observed, model, fixed=fixed, init=init)
                     if fixed is None:
                         p[1 - model.config.poi_index], p[model.config.poi_index] = _alpha, 0.0
                         p[model.config.poi_index] = (_b - model.expected_actualdata(p)[0] + _across * math.sqrt(_b)) / _signal
