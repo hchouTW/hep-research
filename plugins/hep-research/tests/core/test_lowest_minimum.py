@@ -145,7 +145,115 @@ class NotUnique(unittest.TestCase):
         self.assertEqual(code, 0, got)
         self.assertAlmostEqual(got["t"], want["t"], delta=1e-5)
 
-    def test_errors_and_best_fits_stay_refused_in_plain_words(self):
+    def test_a_profile_interval_is_that_of_the_card_with_one_normalization(self):
+        """mu is determined although the two normalizations are not; refused before."""
+        _, want = run("profile", self.ONE, "--cl", "0.95")
+        code, got = run("profile", self.TWO, "--cl", "0.95")
+        self.assertEqual(code, 0, got)
+        self.assertAlmostEqual(got["mu_hat"], want["mu_hat"], delta=1e-4)
+        for end in ("lower", "upper"):
+            self.assertAlmostEqual(got["interval"][end], want["interval"][end], delta=2e-4 * want["interval"]["upper"])
+        self.assertTrue(any(w.startswith("best-fit-not-unique") for w in got["warnings"]), got["warnings"])
+
+    def test_a_profile_interval_around_a_level_poi(self):
+        """The signal has the shape of a free background: every mu from 0 to 3.5 fits equally well, and the interval ends where -ln L has risen.
+        Oracle: 0.93.0 (4.293749) and the second likelihood. No best-fit mu is given."""
+        doc = CARDS["signal_like_background"]
+        code, out = run("profile", doc, "--cl", "0.95")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["interval"]["lower"], 0.0)
+        self.assertAlmostEqual(out["interval"]["upper"], 4.293749, delta=2e-4)
+        second = Second(doc)
+        rise = second.lowest(out["interval"]["upper"], [[4.2, 0.0, 0.0], [4.2, 0.1, 0.1]]) - second.lowest(None, [[1.0, 0.8, 0.0]])
+        self.assertAlmostEqual(math.sqrt(2.0 * rise), NORMAL.inv_cdf(0.975), delta=3e-3)
+        self.assertIsNone(out["mu_hat"])
+        self.assertAlmostEqual(out["mu_hat_range"]["to"], 3.5365, delta=0.05)
+
+    def test_a_level_part_that_ends_on_a_bound_is_seen(self):
+        """The best fit is certified at mu = 0, one end of a level part, in a card without a constrained nuisance. It was printed as the best
+        fit, and profile went on to neyman. Oracle: the interval for the free sum of both, which gives mu <= k_hat * 30 / 6."""
+        doc = two_bins([("k", (30.0, 24.0))], observed=(66, 60), signal=(6.0, 4.8))
+        fit = iv.Problem(ms.from_document(doc)).fit(None, None)
+        self.assertTrue(fit.usable)
+        self.assertFalse(fit.ok)
+        self.assertEqual(fit.level["parameter"], "mu")
+        code, out = run("profile", doc, "--cl", "0.95")
+        self.assertEqual(code, 0, out)
+        alone = two_bins([], observed=(66, 60), signal=(6.0, 4.8))
+        _, want = run("profile", alone, "--cl", "0.95")
+        self.assertAlmostEqual(out["interval"]["upper"], want["interval"]["upper"], delta=1e-3)
+        self.assertEqual(out["interval"]["lower"], 0.0)
+
+    def test_no_profile_interval_where_the_poi_has_no_limit(self):
+        """Negative control: a background with the signal's shape that can be negative."""
+        doc = two_bins([("k", (5.0, 12.0)), ("m", (15.0, 12.0))])
+        for p in doc["parameters"][1:]:
+            p.pop("lower")
+        code, out = run("profile", doc, "--cl", "0.95")
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("interval", out)
+        self.assertIn("do not limit the POI", out["error"])
+
+    def test_one_bin_and_two_undetermined_combinations(self):
+        """Signal and both halves of a background have one shape in one bin. Refused before; oracle: the card with the background in one piece."""
+        doc = CARDS["one_bin_split"]
+        one = json.loads(json.dumps(doc))
+        first, second = one["samples"][:2]
+        self.assertEqual(first["modifiers"][1:], second["modifiers"][1:])
+        first["yields"] = [a + b for a, b in zip(first["yields"], second["yields"])]
+        one["samples"].remove(second)
+        gone = second["modifiers"][0]["parameter"]
+        one["parameters"] = [p for p in one["parameters"] if p["name"] != gone]
+        _, want = run("cls", one, "--cl", "0.95")
+        code, got = run("cls", doc, "--cl", "0.95")
+        self.assertEqual(code, 0, got)
+        for key in ("upper_limit", "clsb_upper_limit"):
+            self.assertAlmostEqual(got[key], want[key], delta=1e-4 * want["upper_limit"])
+        for name, v in want["expected"].items():
+            self.assertAlmostEqual(got["expected"][name], v, delta=1e-4 * v)
+
+    def test_the_level_part_is_that_of_the_last_best_fit(self):
+        """A run that starts again from a lower minimum kept the level part of the higher one, in which q was set to 0."""
+        problem = iv.Problem(ms.from_document(self.ONE))
+        problem.level = {"parameter": "mu", "from": 0.0, "to": 5.0, "flat": True}
+        problem.fit(None, 3.0)
+        self.assertIsNotNone(problem.level)                  # a conditional fit is no best fit
+        problem.fit(None, None)
+        self.assertIsNone(problem.level)
+
+    def test_a_limit_where_the_asimov_data_do_not_constrain_the_signal(self):
+        """q of the Asimov data is 0 up to mu = 5.62, and its rounding, 1e-16, set the CLs+b limit: 4.88288, just above mu-hat 4.88276.
+        Oracle: the second likelihood: q of the Asimov data 0 below 5.6 and above 0.001 at 5.8."""
+        doc = CARDS["no_width"]
+        code, out = run("cls", doc, "--cl", "0.9")
+        self.assertEqual(code, 0, out)
+        limit = out["clsb_upper_limit"]
+        second, at = Second(doc), list(out["detail"]["asimov_at"])
+        asimov = second.on(second.counts(at), {})
+        q = [2.0 * asimov.lowest(limit * part, [[limit, 0.6, 0.95], [limit, 0.5, 0.9]]) for part in (0.99, 1.03)]
+        self.assertLess(q[0], 1e-5)
+        self.assertGreater(q[1], 1e-3)
+        self.assertTrue(any(w.startswith("clsb-limit-without-width") for w in out["warnings"]))
+        with mock.patch.object(iv.Problem, "_undetermined", return_value=0):          # the level part of the Asimov fit is not seen
+            _, unseen = run("cls", doc, "--cl", "0.9")
+        self.assertAlmostEqual(unseen["clsb_upper_limit"], 5.6219, delta=1e-3)
+        _, ordinary = run("cls", self.TWO, "--cl", "0.9")
+        self.assertFalse(any(w.startswith("clsb-limit-without-width") for w in ordinary["warnings"]))
+
+    def test_the_cls_limit_where_the_asimov_data_do_not_constrain_the_signal(self):
+        """q of the Asimov data is 0 up to mu = 18.5. CLs is exp(-q / 2) there, its limit for a small q of the Asimov data, and not 1.
+        Oracle: q of the second likelihood is -2 ln(1 - cl)."""
+        doc = CARDS["no_width_cls"]
+        code, out = run("cls", doc, "--cl", "0.9")
+        self.assertEqual(code, 0, out)
+        second, limit = Second(doc), out["upper_limit"]
+        q = 2.0 * (second.lowest(limit, [[limit, 0.25, 1.05]]) - second.lowest(None, [[15.7, 0.21, 1.05]]))
+        self.assertAlmostEqual(q, -2.0 * math.log(0.1), delta=5e-3)
+        self.assertAlmostEqual(limit, 16.66239, delta=1e-4)
+        self.assertNotIn("the data has the same minimum", json.dumps(out["warnings"]))      # that of the data is unique, on a bound
+        self.assertIn("the Asimov data has the same minimum", json.dumps(out["warnings"]))
+
+    def test_errors_stay_refused_in_plain_words(self):
         code, out = run("wald", self.TWO)
         self.assertNotEqual(code, 0)
         self.assertIn("the best fit is not unique", json.dumps(out))

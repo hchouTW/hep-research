@@ -486,6 +486,7 @@ class Problem:
         self._last_toy: tuple | None = None  # (data set, its Problem) of the last toy (_toy)
         self.generated = False               # the data are a toy
         self.level: dict | None = None       # where the best fit of the data is not unique (Fit.level)
+        self.no_width: float | None = None   # an asymptotic CLs+b limit where the Asimov data do not constrain the POI (cls_asymptotic)
         self.asimov: Problem | None = None   # the Problem of the Asimov data set of an expected limit (on)
 
     def on(self, dataset) -> "Problem":
@@ -750,6 +751,7 @@ class Problem:
         far = any(v - p.heights.get(None, math.inf) > FAR_FIT for p in parts for v in p.heights.values())
         notes = [LEVEL_NOTE.format(what, p.level["parameter"], _shown(p.level["from"]), _shown(p.level["to"]))
                  for what, p in zip(("the data", "the Asimov data"), parts) if p.level]
+        notes += [WIDTH_NOTE.format(_shown(self.no_width))] if self.no_width is not None else []
         return notes + minima_messages(any(p.several for p in parts), self.model.same_side, self.unconstrained, far,
                                FIT_RATE if self.asimov is None and self.model.expansion() is not None else CLS_RATE if self.asimov else "",
                                any(p.unsearched for p in parts))
@@ -1970,12 +1972,16 @@ def _searched_limits(prob: Problem, expected: Problem, globs: tuple, sel, equati
                     # every POI value of a level best fit has q = 0; the rounding of the fits, 1e-9 on the data and 1e-21 on the Asimov
                     # data, would give any p-value in the asymptotic formulas, which divide by the root of the second
                     flat = problem.level if problem.level is not None and problem.level["parameter"] == problem.poi else None
-                    cache[float(mu)] = 0.0 if flat is not None and flat["to"] is not None and flat["from"] <= mu <= flat["to"] else value
+                    level = flat is not None and flat["to"] is not None and flat["from"] <= mu <= flat["to"] and value <= LEVEL_Q
+                    cache[float(mu)] = 0.0 if level else value
                     (passed if problem.scan else kept)[problem][float(mu)] = problem.pool[:1 if problem.scan else 2]
                 return cache[float(mu)]
             q.cache = cache
             return q
         return on(prob, globs[0]), on(expected, globs[1])
+
+    def stands(g, mu, hi) -> bool:           # an equation can have a place (ends) where it steps over 0
+        return solves(g, mu, lo, first - lo, hi) or hasattr(g, "ends") and g.ends(mu)
 
     def roots(q) -> list:
         return [_root_decreasing(f(*q), lo, hi, first, _seen(*(q[k] for k in sets))) for f, sets, hi in equations]
@@ -2009,12 +2015,12 @@ def _searched_limits(prob: Problem, expected: Problem, globs: tuple, sel, equati
             prob.side_only = expected.side_only = None
         for k, mu in wrong:
             kept[(prob, expected)[k]].pop(mu, None)
-        if not lower and not wrong and all(solves(f(*q), mu, lo, first - lo, hi) for mu, (f, _, hi) in zip(values, equations)):
+        if not lower and not wrong and all(stands(f(*q), mu, hi) for mu, (f, _, hi) in zip(values, equations)):
             return values, *q
     q = statistics()
     values = roots(q)
     for mu, (f, _, hi) in zip(values, equations):
-        if not solves(f(*q), mu, lo, first - lo, hi):
+        if not stands(f(*q), mu, hi):
             raise FitFailed(f"fit-converged: no limit: near {prob.poi} = {mu:g} the fits end in different minima, so that the test statistic "
                             "jumps over the value that defines the limit")
     return values, *q
@@ -2056,12 +2062,18 @@ def cls_asymptotic(prob: Problem, sel, cl: float, hi: float | None = None) -> di
 
     def ratio(q_o, q_e):                       # the equations are those of likelihood_limits._asymptotic_cls_results
         def observed(m):
-            p = _cls_asymptotic(q_o(m), q_e(m))
+            p = math.exp(-0.5 * q_o(m)) if level(m, q_e) else _cls_asymptotic(q_o(m), q_e(m))        # its limit for a small q_e
             return math.log(p / (1.0 - cl)) if p > 0.0 else -math.inf
         return observed
 
+    def level(m, q_e) -> bool:                 # q of the Asimov data is rounding only: elsewhere it grows with the square of the distance
+        return q_e(m) <= LEVEL_Q and m - mu_b > LEVEL_NEAR * (reach - mu_b)
+
     def upper(q_o, q_e):
-        return lambda m: _clsb_asymptotic(q_o(m), q_e(m)) / (1.0 - cl) - 1.0
+        def observed(m):
+            return _clsb_asymptotic(q_o(m), 0.0 if level(m, q_e) else q_e(m)) / (1.0 - cl) - 1.0
+        observed.ends = lambda m: level(mu_b + (1.0 - 1e-6) * (m - mu_b), q_e)      # the formula steps down there: _searched_limits
+        return observed
 
     def band(target):
         return lambda q_o, q_e: lambda m: target - math.sqrt(max(q_e(m), 0.0))
@@ -2105,6 +2117,8 @@ def cls_asymptotic(prob: Problem, sel, cl: float, hi: float | None = None) -> di
             raise IntervalsError(f"asymptotic CLs: {beyond or exc}") from exc
     observed, *bands = limits[:1 + len(BANDS)]
     clsb_obs, *bands_clsb = limits[1 + len(BANDS):]
+    if clsb_obs is not None and (level(clsb_obs, q_a) or abs((at := upper(q_obs, q_a))(clsb_obs)) > SOLVED and at.ends(clsb_obs)):
+        prob.no_width = clsb_obs
     expected_clsb = {nm: v for (nm, _), v in zip(BANDS, bands_clsb)}
     return {"observed_upper_limit": observed,
             "observed_clsb_upper_limit": clsb_obs, "b_only_generated_at": mu_b,
@@ -3181,6 +3195,7 @@ def restarted(run: Run, runner) -> dict:
             run.selections.clear()
             run.ensemble_sample.clear()
             run.prob.log = FitLog()
+            run.prob.no_width = None
     raise AssertionError("not reached")
 
 
