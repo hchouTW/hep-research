@@ -35,12 +35,12 @@ def main():
     copy = p.parse_args().work / "plugin"
     shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns("*.root", "*.b64", "*.npz", "__pycache__"))
     result = {"undamaged copy accepted": run(copy) == 0}
-    for name, file, old, new in VARIANTS:
+    for name, file, right_text, damaged_text in VARIANTS:
         path = copy / file
         text = path.read_text(encoding="utf-8")
-        if old not in text:
+        if right_text not in text:
             raise SystemExit(f"{name}: the text to damage is not in {file}")
-        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+        path.write_text(text.replace(right_text, damaged_text, 1), encoding="utf-8")
         result[name] = run(copy) == 1
         path.write_text(text, encoding="utf-8")
     shutil.rmtree(copy)

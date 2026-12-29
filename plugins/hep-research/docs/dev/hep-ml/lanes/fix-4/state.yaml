@@ -30,5 +30,8 @@ ci:
   bdt-backend: time limit 60 minutes (20 to 51 minutes in the same trains)
   not_shown: no run on a GitHub runner; permissions, secrets and module lists unchanged
 broken_variants: {of_the_checker: 9, found: 9, undamaged_copy: accepted}
+local_checks:         # login node, on the draft
+  passed: [check_texts, capability_map, reference_inventory, check_wiring, check_packaging, check_routing_static, check_layering, check_naming, test_pyproject, test_capability_map, test_reference_inventory, test_scifix_ledger, test_interfaces, test_lane_p1, test_doc_consistency, test_documented_output_claims]
+  not_run: the rest of tests/tools, G1 and G6 as jobs, the PyTorch job with the table packages
 gates: {}              # after the take-in
 core_hours: 0          # login node only
