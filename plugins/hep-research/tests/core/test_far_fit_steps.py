@@ -242,6 +242,22 @@ class RefusedOrShort(unittest.TestCase):
                 near = min(ts.model.nll(m, [size * v for v in signs], [row["n"]], [0.0] * 3) for m in (fit["mu_hat"] + 1e-3 * d for d in range(-4000, 4001, 5)))
                 self.assertGreater(near, fit["nll"] - 1e-9)
 
+    def test_the_end_of_a_long_level_range(self):
+        """Two bins and three free normalizations: -ln L is level along a line, which ends where fa meets its bounds. Oracle: the solution of
+        the two linear equations there. The range ended at 64903.45."""
+        doc = CARDS["level_range"]
+        code, out = run(iv.main, ["profile", "--cl", "0.95"], doc, "--model")
+        n, (a, b, s) = doc["channels"][0]["observed"], [x["yields"] for x in doc["samples"]]
+        ends = []
+        for fa in (1.3, -1000.0):
+            left = [n[i] - fa * a[i] for i in (0, 1)]
+            ends.append((b[0] * left[1] - b[1] * left[0]) / (b[0] * s[1] - b[1] * s[0]))
+        got = out["mu_hat_range"]
+        self.assertAlmostEqual(got["from"], ends[0], delta=1.0)          # -ln L may rise by the tolerance of a fit, 0.5 here
+        self.assertAlmostEqual(got["to"], ends[1], delta=1.0)
+        self.assertLess(got["from"], ends[0])
+        self.assertGreater(got["to"], ends[1])
+
 
 if __name__ == "__main__":
     unittest.main()

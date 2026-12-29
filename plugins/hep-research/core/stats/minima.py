@@ -42,6 +42,7 @@ LEVEL_STEP = 0.05           # first step along an undetermined combination, in u
 LEVEL_FLAT = 0.1            # a level part longer than this part of the distance at which -ln L has risen by 1/2 is flat
 LEVEL_REACH = 1e6           # and the step after which it has no end
 LEVEL_HALVES = 12           # halvings between the last level point and the first higher one
+LEVEL_ENDS, LEVEL_SHARP = 24, 1e-5   # at most so many halvings for the end of a level part, until it is known to this share of the part
 LOCAL_STEP = 0.05           # step of the measured curvature, in units of the known minimum's (Differences._local)
 LOCAL_LEAST = 0.1           # and its least value, in units of the known one: a flatter valley is found with short steps too
 LOCAL_SAME = 1.5            # ratio of the two curvatures up to which the mixed elements of the known Hessian are kept
@@ -500,7 +501,9 @@ def level(conditional, f, at: int, x, height: float, lower, upper, ends: bool = 
                         break
                 if h >= height + 0.5:
                     far = abs(v - point[at])
-                for _ in range(LEVEL_HALVES if ends else 0):
+                for _ in range(LEVEL_ENDS if ends else 0):
+                    if abs(high - last) <= LEVEL_SHARP * abs(high - point[at]):
+                        break
                     middle = 0.5 * (last + high)
                     ok, h, z = conditional(middle, start)
                     if ok and h <= height + DNLL_TOL:
