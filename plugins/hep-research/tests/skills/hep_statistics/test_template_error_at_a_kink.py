@@ -78,6 +78,11 @@ class ErrorAtAKink(unittest.TestCase):
             with self.subTest(nuisances=[d["name"] for d in nuisances]):
                 self.check(ONE_BIN, nuisances, self.closed_form(nuisances))
 
+    def test_an_error_between_the_sides_is_kept(self):
+        errors = self.closed_form(UNEQUAL)
+        self.assertGreater(max(errors), 4 * min(errors))
+        self.assertIsNotNone(self.check(ONE_BIN, UNEQUAL, errors))
+
     def test_equal_sides_keep_their_error(self):
         """Invariant: a code0 factor with equal steps has no kink, and its error is the closed form."""
         want = self.closed_form(EQUAL)
