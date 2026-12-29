@@ -401,22 +401,22 @@ Software checks establish contract consistency only, not physical validity.
   the bound p^(T - 1) for T toys. In that range a real mismatch is not seen; elsewhere it still fails.
 
 The toy failures first recorded for efficiencies near 1 (49 of 50, 99 of 100) were already fixed in 0.91.0.
-- sci-fix GEANT4-TOLERANCE-SE-OWN-MEAN (S1, advisory SFA-2026-136; affected since 0.19.0): `geant4_benchmarks.py`, stopping-power, range and
+- sci-fix GEANT4-TOLERANCE-SE-OWN-MEAN (S1, advisory SFA-2026-208; affected since 0.19.0): `geant4_benchmarks.py`, stopping-power, range and
   longitudinal-profile benchmarks: the statistical part of the tolerance (k x SE) is in units of the reference, as the difference
   it is compared with. **Changed results**: `tolerance`, the detection limit and verdicts next to the edge (a value 5.9 % above
   the reference with SE 1 % passes, one 6.1 % below fails; before, both were the other way round).
-- sci-fix GEANT4-DL-CONTROL-TOLERANCE (S1, advisory SFA-2026-137; affected since 0.39.0): the detection limit of every reference and
+- sci-fix GEANT4-DL-CONTROL-TOLERANCE (S1, advisory SFA-2026-209; affected since 0.39.0): the detection limit of every reference and
   setup-matched benchmark uses the larger tolerance of the nominal and the control. **Changed results**: `detection_limit_relative` rises for
   controls with a larger standard error than the nominal (about 14 to 25 % was missing at twice the error, 26 to 39 % at four times), and a
   shift equal to the limit is caught with a probability of at least about 0.977 there too (before: 0.83 to 0.92, and 0.41 to 0.67). For a
   control more precise than the nominal the limit does not fall below what the nominal's own tolerance can resolve. New key
   `controls[].tolerance_total`.
-- sci-fix GEANT4-LOSS-SE-MOVING-REFERENCE (S1, advisory SFA-2026-138; affected since 0.19.0): stopping-power benchmark: the Bethe reference is
+- sci-fix GEANT4-LOSS-SE-MOVING-REFERENCE (S1, advisory SFA-2026-210; affected since 0.19.0): stopping-power benchmark: the Bethe reference is
   taken at the mean energy of the run and moves with the measured loss; the standard error and the shift of a control include that.
   **Changed results** in thick slabs: `relative_se`, `se_of_shift`, `shift`, tolerance and limit (100 MeV protons: 6 % too large at a loss
   of 0.14 of the energy, 12 % at 0.25). `plan-controls` expects the injected density change itself. New keys
   `thin_slab_approximation.loss_fraction` and `.loss_ratio_response`.
-- sci-fix GEANT4-LOSS-MEAN-ENERGY-LIMIT (S2, advisory SFA-2026-139; affected since 0.19.0): stopping-power benchmark: not applicable (exit 3) when
+- sci-fix GEANT4-LOSS-MEAN-ENERGY-LIMIT (S2, advisory SFA-2026-211; affected since 0.19.0): stopping-power benchmark: not applicable (exit 3) when
   the estimated error of its reference exceeds a tenth of the declared accuracy. The estimate adds the error of Bethe at the mean energy and
   the path excess by multiple scattering, from the study spec alone, before the run is read. **Changed results**: thick slabs, and light or
   slow particles in heavy material, had a verdict before although the reference was off (2.5 % for 100 MeV muons and 4 % for 10 MeV muons that
@@ -441,7 +441,7 @@ The toy failures first recorded for efficiencies near 1 (49 of 50, 99 of 100) we
     points, 30 to 1e8 events) found no point below the level: lowest coverage 0.9708 at 0.97, 0.9904 at 0.99 and 0.9974 at 0.9973. Each end alone missed at
     most 0.0148, 0.0049 and 0.0013 (nominal 0.015, 0.005, 0.00135).
   - Above 0.9973 the run is refused (exit 1, `interval` null, numbers under `not_used`), because nothing was studied there.
-- sci-fix WEIGHTED-EFFICIENCY-MISSED-CLASS-UNWARNED (S2, advisory SFA-2026-135; affected since 0.81.0): every run of
+- sci-fix WEIGHTED-EFFICIENCY-MISSED-CLASS-UNWARNED (S2, advisory SFA-2026-207; affected since 0.81.0): every run of
   `weighted` without `--max-weight` and every run of `weighted-bootstrap`, also with signed weights, warns that a class of events
   missing from the sample is not covered; `--max-weight` is advised only where it is accepted. Before, 100 events that lack a class of probability 0.01 with 30 times the weight could
   give an interval without the true efficiency and no warning. **No number changes**: both intervals are the same.
