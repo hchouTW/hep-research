@@ -6,7 +6,7 @@
 - hep-ml: `apply_bdt.py` judges event keys and ids that are numbers, such as time stamps, by how many are nearly a training number, not by one: the
   tolerance is 0.001 of the smallest step between the training values, and the sample is refused only if chance gives as many with a probability below
   1e-4. Fewer are a warning and stand in `not_checked`. Before, new stamps in the training period were always refused; a few training events with
-  noise in their names among many new ones are now stated, not refused. The same number in another spelling is still refused. A column that holds only single- or half-precision numbers is still refused if one is a rounded training value.
+  noise in their names among many new ones are now stated, not refused; where events come in bursts, this holds for any number of them. The same number in another spelling is still refused. A column that holds only single- or half-precision numbers is still refused if one is a rounded training value.
 - hep-ml: `apply_bdt.py` writes `domain_check.models`: checked and flagged events per pattern of missing features beside the fraction that
   the training run expects.
 - hep-ml: `train_bdt.py` refuses a `fold_manifest` that lies in `--out-dir` under the name of a file that the run writes (it was overwritten), and no longer

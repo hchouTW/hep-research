@@ -336,13 +336,13 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `interpretability-and-explainability.md` | hep-ml | 2.5 | no | 3 | - | 9257d7b5d 2026-10-15 |
 | `learned-density-ratio-reweighting.md` | hep-ml | 11.6 | no | 3 | - | 53f6129bb 2026-12-05 |
 | `mixed-precision.md` | hep-ml | 4.0 | no | 6 | - | 9257d7b5d 2026-10-15 |
-| `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 29.6 | no | 10 | - | 0a1287fea 2026-12-29 |
-| `ml-analysis-training-and-data.md` | hep-ml | 26.3 | no | 10 | - | 03e4b4c98 2026-12-28 |
+| `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 29.8 | no | 10 | - | 0a1287fea 2026-12-29 |
+| `ml-analysis-training-and-data.md` | hep-ml | 26.3 | no | 10 | - | cac024669 2026-12-29 |
 | `ml-analysis-validation-and-deployment.md` | hep-ml | 3.3 | no | 6 | - | d8136197d 2026-12-28 |
 | `ml-analysis-weights.md` | hep-ml | 7.0 | no | 13 | - | 083c616bf 2026-12-28 |
 | `ml-analysis.md` | hep-ml | 7.9 | yes | 27 | hep-detector, hep-measurement | d8136197d 2026-12-28 |
 | `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | 9257d7b5d 2026-10-15 |
-| `multivariate-analysis-bdt-nn.md` | hep-ml | 36.6 | yes | 15 | hep-detector | 66bb65799 2026-12-28 |
+| `multivariate-analysis-bdt-nn.md` | hep-ml | 37.1 | yes | 15 | hep-detector | 66bb65799 2026-12-28 |
 | `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | 9257d7b5d 2026-10-15 |
 | `parallelism-strategy.md` | hep-ml | 3.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `particle-and-jet-architectures.md` | hep-ml | 8.5 | yes | 8 | - | 9257d7b5d 2026-10-15 |

@@ -74,3 +74,5 @@ stopped after 11 minutes, because the limit of 24 would not have been enough; to
 were allowed**: these two jobs got two cores per task for the one that was asked for, and the driver charges what was given. This was seen only afterwards. No job was started after it.
 The static check, the bdt modules that use the changed scripts, the readers and every module affected by the last repair ran on the login node.
 Pilots, variants, P7 and the regenerated inventories ran on the login node.
+task/hep-ml with JN-6 (0031933c3) was taken in afterwards. Its join test expected the split test of `correct_inputs.py` with groups of different kinds for one column name; it now expects one kind and
+the field `same_group_kind`. The cluster runs are from before this merge; the static check and every test module that uses a script changed here ran again after it on the login node.

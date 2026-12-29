@@ -8,6 +8,5 @@
   different kinds. It says so in a note. Taking the names there too would cost reports of showers and events their power without a word, so it is a decision for the author.
 - FIX-2, port, open: matching the spectra of the conditions with groups in one sample compares groups with rows. If the size of a group depends on its conditions the two spectra differ after the matching; the check of the kept
   conditions sees this only when it is large.
-- FIX-2, for JN-6: `tests/skills/hep_ml/test_join_split_test.py` expects the split test of `correct_inputs.py` with `same_group_kind=False` for one column name. It is true now, and the record has the field `same_group_kind`.
 - FIX-2, port, open and the most useful next step: `check_training_inputs.py` compares parts of ONE sample, whose groups are of one kind by construction. There the permutation of whole groups (above) would be a valid condition with
   far more power: today 10 validation runs beside 50 do not show a move of 1 standard deviation (0 of 20), before they did.

@@ -346,6 +346,25 @@ class OtherManifestTests(Chain):
         self.assertGreater(whole, 5)
         self.assertGreater(sorted(found["bursts", 100_000])[4], 20)  # far more than an even density gives
 
+    def test_bursts_in_milliseconds(self):
+        """New stamps coarser than the training's but finer than the tolerance: some names of one burst are near each other and others are one."""
+        import numpy as np
+        for count, size, digits, seeds in ((100, 100_000, 3, 6), (100, 100_000, 1, 6), (300, 1_000_000, 3, 1)):
+            near = []
+            for seed in range(seeds):
+                rng = np.random.default_rng([count, digits, seed])
+                sizes = rng.geometric(1 / 3, count + size)
+                times = np.repeat(rng.uniform(0, 1e6, count + size), sizes) + rng.exponential(1e-4, sizes.sum()) * (rng.random(sizes.sum()) > 0.3)
+                stamps = np.unique(np.round(1.7e9 + rng.permutation(times)[:count + size], 6))
+                chosen = rng.permutation(len(stamps)) < count
+                near.append(self.near_misses(stamps[chosen], np.round(stamps[~chosen], digits)))
+            with self.subTest(count=count, size=size, digits=digits):
+                self.assertEqual([n["clear"] for n in near], [False] * seeds, near)
+                self.assertGreater(sum(n["names"] for n in near), 5)
+        noisy = stamps[chosen] + 0.0008 * np.diff(stamps[chosen]).min()
+        if (noisy != stamps[chosen]).all():
+            self.assertTrue(self.near_misses(stamps[chosen], noisy)["clear"])
+
     def test_a_dense_run_in_a_long_sample_is_no_noise(self):
         """The training is one run of 100 s; the sample holds this run and a long period. New names are then nearer to the training
         than to each other on average, and only the numbers beside the training names tell what chance gives."""

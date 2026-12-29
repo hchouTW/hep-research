@@ -253,10 +253,10 @@ def write_domain_models(state: dict) -> dict:
 # ---------------------------------------------------------------- what a new sample is compared with
 
 def rounded_sentinels(state: dict) -> dict:
-    """Features whose sentinels stood in another precision than declared: missing values as declared, but the user should know."""
+    """Features with numbers that equal their sentinel only in single precision: missing values as declared, but the user should know."""
     for name, value in state["rounded_sentinels"].items():
-        text = (f"feature {name!r}: {value['rows']} rows hold {value['stored']!r}, the sentinel {value['declared']!r} in another precision. They were "
-                "taken as missing values")
+        text = (f"feature {name!r}: {value['rows']} rows hold {value['stored']!r}, which equals the sentinel {value['declared']!r} in single "
+                "precision. They were taken as missing values")
         state["warnings"].append(text)
         print(f"WARNING: {text}", file=sys.stderr)
     return state["rounded_sentinels"]

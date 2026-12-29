@@ -265,7 +265,9 @@ tolerance of its own. Of 40,000 rows 20,000 are judged; at an efficiency of 0.00
 adds 0.001 to the bound, so a tolerance of 0.001 needs about four times the rows. To close, at least 25 effective
 rows of each sample must pass the cut and 25 must fail it: with fewer the error is not known, and the entry stays `inconclusive`. A distance needs
 25 rows that differ from the most common value of the feature, a correlation 25 rows in which both columns do. With `group_column` these rows
-must come from at least 10 effective groups in the judged half (20 equal runs before the split). A condition that is a rare flag can therefore
+must come from at least 10 effective groups in the judged half (20 equal runs before the split; clearly more for a cut whose passing rows
+differ from run to run). Two independent features that leave their most common value in fractions p1 and p2 of the rows need about
+25/(p1 p2) judged rows per sample; with fewer, correct them in separate configurations or accept `inconclusive`. A condition that is a rare flag can therefore
 block every feature: drop it, or cut on it. `reason_entry` names the columns.
 
 **What it does not see either.** A dependence among three or more variables; differences inside a kinematic bin (name

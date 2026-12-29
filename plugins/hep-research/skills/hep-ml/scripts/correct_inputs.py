@@ -1024,10 +1024,7 @@ def matching_weights(trees: Trees, train: tuple, judged: dict):
 def split_test_record(events: dict, target: dict, config: dict) -> dict:
     """The split test of domain_shift_report.py on conditions and features; reported, never part of the verdict."""
     import numpy as np
-    try:
-        from domain_shift_report import _group_codes, split_test
-    except ImportError:
-        return {"status": "not-run", "reason": "not-available"}
+    from domain_shift_report import _group_codes, split_test
     if (events["w"] < 0).any() or (target["w"] < 0).any():
         return {"status": "not-run", "reason": "negative-weights"}
     group, same_kind = config["group_column"], config["same_group_kind"]
