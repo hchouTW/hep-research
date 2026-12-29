@@ -29749,7 +29749,7 @@
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
-    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps; renewed after the follow-up 18ce73c68 (errors taken at the minimum) and the wider rule for old results (30,000 events)"
    }
   },
   {
