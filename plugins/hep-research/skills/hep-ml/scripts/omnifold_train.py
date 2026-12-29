@@ -1,0 +1,1038 @@
+#!/usr/bin/env python3
+"""Train the reweighting steps of OmniFold and write per-event weights.
+
+Purpose: unbinned unfolding by iterative reweighting (arXiv:1911.09107, with the steps for unmatched events and background of
+arXiv:2105.04448). This tool is the training side. The choice of the number of iterations, coverage and the final result belong to
+hep-statistics; the tool gives every iteration and prefers none.
+Method: <plugin root>/skills/hep-ml/references/omnifold-training.md
+
+One iteration, for simulated events with the weight w and the push weight nu (1 at the start):
+  step 1    classifier at detector level, measured events against simulation with w nu; its ratio gives omega = nu * ratio
+  step 1b   events without detector level ("inefficiency"): learned = the mean of omega at the same particle-level features
+  step 2    classifier at particle level, w omega against w; its ratio is the new nu, a function of the particle-level features
+  step 2b   events without particle level ("fakes"): learned = the mean of nu at the same detector-level features
+A ratio is exp(classifier margin) times the ratio of the class sums, so that a probability near 1 gives no division by zero. With
+"renormalize" every ratio is scaled so that the reweighted sum equals the target sum. Every event is scored by a model of the other folds.
+
+--config: a JSON object. Required:
+  particle_features, detector_features   column names; --measured has the detector_features
+  iterations        number of iterations, 1 to 100
+  fakes             simulated events that pass the detector-level selection only: "none", "learned" or "prior"
+  inefficiency      simulated events that pass the particle-level selection only: "none", "learned" or "prior"
+                    none: there are none, which is checked. learned: step 2b or 1b. prior: they keep the weight of the simulation (fakes)
+                    or of the iteration before (inefficiency)
+  background        "none", or {"treatment": "add-to-simulation" | "subtract-from-data", "file": , "id": , "group": , "weight": }:
+                    simulated background at detector level, normalized to the measured sample. It is added to the simulation in step 1
+                    with a fixed weight, or to the measured events with a negative weight
+  negative_weights  "none" (checked, in every table) or "signed" (training and results keep the sign)
+  simulation        {"id": , "group": , "weight": , "particle_selection": , "detector_selection": }
+  measured          {"id": , "group": , "weight": , "kind": "data" | "simulation", "region": "control" | "sideband" | "unblinded"}
+                    region is required for data and is your declaration; never give a blinded signal region
+                    id: column with unique ids. group: a column or a list, the unit that carries the correlation (event, run); or instead
+                    "fold_manifest", a manifest of make_grouped_splits.py --folds K. Selections: columns of 0 and 1; without one all pass
+Optional, with defaults: folds 5 (1: no cross-fitting), fold_salt "omnifold", members 5 (trainings with other seeds), combine "mean" or
+  "median", seed 0, backend "xgboost" or "torch", training {} (below), step_two "full" or "incremental", renormalize true,
+  closure true (an extra run: one half of the simulation unfolds the other), bootstrap {"replicas": 0, "sources": ["measured",
+  "simulation"], "members": 1}, histograms {name: {"column": particle-level column, "edges": [...]}}, limits {"effective_events": 100,
+  "effective_fraction": 0.01, "largest_share": 0.1, "unsupported_share": 0.01, "support_ratio": 100}
+  training, xgboost: rounds 100, max_depth 3, learning_rate 0.1, min_child_weight 10, subsample 0.8, reg_lambda 1
+  training, torch:   hidden_dim 64, epochs 30, learning_rate 0.002, batch_size 1024, weight_decay 0.0001, patience 5,
+                     validation_fraction 0.2
+--prior-weights A B: columns of --simulation with a positive factor per event, a function of the particle-level features. Each one is an
+  alternative starting distribution and gives a full run beside the nominal one.
+
+Output in --out-dir (a new folder, written at the end in one step; an interrupted run leaves nothing):
+  weights.npz       one row per simulated event, in the order of the table: id, in_particle_selection, simulation_weight and weight
+                    [events, iterations], the weight that describes the unfolded particle level (0 outside its selection); if there are
+                    any, member_weight, replica_weight and prior_variation_weight [events, member or replica or prior, iterations]
+  histograms.json   per iteration: contents, spread of the members, covariance over the replicas of all bins together, shift per prior
+  run_summary.json  all settings, checks per iteration and the block reweighting_validation; input of write_ml_artifact.py
+Tables: CSV, .npz, Parquet, ROOT. stdout: one JSON object with "status" and "status_label" (--status).
+Exit codes: 0 ok; 2 bad input, also a missing declaration; 3 incomplete: verdict inconclusive (files are written, the reasons name the
+iterations), no ratio could be trained or the run was interrupted (nothing is written), or a package is missing.
+Run: python3 <plugin root>/skills/hep-ml/scripts/omnifold_train.py --simulation sim.npz --measured data.npz --config omnifold.json \\
+       --out-dir unfolded [--prior-weights other_generator] [--threads 4]
+"""
+from __future__ import annotations
+if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
+    import sys as _sys
+    from pathlib import Path as _Path
+    _sys.dont_write_bytecode = True
+    _root = str(_Path(__file__).resolve().parents[3])
+    if _root not in _sys.path:
+        _sys.path.insert(0, _root)
+    try:
+        from core.interpreter_guard import guard as _guard
+    except ImportError:  # copied outside the plugin
+        pass
+    else:
+        _guard()
+
+import argparse
+import copy
+import hashlib
+import json
+import math
+import os
+import shutil
+import signal
+import sys
+import tempfile
+from pathlib import Path
+
+sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "assets"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from core.status import add_status_argument, exit_code  # noqa: E402
+import fold_rules  # noqa: E402
+import table_reader  # noqa: E402
+
+INSTALL = {"xgboost": "pip install 'xgboost>=3.4,<4'", "torch": "pip install torch", "numpy": "pip install 'numpy>=2.4,<3'"}
+REQUIRED = ("particle_features", "detector_features", "iterations", "fakes", "inefficiency", "background", "negative_weights",
+            "simulation", "measured")
+DECLARATIONS = {
+    "fakes": "simulated events that pass the detector-level selection only: \"none\", \"learned\" or \"prior\"",
+    "inefficiency": "simulated events that pass the particle-level selection only: \"none\", \"learned\" or \"prior\"",
+    "background": "\"none\", or an object with treatment (add-to-simulation or subtract-from-data), file, id, group and weight",
+    "negative_weights": "\"none\" or \"signed\""}
+UNMATCHED = ("none", "learned", "prior")
+BACKGROUNDS = ("add-to-simulation", "subtract-from-data")
+REGIONS = ("control", "sideband", "unblinded")
+SOURCES = ("measured", "simulation")
+TRAINING = {"xgboost": {"rounds": 100, "max_depth": 3, "learning_rate": 0.1, "min_child_weight": 10, "subsample": 0.8, "reg_lambda": 1},
+            "torch": {"hidden_dim": 64, "epochs": 30, "learning_rate": 0.002, "batch_size": 1024, "weight_decay": 1e-4, "patience": 5,
+                      "validation_fraction": 0.2}}
+WHOLE = ("rounds", "max_depth", "hidden_dim", "epochs", "batch_size", "patience")
+# [Proposal] all five. Below 100 effective events the relative error of a yield is above 10% from the simulation alone.
+LIMITS = {"effective_events": 100, "effective_fraction": 0.01, "largest_share": 0.1, "unsupported_share": 0.01, "support_ratio": 100}
+DEFAULTS = {"folds": 5, "fold_salt": "omnifold", "members": 5, "combine": "mean", "seed": 0, "backend": "xgboost", "training": {},
+            "step_two": "full", "renormalize": True, "closure": True, "histograms": {}, "limits": LIMITS,
+            "bootstrap": {"replicas": 0, "sources": list(SOURCES), "members": 1}}
+STREAMS = {"nominal": 1, "replicas": 2, "closure": 3, "poisson-measured": 4, "poisson-simulation": 5, "poisson-background": 6}
+STEPS = {"step 1": 1, "step 1b": 2, "step 2": 3, "step 2b": 4}
+
+
+class InputError(ValueError):
+    """Bad input: exit 2."""
+
+
+class Unfinished(Exception):
+    """A missing package, or no ratio could be trained: exit 3, nothing is written."""
+
+    def __init__(self, status: str, **fields) -> None:
+        super().__init__(status)
+        self.status, self.fields = status, fields
+
+
+class Interrupted(BaseException):
+    """SIGTERM or SIGINT. received: kept, because Python drops an exception that is raised while a __del__ runs."""
+    received: list[str] = []
+
+
+class JsonArgumentParser(argparse.ArgumentParser):
+    """argparse that also prints the reason as JSON on stdout: exit 2 = invalid input."""
+
+    def error(self, message):
+        print(json.dumps({"status": "rejected", "error": message}, indent=1))
+        self.print_usage(sys.stderr)
+        self.exit(2, f"{self.prog}: error: {message}\n")
+
+
+# ---------------------------------------------------------------- configuration
+
+def existing_file(path) -> Path:
+    if not Path(path).is_file():
+        raise InputError(f"no such file: {path}")
+    return Path(path)
+
+
+def read_json_object(path) -> dict:
+    """A strict JSON object: no NaN or infinity, no repeated key."""
+    def no_repeats(pairs):
+        found = dict(pairs)
+        if len(found) != len(pairs):
+            raise ValueError("repeated key")
+        return found
+
+    def no_constant(name):
+        raise ValueError(f"{name} is no JSON number")
+    try:
+        document = json.loads(existing_file(path).read_text(encoding="utf-8"), object_pairs_hook=no_repeats,
+                              parse_constant=no_constant)
+    except (OSError, ValueError, RecursionError) as exc:
+        raise InputError(f"cannot read {path}: {exc}") from None
+    if not isinstance(document, dict):
+        raise InputError(f"{path}: need a JSON object")
+    return document
+
+
+def number(value, what: str, low: float, high: float, whole: bool = False):
+    good = isinstance(value, int if whole else (int, float)) and not isinstance(value, bool) and low <= value <= high
+    if not good:
+        raise InputError(f"{what}: need a {'whole ' if whole else ''}number from {low:g} to {high:g}, got {value!r}")
+    return value
+
+
+def chosen(value, what: str, allowed):
+    if not isinstance(value, str) or value not in allowed:
+        raise InputError(f"{what}: need one of {', '.join(allowed)}, got {value!r}")
+    return value
+
+
+def known_keys(entry, what: str, required=(), optional=()) -> dict:
+    if not isinstance(entry, dict):
+        raise InputError(f"{what}: need an object, got {entry!r}")
+    missing, unknown = [k for k in required if k not in entry], sorted(set(entry) - set(required) - set(optional))
+    if missing or unknown:
+        raise InputError(f"{what}: missing keys {missing}, unknown keys {unknown}")
+    return entry
+
+
+def column_names(value, what: str) -> list[str]:
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list) or not value or not all(isinstance(v, str) and v.strip() for v in value) or len(set(value)) < len(value):
+        raise InputError(f"{what}: need column names, each once, got {value!r}")
+    return value
+
+
+def check_sample(entry, what: str, required=(), optional=()) -> dict:
+    """The columns of one table. Grouped by "group" or by "fold_manifest", never both."""
+    known_keys(entry, what, ("id", *required), ("group", "fold_manifest", "weight", "tree", *optional))
+    if ("group" in entry) == ("fold_manifest" in entry):
+        raise InputError(f"{what}: give either \"group\" (the column or columns of the unit that carries the correlation; the id column if every "
+                         "row is an independent event) or \"fold_manifest\" (made by make_grouped_splits.py --folds)")
+    entry = dict(entry)
+    if "group" in entry:
+        entry["group"] = column_names(entry["group"], f"{what}.group")
+    for key in {"id", "fold_manifest", "weight", "tree", "particle_selection", "detector_selection", "file"} & set(entry):
+        if not isinstance(entry[key], str) or not entry[key].strip():
+            raise InputError(f"{what}.{key}: need a non-empty text, got {entry[key]!r}")
+    return entry
+
+
+def check_histograms(entry) -> dict:
+    if not isinstance(entry, dict):
+        raise InputError("histograms: need an object, name to {\"column\", \"edges\"}")
+    for name, histogram in entry.items():
+        known_keys(histogram, f"histograms.{name}", ("column", "edges"))
+        column_names(histogram["column"] if isinstance(histogram["column"], str) else None, f"histograms.{name}.column")
+        edges = histogram["edges"]
+        if not isinstance(edges, list) or len(edges) < 2:
+            raise InputError(f"histograms.{name}.edges: need at least two numbers")
+        for edge in edges:
+            number(edge, f"histograms.{name}.edges", -1e300, 1e300)
+        if any(b <= a for a, b in zip(edges, edges[1:])):
+            raise InputError(f"histograms.{name}.edges: need growing numbers")
+    return entry
+
+
+def check_config(document: dict) -> tuple[dict, list[str]]:
+    """The full configuration and the names of the defaults that were taken."""
+    for name, meaning in DECLARATIONS.items():
+        if name not in document:
+            raise InputError(f"the option \"{name}\" is missing in --config. It is a required declaration and has no default: {meaning}")
+    known_keys(document, "--config", REQUIRED, DEFAULTS)
+    config = {**copy.deepcopy(DEFAULTS), **copy.deepcopy(document)}
+    defaults = [k for k in DEFAULTS if k not in document]
+    for name in ("particle_features", "detector_features"):
+        config[name] = column_names(config[name], name)
+    number(config["iterations"], "iterations", 1, 100, whole=True)
+    for name in ("fakes", "inefficiency"):
+        chosen(config[name], name, UNMATCHED)
+    chosen(config["negative_weights"], "negative_weights", ("none", "signed"))
+    config["simulation"] = check_sample(config["simulation"], "simulation", (), ("particle_selection", "detector_selection"))
+    config["measured"] = check_sample(config["measured"], "measured", ("kind",), ("region",))
+    measured = config["measured"]
+    chosen(measured["kind"], "measured.kind", ("data", "simulation"))
+    if measured["kind"] == "data":
+        if "region" not in measured:
+            raise InputError(f"measured.region is missing: for data declare the region, one of {', '.join(REGIONS)}. A blinded signal region is "
+                             "not unfolded here")
+        chosen(measured["region"], "measured.region", REGIONS)
+    elif "region" in measured:
+        raise InputError("measured.region is for data only")
+    if config["background"] != "none":
+        config["background"] = check_sample(config["background"], "background", ("treatment", "file"))
+        chosen(config["background"]["treatment"], "background.treatment", BACKGROUNDS)
+        if config["background"]["treatment"] == "subtract-from-data" and config["negative_weights"] != "signed":
+            raise InputError("background.treatment subtract-from-data trains with negative weights: declare negative_weights \"signed\", or use "
+                             "add-to-simulation, which needs none")
+    number(config["folds"], "folds", 1, 100, whole=True)
+    number(config["members"], "members", 1, 1000, whole=True)
+    number(config["seed"], "seed", 0, 2 ** 53, whole=True)
+    chosen(config["combine"], "combine", ("mean", "median"))
+    chosen(config["backend"], "backend", tuple(TRAINING))
+    chosen(config["step_two"], "step_two", ("full", "incremental"))
+    for name in ("renormalize", "closure"):
+        if not isinstance(config[name], bool):
+            raise InputError(f"{name}: need true or false, got {config[name]!r}")
+    if not isinstance(config["fold_salt"], str) or not config["fold_salt"]:
+        raise InputError("fold_salt: need a non-empty text")
+    for name, given in (("limits", LIMITS), ("bootstrap", DEFAULTS["bootstrap"]), ("training", TRAINING[config["backend"]])):
+        entry = known_keys(config[name], name, (), given)
+        if name in document or name == "training":
+            defaults += [f"{name}.{k}" for k in given if k not in entry]
+        config[name] = {**given, **entry}
+    for name, value in config["limits"].items():
+        number(value, f"limits.{name}", 0, 1 if name in ("effective_fraction", "largest_share", "unsupported_share") else 1e300)
+    bootstrap = config["bootstrap"]
+    number(bootstrap["replicas"], "bootstrap.replicas", 0, 10_000, whole=True)
+    if bootstrap["replicas"] == 1:
+        raise InputError("bootstrap.replicas: one replica gives no covariance; use 0 or at least 2")
+    number(bootstrap["members"], "bootstrap.members", 1, 1000, whole=True)
+    if any(s not in SOURCES for s in column_names(bootstrap["sources"], "bootstrap.sources")):
+        raise InputError(f"bootstrap.sources: need some of {', '.join(SOURCES)}")
+    for name, value in config["training"].items():
+        low, high = {"validation_fraction": (0.01, 0.9), "subsample": (0.01, 1), "learning_rate": (1e-9, 10)}.get(
+            name, (1 if name in WHOLE else 0, 1e9))
+        number(value, f"training.{name}", low, high, whole=name in WHOLE)
+    config["histograms"] = check_histograms(config["histograms"])
+    return config, sorted(defaults)
+
+
+# ---------------------------------------------------------------- tables
+
+class Sample:
+    """One table: ids, group codes, folds, weights, selections and the two feature matrices (float32)."""
+
+    def __init__(self, ids, groups, fold, weight, particle=None, detector=None, X_particle=None, X_detector=None, extra=None) -> None:
+        self.ids, self.groups, self.fold, self.weight = ids, groups, fold, weight
+        self.particle, self.detector, self.X_particle, self.X_detector = particle, detector, X_particle, X_detector
+        self.extra = extra or {}
+
+    def __len__(self) -> int:
+        return len(self.weight)
+
+
+def named_texts(np, path, name: str, values) -> list[str]:
+    """The texts of an id or group column, as make_grouped_splits.py writes them (case kept)."""
+    from bdt_folds import lost_digits
+    from check_split_integrity import canonical_key, is_null_group
+    if values.dtype.kind == "f" and (fault := lost_digits(np, values, values.dtype.name)):
+        raise InputError(f"{path}: column {name!r} names no events: {fault}. Store it as integers or text")
+    stored = values.tolist()
+    if any(is_null_group(v) for v in set(stored)):
+        raise InputError(f"{path}: column {name!r} has an empty value")
+    known = {v: canonical_key(v, case_sensitive=True) for v in set(stored)}
+    return [known[v] for v in stored]
+
+
+def groups_and_folds(np, path, table: dict, entry: dict, config: dict, folder: Path):
+    """The group text and the fold of every row: the rule of make_grouped_splits.py --mode hash, or a manifest."""
+    K = config["folds"]
+    ids = named_texts(np, path, entry["id"], table[entry["id"]])
+    if len(set(ids)) < len(ids):
+        repeated = next(i for i, count in zip(*np.unique(ids, return_counts=True)) if count > 1)
+        raise InputError(f"{path}: the id {str(repeated)!r} occurs more than once in column {entry['id']!r}")
+    if "fold_manifest" in entry:
+        from bdt_folds import FoldManifest
+        from bdt_inputs import InputError as ManifestError
+        from check_split_integrity import canonical_key
+        if K < 2:
+            raise InputError("a fold_manifest needs folds of at least 2")
+        try:
+            manifest = FoldManifest(folder / entry["fold_manifest"], K)
+        except ManifestError as exc:
+            raise InputError(str(exc)) from None
+        keys = ids if manifest.case_sensitive else [canonical_key(i, False) for i in ids]
+        absent = [i for i in keys if i not in manifest.fold_of or i not in manifest.group_of]
+        if absent:
+            raise InputError(f"{path}: {len(absent)} id(s) are not in {entry['fold_manifest']}, for example {absent[0]!r}. Make the manifest from this "
+                             "table (make_grouped_splits.py --id-column ... --folds)")
+        return ids, [manifest.group_of[i] for i in keys], np.array([manifest.fold_of[i] for i in keys], dtype=np.int64)
+    columns = [named_texts(np, path, name, table[name]) for name in entry["group"]]
+    groups = columns[0] if len(columns) == 1 else [json.dumps(list(parts)) for parts in zip(*columns)]
+    fold_of = {g: fold_rules.group_fold(g, config["fold_salt"], K) if K > 1 else 0 for g in set(groups)}
+    return ids, groups, np.array([fold_of[g] for g in groups], dtype=np.int64)
+
+
+def selection(np, path, table: dict, name: str | None, rows: int):
+    if name is None:
+        return np.ones(rows, dtype=bool)
+    values = table[name]
+    if not np.isin(values, (0, 1)).all():
+        raise InputError(f"{path}: the selection column {name!r} must hold 0 and 1 only")
+    return values == 1
+
+
+def feature_matrix(np, path, table: dict, names: list[str], used, level: str):
+    """float32, finite in the rows that are used; the other rows are set to 0 and never read."""
+    X = np.column_stack([table[n] for n in names]) if len(used) else np.zeros((0, len(names)))
+    with np.errstate(over="ignore"):
+        single = X.astype(np.float32)
+    bad = ~np.isfinite(single) & used[:, None]
+    if bad.any():
+        row, column = np.argwhere(bad)[0]
+        raise InputError(f"{path}: {names[column]!r} is {X[row, column]} in row {row + 1}, which passes the {level}-level selection. Give a missing "
+                         "quantity a fixed value and add a column that marks it, or correct the selection column")
+    single[~used] = 0
+    return single
+
+
+def read_sample(np, path, entry: dict, config: dict, folder: Path, role: str, priors=()) -> tuple[Sample, list[str]]:
+    """A checked sample, and the group texts of its rows."""
+    simulated = role == "simulation"
+    histogram_columns = [h["column"] for h in config["histograms"].values()] if simulated else []
+    features = [*(config["particle_features"] if simulated else []), *config["detector_features"]]
+    names = [entry["id"], *entry.get("group", [])]
+    selections = [entry[k] for k in ("particle_selection", "detector_selection") if k in entry]
+    numeric = [*features, *histogram_columns, *([entry["weight"]] if "weight" in entry else []), *selections, *priors]
+    if set(names) & set(features):
+        raise InputError(f"{role}: {sorted(set(names) & set(features))} is an id or group column and a feature; a classifier would learn the event number")
+    options = {"tree": entry["tree"]} if "tree" in entry else {}
+    table = table_reader.read_table(path, list(dict.fromkeys(names)), as_stored=list(dict.fromkeys(names)), **options)
+    table.update(table_reader.read_table(path, [n for n in dict.fromkeys(numeric) if n not in table], **options))
+    rows = len(table[entry["id"]])
+    if not rows:
+        raise InputError(f"{path}: no events")
+    ids, groups, fold = groups_and_folds(np, path, table, entry, config, folder)
+    weight = np.asarray(table[entry["weight"]], dtype=float) if "weight" in entry else np.ones(rows)
+    if not np.isfinite(weight).all():
+        raise InputError(f"{path}: the weight column {entry['weight']!r} has a value that is not finite")
+    if config["negative_weights"] == "none" and (weight < 0).any():
+        raise InputError(f"{path}: {int((weight < 0).sum())} event(s) have a negative weight, but negative_weights is \"none\". Declare \"signed\" to train "
+                         "with them")
+    passed = np.ones(rows, dtype=bool)
+    if not simulated:
+        return Sample(ids, None, fold, weight, detector=passed,
+                      X_detector=feature_matrix(np, path, table, config["detector_features"], passed, "detector")), groups
+    particle = selection(np, path, table, entry.get("particle_selection"), rows)
+    detector = selection(np, path, table, entry.get("detector_selection"), rows)
+    extra = {}
+    for name in dict.fromkeys([*histogram_columns, *priors]):
+        extra[name] = np.where(particle, table[name], 0.0)
+        if not np.isfinite(extra[name]).all():
+            raise InputError(f"{path}: column {name!r} is not finite for an event that passes the particle-level selection")
+    for name in priors:
+        if not (extra[name][particle] >= 0).all() or not (extra[name][particle] > 0).any():
+            raise InputError(f"--prior-weights {name}: need factors of at least 0, not all 0")
+    return Sample(ids, None, fold, weight, particle, detector, feature_matrix(np, path, table, config["particle_features"], particle, "particle"),
+                  feature_matrix(np, path, table, config["detector_features"], detector, "detector"), extra), groups
+
+
+def check_unmatched(np, simulation: Sample, config: dict, notes: list[str]) -> dict:
+    """Compare the declarations with the table; the numbers for the output."""
+    particle, detector, weight = simulation.particle, simulation.detector, simulation.weight
+    record = {}
+    for name, rows, of, column, other in (("fakes", detector & ~particle, detector, "particle_selection", "particle"),
+                                          ("inefficiency", particle & ~detector, particle, "detector_selection", "detector")):
+        if config[name] == "none" and rows.any():
+            raise InputError(f"{name} is declared \"none\", but {int(rows.sum())} simulated event(s) fail the {other}-level selection only. Declare "
+                             f"{name} \"learned\" or \"prior\"; an event left out biases the result")
+        if config[name] != "none" and column not in config["simulation"]:
+            raise InputError(f"{name} is declared {config[name]!r}: name the column that marks these events in simulation.{column}")
+        if config[name] != "none" and not rows.any():
+            notes.append(f"{name} is declared {config[name]!r}, but the simulation has no such event: were they removed from the table?")
+        total = float(weight[of].sum())
+        record[name] = {"treatment": config[name], "events": int(rows.sum()), "weight": float(weight[rows].sum()),
+                        "weight_fraction": float(weight[rows].sum()) / total if total > 0 else None}
+    record["in_neither_selection"] = int((~particle & ~detector).sum())
+    if not (particle & detector).any():
+        raise InputError("no simulated event passes both selections")
+    return record
+
+
+# ---------------------------------------------------------------- backends
+
+class XgboostTrainer:
+    """Boosted trees with the logistic loss on labels between 0 and 1."""
+
+    def __init__(self, settings: dict, threads: int) -> None:
+        import xgboost
+        self.xgboost, self.settings, self.threads = xgboost, settings, threads
+        self.versions = {"xgboost": xgboost.__version__}
+
+    def fit(self, X, label, weight, groups, seed: int):
+        import numpy as np
+        settings = self.settings
+        options = {"max_depth": settings["max_depth"], "eta": settings["learning_rate"], "min_child_weight": settings["min_child_weight"],
+                   "subsample": settings["subsample"], "lambda": settings["reg_lambda"], "tree_method": "hist", "nthread": self.threads,
+                   "seed": seed % 2 ** 31, "verbosity": 0}
+        if (weight >= 0).all():
+            return self.xgboost.train({**options, "objective": "binary:logistic", "base_score": 0.5},
+                                      self.xgboost.DMatrix(X, label=label, weight=weight, nthread=self.threads), settings["rounds"])
+
+        def signed_logistic(margin, _):  # xgboost refuses negative weights, so they enter through the gradient
+            p = 1 / (1 + np.exp(-margin))
+            return weight * (p - label), weight * p * (1 - p)
+        return self.xgboost.train({**options, "base_score": 0.0, "disable_default_eval_metric": 1}, self.xgboost.DMatrix(X, label=label, nthread=self.threads),
+                                  settings["rounds"], obj=signed_logistic)
+
+    def margin(self, model, X):
+        return model.predict(self.xgboost.DMatrix(X, nthread=self.threads), output_margin=True).astype(float)
+
+    @staticmethod
+    def content(model) -> bytes:
+        return bytes(model.save_raw("ubj"))
+
+
+class TorchTrainer:
+    """The network and the training loop of the shared trainer modules; z-scores from the training rows."""
+
+    def __init__(self, settings: dict, threads: int) -> None:
+        import torch
+        import training_loop
+        import training_models
+        self.torch, self.loop, self.models, self.settings = torch, training_loop, training_models, settings
+        torch.set_num_threads(threads)
+        self.versions = {"torch": torch.__version__}
+
+    def fit(self, X, label, weight, groups, seed: int):
+        import numpy as np
+        settings, loop = self.settings, self.loop
+        loop.seed_everything(seed % 2 ** 31)
+        mean, spread = X.mean(axis=0, dtype=float), X.std(axis=0, dtype=float)
+        spread[~(spread > 0)] = 1.0
+        inputs = ((X - mean) / spread).astype(np.float32)
+        units = np.unique(groups)
+        drawn = np.random.default_rng(seed).permutation(units)[:max(1, round(settings["validation_fraction"] * len(units)))]
+        held = np.isin(groups, drawn)
+        if held.all():
+            raise Unfinished("incomplete", verdict="inconclusive", reason="too-few-groups", detail="a network needs groups for training and for validation")
+        network = self.models.build_model({"type": "MLPClassifier", "input_dim": X.shape[1], "hidden_dim": settings["hidden_dim"],
+                                           "num_classes": 1, "dropout": 0.0})
+        batches = loop.batch_loader(inputs[~held], label[~held].astype(np.float32), weight[~held], batch_size=settings["batch_size"],
+                                    seed=seed % 2 ** 31)
+        tensors = [self.torch.as_tensor(a, dtype=self.torch.float32) for a in (inputs[held], label[held], weight[held])]
+
+        def validation(model):
+            model.eval()
+            with self.torch.inference_mode():
+                return loop.classification_loss(model(tensors[0]), *tensors[1:]).item()
+        fixed = loop.FitSettings(epochs=settings["epochs"], learning_rate=settings["learning_rate"], weight_decay=settings["weight_decay"],
+                                 patience=settings["patience"])
+        try:
+            loop.fit(network, batches, validation, loop.classification_loss, fixed)
+        except loop.FitError as exc:
+            raise Unfinished("incomplete", verdict="inconclusive", reason="training-failed", detail=str(exc)) from None
+        return network, mean, spread
+
+    def margin(self, model, X):
+        network, mean, spread = model
+        return self.loop.predict(network, ((X - mean) / spread).astype("float32"), output_kind="raw")[:, 0]
+
+    @staticmethod
+    def content(model) -> bytes:
+        from models import state_dict_hash
+        return (state_dict_hash(model[0].state_dict()) + repr([model[1].tolist(), model[2].tolist()])).encode()
+
+
+# ---------------------------------------------------------------- the iterations
+
+class Unfolding:
+    """One configuration; run() gives the push weights of all iterations for one set of event weights."""
+
+    def __init__(self, config: dict, trainer) -> None:
+        self.config, self.trainer = config, trainer
+        self.trainings, self.hash = 0, hashlib.sha256()
+
+    def ratio(self, X, label, weight, fold, groups, targets, first, second, seed: tuple, keep: bool):
+        """The cross-fitted ratio first/second for every target (X, fold). label and weight describe the balanced training events;
+        first and second are the weights of each training row in the two classes, before balancing."""
+        import numpy as np
+        K = self.config["folds"]
+        found = [np.zeros(len(target[1])) for target in targets]
+        for k in range(K):
+            train = fold != k if K > 1 else np.ones(len(fold), dtype=bool)
+            train &= (first != 0) | (second != 0)
+            sums = float(first[train].sum()), float(second[train].sum())
+            if min(sums) <= 0:
+                raise Unfinished("incomplete", verdict="inconclusive", reason="no-net-weight",
+                                 detail=f"{seed[-1]}, iteration {seed[-2] + 1}: the training events outside fold {k} have the weight sums {sums[0]:g} and "
+                                        f"{sums[1]:g}; both must be positive. Use fewer folds, more events, or check the normalization of a background")
+            rows = np.flatnonzero(train)
+            a, b = first[rows] * (0.5 * len(rows) / sums[0]), second[rows] * (0.5 * len(rows) / sums[1])
+            if label is None:  # both classes are the same rows: one row with a label between 0 and 1
+                total = a + b
+                y = np.divide(a, total, out=np.full(len(rows), 0.5), where=total != 0)
+                model = self.trainer.fit(X[rows], y, total, groups[rows], self.number(seed, k))
+            else:
+                model = self.trainer.fit(X[rows], label[rows], a + b, groups[rows], self.number(seed, k))
+            self.trainings += 1
+            if keep:
+                self.hash.update(hashlib.sha256(self.trainer.content(model)).digest())
+            for values, (X_target, fold_target) in zip(found, targets):
+                mine = np.flatnonzero(fold_target == k) if K > 1 else np.arange(len(fold_target))
+                if len(mine):
+                    values[mine] = self.trainer.margin(model, X_target[mine]) + math.log(sums[0] / sums[1])
+        if not all(np.isfinite(values).all() and (values < 600).all() for values in found):
+            raise Unfinished("incomplete", verdict="inconclusive", reason="ratio-not-finite",
+                             detail=f"{seed[-1]}, iteration {seed[-2] + 1}: the classifier separates some events completely "
+                             "(log ratio of 600 or more). Look for a region with events of one class only; otherwise use fewer rounds, a smaller "
+                             "learning_rate or a larger min_child_weight")
+        return [np.exp(values) for values in found]
+
+    def number(self, seed: tuple, fold: int) -> int:
+        import numpy as np
+        *numbers, step = seed
+        return int(np.random.SeedSequence([self.config["seed"], *numbers, STEPS[step], fold]).generate_state(1, np.uint64)[0])
+
+    def scale(self, wanted: float, reached: float, record: dict, step: str) -> float:
+        """The factor that brings the reweighted sum to the target sum."""
+        if not reached > 0:
+            raise Unfinished("incomplete", verdict="inconclusive", reason="no-net-weight", detail=f"{step}: the reweighted events have no positive sum")
+        record[step] = {"reached_over_wanted": reached / wanted, "applied": self.config["renormalize"]}
+        return wanted / reached if self.config["renormalize"] else 1.0
+
+    def average(self, X, weight, factor, fold, groups, seed, record, others, keep):
+        """The mean of factor at equal X, as a ratio of the same events with and without it; for the rows and for others."""
+        own, *rest = self.ratio(X, None, weight, fold, groups, [(X, fold), *others], weight * factor, weight, seed, keep)
+        scale = self.scale(float((weight * factor).sum()), float((weight * own).sum()), record, seed[-1])
+        return [values * scale for values in (own, *rest)]
+
+    def run(self, simulation: Sample, measured: Sample, background: Sample | None, weights: tuple, seed: tuple, keep: bool = False):
+        """push [iterations, simulated events], and a record per iteration. weights: of simulation, measured and background."""
+        import numpy as np
+        config = self.config
+        w, w_measured, w_background = weights
+        particle, detector = simulation.particle, simulation.detector
+        both, lost, fake = particle & detector, particle & ~detector, detector & ~particle
+        X_p, X_d, fold, groups = simulation.X_particle, simulation.X_detector, simulation.fold, simulation.groups
+        push = np.ones(len(simulation))
+        subtract = background is not None and config["background"]["treatment"] == "subtract-from-data"
+        parts = [(measured, w_measured, 1), *([(background, -w_background if subtract else w_background, int(subtract))] if background is not None else [])]
+        X = np.concatenate([X_d[detector], *(s.X_detector for s, _, _ in parts)])
+        fold_1 = np.concatenate([fold[detector], *(s.fold for s, _, _ in parts)])
+        groups_1 = np.concatenate([groups[detector], *(s.groups for s, _, _ in parts)])
+        label = np.concatenate([np.zeros(int(detector.sum())), *(np.full(len(s), float(c)) for s, _, c in parts)])
+        fixed = np.concatenate([np.zeros(int(detector.sum())), *(v for _, v, _ in parts)])
+        targets = [(X_d[detector], fold[detector]), (measured.X_detector, measured.fold),
+                   *([(background.X_detector, background.fold)] if background is not None and not subtract else [])]
+        result, records = [], []
+        for iteration in range(config["iterations"]):
+            record: dict = {}
+            step = (*seed, iteration)
+            current = fixed.copy()
+            current[:int(detector.sum())] = (w * push)[detector]
+            first, second = np.where(label == 1, current, 0.0), np.where(label == 0, current, 0.0)
+            ratio, at_measured, *at_background = self.ratio(X, label, None, fold_1, groups_1, targets, first, second, (*step, "step 1"), keep)
+            reached = float((current[:len(ratio)] * ratio).sum()) + sum(float((w_background * r).sum()) for r in at_background)
+            scale = self.scale(float(first.sum()), reached, record, "step 1")
+            shape = at_measured * float(second.sum()) / float(first.sum())
+            absolute = np.abs(w_measured)
+            record["step 1"].update(measured_over_simulated=float(first.sum() / second.sum()), largest_ratio=float(ratio.max() * scale),
+                                    unsupported_share=float(absolute[shape > config["limits"]["support_ratio"]].sum() / absolute.sum()))
+            omega = np.zeros(len(simulation))
+            omega[detector] = push[detector] * ratio * scale
+            if lost.any():
+                if config["inefficiency"] == "learned":
+                    _, omega[lost] = self.average(X_p[both], w[both], omega[both], fold[both], groups[both], (*step, "step 1b"), record,
+                                                  [(X_p[lost], fold[lost])], keep)
+                else:
+                    omega[lost] = push[lost]
+            start = push[particle] if config["step_two"] == "incremental" else np.ones(int(particle.sum()))
+            pulled = np.divide(omega[particle], start, out=np.zeros(len(start)), where=start > 0)
+            (change,) = self.average(X_p[particle], w[particle] * start, pulled, fold[particle], groups[particle], (*step, "step 2"), record, [], keep)
+            push = push.copy()
+            push[particle] = start * change
+            if fake.any() and config["fakes"] == "learned":
+                _, push[fake] = self.average(X_d[both], w[both], push[both], fold[both], groups[both], (*step, "step 2b"), record,
+                                             [(X_d[fake], fold[fake])], keep)
+            result.append(push)
+            records.append(record)
+        return np.array(result), records
+
+
+def combined(np, members, how: str):
+    return np.mean(members, axis=0) if how == "mean" else np.median(members, axis=0)
+
+
+# ---------------------------------------------------------------- summaries
+
+class Bins:
+    """All histograms as one vector of bins."""
+
+    def __init__(self, np, config: dict, simulation: Sample) -> None:
+        self.np, self.layout, self.index = np, [], []
+        rows = simulation.particle
+        for name, histogram in config["histograms"].items():
+            edges = np.array(histogram["edges"], dtype=float)
+            values = simulation.extra[histogram["column"]]
+            place = np.searchsorted(edges, values, side="right") - 1
+            place[values == edges[-1]] = len(edges) - 2  # the last bin holds its upper edge, as in numpy.histogram
+            inside = rows & (place >= 0) & (place < len(edges) - 1)
+            start = sum(len(h["edges"]) - 1 for h in self.layout)
+            self.layout.append({"name": name, "column": histogram["column"], "edges": histogram["edges"], "first_bin": start})
+            self.index.append((np.flatnonzero(inside), start + place[inside]))
+        self.count = sum(len(h["edges"]) - 1 for h in self.layout)
+
+    def fill(self, weight):
+        found = self.np.zeros(self.count)
+        for rows, place in self.index:
+            found += self.np.bincount(place, weight[rows], self.count)
+        return found
+
+
+def concentration(np, weight, groups) -> tuple[float, float]:
+    """Effective number of groups, (sum W)^2 / sum W^2 over the group sums W, and the largest share of one group in sum |W|."""
+    sums = np.bincount(groups, weight)
+    squares, absolute = float((sums ** 2).sum()), float(np.abs(sums).sum())
+    return (float(sums.sum()) ** 2 / squares, float(np.abs(sums).max()) / absolute) if squares > 0 else (0.0, 1.0)
+
+
+def relative(np, change, base):
+    """change / base, None where base is 0."""
+    return [float(c / b) if b != 0 else None for c, b in zip(change, base)]
+
+
+def largest(values) -> float | None:
+    sizes = [abs(v) for v in values if v is not None]
+    return max(sizes) if sizes else None
+
+
+def poisson_weights(np, seed: int, stream: str, replica: int, groups):
+    """One Poisson(1) number per group. It depends on the seed, the sample and the set of groups, not on the order of the rows."""
+    codes, inverse = np.unique(groups, return_inverse=True)
+    return np.random.default_rng([seed, STREAMS[stream], replica]).poisson(1.0, len(codes)).astype(float)[inverse]
+
+
+def closure_samples(np, simulation: Sample, background: Sample | None, texts: dict, salt: str):
+    """Pseudo-data from one half of the groups and simulation from the other. Returns the samples and the mask of the first half."""
+    def half(names):
+        chosen_half = {g: fold_rules.group_fraction(g, f"closure half {salt}") < 0.5 for g in set(names)}
+        return np.array([chosen_half[g] for g in names])
+
+    def part(sample, rows):
+        def cut(values):
+            return None if values is None else values[rows]
+        return Sample(None, cut(sample.groups), cut(sample.fold), cut(sample.weight), cut(sample.particle), cut(sample.detector),
+                      cut(sample.X_particle), cut(sample.X_detector), {k: v[rows] for k, v in sample.extra.items()})
+    first = half(texts["simulation"])
+    pseudo = part(simulation, first & simulation.detector)
+    rest = None
+    if background is not None:
+        first_background = half(texts["background"])
+        seen = part(background, first_background)
+        pseudo = Sample(None, *(np.concatenate([getattr(pseudo, k), getattr(seen, k)]) for k in ("groups", "fold", "weight")),
+                        X_detector=np.concatenate([pseudo.X_detector, seen.X_detector]))
+        rest = part(background, ~first_background)
+    return part(simulation, ~first), pseudo, rest, part(simulation, first)
+
+
+def closure_run(np, unfolding: Unfolding, config: dict, simulation, background, texts: dict) -> dict:
+    """Unfold one half of the simulation with the other half; the truth is the particle level of the first half."""
+    halves = closure_samples(np, simulation, background, texts, config["fold_salt"])
+    simulated, pseudo, rest, truth = halves
+    if not (simulated.particle & simulated.detector).any() or not len(pseudo):
+        return {"status": "not-run", "reason": "too few groups for two halves"}
+    weights = (simulated.weight, pseudo.weight, None if rest is None else rest.weight)
+    push = combined(np, [unfolding.run(simulated, pseudo, rest, weights, (STREAMS["closure"], 0, m))[0] for m in range(config["members"])],
+                    config["combine"])
+    bins, bins_truth = Bins(np, config, simulated), Bins(np, config, truth)
+    target, rows = bins_truth.fill(truth.weight), simulated.particle
+    w = simulated.weight
+    total = float(truth.weight[truth.particle].sum())
+    squares = bins_truth.fill(truth.weight ** 2)
+    entries = []
+    for number_of_iterations, nu in enumerate(push, 1):
+        reached = float((w * nu)[rows].sum())
+        mean = reached / float(w[rows].sum())
+        difference = bins.fill(w * nu) - target
+        error = np.sqrt(squares + bins.fill((w * nu) ** 2))
+        entries.append({"iteration": number_of_iterations, "yield_over_truth": reached / total if total > 0 else None,
+                        "relative_weight_spread": float(np.sqrt(np.average((nu[rows] / mean - 1) ** 2, weights=np.abs(w[rows])))),
+                        "relative_difference": relative(np, difference, target), "statistical_error": relative(np, error, target),
+                        "largest_relative_difference": largest(relative(np, difference, target))})
+    return {"status": "ran", "what": "one half of the simulated groups as pseudo-data, the other half as simulation; no verdict is given",
+            "error_note": "statistical_error holds the event weights of the two halves only; the unfolding makes the true spread larger",
+            "iterations": entries}
+
+
+def histogram_record(np, bins: Bins, w, nominal, members, replicas, priors) -> list[dict]:
+    """Per iteration the contents and their uncertainties. replicas and priors: (weights of the simulation, push) pairs."""
+    entries = []
+    for i, nu in enumerate(nominal):
+        contents = bins.fill(w * nu)
+        entry = {"iteration": i + 1, "contents": contents.tolist(), "relative_effective_error": relative(np, np.sqrt(bins.fill((w * nu) ** 2)), contents)}
+        if len(members) > 1:
+            spread = np.std([bins.fill(w * m[i]) for m in members], axis=0, ddof=1)
+            entry["member_standard_deviation"] = spread.tolist()
+            entry["member_standard_error"] = (spread / math.sqrt(len(members))).tolist()
+        if replicas:
+            table = np.array([bins.fill(v * p[i]) for v, p in replicas])
+            entry["replica_mean"] = table.mean(axis=0).tolist()
+            entry["replica_covariance"] = np.atleast_2d(np.cov(table, rowvar=False, ddof=1)).tolist()
+        if priors:
+            entry["prior_shift"] = {name: (bins.fill(v * p[i]) - contents).tolist() for name, (v, p) in priors.items()}
+        entries.append(entry)
+    return entries
+
+
+def judge(np, config: dict, simulation: Sample, nominal, records: list) -> tuple[list[dict], list[str]]:
+    """Per iteration: are there enough events behind the weights? The reasons name the iteration and the limit."""
+    limits, rows, reasons, checks = config["limits"], simulation.particle, [], []
+    groups, w = simulation.groups[rows], simulation.weight[rows]
+    before, _ = concentration(np, w, groups)
+    for i, nu in enumerate(nominal):
+        effective, share = concentration(np, w * nu[rows], groups)
+        steps = {name: {"reached_over_wanted": [min(v), max(v)]} for name in records[0][i]
+                 for v in [[r[i][name]["reached_over_wanted"] for r in records]]}
+        first = [r[i]["step 1"] for r in records]
+        unsupported = float(np.mean([f["unsupported_share"] for f in first]))
+        entry = {"iteration": i + 1, "yield": float((w * nu[rows]).sum()), "effective_events": effective,
+                 "effective_fraction": effective / before if before else None,
+                 "largest_share": share, "unsupported_share": unsupported, "largest_step_one_ratio": max(f["largest_ratio"] for f in first),
+                 "measured_over_simulated": float(np.mean([f["measured_over_simulated"] for f in first])), "steps": steps}
+        found = []
+        if effective < limits["effective_events"]:
+            found.append(f"effective_events {effective:.3g} is below {limits['effective_events']:g}")
+        if before and effective / before < limits["effective_fraction"]:
+            found.append(f"effective_fraction {effective / before:.3g} is below {limits['effective_fraction']:g}")
+        if share > limits["largest_share"]:
+            found.append(f"largest_share {share:.3g} is above {limits['largest_share']:g}")
+        if unsupported > limits["unsupported_share"]:
+            found.append(f"unsupported_share {unsupported:.3g} is above {limits['unsupported_share']:g}: measured events where the simulation has almost "
+                         "none; their yield is put on other events")
+        entry["verdict"] = "inconclusive" if found else "ok"
+        checks.append(entry)
+        reasons += [f"iteration {i + 1}: {text}" for text in found]
+    return checks, reasons
+
+
+def outside_range(np, measured: Sample, simulation: Sample, names: list[str]) -> dict:
+    """Per detector-level feature the share of the measured weight outside the range of the simulation."""
+    simulated, weight = simulation.X_detector[simulation.detector & (simulation.weight != 0)], np.abs(measured.weight)
+    low, high = simulated.min(axis=0), simulated.max(axis=0)
+    outside = (measured.X_detector < low) | (measured.X_detector > high)
+    return {name: float(weight[outside[:, j]].sum() / weight.sum()) for j, name in enumerate(names)}
+
+
+# ---------------------------------------------------------------- run
+
+def digest(path) -> str:
+    with open(path, "rb") as handle:
+        return "sha256:" + hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def check_out_dir(path: str) -> Path:
+    out_dir = Path(path)
+    if out_dir.exists() and (not out_dir.is_dir() or any(out_dir.iterdir())):
+        raise InputError(f"{out_dir} exists and is not an empty folder; nothing is overwritten")
+    parent = out_dir.resolve().parent
+    if not parent.is_dir() or not os.access(parent, os.W_OK):
+        raise InputError(f"cannot write {out_dir}: its parent folder does not exist or is not writable")
+    return out_dir
+
+
+def open_trainer(config: dict, threads: int):
+    name = config["backend"]
+    try:
+        return (XgboostTrainer if name == "xgboost" else TorchTrainer)(config["training"], threads)
+    except ImportError as exc:
+        raise Unfinished("missing-dependency", error=f"the backend {name} needs {exc.name}, which is not installed", install=INSTALL[name]) from None
+
+
+def read_all(np, args, config: dict, folder: Path, notes: list[str]) -> tuple:
+    """The samples with common group codes, and the group texts of each."""
+    simulation, texts = read_sample(np, args.simulation, config["simulation"], config, folder, "simulation", args.prior_weights)
+    samples, names = {"simulation": simulation}, {"simulation": texts}
+    samples["measured"], names["measured"] = read_sample(np, args.measured, config["measured"], config, folder, "measured")
+    if config["background"] != "none":
+        path = existing_file(folder / config["background"]["file"])
+        samples["background"], names["background"] = read_sample(np, path, config["background"], config, folder, "background")
+    code = {g: i for i, g in enumerate(sorted({g for part in names.values() for g in part}))}
+    folds: dict = {}
+    split = set()
+    for role, sample in samples.items():
+        sample.groups = np.array([code[g] for g in names[role]], dtype=np.int64)
+        for g, k in zip(names[role], sample.fold.tolist()):
+            if folds.setdefault(g, k) != k:
+                split.add(g)
+        if float(sample.weight.sum()) <= 0:
+            raise InputError(f"the weights of the {role} table have no positive sum")
+        if config["folds"] > 1 and len(np.unique(sample.fold)) < config["folds"]:
+            raise InputError(f"the {role} table leaves a fold empty: it has {len(set(names[role]))} group(s) for {config['folds']} folds. Use fewer folds "
+                             "or a finer group")
+    if split:
+        notes.append(f"{len(split)} group name(s), for example {sorted(split)[0]!r}, occur in two tables in different folds. If they are the same events, "
+                     "use one manifest or one group rule for both")
+    if config["folds"] == 1:
+        notes.append("folds is 1: every event is scored by a model that was trained on it, so the weights follow its own fluctuation")
+    return samples["simulation"], samples["measured"], samples.get("background"), names
+
+
+def run(args) -> tuple[str, dict]:
+    if args.threads < 1:
+        raise InputError("--threads must be at least 1")
+    for path in (args.simulation, args.measured, args.config):
+        existing_file(path)
+    if len(set(args.prior_weights)) < len(args.prior_weights):
+        raise InputError("--prior-weights names a column twice")
+    config, defaults = check_config(read_json_object(args.config))
+    out_dir, folder = check_out_dir(args.out_dir), Path(args.config).resolve().parent
+    try:
+        import numpy as np
+    except ImportError:
+        raise Unfinished("missing-dependency", error="numpy is not installed", install=INSTALL["numpy"]) from None
+    trainer = open_trainer(config, args.threads)
+    notes: list[str] = []
+    simulation, measured, background, texts = read_all(np, args, config, folder, notes)
+    unmatched = check_unmatched(np, simulation, config, notes)
+    members, iterations, bootstrap = config["members"], config["iterations"], config["bootstrap"]
+    replicas, priors = bootstrap["replicas"], args.prior_weights
+    size = len(simulation) * iterations * (8 + 4 * ((members if members > 1 else 0) + replicas + len(priors))) / 1e9
+    if size > args.max_weights_size:
+        raise InputError(f"weights.npz would take {size:.1f} GB (limit --max-weights-size {args.max_weights_size:g}): "
+                         "use fewer replicas per call (with another seed "
+                         "in each), or raise the limit")
+    unfolding = Unfolding(config, trainer)
+    w, w_measured, w_background = simulation.weight, measured.weight, None if background is None else background.weight
+
+    def ensemble(weights, stream: str, index: int, count: int, keep: bool = False):
+        runs = []
+        for m in range(count):
+            runs.append(unfolding.run(simulation, measured, background, weights, (STREAMS[stream], index, m), keep))
+            end_if_interrupted()
+        return [push for push, _ in runs], [records for _, records in runs]
+    all_members, records = ensemble((w, w_measured, w_background), "nominal", 0, members, keep=True)
+    model_hash = "sha256:" + unfolding.hash.hexdigest()
+    nominal = combined(np, all_members, config["combine"])
+    checks, reasons = judge(np, config, simulation, nominal, records)
+    print(f"nominal run done: {unfolding.trainings} trainings", file=sys.stderr)
+    replica_runs = []
+    for r in range(replicas):
+        drawn = [np.ones(len(simulation)), np.ones(len(measured)), None if background is None else np.ones(len(background))]
+        if "simulation" in bootstrap["sources"]:
+            drawn[0] = poisson_weights(np, config["seed"], "poisson-simulation", r, simulation.groups)
+            if background is not None:
+                drawn[2] = poisson_weights(np, config["seed"], "poisson-background", r, background.groups)
+        if "measured" in bootstrap["sources"]:
+            drawn[1] = poisson_weights(np, config["seed"], "poisson-measured", r, measured.groups)
+        weights = (w * drawn[0], w_measured * drawn[1], None if background is None else w_background * drawn[2])
+        replica_runs.append((weights[0], combined(np, ensemble(weights, "replicas", r, bootstrap["members"])[0], config["combine"])))
+    prior_runs = {}
+    for name in priors:  # the seeds of the nominal run, so that the difference holds less training noise
+        varied = np.where(simulation.particle, w * simulation.extra[name], w)
+        prior_runs[name] = (varied, combined(np, ensemble((varied, w_measured, w_background), "nominal", 0, members)[0], config["combine"]))
+    closure = closure_run(np, unfolding, config, simulation, background, texts) if config["closure"] else \
+        {"status": "not-run", "reason": "closure is false in --config"}
+    end_if_interrupted()
+
+    bins, rows = Bins(np, config, simulation), simulation.particle
+    entries = histogram_record(np, bins, w, nominal, all_members, replica_runs, prior_runs) if bins.count else []
+    if replicas and bins.count and replicas <= bins.count + 1:
+        notes.append(f"{replicas} replicas for {bins.count} bins: the covariance has at most rank {replicas - 1} and cannot be inverted")
+    if not config["histograms"]:
+        notes.append("no histograms are declared: closure and prior dependence are given for the total yield only")
+    dependence = {"status": "not-run", "reason": "no --prior-weights"} if not priors else {"status": "ran", "priors": {
+        name: [{"iteration": i + 1, "yield_relative_shift": float((v * p[i])[rows].sum() / (w * nominal[i])[rows].sum() - 1),
+                "largest_relative_shift": largest(relative(np, entries[i]["prior_shift"][name], entries[i]["contents"])) if entries else None}
+               for i in range(iterations)] for name, (v, p) in prior_runs.items()}}
+    outside = outside_range(np, measured, simulation, config["detector_features"])
+    if (most := max(outside, key=outside.get)) and outside[most] > config["limits"]["unsupported_share"]:
+        reasons.append(f"{outside[most]:.3g} of the measured weight has {most} outside the range of the simulation, above unsupported_share "
+                       f"{config['limits']['unsupported_share']:g}")
+    status, verdict = ("incomplete", "inconclusive") if reasons else ("ok", "ok")
+    report = {"verdict": verdict, "reasons": reasons, "checks": checks, "warnings": notes}
+    used = {"simulation": rows | simulation.detector}
+    domain = {name: [float(X[mask, j].min()), float(X[mask, j].max())] for names, X, mask in (
+        (config["particle_features"], simulation.X_particle, rows), (config["detector_features"], simulation.X_detector, simulation.detector))
+        for j, name in enumerate(names)}
+    treatment = "none-present" if config["negative_weights"] == "none" else "signed"
+    summary = {
+        "tool": "omnifold_train.py", "status": [args.status], "run_status": status, **report, "task": "reweighting",
+        "output_semantics": "score",  # "density-ratio" is read as calibrated
+        "features": list(dict.fromkeys([*config["particle_features"], *config["detector_features"]])), "labels": ["simulation", "measured"],
+        "grouping_key": "groups of the fold manifest" if "fold_manifest" in config["simulation"] else "+".join(config["simulation"]["group"]),
+        "training_domain": domain, "model_hash": model_hash, "models_kept": False,
+        "weights": {"source": config["simulation"].get("weight", "none: every event counts 1"), "negative_weight_treatment": treatment,
+                    "class_balancing": "equal-sum", "used_in": ["loss", "metrics"], "training": {"negative_weight_treatment": treatment,
+                                                                                                 "class_balancing": "equal-sum"},
+                    "evaluation": {"treatment": "physics weights, unmodified"}},
+        "environment": {"framework": " ".join([config["backend"], *trainer.versions.values()]), "device": "cpu", "precision": "fp32",
+                        "seeds": {"seed": config["seed"]}},
+        "threads": args.threads,
+        "reweighting_validation": {"closure": closure, "prior_dependence": dependence, "unmatched_events": unmatched},
+        "measured_outside_simulated_range": outside, "config": config, "defaults_used": defaults, "prior_weights": priors,
+        "trainings": unfolding.trainings,
+        "events": {"simulation": len(simulation), "simulation_used": int(used["simulation"].sum()), "measured": len(measured),
+                   "background": 0 if background is None else len(background)},
+        "inputs": [{"role": role, "file": Path(path).name, "sha256": digest(path)} for role, path in (
+            ("simulation", args.simulation), ("measured", args.measured), ("config", args.config),
+            *([("background", folder / config["background"]["file"])] if background is not None else []))]}
+    arrays = {"id": np.array(simulation.ids), "in_particle_selection": rows, "simulation_weight": w, "weight": (nominal * w * rows).T}
+
+    def stacked(runs):  # [events, runs, iterations]
+        return np.stack([(p * v * rows).T.astype(np.float32) for v, p in runs], axis=1)
+    if members > 1:
+        arrays["member_weight"] = stacked([(w, m) for m in all_members])
+    if replica_runs:
+        arrays["replica_weight"] = stacked(replica_runs)
+    if prior_runs:
+        arrays["prior_variation_weight"] = stacked(prior_runs.values())
+    write_outputs(np, out_dir, arrays, summary, {"status_label": args.status, "run_status": status, "verdict": verdict, "histograms": bins.layout,
+                                                 "replicas": replicas, "iterations": entries} if entries else None)
+    brief = [{k: c[k] for k in ("iteration", "yield", "effective_events", "largest_share", "verdict")} for c in checks]
+    return status, {**report, "checks": brief, "trainings": unfolding.trainings, "out_dir": str(out_dir),
+                    "files": ["weights.npz", *(["histograms.json"] if entries else []), "run_summary.json"]}
+
+
+def write_outputs(np, out_dir: Path, arrays: dict, summary: dict, histograms: dict | None) -> None:
+    """Everything into a hidden folder beside --out-dir, which then takes its name in one step."""
+    working = Path(tempfile.mkdtemp(prefix=".omnifold_train_", dir=out_dir.resolve().parent))
+    try:
+        np.savez(working / "weights.npz", **arrays)
+        summary["weights_sha256"] = digest(working / "weights.npz")
+        for name, document in (("run_summary.json", summary), ("histograms.json", histograms)):
+            if document is not None:
+                (working / name).write_text(json.dumps(document, indent=1, allow_nan=False) + "\n", encoding="utf-8")
+        mask = os.umask(0)
+        os.umask(mask)
+        os.chmod(working, 0o777 & ~mask)
+        end_if_interrupted()
+        os.replace(working, out_dir)
+    except OSError as exc:
+        raise InputError(f"cannot write {out_dir}: {exc}") from None
+    finally:
+        shutil.rmtree(working, ignore_errors=True)
+
+
+def interrupt(number_of_signal, frame):
+    for name in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(name, signal.SIG_IGN)
+    Interrupted.received.append(signal.Signals(number_of_signal).name)
+    raise Interrupted(Interrupted.received[0])
+
+
+def end_if_interrupted() -> None:
+    if Interrupted.received:
+        raise Interrupted(Interrupted.received[0])
+
+
+def main(argv=None) -> int:
+    parser = JsonArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False)
+    parser.add_argument("--simulation", required=True, metavar="FILE",
+                        help="simulated events with particle-level and detector-level observables")
+    parser.add_argument("--measured", required=True, metavar="FILE", help="events at detector level that are unfolded")
+    parser.add_argument("--config", required=True, metavar="FILE",
+                        help="JSON: observables, iterations, fakes, inefficiency, background, negative weights; paths in it are relative to its folder")
+    parser.add_argument("--out-dir", required=True, help="new folder for the weights and the summary")
+    parser.add_argument("--prior-weights", nargs="+", default=[], metavar="COLUMN", help="columns of --simulation, each an alternative prior")
+    parser.add_argument("--threads", type=int, default=1, metavar="N", help="threads of the backend (default 1)")
+    parser.add_argument("--max-weights-size", type=float, default=4.0, metavar="GB", help="largest size of weights.npz (default 4)")
+    add_status_argument(parser)
+    args = parser.parse_args(argv)
+    Interrupted.received.clear()  # the record belongs to one run
+    earlier = {name: signal.signal(name, interrupt) for name in (signal.SIGTERM, signal.SIGINT)}
+    try:
+        status, report = run(args)
+    except Interrupted as exc:
+        status, report = "incomplete", {"reason": f"ended by {exc}; nothing is written"}
+    except Unfinished as exc:
+        status, report = exc.status, exc.fields
+    except table_reader.MissingDependency as exc:
+        status, report = "missing-dependency", {"error": str(exc), "install": exc.install}
+    except (ValueError, OSError) as exc:  # InputError, TableError and values that fit no rule
+        status, report = "rejected", {"error": str(exc)}
+    finally:
+        for name, action in earlier.items():
+            signal.signal(name, action)
+        Interrupted.received.clear()
+    print(json.dumps({"status": status, "status_label": args.status, **report}, indent=1, allow_nan=False))
+    return exit_code(status)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

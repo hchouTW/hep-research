@@ -248,6 +248,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-ml/scripts/check_training_inputs.py": ["--events", M, "--label-column", "label"],
     "skills/hep-ml/scripts/correct_inputs.py": ["--events", M, "--target", M, "--config", M, "--out-dir", OUT],
     "skills/hep-ml/scripts/generative_report.py": ["--reference", M, "--generated", M, "--config", M],
+    "skills/hep-ml/scripts/omnifold_train.py": ["--simulation", M, "--measured", M, "--config", M, "--out-dir", OUT],
     "skills/hep-ml/scripts/sbi_diagnostics.py": ["--estimates", M, "--kind", "posterior"],
     "skills/hep-ml/scripts/score_systematics.py": ["--nominal", M, "--config", M, "--out-dir", OUT],
     "skills/hep-ml/scripts/search_hyperparameters.py": [["plan", "--config", M, "--out-dir", OUT], ["collect", "--manifest", M]],

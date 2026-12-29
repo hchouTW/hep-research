@@ -107,9 +107,15 @@ new decision record (`supersedes` the old one), not an edit. Example: `assets/pr
 - **Prior dependence:** the result depends on the starting simulation at finite iterations; repeat with a reweighted
   or alternative generator as the prior and carry the difference.
 
-This skill covers the classifier training, weight clipping and calibration, the ensemble over seeds, and bootstrap
-resampling of data for the statistical uncertainty. Choosing the regularization, coverage and bias tests, and the
-final binned result belong to hep-statistics.
+This skill covers the classifier training, the ensemble over seeds, and bootstrap resampling of data and simulation. Choosing the
+regularization, coverage and bias tests, and the final binned result belong to hep-statistics
+([unfolding](../../hep-statistics/references/unfolding.md)). What the published measurements chose is collected in the practical guide
+(Canelli et al., Eur. Phys. J. C 86 (2026) 106, arXiv:2507.09582), summarized in [omnifold-training.md](omnifold-training.md).
+
+## OmniFold training tool
+
+`<plugin root>/skills/hep-ml/scripts/omnifold_train.py` trains these steps with XGBoost or the network trainer and writes per-event weights for
+every iteration: [omnifold-training.md](omnifold-training.md).
 
 ## Input checks before training
 

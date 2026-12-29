@@ -1,0 +1,464 @@
+"""omnifold_train.py: declarations, ratios against closed forms and the D'Agostini iterations, cross-fitting, bootstrap, verdicts, output."""
+import contextlib
+import copy
+import importlib.util
+import io
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "skills" / "hep-ml" / "scripts"))
+import omnifold_train as tool  # noqa: E402
+from core.stats.statistical_toys import _unfold  # noqa: E402
+
+HAS_XGBOOST = importlib.util.find_spec("xgboost") is not None
+HAS_TORCH = importlib.util.find_spec("torch") is not None
+SMEARING, EDGES = 0.5, [-9.0, -1.0, -0.4, 0.0, 0.4, 1.0, 9.0]
+SELECTIONS = {"id": "id", "group": "id", "particle_selection": "pass_particle", "detector_selection": "pass_detector"}
+
+
+def configuration(**changes) -> dict:
+    return {**{"particle_features": ["t"], "detector_features": ["r"], "iterations": 3, "fakes": "none", "inefficiency": "none", "background": "none",
+               "negative_weights": "none", "simulation": {"id": "id", "group": "id"}, "measured": {"id": "id", "group": "id", "kind": "simulation"},
+               "folds": 3, "members": 1, "closure": False, "histograms": {"t": {"column": "t", "edges": EDGES}}}, **changes}
+
+
+def events(seed: int, number: int, mean: float = 0.0, width: float = 1.0, first_id: int = 0) -> dict:
+    rng = np.random.default_rng(seed)
+    t = rng.normal(mean, width, number)
+    return {"id": np.arange(first_id, first_id + number), "t": t, "r": t + rng.normal(0, SMEARING, number)}
+
+
+def measured_part(sample: dict, *more) -> dict:
+    return {k: sample[k] for k in ("id", "r", *more)}
+
+
+def closed_form(iterations: int) -> np.ndarray:
+    """Mean and width for the truth N(0.2, 0.8) and the prior N(0, 1): everything stays Gaussian."""
+    mean, variance, found = 0.0, 1.0, []
+    for _ in range(iterations):
+        k = variance / (variance + SMEARING ** 2)
+        mean, variance = mean + k * (0.2 - mean), k ** 2 * (0.8 ** 2 + SMEARING ** 2) + k * SMEARING ** 2
+        found.append((mean, variance ** 0.5))
+    return np.array(found)
+
+
+def moments(weight, t) -> np.ndarray:
+    mean = weight.T @ t / weight.sum(axis=0)
+    return np.column_stack([mean, np.sqrt((weight * (t[:, None] - mean) ** 2).sum(axis=0) / weight.sum(axis=0))])
+
+
+class ToolCase(unittest.TestCase):
+    def setUp(self):
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        self.folder = Path(holder.name)
+
+    def write(self, simulation, measured, config, background=None) -> list[str]:
+        for name, table in (("simulation", simulation), ("measured", measured), ("background", background)):
+            if table is not None:
+                np.savez(self.folder / f"{name}.npz", **table)
+        (self.folder / "config.json").write_text(config if isinstance(config, str) else json.dumps(config))
+        self.out = self.folder / f"unfolded{len(list(self.folder.iterdir()))}"
+        while self.out.exists():
+            self.out = self.out.with_name(self.out.name + "x")
+        return ["--simulation", str(self.folder / "simulation.npz"), "--measured", str(self.folder / "measured.npz"), "--config",
+                str(self.folder / "config.json"), "--out-dir", str(self.out), "--status", "synthetic"]
+
+    def call(self, simulation, measured, config, *options, background=None) -> tuple[int, dict]:
+        arguments = self.write(simulation, measured, config, background)
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(io.StringIO()):
+            code = tool.main([*arguments, *options])
+        self.assertEqual([p.name for p in self.folder.iterdir() if p.name.startswith(".")], [])
+        return code, json.loads(printed.getvalue())
+
+    def unfold(self, simulation, measured, config, *options, code=0, background=None) -> tuple[dict, dict, dict]:
+        """weights.npz, run_summary.json and stdout."""
+        found, report = self.call(simulation, measured, config, *options, background=background)
+        self.assertEqual(found, code, report)
+        with np.load(self.out / "weights.npz") as arrays:
+            weights = {k: arrays[k] for k in arrays.files}
+        return weights, json.loads((self.out / "run_summary.json").read_text()), report
+
+    def histograms(self) -> dict:
+        return json.loads((self.out / "histograms.json").read_text())
+
+    def refused(self, config, *words, simulation=None, measured=None, options=(), background=None):
+        code, report = self.call(simulation or events(1, 60), measured or measured_part(events(2, 60, first_id=1000)), config, *options, background=background)
+        self.assertEqual((code, report["status"]), (2, "rejected"), report)
+        for word in words:
+            self.assertIn(word, report["error"])
+        self.assertFalse(self.out.exists())
+
+
+def lossy(seed: int, number: int, mean: float, width: float, first_id: int = 0) -> dict:
+    """Events with an efficiency of 0.5 to 0.9, and 15% fakes with a density of their own."""
+    rng = np.random.default_rng([seed, 1])
+    seen = events(seed, number, mean, width, first_id)
+    kept = rng.random(number) < 0.5 + 0.4 / (1 + np.exp(-2 * seen["t"]))
+    fakes = int(0.15 * number)
+    return {"id": np.arange(first_id, first_id + number + fakes), "t": np.r_[seen["t"], np.full(fakes, np.nan)],
+            "r": np.r_[np.where(kept, seen["r"], np.nan), rng.normal(-1, 0.7, fakes)],
+            "pass_particle": np.r_[np.ones(number), np.zeros(fakes)], "pass_detector": np.r_[kept, np.ones(fakes)]}
+
+
+@unittest.skipUnless(HAS_XGBOOST, "xgboost not installed")
+class DeclarationTests(ToolCase):
+    def test_a_missing_declaration_is_named(self):
+        for name in ("fakes", "inefficiency", "background", "negative_weights"):
+            with self.subTest(name):
+                config = configuration()
+                del config[name]
+                self.refused(config, f'"{name}" is missing', "required declaration")
+
+    def test_a_declaration_that_the_table_contradicts(self):
+        sample = lossy(1, 200, 0, 1)
+        self.refused(configuration(simulation=SELECTIONS, inefficiency="learned"), "fakes is declared", "30 simulated event(s)", simulation=sample)
+        self.refused(configuration(simulation=SELECTIONS, fakes="prior"), "inefficiency is declared", simulation=sample)
+        self.refused(configuration(fakes="learned"), "simulation.particle_selection")
+        weighted = {**events(1, 60), "w": np.r_[-1.0, np.ones(59)]}
+        by_weight = {"id": "id", "group": "id", "weight": "w"}
+        self.refused(configuration(simulation=by_weight), "1 event(s) have a negative weight", '"signed"', simulation=weighted)
+
+    def test_a_declared_group_that_is_not_there_gives_a_warning(self):
+        sample = {**events(1, 300), "pass_particle": np.ones(300), "pass_detector": np.ones(300)}
+        _, summary, _ = self.unfold(sample, measured_part(events(2, 300, first_id=1000)), configuration(
+            simulation=SELECTIONS, fakes="learned", inefficiency="none", iterations=1, limits={"effective_events": 1}))
+        self.assertIn("the simulation has no such event", " ".join(summary["warnings"]))
+
+    def test_configuration_errors(self):
+        for changes, word in (({"iterations": 0}, "iterations"), ({"iterations": True}, "iterations"), ({"iterations": 2.5}, "iterations"), ({"colour": 1}, "colour"),
+                              ({"fakes": "drop"}, "fakes"), ({"background": "some"}, "background"), ({"folds": 0}, "folds"),
+                              ({"backend": "forest"}, "backend"), ({"training": {"epochs": 3}}, "epochs"), ({"training": {"rounds": 0}}, "rounds"),
+                              ({"bootstrap": {"replicas": 1}}, "covariance"), ({"bootstrap": {"replicas": 3, "sources": ["truth"]}}, "sources"),
+                              ({"histograms": {"t": {"column": "t", "edges": [1, 0]}}}, "growing"), ({"particle_features": []}, "particle_features"),
+                              ({"measured": {"id": "id", "group": "id"}}, "kind"), ({"measured": {"id": "id", "kind": "data"}}, "fold_manifest"),
+                              ({"measured": {"id": "id", "group": "id", "kind": "data"}}, "region"),
+                              ({"measured": {"id": "id", "group": "id", "kind": "data", "region": "signal"}}, "region"),
+                              ({"detector_features": ["id"]}, "event number"), ({"folds": 100}, "leaves a fold empty")):
+            with self.subTest(changes):
+                self.refused(configuration(**changes), word)
+        self.refused('{"iterations": 1, "iterations": 2}', "repeated key")
+        self.refused("[1]", "JSON object")
+        self.refused(configuration(), "--prior-weights", options=("--prior-weights", "t"))
+        self.refused(configuration(iterations=100, bootstrap={"replicas": 10000}), "GB", options=("--max-weights-size", "0.1"))
+        self.refused(configuration(background={"treatment": "subtract-from-data", "file": "background.npz", "id": "id", "group": "id"}), "add-to-simulation")
+
+    def test_damaged_tables(self):
+        good = events(1, 60)
+        for name, change, word in (("nan", {"r": np.r_[np.nan, good["r"][1:]]}, "row 1"), ("twice", {"id": np.r_[0, 0, good["id"][2:]]}, "more than once"),
+                                   ("float32", {"id": (good["id"] + 2 ** 25).astype(np.float32)}, "float32"), ("huge", {"t": good["t"] * 1e300}, "row"),
+                                   ("missing", {"r": None}, "r")):
+            with self.subTest(name):
+                table = {k: v for k, v in {**good, **change}.items() if v is not None}
+                self.refused(configuration(), word, simulation=table)
+        self.refused(configuration(simulation=SELECTIONS, inefficiency="prior"), "0 and 1",
+                     simulation={**good, "pass_particle": np.ones(60), "pass_detector": np.full(60, 0.5)})
+        arguments = self.write(good, measured_part(good), configuration())
+        (self.folder / "simulation.npz").write_bytes(b"PK damaged")
+        done = subprocess.run([sys.executable, "-B", tool.__file__, *arguments], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+
+
+@unittest.skipUnless(HAS_XGBOOST, "xgboost not installed")
+class RatioTests(ToolCase):
+    def test_equal_samples_give_weights_of_one(self):
+        sample = events(3, 2000)
+        weights, *_ = self.unfold(sample, measured_part(sample), configuration(training={"subsample": 1.0}))
+        np.testing.assert_allclose(weights["weight"], 1.0, atol=1e-5)
+
+    def test_shifted_gaussian_follows_the_closed_form(self):
+        for step_two in ("full", "incremental"):
+            with self.subTest(step_two):
+                sample = events(4, 20_000)
+                weights, *_ = self.unfold(sample, measured_part(events(5, 20_000, 0.2, 0.8, 10 ** 6)), configuration(step_two=step_two))
+                found = moments(weights["weight"], sample["t"])
+                np.testing.assert_allclose(found, closed_form(3), atol=0.035)
+                self.assertLess(abs(found[2, 1] - 0.8), abs(found[0, 1] - 0.8))
+
+    def test_binned_limit_is_the_iterative_bayesian_unfolding(self):
+        """Lost events, weights and a yield that differs from the simulation included."""
+        rng = np.random.default_rng(6)
+        sample, seen = events(7, 8000), events(8, 6000, 0.2, 0.8, 10 ** 6)
+        kept = rng.random(8000) < 0.6 + 0.1 * np.clip(sample["t"], -2, 2)
+        weight = rng.choice([0.5, 1.5], 8000)
+        bins = {level: np.searchsorted(EDGES, sample[level], side="right") - 1 for level in "tr"}
+        seen_bin = np.searchsorted(EDGES, seen["r"], side="right") - 1
+        table = {"id": sample["id"], "t": sample["t"], "w": weight, "pass_particle": np.ones(8000), "pass_detector": kept.astype(float),
+                 **{f"{level}{j}": (bins[level] == j) * 1.0 for level in "tr" for j in range(6)}}
+        measured = {"id": seen["id"], **{f"r{j}": (seen_bin == j) * 1.0 for j in range(6)}}
+        config = configuration(particle_features=[f"t{j}" for j in range(6)], detector_features=[f"r{j}" for j in range(6)], folds=1, inefficiency="learned",
+                               simulation={**SELECTIONS, "weight": "w"}, training={"rounds": 200, "subsample": 1.0})
+        counts = np.histogram2d(bins["r"][kept], bins["t"][kept], (np.arange(7), np.arange(7)), weights=weight[kept])[0]
+        generated = np.bincount(bins["t"], weight, 6)
+        response = counts / generated
+        expected = np.array(_unfold(np.bincount(seen_bin, minlength=6).tolist(), response.tolist(), response.sum(axis=0).tolist(), generated.tolist(), 3))
+        _, summary, _ = self.unfold(table, measured, config)
+        found = np.array([entry["contents"] for entry in self.histograms()["iterations"]])
+        np.testing.assert_allclose(found, expected, rtol=0.003)
+        self.assertIn("folds is 1", " ".join(summary["warnings"]))
+
+    def test_unmatched_events(self):
+        """Declared, the yield and the mean come back; left out, the yield is wrong by the efficiency and the fakes."""
+        sample, seen = lossy(9, 20_000, 0, 1), lossy(10, 20_000, 0.3, 0.9, 10 ** 6)
+        measured = {k: seen[k][seen["pass_detector"] == 1] for k in ("id", "r")}
+        weights, summary, _ = self.unfold(sample, measured, configuration(simulation=SELECTIONS, fakes="prior", inefficiency="learned", iterations=5))
+        rows = weights["in_particle_selection"]
+        self.assertEqual(weights["weight"][~rows].max(), 0)
+        last = weights["weight"][rows][:, -1]
+        self.assertAlmostEqual(last.sum() / 20_000, 1.0, delta=0.035)
+        self.assertAlmostEqual(float(last @ sample["t"][rows] / last.sum()), 0.28, delta=0.045)
+        block = summary["reweighting_validation"]["unmatched_events"]
+        self.assertEqual((block["fakes"]["events"], block["fakes"]["treatment"]), (3000, "prior"))
+        self.assertGreater(block["inefficiency"]["weight_fraction"], 0.2)
+        matched = (sample["pass_particle"] == 1) & (sample["pass_detector"] == 1)
+        weights, *_ = self.unfold({k: v[matched] for k, v in sample.items()}, measured, configuration(iterations=5))
+        self.assertLess(weights["weight"][:, -1].sum() / 20_000, 0.92)
+
+    def test_learned_fakes_and_prior_inefficiency_in_bins(self):
+        """One detector bin and one particle bin: the numbers follow by hand. 100 generated, 80 of them seen, 20 fakes, 150 measured."""
+        table = {"id": np.arange(120), "t": np.r_[np.zeros(100), np.full(20, np.nan)], "r": np.r_[np.zeros(80), np.full(20, np.nan), np.zeros(20)],
+                 "pass_particle": np.r_[np.ones(100), np.zeros(20)], "pass_detector": np.r_[np.ones(80), np.zeros(20), np.ones(20)]}
+        measured = {"id": np.arange(1000, 1150), "r": np.zeros(150)}
+        for fakes, inefficiency, expected in (("learned", "learned", (150.0, 150.0)), ("prior", "learned", (150.0, 100 * 1.5 * 150 / 140)),
+                                              ("learned", "prior", (140.0, 140 * (0.8 * 150 / 140 + 0.2)))):
+            with self.subTest(fakes=fakes, inefficiency=inefficiency):
+                weights, *_ = self.unfold(table, measured, configuration(simulation=SELECTIONS, fakes=fakes, inefficiency=inefficiency, iterations=2, folds=1,
+                                                                         histograms={}, training={"subsample": 1.0}, limits={"effective_events": 10}))
+                np.testing.assert_allclose(weights["weight"].sum(axis=0), expected, rtol=1e-4)
+
+    def test_background_and_signed_weights(self):
+        sample, seen = events(11, 20_000), events(12, 20_000, 0.2, 0.8, 10 ** 6)
+        rng = np.random.default_rng(13)
+        measured = {"id": np.r_[seen["id"], np.arange(3000) + 3 * 10 ** 6], "r": np.r_[seen["r"], rng.normal(-1, 0.7, 3000)]}
+        background = {"id": np.arange(12_000), "r": rng.normal(-1, 0.7, 12_000), "w": np.full(12_000, 0.25)}
+        for treatment in ("add-to-simulation", "subtract-from-data"):
+            with self.subTest(treatment):
+                entry = {"treatment": treatment, "file": "background.npz", "id": "id", "group": "id", "weight": "w"}
+                weights, *_ = self.unfold(sample, measured, configuration(background=entry, negative_weights="signed", iterations=4), background=background)
+                self.assertAlmostEqual(weights["weight"][:, -1].sum() / 20_000, 1.0, delta=0.025)
+                self.assertAlmostEqual(moments(weights["weight"], sample["t"])[-1, 0], 0.2, delta=0.04)
+        extra = events(14, 8000, 0.5, 0.7, 2 * 10 ** 6)  # 4,000 events of weight 1 and 4,000 of weight -1 cancel
+        signed = {k: np.r_[sample[k], extra[k]] for k in sample}
+        signed["w"] = np.r_[np.ones(24_000), -np.ones(4000)]
+        weights, *_ = self.unfold(signed, measured_part(seen), configuration(negative_weights="signed", simulation={"id": "id", "group": "id", "weight": "w"}))
+        self.assertTrue((weights["weight"][24_000:] < 0).all())
+        np.testing.assert_allclose(moments(weights["weight"], signed["t"]), closed_form(3), atol=0.05)
+
+    def test_a_probability_near_one_stays_finite(self):
+        """Measured events in a region of their own: no infinite weight, and the verdict says that the yield went elsewhere."""
+        sample, seen = events(15, 4000), events(16, 4000, first_id=10 ** 6)
+        seen["r"][:400] += 20
+        loose = {"learning_rate": 1.0, "reg_lambda": 0, "min_child_weight": 0}
+        code, report = self.call(sample, measured_part(seen), configuration(training={"rounds": 400, **loose}))
+        self.assertEqual((code, report["reason"], self.out.exists()), (3, "ratio-not-finite", False))
+        self.assertIn("events of one class only", report["detail"])
+        code, report = self.call(sample, measured_part(seen), configuration(training={"rounds": 12, **loose}))
+        self.assertEqual((code, report["verdict"]), (3, "inconclusive"))
+        self.assertIn("outside the range of the simulation", " ".join(report["reasons"]))
+        with np.load(self.out / "weights.npz") as arrays:
+            self.assertTrue(np.isfinite(arrays["weight"]).all())
+            np.testing.assert_allclose(arrays["weight"].sum(axis=0), 4000, rtol=1e-6)
+
+    def test_a_gap_inside_the_range_is_seen(self):
+        sample, seen = events(17, 6000), events(18, 6000, first_id=10 ** 6)
+        far = np.arange(6000) % 2 == 0
+        sample["r"][far] += 20
+        sample["t"][far] += 20
+        seen["r"][:3000] += 20
+        seen["r"][3000:3600] = 10.0
+        code, report = self.call(sample, measured_part(seen), configuration(histograms={}, training={"rounds": 300, "learning_rate": 0.5, "max_depth": 4, "min_child_weight": 0.1}))
+        self.assertEqual(code, 3, report)
+        self.assertIn("unsupported_share", " ".join(report["reasons"]))
+        self.assertNotIn("outside the range", " ".join(report["reasons"]))
+
+
+@unittest.skipUnless(HAS_XGBOOST, "xgboost not installed")
+class RunTests(ToolCase):
+    def test_one_event_with_most_of_the_weight_is_inconclusive(self):
+        sample = {**events(20, 3000), "w": np.ones(3000)}
+        sample["w"][5] = 2000.0
+        code, report = self.call(sample, measured_part(events(21, 3000, first_id=10 ** 6)), configuration(simulation={"id": "id", "group": "id", "weight": "w"}))
+        self.assertEqual((code, report["status"], report["verdict"]), (3, "incomplete", "inconclusive"))
+        for word in ("iteration 1", "iteration 3", "effective_events", "largest_share"):
+            self.assertIn(word, " ".join(report["reasons"]))
+        self.assertTrue((self.out / "weights.npz").is_file())
+
+    def test_the_effective_number_counts_groups(self):
+        """3,000 rows in 30 groups are at most 30 effective events."""
+        sample = events(22, 3000)
+        sample["run"] = sample["id"] // 100
+        code, report = self.call(sample, measured_part(events(23, 3000, first_id=10 ** 6)), configuration(simulation={"id": "id", "group": "run"}))
+        self.assertEqual(code, 3)
+        self.assertLessEqual(report["checks"][0]["effective_events"], 30)
+
+    def test_no_event_is_scored_by_a_model_that_saw_its_group(self):
+        sample = events(24, 600)
+        sample["run"] = sample["id"] // 4
+        seen_rows, scored = [], []
+
+        class Recorder(tool.XgboostTrainer):
+            def fit(self, X, label, weight, groups, seed):
+                model = super().fit(X, label, weight, groups, seed)
+                seen_rows.append((model, set(X[:, 0].tolist())))
+                return model
+
+            def margin(self, model, X):
+                scored.append(({x for m, rows in seen_rows if m is model for x in rows}, set(X[:, 0].tolist())))
+                return super().margin(model, X)
+        with mock.patch.object(tool, "XgboostTrainer", Recorder):
+            self.unfold(sample, measured_part(events(25, 600, first_id=10 ** 6)), configuration(
+                simulation={"id": "id", "group": "run"}, iterations=1, limits={"effective_events": 1}))
+        self.assertTrue(scored)
+        group = {np.float32(v): g for level in "tr" for v, g in zip(sample[level], sample["run"])}
+        for trained, applied in scored:
+            self.assertFalse(trained & applied)
+            self.assertFalse({group[v] for v in map(np.float32, trained) if v in group} & {group[v] for v in map(np.float32, applied) if v in group})
+
+    def test_folds_are_those_of_make_grouped_splits(self):
+        sample = events(26, 300)
+        sample["run"], sample["block"] = sample["id"] // 20, sample["id"] % 2
+        by_group = {"id": "id", "group": ["run", "block"]}
+        measured = measured_part(events(27, 300, first_id=10 ** 6))
+        arguments = self.write(sample, measured, configuration(simulation=by_group))
+        manifest = self.folder / "folds.json"
+        subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts/make_grouped_splits.py"), arguments[1], "--id-column", "id", "--group-column",
+                        "run", "block", "--folds", "3", "--mode", "hash", "--salt", "omnifold", "--case-sensitive", "--out", str(manifest)], check=True, capture_output=True)
+        limits = {"effective_events": 1, "largest_share": 1}
+        first, *_ = self.unfold(sample, measured, configuration(simulation=by_group, limits=limits))
+        second, summary, _ = self.unfold(sample, measured, configuration(simulation={"id": "id", "fold_manifest": "folds.json"}, limits=limits))
+        np.testing.assert_array_equal(first["weight"], second["weight"])
+        self.assertEqual(summary["grouping_key"], "groups of the fold manifest")
+        third, *_ = self.unfold(sample, measured, configuration(simulation=by_group, limits=limits, fold_salt="other"))
+        self.assertFalse(np.array_equal(first["weight"], third["weight"]))
+        self.refused(configuration(simulation={"id": "id", "fold_manifest": "folds.json"}), "not in folds.json", simulation=events(1, 60, first_id=5000))
+        self.refused(configuration(folds=4, simulation={"id": "id", "fold_manifest": "folds.json"}), "folds is 4", simulation=sample)
+
+    def test_members_replicas_and_priors(self):
+        sample = events(28, 1500)
+        sample["v"] = np.exp(0.5 * sample["t"])
+        sample["constant"] = np.full(1500, 7.0)
+        config = configuration(iterations=2, members=3, bootstrap={"replicas": 4}, folds=2, training={"rounds": 20})
+        weights, summary, report = self.unfold(sample, measured_part(events(29, 1500, 0.2, 0.8, 10 ** 6)), config, "--prior-weights", "v", "constant")
+        self.assertEqual({k: v.shape for k, v in weights.items() if v.ndim > 1},
+                         {"weight": (1500, 2), "member_weight": (1500, 3, 2), "replica_weight": (1500, 4, 2), "prior_variation_weight": (1500, 2, 2)})
+        np.testing.assert_allclose(weights["member_weight"].mean(axis=1), weights["weight"], rtol=1e-5)
+        self.assertGreater(np.abs(weights["member_weight"][:, 0] - weights["member_weight"][:, 1]).max(), 1e-4)
+        zero = (weights["replica_weight"] == 0).all(axis=2).mean(axis=0)
+        np.testing.assert_allclose(zero, np.exp(-1), atol=0.06)
+        entries = self.histograms()["iterations"]
+        for i, entry in enumerate(entries):
+            contents = np.array([np.histogram(sample["t"], EDGES, weights=weights["replica_weight"][:, r, i].astype(float))[0] for r in range(4)])
+            np.testing.assert_allclose(entry["replica_covariance"], np.cov(contents, rowvar=False), rtol=1e-3, atol=1e-2)
+            np.testing.assert_allclose(entry["contents"], np.histogram(sample["t"], EDGES, weights=weights["weight"][:, i])[0], rtol=1e-9)
+            np.testing.assert_allclose(entry["prior_shift"]["constant"], 0, atol=0.05)  # a constant factor is no other prior
+            self.assertGreater(max(map(abs, entry["prior_shift"]["v"])), 1)
+        self.assertIn("rank 3", " ".join(report["warnings"]))
+        self.assertEqual(summary["trainings"], 2 * 2 * 2 * (3 + 4 + 2 * 3))
+        self.assertEqual(set(summary["reweighting_validation"]["prior_dependence"]["priors"]), {"v", "constant"})
+
+    def test_poisson_numbers_go_by_group_and_not_by_row(self):
+        groups = np.array([5, 5, 9, 2, 9])
+        order = np.array([3, 0, 4, 1, 2])
+        drawn = tool.poisson_weights(np, 1, "poisson-measured", 0, groups)
+        self.assertEqual((drawn[0], drawn[2]), (drawn[1], drawn[4]))
+        np.testing.assert_array_equal(tool.poisson_weights(np, 1, "poisson-measured", 0, groups[order]), drawn[order])
+        many = np.arange(5000)
+        first, second = (tool.poisson_weights(np, 1, stream, 0, many) for stream in ("poisson-measured", "poisson-simulation"))
+        self.assertLess(abs(np.corrcoef(first, second)[0, 1]), 0.06)
+        self.assertAlmostEqual(first.mean(), 1, delta=0.06)
+
+    def test_sources_of_the_bootstrap(self):
+        sample = events(30, 1000)
+        weights, *_ = self.unfold(sample, measured_part(events(31, 1000, first_id=10 ** 6)), configuration(
+            iterations=1, bootstrap={"replicas": 2, "sources": ["measured"]}, training={"rounds": 5}))
+        self.assertGreater(weights["replica_weight"].min(), 0)
+        self.assertFalse(np.array_equal(weights["replica_weight"][:, 0], weights["replica_weight"][:, 1]))
+
+    def test_same_seed_same_result(self):
+        sample, measured = events(32, 1000), measured_part(events(33, 1000, first_id=10 ** 6))
+        found = [self.unfold(sample, measured, configuration(seed=seed))[0]["weight"] for seed in (1, 1, 2)]
+        np.testing.assert_array_equal(found[0], found[1])
+        self.assertFalse(np.array_equal(found[0], found[2]))
+
+    def test_closure_run_and_artifact(self):
+        sample = events(34, 6000)
+        _, summary, _ = self.unfold(sample, measured_part(events(35, 6000, 0.2, 0.8, 10 ** 6)), configuration(closure=True, iterations=2))
+        closure = summary["reweighting_validation"]["closure"]
+        self.assertEqual(closure["status"], "ran")
+        for entry in closure["iterations"]:
+            self.assertAlmostEqual(entry["yield_over_truth"], 1, delta=1e-6)
+            self.assertLess(entry["largest_relative_difference"], 0.15)
+            self.assertGreater(entry["largest_relative_difference"], 0)
+        self.assertEqual(set(summary["reweighting_validation"]), {"closure", "prior_dependence", "unmatched_events"})
+        artifact = self.folder / "artifact.json"
+        done = subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts/write_ml_artifact.py"), "--run-summary", str(self.out / "run_summary.json"),
+                               "--out", str(artifact)], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(json.loads(artifact.read_text())["extension"]["reweighting_validation"]["closure"]["status"], "ran")
+
+    def test_same_events_in_two_folds_are_reported(self):
+        sample = events(36, 300)
+        arguments = self.write(sample, measured_part(sample), configuration())
+        subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts/make_grouped_splits.py"), arguments[1], "--id-column", "id", "--group-column", "id",
+                        "--folds", "3", "--seed", "4", "--out", str(self.folder / "folds.json")], check=True, capture_output=True)
+        _, summary, _ = self.unfold(sample, measured_part(sample), configuration(simulation={"id": "id", "fold_manifest": "folds.json"}, limits={"effective_events": 1}))
+        self.assertIn("in two tables in different folds", " ".join(summary["warnings"]))
+
+    def test_nothing_is_overwritten_and_nothing_half_written(self):
+        sample, measured = events(37, 300), measured_part(events(38, 300, first_id=1000))
+        arguments = self.write(sample, measured, configuration())
+        self.out.mkdir()
+        (self.out / "kept.txt").write_text("kept")
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            self.assertEqual(tool.main(arguments), 2)
+        self.assertIn("nothing is overwritten", printed.getvalue())
+        config = configuration(iterations=100, members=50, bootstrap={"replicas": 50})
+        unfolding_run = subprocess.Popen([sys.executable, "-B", tool.__file__, *self.write(sample, measured, config)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        time.sleep(8)
+        unfolding_run.send_signal(signal.SIGTERM)
+        printed, errors = unfolding_run.communicate(timeout=60)
+        self.assertEqual((unfolding_run.returncode, json.loads(printed)["status"]), (3, "incomplete"), errors)
+        self.assertIn("SIGTERM", json.loads(printed)["reason"])
+        self.assertEqual({p.name for p in self.folder.iterdir()} - {"unfolded3"}, {"simulation.npz", "measured.npz", "config.json"})
+
+
+class BackendTests(ToolCase):
+    def test_a_missing_backend_is_named(self):
+        for backend in ("xgboost", "torch"):
+            with self.subTest(backend), mock.patch.dict(sys.modules, {backend: None, "training_loop": None}):
+                code, report = self.call(events(1, 60), measured_part(events(2, 60, first_id=1000)), configuration(backend=backend))
+                self.assertEqual((code, report["status"]), (3, "missing-dependency"), report)
+                self.assertIn("pip install", report["install"])
+                self.assertFalse(self.out.exists())
+
+    @unittest.skipUnless(HAS_TORCH, "PyTorch not installed")
+    def test_network_backend(self):
+        """The trainer modules give the closed form too; soft labels, signed weights and the validation part included."""
+        sample = events(40, 6000)
+        extra = events(41, 1200, 0.5, 0.7, 2 * 10 ** 6)
+        table = {k: np.r_[sample[k], extra[k]] for k in sample}
+        table["w"] = np.r_[np.ones(6600), -np.ones(600)]
+        config = configuration(backend="torch", folds=2, iterations=2, negative_weights="signed", simulation={"id": "id", "group": "id", "weight": "w"})
+        weights, summary, _ = self.unfold(table, measured_part(events(42, 6000, 0.2, 0.8, 10 ** 6)), config)
+        np.testing.assert_allclose(moments(weights["weight"], table["t"]), closed_form(2), atol=0.08)
+        self.assertAlmostEqual(weights["weight"][:, 0].sum(), 6000, delta=1)
+        self.assertTrue(summary["environment"]["framework"].startswith("torch 2"))
+
+
+if __name__ == "__main__":
+    unittest.main()

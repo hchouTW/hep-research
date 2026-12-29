@@ -67,6 +67,7 @@ Software checks establish contract consistency only, not physical validity.
   give an interval that covers the test sample and the seeds; only these can give "Supported". Every report has the new fields
   `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
+- hep-ml: new `scripts/omnifold_train.py` trains the reweighting steps of OmniFold and writes per-event weights for every iteration.
 - hep-ml, in preparation: seven new scripts and one page are registered but not built; a valid call returns `status: incomplete` with
   `reason: not-implemented` (exit 3).
   - `scripts/apply_bdt.py`: scores a systematic variation, another background or data with the fold models and the fold rule of a training run.
