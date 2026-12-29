@@ -15,8 +15,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 _spec = importlib.util.spec_from_file_location("template_error_at_a_kink", ROOT / "skills" / "hep-statistics" / "scripts" / "syst_templates.py")
-st = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(st)
+syst_templates = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(syst_templates)
 
 
 def norm(name, kind, code, hi, lo):
@@ -33,7 +33,7 @@ SHAPE = [{"name": "a", "kind": "background_shape", "interpolation": "code0", "up
 
 
 def fit(bins, nuisances):
-    return st.Run("fit", compare_on="observed").fit(st.TemplateSet({"bins": bins, "nuisances": nuisances, "cl": 0.95}))
+    return syst_templates.Run("fit", compare_on="observed").fit(syst_templates.TemplateSet({"bins": bins, "nuisances": nuisances, "cl": 0.95}))
 
 
 def yields(bins, nuisances, signs, x, power):
@@ -115,7 +115,7 @@ class ErrorAtAKink(unittest.TestCase):
 
     def test_negative_control_differences_across_the_kink(self):
         """Without the errors of the sides the printed error is far below each of them."""
-        with mock.patch.object(st, "_errors_of_the_sides", lambda *a: [0.0, math.inf]):
+        with mock.patch.object(syst_templates, "_errors_of_the_sides", lambda *a: [0.0, math.inf]):
             got = fit(ONE_BIN, SAME_SIDE[1:])
         self.assertLess(got["sigma_mu"], 0.8 * min(self.closed_form(SAME_SIDE[1:])))
 
