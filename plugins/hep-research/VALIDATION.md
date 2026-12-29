@@ -12163,3 +12163,16 @@ the minimum (expected decrease 1e-12) before its errors are taken, in the best f
 
 Also from this CI run: the grid of the coordinates in `distribution_tests.py` is looked for only where distances are taken (samples of 1e6 events cost seconds before; same
 numbers); the control of the old fit in `test_scaled_fit.py` no longer depends on the rounding of the processor; `module_timings.json` refreshed and the AMS-optional checks have 2400 s.
+
+## HEPSTATS-START-ON-A-HILL (2026-12-29, CI and login node, E6): a fit that starts where chi2 curves downwards
+
+CI on PR #542 failed `test_every_start_against_a_brute_force_minimum`, which had passed on E6 and Slurm: sin(a x) started at 4.3 ended at a = -1.7e7, with the chi2 of the true value 1.3 (the
+model repeats every 4 pi in a). Cause: the size of a parameter was the distance to a place where chi2 curves upwards; from a start on a hill that search went up to 1e10 away and the first step
+followed it, so the last digit of the data chose the result. Now the size there is the distance over which chi2 changes (`2b0aea6af`). The error was in the unreleased correction only: 0.95.0 passes the new test.
+
+| Check | Result |
+|---|---|
+| 48 starts from 0.2 to 4.9, 40 data sets that differ in the last digit (1,920 fits), accepted with abs(a) above 20 | 0.95.0: 0; before `2b0aea6af`: 10 of the 48 starts, 7 of them for nearly every data set, 100 fits refused; after: 0, none refused |
+| 719 random fits (peak, power law, cut-off, wave), starts off by up to a factor 4: global minimum / another / refused | before: 492 / 112 / 115; after: 518 / 127 / 74 |
+| 681 other random fits accepted after the change, searched again with Nelder-Mead from the result | 0 with a lower chi2 nearby |
+

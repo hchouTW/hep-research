@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-173",
  "published": "2026-12-28T00:00:00Z",
- "modified": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-29T00:00:00Z",
  "severity": "S1",
  "ledger": [
   "COVARIANCE-FIT-DOF-ABSOLUTE-STEP",
@@ -27,7 +27,7 @@
    "database_specific": {
     "introduced_commit": "f866d4afa5fabadfea5258f7dd2427d17e539057",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "e0fd22705e03a718beed879a46826ffec6f99a54"
+    "fixed_commit": "2b0aea6af24a341d57ebd81ab928fc7cab4e32a3"
    }
   }
  ],
@@ -51,6 +51,7 @@
  "remedy": "Run the tool again on the same input with the fixed version. A fit that is then refused because the errors cannot be resolved needs other parameters (a line in x minus its mean).",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/292b81d2c85bab2aca856288039c88f884c9de1d",
-  "https://github.com/hchouTW/hep-research/commit/e0fd22705e03a718beed879a46826ffec6f99a54"
+  "https://github.com/hchouTW/hep-research/commit/e0fd22705e03a718beed879a46826ffec6f99a54",
+  "https://github.com/hchouTW/hep-research/commit/2b0aea6af24a341d57ebd81ab928fc7cab4e32a3"
  ]
 }

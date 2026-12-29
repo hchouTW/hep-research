@@ -31582,7 +31582,9 @@
     "tests/skills/hep_statistics/test_units_of_parameters.py::NarrowPeak::test_errors_in_closed_form",
     "tests/skills/hep_statistics/test_units_of_parameters.py::NarrowPeak::test_negative_control_with_a_step_of_the_parameter",
     "tests/skills/hep_statistics/test_units_of_parameters.py::NarrowPeak::test_noisy_points_against_scipy",
-    "tests/skills/hep_statistics/test_units_of_parameters.py::NarrowPeak::test_very_precise_points_far_from_the_origin"
+    "tests/skills/hep_statistics/test_units_of_parameters.py::NarrowPeak::test_very_precise_points_far_from_the_origin",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::StartOnAHill::test_the_fit_stays_where_the_parameter_is_unique",
+    "tests/skills/hep_statistics/test_units_of_parameters.py::StartOnAHill::test_negative_control_with_the_distance_to_an_upward_curve"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -31655,7 +31657,8 @@
     "follow_up": [
      "c4a73f18515878811c8a7c1e927a01d75e745802",
      "6d1eb0ea8bde5a861efc5aa738450de3cfd46740",
-     "e0fd22705e03a718beed879a46826ffec6f99a54"
+     "e0fd22705e03a718beed879a46826ffec6f99a54",
+     "2b0aea6af24a341d57ebd81ab928fc7cab4e32a3"
     ]
    },
    "parent_records": [
@@ -31882,6 +31885,38 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::StartOnAHill::test_the_fit_stays_where_the_parameter_is_unique",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-START-ON-A-HILL",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_units_of_parameters.py::StartOnAHill::test_negative_control_with_the_distance_to_an_upward_curve",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-START-ON-A-HILL",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -31920,13 +31955,22 @@
      "killed_by": [
       "tests/skills/hep_statistics/test_units_of_parameters.py::NarrowPeak::test_very_precise_points_far_from_the_origin"
      ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/covariance_fit.py::_parameter_units",
+     "mutation": "other",
+     "detail": "the distance to an upward curve also where chi2 curves downwards",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_units_of_parameters.py::StartOnAHill::test_the_fit_stays_where_the_parameter_is_unique"
+     ]
     }
    ],
    "gaps": [
     "the oracles were written by the assistant on third-party algorithms",
-    "synthetic inputs only"
+    "synthetic inputs only",
+    "one start: a fit may end in a local minimum near its start; the warning at p < 1e-3 is the only sign of it"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-173. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-173. Not signed off. Follow-up 2b0aea6af (2026-12-29): the first version of this correction, never released, could send a fit started where chi2 curves downwards millions of units away. The sign-off of 2026-12-29 was given before this follow-up; its renewal is open.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
