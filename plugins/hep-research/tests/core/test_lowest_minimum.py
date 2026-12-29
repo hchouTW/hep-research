@@ -1,5 +1,5 @@
 """Limits, fits and toys where the search for the lowest minimum of -ln L is hard: limits that must solve their own equation, fits that end
-on a bound or on a kink, and fast oscillations. The expected numbers come from a second likelihood (test_several_minima.Second) or from scipy fits with many
+on a bound or on a kink, contours and fast oscillations. The expected numbers come from a second likelihood (test_several_minima.Second) or from scipy fits with many
 starts."""
 import json
 import math
@@ -173,7 +173,31 @@ class ShapeFits(unittest.TestCase):
 
 
 @unittest.skipIf(optimize is None, "needs SciPy")
-class Oscillations(unittest.TestCase):
+class ContoursOscillations(unittest.TestCase):
+    def test_a_contour_follows_the_lowest_minimum(self):
+        """Oracle: scipy from 12 starts at four points of the contour. The kinds of the templates give two minima."""
+        from core.stats import likelihood_limits as ll
+        base = CARDS["equation_shape"]
+        scale = min(1.0, 300.0 / sum(b["n"] for b in base["bins"]))
+        doc = {"bins": [{"n": round(b["n"] * scale), "b": b["b"] * scale, "s1": b["s"] * scale, "s2": 0.1 * b["b"] * scale * (1 + i % 2)}
+                        for i, b in enumerate(base["bins"])],
+               "nuisances": [{**d, **({k: [v * scale for v in d[k]] for k in ("up", "down")} if "up" in d else {})} for d in base["nuisances"]
+                             if d["kind"] != "signal_shape"]}
+        out = ll.profile_contour(doc, (0.6827,), 8)
+        self.assertEqual(out["status"], "ok")
+        self.assertTrue(any(w.startswith("several-minima") for w in out["warnings"]))
+        model, rng = ll._TwoPoiModel(*ll._load_two_poi(doc)), random.Random(1)
+        starts = [[rng.gauss(0, 1.3) for _ in range(model.k)] for _ in range(12)]
+        hat = [out["best_fit"]["mu1"], out["best_fit"]["mu2"]]
+
+        def f(m1, m2, th):
+            return model.nll(m1, m2, th, model.n, model.m1.aux_obs())
+        base_value, _ = least(lambda z: f(z[0], z[1], z[2:]), [[*hat, *s] for s in starts])
+        entry = out["contours"]["0.6827"]
+        for a, b in entry["points"][::2]:
+            value, _ = least(lambda z, a=a, b=b: f(a, b, z), starts)
+            self.assertAlmostEqual(2.0 * (value - base_value), entry["q_level"], delta=5e-3)
+
     def test_fast_oscillations(self):
         """Oracle: a grid with 40 points per oscillation, refined. The scan was cut at 200 points: 3.042 instead of 3.762."""
         import oscillation_stats as osc

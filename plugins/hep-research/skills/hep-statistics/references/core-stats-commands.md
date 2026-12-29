@@ -675,8 +675,8 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
   step away from the bound, on any scale, lowers -ln L.
 - **Other minima** (`minima.py`, helper, no CLI). Cheap descents from displaced nuisances look for other minima of -ln L
   of the data and of the Asimov data set of an expected limit. `intervals.py`, `shape-limit`, `shape-significance`,
-  `shape-gof`, `syst_templates.py`, `uncertainty_breakdown.py` and `multi_era_fit.py` use the same search and the same
-  warnings; `contour` and the toys do not look for other minima. The starts are given with the `profile` subcommand.
+  `shape-gof`, `contour`, `syst_templates.py`, `uncertainty_breakdown.py` and `multi_era_fit.py` use the same search and
+  the same warnings; the toys do not look for other minima. The starts are given with the `profile` subcommand.
   They only choose starts: each printed number comes from a certified fit from the lowest end, and a refused start that
   ended lower refuses the fit (`refused_start_is_lower`).
 - **Numerical guards** (`fit_diagnostics.py`, hep-statistics R7a). Hessian rules: the free-parameter Hessian is
