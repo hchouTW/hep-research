@@ -427,7 +427,7 @@ def minimum(f, x0, lower=None, upper=None, start=None) -> Minimum:
             if it == 1 and _on_a_maximum(f, x, axes, model, t, fx, noise, lower, upper):
                 return failed("hessian_not_positive_definite")
             moved, uneven = False, 0 if unit else uneven + 1
-            best = None                                 # (f, point, bounds reached) of the lowest trial point
+            best: tuple | None = None                   # (f, point, bounds reached) of the lowest trial point
             if curved and not settled:                  # along the valley
                 u = model.step(10.0)[0]
                 bend, part = _bend(f, x, axes, model, u, t, lower, upper), 1.0
@@ -557,7 +557,7 @@ def scaled_hessian(f, x, lower=None, upper=None):
     lengths = [noise_step(noise)]
     while lengths:
         t = lengths.pop(0)
-        for turn in range(12):
+        for _turn in range(12):
             got = differences(f, x, axes, t, lower, upper, fx)
             if got is None:
                 t *= 0.25

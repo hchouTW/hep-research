@@ -408,7 +408,7 @@ def means_jacobian(model: Model, z, free_mu: bool):
     k = model.k
     jb = model.background_jacobian(model.T @ z[:k])
     rows = (jb @ model.T).T if jb is not None else _jacobian(lambda phi: model.background(model.T @ phi), z[:k])
-    return np.vstack([rows, model.signal]) if free_mu else rows
+    return np.vstack([rows, cast(np.ndarray, model.signal)]) if free_mu else rows
 
 
 def poisson_hessian(model: Model, z, counts, mu="free", rel: float = 1e-4):

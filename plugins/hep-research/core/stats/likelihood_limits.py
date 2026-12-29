@@ -467,7 +467,7 @@ def _asymptotic_cls_results(q_obs, q_asimov, cl: float, hi: float) -> dict:
     the median, where the band's mu-hat = N sigma is negative and q-tilde = (mu^2 - 2 mu mu-hat) / sigma^2 (arXiv:1007.1727v3 eq. (64)),
     N + sqrt(N^2 + z^2) with z = Phi^-1(cl); the plain z + N would reach 0, which a q-tilde limit never does. For CLs
     the q-tilde and q forms agree for every N."""
-    nd, alpha = NormalDist(), 1.0 - cl
+    alpha = 1.0 - cl
     obs = _root_increasing(lambda m: alpha - _cls_asymptotic(q_obs(m), q_asimov(m)), 0.0, hi)
     bands: dict[str, dict[str, float]] = {"cls": {}, "clsb": {}}
     for name, k in BANDS:
@@ -1226,11 +1226,12 @@ class _ShapeModel:
         best, low = found.best, self.heights.get(tuple(ns), math.inf)
         ends = iv.other_minima(found, {len(x) - self.k + j: (0.0, 1.0) for j in range(self.k)}, lambda v: math.sqrt(2.0 * max(v - low, 0.0)))
         self.unsearched = self.unsearched or found.unsearched
-        own = [e for e in iv.minima.distinct(ends, found.free) if e[0] <= found.best.nll + iv.FAR_END]
+        lowest = cast(Any, found.best)
+        own = [e for e in iv.minima.distinct(ends, found.free) if e[0] <= lowest.nll + iv.FAR_END]
         self.several = self.several or len(own) > 1
         self.lowest_end = min(e[0] for e in ends) if ends else math.inf
-        if found.best is not best or not r.ok:
-            return [found.best.x]
+        if lowest is not best or not r.ok:
+            return [lowest.x]
         return [e[1] for e in ends if e[0] < r.fval - DNLL_TOL][:iv.MAX_ATTEMPTS]   # not certified there: the fits of this model try
 
     def _check_end(self, val) -> None:

@@ -1475,7 +1475,7 @@ def _ll_eff(counts, w, s2, t_tot, nuis, x, empty=(), offset: bool = False):
                 return NEG
             a[j] *= f
     total = -0.5 * sum(v * v for v in th)
-    wbar = _mean_weight(a, w, s2) if empty else None
+    wbar: Any = _mean_weight(a, w, s2) if empty else None
     for i, n in enumerate(counts):
         if offset and n > 0:
             total -= n * math.log(n) - n

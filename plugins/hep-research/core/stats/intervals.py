@@ -490,7 +490,7 @@ class Problem:
         self.no_width: float | None = None   # an asymptotic CLs+b limit where the Asimov data do not constrain the POI (cls_asymptotic)
         self.asimov: Problem | None = None   # the Problem of the Asimov data set of an expected limit (on)
 
-    def on(self, dataset) -> "Problem":
+    def on(self, dataset) -> Problem:
         """The same Problem with dataset as its data, so that its fits get the full search, with the nuisances around the auxiliary values
         of dataset. For an Asimov data set whose fits enter a printed number; the log is shared."""
         other = copy.copy(self)
@@ -649,7 +649,7 @@ class Problem:
             fit.reasons = [*fit.reasons, "undetermined: " + why]
         return fit
 
-    def _toy(self, dataset) -> "Problem":
+    def _toy(self, dataset) -> Problem:
         """The Problem of a toy, kept for its next fit. It gets the full search, as the data: a toy can have a lower minimum where the data
         have none, and one missed in the best fit or at the tested POI value makes its statistic, and the p-value, wrong."""
         if self._last_toy is None or self._last_toy[0] is not dataset:
@@ -961,7 +961,8 @@ def at_kinks(f, x, kinks, free, lower, upper) -> Fit | None:
         r = _bounded_fit(f, start, rest, lower, upper) if rest else Fit(start, f(start), True)
         if not r.ok:
             return None
-        smooth, released = {}, None
+        smooth: dict = {}
+        released = None
         for i in on:
             for sign in (1.0, -1.0):
                 low, width = scaled_fit.descent_from_bound(f, r.x, r.nll, i, sign)
@@ -1177,7 +1178,7 @@ def _step_error(at_scale, watch) -> tuple[list, float]:
     change at two and at three times the step. Rounding falls no faster than 1/h^2, so the change alone understates it, and
     one comparison can agree by chance; inf when a Hessian gives no sigma."""
     hess = [at_scale(scale) for scale in (1.0, 2.0, 3.0)]
-    cov = [_inverse_hessian(h) for h in hess]
+    cov: list = [_inverse_hessian(h) for h in hess]
     if any(c is None or not all(c[k][k] > 0 for k in watch) for c in cov):
         return hess[0], math.inf
     return hess[0], 2.0 * max(abs(math.sqrt(c[k][k] / cov[0][k][k]) - 1.0) for c in cov[1:] for k in watch)
@@ -1257,7 +1258,7 @@ def _crossing(g, start: float, step: float, limit: float | None, direction: int,
         return math.sqrt(max(v, 0.0)) - math.sqrt(level)
     a, ha, s = start, height(rise), step
     for _ in range(80):
-        for shorter in range(8):
+        for _shorter in range(8):
             b = a + direction * s
             if limit is not None and (b - limit) * direction >= 0:
                 b = limit
@@ -1334,7 +1335,8 @@ def _profile_ends(prob: Problem, glob: Fit, cl: float, sides: str, scale: float)
         if not wanted:
             out[key] = None
             continue
-        scanning, ends = True, []
+        scanning = True
+        ends: list = []
         accepted = [(mu_hat, 0.0, glob.x)]       # (POI, rise, point) of the conditional fits below the level
 
         def rise(mu, _accepted=accepted, ends=ends):
@@ -2032,7 +2034,7 @@ def _impossible(prob: Problem, mu: float) -> bool:
     theta = [mu if i == prob.p else prob._inside(i, 0.0 if i in prob._centres and prob._centres[i][0] == 0.0 else 1.0)
              for i in range(len(prob.model.names))]
     counts, observed = expected_counts(prob.model, theta), prob.model.blocks.get("observed")
-    return bool(counts) and bool(observed) and any(n > 0 and v == 0.0 for n, v in zip(observed, counts))
+    return bool(counts) and bool(observed) and any(n > 0 and v == 0.0 for n, v in zip(observed, counts or []))
 
 
 def cls_asymptotic(prob: Problem, sel, cl: float, hi: float | None = None) -> dict:
@@ -2635,7 +2637,7 @@ def _global(run: Run, ctx, value_only: bool = False) -> Fit:
 
 
 def _fit_out(run: Run, glob: Fit) -> dict:
-    out = {"global_fit": glob.as_dict(run.model.names), "fit_diagnostics": run.prob.log.summary()}
+    out: dict = {"global_fit": glob.as_dict(run.model.names), "fit_diagnostics": run.prob.log.summary()}
     if not glob.ok and not (glob.usable and run.args.command in VALUE_ONLY):
         out["error"] = "no result: the fit of the data was refused" + why_refused(glob)
     return out
@@ -2778,7 +2780,7 @@ def run_profile(run: Run) -> dict:
     bracketed = all(iv.get(f"{k}_bracketed", True) for k in ("lower", "upper"))
     ctx.check("profile-bracketed", bracketed)
     unique = level is None or level["parameter"] != run.prob.poi or not level["flat"]
-    if not unique:
+    if level is not None and not unique:
         out["mu_hat_range"] = {"from": level["from"], "to": level["to"]}
     out.update(mu_hat=glob.x[run.prob.p] if unique else None, interval={k: iv.get(k) for k in ("lower", "upper")},
                interval_detail=iv, method="profile likelihood ratio: -ln L_profile rises by z^2/2 (asymptotic)")

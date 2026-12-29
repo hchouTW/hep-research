@@ -343,7 +343,7 @@ class ModelSpec:
             merged[k] = v
         return merged
 
-    def on(self, dataset) -> "ModelSpec":
+    def on(self, dataset) -> ModelSpec:
         """The same model with the blocks of dataset as its data (an Asimov data set, for example)."""
         other = copy.copy(self)
         other.blocks = self._blocks(dataset)
@@ -693,7 +693,9 @@ class _Card:
     def slopes(self, th: list) -> tuple[list, dict, dict]:
         """(expected counts, {parameter index: their derivatives}, {index: their second derivatives in that parameter});
         OverflowError at a factor too large for a float."""
-        nu, rows, second = [0.0] * self.nbins, {}, {}
+        nu = [0.0] * self.nbins
+        rows: dict = {}
+        second: dict = {}
         for off, ys, mods in self.samples:
             pairs = []
             for kind, i, extra in mods:

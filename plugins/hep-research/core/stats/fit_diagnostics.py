@@ -372,7 +372,7 @@ def resolved_fit(f, x0, lower=None, upper=None) -> FitResult:
             return FitResult(m.x, m.fval, "converged", [], r.iterations + m.iterations, m.edm, "scaled_search", [], None, 0.0,
                              [1.0 / max(math.fsum(axis[i] ** 2 for axis in m.axes), 1e-300) for i in range(len(m.x))])
         found = found or m
-    if r.ok:
+    if r.ok and found is not None:
         r.status, r.reasons, r.warnings = "failed", list(found.reasons), []
     return r
 

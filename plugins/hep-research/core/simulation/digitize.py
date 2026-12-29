@@ -82,7 +82,7 @@ def _dark_count_refusal(sensor: dict) -> str | None:
     """Why the mean dark count of a channel, dark_rate_per_ns x gate_ns, is too large to draw, or None. The check is on the job, so it holds for
     Python and for g4sim_digi alike, which the evaluator calls only after check_job. Values that are no finite numbers are refused elsewhere."""
     rate, gate = sensor.get("dark_rate_per_ns"), sensor.get("gate_ns")
-    if type(rate) not in (int, float) or type(gate) not in (int, float):
+    if rate is None or gate is None or type(rate) not in (int, float) or type(gate) not in (int, float):
         return None
     try:
         mean = float(rate * gate)
