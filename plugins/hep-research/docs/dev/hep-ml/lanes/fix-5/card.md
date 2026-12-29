@@ -20,7 +20,7 @@ max(2000, 50 / alpha) draws. The p-value of the test is the larger one of this a
 - Without the option the output is the same as before, byte for byte.
 
 ## Rule for 2
-`same_group_kind` null (new default), true or false, as in `correct_inputs.py`: null is true if both files name the same column. The report states the value used. With two names a note
+`same_group_kind` null (new default), true or false, as in `correct_inputs.py`: null is false if the two files name different columns, else true. The report states the value used. With two names a note
 says that this costs power and that `true` restores it.
 
 ## Conditions, fixed before the counted run
@@ -31,7 +31,8 @@ Toys: 2 features, 100 rows per run unless said otherwise, run offsets of 0.1, le
 | --- | --- | --- |
 | S1 | 10 beside 50, no more | 135 of 2,000 |
 | S2 | 20 beside 40 | 135 |
-| S3 | 5 beside 25 with 100 rows: must not say "ok" when it cannot reject; otherwise | 135 |
+| S3 | 5 beside 25 with 100 rows: fewer than the 8 groups that every test needs, so never "ok" | 0 of 2,000 that ran |
+| S3b | 8 beside 40 | 135 |
 | S4 | 10 beside 50, a flag shared by 10% of the runs | 135 |
 | S5 | 20 beside 40, a flag shared by 5% | 135 |
 | S6 | 20 beside 100, a flag of 5% in runs that are 5 times larger | 135 |

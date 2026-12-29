@@ -150,7 +150,8 @@ python3 <plugin root>/skills/hep-ml/scripts/generative_report.py --reference ful
     other, a difference counts only if chance cannot explain it in this way; otherwise a reason names the feature
     ([rule and power](robustness-and-distribution-shift.md)). More groups in the smaller sample settle it.
   - `"same_group_kind": false` if the groups of the two samples are different things, such as files beside runs. The rule then
-    applies at every ratio. The default is `true`, and a note reminds you of it when the two columns have different names.
+    applies at every ratio. By default (`null`) two different column names count as two kinds, which costs
+    power, and a note says so: set `true` for runs that only have another column name. The report states the value used.
 - **Weights are not used.** The two samples are compared at given conditions, where an event weight has no meaning.
 - **Large samples find everything.** With 10⁶ showers a difference can be significant and harmless. Then read the size:
   separation power beside its floor, the distances, the closure of the analysis.

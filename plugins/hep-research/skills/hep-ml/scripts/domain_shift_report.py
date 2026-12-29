@@ -157,6 +157,8 @@ MAX_GROUP_FRACTIONS = 512  # distinct group fractions per cut in hidden_groups_t
 # at M / G = z^2 / ln(1 / a), 1.4 to 1.6 for a from 0.025 to 0.001.
 RATIO_OF_GROUPS = 1.5
 MIN_RESAMPLES = 2000
+MAX_DEALT_GROUPS = 2000  # held-out groups of both samples up to which dealt_groups_test runs: its time and memory grow with the square
+MAX_DEALS = 200_000
 RESAMPLES_PER_CHUNK = 2000
 BDT_ROUNDS = 200
 BDT_PARAMETERS = {"objective": "binary:logistic", "max_depth": 4, "eta": 0.1, "min_child_weight": 10.0,
@@ -760,6 +762,50 @@ def hidden_groups_test(x, w, codes, y, v, direction=None, other_codes=None):
     return min(1.0, len(sides) * len(cuts) * math.exp(-best)), share
 
 
+def dealt_groups_test(sr, wr, kr, st, wt, kt, alpha: float, rng):
+    """(p-value, critical AUC, number of draws) of the AUC when the groups of both samples come from one population.
+
+    Whole groups, with their rows, scores and weights (one scale for both samples), are dealt out again to the two
+    samples, as many to each as before. Valid for every law of the content, the sizes and the weights of the groups that
+    is the same in both samples; not when sizes or weights differ between them by construction. The critical AUC is the
+    largest that does not reject. None when there are no more than 1 / alpha ways to deal: the test could not reject."""
+    import numpy as np
+    kr, kt = (np.unique(k, return_inverse=True)[1].ravel() for k in (kr, kt))
+    n_r, n_t = int(kr.max()) + 1, int(kt.max()) + 1
+    if math.comb(n_r + n_t, n_t) <= 1 / alpha:
+        return None
+    groups, w = np.concatenate([kr, kt + n_r]), np.concatenate([wr, wt])  # not scaled by sample: the scale would depend on the deal
+    cells = np.unique(np.concatenate([sr, st]), return_inverse=True)[1].ravel()
+    order = np.argsort(groups, kind="stable")
+    groups, w, cells = groups[order], w[order], cells[order]
+    n, last = n_r + n_t, int(cells.max()) + 1
+    ends = np.searchsorted(groups, np.arange(n + 1))
+    above = np.empty((n, n))  # above[a, b]: weight of the pairs with the row of group a above that of group b, ties half
+    for b in range(n):
+        rows = slice(ends[b], ends[b + 1])
+        held = np.bincount(cells[rows], w[rows], minlength=last)
+        above[:, b] = np.add.reduceat(w * (np.cumsum(held) - held / 2)[cells], ends[:-1])
+    size = np.add.reduceat(w, ends[:-1])
+
+    def auc_of(target):
+        """The AUC for each row of target: 1 for the groups dealt to the target, else 0."""
+        content = target @ size
+        return ((target @ above) * (1 - target)).sum(axis=1) / (content * (size.sum() - content))
+
+    observed = float(auc_of((np.arange(n) >= n_r)[None].astype(float))[0])
+    draws = min(MAX_DEALS, max(MIN_RESAMPLES, math.ceil(50 / alpha)))
+    drawn = []
+    for first in range(0, draws, RESAMPLES_PER_CHUNK):
+        place = rng.random((min(RESAMPLES_PER_CHUNK, draws - first), n))
+        target = np.zeros_like(place)
+        np.put_along_axis(target, np.argpartition(place, n_t - 1, axis=1)[:, :n_t], 1.0, axis=1)
+        drawn.append(auc_of(target))
+    drawn = np.sort(np.concatenate(drawn))
+    p = (1 + int(np.sum(drawn >= observed - 1e-12))) / (1 + draws)
+    allowed = math.ceil(alpha * (1 + draws)) - 2  # so many draws may reach the AUC of a rejection
+    return p, float(drawn[draws - 1 - allowed]), draws
+
+
 def _hidden_groups_detail(sample: str, w, codes, v, other_codes, p: float, share: float, level: float) -> str:
     """The text for a difference that hidden_groups_test does not confirm. sample: the one with few groups (w, codes)."""
     other, groups = "target" if sample == "reference" else "reference", int(codes.max()) + 1
@@ -881,12 +927,17 @@ def _checked_pairs(pairs, n_features: int):
     return sorted(out)
 
 
-def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pairs="all", same_group_kind=True) -> dict:
+def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pairs="all", same_group_kind=True, one_population=False) -> dict:
     """Two-sample test with a classifier trained on half of the groups and scored on the other half (module docstring).
 
     X: rows by features; w: non-negative weights; g: one group label per row, or None when each row is a group. alpha is
     the error rate of this test alone. pairs: "all" or a list of pairs of feature indices. same_group_kind: a label in
-    both samples goes to the same side; False also asks for hidden_groups_test at every ratio of the numbers of groups. Returns status ok or not-run with its reason; bad input is a ValueError."""
+    both samples goes to the same side; False also asks for hidden_groups_test at every ratio of the numbers of groups.
+    one_population: the groups of both samples come from one population for certain, such as two parts of one table;
+    not for simulation beside data. Where the numbers of groups differ, dealt_groups_test then takes the place of
+    hidden_groups_test and finds smaller differences, up to MAX_DEALT_GROUPS held-out groups and MAX_DEALS draws. The
+    result has one more field, condition_for_few_groups: "permutation", "missed-groups", or None (not needed, or no test).
+    Returns status ok or not-run with its reason; bad input is a ValueError."""
     import numpy as np
     Xr, wr, gr = _checked_sample(Xr, wr, gr, "reference")
     Xt, wt, gt = _checked_sample(Xt, wt, gt, "target")
@@ -898,6 +949,8 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
         raise InputError("seed must be an integer")
     if classifier not in CLASSIFIERS:
         raise InputError(f"classifier must be one of {', '.join(CLASSIFIERS)}")
+    if one_population and not same_group_kind:
+        raise InputError("one_population needs groups of one kind")
     seed, n_features = int(seed), Xr.shape[1]
     products = _checked_pairs(pairs, n_features)
     kr, kt = (np.arange(len(X)) if g is None else _group_codes(g, name)[1]
@@ -917,7 +970,7 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
            "n_eff_train_rows_per_sample": {name: effective_groups(w[~held]) if (~held).any() else 0.0
                                            for name, w, held in (("reference", wr, held_r), ("target", wt, held_t))},
            "n_train_rows": n_train, "n_columns": n_columns, "critical_auc": None, "classifier": classifier,
-           "alpha": alpha, "seed": seed}
+           "alpha": alpha, "seed": seed, **({"condition_for_few_groups": None} if one_population else {})}
     short = _shortages((("reference", wr, None if gr is None else kr), ("target", wt, None if gt is None else kt)), 0)
     if short:
         return {**out, "reason": "too-few-groups", "reason_detail": short}
@@ -959,7 +1012,21 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
         dof = min(_variance_dof(np.bincount(k[h], w[h]) / w[h].sum()) for w, k, h in ((wr, kr, held_r), (wt, kt, held_t)))
     labels = None if gr is None else kr, None if gt is None else kt
     detail, missed, side = None, None, side_with_few_groups(wr, labels[0], wt, labels[1], same_group_kind)
-    if side:
+    deal = (side and one_population and gr is not None and gt is not None
+            and sum(result["n_test_groups"].values()) <= MAX_DEALT_GROUPS and 50 / alpha <= MAX_DEALS)
+    if one_population and side:
+        out["condition_for_few_groups"] = "permutation" if deal else "missed-groups"
+    if deal:
+        dealt = dealt_groups_test(scores[0], wr[held_r], kr[held_r], scores[1], wt[held_t], kt[held_t], alpha, _rng(seed, 10 ** 6))
+        if dealt is None:
+            halves = " and ".join(str(n) for n in result["n_test_groups"].values())
+            detail = (f"the test halves have {halves} groups: at most {1 / alpha:.3g} ways to deal them out, so chance "
+                      "can explain any difference")
+        else:
+            result["critical_auc"] = max(result["critical_auc"] or 0.0, dealt[1])
+            result["p"] = max(result["p"], dealt[0])
+            result["rejects"] = result["rejects"] and result["p"] < alpha
+    elif side:
         # a higher score is more target-like: a target with few groups has less, such a reference more, at or below a cut
         samples = [(s, w[h], np.unique(k[h], return_inverse=True)[1].ravel())
                    for s, w, k, h in ((scores[0], wr, kr, held_r), (scores[1], wt, kt, held_t))]
@@ -969,9 +1036,9 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
         if result["rejects"] and p_hidden >= alpha:
             missed = _hidden_groups_detail(side, v, codes, u, others, p_hidden, share, alpha)
         result["p"] = max(result["p"], p_hidden)  # also when nothing is rejected: a caller may use another level
-    if dof < needed * (1 - 1e-9):
+    if detail is None and dof < needed * (1 - 1e-9):
         detail = f"the test halves give {dof:.1f} degrees of freedom, {needed} are needed"
-    elif result["critical_auc"] is not None and result["critical_auc"] >= 1:
+    elif detail is None and result["critical_auc"] is not None and result["critical_auc"] >= 1:
         detail = f"the critical AUC is {result['critical_auc']:.2f}: even a complete separation would not be found"
     if detail:  # the AUC, its error and the critical value stay in the output, without a verdict
         return {**out, **result, "t": None, "p": None, "rejects": None, "perfect_separation": False,

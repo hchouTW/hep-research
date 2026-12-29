@@ -273,6 +273,93 @@ class SplitTest(unittest.TestCase):
         self.assertTrue(unreachable)
         self.assertTrue(all("even a complete separation" in o["reason_detail"] for o in unreachable))
 
+    @staticmethod
+    def unequal_groups(rng):
+        """Scores with ties, weights and codes of 6 and 5 groups of different size; the weights of the second sample are larger."""
+        out = []
+        for sizes, move, factor in (([1, 2, 3, 4, 5, 6], 0, 1), ([6, 1, 4, 2, 3], 2, 3)):
+            k = np.repeat(np.arange(len(sizes)), sizes)
+            out += [rng.integers(0, 8, len(k)) + rng.integers(0, 3, len(sizes))[k] + float(move), factor * rng.uniform(0.2, 2, len(k)), k]
+        return out
+
+    def test_dealt_groups_against_all_deals(self):
+        """All 462 ways to choose 5 of 11 groups, each with the AUC by its definition, give the exact p-value and critical AUC."""
+        for seed in range(4):
+            sr, wr, kr, st, wt, kt = self.unequal_groups(np.random.default_rng([90, seed]))
+            s, w, k = np.r_[sr, st], np.r_[wr, wt], np.r_[kr, kt + 6]
+            above = (s[:, None] > s) + 0.5 * (s[:, None] == s)
+            every = []
+            for chosen in itertools.combinations(range(11), 5):
+                t = np.isin(k, chosen)
+                every.append(w[t] @ above[np.ix_(t, ~t)] @ w[~t] / w[t].sum() / w[~t].sum())
+            exact = np.mean(np.array(every) >= every[-1] - 1e-12)  # the last one is the choice of the data
+            p, critical, draws = dsr.dealt_groups_test(sr, wr, kr, st, wt, kt, 0.005, np.random.default_rng(seed))
+            self.assertEqual(draws, 10000)
+            self.assertLess(abs(p - exact), 5 * math.sqrt(exact * (1 - exact) / draws) + 2 / draws)
+            for level in (0.01, 0.1):
+                critical = dsr.dealt_groups_test(sr, wr, kr, st, wt, kt, level, np.random.default_rng(seed))[1]
+                low, high = np.quantile(every, [1 - 1.6 * level, 1 - 0.4 * level], method="inverted_cdf")
+                self.assertTrue(low <= critical + 1e-9 and critical <= high + 1e-9, (level, low, critical, high))
+            scaled = dsr.dealt_groups_test(sr, 1e-9 * wr, kr, st, 1e-9 * wt, kt, 0.005, np.random.default_rng(seed))
+            self.assertAlmostEqual(scaled[0], p, places=12)  # a factor for all weights changes nothing
+        p, critical, _ = dsr.dealt_groups_test(0 * sr, wr, kr, 0 * st, wt, kt, 0.05, np.random.default_rng(1))  # all deals are alike
+        self.assertEqual(p, 1.0)
+        self.assertAlmostEqual(critical, 0.5, places=12)
+        self.assertIsNone(dsr.dealt_groups_test(sr, wr, kr, st, wt, kt, 1 / 462, np.random.default_rng(1)))
+        self.assertIsNotNone(dsr.dealt_groups_test(sr, wr, kr, st, wt, kt, 1 / 461, np.random.default_rng(1)))
+
+    def runs(self, few=10, many=50, move=0.0, flag=None, seed=1):
+        rng = np.random.default_rng([91, seed])
+        k = np.repeat(np.arange(few + many), 100)
+        x = rng.normal(size=(len(k), 2)) + 0.1 * rng.normal(size=(few + many, 2))[k]
+        if flag:
+            x[:, 1] = (rng.random(few + many) < flag)[k]
+        inside = k < few
+        x[inside, 0] += move
+        return dict(Xr=x[~inside], wr=np.ones((~inside).sum()), gr=k[~inside], Xt=x[inside], wt=np.ones(inside.sum()), gt=k[inside])
+
+    def test_parts_of_one_population(self):
+        """10 runs beside 50 moved by 1: not decided against all laws, found when all runs come from one population."""
+        moved = self.runs(move=1.0)
+        plain = dsr.split_test(**moved, alpha=0.01, seed=0)
+        self.assertEqual((plain["status"], plain["reason"], set(plain)), ("not-run", "too-few-groups", RETURNED_KEYS))
+        self.assertEqual(plain, dsr.split_test(**moved, alpha=0.01, seed=0, one_population=False))
+        found = dsr.split_test(**moved, alpha=0.01, seed=0, one_population=True)
+        self.assertEqual((found["status"], found["rejects"], found["condition_for_few_groups"]), ("ok", True, "permutation"))
+        self.assertAlmostEqual(found["p"], 1 / 5001)  # none of 5,000 deals reaches it
+        self.assertLess(found["critical_auc"], found["auc"])
+        with self.assertRaisesRegex(ValueError, "one_population needs groups of one kind"):
+            dsr.split_test(**moved, alpha=0.01, seed=0, one_population=True, same_group_kind=False)
+
+    def test_which_condition_was_used(self):
+        def used(sample, alpha=0.05, **limits):
+            with mock.patch.dict(vars(dsr), limits):
+                return dsr.split_test(**sample, alpha=alpha, seed=0, one_population=True)
+        moved = self.runs(move=1.0)
+        similar = self.runs(25, 25, flag=0.1)  # similar numbers of groups: nothing to add
+        self.assertEqual(used(similar), {**dsr.split_test(**similar, alpha=0.05, seed=0), "condition_for_few_groups": None})
+        self.assertEqual(used(moved, MAX_DEALT_GROUPS=30)["condition_for_few_groups"], "permutation")
+        for out in (used(moved, 0.01, MAX_DEALT_GROUPS=29), used(moved, 0.01, MAX_DEALS=4999)):
+            self.assertEqual((out["condition_for_few_groups"], out["status"]), ("missed-groups", "not-run"))
+        self.assertIsNone(used({**moved, "gr": None, "gt": None})["condition_for_few_groups"])
+        for few, many, alpha, status in ((8, 14, 0.01, "ok"), (8, 14, 0.002, "not-run")):  # 330 ways to deal 4 and 7 groups
+            out = used(self.runs(few, many), alpha)
+            self.assertEqual((out["status"], out["condition_for_few_groups"]), (status, "permutation"))
+        self.assertIn("7 and 4 groups: at most 500 ways to deal them out", out["reason_detail"])
+
+    def test_flags_of_whole_runs_in_parts_of_one_population(self):
+        """A flag shared by 10% of the runs: the spread between 5 held-out runs that all miss it is too small. 5% of 200 is 10, at most 22."""
+        seen = {True: 0, False: 0}
+        for seed in range(200):
+            sample = self.runs(flag=0.1, seed=seed)
+            found = dsr.split_test(**sample, alpha=0.05, seed=seed, one_population=True)
+            self.assertEqual(found["rejects"], found["auc"] > found["critical_auc"])
+            seen[True] += found["rejects"]
+            with mock.patch.object(dsr, "side_with_few_groups", return_value=None):
+                seen[False] += bool(dsr.split_test(**sample, alpha=0.05, seed=seed)["rejects"])
+        self.assertLessEqual(seen[True], 22)
+        self.assertGreater(seen[False], seen[True])
+
     def test_smallest_degrees_of_freedom(self):
         """Third-party oracle: SciPy's non-central t distribution. The two signals are derived in the lane record."""
         for level, signal, expected in ((0.00625, 10.36, 3), (0.025, 8.16, 2), (0.000625, 10.36, 5)):

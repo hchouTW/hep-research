@@ -37,8 +37,10 @@ Checks (names for --skip):
                permuted if each has one class, otherwise whole events.
   split        are the splits recognized from the features? One split against the others, with split_test of
                domain_shift_report.py. More than 1% of the rows without a split: incomplete; fewer are named in not_in_verdict.
-               A split with few groups beside many can miss a value that whole groups share: a difference that this could explain
-               is too-few-groups, not a finding. 10 runs beside 50 show only gross differences, 20 one of a standard deviation
+               If the others have 1.5 times as many groups or more, few groups can miss a value that whole groups share. A
+               difference then also has to be larger than when the groups of the table are dealt out again at random
+               (condition_for_few_groups: permutation). Above 2,000 held-out groups or for very many tests the wider condition
+               of domain_shift_report.py is used (missed-groups), which ends more often as too-few-groups
   source       the same for source files, only within one class and one --process-column value. Without a process column
                the result is reported and does not enter the verdict, since files differ when processes do. A source that is the
                group gives no verdict. A class and process with one source is not compared and is named in not_in_verdict;
@@ -775,7 +777,7 @@ def one_against_rest(np, sample, inside, rest, alpha, args) -> dict:
     if not (w[:n].sum() > 0 and w[n:].sum() > 0):
         return {"status": "not-run", "reason": "no-weight"}
     result = split_test(X[:n], w[:n], None if keys is None else keys[rest], X[n:], w[n:], None if keys is None else keys[inside],
-                        alpha=alpha, seed=args.seed, classifier=args.classifier, pairs=pairs, same_group_kind=True)
+                        alpha=alpha, seed=args.seed, classifier=args.classifier, pairs=pairs, same_group_kind=True, one_population=True)
     if result is None:
         return {"status": "not-run", "reason": "split-test-not-installed"}
     return {**result, "columns": column_names}

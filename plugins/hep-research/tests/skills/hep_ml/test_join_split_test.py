@@ -73,7 +73,7 @@ class InputCheckTests(InFolder):
             found = report["checks"]["split"]["tests"][0]
             inside, X = columns["part"] == found["split"], np.column_stack([columns["x"], columns["y"]])
             expected = split_test(X[~inside], columns["w"][~inside], columns["run"][~inside], X[inside], columns["w"][inside],
-                                  columns["run"][inside], alpha=report["checks"]["split"]["alpha_per_test"], seed=5)
+                                  columns["run"][inside], alpha=report["checks"]["split"]["alpha_per_test"], seed=5, one_population=True)
             self.assertEqual(checks.split_test_problems(expected), [])
             self.assertEqual(found["result"], json.loads(json.dumps({**expected, "columns": ["x", "y"]})))
             self.assertEqual((expected["rejects"], bool(report["findings"])), (bool(moved), bool(moved)))
