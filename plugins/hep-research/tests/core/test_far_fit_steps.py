@@ -259,5 +259,57 @@ class RefusedOrShort(unittest.TestCase):
         self.assertGreater(got["to"], ends[1])
 
 
+class Eras(unittest.TestCase):
+    """multi_era_fit.py. One era with fewer events than its background pulls the normalization to 0; another has an excess that a small
+    signal explains only with a large factor of its nuisances. -ln L has a minimum at 0 and one far from it."""
+
+    def fit(self, key):
+        import multi_era_fit
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "card.json"
+            code, out = run(multi_era_fit.main, ["fit", "--cl", "0.95", "--model-out", str(path)], CARDS[key])
+            return code, out, json.loads(path.read_text(encoding="utf-8"))
+
+    def test_the_lower_minimum_away_from_the_bound(self):
+        """Oracle: the value of -ln L at a point given here. The fit stopped at a normalization of 0, 4.38 above the minimum."""
+        code, out, card = self.fit("eras")
+        self.assertEqual(code, 0, out)
+        model = ms.from_document(card.get("payload", card))
+        f = iv.Problem(model, "norm").nll_fn()
+        point = {"norm": 1.2238, "n0": 3.4591, "n1#0": -1.1802, "n1#1": 3.6210, "n1#2": -0.4036, "n2": 1.1889}
+        theta = out["joint_fit"]["theta"]
+        self.assertLess(f([theta[n] for n in model.names]), f([point[n] for n in model.names]) + 1e-6)
+        self.assertGreater(f([0.0] * len(point)), f([theta[n] for n in model.names]) + 4.3)
+        self.assertAlmostEqual(theta["norm"], 1.224, delta=2e-3)
+        self.assertTrue(any(w.startswith("several-minima:") for w in out["warnings"]), out["warnings"])
+
+    def test_a_second_minimum_is_reported_with_a_fit_on_the_bound(self):
+        """The minimum is at 0, so that no interval is given; the warning was lost with it."""
+        code, out, _ = self.fit("eras_second_higher")
+        self.assertEqual((code, out["joint_fit"]["theta"]["norm"]), (1, 0.0))
+        self.assertTrue(any(w.startswith("several-minima:") for w in out["warnings"]), out["warnings"])
+
+    def test_the_format_has_no_factor_on_one_side(self):
+        """Every factor of an era nuisance is 1 + width up and 1 - width down (code4): its two variations lie on different sides."""
+        _, _, card = self.fit("eras")
+        found = [m for s in card.get("payload", card)["samples"] for m in s["modifiers"] if m["type"] == "constrained-normalization"]
+        self.assertTrue(found)
+        for m in found:
+            self.assertAlmostEqual(m["hi"] + m["lo"], 2.0, delta=1e-12)
+
+    def test_the_points_off_a_bound(self):
+        """f = 3 x with x >= 0: the points raise f by the wanted sizes within a factor of 2; an upper bound mirrors them, and nothing beyond
+        the other bound is proposed."""
+        def f(x):
+            return 3.0 * abs(x[0]), None, None
+        for lower, upper, sign in (([0.0, None], [None, None], 1.0), ([None, None], [0.0, None], -1.0)):
+            points = minima.off_bound(f, [0.0, 7.0], 0, lower, upper)
+            self.assertEqual(len(points), len(minima.OFF_BOUND))
+            for p, rise in zip(points, minima.OFF_BOUND):
+                self.assertEqual((p[1], math.copysign(1.0, p[0])), (7.0, sign))
+                self.assertTrue(0.5 * rise <= f(p)[0] <= rise, (p, rise))
+        self.assertTrue(all(p[0] <= 2.0 for p in minima.off_bound(f, [0.0, 7.0], 0, [0.0, None], [2.0, None])))
+
+
 if __name__ == "__main__":
     unittest.main()

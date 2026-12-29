@@ -19,7 +19,7 @@ A minimum that no start reaches is not found.
 from __future__ import annotations
 
 import math
-from itertools import combinations
+from itertools import combinations, product
 from operator import mul
 
 from core.stats._linalg import LinAlgError, cholesky
@@ -47,6 +47,8 @@ LOCAL_STEP = 0.05           # step of the measured curvature, in units of the kn
 LOCAL_LEAST = 0.1           # and its least value, in units of the known one: a flatter valley is found with short steps too
 LOCAL_SAME = 1.5            # ratio of the two curvatures up to which the mixed elements of the known Hessian are kept
 LOCAL_REST = 1e-6           # least part of a parameter's curvature that is left with the others free
+OFF_BOUND = tuple(0.5 * 2.0 ** k for k in range(9))      # rises of -ln L at which a parameter on its bound is tried off it (off_bound)
+MAX_OFF = 200               # halvings or doublings to find one, at most
 MAX_SIDES = 8               # sides of 0 that one descent visits, at most (_within)
 SAME = 1e-2                 # squared distance, in standard deviations, within which two ends are the same minimum
 
@@ -344,19 +346,52 @@ def beside(x, spread) -> list:
 def followed(expand, x, spread, lower, upper) -> list:
     """The starts one DISPLACE from x, one constrained nuisance at a time, with the other parameters at their best values for it. From a start
     that leaves them where they are, a descent takes the nuisance back before a parameter on its bound, or two that compensate each
-    other, can follow. Only for an expansion that can be restricted to some parameters (Analytic)."""
+    other, can follow. The same for a parameter without a constraint that is on its bound, at the distances of off_bound: a normalization
+    of 0 hides what the nuisances of its factor can do. Only for an expansion that can be restricted to some parameters (Analytic)."""
     if not getattr(expand, "exact", False):
         return []
     starts = []
-    for i in spread:
+
+    def follow(i, z):
         others = [j for j in expand.free if j != i]
-        for side in (1.0, -1.0) if others else ():
+        end = descend(Analytic(expand.expansion, others), z, others, lower, upper, (), MAX_LOOKS)
+        starts.extend([end[1]] if end is not None else [])
+    for i in expand.free if len(expand.free) > 1 else ():
+        if i not in spread and x[i] in (lower[i], upper[i]):
+            for z in off_bound(expand, x, i, lower, upper):
+                follow(i, z)
+                for j, side in list(product(spread, (1.0, -1.0)))[:MAX_PAIRS]:
+                    follow(i, [spread[j][0] + side * FAR * spread[j][1] if n == j else v for n, v in enumerate(z)])
+    for i in spread:
+        for side in (1.0, -1.0) if len(expand.free) > 1 else ():
             z = list(x)
             z[i] += side * DISPLACE * spread[i][1]
             if (lower[i] is None or z[i] > lower[i]) and (upper[i] is None or z[i] < upper[i]):
-                end = descend(Analytic(expand.expansion, others), z, others, lower, upper, (), MAX_LOOKS)
-                starts += [end[1]] if end is not None else []
+                follow(i, z)
     return starts
+
+
+def off_bound(expand, x, at: int, lower, upper) -> list:
+    """Points with the parameter `at` of x moved off its bound, by the distances that raise -ln L by each of OFF_BOUND (within a
+    factor of 2) with the others where they are."""
+    side, points, step = 1.0 if x[at] == lower[at] else -1.0, [], abs(x[at]) or 1.0
+    base = expand(x)[0]
+
+    def moved(d):
+        return [v + side * d if j == at else v for j, v in enumerate(x)]
+    for rise in OFF_BOUND:
+        for _ in range(MAX_OFF):
+            if not expand(moved(step))[0] - base > rise:        # also where -ln L is not defined
+                break
+            step *= 0.5
+        for _ in range(MAX_OFF):
+            if not expand(moved(2.0 * step))[0] - base <= rise:
+                break
+            step *= 2.0
+        z = moved(step)
+        if z != x and (lower[at] is None or z[at] >= lower[at]) and (upper[at] is None or z[at] <= upper[at]):
+            points.append(z)
+    return points
 
 
 def _within(expand, x, free, lower, upper, known, steps):

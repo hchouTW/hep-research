@@ -525,6 +525,7 @@ def joint_fit(doc: dict, pois: list, cls: list, starts=(), restarts: int = 3) ->
     prob = iv.Problem(model, pois[0])
     glob = prob.fit(None, None, starts)
     out: dict = {"model": model, "glob": glob, "names": list(model.names), "fit_log": prob.log}
+    out["warnings"] = iv.minima_messages(True) if prob.several_minima() else prob.minima_warnings()    # also of a fit that is refused
     if not glob.ok:
         return out
     out["at_bound"] = {model.names[i]: s for i, s in glob.at_bound.items()}
@@ -832,6 +833,8 @@ def run_fit(a, options: dict) -> dict:
                     "parameters": jf["names"]}
     out["joint_fit"] = glob.as_dict(model.names)
     out["fit_diagnostics"] = jf["fit_log"].summary()
+    if jf["warnings"]:
+        out.setdefault("warnings", []).extend(jf["warnings"])
     if glob.at_bound or glob.reasons[:1] == ["boundary_not_a_minimum"]:
         ctx.check("boundary-minimum", glob.ok, evidence={"parameters": {model.names[i]: s for i, s in
                                                                         (glob.at_bound or {}).items()}})
@@ -862,8 +865,6 @@ def run_fit(a, options: dict) -> dict:
     out["results"] = jf["results"]
     if jf["several_minima"]:
         out["several_minima"] = jf["several_minima"]
-    if jf["warnings"]:
-        out.setdefault("warnings", []).extend(jf["warnings"])
     fitted = {}
     for nu in nuisances:
         for q in nu["parameters"]:
