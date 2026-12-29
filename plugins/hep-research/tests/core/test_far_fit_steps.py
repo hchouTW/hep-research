@@ -188,5 +188,42 @@ class FarOut(unittest.TestCase):
         self.assertLess(f([1.0, 1.0]), math.inf)
 
 
+class RefusedOrShort(unittest.TestCase):
+    def test_an_accepted_lower_fit_replaces_a_refused_one(self):
+        """The first fit failed in a valley 42.5 above the minimum; the search found the minimum at mu = 0, and the result was refused all
+        the same. Oracle: q0 = 0, because -ln L rises from the best conditional point at mu = 0 into mu > 0."""
+        doc = CARDS["refused_then_lower"]
+        code, out = run(ll.main, ["shape-significance", "--seed", "1", "--toys", "0"], doc)
+        self.assertEqual((code, out["status"], out["q0_observed"]), (0, "ok", 0.0))
+        self.assertEqual(out["fit_diagnostics"]["events"]["refused_fit_superseded"], 1)
+
+    def test_a_refused_fit_without_a_lower_accepted_one_still_refuses(self):
+        """Negative controls: nothing else is found, or the lower fit is refused as well."""
+        doc = CARDS["refused_then_lower"]
+        with mock.patch.object(ll._ShapeModel, "_others", lambda *a, **k: []):
+            code, out = run(ll.main, ["shape-significance", "--seed", "1", "--toys", "0"], doc)
+        self.assertEqual((code, out["status"]), (1, "failed"))
+        real, calls = ll._ShapeModel._glob_from, []
+
+        def refused(model, *args):
+            calls.append(1)
+            got = real(model, *args)
+            if len(calls) > 1:
+                model.log.fail("refused_by_the_test")
+            return got
+        with mock.patch.object(ll._ShapeModel, "_glob_from", refused):
+            code, out = run(ll.main, ["shape-significance", "--seed", "1", "--toys", "0"], doc)
+        self.assertGreater(len(calls), 1)
+        self.assertEqual((code, out["status"]), (1, "failed"))
+
+    def test_only_the_replaced_failure_is_taken_back(self):
+        log = fit_diagnostics.FitLog()
+        log.fail("earlier")
+        before = log.refused()
+        log.fail("replaced")
+        log.superseded(before)
+        self.assertEqual((log.failures(), dict(log.reasons["observed"])), (1, {"earlier": 1}))
+
+
 if __name__ == "__main__":
     unittest.main()

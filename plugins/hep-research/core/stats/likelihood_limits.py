@@ -1390,14 +1390,21 @@ class _ShapeModel:
 
     def glob(self, ns, aux, start=None):
         mu0 = max((sum(ns) - sum(self.b)) / max(sum(self.s), 1e-300), 0.1 * self._mu_unit(ns))
+        before = self.log.refused()
         g = self._glob_from(ns, aux, list(start) if start else [mu0] + [0.0] * self.k)
+        refused = self.log.failures() > before[0]           # this fit; one that ends lower and is accepted takes its place
         if self.log.context == "toy" or not self.k:
             return g
         u = self._mu_unit(ns)                       # the data, or their Asimov set: is there a lower minimum?
         here = FitResult([g[0] / u, *g[1]], g[2], "converged")
         for x in self._others(lambda v: self.nll(v[0] * u, v[1:], ns, aux), here, ns, None, [0.0] + [None] * self.k):
+            failures = self.log.failures()
             again = self._glob_from(ns, aux, [x[0] * u, *x[1:]])
-            g = again if again[2] < g[2] - SAME_MINIMUM else g
+            if again[2] < g[2] - SAME_MINIMUM:
+                g = again
+                if refused and self.log.failures() == failures:
+                    self.log.superseded(before)
+                    refused = False
         self._check_end(g[2])
         self.heights[tuple(ns)] = min(g[2], self.heights.get(tuple(ns), math.inf))
         self.known.setdefault(tuple(ns), []).append((g[0], list(g[1])))

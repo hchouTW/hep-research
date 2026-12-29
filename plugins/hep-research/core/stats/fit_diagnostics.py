@@ -848,6 +848,15 @@ class FitLog:
         self.failed[self.context] += 1
         self.reasons.setdefault(self.context, Counter())[reason] += 1
 
+    def refused(self) -> tuple[int, Counter]:
+        """The failures of the current context so far, for superseded."""
+        return self.failed[self.context], Counter(self.reasons.get(self.context, ()))
+
+    def superseded(self, before: tuple[int, Counter]) -> None:
+        """An accepted fit ended below the fit that failed after `before` (refused()): that failure does not count."""
+        self.failed[self.context], self.reasons[self.context] = before[0], Counter(before[1])
+        self.events["refused_fit_superseded"] += 1
+
     def boundary_minimum(self, regime: str) -> None:
         """A valid boundary minimum (boundary_minimum ok) of the current context, by regime (strict or weakly-active):
         the evidence of the boundary-minimum ledger item (hep-statistics R7b, boundary_ledger_item)."""
