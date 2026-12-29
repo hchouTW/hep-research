@@ -69,6 +69,8 @@ With the repaired split test this is `too-few-groups` (exit 3): the price of the
 finding for a validation part 4 standard deviations away. Docstring and page say what few runs can show, with numbers of studies/few_runs_study.py (few-runs-results.json).
 
 ## Record of hours
-19.1 of 22 were used before. Study: 0.3 (job 0869). Gates: static check 0.5 (one name in a test refused), backends 0.5 (bdt stopped after 11 minutes, because the limit of 24 would not have been enough; torch complete),
-lane modules 0.9. That is about 21.3 of 22 in all. The static check, the bdt modules that use the changed scripts, the readers and every module affected by the last repair ran again on the login node.
+19.1 of 22 were used before. Study: 0.3 (job 0869). Gates: static check 0.5 (one name in a test refused), backends 1.05 (bdt
+stopped after 11 minutes, because the limit of 24 would not have been enough; torch complete), lane modules 1.97. The charge is 3.8 and 22.9 in all, **0.9 more than the 22 that
+were allowed**: these two jobs got two cores per task for the one that was asked for, and the driver charges what was given. This was seen only afterwards. No job was started after it.
+The static check, the bdt modules that use the changed scripts, the readers and every module affected by the last repair ran on the login node.
 Pilots, variants, P7 and the regenerated inventories ran on the login node.
