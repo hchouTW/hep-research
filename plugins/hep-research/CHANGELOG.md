@@ -49,7 +49,7 @@ Software checks establish contract consistency only, not physical validity.
   is undecided unless the missing share is large (about 12% with 40 groups, 5% with 100), and a shift of 0.5 sigma with 8 runs is found in 16% of the cases. The split test
   has the same rule. The same holds for groups in both samples when one has at least 1.5 times as many (effective) groups, such as events beside runs: a flag shared by 2% and
   5% of the groups, 2,500 events beside 40 runs, was a false shift in 26 and 93 of 300 comparisons in 0.93.0; with 1.6 to 62.5 times as many groups now in at most 3 of 240 in 61 cases.
-  A shift of 0.3 sigma between runs is found less often there (58% with 64 beside 40 runs, 97% with 56). New: `ks.p_hidden_groups`.
+  A shift of 0.3 sigma between runs is found less often there (58% with 64 beside 40 runs, 97% with 56; 3% with 40 beside 20 runs without offsets, 100% with 28), the others without a decision. New: `ks.p_hidden_groups`.
   **Not covered**: a value with large weights that a weighted sample does not contain, beside an unweighted one, such as weighted simulation beside data in
   runs. The report says `shift` when a flag of this kind is missing in single weighted rows: false alarms in up to 81% of the comparisons beside single rows and 61% beside 20
   runs, for rows that weigh 5 to 200 times the others; the earlier version gave 11% to 56% beside single rows and 2% to 4% with runs. The new `remark` names the values, because

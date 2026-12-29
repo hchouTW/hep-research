@@ -109,7 +109,9 @@ follow. A value of the fraction h that no group has gets the probability (1 - h)
   grows: up to 5%, 9%, 37% and 35% of 240 comparisons at the ratios 1.6, 3, 12 and 60 for one flag, now at most 0.4%. From about 1.5 on, missed groups alone would exceed
   the level of a single test. Below it nothing is added.
 - So weak shifts are harder to find from this ratio on: 0.3 width between runs with offsets 0.3 is found in 97% of the cases with 56 beside 40 runs and in 58% with 64
-  beside 40 (table below). Do not merge or drop groups to get below the ratio: that hides that groups share values.
+  beside 40 (table below). With 20 runs the step is larger: 20 runs of 100 rows without offsets, shifted by 0.2, 0.3 and 0.5 width, are `true` in 97%, 100% and 100%
+  of the cases beside 28 runs, and in 0%, 3% and 100% beside 40, the others without a decision; with offsets of 0.3 the shift of 0.5 is
+  `true` in 100% and 62%. Similar numbers of runs in both samples avoid this. Do not merge or drop groups to get below the ratio: that hides that groups share values.
 - What a sample in groups holds **less** of than the single rows is decided only if the share that is missing is large: about 22% with 20
   groups, 12% with 40, 5% with 100 and 2.5% with 200 for one flag among two features at `--alpha 0.05`; for a feature with many values 30%,
   17%, 7% and 4%, in the part of its range where the samples differ most. What it holds more of, and a shifted continuous feature, is found much as before (table below).

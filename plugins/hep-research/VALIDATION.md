@@ -9148,6 +9148,7 @@ In all, 63 of 63 broken variants of the script are caught by its test module (at
 | both samples in groups, 1.6 to 62.5 times as many in one, 10 to 100 in the other; 61 cases (14,640 comparisons) | 0 to 3 of 240; before 2 to 197; no decision in 2 to 197 |
 | both samples in groups, 1 to 1.4 times as many (nothing added); 7 cases | 3 to 12 of 240 |
 | real changes in 40 or 100 groups beside 1.6 to 62.5 times as many, at least 90 of 100 asked; 12 cases | 97 to 100 of 100 |
+| shift of 0.2, 0.3, 0.5 sigma in 20 runs of 100 rows without offsets, beside 28 runs; beside 40 | 97, 100, 100; 0, 3, 100 of 100, the others without a decision |
 | **not covered:** a flag in 2% of the rows of each of 40 (100) files beside a flag shared by 2% of 40 (100) groups | 116 (31) of 240; release 0.93.0 16 (23) |
 | **not met:** both samples weighted alike, rows of a flag 50 and 100 times heavier | 12.5% and 13.0% (single rows) of 400; none with 20 runs in one sample |
 | **not met:** a flag with heavy rows in one weighted sample beside an unweighted one, 20 to 200 times heavier | 0% to 81% of 400; marked by the remark when the distances see it |
