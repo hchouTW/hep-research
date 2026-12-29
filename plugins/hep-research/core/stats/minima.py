@@ -1,11 +1,12 @@
 """The several minima of one -ln L (internal helper of intervals.py; no CLI).
 
 A systematic whose up and down templates lie on the same side of the nominal one gives -ln L two valleys, and several nuisances
-that can take up the same excess do the same. A local fit sees one of them. `search` looks for the others with many cheap descents:
+that can take up the same excess do the same. A local fit sees one of them. `explore` looks for the others with many cheap descents. It
+is the one search of every tool: a tool gives -ln L, the nuisances to displace and the largest pull that a lower minimum can have.
 
-- Starts (`displaced`). Each constrained nuisance displaced by 1.5 and by 3 widths of its constraint to both sides, with the others at the
-  known minimum or at their centres; and pairs of nuisances displaced by 1.5 widths. `beside`: 0.75 widths from the lowest point
-  itself, for minima close to each other.
+- Starts (`displaced`). Each constrained nuisance displaced to both sides by 1.5, 3, 6, 12 ... widths of its constraint, up to the
+  largest pull, with the others at the lowest point or at their centres; and pairs of nuisances displaced by 1.5 widths. `beside`:
+  0.75 widths from the lowest point itself, for minima close to each other. The search is repeated around a new lowest point.
 - Descent. Damped Gauss-Newton steps (Levenberg-Marquardt) within the bounds, from the gradient and a positive curvature matrix.
   The built-in binned model computes both (`ModelSpec.expansion`); for any other -ln L the gradient comes from differences and the matrix from
   the known minimum's Hessian with BFGS updates.
@@ -20,12 +21,14 @@ import math
 from itertools import combinations
 
 from core.stats._linalg import LinAlgError, cholesky
+from core.stats.fit_diagnostics import DNLL_TOL
 
 DISPLACE = 1.5              # [Proposal] displacement of a constrained nuisance, in widths of its constraint
 DISTINCT = 0.1              # squared distance above which two converged ends count as two minima
 STEP = 0.75                  # displacement from the lowest point itself, for minima close to each other
 MAX_ROUNDS = 3               # searches around a new lowest point, at most
 FAR = 3.0                   # the larger displacement
+MAX_LADDER = 9              # displacements from FAR on, each twice the one before
 MAX_PAIRS = 15              # pairs of nuisances displaced together, at most
 MAX_STEPS = 60              # accepted steps of one descent
 MAX_LOOKS = 25              # the same for a descent from a displaced nuisance
@@ -62,24 +65,29 @@ class Differences:
                     break
             else:
                 return math.inf, None, None
+        h = [list(row) for row in self.h]
         if self.last is not None:
             s = [x[i] - v for i, v in zip(self.free, self.last[0])]
             y = [a - b for a, b in zip(g, self.last[1])]
-            hs = [math.fsum(a * b for a, b in zip(r, s)) for r in self.h]
-            shs, sy = math.fsum(a * b for a, b in zip(s, hs)), math.fsum(a * b for a, b in zip(s, y))
+            hs = [sum(a * b for a, b in zip(r, s)) for r in self.h]
+            shs, sy = sum(a * b for a, b in zip(s, hs)), sum(a * b for a, b in zip(s, y))
             if shs > 0:
                 if sy < 0.2 * shs:                      # Powell's damping keeps the matrix positive
                     t = 0.8 * shs / (shs - sy)
                     y = [t * a + (1.0 - t) * b for a, b in zip(y, hs)]
-                    sy = math.fsum(a * b for a, b in zip(s, y))
+                    sy = sum(a * b for a, b in zip(s, y))
                 for a in range(len(s)):
                     for b in range(len(s)):
-                        self.h[a][b] += y[a] * y[b] / sy - hs[a] * hs[b] / shs
-        self.last = ([x[i] for i in self.free], g)
+                        h[a][b] += y[a] * y[b] / sy - hs[a] * hs[b] / shs
+        if not all(math.isfinite(v) for row in (*h, g) for v in row):
+            return math.inf, None, None                 # out of the range of a double: as outside the domain
+        self.h, self.last = h, ([x[i] for i in self.free], g)
         try:
             low, _ = cholesky(self.h, "curvature", semidefinite=True)
         except LinAlgError:
             return fx, None, None
+        if not all(low[a][a] > 0.0 for a in range(len(g))):
+            return fx, None, None                       # singular within rounding
         k, res = len(g), []
         for a in range(k):
             res.append((g[a] - math.fsum(low[a][b] * res[b] for b in range(a))) / low[a][a])
@@ -214,21 +222,23 @@ def descend(expand, x, free, lower, upper, known=(), steps: int = MAX_STEPS):
     return fx, x, rows, False
 
 
-def displaced(x, spread, wide: bool = True) -> list:
-    """The starts around x: spread maps the index of a constrained nuisance to (centre, width). wide adds the larger displacement,
-    the same around the centres of all constrained nuisances, and the pairs."""
+def displaced(x, spread, reach: float = FAR) -> list:
+    """The starts around x: spread maps the index of a constrained nuisance to (centre, width). One nuisance at a time is displaced by
+    DISPLACE and FAR, from x and from the centres of all of them, and pairs by DISPLACE. A reach above FAR, the largest pull that a
+    lower minimum can have, adds twice FAR, four times FAR and so on up to it."""
     def at(point, sizes, shifts):
         z = list(point)
         for i, s in shifts:
             z[i] = spread[i][0] + s * sizes * spread[i][1]
         return z
     sides = (1.0, -1.0)
+    sizes = [FAR]
+    while sizes[-1] < reach and len(sizes) < MAX_LADDER:
+        sizes.append(2.0 * sizes[-1])
     near = [at(x, DISPLACE, [(i, s)]) for i in spread for s in sides]
-    if not wide:
-        return near
     middle = [spread[i][0] if i in spread else v for i, v in enumerate(x)]
-    far = [at(x, FAR, [(i, s)]) for i in spread for s in sides]
-    centred = [at(middle, d, [(i, s)]) for d in (DISPLACE, FAR) for i in spread for s in sides]
+    far = [at(x, d, [(i, s)]) for d in sizes for i in spread for s in sides]
+    centred = [at(middle, d, [(i, s)]) for d in (DISPLACE, *sizes) for i in spread for s in sides]
     pairs = [at(x, DISPLACE, [(i, s), (j, t)]) for i, j in list(combinations(spread, 2))[:MAX_PAIRS] for s in sides for t in sides]
     return near + far + centred + pairs
 
@@ -252,6 +262,23 @@ def search(expand, starts, free, lower, upper, known=(), steps: int = MAX_STEPS)
         if end is not None:
             found.append(end)
     return sorted(found, key=lambda q: q[0])
+
+
+def explore(expand, ends, spread, free, lower, upper, pull=None) -> list:
+    """ends (of `search`, lowest first) and what descents from the displaced nuisances add; again beside each new lowest point. pull(f)
+    is the largest pull of a nuisance, in widths, at a point below the -ln L value f. The one search of every tool."""
+    if not ends:
+        return []
+    ends = list(ends)
+    for turn in range(MAX_ROUNDS):
+        lowest, x = ends[0][:2]
+        reach = pull(lowest) if pull else FAR
+        looks = displaced(x, spread, reach) if turn == 0 or reach > FAR else []
+        ends += search(expand, looks + beside(x, spread), free, lower, upper, ends, MAX_LOOKS)
+        ends.sort(key=lambda q: q[0])
+        if ends[0][0] >= lowest - DNLL_TOL:
+            break
+    return ends
 
 
 def distinct(ends, free) -> list:

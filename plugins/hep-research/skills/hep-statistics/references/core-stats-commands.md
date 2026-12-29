@@ -674,9 +674,11 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
   without a certificate it fails (`no_certificate`) for every subcommand. A minimum on a bound is accepted only when no
   step away from the bound, on any scale, lowers -ln L.
 - **Other minima** (`minima.py`, helper, no CLI). Cheap descents from displaced nuisances look for other minima of -ln L
-  of the data; the starts and the limits are given with the `profile` subcommand. They only choose starts: each printed
-  number comes from a certified fit from the lowest end, and a refused start that ended lower refuses the fit
-  (`refused_start_is_lower`).
+  of the data and of the Asimov data set of an expected limit. `intervals.py`, `shape-limit`, `shape-significance`,
+  `shape-gof`, `syst_templates.py`, `uncertainty_breakdown.py` and `multi_era_fit.py` use the same search and the same
+  warnings; `contour` and the toys do not look for other minima. The starts are given with the `profile` subcommand.
+  They only choose starts: each printed number comes from a certified fit from the lowest end, and a refused start that
+  ended lower refuses the fit (`refused_start_is_lower`).
 - **Numerical guards** (`fit_diagnostics.py`, hep-statistics R7a). Hessian rules: the free-parameter Hessian is
   classified on its unit-diagonal form, so parameter units do not matter: a negative eigenvalue (a saddle, or not yet
   at the minimum) adds the reason `hessian_negative_eigenvalue`, a zero one (within three times the noise of the
@@ -1169,12 +1171,18 @@ wrong, or the interval was empty, with status ok, when one signal event was a sm
   minimum, could give a wrong end.
 - Several minima of -ln L are ordinary when the up and down templates of a systematic lie on the same side, also for one
   of 1 to 3 %, and possible with any strongly correlated nuisances. The fits of the data (best fit, the fit at each end,
-  the fit at `--mu0`) therefore also start from each constrained nuisance displaced by 0.75, 1.5 and 3 widths, and use
-  the lowest minimum; the scan goes on when an end is not on the lowest branch. When more than one minimum is seen, the
-  output has `several_minima` and a warning; a card with same-side factors where one was seen has the warning
-  `several-minima-possible`. A minimum that no start reaches cannot be excluded: in 600 random cards with same-side
-  factors this happened in 2 of 579 accepted fits, both with more than 5e9 events.
-  Toys, the Asimov data set of `cls`, and models without constraint information (matrix elements) take fewer starts.
+  the fit at `--mu0`) and of the Asimov data set of asymptotic `cls` and `pcl` therefore also start from each
+  constrained nuisance displaced by 0.75, 1.5, 3, 6, 12 ... widths, up to the largest pull that a lower minimum can
+  have, and use the lowest minimum; the scan goes on when an end is not on the lowest branch, and each limit is checked
+  by the full search. When more than one minimum is seen, the output has `several_minima` (for the Asimov data set under
+  `asimov_data_set`) and a warning. The warning `several-minima-possible` comes when one was seen but the two variations
+  of a systematic do not lie on different sides (also when one of the factors is exactly 1), when a free nuisance can
+  have several minima, or when a fit of the data lies more than 8 standard deviations above the best one.
+  A minimum that no start reaches cannot be excluded: in 600 random cards with same-side factors this happened in 2 of
+  579 accepted best fits, both with more than 5e9 events, and in 1,360 others in 2 of 1,218 accepted asymptotic `cls`
+  results. Toys start from the minima of the data and look for no others: on 40 such cards 1.3 % of the toy statistics
+  were off by more than 0.05, and one p-value was 0.34 instead of 0.04. Models without constraint information (matrix
+  elements) take fewer starts. Asymptotic `cls` takes seconds, with five nuisances and 1e10 events up to 8 minutes.
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts
@@ -2108,7 +2116,10 @@ The expected count is signal_norm u P + background_norm b.
   unbounded in the fit (the likelihood is periodic in it), and bounds on it are refused. The grid covers exactly one
   period [LO, LO + 360) in deg, or [LO, LO + 2 pi) in rad, with no duplicated endpoint, and any other range is refused (`periodic-grid-one-period`). The
   accepted set is reported as arcs on the circle (`accepted_set.arcs`; an arc with `wraps: true` passes through LO,
-  and `to_unwrapped` gives its end beyond the period). A free `theta23` is fitted from both octants, and the
+  and `to_unwrapped` gives its end beyond the period). A free mass splitting, in which -ln L has a minimum per
+  oscillation period, is scanned over its bounds in steps of 0.2 in the phase dm2 L / E, for the data, the Asimov data set and the
+  toys; at the lowest minima of the scan the other parameters are fitted before the full fits start. Above 4,000 points
+  (about 250 periods) the steps are longer and the warning `splitting-scan-coarse` asks for bounds. A free `theta23` is fitted from both octants, and the
   `octant` block gives the two minima (fitted from several starts per octant). When they differ by less than 0.5 in
   -ln L `[Proposal]`, the octant is not resolved and the run warns (`octant-resolved`). An unresolved octant can give
   an accepted set of two runs, one in each octant. `minimum_at_octant_boundary` names an octant whose minimum lies on

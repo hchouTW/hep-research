@@ -545,9 +545,10 @@ def joint_fit(doc: dict, pois: list, cls: list, starts=(), restarts: int = 3) ->
                                    "counts) make it less accurate than the profile intervals, which give sigma"}
     sig = {n: math.sqrt(inv[k][k]) for k, n in enumerate(free)}
     out["sigma"] = sig
-    results, bracketed = {}, True
+    results, bracketed, searched = {}, True, [prob]
     for name in pois:
         p = iv.Problem(model, name, log=prob.log)
+        searched.append(p)
         ivs = {}
         for cl in list(dict.fromkeys(list(cls) + [DEFAULT_CL])):
             r = iv.profile_interval(p, glob, cl, "unified", sig[name] if sig[name] > 0 else 0.1)
@@ -563,7 +564,10 @@ def joint_fit(doc: dict, pois: list, cls: list, starts=(), restarts: int = 3) ->
                          "intervals": {k: v for k, v in ivs.items() if k in {_cl_key(c) for c in cls}}}
     out["results"] = results
     out["bracketed"] = bracketed
-    out["several_minima"] = prob.several_minima()
+    out["several_minima"] = {name: seen for name, seen in ((p.poi, p.several_minima()) for p in searched) if seen}
+    out["warnings"] = list(dict.fromkeys(w for p in searched for w in p.minima_warnings()))
+    if out["several_minima"]:
+        out["warnings"] = iv.minima_messages(True)
     return out
 
 
@@ -858,7 +862,8 @@ def run_fit(a, options: dict) -> dict:
     out["results"] = jf["results"]
     if jf["several_minima"]:
         out["several_minima"] = jf["several_minima"]
-        out.setdefault("warnings", []).append("several-minima: " + jf["several_minima"]["note"])
+    if jf["warnings"]:
+        out.setdefault("warnings", []).extend(jf["warnings"])
     fitted = {}
     for nu in nuisances:
         for q in nu["parameters"]:

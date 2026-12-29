@@ -42,9 +42,9 @@ Sidedness (flip-flopping, Part B section 3.5): --sides unified (default: two-sid
 no declaration; a one-sided choice is recorded in the ledger and bound to a decision record when --applicability
 names one, else it stays not-checked (the publication gate holds it).
 Several minima: systematics whose up and down templates lie on the same side, and nuisances that can take up the same
-excess, give -ln L of the data several minima. The fits of the data look for them (core/stats/minima.py) and use the
-lowest; several_minima and a warning say when more than one was seen. A minimum that no start reaches cannot be
-excluded. Toys and Asimov data sets take fewer starts (Problem.fit).
+excess, give -ln L of the data several minima. The fits of the data, and those of the Asimov data set of asymptotic cls
+and pcl, look for them (core/stats/minima.py) and use the lowest; several_minima and a warning say when more than one
+was seen. A minimum that no start reaches cannot be excluded. Toys start from the minima of the data only (Problem.fit).
 Boundary route: a POI or nuisance at a valid boundary minimum routes wald and profile to the Feldman-Cousins
 neyman construction (for --sides unified and upper; with --sides upper the FC interval's upper end at the
 requested CL is the one-sided result, conservative at the boundary: it over-covers a one-sided statement), run
@@ -98,6 +98,8 @@ if __package__ in (None, ""):  # run as a script: put the plugin root on sys.pat
 
 import argparse
 import contextlib
+import copy
+import itertools
 import json
 import math
 import sys
@@ -127,9 +129,17 @@ END_TOL = 1e-3                      # [Proposal] largest deviation of the rise a
 FAR_RISE = 8.0                      # rise of -ln L (4 sigma) above which a test tries one more start per nuisance (no expansion)
 LOWER_TOL = 1e-4                    # a refused start that ended lower than the accepted fit by more than this refuses the fit
 MAX_ATTEMPTS = 2                    # certified fits tried from each kind of start (_descents)
+FAR_FIT = 32.0                      # [Proposal] rise (8 sigma) of a fit of the data above which the result warns (FAR_NOTE)
 FAR_END = 8.0                       # rise (4 sigma) up to which another minimum of the data is reported
 MAX_BRANCHES = 12                   # changes of branch in the scan for one interval end
+KINK_NEAR = 0.02                    # a parameter this close to the kink of its interpolation is tried on it (at_kinks)
+MAX_KINKS = 5                       # parameters at a kink without a slope, at most (2^5 combinations of sides)
+KINK_SIDE = 0.1                     # start on the other side of a kink, in widths, for a fit on it; a fit within 5 of these starts there too
+KINK_STEP = 1e-3                    # step, relative to the one that raises -ln L by 1/2, that tells a slope from a curvature
 SAME_MINIMUM = 1e-9                 # a second start replaces the first only when it ends lower than this
+SIDE_MARGIN = 0.02                  # [Proposal] relative distance that a limit must keep from a refused fit of its root search
+MAX_FOLLOWED = 3                    # root searches along the known minima before every fit gets the full search (_searched_limits)
+SOLVED = 1e-4                       # what is left of the equation of a limit there: in CLs and CLs+b relative to 1 - cl, in sqrt(q) (solves)
 MAX_RESTARTS = 5                    # repeats of a run whose conditional fits found a lower minimum than its best fit
 STALL_TOL = 0.05                    # a failed fit within this relative distance of a bound is retried on it
 MAX_TOYS = 100000                   # toys per hypothesis and grid value (partitioning cap, not overridable)
@@ -157,20 +167,45 @@ class FitFailed(IntervalsError):
     A subclass of IntervalsError, so library callers that catch IntervalsError (the INF-1 studies) are unchanged."""
 
 
-SEVERAL_NOTE = ("-ln L of the data has several minima; the lowest one found is used. The search starts from each constrained nuisance "
-                "displaced by up to 3 widths of its constraint: a minimum that no start reaches cannot be excluded")
+SEVERAL_NOTE = ("-ln L has several minima; the lowest one found is used. The search starts from each constrained nuisance displaced by 1.5 "
+                "and 3 widths of its constraint, and by more where the fit is poor: a minimum that no start reaches cannot be excluded. Toys look for no others")
+POSSIBLE_NOTE = ("the up and down variations of {} do not lie on different sides, which easily gives -ln L several minima. One was found, but "
+                 "a lower one cannot be excluded{}")
+FIT_RATE = (": in 600 random cards of this kind the search missed the lowest one in 2 of 579 accepted best fits, both with more than 5e9 "
+            "events")
+CLS_RATE = ": in 1,360 random cards of this kind the search missed the lowest one in 2 of 1,218 accepted asymptotic CLs results"
+FREE_NOTE = "nothing constrains {}, in which -ln L can have several minima. One was found, but a lower one cannot be excluded"
+FAR_NOTE = ("fits lie {:.0f} standard deviations or more from the best fit. Nuisances are pulled far there, and a lower minimum cannot be "
+            "excluded")
 
-POSSIBLE_NOTE = ("the up and down factors of {} lie on the same side, which easily gives -ln L several minima. One was found, but a lower one "
-                 "cannot be excluded: in 600 random cards of this kind the search missed the lowest one in 2 of 579 accepted fits, both with "
-                 "more than 5e9 events")
+
+UNSEARCHED_NOTE = ("the search for other minima of -ln L could not start at a fit, whose point lies at the edge of the region where the "
+                   "model is defined; a lower minimum may exist")
+
+
+def minima_messages(several, one_sided_shifts=(), unconstrained=(), far: bool = False, rate: str = "", unsearched: bool = False) -> list:
+    """The warnings of a result about other minima, the same for every tool: several were seen, the model easily has them, or the search
+    for them could not start (unsearched)."""
+    if unsearched:
+        return ["several-minima-not-searched: " + UNSEARCHED_NOTE, *minima_messages(several, one_sided_shifts, unconstrained, far, rate)]
+    if several:
+        return ["several-minima: " + SEVERAL_NOTE]
+    out = []
+    if one_sided_shifts:
+        out.append(POSSIBLE_NOTE.format(", ".join(one_sided_shifts), rate))
+    if unconstrained:
+        out.append(FREE_NOTE.format(", ".join(unconstrained)))
+    if far:
+        out.append(FAR_NOTE.format(math.sqrt(2.0 * FAR_FIT)))
+    return ["several-minima-possible: " + text for text in out]
 
 
 class LowerMinimum(FitFailed):
-    """A conditional fit lies below the best fit, which was therefore not the minimum: x is the point found."""
+    """A conditional fit lies below the best fit, which was therefore not the minimum: x is the point found, problem the Problem."""
 
-    def __init__(self, x) -> None:
+    def __init__(self, x, problem=None) -> None:
         super().__init__("fit-converged: a fit with the POI held lies below the best fit")
-        self.x = list(x)
+        self.x, self.problem = list(x), problem
 
 
 class RouteNeeded(Exception):
@@ -268,12 +303,14 @@ class Fit:
 class _Lowest:
     """The lowest of the bounded fits of f from several starts; refused when a refused one ended lower."""
 
-    def __init__(self, f, free, lower, upper) -> None:
+    def __init__(self, f, free, lower, upper, kinks=()) -> None:
         self.f, self.free, self.lower, self.upper = f, free, lower, upper
+        self.kinks = kinks              # parameters whose interpolation changes its slope at 0 (at_kinks)
         self.best: Fit | None = None
         self.tried: list = []
         self.ends: list = []            # -ln L of each fit, inf for a refused one
         self.low = math.inf             # the lowest -ln L at which a refused fit ended
+        self.unsearched = False         # other_minima could not start
 
     @property
     def ok(self) -> bool:
@@ -284,6 +321,9 @@ class _Lowest:
             return False
         self.tried.append(x0)
         r = _bounded_fit(self.f, x0, self.free, self.lower, self.upper)
+        if not r.ok and self.kinks and math.isfinite(r.nll):
+            on = at_kinks(self.f, r.x, self.kinks, self.free, self.lower, self.upper)
+            r = on if on is not None and on.nll <= r.nll + DNLL_TOL else r
         if self.best is None or r.ok and (not self.best.ok or r.nll < self.best.nll - SAME_MINIMUM):
             self.best = r
         self.ends.append(r.nll if r.ok else math.inf)
@@ -300,25 +340,52 @@ class _Lowest:
         return best
 
 
-def other_minima(found: _Lowest, spread: dict) -> list:
+def other_minima(found: _Lowest, spread: dict, pull=None) -> list:
     """The search of minima.py around the accepted fit of found, with derivatives from differences: a certified fit follows from the
-    lowest end below it. spread is {index: (centre, width)} of the constrained nuisances. The ends, the fit's own first."""
+    lowest end below it. spread is {index: (centre, width)} of the nuisances to displace, pull as for minima.explore. The ends, the
+    fit's own first."""
     fit, free = cast(Fit, found.best), found.free
     inside = [i for i in free if i not in fit.at_bound]
-    if not spread or (fit.matrix is None and inside):
+    if not spread:
         return []
-    hess = [[fit.matrix[inside.index(i)][inside.index(j)] if i in inside and j in inside else
-             max(1.0, abs(fit.x[i])) ** -2 if i == j else 0.0 for j in free] for i in free]
+
+    def size(i):                        # of a parameter without a curvature: the change that raises -ln L by about 1/2
+        x, d = list(fit.x), abs(fit.x[i]) or 1.0
+
+        def rises(t) -> bool:
+            low = math.inf
+            for v in (fit.x[i] - t, fit.x[i] + t):
+                x[i] = v
+                low = min(low, found.f(x))
+            return not low - fit.nll < 0.5
+        for _ in range(200):
+            if rises(d):
+                break
+            d *= 4.0
+        for _ in range(200):
+            if not rises(0.25 * d):
+                break
+            d *= 0.25
+        return d if 1e-200 < d < 1e200 else spread[i][1] if i in spread else abs(fit.x[i]) or 1.0
+    hess = [[fit.matrix[inside.index(i)][inside.index(j)] if fit.matrix is not None and i in inside and j in inside else
+             size(i) ** -2 if i == j else 0.0 for j in free] for i in free]
     expand = minima.Differences(found.f, hess, free)
     here = expand(fit.x)
     if here[1] is None:
+        found.unsearched = True
         return []
     known = (fit.nll, fit.x, here[1], True)
-    ends = minima.search(expand, minima.displaced(fit.x, spread, False), free, found.lower, found.upper, [known], minima.MAX_LOOKS)
+    # beside a kink -ln L can have a minimum on each side, closer to each other than the displaced starts tell apart
+    across = [[side * max(abs(v), KINK_SIDE * spread[i][1]) if j == i else v for j, v in enumerate(fit.x)] for i in found.kinks
+              if i in free and i in spread and abs(fit.x[i]) < 5.0 * KINK_SIDE * spread[i][1]
+              for side in ((-math.copysign(1.0, fit.x[i]),) if fit.x[i] else (1.0, -1.0))]
+    ends = [e for x in across for e in minima.search(expand, [x], free, found.lower, found.upper) if e[0] < fit.nll - DNLL_TOL]
+    ends = sorted([known, *ends], key=lambda e: e[0])
+    ends = minima.explore(expand, ends, spread, free, found.lower, found.upper, pull)
     for e in ends[:MAX_ATTEMPTS]:
         if e[0] < fit.nll - DNLL_TOL and found.attempt(e[1]):
             break
-    return [known, *ends]
+    return [known, *(e for e in ends if e is not known)]
 
 
 class Problem:
@@ -346,9 +413,26 @@ class Problem:
         self.one_minimum = card is not None and card.convex      # one start is enough for a toy
         self._convex = self.one_minimum
         self._centres = self._constrained(card)
+        self.unsearched = False              # the search for other minima could not start at some fit (other_minima)
         self.scan = False                    # True inside a scan: the conditional fits of the data follow the known minima only
         self.pool: list = []                 # points of the minima of the data seen by the last fit
         self.several: dict = {}              # {POI value, None for the global fit: [(rise, point)]} where the data have several
+        self.heights: dict = {}              # {POI value, None for the global fit: lowest -ln L} of the fits with the full search
+        self.unconstrained: tuple = ()       # free parameters without a constraint in which -ln L can have several minima
+        self.side_only: list | None = None   # in a root search of _searched_limits: the POI values whose fit was refused
+        self.asimov: Problem | None = None   # the Problem of the Asimov data set of an expected limit (on)
+
+    def on(self, dataset) -> "Problem":
+        """The same Problem with dataset as its data, so that its fits get the full search, with the nuisances around the auxiliary values
+        of dataset. For an Asimov data set whose fits enter a printed number; the log is shared."""
+        other = copy.copy(self)
+        other.model = self.model.on(dataset)
+        other.observed_starts, other.pool, other.several, other.heights = [], [], {}, {}
+        other.scan, other.asimov, other.one_minimum = False, None, self._convex
+        other._centres = other._constrained(_card(other.model))
+        if "nll_fn" in self.__dict__:
+            other.nll_fn = lambda d=None: self.nll_fn(dataset if d is None else d)   # type: ignore[method-assign]
+        return other
 
     def _constrained(self, card) -> dict:
         """{index: (centre, width)} of the constrained nuisances; width None where the model does not give it."""
@@ -373,8 +457,9 @@ class Problem:
         starts at the given points and at the init. The lowest end is kept.
 
         The data (dataset None) can have several minima. Their fit also looks for others (_descents, look_further), except where
-        one can be shown to be the only one (_Card.convex). A toy, or an Asimov data set, takes the second start only when the
-        first fails, or when the starts on the data did not agree (one_minimum), and looks for no other minimum."""
+        one can be shown to be the only one (_Card.convex). A toy takes the second start only when the first fails, or when the
+        starts on the data did not agree (one_minimum); it then also starts from the minima of the data (_from_known), and looks for
+        no others. An Asimov data set is fitted as data (on)."""
         best = self.fit_held({} if mu is None else {self.p: float(mu)}, starts, dataset)
         self.log.record(cast(FitResult, _Verdict(best)))   # duck-typed: ok, reasons, warnings
         return best
@@ -421,6 +506,8 @@ class Problem:
                 self.one_minimum = found.ok and max(found.ends) - min(found.ends) <= DNLL_TOL
             if look and not self.scan and free:
                 self.look_further(found, held)
+            if dataset is not None and not once and free:
+                self._from_known(found, dataset, [inside(x) for x in self._known(held.get(self.p))])
         best = found.result()
         best.constant = self.model.objective_constant(dataset)
         return best
@@ -451,17 +538,8 @@ class Problem:
         displaced nuisances; then certified fits from the lowest end, and from those that did not converge."""
         free = found.free
         ends = minima.search(expand, points, free, self.lower, self.upper)
-        if ends and not self.scan:
-            spread = self._spread(free)
-            looks = minima.displaced(ends[0][1], spread)
-            for _ in range(minima.MAX_ROUNDS):
-                lowest = ends[0][0]
-                looks += minima.beside(ends[0][1], spread)
-                ends += minima.search(expand, looks, free, self.lower, self.upper, ends, minima.MAX_LOOKS)
-                ends.sort(key=lambda q: q[0])
-                if ends[0][0] >= lowest - DNLL_TOL:
-                    break
-                looks = []
+        if not self.scan:                    # -ln L is at least 0 and at least pull^2 / 2 here
+            ends = minima.explore(expand, ends, self._spread(free), free, self.lower, self.upper, lambda v: math.sqrt(2.0 * max(v, 0.0)))
         for e in ends[:MAX_ATTEMPTS]:
             if found.attempt(e[1]):
                 break
@@ -474,10 +552,27 @@ class Problem:
                     break
         self._note(ends, free, held)
 
+    def _known(self, mu) -> list:
+        """The minima of the data at the best fit and at the nearest POI value where several were seen."""
+        near = [k for k in self.several if k is not None]
+        keys = [None, *([min(near, key=lambda k: abs(k - (mu if mu is not None else k)))] if near else [])]
+        return [x for k in keys for _, x in self.several.get(k, [])][:MAX_BRANCHES]
+
+    def _from_known(self, found, dataset, points) -> None:
+        """One more fit of a toy when a descent from a minimum of the data ends below its fit."""
+        expansion = self.model.on(dataset).expansion() if points and self._searchable() else None
+        if expansion is None or found.best is None:
+            return
+        for e in minima.search(minima.Analytic(expansion, found.free), points, found.free, self.lower, self.upper)[:MAX_ATTEMPTS]:
+            if found.ok and e[0] >= found.best.nll - DNLL_TOL or found.attempt(e[1]):
+                break
+
     def look_further(self, found, held: dict) -> None:
         """_descents for a model without an expansion: other_minima around its accepted fit of the data."""
         if found.ok:
-            ends = other_minima(found, self._spread(found.free, found.best))
+            low = self.heights.get(None, math.inf)
+            ends = other_minima(found, self._spread(found.free, found.best), lambda v: math.sqrt(2.0 * max(v - low, 0.0)))
+            self.unsearched = self.unsearched or found.unsearched
             if ends:
                 self._note(ends, found.free, held)
 
@@ -491,10 +586,11 @@ class Problem:
 
     def _note(self, ends, free, held) -> None:
         self.pool = [e[1] for e in ends][:MAX_BRANCHES]
-        if self.scan or set(held) - {self.p}:
+        if not ends or self.scan or set(held) - {self.p}:
             return
         own = [e for e in minima.distinct(ends, free) if e[0] - ends[0][0] <= FAR_END]
         key = held.get(self.p)
+        self.heights[key] = ends[0][0]
         self.several.pop(key, None)
         if len(own) > 1:
             self.several[key] = [(e[0] - own[0][0], e[1]) for e in own]
@@ -502,24 +598,29 @@ class Problem:
             self.one_minimum = len(own) == 1 and all(e[3] for e in ends)
 
     def several_minima(self) -> dict | None:
-        """What a result says when the data were seen to have several minima; None otherwise."""
-        if not self.several:
-            return None
-        out: dict = {"note": SEVERAL_NOTE}
+        """What a result says when the data, or the Asimov data set, were seen to have several minima; None otherwise."""
+        seen = self._seen()
+        expected = self.asimov._seen() if self.asimov is not None else None
+        if expected:
+            seen["asimov_data_set"] = expected
+        return {"note": SEVERAL_NOTE, **seen} if seen else None
+
+    def _seen(self) -> dict:
+        out: dict = {}
         if None in self.several:
             out["global_fit"] = [{"poi": x[self.p], "delta_nll": rise} for rise, x in self.several[None]]
         at = sorted(k for k in self.several if k is not None)
         if at:
-            out["conditional_fits_at"] = at
+            out["conditional_fits"] = {"number": len(at), "from": at[0], "to": at[-1]}
         return out
 
     def minima_warnings(self) -> list:
-        """The warning of a result: several minima were seen, or the model easily has them."""
-        if self.several:
-            return ["several-minima: " + SEVERAL_NOTE]
-        if self.model.same_side:
-            return ["several-minima-possible: " + POSSIBLE_NOTE.format(", ".join(self.model.same_side))]
-        return []
+        """The warnings of a result: several minima were seen, or the model easily has them (minima_messages)."""
+        parts = [self] if self.asimov is None else [self, self.asimov]
+        far = any(v - p.heights.get(None, math.inf) > FAR_FIT for p in parts for v in p.heights.values())
+        return minima_messages(any(p.several for p in parts), self.model.same_side, self.unconstrained, far,
+                               FIT_RATE if self.asimov is None and self.model.expansion() is not None else CLS_RATE if self.asimov else "",
+                               any(p.unsearched for p in parts))
 
     def _inside(self, i: int, v: float) -> float:
         lo, hi = self.lower[i], self.upper[i]
@@ -575,12 +676,19 @@ class Problem:
 
         def prof(mu):
             key = float(mu)
+            if key == glob.x[self.p] and dataset is None and self.scan:
+                cache[key] = glob.nll                # the best fit itself
             if key not in cache:
                 c = self.profile(dataset, key, glob)
                 if not c.ok:
+                    if self.scan and self.side_only is not None and math.isfinite(c.nll):
+                        self.side_only.append(key)   # used only to choose a side in a root search (_searched_limits)
+                        cache[key] = c.nll
+                        return c.nll
                     raise te.ToyFailure("fit_failed")
-                if c.nll < glob.nll - DNLL_TOL:
-                    raise LowerMinimum(c.x)
+                lower = c.x if c.nll < glob.nll - DNLL_TOL else self.below(glob, c.x) if dataset is None and not self.scan else None
+                if lower is not None:
+                    raise LowerMinimum(lower, self)
                 cache[key] = c.nll
             return cache[key]
         return {"mu_hat": glob.x[self.p], "nll_hat": glob.nll, "profile": prof}
@@ -648,6 +756,65 @@ def _bounded_fit(f, x0, free, lower, upper) -> Fit:
     if low < failed.nll:                    # the point reported is the lowest one seen
         failed = Fit(where.x, low, False, failed.reasons, where.at_bound, where.boundary)
     return failed
+
+
+def at_kinks(f, x, kinks, free, lower, upper) -> Fit | None:
+    """The certified fit with parameters at a kink of -ln L, or None. kinks: the parameters whose effect changes its slope at 0 (code0
+    and code1 interpolation). A kink holds a parameter as a bound does, but from both sides: with those near 0 put on it and the
+    others fitted, -ln L must rise to both sides of each. A parameter with a lower point on one side is released. at_bound names
+    them "kink"."""
+    on = [i for i in kinks if i in free and abs(x[i]) < KINK_NEAR]
+    while on:
+        start = [0.0 if i in on else v for i, v in enumerate(x)]
+        rest = [i for i in free if i not in on]
+        r = _bounded_fit(f, start, rest, lower, upper) if rest else Fit(start, f(start), True)
+        if not r.ok:
+            return None
+        smooth, released = {}, None
+        for i in on:
+            for sign in (1.0, -1.0):
+                low, width = scaled_fit.descent_from_bound(f, r.x, r.nll, i, sign)
+                if low is not None:
+                    released = i
+                    break
+                near = f([v + sign * KINK_STEP * width if j == i else v for j, v in enumerate(r.x)]) - r.nll
+                far = f([v + sign * width if j == i else v for j, v in enumerate(r.x)]) - r.nll
+                if not near > 0.05 * KINK_STEP * far:       # a parabola gives KINK_STEP^2 of it
+                    smooth[i] = min(width, smooth.get(i, width))
+        if released is not None:
+            on.remove(released)
+            continue
+        if smooth and not _lowest_around(f, r, smooth, free, lower, upper):
+            return None
+        return Fit(r.x, r.nll, True, [], {**r.at_bound, **dict.fromkeys(on, "kink")}, r.boundary, r.matrix)
+    return None
+
+
+def _lowest_around(f, r: Fit, at: dict, free, lower, upper) -> bool:
+    """No lower point around r, at which -ln L has no slope but different curvatures on the two sides of the parameters at, given with a
+    step that raises it by about 1/2: on each
+    combination of sides -ln L is smooth, and the search within it must end where it starts."""
+    if len(at) > MAX_KINKS:
+        return False
+
+    def inner(z):
+        w = list(r.x)
+        for i, v in zip(free, z):
+            w[i] = v
+        return f(w)
+    m = scaled_fit.Minimum([], math.inf, False)
+    for sides in itertools.product((1.0, -1.0), repeat=len(at)):
+        side = dict(zip(at, sides))
+        low = [0.0 if side.get(i, 0.0) > 0 else lower[i] for i in free]
+        up = [0.0 if side.get(i, 0.0) < 0 else upper[i] for i in free]
+        for part in (0.0, 0.3, 1.0):            # from r, or from inside the sides when the search cannot start on their edges
+            start = [r.x[i] + part * side.get(i, 0.0) * at.get(i, 0.0) for i in free]
+            m = scaled_fit.minimum(inner, start, low, up)
+            if m.ok or m.fval < r.nll - DNLL_TOL:
+                break
+        if not m.ok or m.fval < r.nll - DNLL_TOL:
+            return False
+    return True
 
 
 def _certified(f, r: Fit, free, lower, upper) -> bool:
@@ -1341,42 +1508,85 @@ def _clsb_asymptotic(q: float, qa: float) -> float:
     return 1.0 - _ND.cdf((q + qa) / (2.0 * math.sqrt(qa)))
 
 
-def expected_band_limit_asymptotic(q_a, cl: float, n_band: float, mu_b: float, top: float) -> float | None:
+def expected_band_limit_asymptotic(q_a, cl: float, n_band: float, mu_b: float, top: float, first: float | None = None) -> float | None:
     """Expected CLs+b upper limit of the band N (the data set at mu-hat = N sigma) with the Asimov q_A(mu): for N < 0
     q-tilde = m^2 - 2 m N > q_A = m^2, so the second branch of CCGV 2011 eq. (66) gives p = 1 - Phi(m - N), the same
     m = z + N as above the median (and as q-mu); the limit is the POI's lower bound when z + N <= 0."""
     target = _ND.inv_cdf(cl) + n_band
     if target <= 0.0:
         return mu_b
-    return _root_decreasing(lambda m: target - math.sqrt(max(q_a(m), 0.0)), mu_b, top)
+    return _root_decreasing(lambda m: target - math.sqrt(max(q_a(m), 0.0)), mu_b, top, first, _seen(q_a))
 
 
-def _root_decreasing(f, lo: float, hi: float) -> float | None:
+def _seen(*statistics) -> list:
+    """The POI values at which every one of the statistics (functions of _searched_limits, which have a cache) is known already."""
+    caches = [getattr(q, "cache", {}) for q in statistics]
+    return [mu for mu in caches[0] if all(mu in c for c in caches)]
+
+
+def _root_decreasing(f, lo: float, hi: float, first: float | None = None, seen=()) -> float | None:
     """x in [lo, hi] where a decreasing f crosses 0 (f(lo) > 0), to 1e-7 of its distance from lo: the POI has no natural
-    unit, so no fixed length enters. The bracket grows from 2^-30 of the range by factors of 8, so f is not evaluated
-    far above the root, where a fit can fail. None when f(hi) > 0."""
-    if f(lo) <= 0:
+    unit, so no fixed length enters. None when f(hi) > 0. The bracket starts at the values seen, where f costs nothing, then at
+    first (2^-30 of the range without one), and grows by a factor of at most 8, so f is not evaluated far above the root, where a
+    fit can fail. Inside the bracket: Brent's method."""
+    a, fa = lo, f(lo)
+    if fa <= 0:
         return lo
-    start, reach = lo, hi - lo
-    for k in range(10, -1, -1):
-        top = hi if k == 0 else start + reach / 8.0 ** k
-        if f(top) <= 0:
+    b = fb = None
+    for v in sorted(v for v in seen if lo < v <= hi):
+        fv = f(v)
+        if fv <= 0:
+            b, fb = v, fv
             break
-        lo = top
-    else:
-        return None
-    hi = top
-    for _ in range(200):
-        m = 0.5 * (lo + hi)
-        if not lo < m < hi:
-            break
-        if f(m) > 0:
-            lo = m
+        a, fa = v, fv
+    before, reach = (lo, f(lo)) if a > lo else None, hi - lo
+    while b is None:
+        if a >= hi:
+            return None
+        grown = min(first - lo, reach) if a == lo and first is not None else reach / 8.0 ** 10 if a == lo else 8.0 * (a - lo)
+        if before is not None and before[1] > fa > 0:           # not much beyond the root of the line through the last two points
+            grown = min(grown, max(1.1 * (a - lo + fa * (a - before[0]) / (before[1] - fa)), 1.5 * (a - lo)))
+        v = hi if grown >= reach else lo + grown
+        fv = f(v)
+        if fv <= 0:
+            b, fb = v, fv
         else:
-            hi = m
-        if hi - lo <= 1e-7 * (hi - start):
+            before, a, fa = (a, fa), v, fv
+    return _brent(f, a, fa, b, fb, lambda x: 1e-7 * (x - lo))
+
+
+def _brent(f, a, fa, b, fb, tol) -> float:
+    """The root of f between a and b, where f has different signs: secant or inverse quadratic steps inside a bracket, and halves of it
+    when they do not shrink it. It ends when the bracket is shorter than tol(b)."""
+    c, fc = a, fa
+    d = e = b - a
+    for _ in range(200):
+        if (fb > 0) == (fc > 0):
+            c, fc = a, fa
+            d = e = b - a
+        if abs(fc) < abs(fb):
+            a, b, c, fa, fb, fc = b, c, b, fb, fc, fb
+        near, half = 0.5 * tol(b), 0.5 * (c - b)
+        if abs(half) <= near or fb == 0.0:
             break
-    return 0.5 * (lo + hi)
+        if abs(e) >= near and abs(fa) > abs(fb):
+            t = fb / fa
+            if a == c:
+                p, q = 2.0 * half * t, 1.0 - t
+            else:
+                u, v = fa / fc, fb / fc
+                p, q = t * (2.0 * half * u * (u - v) - (b - a) * (v - 1.0)), (u - 1.0) * (v - 1.0) * (t - 1.0)
+            q, p = -q if p > 0 else q, abs(p)
+            if 2.0 * p < min(3.0 * half * q - abs(near * q), abs(e * q)):
+                d, e = p / q, d
+            else:
+                d = e = half
+        else:
+            d = e = half
+        a, fa = b, fb
+        b += d if abs(d) > near else math.copysign(near, half)
+        fb = f(b)
+    return b
 
 
 def _poi_reach(prob: Problem, glob: Fit, dataset, mu_b: float) -> float:
@@ -1522,53 +1732,173 @@ def _beyond_bound(q_obs, q_a, cl: float, highest: float) -> str | None:
             if beyond else None)
 
 
+MEASURED, ASIMOV = (0,), (1,)            # the data sets that a limit of _searched_limits uses
+
+
+def solves(f, mu, lo: float, reach: float, hi: float = math.inf) -> bool:
+    """Is f 0 at the limit mu? True also at the lowest value lo (a millionth of reach, a few standard deviations,
+    from it: the test statistics are rounding errors there), next to a point where the model ends (f infinite), and where f is so
+    steep that the precision of the root search leaves more than SOLVED; False beside a step of f."""
+    if mu is None or mu - lo <= 1e-6 * reach:
+        return True
+    here = f(mu)
+    if abs(here) <= SOLVED:
+        return True
+    below, above = f(mu - 1e-6 * (mu - lo)), f(min(mu + 1e-6 * (mu - lo), hi))
+    return not math.isfinite(below - above) or abs(here) <= 0.2 * abs(below - above) and (below > here) == (here > above)
+
+
+def _searched_limits(prob: Problem, expected: Problem, globs: tuple, sel, equations: list, span: tuple) -> tuple:
+    """(roots, q on the data, q on the Asimov data) of equations, a list of (f, sets, highest POI value): f of these two statistics returns a function of the
+    POI that decreases through 0 at the limit, and sets says which of them it uses (MEASURED, ASIMOV). span is (lowest POI value, first
+    step). The root searches follow the known minima only (Problem.scan). A limit stands when the full search at it finds nothing
+    lower on the data sets that it uses, and when it solves its equation with these fits: a followed fit that ended in a higher minimum
+    puts a false step into q, on which a root search can end. Else the searches are repeated with the minima found, and at last, or when
+    one of them fails, with the full search in every fit; a limit that does not solve its equation then is refused. A refused fit during a
+    root search only says on which side the root lies; a limit within SIDE_MARGIN of one does not stand."""
+    kept: dict = {prob: [], expected: []}      # (POI, points of the lowest minima) at the limits
+    passed: dict = {prob: [], expected: []}    # (POI, the lowest point) of the fits of the root searches
+    lo, first = span
+
+    def statistics():
+        def on(problem, glob):
+            cache: dict = {}
+
+            def q(mu):
+                if float(mu) not in cache:
+                    if problem.scan:
+                        near = sorted(kept[problem], key=lambda at: abs(at[0] - mu))[:2] + [
+                            min(side, key=lambda at: abs(at[0] - mu)) for side in ([at for at in passed[problem] if at[0] < mu],
+                                                                                   [at for at in passed[problem] if at[0] > mu]) if side]
+                        points = [*problem.pool[:MAX_FOLLOWED], *(x for _, points in near for x in points)]
+                        problem.pool = [x for k, x in enumerate(points) if x not in points[:k]]
+                    cache[float(mu)] = sel.statistic(mu, problem.fit_record(None, glob))
+                    (passed if problem.scan else kept)[problem].append((float(mu), problem.pool[:1 if problem.scan else 2]))
+                return cache[float(mu)]
+            q.cache = cache
+            return q
+        return on(prob, globs[0]), on(expected, globs[1])
+
+    def roots(q) -> list:
+        return [_root_decreasing(f(*q), lo, hi, first, _seen(*(q[k] for k in sets))) for f, sets, hi in equations]
+
+    for _ in range(MAX_FOLLOWED):
+        q = statistics()
+        prob.scan = expected.scan = True
+        prob.side_only, expected.side_only = [], []
+        try:
+            values = roots(q)
+            followed = {(k, mu): q[k](mu) for mu, (_, sets, _) in zip(values, equations) if mu is not None for k in sets}
+        except Exception:  # noqa: BLE001 - repeated below with the full search, which reports it
+            break
+        finally:
+            prob.scan = expected.scan = False
+            refused = ([*(prob.side_only or [])], [*(expected.side_only or [])])
+            prob.side_only = expected.side_only = None
+        if any(abs(v - mu) <= SIDE_MARGIN * abs(mu) for k, mu in followed for v in refused[k]):
+            break
+        q = statistics()
+        lower = [mu for (k, mu), v in followed.items() if v - q[k](mu) > 2.0 * DNLL_TOL]
+        if not lower and all(solves(f(*q), mu, lo, first - lo, hi) for mu, (f, _, hi) in zip(values, equations)):
+            return values, *q
+    q = statistics()
+    values = roots(q)
+    for mu, (f, _, hi) in zip(values, equations):
+        if not solves(f(*q), mu, lo, first - lo, hi):
+            raise FitFailed(f"fit-converged: no limit: near {prob.poi} = {mu:g} the fits end in different minima, so that the test statistic "
+                            "jumps over the value that defines the limit")
+    return values, *q
+
+
+def _impossible(prob: Problem, mu: float) -> bool:
+    """True when some bin with events has no expected counts at POI = mu whatever the nuisances are: also not with all free factors at 1."""
+    theta = [mu if i == prob.p else prob._inside(i, 0.0 if i in prob._centres and prob._centres[i][0] == 0.0 else 1.0)
+             for i in range(len(prob.model.names))]
+    counts, observed = expected_counts(prob.model, theta), prob.model.blocks.get("observed")
+    return bool(counts) and bool(observed) and any(n > 0 and v == 0.0 for n, v in zip(observed, counts))
+
+
 def cls_asymptotic(prob: Problem, sel, cl: float, hi: float | None = None) -> dict:
     """Asymptotic CLs and CLs+b limits with the background-only Asimov data set (builtin binned-poisson models). The
     search starts at _poi_reach of the data and of the Asimov data set, or at hi when that is lower; the CLs+b
     search ends at scan_top: 64 times the given hi, else 2^20 times the start (a nuisance can make the limit much
     wider), at most the POI's upper bound."""
-    from core.stats.likelihood_limits import _asymptotic_cls_results
+    from core.stats.likelihood_limits import LikelihoodError, _cls_asymptotic, cls_band_target
     lo_b = prob.poi_bounds[0]
     mu_b = 0.0 if lo_b is None or lo_b <= 0.0 else lo_b
     glob = prob.fit(None, None)
     if not glob.ok:
         raise FitFailed("fit-converged: the global fit on the data failed")
     cond0 = prob.fit(None, mu_b, [glob.x])
+    if cond0.nll == math.inf and _impossible(prob, mu_b):
+        raise FitFailed(f"fit-converged: without a signal ({prob.poi} = {mu_b:g}) the observed data are impossible: a bin with events has no "
+                        "expected counts. There is no background-only hypothesis, and so no CLs limit; use an interval (profile, neyman)")
     if not cond0.ok:
         raise FitFailed("fit-converged: the background-only fit on the data failed")
+    lower = cond0.x if cond0.nll < glob.nll - DNLL_TOL else prob.below(glob, cond0.x)
+    if lower is not None:
+        raise LowerMinimum(lower, prob)
     asimov = asimov_dataset(prob.model, cond0.x)
     if asimov is None:
         raise IntervalsError("asymptotic-model: asymptotic CLs needs the Asimov data set, available for builtin "
                              "binned-poisson card models; give --toys and --ensemble for this model")
-    glob_a = prob.fit(asimov, None, [cond0.x])
-    if not glob_a.ok:
-        raise FitFailed("fit-converged: the fit on the Asimov data failed")
+    prob.asimov = expected = prob.on(asimov)
 
-    def q_obs(mu):
-        return sel.statistic(mu, prob.fit_record(None, glob))
+    def ratio(q_o, q_e):                       # the equations are those of likelihood_limits._asymptotic_cls_results
+        def observed(m):
+            p = _cls_asymptotic(q_o(m), q_e(m))
+            return math.log(p / (1.0 - cl)) if p > 0.0 else -math.inf
+        return observed
 
-    def q_a(mu):
-        return sel.statistic(mu, prob.fit_record(asimov, glob_a))
-    reach = max(_poi_reach(prob, glob, None, mu_b), _poi_reach(prob, glob_a, asimov, mu_b))
-    top = 2.0 ** 20 * reach if hi is None else 64.0 * hi
+    def upper(q_o, q_e):
+        return lambda m: _clsb_asymptotic(q_o(m), q_e(m)) / (1.0 - cl) - 1.0
+
+    def band(target):
+        return lambda q_o, q_e: lambda m: target - math.sqrt(max(q_e(m), 0.0))
+
+    def equations(far: float) -> list:         # the CLs limits are searched up to far, the CLs+b limits up to scan_top
+        return [(ratio, MEASURED + ASIMOV, far), *((band(cls_band_target(cl, k)), ASIMOV, far) for _, k in BANDS), (upper, MEASURED + ASIMOV, top),
+                *((band(max(_ND.inv_cdf(cl) + k, 0.0)), ASIMOV, top) for _, k in BANDS)]        # as expected_band_limit_asymptotic
+
+    def beyond_bound(best) -> str | None:       # the message for a limit above the POI's upper bound
+        if highest is None:
+            return None
+        with contextlib.suppress(te.ToyFailure, FitFailed):     # no fit at the bound: the first message stands
+            return _beyond_bound(lambda m: sel.statistic(m, prob.fit_record(None, glob)),
+                                 lambda m: sel.statistic(m, expected.fit_record(None, best)), cl, highest)
+        return None
+
     highest = prob.poi_bounds[1]
-    top = top if highest is None else min(top, highest)
-
-    def inside(q):      # the search for the CLs limits doubles its range: it stops at the POI's upper bound
-        return q if highest is None else lambda m: q(min(m, highest))
-    try:
-        res = _asymptotic_cls_results(inside(q_obs), inside(q_a), cl, reach if hi is None or not 0.0 < hi < reach else hi)
-        clsb_obs = _root_decreasing(lambda m: _clsb_asymptotic(q_obs(m), q_a(m)) - (1.0 - cl), mu_b, top)
-        expected_clsb = {nm: expected_band_limit_asymptotic(q_a, cl, k, mu_b, top) for nm, k in BANDS}
-    except Exception as exc:  # noqa: BLE001 - LikelihoodError: the limit lies beyond the range
-        why = None
-        if highest is not None:
-            with contextlib.suppress(te.ToyFailure):    # no fit at the bound: the first message stands
-                why = _beyond_bound(q_obs, q_a, cl, highest)
-        raise IntervalsError(f"asymptotic CLs: {why or exc}") from exc
-    return {"observed_upper_limit": res["asymptotic_observed_cls_upper_limit"],
+    start = [cond0.x]
+    for left in range(MAX_RESTARTS, -1, -1):
+        glob_a = expected.fit(None, None, start)
+        if not glob_a.ok:
+            raise FitFailed("fit-converged: the fit on the Asimov data failed")
+        reach = max(_poi_reach(prob, glob, None, mu_b), _poi_reach(expected, glob_a, None, mu_b))
+        top = 2.0 ** 20 * reach if hi is None else 64.0 * hi
+        top = top if highest is None else min(top, highest)
+        far = 2.0 ** 20 * reach if highest is None else min(2.0 ** 20 * reach, highest)
+        first = mu_b + 0.1 * (reach - mu_b)
+        try:
+            limits, q_obs, q_a = _searched_limits(prob, expected, (glob, glob_a), sel, equations(far), (mu_b, first))
+            if None in limits[:1 + len(BANDS)]:
+                raise LikelihoodError("the limit lies beyond the scan range")
+            break
+        except LowerMinimum as exc:
+            if exc.problem is not expected or not left:
+                raise
+            start = [exc.x, *start]          # the best fit of the Asimov data again, from the lower point
+        except Exception as exc:  # noqa: BLE001 - LikelihoodError: the limit lies beyond the range
+            beyond = beyond_bound(glob_a)
+            if beyond is None and isinstance(exc, te.ToyFailure):
+                raise FitFailed(f"fit-converged: {exc}") from exc
+            raise IntervalsError(f"asymptotic CLs: {beyond or exc}") from exc
+    observed, *bands = limits[:1 + len(BANDS)]
+    clsb_obs, *bands_clsb = limits[1 + len(BANDS):]
+    expected_clsb = {nm: v for (nm, _), v in zip(BANDS, bands_clsb)}
+    return {"observed_upper_limit": observed,
             "observed_clsb_upper_limit": clsb_obs, "b_only_generated_at": mu_b,
-            "expected": res["asymptotic_expected_limits"]["cls"],
+            "expected": {nm: v for (nm, _), v in zip(BANDS, bands)},
             # not likelihood_limits' clsb bands: below the median they use the first branch of eq. (66) outside its
             # domain (record INF-1, Open issues: the likelihood_limits follow-up)
             "expected_clsb": expected_clsb, "scan_top": top, "asimov_at": cond0.x,

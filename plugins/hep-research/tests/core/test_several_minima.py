@@ -6,6 +6,7 @@ import io
 import json
 import math
 import random
+import statistics
 import sys
 import tempfile
 import unittest
@@ -25,6 +26,10 @@ try:
     from scipy import optimize
 except ImportError:
     numpy = optimize = None
+try:
+    import sympy
+except ImportError:
+    sympy = None
 
 CARDS = json.loads((Path(__file__).parent / "fixtures" / "several_minima.json").read_text(encoding="utf-8"))
 
@@ -37,6 +42,22 @@ class Second:
         self.start = [p["init"] for p in doc["parameters"]]
         self.width = {c["parameter"]: (c["form"], c["width"]) for c in doc["constraints"]}
         self.limits = [(p.get("lower"), p.get("upper")) for p in doc["parameters"]]
+        self.centre = {c["parameter"]: 1.0 if c["form"] == "poisson" else 0.0 for c in doc["constraints"]}
+
+    def on(self, counts, centre):
+        """The same likelihood of other counts and auxiliary values."""
+        other = Second(json.loads(json.dumps(self.doc)))
+        for channel in other.doc["channels"]:
+            channel["observed"] = [counts.pop(0) for _ in channel["observed"]]
+        other.centre = dict(centre)
+        return other
+
+    def counts(self, x):
+        """The expected counts at x: the derivative of -ln L in them is not needed, so they are summed here once more."""
+        at, out = dict(zip(self.names, x)), []
+        for channel in self.doc["channels"]:
+            out += self.means(at, channel)
+        return out
 
     @staticmethod
     @functools.lru_cache(maxsize=None)
@@ -53,26 +74,30 @@ class Second:
             return hi ** t if t > 0 else lo ** -t
         return 1 + sum(c * t ** (k + 1) for k, c in enumerate(self.inner(hi, lo)))
 
+    def means(self, at, channel):
+        nu = [0.0] * len(channel["observed"])
+        for sample in self.doc["samples"]:
+            if sample["channel"] == channel["name"]:
+                factor = 1.0
+                for m in sample["modifiers"]:
+                    t = at[m["parameter"]]
+                    form, width = self.width.get(m["parameter"], (None, None))
+                    if form == "gaussian":
+                        factor *= self.code4(t, m.get("hi", 1 + (width or 0)), m.get("lo", 1 - (width or 0)))
+                    elif form == "lognormal":
+                        factor *= (1 + width) ** t
+                    else:
+                        factor *= t
+                nu = [v + factor * y for v, y in zip(nu, sample["yields"])]
+        return nu
+
     def __call__(self, x):
         at = dict(zip(self.names, x))
         if any((lo is not None and v < lo) or (hi is not None and v > hi) for v, (lo, hi) in zip(x, self.limits)):
             return math.inf
         total = 0.0
         for channel in self.doc["channels"]:
-            nu = [0.0] * len(channel["observed"])
-            for sample in self.doc["samples"]:
-                if sample["channel"] == channel["name"]:
-                    factor = 1.0
-                    for m in sample["modifiers"]:
-                        t = at[m["parameter"]]
-                        form, width = self.width.get(m["parameter"], (None, None))
-                        if form == "gaussian":
-                            factor *= self.code4(t, m.get("hi", 1 + (width or 0)), m.get("lo", 1 - (width or 0)))
-                        elif form == "lognormal":
-                            factor *= (1 + width) ** t
-                        else:
-                            factor *= t
-                    nu = [v + factor * y for v, y in zip(nu, sample["yields"])]
+            nu = self.means(at, channel)
             if min(nu) <= 0:
                 return math.inf
             total += math.fsum(v - k + (k * math.log(k / v) if k else 0.0) for v, k in zip(nu, channel["observed"]))
@@ -81,9 +106,10 @@ class Second:
             if form == "poisson":
                 if t <= 0:
                     return math.inf
-                total += (t - 1 - math.log(t)) / width ** 2
+                a = self.centre[name]
+                total += (t - a - a * math.log(t / a)) / width ** 2
             else:
-                total += 0.5 * t * t
+                total += 0.5 * (t - self.centre[name]) ** 2
         return total
 
     def lowest(self, mu=None, near=(), starts=5, seed=1):
@@ -183,6 +209,117 @@ class LowestMinimum(unittest.TestCase):
         rise = second.lowest(end, [problem.profile(None, end, glob).x]) - second.lowest(None, [glob.x])
         self.assertAlmostEqual(2.0 * rise, 3.8414588, delta=0.002)
 
+    def test_expected_limits_take_the_lowest_minimum_of_the_asimov_data(self):
+        """Oracle: the second likelihood on the Asimov data set, whose q at each expected limit is the square of
+        Phi^-1(1 - alpha Phi(N)) + N (CCGV 2011, section 4.3). Without the search the median of the first card was 2.013, and the
+        -1 sigma limit of the second 0.5584."""
+        for key, cl, limits in (("expected_bound", 0.6827, {"median": 2.93668, "+1sigma": 4.42784}),
+                                ("expected_correlated", 0.95, {"-1sigma": 0.756846, "median": 1.0698}),
+                                ("expected_followed", 0.6827, {"median": 0.00425997, "+1sigma": 0.00695338})):
+            code, out = run("cls", CARDS[key], "--cl", str(cl))
+            self.assertEqual(code, 0)
+            second, at = Second(CARDS[key]), list(out["detail"]["asimov_at"])
+            data_at_zero = second.lowest(0.0, [at])
+            self.assertAlmostEqual(second(at), data_at_zero, delta=1e-3)
+            asimov = second.on(second.counts(at), {n: at[second.names.index(n)] for n in second.width})
+            for name, limit in limits.items():
+                self.assertAlmostEqual(out["expected"][name], limit, delta=2e-5 * limit)
+                n = {"-1sigma": -1.0, "median": 0.0, "+1sigma": 1.0}[name]
+                normal = statistics.NormalDist()
+                q = 2.0 * asimov.lowest(limit, [at])
+                self.assertAlmostEqual(math.sqrt(q), normal.inv_cdf(1.0 - (1.0 - cl) * normal.cdf(n)) + n, delta=2e-3)
+            self.assertTrue(any(w.startswith("several-minima") for w in out["warnings"]))
+
+    def test_a_test_far_from_the_best_fit_takes_the_lowest_conditional_fit(self):
+        """Oracle: the second likelihood. At mu 0 the nuisances are pulled by 8 to 33 widths; the higher minima gave t = 694.5 on the
+        first card and the median limit 0.0993 on the second."""
+        code, out = run("lrt", CARDS["far_test"], "--mu0", "0")
+        self.assertEqual(code, 0)
+        hat, second = list(out["global_fit"]["theta"].values()), Second(CARDS["far_test"])
+        self.assertAlmostEqual(out["t"], 2.0 * (second.lowest(0.0, [[0.0, 7.5, -5.1, -0.2, 0.0], hat]) - second.lowest(None, [hat])), delta=0.01)
+        self.assertAlmostEqual(out["t"], 409.62, delta=0.02)
+        code, out = run("cls", CARDS["far"], "--cl", "0.6827")
+        self.assertEqual(code, 0)
+        at, second = list(out["detail"]["asimov_at"]), Second(CARDS["far"])
+        self.assertAlmostEqual(second(at), second.lowest(0.0, [[0.0, 0.0, 32.75, -30.2]]), delta=0.02)
+        self.assertAlmostEqual(out["expected"]["median"], 0.0601022, delta=1e-5)
+        self.assertTrue(any("8 standard deviations" in w for w in out["warnings"]), out["warnings"])
+
+    def test_template_fits_use_the_same_search(self):
+        """Oracle: scipy's Nelder-Mead from 25 starts on the tool's model. The smaller search ended 3.72 and 4.71 above the minima."""
+        import syst_templates as st
+        for key, mu in (("templates", 1.7909), ("templates_unseen", 1.2698)):
+            ts = st.TemplateSet(CARDS[key])
+            fit = st.fit_set(ts, ts.model.n, [0.0] * ts.k, st.Guard(ts, None), -50.0)
+            self.assertTrue(fit["ok"])
+            self.assertAlmostEqual(fit["mu_hat"], mu, delta=2e-4)
+            rng = random.Random(5)
+
+            def f(z, model=ts.model, aux=(0.0,) * ts.k):
+                return min(model.nll(z[0], list(z[1:]), model.n, aux), 1e12)
+            best = min(optimize.minimize(f, [rng.uniform(0, 3), *(rng.gauss(0, 1.5) for _ in range(ts.k))], method="Nelder-Mead",
+                                         options={"maxiter": 3000, "xatol": 1e-6, "fatol": 1e-9}).fun for _ in range(25))
+            self.assertLess(fit["nll"], best + 1e-3)
+
+    def test_shape_limits_and_significances_take_the_lowest_minimum(self):
+        """Oracle: as above, at mu 0 and at the expected limit on the Asimov counts."""
+        from core.stats import likelihood_limits as ll
+        doc = CARDS["templates"]
+        ts = ll._ShapeModel(*ll._load_shape(doc, asymptotic=True))
+        out, q0 = ll.shape_limit(doc, 0.95, 0, 1), ll.shape_significance(doc, 0, 1)
+        self.assertEqual(out["status"], "ok")
+        rng, asimov = random.Random(6), [float(b) for b in ts.b]
+
+        def least(counts, mu):
+            def f(z):
+                m, th = (mu, z) if mu is not None else (z[0], z[1:])
+                return min(ts.nll(m, list(th), counts, [0.0] * ts.k), 1e12) if m >= 0 else 1e12
+            starts = [[*([rng.uniform(0, 3)] if mu is None else []), *(rng.gauss(0, 1.5) for _ in range(ts.k))] for _ in range(25)]
+            return min(optimize.minimize(f, s, method="Nelder-Mead", options={"maxiter": 3000, "xatol": 1e-6, "fatol": 1e-9}).fun for s in starts)
+        self.assertAlmostEqual(q0["q0_observed"], 2.0 * (least(ts.n, 0.0) - least(ts.n, None)), delta=3e-3)
+        median = out["asymptotic_expected_limits"]["cls"]["median"]
+        self.assertAlmostEqual(2.0 * (least(asimov, median) - least(asimov, 0.0)), statistics.NormalDist().inv_cdf(0.975) ** 2, delta=5e-3)
+        observed = out["asymptotic_observed_upper_limit"]
+        self.assertAlmostEqual(2.0 * (least(ts.n, observed) - least(ts.n, None)), statistics.NormalDist().inv_cdf(0.95) ** 2, delta=5e-3)
+        self.assertTrue(any(w.startswith("several-minima") for w in out["warnings"]))
+
+    def test_the_goodness_of_fit_takes_the_lowest_minimum(self):
+        """Oracle: the smallest of scipy's Nelder-Mead fits from 25 starts of the Poisson and constraint terms. One start gave 2.106."""
+        from core.stats import likelihood_limits as ll
+        doc = CARDS["goodness_of_fit"]
+        model, rng = ll._ShapeModel(*ll._load_shape(doc)), random.Random(8)
+        counts = model.n
+        saturated = sum(v - v * math.log(v) if v else 0.0 for v in counts)
+
+        def f(z):
+            return min(model.nll(1.0, list(z), counts, [0.0] * model.k), 1e12)
+        least = min(optimize.minimize(f, [rng.gauss(0, 1.5) for _ in range(model.k)], method="Nelder-Mead",
+                                      options={"maxiter": 3000, "xatol": 1e-6, "fatol": 1e-9}).fun for _ in range(25))
+        out = ll.shape_gof(doc, 0, 1, 1.0)
+        self.assertAlmostEqual(out["statistic"], 2.0 * (least - saturated), delta=2e-3)
+        self.assertAlmostEqual(out["statistic"], 1.5735, delta=1e-3)
+
+    @unittest.skipIf(sympy is None, "needs SymPy")
+    def test_one_bin_with_a_kinked_template_against_the_exact_minima(self):
+        """Oracle: SymPy's roots of the derivative of -ln L, a quadratic on each side of theta = 0, where the background is 100 + 10 theta
+        or 100 - 4 theta. The fit stopped at the kink, statistic 21.64."""
+        from core.stats import likelihood_limits as ll
+        t = sympy.symbols("t", real=True)
+        for up, down in ((110, 104), (104, 110), (120, 110)):
+            minima = []
+            for mean, side in ((100 + (up - 100) * t, 1), (100 + (100 - down) * t, -1)):
+                half = mean - 150 * sympy.log(mean) + t ** 2 / 2
+                for root in sympy.solve(sympy.numer(sympy.together(sympy.diff(half, t))), t):
+                    if root * side > 0 and mean.subs(t, root) > 0:
+                        minima.append((float(2 * (half.subs(t, root) - 150 + 150 * sympy.log(150))), float(root)))
+            self.assertEqual(len(minima), 2)
+            out = ll.shape_gof({"bins": [{"n": 150, "b": 100.0, "s": 1.0}], "nuisances": [
+                {"name": "one", "kind": "background_shape", "interpolation": "code0", "up": [float(up)], "down": [float(down)]}]}, 0, 1, 0.0)
+            self.assertEqual(out["status"], "ok")
+            self.assertAlmostEqual(out["statistic"], min(minima)[0], places=6)
+            self.assertAlmostEqual(out["best_fit_nuisances"]["one"], min(minima)[1], places=5)
+            self.assertTrue(out["warnings"][0].startswith("several-minima"))
+
     def test_likelihood_ratio_takes_the_lowest_conditional_fit(self):
         """Oracle: the second likelihood. The old t at 0.25 was 16.2, above the one at 0.30."""
         second, t = Second(CARDS["lrt"]), []
@@ -242,7 +379,76 @@ class LowestMinimum(unittest.TestCase):
         self.assertAlmostEqual(theta["sin2_2theta"], 0.00304, delta=1e-5)
 
 
+    def test_toys_start_from_the_minima_of_the_data(self):
+        """Oracle: the second likelihood on three generated data sets, from the starts of the data's minima. A fit from the init and from
+        the best fit of the data only gave t 1.254, 0.457 and 0.485."""
+        cards = CARDS["toys"]
+        problem = iv.Problem(ms.from_document(cards["document"]))
+        best = problem.fit(None)
+        known = [x for _, x in problem.several[None]]
+        self.assertGreater(len(known), 1)
+        for block, expected in zip(cards["sets"], cards["t"]):
+            second = Second(cards["document"])
+            toy = second.on(list(block["observed"]), dict(zip(second.width, block["aux"])))
+            t = 2.0 * (toy.lowest(cards["mu"], [*known, best.x]) - toy.lowest(None, [*known, best.x]))
+            self.assertAlmostEqual(t, expected, delta=2e-3)
+            self.assertAlmostEqual(iv._stat_on(problem, block, cards["mu"], "two-sided"), t, delta=2e-3)
+
+    def test_a_refused_fit_far_from_the_limit_does_not_refuse_the_limits(self):
+        """The fit at mu 1370 stops at a saddle. Oracle: q of the second likelihood at the median. A limit near a refused fit does not stand."""
+        code, out = run("cls", CARDS["refused"], "--cl", "0.6827")
+        self.assertEqual(code, 0, out)
+        at, second, median = list(out["detail"]["asimov_at"]), Second(CARDS["refused"]), out["expected"]["median"]
+        asimov = second.on(second.counts(at), {n: at[second.names.index(n)] for n in second.width})
+        self.assertAlmostEqual(math.sqrt(2.0 * asimov.lowest(median, [at])), statistics.NormalDist().inv_cdf(1.0 - 0.3173 / 2.0), delta=5e-3)
+        profile = iv.Problem.profile
+
+        def refused(problem, dataset, mu, glob, start=None):
+            fit = profile(problem, dataset, mu, glob, start)
+            if abs(mu / median - 1.0) < 0.01:
+                fit.ok = False
+            return fit
+        with mock.patch.object(iv.Problem, "profile", refused):
+            self.assertNotEqual(run("cls", CARDS["refused"], "--cl", "0.6827")[0], 0)
+
+    def test_a_free_mass_splitting_is_scanned(self):
+        """Oracle: the best of a grid in the mass splitting and the amplitude, 120 x 50 points, refined. The old fit gave 2.355."""
+        import oscillation_stats as osc
+        exp = osc.parse_experiment(CARDS["splitting"])
+        model = osc.build_model(exp)
+        problem = osc.OscProblem(model, exp, "sin2_2theta")
+        fit = problem.fit(None)
+        grid = min((model.nll([0.02 * a, 0.1 + 3.1 * d / 120, 1.0]), 0.02 * a, 0.1 + 3.1 * d / 120) for a in range(1, 51) for d in range(121))
+        best = optimize.minimize(lambda z: min(model.nll(list(z)), 1e12), [*grid[1:], 1.0], method="Nelder-Mead", options={"xatol": 1e-7, "fatol": 1e-10})
+        self.assertAlmostEqual(fit.nll, best.fun, delta=1e-5)
+        self.assertAlmostEqual(fit.x[1], 2.70028, delta=1e-3)
+        self.assertEqual([w[:51] for w in problem.minima_warnings()], ["several-minima-possible: nothing constrains dm2, in"])
+
+
 class Invariants(unittest.TestCase):
+    def test_negative_control_one_start_gives_the_higher_minimum(self):
+        """The fits as they were, from one start: q0 183.22 instead of 167.52 and the limit 2.0753 instead of 2.0371, status ok."""
+        from core.stats import likelihood_limits as ll
+        with mock.patch.object(ll._ShapeModel, "_others", lambda *_a, **_k: []), mock.patch.object(ll, "KNOWN_STARTS", 0):
+            q0, limit = ll.shape_significance(CARDS["templates"], 0, 1), ll.shape_limit(CARDS["templates"], 0.95, 0, 1)
+        self.assertEqual((q0["status"], limit["status"]), ("ok", "ok"))
+        self.assertAlmostEqual(q0["q0_observed"], 183.221, places=2)
+        self.assertAlmostEqual(limit["asymptotic_observed_upper_limit"], 2.0753, places=3)
+
+    def test_shape_results_do_not_depend_on_the_order_of_the_nuisances(self):
+        """Nor on which template is called up."""
+        from core.stats import likelihood_limits as ll
+        doc = CARDS["templates"]
+        turned = json.loads(json.dumps(doc))
+        turned["nuisances"].reverse()
+        for d in turned["nuisances"]:
+            for a, b in (("up", "down"), ("hi", "lo")):
+                if a in d:
+                    d[a], d[b] = d[b], d[a]
+        results = [(ll.shape_significance(d, 0, 1)["q0_observed"], ll.shape_limit(d, 0.95, 0, 1)["asymptotic_observed_upper_limit"]) for d in (doc, turned)]
+        self.assertAlmostEqual(results[0][0], results[1][0], delta=1e-4)
+        self.assertAlmostEqual(results[0][1], results[1][1], delta=1e-5)
+
     def test_intervals_are_nested(self):
         """The 68 % interval lies inside the 95 % one, for systematics on one side."""
         rng, seen = random.Random(20261228), 0
@@ -312,11 +518,21 @@ class Invariants(unittest.TestCase):
         rows = [{"name": "dm31", "role": "poi", "init": 1.0}]
         low, model = 1.0, ms.from_callable(lambda x: x[0] ** 2, rows)
         with mock.patch.object(iv, "_bounded_fit", fake):
-            got = osc.multistart_fit(model, mock.Mock(), None, [0], [1.0], [[-1.0]])
+            got = osc.multistart_fit(model, mock.Mock(names=["x"]), None, [0], [1.0], [[-1.0]])
         self.assertFalse(got.ok)
 
 
 class Warned(unittest.TestCase):
+    def test_the_texts_of_the_warnings_are_complete(self):
+        """Every text about other minima is final: its placeholders are filled and no reminder of the author is left."""
+        texts = [w for rate in (iv.FIT_RATE, iv.CLS_RATE) for several in (True, False)
+                 for w in iv.minima_messages(several, ("t",), ("dm2",), True, rate)]
+        self.assertEqual(len(texts), 2 * (1 + 3))
+        guide = (PLUGIN / "skills" / "hep-statistics" / "references" / "core-stats-commands.md").read_text(encoding="utf-8")
+        for text in (*texts, guide):
+            self.assertNotRegex(text, r"TO COME|RATE-|TODO|\{\}")
+        self.assertRegex(iv.CLS_RATE, r"\d+ of [\d,]+ accepted")
+
     def test_two_equal_minima_are_reported(self):
         """The same template for up and down: t and -t fit the excess equally well."""
         code, out = run("wald", one_bin(1.05, 1.05, (10500, 10500)))
@@ -329,7 +545,25 @@ class Warned(unittest.TestCase):
         code, out = run("wald", one_bin(1.05, 1.02, (9000, 10000)))
         self.assertEqual(code, 0)
         self.assertNotIn("several_minima", out)
-        self.assertEqual(sum(w.startswith("several-minima-possible: the up and down factors of t ") for w in out["warnings"]), 1)
+        self.assertEqual(sum(w.startswith("several-minima-possible: the up and down variations of t ") for w in out["warnings"]), 1)
+
+    def test_minima_of_the_asimov_data_alone_are_reported(self):
+        problem = iv.Problem(ms.from_document(one_bin(1.05, 0.95, (9000, 10000))))
+        problem.asimov = problem.on(iv.asimov_dataset(problem.model, problem.model.init()))
+        self.assertEqual((problem.minima_warnings(), problem.several_minima()), ([], None))
+        problem.asimov.several[2.0] = [(0.0, [2.0, 0.0]), (0.5, [2.0, 1.0])]
+        self.assertTrue(problem.minima_warnings()[0].startswith("several-minima:"))
+        self.assertEqual(problem.several_minima()["asimov_data_set"], {"conditional_fits": {"number": 1, "from": 2.0, "to": 2.0}})
+
+    def test_a_systematic_with_no_effect_downwards_is_on_one_side(self):
+        """A down factor of exactly 1; a factor of 1 on both sides moves nothing."""
+        for hi, lo, sides in ((1.05, 1.0, ("t",)), (1.0, 0.95, ("t",)), (1.05, 1.02, ("t",)), (1.0, 1.0, ()), (1.05, 0.95, ())):
+            self.assertEqual(ms.from_document(one_bin(hi, lo, (9000, 10000))).same_side, sides, (hi, lo))
+        from core.stats import likelihood_limits as ll
+        doc = {"bins": [{"n": 100, "b": 100.0, "s": 10.0}, {"n": 90, "b": 90.0, "s": 5.0}],
+               "nuisances": [{"name": "one", "kind": "background_shape", "interpolation": "code0", "up": [105.0, 91.0], "down": [100.0, 89.0]},
+                             {"name": "two", "kind": "background_shape", "interpolation": "code0", "up": [105.0, 90.0], "down": [95.0, 90.0]}]}
+        self.assertEqual(ll._ShapeModel(*ll._load_shape(doc, asymptotic=True)).same_side, ("one",))
 
     def test_one_minimum_gives_no_warning(self):
         """Negative control: a two-sided systematic."""

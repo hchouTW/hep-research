@@ -65,6 +65,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 
 import hashlib
 import json
+import copy
 import math
 import os
 import struct
@@ -137,7 +138,7 @@ class Binding:
     constant: Callable[[Mapping], float] | None = None
     # (relative, rows A, residuals r) with relative = |r|^2 / 2, gradient A^T r, positive curvature A^T A; for minima.py
     expansion: Callable[[list, Mapping], tuple] | None = None
-    same_side: tuple = ()           # the parameters with an up and a down factor on the same side of 1: several minima are likely
+    same_side: tuple = ()           # the parameters with an up and a down variation not on different sides: several minima are likely
 
 
 _ADAPTERS: dict[str, Callable] = {}
@@ -342,6 +343,13 @@ class ModelSpec:
             merged[k] = v
         return merged
 
+    def on(self, dataset) -> "ModelSpec":
+        """The same model with the blocks of dataset as its data (an Asimov data set, for example)."""
+        other = copy.copy(self)
+        other.blocks = self._blocks(dataset)
+        other._binding = replace(self._binding, blocks=other.blocks)
+        return other
+
     # evaluation
     def nll(self, theta, dataset=None) -> float:
         """-ln L at theta (float64); +inf outside the bounds or the model's domain, a NaN parameter included (an
@@ -370,7 +378,7 @@ class ModelSpec:
 
     @property
     def same_side(self) -> tuple:
-        """Parameters whose up and down factors lie on the same side of 1 in some sample."""
+        """Parameters whose up and down variations lie on the same side in some sample or bin, or of which one is zero."""
         return self._binding.same_side
 
     def _value(self, function, theta, dataset) -> float:
@@ -473,6 +481,12 @@ class ModelSpec:
 
 
 # ------------------------------------------------------------------------------------------- numerical helpers
+def same_side(up: float, down: float) -> bool:
+    """Whether a systematic with these changes up and down moves an expectation to one side only: its -ln L then easily has several
+    minima. One of the changes may be zero."""
+    return up * down >= 0.0 and (up != 0.0 or down != 0.0)
+
+
 def _solve_dense(a: list, b: list) -> list:
     """x of a x = b by Gaussian elimination with partial pivoting (small systems)."""
     n = len(a)
@@ -600,7 +614,7 @@ class _Card:
             n += len(ch["observed"])
         self.nbins = n
         self.samples = []
-        self.same_side: list = []       # parameters whose up and down factors are both above or both below 1
+        self.same_side: list = []       # parameters whose up and down factors do not lie on different sides of 1
         self.constraints = []           # (param index, form, width, aux index)
         seen_c = set()
         for s in doc.get("samples", []):
@@ -632,7 +646,7 @@ class _Card:
                     else:
                         raise ModelSpecError(f"{p!r}: a Gaussian constrained normalization needs hi/lo or a width in (0, 1)")
                     mods.append(("code4", idx[p], (hi, lo, code4_poly(hi, lo))))
-                    if (hi - 1.0) * (lo - 1.0) > 0.0 and p not in self.same_side:
+                    if same_side(hi - 1.0, lo - 1.0) and p not in self.same_side:
                         self.same_side.append(p)
                 elif form == "lognormal":
                     if w is None:

@@ -31,7 +31,8 @@ Subcommands:
                  pieces truncated at 0 and 2 pi. Other POIs: --poi-range is required and the accepted set is reported
                  as its runs of accepted grid values (two runs when, for example, both theta23 octants are allowed).
                  Every fit starts from both theta23 octants when theta23 is free, and from four phases when a free
-                 parameter is periodic (the lowest converged fit is kept). The Wilks set (t <= chi2_1 quantile) is
+                 parameter is periodic (the lowest converged fit is kept). A free mass splitting is scanned for other
+                 minima (search_splittings). The Wilks set (t <= chi2_1 quantile) is
                  printed under not_used for comparison only: oscillation parameters violate Wilks' conditions.
   mass-ordering  --toys T --seed S --ensemble KIND
                  T = chi2_min(inverted) - chi2_min(normal) = 2 (NLL_IO - NLL_NO), each ordering fitted with the sign of
@@ -122,6 +123,18 @@ GAUSSIAN_TAU = 0.2              # [Proposal] tau_approx of the gaussian-limit ch
 GAUSSIAN_MIN_EXCEEDANCES = 10   # toys beyond T_obs needed before the gaussian-limit check can decide
 OCTANT_RESOLVED_DELTA_NLL = 0.5      # [Proposal] Delta(-ln L) between the octant minima below which the octant is unresolved
 PERIODIC_STARTS = 4
+AMPLITUDE = "sin2_2theta"
+SPLITTINGS = ("dm2", "dm21", "dm31")
+SPLITTING_PHASE = 0.2               # [Proposal] step of the scan for other minima in a mass splitting, in the phase dm^2 L / E (its period is pi)
+SPLITTING_POINTS = 4000             # points of that scan, at most; a result says when the step had to be longer
+SPLITTING_LOOKS = 60                # its lowest local minima, in which the other parameters are fitted
+SPLITTING_STARTS = 8                # and full fits from the lowest of these
+TOY_RISE = 1.0                      # a toy takes only the local minima of the scan less than this above its best fit so far
+SPLITTING_TURNS = 3                 # scans, while each finds a lower minimum
+SPLITTING_STEPS = 6                 # steps of the fit of the other parameters
+SPLITTING_REACH = 4.0               # without a bound the scan ends at this multiple of the splitting
+COARSE_NOTE = (f"splitting-scan-coarse: the allowed range of the mass splitting holds more oscillations than a scan with {SPLITTING_POINTS} points "
+               "resolves, so a lower minimum of -ln L can be missed: give the splitting bounds or a constraint")
 CACHE_LIMIT = 200000
 _ND = NormalDist()
 _THEORY: dict = {}
@@ -463,16 +476,65 @@ def _clamp(v: float, lo, hi) -> float:
     return v
 
 
+def _splitting_starts(found, exp: Experiment, x: list, i: int, rise: float) -> list:
+    """Starts at the local minima of -ln L in the mass splitting i with the other parameters at x, a free sin^2 2theta at the best of a
+    few values: the probability is periodic in dm^2 L / E, and each period can hold a minimum. The step is SPLITTING_PHASE of the fastest
+    phase; with more than SPLITTING_POINTS it is longer, and found.coarse says so. At the lowest of these minima the other parameters
+    are fitted (minima.search); then the ones more than rise above the best fit so far are left out."""
+    low, up = found.lower[i], found.upper[i]
+    if low is None or up is None:
+        size = SPLITTING_REACH * max(abs(x[i]), abs(exp.rows[i]["init"]))
+        low, up = -size if low is None else low, size if up is None else up
+    fastest = max(phase_k() * c.L / e for c in exp.channels for nodes in c.energies for e in nodes)
+    points = max(3, min(SPLITTING_POINTS, 1 + math.ceil((up - low) * fastest / SPLITTING_PHASE)))
+    at = [low + (up - low) * k / (points - 1) for k in range(points)]
+    a = exp.names.index(AMPLITUDE) if AMPLITUDE in exp.names else -1
+    sizes = [x[a]] if a not in found.free else [x[a], *(found.lower[a] + (found.upper[a] - found.lower[a]) * k / 5 for k in range(1, 6))]
+    centre = [float(exp.rows[j]["init"]) if j in found.free and exp.rows[j].get("constraint") else v for j, v in enumerate(x)]
+    others = [x] if centre == x else [x, centre]        # the first fit can have pulled a normalization far to make up for a wrong splitting
+    scan = [min((found.f(z), z) for z in ([v if j == i else s if j == a else q for j, q in enumerate(y)] for y in others for s in sizes))
+            for v in at]
+    near = (up - low) / (points - 1)         # the known minimum itself is no new start
+    found.coarse = getattr(found, "coarse", False) or near * fastest > 1.01 * SPLITTING_PHASE
+    ends = sorted((h, z) for k, (h, z) in enumerate(scan) if h <= min(h for h, _ in scan[max(k - 1, 0):k + 2]) and abs(z[i] - x[i]) > near
+                  and math.isfinite(h))[:SPLITTING_LOOKS]
+    rest = [j for j in found.free if j != i]
+    if rest:                                 # the other parameters followed the first fit so far: which minimum is lower depends on them
+        expand = iv.minima.Differences(found.f, [[_width(found, exp, x, j) ** -2 if j == k else 0.0 for k in rest] for j in rest], rest)
+        ends = sorted(e[:2] for h, z in ends for e in iv.minima.search(expand, [z], rest, found.lower, found.upper, (), SPLITTING_STEPS))
+    return [z for h, z in ends if h < found.best.nll + rise][:SPLITTING_STARTS]
+
+
+def _width(found, exp: Experiment, x: list, i: int) -> float:
+    """A typical error of parameter i: only the steps of the differences follow from it."""
+    con, low, up = exp.rows[i].get("constraint"), found.lower[i], found.upper[i]
+    return con["sigma"] if con else 0.1 * (up - low if None not in (low, up) else abs(x[i]) or 1.0)
+
+
+def search_splittings(found, exp: Experiment, rise: float = math.inf) -> None:
+    """More fits of found from _splitting_starts of every free mass splitting, on the data and in the toys (TOY_RISE) alike."""
+    for i in found.free:
+        for _ in range(SPLITTING_TURNS if exp.names[i] in SPLITTINGS else 0):
+            before = found.best
+            if not found.ok:
+                break
+            for start in _splitting_starts(found, exp, before.x, i, rise):
+                found.attempt(start)
+            if not found.best.nll < before.nll - iv.DNLL_TOL:       # else once more, beside the lower minimum
+                break
+
+
 def multistart_fit(model, exp: Experiment, dataset, free: list, x0: list, extra=(), further=None) -> iv.Fit:
     """The lowest converged bounded fit (intervals._bounded_fit, judged by the boundary conditions of section 3.7) over
-    the starts extra and the expanded images of x0 (the domain's multistart default); refused when a fit from another start was
-    refused at a lower -ln L. further(found), when given, looks for more minima (intervals.Problem.look_further)."""
+    the starts extra, the expanded images of x0 (the domain's multistart default) and search_splittings; refused when a fit from another
+    start was refused at a lower -ln L. further(found), when given, looks for more minima (intervals.Problem.look_further)."""
     f = (lambda x: model.nll(x, dataset))
     lower = [p.lower for p in model.parameters]
     upper = [p.upper for p in model.parameters]
     found = iv._Lowest(f, free, lower, upper)
     for s in list(extra) + _expanded_starts(model, exp, x0, free):
         found.attempt([_clamp(v, lower[i], upper[i]) for i, v in enumerate(s)])
+    search_splittings(found, exp, TOY_RISE if further is None else math.inf)
     if further is not None:
         further(found)
     return found.result()
@@ -484,6 +546,15 @@ class OscProblem(iv.Problem):
     def __init__(self, model, exp: Experiment, poi: str | None = None, log: FitLog | None = None) -> None:
         super().__init__(model, poi, log)
         self.exp = exp
+        self.coarse = False             # the scan of a mass splitting had to take longer steps than SPLITTING_PHASE
+        self.unconstrained = tuple(n for n in (model.names[i] for i in self.free) if n in SPLITTINGS and n not in exp.constrained)
+
+    def look_further(self, found, held: dict) -> None:
+        self.coarse = self.coarse or getattr(found, "coarse", False)
+        super().look_further(found, held)
+
+    def minima_warnings(self) -> list:
+        return super().minima_warnings() + ([COARSE_NOTE] if self.coarse else [])
 
     def fit(self, dataset=None, mu: float | None = None, starts=()) -> iv.Fit:
         free = [i for i in self.free if mu is None or i != self.p]
@@ -595,6 +666,7 @@ def _octant_check(ctx, exp: Experiment, model, glob: iv.Fit) -> dict | None:
             xs = list(x0)
             xs[i] = start
             found.attempt(xs)
+        search_splittings(found, exp)
         r = found.result()
         edge = 0.5 * exp.right     # theta23 = 45 deg (pi/4): the boundary between the octants
         at_boundary = abs(r.x[i] - edge) <= 1e-6 * exp.right
@@ -699,9 +771,19 @@ def _ordering_rows(exp: Experiment, inverted: bool) -> list:
     return rows
 
 
-def _fit_hyp(model, exp: Experiment, dataset) -> iv.Fit:
+def _fit_hyp(model, exp: Experiment, dataset, seen: set | None = None) -> iv.Fit:
+    """The global fit of an ordering; with seen, for the data and the Asimov data sets, also the search for other minima, which adds
+    "several", "unsearched" and "coarse" to seen when it found others, could not start or had to scan in long steps."""
     free = [i for i, p in enumerate(model.parameters) if p.role != "fixed"]
-    return multistart_fit(model, exp, dataset, free, model.init())
+    aux = dict(zip(exp.constrained, (dataset or model.blocks)["aux"]))
+    spread = {i: (math.copysign(aux[r["name"]], model.init()[i]), r["constraint"]["sigma"])
+              for i, r in enumerate(exp.rows) if i in free and r["name"] in aux}
+
+    def look(found):
+        ends = iv.other_minima(found, spread) if found.ok else []
+        near = [e for e in iv.minima.distinct(ends, free) if e[0] <= found.best.nll + iv.FAR_END]
+        seen.update(k for k, on in (("several", len(near) > 1), ("unsearched", found.unsearched), ("coarse", getattr(found, "coarse", False))) if on)
+    return multistart_fit(model, exp, dataset, free, model.init(), (), look if seen is not None else None)
 
 
 def _tail(k: int, n: int) -> dict:
@@ -729,14 +811,15 @@ def gaussian_tail(t: float, t0: float, upper: bool, sign: float) -> float | None
     if not t0 > 0:
         return None
     zz = (t - sign * t0) / (2.0 * math.sqrt(t0))
-    return 1.0 - _ND.cdf(zz) if upper else _ND.cdf(zz)
+    return 0.5 * math.erfc((zz if upper else -zz) / math.sqrt(2.0))       # 1 - cdf(zz) would end at 0 from 8.3 standard deviations on
 
 
 def mass_ordering(exp: Experiment, args, options) -> tuple[dict, list]:
     ctx = _ctx("mass-ordering", options)
     models = {"normal": build_model(exp, _ordering_rows(exp, False)),
               "inverted": build_model(exp, _ordering_rows(exp, True))}
-    fits = {h: _fit_hyp(m, exp, None) for h, m in models.items()}
+    seen: set = set()
+    fits = {h: _fit_hyp(m, exp, None, seen) for h, m in models.items()}
     ok = all(f.ok for f in fits.values())
     ctx.check("fit-converged", ok, evidence=None if ok else {h: f.reasons for h, f in fits.items() if not f.ok})
     out = {"label": LABEL, "operation": "mass-ordering",
@@ -760,8 +843,13 @@ def mass_ordering(exp: Experiment, args, options) -> tuple[dict, list]:
     t0 = {}
     for h, other in (("normal", "inverted"), ("inverted", "normal")):
         asimov = {"observed": exp.expected(asimov_at[h]), "aux": models[h].measured_aux(asimov_at[h])}
-        a_h, a_o = _fit_hyp(models[h], exp, asimov), _fit_hyp(models[other], exp, asimov)
+        a_h, a_o = _fit_hyp(models[h], exp, asimov, seen), _fit_hyp(models[other], exp, asimov, seen)
         t0[h] = 2.0 * (a_o.nll - a_h.nll) if a_h.ok and a_o.ok else None
+    free_splittings = [n for n in exp.names if n in SPLITTINGS and n not in exp.constrained
+                       and models["normal"].parameters[models["normal"].index(n)].role != "fixed"]
+    notes = iv.minima_messages("several" in seen, (), free_splittings, unsearched="unsearched" in seen)
+    if notes or "coarse" in seen:
+        out["warnings"] = notes + ([COARSE_NOTE] if "coarse" in seen else [])
     out["asimov"] = {"T0_normal": t0["normal"], "T0_inverted": t0["inverted"],
                      "generation_points": {h: _wrap(exp, dict(zip(models[h].names, asimov_at[h]))) for h in gen},
                      "definition": "T0 of an ordering: T on the Asimov data set of that ordering (expected counts and "
