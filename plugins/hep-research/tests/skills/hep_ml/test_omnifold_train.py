@@ -1,6 +1,5 @@
 """omnifold_train.py: declarations, ratios against closed forms and the D'Agostini iterations, cross-fitting, bootstrap, verdicts, output."""
 import contextlib
-import copy
 import importlib.util
 import io
 import json
@@ -14,6 +13,8 @@ from pathlib import Path
 from unittest import mock
 
 import numpy as np
+import scipy.spatial  # noqa: F401  before a test takes entries out of sys.modules
+import scipy.stats  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
@@ -24,6 +25,7 @@ from core.stats.statistical_toys import _unfold  # noqa: E402
 HAS_XGBOOST = importlib.util.find_spec("xgboost") is not None
 HAS_TORCH = importlib.util.find_spec("torch") is not None
 SMEARING, EDGES = 0.5, [-9.0, -1.0, -0.4, 0.0, 0.4, 1.0, 9.0]
+SMALL = {"effective_events": 1, "support_resolution": 1}  # for samples that are too small for a verdict
 SELECTIONS = {"id": "id", "group": "id", "particle_selection": "pass_particle", "detector_selection": "pass_detector"}
 
 
@@ -134,7 +136,7 @@ class DeclarationTests(ToolCase):
     def test_a_declared_group_that_is_not_there_gives_a_warning(self):
         sample = {**events(1, 300), "pass_particle": np.ones(300), "pass_detector": np.ones(300)}
         _, summary, _ = self.unfold(sample, measured_part(events(2, 300, first_id=1000)), configuration(
-            simulation=SELECTIONS, fakes="learned", inefficiency="none", iterations=1, limits={"effective_events": 1}))
+            simulation=SELECTIONS, fakes="learned", inefficiency="none", iterations=1, limits=SMALL))
         self.assertIn("the simulation has no such event", " ".join(summary["warnings"]))
 
     def test_configuration_errors(self):
@@ -243,7 +245,7 @@ class RatioTests(ToolCase):
                                               ("learned", "prior", (140.0, 140 * (0.8 * 150 / 140 + 0.2)))):
             with self.subTest(fakes=fakes, inefficiency=inefficiency):
                 weights, *_ = self.unfold(table, measured, configuration(simulation=SELECTIONS, fakes=fakes, inefficiency=inefficiency, iterations=2, folds=1,
-                                                                         histograms={}, training={"subsample": 1.0}, limits={"effective_events": 10}))
+                                                                         histograms={}, training={"subsample": 1.0}, limits={"effective_events": 10, "support_resolution": 1}))
                 np.testing.assert_allclose(weights["weight"].sum(axis=0), expected, rtol=1e-4)
 
     def test_background_and_signed_weights(self):
@@ -279,17 +281,141 @@ class RatioTests(ToolCase):
             self.assertTrue(np.isfinite(arrays["weight"]).all())
             np.testing.assert_allclose(arrays["weight"].sum(axis=0), 4000, rtol=1e-6)
 
-    def test_a_gap_inside_the_range_is_seen(self):
-        sample, seen = events(17, 6000), events(18, 6000, first_id=10 ** 6)
-        far = np.arange(6000) % 2 == 0
-        sample["r"][far] += 20
-        sample["t"][far] += 20
-        seen["r"][:3000] += 20
-        seen["r"][3000:3600] = 10.0
-        code, report = self.call(sample, measured_part(seen), configuration(histograms={}, training={"rounds": 300, "learning_rate": 0.5, "max_depth": 4, "min_child_weight": 0.1}))
-        self.assertEqual(code, 3, report)
-        self.assertIn("unsupported_share", " ".join(report["reasons"]))
+
+def inconclusive(case, sample, measured, config, *words, options=(), background=None) -> dict:
+    code, report = case.call(sample, measured, config, *options, background=background)
+    case.assertEqual((code, report["status"], report["verdict"]), (3, "incomplete", "inconclusive"), report)
+    for word in words:
+        case.assertIn(word, " ".join(report["reasons"]))
+    return report
+
+
+@unittest.skipUnless(HAS_XGBOOST, "xgboost not installed")
+class NothingBehindItTests(ToolCase):
+    """Inputs for which weights can be computed but mean nothing. All with the default training and the default limits."""
+
+    def quick(self, **changes) -> dict:
+        return configuration(**{"iterations": 2, "folds": 2, "histograms": {}, **changes})
+
+    def islands(self, seed: int, number: int, first_id: int = 0) -> dict:
+        sample = events(seed, number, first_id=first_id)
+        far = np.arange(number) % 2 * 20.0
+        return {**sample, "t": sample["t"] + far, "r": sample["r"] + far}
+
+    def test_measured_events_in_a_gap(self):
+        """2% of the measured events between two islands of the simulation, first in one feature, then in the corner of a correlated pair."""
+        sample, seen = self.islands(17, 20_000), measured_part(self.islands(18, 20_000, 10 ** 6))
+        seen["r"][:400] = np.random.default_rng(1).normal(10, 0.5, 400)
+        report = inconclusive(self, sample, seen, self.quick(), "where the simulation has almost no event, in r (")
         self.assertNotIn("outside the range", " ".join(report["reasons"]))
+        entry = report["support"]["measured_without_simulation"]
+        self.assertAlmostEqual(entry["share"], 0.02, delta=0.008)
+        self.assertAlmostEqual(entry["smallest_share_found"], 0.015)
+        sample, seen = events(17, 20_000), events(18, 20_000, first_id=10 ** 6)
+        for seed, table in enumerate((sample, seen)):
+            table["s"] = table["r"] + np.random.default_rng(seed).normal(0, 0.3, 20_000)
+        seen["r"][:500], seen["s"][:500] = (np.random.default_rng(k).normal(mean, 0.2, 500) for k, mean in ((3, 1.7), (4, -1.7)))
+        inconclusive(self, sample, measured_part(seen, "s"), self.quick(detector_features=["r", "s"]), "in s and r (")
+
+    def test_background_explains_measured_events_without_simulation(self):
+        rng = np.random.default_rng(19)
+        sample, seen = events(20, 10_000), measured_part(events(21, 10_000, first_id=10 ** 6))
+        seen = {"id": np.r_[seen["id"], np.arange(1000) + 2 * 10 ** 6], "r": np.r_[seen["r"], rng.normal(8, 0.3, 1000)]}
+        background = {"id": np.arange(5000), "r": rng.normal(8, 0.3, 5000), "w": np.full(5000, 0.2)}
+        for treatment in ("add-to-simulation", "subtract-from-data"):
+            entry = {"treatment": treatment, "file": "background.npz", "id": "id", "group": "id", "weight": "w"}
+            self.unfold(sample, seen, self.quick(background=entry, negative_weights="signed"), background=background)
+            background_elsewhere = {**background, "r": background["r"] - 8}
+            inconclusive(self, sample, seen, self.quick(background=entry, negative_weights="signed"), "almost no event, in r", background=background_elsewhere)
+
+    def test_measured_sample_too_small_or_dominated(self):
+        sample, good = events(22, 5000), measured_part(events(23, 5000, first_id=10 ** 6))
+        by_weight = {"id": "id", "group": "id", "weight": "w", "kind": "simulation"}
+        few = {k: v[:20] for k, v in good.items()}
+        inconclusive(self, sample, few, self.quick(), "measured sample (less background and fakes): effective_events 20 is below 100")
+        runs = {**good, "run": good["id"] % 4}
+        measured = {"id": "id", "group": "run", "kind": "simulation"}
+        inconclusive(self, sample, runs, self.quick(measured=measured, folds=1), "measured sample (less background and fakes): effective_events 4 is below 100")
+        for share in (0.1, 0.5):
+            heavy = {**good, "w": np.r_[share / (1 - share) * 4999, np.ones(4999)]}
+            inconclusive(self, sample, heavy, self.quick(measured=by_weight), "measured sample (less background and fakes): ", f"largest_share {share:g} is above 0.05")
+        rng = np.random.default_rng(24)
+        swamped = {"id": np.arange(10_300) + 10 ** 6, "r": np.r_[good["r"][:300], rng.normal(0, 1, 10_000)]}
+        background = {"id": np.arange(10_000), "r": rng.normal(0, 1, 10_000)}
+        entry = {"treatment": "add-to-simulation", "file": "background.npz", "id": "id", "group": "id"}
+        inconclusive(self, sample, swamped, self.quick(background=entry), "measured sample (less background and fakes): effective_events", background=background)
+        self.unfold(sample, {k: v[:1000] for k, v in good.items()}, self.quick())
+
+    def test_lost_events_without_a_declaration(self):
+        rng = np.random.default_rng(25)
+        sample, seen = events(26, 5000), events(27, 5000, first_id=10 ** 6)
+        for table in (sample, seen):
+            table["t"], table["r"] = np.exp(table["t"]), np.exp(table["r"])
+        lost, passed = rng.random(5000) < 0.3, measured_part(seen)
+        for value in (-999.0, -9999.0, -1.0, 9999.0):
+            with self.subTest(value):
+                self.refused(self.quick(), "detector-level selection", f"r = {value:g}", "simulation.detector_selection",
+                             simulation={**sample, "r": np.where(lost, value, sample["r"])}, measured=passed)
+        self.refused(self.quick(), "row", simulation={**sample, "r": np.where(lost, np.nan, sample["r"])}, measured=passed)
+        self.refused(self.quick(), "particle-level selection", "declare fakes", simulation={**sample, "t": np.where(lost, -999.0, sample["t"])}, measured=passed)
+        for value in (-5.0, 0.0):  # no usual default
+            inconclusive(self, {**sample, "r": np.where(lost, value, sample["r"])}, passed, self.quick(), "of the simulated weight lies where almost no event was")
+
+    def test_a_missing_quantity_of_a_selected_event_is_no_lost_event(self):
+        rng = np.random.default_rng(28)
+        sample, seen = events(29, 5000), events(30, 5000, first_id=10 ** 6)
+        for table in (sample, seen):
+            absent = rng.random(5000) < 0.3
+            table["s"], table["u"] = np.where(absent, -999.0, rng.exponential(1, 5000)), np.where(absent, -999.0, rng.exponential(1, 5000))
+        self.unfold(sample, measured_part(seen, "s"), self.quick(detector_features=["r", "s"], particle_features=["t", "u"]))
+        config = self.quick(detector_features=["s"], particle_features=["u"], limits={"refolding": 1})
+        self.refused(config, "missing_quantity_values", simulation=sample, measured=measured_part(seen, "s"))
+        self.unfold(sample, measured_part(seen, "s"), {**config, "missing_quantity_values": [-999]})
+
+    def test_units_and_a_feature_that_is_constant_in_one_sample(self):
+        sample, seen = events(31, 5000), measured_part(events(32, 5000, first_id=10 ** 6))
+        inconclusive(self, sample, {**seen, "r": seen["r"] * 1000}, self.quick(), "outside the range")
+        weightless = {**sample, "w": np.where(sample["r"] > 1, 1e-9, 1.0)}  # events, but no weight
+        inconclusive(self, weightless, seen, self.quick(simulation={"id": "id", "group": "id", "weight": "w"}), "almost no event, in r")
+        inconclusive(self, sample, {**seen, "r": seen["r"] / 1000}, self.quick(), "of the simulated weight lies")
+        self.unfold(sample, {**seen, "r": np.round(seen["r"], 1)}, self.quick())  # rounded in one sample only: no region is empty
+        for constant_in in (0, 1):
+            tables = [{**table, "s": np.random.default_rng(33 + i).normal(size=5000)} for i, table in enumerate((sample, seen))]
+            tables[constant_in]["s"] = np.zeros(5000)
+            inconclusive(self, *tables, self.quick(detector_features=["r", "s"]), "almost no event")
+        _, summary, _ = self.unfold({**sample, "s": np.zeros(5000)}, {**seen, "s": np.zeros(5000)}, self.quick(detector_features=["r", "s"]))
+        self.assertIn("s: one value in all events", " ".join(summary["warnings"]))
+
+    def test_simulation_too_small(self):
+        inconclusive(self, events(34, 400), measured_part(events(35, 20_000, first_id=10 ** 6)), self.quick(), "support_resolution")
+        sample = lossy(36, 20_000, 0, 1)
+        kept = np.flatnonzero((sample["pass_particle"] == 1) & (sample["pass_detector"] == 1))[60:]
+        sample["pass_detector"][kept] = 0
+        seen = measured_part(events(37, 5000, first_id=10 ** 6))
+        report = inconclusive(self, sample, seen, self.quick(simulation=SELECTIONS, fakes="learned", inefficiency="learned"),
+                              "simulated events that pass both selections: effective_events 60")
+        self.assertIn("measured sample (less background and fakes): effective_events", " ".join(report["reasons"]))  # nearly all are fakes
+
+    def test_prior_weights_without_support(self):
+        sample, seen = events(38, 5000), measured_part(events(39, 5000, first_id=10 ** 6))
+        sample["cut"], sample["spike"] = (sample["t"] < 0.5) * 1.0, np.where(sample["t"] > 1, 1e-9, 1.0)
+        sample["ten"] = np.full(5000, 10.0)
+        config = self.quick()
+        report = inconclusive(self, sample, seen, config, "prior weights cut: ", "of the unfolded yield lies where this factor is 0 or below", options=("--prior-weights", "cut"))
+        self.assertTrue(all(reason.startswith("prior weights cut") for reason in report["reasons"]))
+        inconclusive(self, sample, seen, config, "prior weights spike: ", options=("--prior-weights", "spike"))
+        fakes = lossy(40, 5000, 0, 1)
+        fakes["ten"] = np.full(len(fakes["id"]), 10.0)
+        measured = {k: lossy(41, 5000, 0, 1, 10 ** 6)[k] for k in ("id", "r", "pass_detector")}
+        measured = {k: measured[k][measured["pass_detector"] == 1] for k in ("id", "r")}
+        _, summary, _ = self.unfold(fakes, measured, self.quick(simulation=SELECTIONS, fakes="prior", inefficiency="learned"), "--prior-weights", "ten")
+        for entry in summary["reweighting_validation"]["prior_dependence"]["priors"]["ten"]:
+            self.assertAlmostEqual(entry["yield_relative_shift"], 0, delta=1e-6)
+
+    def test_detector_level_without_relation_to_the_particle_level(self):
+        sample = events(42, 5000)
+        sample["t"] = sample["t"][::-1].copy()
+        inconclusive(self, sample, measured_part(events(43, 5000, 0.5, 0.8, 10 ** 6)), self.quick(), "is no closer to the measured r than before")
 
 
 @unittest.skipUnless(HAS_XGBOOST, "xgboost not installed")
@@ -343,7 +469,7 @@ class RunTests(ToolCase):
         manifest = self.folder / "folds.json"
         subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts/make_grouped_splits.py"), arguments[1], "--id-column", "id", "--group-column",
                         "run", "block", "--folds", "3", "--mode", "hash", "--salt", "omnifold", "--case-sensitive", "--out", str(manifest)], check=True, capture_output=True, timeout=300)
-        limits = {"effective_events": 1, "largest_share": 1}
+        limits = {**SMALL, "largest_share": 1}
         first, *_ = self.unfold(sample, measured, configuration(simulation=by_group, limits=limits))
         second, summary, _ = self.unfold(sample, measured, configuration(simulation={"id": "id", "fold_manifest": "folds.json"}, limits=limits))
         np.testing.assert_array_equal(first["weight"], second["weight"])
@@ -416,6 +542,29 @@ class RunTests(ToolCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(json.loads(artifact.read_text())["extension"]["reweighting_validation"]["closure"]["status"], "ran")
 
+    def test_a_closure_run_that_fails_keeps_the_result(self):
+        sample = events(44, 3000)
+        run = tool.Unfolding.run
+
+        def stopped(unfolding, simulation, *rest, **named):
+            if len(simulation) < 3000:
+                raise tool.Unfinished("incomplete", verdict="inconclusive", reason="no-net-weight", detail="step 1")
+            return run(unfolding, simulation, *rest, **named)
+        with mock.patch.object(tool.Unfolding, "run", stopped):
+            weights, summary, report = self.unfold(sample, measured_part(events(45, 3000, first_id=10 ** 6)), configuration(closure=True, iterations=1))
+        self.assertEqual(len(weights["weight"]), 3000)
+        self.assertEqual(summary["reweighting_validation"]["closure"], {"status": "not-run", "reason": "no-net-weight: step 1"})
+        self.assertIn("closure run did not end", " ".join(report["warnings"]))
+
+    def test_the_part_outside_the_edges_is_given(self):
+        sample = {**events(46, 3000), "k": np.random.default_rng(47).normal(0, 1, 3000)}
+        weights, _, report = self.unfold(sample, measured_part(events(48, 3000, first_id=10 ** 6)), configuration(
+            iterations=1, histograms={"k": {"column": "k", "edges": [0, 0.5, 2]}}))
+        self.assertIn("k is no particle feature", " ".join(report["warnings"]))
+        self.assertIn("outside its edges", " ".join(report["warnings"]))
+        share = weights["weight"][sample["k"] < 0].sum() / weights["weight"].sum()
+        self.assertAlmostEqual(self.histograms()["iterations"][0]["outside_edges"]["k"]["below"], share)
+
     def test_the_halves_of_the_closure_share_no_group(self):
         rows, names = 400, [str(i // 4) for i in range(400)]
         passed = np.ones(rows, dtype=bool)
@@ -434,7 +583,7 @@ class RunTests(ToolCase):
         arguments = self.write(sample, measured_part(sample), configuration())
         subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts/make_grouped_splits.py"), arguments[1], "--id-column", "id", "--group-column", "id",
                         "--folds", "3", "--seed", "4", "--out", str(self.folder / "folds.json")], check=True, capture_output=True, timeout=300)
-        _, summary, _ = self.unfold(sample, measured_part(sample), configuration(simulation={"id": "id", "fold_manifest": "folds.json"}, limits={"effective_events": 1}))
+        _, summary, _ = self.unfold(sample, measured_part(sample), configuration(simulation={"id": "id", "fold_manifest": "folds.json"}, limits=SMALL))
         self.assertIn("in two tables in different folds", " ".join(summary["warnings"]))
 
     def test_nothing_is_overwritten_and_nothing_half_written(self):

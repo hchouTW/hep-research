@@ -2,7 +2,9 @@
 """Train the reweighting steps of OmniFold and write per-event weights.
 
 Purpose: unbinned unfolding by iterative reweighting (arXiv:1911.09107, with the steps for unmatched events and background of
-arXiv:2105.04448). This tool is the training side. The choice of the number of iterations, coverage and the final result belong to
+arXiv:2105.04448; that paper first turns
+data minus background into positive weights, this tool trains with the negative ones). This tool is the training side. The choice of the
+number of iterations, coverage and the final result belong to
 hep-statistics; the tool gives every iteration and prefers none.
 Method: <plugin root>/skills/hep-ml/references/omnifold-training.md
 
@@ -19,7 +21,9 @@ A ratio is exp(classifier margin) times the ratio of the class sums, so that a p
   iterations        number of iterations, 1 to 100
   fakes             simulated events that pass the detector-level selection only: "none", "learned" or "prior"
   inefficiency      simulated events that pass the particle-level selection only: "none", "learned" or "prior"
-                    none: there are none, which is checked. learned: step 2b or 1b. prior: they keep the weight of the simulation (fakes)
+                    none: there are none. The tool then refuses events that fail one selection column, a feature that is nan, and events with only
+                    usual default values at one level (-999, 9999, -1 below a positive feature). It cannot see lost events that are not in the
+                    table or are marked in another way at particle level. learned: step 2b or 1b. prior: they keep the weight of the simulation (fakes)
                     or of the iteration before (inefficiency)
   background        "none", or {"treatment": "add-to-simulation" | "subtract-from-data", "file": , "id": , "group": , "weight": }:
                     simulated background at detector level, normalized to the measured sample. It is added to the simulation in step 1
@@ -34,13 +38,19 @@ Optional, with defaults: folds 5 (1: no cross-fitting), fold_salt "omnifold", me
   "median", seed 0, backend "xgboost" or "torch", training {} (below), step_two "full" or "incremental", renormalize true,
   closure true (an extra run: one half of the simulation unfolds the other), bootstrap {"replicas": 0, "sources": ["measured",
   "simulation"], "members": 1}, histograms {name: {"column": particle-level column, "edges": [...]}}, limits {"effective_events": 100,
-  "effective_fraction": 0.01, "largest_share": 0.1, "unsupported_share": 0.01, "support_ratio": 100}
+  "effective_fraction": 0.01, "largest_share": 0.05, "unsupported_share": 0.01, "unmatched_share": 0.05,
+  "support_resolution": 0.15, "refolding": 0.9}, missing_quantity_values [] (values that mark a missing quantity in a selected event)
   training, xgboost: rounds 100, max_depth 3, learning_rate 0.1, min_child_weight 10, subsample 0.8, reg_lambda 1
   training, torch:   hidden_dim 64, epochs 30, learning_rate 0.002, batch_size 1024, weight_decay 0.0001, patience 5,
                      validation_fraction 0.2
 --prior-weights A B: columns of --simulation with a positive factor per event, a function of the particle-level features. Each one is an
-  alternative starting distribution and gives a full run beside the nominal one.
+  alternative starting distribution and gives a full run beside the nominal one. The particle-level sum is kept, so only the shape counts.
 
+Verdict "inconclusive" (the reasons say which one): too few effective groups, or one group with too large a share, in the measured sample less
+  background and fakes, in the simulation with both levels, or in the unfolded weights; more than unsupported_share of the measured weight where the
+  simulation has almost no event, or more than unmatched_share of the simulation where almost nothing was measured (one feature, two, or all
+  together; "support" in the output gives the smallest share that is found); a detector level that the reweighting does not bring closer to the
+  data. The same holds for each --prior-weights.
 Output in --out-dir (a new folder, written at the end in one step; an interrupted run leaves nothing):
   weights.npz       one row per simulated event, in the order of the table: id, in_particle_selection, simulation_weight and weight
                     [events, iterations], the weight that describes the unfolded particle level (0 outside its selection); if there are
@@ -69,6 +79,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import contextlib
 import copy
 import hashlib
 import json
@@ -88,7 +99,7 @@ from core.status import add_status_argument, exit_code  # noqa: E402
 import fold_rules  # noqa: E402
 import table_reader  # noqa: E402
 
-INSTALL = {"xgboost": "pip install 'xgboost>=3.4,<4'", "torch": "pip install torch", "numpy": "pip install 'numpy>=2.4,<3'"}
+INSTALL = {"xgboost": "pip install 'xgboost>=3.4,<4'", "torch": "pip install torch", "numpy": "pip install 'numpy>=2.4,<3' 'scipy>=1.17,<2'"}
 REQUIRED = ("particle_features", "detector_features", "iterations", "fakes", "inefficiency", "background", "negative_weights",
             "simulation", "measured")
 DECLARATIONS = {
@@ -104,12 +115,16 @@ TRAINING = {"xgboost": {"rounds": 100, "max_depth": 3, "learning_rate": 0.1, "mi
             "torch": {"hidden_dim": 64, "epochs": 30, "learning_rate": 0.002, "batch_size": 1024, "weight_decay": 1e-4, "patience": 5,
                       "validation_fraction": 0.2}}
 WHOLE = ("rounds", "max_depth", "hidden_dim", "epochs", "batch_size", "patience")
-# [Proposal] all five. Below 100 effective events the relative error of a yield is above 10% from the simulation alone.
-LIMITS = {"effective_events": 100, "effective_fraction": 0.01, "largest_share": 0.1, "unsupported_share": 0.01, "support_ratio": 100}
+# [Proposal] all of them. Below 100 effective events the relative error of a yield is above 10% from the simulation alone.
+LIMITS = {"effective_events": 100, "effective_fraction": 0.01, "largest_share": 0.05, "unsupported_share": 0.01, "unmatched_share": 0.05,
+          "support_resolution": 0.15, "refolding": 0.9}
 DEFAULTS = {"folds": 5, "fold_salt": "omnifold", "members": 5, "combine": "mean", "seed": 0, "backend": "xgboost", "training": {},
-            "step_two": "full", "renormalize": True, "closure": True, "histograms": {}, "limits": LIMITS,
+            "step_two": "full", "renormalize": True, "closure": True, "histograms": {}, "limits": LIMITS, "missing_quantity_values": [],
             "bootstrap": {"replicas": 0, "sources": list(SOURCES), "members": 1}}
-STREAMS = {"nominal": 1, "replicas": 2, "closure": 3, "poisson-measured": 4, "poisson-simulation": 5, "poisson-background": 6}
+SUPPORT_NEIGHBOURS, SUPPORT_RATIO = 40, 20  # [Proposal] at equal densities 2 events or fewer in such a ball have a probability below 1e-9
+VANISHING = 1 / 1000  # [Proposal] weights below this part of the expected ones count as none, however many events carry them
+SUPPORT_EVENTS, SUPPORT_QUERIES, SUPPORT_PAIRS = 100_000, 20_000, 300  # at most: events per sample, tested events, pairs of features
+STREAMS = {"nominal": 1, "replicas": 2, "closure": 3, "poisson-measured": 4, "poisson-simulation": 5, "poisson-background": 6, "support": 7}
 STEPS = {"step 1": 1, "step 1b": 2, "step 2": 3, "step 2b": 4}
 
 
@@ -276,7 +291,11 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
             defaults += [f"{name}.{k}" for k in given if k not in entry]
         config[name] = {**given, **entry}
     for name, value in config["limits"].items():
-        number(value, f"limits.{name}", 0, 1 if name in ("effective_fraction", "largest_share", "unsupported_share") else 1e300)
+        number(value, f"limits.{name}", 0, 1e300 if name == "effective_events" else 1)
+    if not isinstance(config["missing_quantity_values"], list):
+        raise InputError("missing_quantity_values: need a list of numbers")
+    for value in config["missing_quantity_values"]:
+        number(value, "missing_quantity_values", -1e300, 1e300)
     bootstrap = config["bootstrap"]
     number(bootstrap["replicas"], "bootstrap.replicas", 0, 10_000, whole=True)
     if bootstrap["replicas"] == 1:
@@ -410,6 +429,28 @@ def read_sample(np, path, entry: dict, config: dict, folder: Path, role: str, pr
             raise InputError(f"--prior-weights {name}: need factors of at least 0, not all 0")
     return Sample(ids, None, fold, weight, particle, detector, feature_matrix(np, path, table, config["particle_features"], particle, "particle"),
                   feature_matrix(np, path, table, config["detector_features"], detector, "detector"), extra), groups
+
+
+def check_placeholders(np, simulation: Sample, measured: Sample, config: dict) -> None:
+    """Refuse simulated events that pass a selection but hold only usual default values (-999, 9999, -1 below a positive feature) at that level.
+
+    At detector level a value that the measured sample holds as well is no such mark. Rule: usual-default of check_training_inputs.py."""
+    from check_training_inputs import sentinel_values
+    for level, rows, X, names, seen in (("detector", simulation.detector, simulation.X_detector, config["detector_features"], measured.X_detector),
+                                        ("particle", simulation.particle, simulation.X_particle, config["particle_features"], None)):
+        marked, values = rows.copy(), []
+        for j, name in enumerate(names):
+            column = X[rows, j].astype(float)
+            defaults = {value for rule, value, _, reason in sentinel_values(np, column, config["missing_quantity_values"], 10, 20.0)
+                        if rule == "usual-default" and reason is None and (seen is None or not (seen[:, j] == np.float32(value)).any())}
+            marked &= np.isin(X[:, j], [np.float32(v) for v in defaults])
+            values += [f"{name} = {v:g}" for v in sorted(defaults)]
+        if marked.any():
+            selection_name, declaration = ("detector_selection", "inefficiency") if level == "detector" else ("particle_selection", "fakes")
+            raise InputError(f"{int(marked.sum())} simulated event(s) count as passing the {level}-level selection, but hold only default values there "
+                             f"({', '.join(values)}). If these events have no {level} level, name a column of 0 and 1 in "
+                             f"simulation.{selection_name} and declare {declaration}. If the values mark a missing quantity of a "
+                             f"selected event, list them in missing_quantity_values")
 
 
 def check_unmatched(np, simulation: Sample, config: dict, notes: list[str]) -> dict:
@@ -598,8 +639,7 @@ class Unfolding:
         groups_1 = np.concatenate([groups[detector], *(s.groups for s, _, _ in parts)])
         label = np.concatenate([np.zeros(int(detector.sum())), *(np.full(len(s), float(c)) for s, _, c in parts)])
         fixed = np.concatenate([np.zeros(int(detector.sum())), *(v for _, v, _ in parts)])
-        targets = [(X_d[detector], fold[detector]), (measured.X_detector, measured.fold),
-                   *([(background.X_detector, background.fold)] if background is not None and not subtract else [])]
+        targets = [(X_d[detector], fold[detector]), *([(background.X_detector, background.fold)] if background is not None and not subtract else [])]
         result, records = [], []
         for iteration in range(config["iterations"]):
             record: dict = {}
@@ -607,13 +647,10 @@ class Unfolding:
             current = fixed.copy()
             current[:int(detector.sum())] = (w * push)[detector]
             first, second = np.where(label == 1, current, 0.0), np.where(label == 0, current, 0.0)
-            ratio, at_measured, *at_background = self.ratio(X, label, None, fold_1, groups_1, targets, first, second, (*step, "step 1"), keep)
+            ratio, *at_background = self.ratio(X, label, None, fold_1, groups_1, targets, first, second, (*step, "step 1"), keep)
             reached = float((current[:len(ratio)] * ratio).sum()) + sum(float((w_background * r).sum()) for r in at_background)
             scale = self.scale(float(first.sum()), reached, record, "step 1")
-            shape = at_measured * float(second.sum()) / float(first.sum())
-            absolute = np.abs(w_measured)
-            record["step 1"].update(measured_over_simulated=float(first.sum() / second.sum()), largest_ratio=float(ratio.max() * scale),
-                                    unsupported_share=float(absolute[shape > config["limits"]["support_ratio"]].sum() / absolute.sum()))
+            record["step 1"].update(measured_over_simulated=float(first.sum() / second.sum()), largest_ratio=float(ratio.max() * scale))
             omega = np.zeros(len(simulation))
             omega[detector] = push[detector] * ratio * scale
             if lost.any():
@@ -645,11 +682,11 @@ class Bins:
     """All histograms as one vector of bins."""
 
     def __init__(self, np, config: dict, simulation: Sample) -> None:
-        self.np, self.layout, self.index = np, [], []
-        rows = simulation.particle
+        self.np, self.layout, self.index, self.values = np, [], [], {}
+        rows = self.rows = simulation.particle
         for name, histogram in config["histograms"].items():
             edges = np.array(histogram["edges"], dtype=float)
-            values = simulation.extra[histogram["column"]]
+            values = self.values[name] = simulation.extra[histogram["column"]]
             place = np.searchsorted(edges, values, side="right") - 1
             place[values == edges[-1]] = len(edges) - 2  # the last bin holds its upper edge, as in numpy.histogram
             inside = rows & (place >= 0) & (place < len(edges) - 1)
@@ -657,6 +694,15 @@ class Bins:
             self.layout.append({"name": name, "column": histogram["column"], "edges": histogram["edges"], "first_bin": start})
             self.index.append((np.flatnonzero(inside), start + place[inside]))
         self.count = sum(len(h["edges"]) - 1 for h in self.layout)
+
+    def outside(self, weight) -> dict:
+        """Per histogram the share of the yield below the first and above the last edge."""
+        found = {}
+        for entry in self.layout:
+            values, total = self.values[entry["name"]], float(weight[self.rows].sum())
+            low, high = self.rows & (values < entry["edges"][0]), self.rows & (values > entry["edges"][-1])
+            found[entry["name"]] = {"below": float(weight[low].sum()) / total, "above": float(weight[high].sum()) / total} if total else None
+        return found
 
     def fill(self, weight):
         found = self.np.zeros(self.count)
@@ -745,7 +791,8 @@ def histogram_record(np, bins: Bins, w, nominal, members, replicas, priors) -> l
     entries = []
     for i, nu in enumerate(nominal):
         contents = bins.fill(w * nu)
-        entry = {"iteration": i + 1, "contents": contents.tolist(), "relative_effective_error": relative(np, np.sqrt(bins.fill((w * nu) ** 2)), contents)}
+        entry = {"iteration": i + 1, "contents": contents.tolist(), "outside_edges": bins.outside(w * nu),
+                 "relative_effective_error": relative(np, np.sqrt(bins.fill((w * nu) ** 2)), contents)}
         if len(members) > 1:
             spread = np.std([bins.fill(w * m[i]) for m in members], axis=0, ddof=1)
             entry["member_standard_deviation"] = spread.tolist()
@@ -760,40 +807,215 @@ def histogram_record(np, bins: Bins, w, nominal, members, replicas, priors) -> l
     return entries
 
 
-def judge(np, config: dict, simulation: Sample, nominal, records: list) -> tuple[list[dict], list[str]]:
+def too_few(effective: float, share: float, limits: dict) -> list[str]:
+    return [*([f"effective_events {effective:.3g} is below {limits['effective_events']:g}"] if effective < limits["effective_events"] else []),
+            *([f"largest_share {share:.3g} is above {limits['largest_share']:g}"] if share > limits["largest_share"] else [])]
+
+
+def judge(np, config: dict, simulation: Sample, w, nominal, records: list) -> tuple[list[dict], list[str]]:
     """Per iteration: are there enough events behind the weights? The reasons name the iteration and the limit."""
     limits, rows, reasons, checks = config["limits"], simulation.particle, [], []
-    groups, w = simulation.groups[rows], simulation.weight[rows]
+    groups, w = simulation.groups[rows], w[rows]
     before, _ = concentration(np, w, groups)
     for i, nu in enumerate(nominal):
         effective, share = concentration(np, w * nu[rows], groups)
         steps = {name: {"reached_over_wanted": [min(v), max(v)]} for name in records[0][i]
                  for v in [[r[i][name]["reached_over_wanted"] for r in records]]}
         first = [r[i]["step 1"] for r in records]
-        unsupported = float(np.mean([f["unsupported_share"] for f in first]))
         entry = {"iteration": i + 1, "yield": float((w * nu[rows]).sum()), "effective_events": effective,
                  "effective_fraction": effective / before if before else None,
-                 "largest_share": share, "unsupported_share": unsupported, "largest_step_one_ratio": max(f["largest_ratio"] for f in first),
+                 "largest_share": share, "largest_step_one_ratio": max(f["largest_ratio"] for f in first),
                  "measured_over_simulated": float(np.mean([f["measured_over_simulated"] for f in first])), "steps": steps}
-        found = []
-        if effective < limits["effective_events"]:
-            found.append(f"effective_events {effective:.3g} is below {limits['effective_events']:g}")
+        found = too_few(effective, share, limits)
         if before and effective / before < limits["effective_fraction"]:
             found.append(f"effective_fraction {effective / before:.3g} is below {limits['effective_fraction']:g}")
-        if share > limits["largest_share"]:
-            found.append(f"largest_share {share:.3g} is above {limits['largest_share']:g}")
-        if unsupported > limits["unsupported_share"]:
-            found.append(f"unsupported_share {unsupported:.3g} is above {limits['unsupported_share']:g}: measured events where the simulation has almost "
-                         "none; their yield is put on other events")
         entry["verdict"] = "inconclusive" if found else "ok"
         checks.append(entry)
         reasons += [f"iteration {i + 1}: {text}" for text in found]
     return checks, reasons
 
 
-def outside_range(np, measured: Sample, simulation: Sample, names: list[str]) -> dict:
-    """Per detector-level feature the share of the measured weight outside the range of the simulation."""
+def judge_inputs(np, config: dict, simulation: Sample, measured: Sample, background: Sample | None) -> tuple[dict, list[str]]:
+    """Effective events and largest share of the measured sample, less background and fakes, and of the simulated events with both levels."""
+    detector, both = simulation.detector, simulation.particle & simulation.detector
+    fake = detector & ~simulation.particle
+    parts = [(measured.groups, measured.weight), *([(background.groups, -background.weight)] if background is not None else [])]
+    net = float(sum(v.sum() for _, v in parts))
+    if fake.any():  # learned: their share of the simulation; prior: their own weight
+        total = float(simulation.weight[detector].sum())
+        parts.append((simulation.groups[fake], -simulation.weight[fake] * (net / total if config["fakes"] == "learned" and total > 0 else 1.0)))
+    # a group name in two tables stands for two samples, so each table keeps its own sums
+    shift = int(max(g.max() for g, _ in parts)) + 1
+    effective, _ = concentration(np, np.concatenate([v for _, v in parts]), np.concatenate([g + i * shift for i, (g, _) in enumerate(parts)]))
+    sums, net = np.bincount(measured.groups, measured.weight), float(sum(v.sum() for _, v in parts))
+    share = float(np.abs(sums).max()) / net if net > 0 else 1.0
+    seen_effective, seen_share = concentration(np, simulation.weight[both], simulation.groups[both])
+    found = {"measured": {"effective_events": effective if net > 0 else 0.0, "largest_share": min(share, 1.0), "net_weight": net},
+             "simulation_with_both_levels": {"effective_events": seen_effective, "largest_share": seen_share}}
+    names = {"measured": "measured sample (less background and fakes)", "simulation_with_both_levels": "simulated events that pass both selections"}
+    return found, [f"{names[k]}: {text}" for k, v in found.items() for text in too_few(v["effective_events"], v["largest_share"], config["limits"])]
+
+
+class SupportTest:
+    """Is there simulation where the measured events are, and the reverse? No classifier is involved.
+
+    Both samples are thinned to one size and brought to ranks. An event of one sample lacks the other sample if the ball with its nearest
+    events of its own sample holds at most 2 events of the other one and less than 1 / SUPPORT_RATIO of the weight, or any number of them
+    with a vanishing weight."""
+
+    def __init__(self, np, names: list[str], simulation: tuple, measured: tuple, background: tuple | None, seed: int) -> None:
+        """simulation, measured, background: (features, weight, groups) of the detector-level events."""
+        from scipy.stats import rankdata
+        self.np, self.names, self.rng = np, names, np.random.default_rng([seed, STREAMS["support"]])
+        net = float(measured[1].sum()) - (float(background[1].sum()) if background is not None else 0.0)
+        kept = [tuple(v[part[1] != 0] for v in part) for part in (simulation, measured)]
+        self.size = min(len(kept[0][1]), len(kept[1][1]), SUPPORT_EVENTS)
+        self.parts = [self.thinned(kept[0], self.size, net / float(simulation[1].sum())), self.thinned(kept[1], self.size, 1.0)]
+        if background is not None:
+            self.parts.append(self.thinned(background, 2 * SUPPORT_EVENTS, 1.0))
+        together = np.concatenate([np.column_stack([self.spread_ties(column) for column in X.T]) for X, _, _ in self.parts])
+        ranks = np.column_stack([rankdata(column) for column in together.T]) + self.rng.uniform(-0.25, 0.25, together.shape)  # breaks ties
+        ends = np.cumsum([0, *(len(X) for X, _, _ in self.parts)])
+        self.ranks = [ranks[a:b] for a, b in zip(ends, ends[1:])]
+        effective = min(concentration(np, np.abs(w), np.arange(len(w)))[0] for _, w, _ in self.parts[:2])
+        self.neighbours = math.ceil(SUPPORT_NEIGHBOURS * self.size / effective)
+        self.widen_for_groups()
+        d = len(names)
+        pairs = [(i, j) for i in range(d) for j in range(i)][::-1]
+        self.untested_pairs = max(0, len(pairs) - SUPPORT_PAIRS)
+        self.subsets = [*((i,) for i in range(d)), *pairs[:SUPPORT_PAIRS], *([tuple(range(d))] if d > 2 else [])]
+
+    def thinned(self, part: tuple, size: int, scale: float) -> tuple:
+        """At most size random events; the weights are scaled to the full sum of |w|."""
+        X, weight, groups = part
+        if len(weight) > size:
+            rows = self.rng.choice(len(weight), size, replace=False)
+            scale *= float(self.np.abs(weight).sum() / self.np.abs(weight[rows]).sum())
+            X, weight, groups = X[rows], weight[rows], groups[rows]
+        return X, weight * scale, groups
+
+    def spread_ties(self, column):
+        """A repeated value among 20 or more distinct ones becomes uniform in its cell, so that numbers rounded in one sample only still meet the other."""
+        np = self.np
+        column = column.astype(float)
+        distinct, inverse, counts = np.unique(column, return_inverse=True, return_counts=True)
+        if len(distinct) < 20 or counts.max() == 1:
+            return column
+        half = np.diff(distinct) / 2
+        below, above = np.r_[half[0], half], np.r_[half, half[-1]]
+        cells = self.rng.uniform(distinct[inverse] - below[inverse], distinct[inverse] + above[inverse])
+        return np.where(counts[inverse] > 1, cells, column)
+
+    def widen_for_groups(self) -> None:
+        """More neighbours if the nearest events belong to few groups, for example objects of one event: they are no independent events."""
+        from scipy.spatial import cKDTree
+        for ranks, (_, _, groups) in zip(self.ranks[:2], self.parts[:2]):
+            wanted, tree, few = min(10, len(self.np.unique(groups)) / 2), cKDTree(ranks), ranks[:200]
+            while 2 * self.neighbours < self.size:
+                _, near = tree.query(few, self.neighbours)
+                if float(self.np.median([len(set(row)) for row in groups[near].reshape(len(few), -1).tolist()])) >= wanted:
+                    break
+                self.neighbours *= 2
+
+    def resolution(self, limit: float) -> float:
+        """The share that a compact group of events needs to be found."""
+        return max(1.5 * limit, 2 * self.neighbours / self.size)
+
+    def share(self, own: int) -> dict:
+        """own 1: measured events without simulation; own 0: simulated events without measured ones. The largest share over the sets of features."""
+        from scipy.spatial import cKDTree
+        np, (_, weight, _), (_, other, _) = self.np, self.parts[own], self.parts[1 - own]
+        asked = np.sort(self.rng.choice(self.size, min(self.size, SUPPORT_QUERIES), replace=False))
+        absolute, found = np.abs(weight), []
+        for subset in self.subsets:
+            columns = list(subset)
+            points = self.ranks[own][:, columns]
+            distance, near = cKDTree(points).query(points[asked], self.neighbours)
+            radius, inside = distance.reshape(len(asked), -1)[:, -1], absolute[near.reshape(len(asked), -1)]
+            far, at = cKDTree(self.ranks[1 - own][:, columns]).query(points[asked], min(3, self.size))
+            held = np.where(far <= radius[:, None], np.abs(other)[at], 0.0).sum(axis=1)
+            net, error = inside.sum(axis=1), (inside ** 2).sum(axis=1)
+            few, light = (far[:, -1] > radius) & (held < net / SUPPORT_RATIO), np.flatnonzero(held < net * VANISHING)
+            if len(light := light[~few[light]]):  # the nearest three weigh next to nothing: what of all in the ball?
+                balls = cKDTree(self.ranks[1 - own][:, columns]).query_ball_point(points[asked[light]], radius[light])
+                held[light] = [np.abs(other[ball]).sum() for ball in balls]
+                few[light] = held[light] < net[light] * VANISHING
+            lonely = np.flatnonzero(few)
+            if own == 1 and len(self.parts) > 2 and len(lonely):  # background explains measured events
+                balls = cKDTree(self.ranks[2][:, columns]).query_ball_point(points[asked[lonely]], radius[lonely])
+                expected = np.array([self.parts[2][1][ball].sum() for ball in balls])
+                errors = np.sqrt(error[lonely] + [(self.parts[2][1][ball] ** 2).sum() for ball in balls])
+                remaining = net[lonely] - expected
+                lonely = lonely[(remaining > 3 * errors) & (held[lonely] < remaining / SUPPORT_RATIO)]
+            found.append((float(absolute[asked[lonely]].sum() / absolute[asked].sum()), [self.names[c] for c in columns]))
+        most, names = max(found, key=lambda entry: entry[0])
+        return {"share": most, "features": names if most > 0 else []}
+
+
+def judge_support(np, config: dict, simulation: Sample, weight, measured: Sample, background: Sample | None) -> tuple[dict, list[str]]:
+    """The support test for one set of simulated weights, and what it means for the verdict."""
+    limits, rows = config["limits"], simulation.detector
+    support_test = SupportTest(np, config["detector_features"], (simulation.X_detector[rows], weight[rows], simulation.groups[rows]),
+                       (measured.X_detector, measured.weight, measured.groups),
+                       None if background is None else (background.X_detector, background.weight, background.groups), config["seed"])
+    record: dict = {"events_per_sample": support_test.size, "neighbours": support_test.neighbours, "pairs_not_tested": support_test.untested_pairs}
+    resolution = min(1.0, support_test.resolution(0))
+    if resolution > limits["support_resolution"] or 2 * support_test.neighbours >= support_test.size:
+        reason = (f"whether simulation is there for all measured events cannot be tested: {support_test.neighbours} neighbours are needed and "
+                  f"the smaller sample has {support_test.size} events; only a share above {resolution:.2g} could be found (limit support_resolution {limits['support_resolution']:g})")
+        return {**record, "status": "not-run", "reason": reason}, [reason] if resolution > limits["support_resolution"] else []
+    reasons = []
+    for key, own, limit, text in (("measured_without_simulation", 1, "unsupported_share",
+                                   "of the measured weight lies where the simulation has almost no event"),
+                                  ("simulation_without_measured", 0, "unmatched_share",
+                                   "of the simulated weight lies where almost no event was measured")):
+        entry = record[key] = {**support_test.share(own), "smallest_share_found": support_test.resolution(limits[limit])}
+        if entry["share"] > limits[limit]:
+            hint = "their yield is put on other events" if own else "a placeholder for lost events, other units or another selection?"
+            reasons.append(f"{entry['share']:.3g} {text}, in {' and '.join(entry['features'])} ({limit} is {limits[limit]:g}): {hint}")
+    return {**record, "status": "ran"}, reasons
+
+
+def largest_distance(np, first, second) -> float:
+    """Largest difference of two weighted cumulative distributions; each is (values, weights)."""
+    values = np.concatenate([first[0], second[0]])
+    steps = np.concatenate([first[1] / first[1].sum(), -second[1] / second[1].sum()])
+    order = np.argsort(values, kind="stable")
+    ends = np.flatnonzero(np.diff(values[order], append=np.inf) != 0)
+    return float(np.abs(np.cumsum(steps[order])[ends]).max())
+
+
+def refolding(np, config: dict, simulation: Sample, w, measured: Sample, background: Sample | None, nominal) -> tuple[dict, list[str]]:
+    """Does the reweighted simulation come closer to the measured sample at detector level? If not, the levels have nothing to do with each other."""
+    rows, record, reasons = simulation.detector, {}, []
+    added = config["background"] != "none" and config["background"]["treatment"] == "add-to-simulation"
+    for j, name in enumerate(config["detector_features"]):
+        seen, simulated = (measured.X_detector[:, j], measured.weight), simulation.X_detector[rows, j]
+
+        def distance(weight, values=simulated, seen=seen, j=j):
+            if background is None:
+                return largest_distance(np, (values, weight), seen)
+            extra = background.X_detector[:, j]
+            if added:
+                scaled = weight * (float(seen[1].sum()) - float(background.weight.sum())) / float(weight.sum())
+                return largest_distance(np, (np.concatenate([values, extra]), np.concatenate([scaled, background.weight])), seen)
+            return largest_distance(np, (values, weight), (np.concatenate([seen[0], extra]), np.concatenate([seen[1], -background.weight])))
+        record[name] = {"before": distance(w[rows]), "after": [distance((w * nu)[rows]) for nu in nominal]}
+    error = math.sqrt(1 / max(1.0, concentration(np, measured.weight, measured.groups)[0])
+                      + 1 / max(1.0, concentration(np, w[rows], simulation.groups[rows])[0]))
+    name = max(record, key=lambda n: record[n]["before"])
+    before, after = record[name]["before"], record[name]["after"][-1]
+    if before > 5 * error and after > config["limits"]["refolding"] * before:
+        reasons.append(f"the unfolded simulation is no closer to the measured {name} than before: distance {after:.3g} after the last iteration, {before:.3g} "
+                       f"at the start (limit refolding {config['limits']['refolding']:g}). Do the particle-level features determine {name}?")
+    return record, reasons
+
+
+def outside_range(np, measured: Sample, simulation: Sample, background: Sample | None, names: list[str]) -> dict:
+    """Per detector-level feature the share of the measured weight outside the range of the simulation (and of the background)."""
     simulated, weight = simulation.X_detector[simulation.detector & (simulation.weight != 0)], np.abs(measured.weight)
+    if background is not None:
+        simulated = np.concatenate([simulated, background.X_detector])
     low, high = simulated.min(axis=0), simulated.max(axis=0)
     outside = (measured.X_detector < low) | (measured.X_detector > high)
     return {name: float(weight[outside[:, j]].sum() / weight.sum()) for j, name in enumerate(names)}
@@ -822,6 +1044,25 @@ def open_trainer(config: dict, threads: int):
         return (XgboostTrainer if name == "xgboost" else TorchTrainer)(config["training"], threads)
     except ImportError as exc:
         raise Unfinished("missing-dependency", error=f"the backend {name} needs {exc.name}, which is not installed", install=INSTALL[name]) from None
+
+
+@contextlib.contextmanager
+def stage(name: str):
+    """An unfinished run says in which part it stopped."""
+    try:
+        yield
+    except Unfinished as exc:
+        exc.fields["detail"] = f"{name}: {exc.fields.get('detail', '')}"
+        raise
+
+
+def note_features(np, simulation: Sample, measured: Sample, config: dict, notes: list[str]) -> None:
+    """A warning for features that hold one value: allowed, but they add nothing."""
+    for level, names, tables in (("detector", config["detector_features"], (simulation.X_detector[simulation.detector], measured.X_detector)),
+                                 ("particle", config["particle_features"], (simulation.X_particle[simulation.particle],))):
+        flat = [name for j, name in enumerate(names) if all((X[:, j] == tables[0][0, j]).all() for X in tables)]
+        if flat:
+            notes.append(f"{', '.join(flat)}: one value in all events, so the {level} level learns nothing from it")
 
 
 def read_all(np, args, config: dict, folder: Path, notes: list[str]) -> tuple:
@@ -864,12 +1105,19 @@ def run(args) -> tuple[str, dict]:
     out_dir, folder = check_out_dir(args.out_dir), Path(args.config).resolve().parent
     try:
         import numpy as np
-    except ImportError:
-        raise Unfinished("missing-dependency", error="numpy is not installed", install=INSTALL["numpy"]) from None
+        import scipy.spatial  # noqa: F401  used by SupportTest
+        import scipy.stats  # noqa: F401
+    except ImportError as exc:
+        raise Unfinished("missing-dependency", error=f"NumPy and SciPy are needed: {exc}", install=INSTALL["numpy"]) from None
     trainer = open_trainer(config, args.threads)
     notes: list[str] = []
     simulation, measured, background, texts = read_all(np, args, config, folder, notes)
     unmatched = check_unmatched(np, simulation, config, notes)
+    check_placeholders(np, simulation, measured, config)
+    note_features(np, simulation, measured, config, notes)
+    inputs, reasons = judge_inputs(np, config, simulation, measured, background)
+    support, found = judge_support(np, config, simulation, simulation.weight, measured, background)
+    reasons += found
     members, iterations, bootstrap = config["members"], config["iterations"], config["bootstrap"]
     replicas, priors = bootstrap["replicas"], args.prior_weights
     size = len(simulation) * iterations * (8 + 4 * ((members if members > 1 else 0) + replicas + len(priors))) / 1e9
@@ -886,10 +1134,13 @@ def run(args) -> tuple[str, dict]:
             runs.append(unfolding.run(simulation, measured, background, weights, (STREAMS[stream], index, m), keep))
             end_if_interrupted()
         return [push for push, _ in runs], [records for _, records in runs]
-    all_members, records = ensemble((w, w_measured, w_background), "nominal", 0, members, keep=True)
+    with stage("nominal run"):
+        all_members, records = ensemble((w, w_measured, w_background), "nominal", 0, members, keep=True)
     model_hash = "sha256:" + unfolding.hash.hexdigest()
     nominal = combined(np, all_members, config["combine"])
-    checks, reasons = judge(np, config, simulation, nominal, records)
+    checks, found = judge(np, config, simulation, w, nominal, records)
+    refolded, not_closer = refolding(np, config, simulation, w, measured, background, nominal)
+    reasons += found + not_closer
     print(f"nominal run done: {unfolding.trainings} trainings", file=sys.stderr)
     replica_runs = []
     for r in range(replicas):
@@ -901,13 +1152,34 @@ def run(args) -> tuple[str, dict]:
         if "measured" in bootstrap["sources"]:
             drawn[1] = poisson_weights(np, config["seed"], "poisson-measured", r, measured.groups)
         weights = (w * drawn[0], w_measured * drawn[1], None if background is None else w_background * drawn[2])
-        replica_runs.append((weights[0], combined(np, ensemble(weights, "replicas", r, bootstrap["members"])[0], config["combine"])))
+        with stage(f"bootstrap replica {r}"):
+            replica_runs.append((weights[0], combined(np, ensemble(weights, "replicas", r, bootstrap["members"])[0], config["combine"])))
     prior_runs = {}
     for name in priors:  # the seeds of the nominal run, so that the difference holds less training noise
         varied = np.where(simulation.particle, w * simulation.extra[name], w)
-        prior_runs[name] = (varied, combined(np, ensemble((varied, w_measured, w_background), "nominal", 0, members)[0], config["combine"]))
-    closure = closure_run(np, unfolding, config, simulation, background, texts) if config["closure"] else \
-        {"status": "not-run", "reason": "closure is false in --config"}
+        inside = simulation.particle  # the particle-level sum stays, so a constant factor is no other prior
+        if not float(varied[inside].sum()) > 0:
+            raise InputError(f"--prior-weights {name}: the particle-level events have no positive sum with it")
+        varied[inside] *= float(w[inside].sum()) / float(varied[inside].sum())
+        with stage(f"prior weights {name}"):
+            pushes, prior_records = ensemble((varied, w_measured, w_background), "nominal", 0, members)
+        prior_runs[name] = (varied, combined(np, pushes, config["combine"]))
+        lost = np.abs(varied) <= VANISHING * np.abs(w)
+        last = (w * nominal[-1])[inside]
+        removed = float(np.abs(last[lost[inside]]).sum() / np.abs(last).sum())
+        found = [f"{removed:.3g} of the unfolded yield lies where this factor is 0 or below {VANISHING:g} of its mean "
+                 f"(unsupported_share is {config['limits']['unsupported_share']:g})"] \
+            if removed > config["limits"]["unsupported_share"] else []
+        found += judge(np, config, simulation, varied, prior_runs[name][1], prior_records)[1]
+        found += judge_support(np, config, simulation, varied, measured, background)[1]
+        reasons += [f"prior weights {name}: {text}" for text in found]
+    closure = {"status": "not-run", "reason": "closure is false in --config"}
+    if config["closure"]:
+        try:
+            closure = closure_run(np, unfolding, config, simulation, background, texts)
+        except Unfinished as exc:  # half of the events; the result of the full sample stays
+            closure = {"status": "not-run", "reason": f"{exc.fields.get('reason')}: {exc.fields.get('detail')}"}
+            notes.append(f"the closure run did not end: {closure['reason']}")
     end_if_interrupted()
 
     bins, rows = Bins(np, config, simulation), simulation.particle
@@ -916,16 +1188,24 @@ def run(args) -> tuple[str, dict]:
         notes.append(f"{replicas} replicas for {bins.count} bins: the covariance has at most rank {replicas - 1} and cannot be inverted")
     if not config["histograms"]:
         notes.append("no histograms are declared: closure and prior dependence are given for the total yield only")
+    for name, histogram in config["histograms"].items():
+        if histogram["column"] not in config["particle_features"]:
+            notes.append(f"histogram {name}: {histogram['column']} is no particle feature, so it is not unfolded; "
+                         "it follows only as far as the features fix it")
+    for layout in bins.layout if entries else []:
+        ends = entries[-1]["outside_edges"][layout["name"]]
+        if ends and (part := abs(ends["below"]) + abs(ends["above"])) > 0.01:
+            notes.append(f"histogram {layout['name']}: {part:.3g} of the yield lies outside its edges (outside_edges in histograms.json)")
     dependence = {"status": "not-run", "reason": "no --prior-weights"} if not priors else {"status": "ran", "priors": {
         name: [{"iteration": i + 1, "yield_relative_shift": float((v * p[i])[rows].sum() / (w * nominal[i])[rows].sum() - 1),
                 "largest_relative_shift": largest(relative(np, entries[i]["prior_shift"][name], entries[i]["contents"])) if entries else None}
                for i in range(iterations)] for name, (v, p) in prior_runs.items()}}
-    outside = outside_range(np, measured, simulation, config["detector_features"])
+    outside = outside_range(np, measured, simulation, background, config["detector_features"])
     if (most := max(outside, key=outside.get)) and outside[most] > config["limits"]["unsupported_share"]:
         reasons.append(f"{outside[most]:.3g} of the measured weight has {most} outside the range of the simulation, above unsupported_share "
                        f"{config['limits']['unsupported_share']:g}")
     status, verdict = ("incomplete", "inconclusive") if reasons else ("ok", "ok")
-    report = {"verdict": verdict, "reasons": reasons, "checks": checks, "warnings": notes}
+    report = {"verdict": verdict, "reasons": reasons, "checks": checks, "input_events": inputs, "support": support, "refolding": refolded, "warnings": notes}
     used = {"simulation": rows | simulation.detector}
     domain = {name: [float(X[mask, j].min()), float(X[mask, j].max())] for names, X, mask in (
         (config["particle_features"], simulation.X_particle, rows), (config["detector_features"], simulation.X_detector, simulation.detector))

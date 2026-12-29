@@ -19,7 +19,8 @@ Each simulated event has a particle level t, a detector level r and a weight w. 
 | 2 | t: all particle-level events with w omega against the same with w | the new nu, a function of t |
 | 2b | r: matched events with w nu against the same with w | nu for fakes |
 
-- Steps 1 and 2 are Eq. (3) and the two steps after it in [O]; 1b and 2b are steps (ii)(b) and (ii)(e) in Section 2 of [S].
+- Steps 1 and 2 follow the two steps after Eq. (3) in [O]; 1b and 2b are steps (ii)(b) and (ii)(e) in Section 2 of [S]. [O] writes step 2 as the old nu
+  times a ratio to the simulation with the old nu (`step_two: incremental` here); the table shows the default `full`, as in step (ii)(d) of [S].
 - With binned inputs the method is iterative Bayesian unfolding ([O], Eq. 4 and the text after it; [G], Section II). Test it that way once: one-hot bin
   features and a classifier that has converged. 200 trees at rate 0.1 agree with the D'Agostini iterations; 50 do not.
 - Stopping after a finite number of iterations is the regularization: less variance, more bias toward the prior ([O], Appendix).
@@ -37,14 +38,16 @@ The tool refuses a configuration that lacks one of these, and one that the table
 | `background` | `none`, `add-to-simulation`, `subtract-from-data` | Other processes at detector level. The first adds them to the simulation in step 1 with a fixed weight, the second gives them to the measured events with a negative weight |
 | `negative_weights` | `none`, `signed` | `signed` trains and evaluates with the sign |
 
-- **The table must hold the unmatched events.** If they were removed before, `none` passes the check and the result is wrong: in the toy of the tests
+- **The table must hold the unmatched events**, with a column of 0 and 1 for each selection. With `none` the tool refuses events that fail one of these columns, nan, and
+  events with only default values at one level (-999, 9999, -1 below a positive feature). If they were removed before, `none` passes and the result is wrong: in the toy of the tests
   (efficiency 0.5 to 0.9, 15% fakes) the yield is off by about 11%. Declared, it comes back.
 - [S] (Section 2) gives the average weight or a weight of 1 as the two choices for unmatched events. [G] (Section III.D.b) quotes better convergence for the
   average weight than for including these events directly.
 - **Normalization.** `fakes: prior` and both background treatments compare absolute numbers: scale the weights of the simulation and of the background to the
   luminosity of the measured sample first. Otherwise the scale of the simulation drops out after the first iteration, except with `inefficiency: prior`.
-- [G] (Section III.D.a) recommends simulated background as events with negative weights for backgrounds that matter, and lists tests of such methods as
-  open work (Section IV.A). `add-to-simulation` needs no negative weight.
+- **Background in the papers.** [S] (step (i)) first reweights the measured events to data minus background, with positive weights; `subtract-from-data` skips that step and
+  trains step 1 with the negative weights. [G] (Section III.D.a) recommends to put the background with negative weights into the simulated sample, and lists
+  tests of such methods as open work (Section IV.A); the tool does not do it this way. `add-to-simulation` needs no negative weight.
 - **Negative weights.** Signed training is unstable where the net weight of a region is near zero ([ml-analysis-weights.md](ml-analysis-weights.md)). One
   measurement replaced such weights by positive ones with a smaller spread before the unfolding ([G], Section III.C.b); the tool does not do this.
 - Limits of the method that no setting removes: the detector response of the simulation is taken as right ([O], Appendix), and a feature that drives the
@@ -55,11 +58,27 @@ The tool refuses a configuration that lacks one of these, and one that the table
 - The ratio is exp(margin) of the classifier times the ratio of the class sums. It does not go through p / (1 - p), so p near 1 is no division by zero.
 - With `renormalize` each ratio is scaled so that the reweighted sum equals the target sum. The factor is in `checks` (`reached_over_wanted`); one far from 1
   means a badly trained ratio.
-- Reweighting cannot create events. Measured events where the simulation has none put their yield on other events. The tool looks for a measured share above
-  `unsupported_share` outside the simulated range of a feature, or with a step-1 density ratio above `support_ratio`. It cannot see truth events in a region of the
-  particle level that the simulation leaves empty.
-- `effective_events` = (sum W)^2 / sum W^2 over the weights W of the **groups**. Too few of them, or one group with too large a share, also give `verdict:
-  inconclusive` (exit 3; the files are written). All limits are proposals and can be changed in `limits`.
+- Reweighting cannot create events: measured events where the simulation has none put their yield on other events. The classifier does not show this
+  reliably, so a test without one runs first (next section).
+
+## When the verdict is inconclusive
+
+Exit 3, the files are written, and the reasons name the sample, the feature and the limit. All limits are proposals (`limits`).
+
+| Check | What it needs |
+| --- | --- |
+| Enough events | `effective_events` = (sum W)^2 / sum W^2 over the **groups**, and the largest share of one group: for the measured sample less background and fakes, for the simulation with both levels, and for the unfolded weights of each iteration |
+| Support | At most `unsupported_share` of the measured weight where the simulation has almost no event, and at most `unmatched_share` of the simulation where almost nothing was measured |
+| Relation of the levels | If the samples differed clearly at the start, the last iteration brings the simulation at least 10% closer (`refolding`) in the detector feature that differed most |
+| Alternative priors | All of this, and no part of the unfolded yield where the factor removes the simulation |
+
+- **Support test.** An event has no counterpart if the ball around it that holds its 40 nearest events of its own sample holds at most 2 of the other one. It runs
+  in ranks, for each feature, each pair and all together. It finds a compact group of events with a share of max(1.5%, 80 / n), n being the
+  smaller sample (at most 100,000 are used); the output has the number for the run (`smallest_share_found`).
+- Not found: smaller or widely spread groups, and an empty combination of three or more features that no pair shows, unless the ball in all features sees it.
+- **What gives `ok` although the result is wrong**, because one pair of samples cannot show it: a detector response that differs between data and simulation
+  (scale, shift, resolution, sign), a wrong luminosity where absolute numbers count, background or lost events that were removed before without a
+  declaration, truth events where the simulation is empty at particle level, a selection that differs slightly, repeated events with new ids.
 
 ## Cross-fitting, ensembles, replicas, priors
 
@@ -72,7 +91,7 @@ The tool refuses a configuration that lacks one of these, and one that the table
 - **Replicas** give every group a Poisson(1) weight, independently in data and simulation, and repeat all trainings. [G] (Section III.I) quotes 50 to 100 replicas.
   With one member each, the scatter contains the training noise too. The covariance of R replicas has rank R - 1 at most.
 - **`--prior-weights`** starts from another particle-level distribution. The factor must be a function of the particle-level features; anything else changes the
-  response as well. One measurement estimated this uncertainty from a prior reweighted to describe the data with a method other than OmniFold ([G], Section III.F.1).
+  response as well. It is scaled to keep the particle-level sum, so only its shape counts. One measurement estimated this uncertainty from a prior reweighted to describe the data with a method other than OmniFold ([G], Section III.F.1).
 - **Cost:** iterations x steps (2 to 4) x folds x (members + replicas x members per replica + priors x members + members for closure) trainings. `trainings` in the
   output has the number. With 1,000,000 events per sample, 4 features and 4 threads, 50 XGBoost trainings took 4.3 minutes and 1.2 GB.
 
