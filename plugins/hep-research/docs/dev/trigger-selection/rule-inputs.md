@@ -255,18 +255,19 @@ The rules could judge these better; they do not yet.
   Give the channels of each detector their own name in `cut_variables`; then the vetoes are two conditions.
 - TD1, a veto that another veto or a seed contains: with a veto on C in the path and one on "C or D" in the shared seed, a reference without the veto
   on C accepts no further events, but is taken as looser. Leave out the veto that the other one contains; then the finding comes.
-- TD1, a path that accepts nothing: no rule says so. When a path has a veto on the same counters that it or its seed asks for ("at least 2 of 8" and a
-  veto on "at least 1 of 8"), TD1 finds nothing wrong with its reference. Check that no path has a veto on what its seeds ask for. Counters
-  that are written as one `external` signal in both places, and two thresholds that exclude each other, give E `reference_not_looser` in a
-  bootstrap; with `implied_reference` they are silent, too.
-- TD1, a reference with a veto on the counters that the path or a shared seed asks for never fires together with the path. The user sees U
-  `chain_not_decided` or `implication_not_decided`, not an error. Take the veto out of the reference. Two mixtures are
-  worse. If only one alternative of the reference has the veto, and only that one is looser, there is no finding. If the reference also has a higher
-  threshold or another alternative, a loss that only the veto makes can get E `chain_not_nested` for W; the counters as one `external` signal make it U.
-- TD1, a condition that another one implies: "A and B in coincidence" in the path always holds when the shared seed asks for A, B and C in the same window. So
-  does "2 of 3 within 200 ns" after "3 of 3 within 300 ns", and a coincidence with a threshold can be the same as one with a lower threshold beside a cut.
-  A reference without the condition accepts no other events, its efficiency is 1 by construction, and `implied_reference` gives no finding; a
-  bootstrap gives U `chain_not_decided`. Leave out of the path what its seed implies; then E `reference_not_looser` comes.
+- TD0, a path that accepts nothing gets E `path_never_fires` (contracts 3.41.0; W before) where the stated logic proves it: thresholds that exclude each
+  other, and a veto that holds whenever the cuts and seeds do ("at least 2 of 8" and a veto on "at least 1 of 8"). Not found: a veto on single hits in a
+  window longer than each coincidence of the path, since it may ask for an earlier hit; a veto whose counters are stated in other `subsystems` than those of
+  the seed; a veto that only two conditions together imply; logic with more alternatives than TD1 compares.
+- TD1, a reference with a veto on the counters that the path asks for never fires together with the path. A bootstrap gets E `reference_not_looser`, an
+  `implied_reference` only U `implication_not_decided`. If only one alternative of the reference has the veto, and only that one is looser, a bootstrap gets U
+  `chain_not_decided`, or E when the path adds no condition of its own; an `implied_reference` gets no finding, since the reference does accept other events.
+  Take the veto out of the reference. If the reference also has a higher threshold or another alternative, a loss that only the veto makes can get E
+  `chain_not_nested` for W; the counters as one `external` signal make it U.
+- TD1, a condition that another one implies is found for coincidences in which each channel has a term, and for counts of the same channels: "A and B in
+  coincidence" after A, B and C in the same window, "2 of 3 within 200 ns" after "3 of 3 within 300 ns" (contracts 3.41.0). A reference without it then gets E
+  `reference_not_looser`. Not found: a coincidence with a threshold beside one with a lower threshold and a separate cut, and what only two conditions
+  together imply; there an `implied_reference` gives no finding and a bootstrap U `chain_not_decided`. Leave out of the path what its seed implies.
 - TD1 bootstrap, a parameter that is left out of an external or window-multiplicity node counts as equal in both paths: the
   only trace is W `logic_parameter_not_stated`. State the signal, or the multiplicity and the window, of every such node. The model and
   working point of a score are not affected.

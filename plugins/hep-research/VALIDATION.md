@@ -9190,3 +9190,19 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.94.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## TRIGSEL-GAPS (2026-12-29): the known gaps of the trigger-design rules, contracts 3.41.0
+
+TD0 and TD1 deduce what a veto rejects and what a coincidence implies (`contracts/trigger_design.py`, from `DEDUCTIONS_FROM` on). An answer is given only where
+the stated logic proves it; `docs/dev/trigger-selection/rule-inputs.md` lists what stays open.
+
+| Check | Result |
+|---|---|
+| `tests/contracts/test_trigger_design_hit_times.py`: 250 random pairs of coincidences and 250 coincidences with a veto against 6,859 enumerated hit patterns each | no wrong conclusion; everything that is true is found, except vetoes that may look back in time |
+| `tests/contracts/test_trigger_design_oracle.py`: random menus against enumerated events, the new deductions on | pass |
+| 10,000 random menus with counts, coincidences and vetoes, read as contracts 3.40.0, against the rules of the release 0.94.0 (run once, not in the tree) | the same findings in all, beside the new warning `td0_path_never_fires` |
+| the three designs that T4 and T6 recorded as unnoticed, each with a right design next to it (`test_conditions_that_depend_on_each_other`) | noticed; the right designs have no finding |
+| host checks that the runs of the phase T6 skipped, on 0.94.0: `claude plugin validate --strict`, load in Codex, `measure_entrypoints.py` | pass |
+
+A first version also compared path and reference where a condition of the path holds. The oracle refuted it, since such a condition can depend on the measured
+variable, so it was taken out: these designs are unresolved, not errors. Passing checks show software consistency, not physical validity.

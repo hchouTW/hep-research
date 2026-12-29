@@ -100,6 +100,7 @@ from core.protected.guard import protected_main  # noqa: E402
 
 ARTIFACT_TYPE = "trigger-design"
 CONTRACT_FROM = "3.40.0"                  # the first contracts version that has the type
+DEDUCTIONS_FROM = "3.41.0"                # from here on what a veto rejects and what a coincidence implies is deduced
 RATE_TABLE_SCHEMA = "trigger_rate_table.json"
 PROJECT_CHECK = "trigger_design.project_check_required"
 ILLUSTRATIVE_WARNINGS = frozenset({1, 2, 4, 5, 7, 8, 10, 11, 12})  # rules an illustrative design gets as warnings
@@ -637,14 +638,15 @@ def plain(value):
 
 class Condition(str):
     """The text that identifies a condition that is no threshold; `words` says it to a reader. `kind`: what it has in common with the same
-    count of another strictness."""
+    count of another strictness. `veto`: for a veto, the condition that rejects the event."""
     words: str
     kind: str | None
+    veto: dict | None
 
 
 def condition(text: str, words: str, kind: str | None = None) -> Condition:
     out = Condition(text)
-    out.words, out.kind = words, kind
+    out.words, out.kind, out.veto = words, kind, None
     return out
 
 
@@ -677,6 +679,32 @@ def vetoes_itself(box: dict) -> bool:
     """Whether the box asks for a signal and has a veto on it: no event is in it."""
     texts = {str(k[1]) for k in box if k[0] == "opaque"}
     return any(f'{{"veto": {text}}}' in texts for text in texts)
+
+
+def may_look_back(veto: dict, box: dict) -> bool:
+    """Whether a veto counts single hits in a stated window that is longer than each coincidence of the box: it may ask for a hit before the event,
+    which is another one than the event's own."""
+    single = [n["window_s"] for n in logic_nodes(veto) if "window_s" in n and n.get("k", n.get("minimum_multiplicity", len(n.get("terms", [])))) in (1, "unknown")]
+    asked = [key[3] for key in box if key[0] == "count"] + [value for key in box if key[0] == "node" for sign, value in key[3][1:2] if sign == "<="]
+    longest = max((w for w in asked if isinstance(w, float)), default=0.0)
+    return any(not isinstance(w, (int, float)) or exceeds(w, longest) for w in single)
+
+
+def accepts_nothing(box: dict) -> bool:
+    """Whether a veto of the box rejects all that the rest of it asks for. False when that is not certain."""
+    if vetoes_itself(box):
+        return True
+    for key in box:
+        if key[0] == "opaque" and key[1].veto is not None and not key[3]:
+            rest = {k: limits for k, limits in box.items() if k != key}
+            if may_look_back(key[1].veto, rest):
+                continue
+            try:
+                if RegionPair([rest], node_region(key[1].veto, "veto")).nested():
+                    return True
+            except TooManyBoxes:
+                continue
+    return False
 
 
 def both(first: dict, second: dict) -> dict | None:
@@ -779,6 +807,47 @@ def one_condition(node: dict, stated: dict, place: str) -> list:
     return [{("node", condition(text, in_words(node)), names, tuple((sign, float(value)) for sign, value in strictness)): (1, math.inf)}]
 
 
+def some_fit_in(most, window, least, other) -> bool:
+    """Whether `least` of `most` hits within the first window are always within the second one: the hits in order fall into groups of `least`
+    that share only their end points, and the shortest group is not longer than its part of the window."""
+    if fits_in(window, other):
+        return True
+    if None in (window, other) or isinstance(window, tuple) or isinstance(other, tuple) or window == math.inf or not 1 < least <= most:
+        return False
+    return not exceeds(window / ((most - 1) // (least - 1)), other)
+
+
+def coincidence_of(key: tuple) -> tuple | None:
+    """(k, window, the hits counted, [(term, its limits)]) of a coincidence in which each channel has a term of its own; None for any other
+    condition that `one_condition` gives."""
+    op, n, counted, terms, further = json.loads(key[1])
+    if op != "count" or n != len(terms) or set(further) != {"window_s"} or further["window_s"] != "one width":
+        return None
+    limits = iter(key[3])
+    least, window = next(limits)[1], next(limits)[1]
+
+    def own_limits(term: dict) -> tuple:
+        out = tuple(next(limits) for held in (term["op"] == "threshold" and "value" not in term, term["op"] == "k-of-n" and "k" not in term) if held)
+        return out + tuple(limit for t in term.get("terms", []) for limit in own_limits(t))
+    return least, window, counted, [(json.dumps(t, sort_keys=True), own_limits(t)) for t in terms]
+
+
+def coincidence_implied(first: tuple, second: tuple) -> bool:
+    """Whether the hits of the first coincidence always hold those of the second one. Channels that only the first one has may be among
+    its hits; the others are then left for the second one."""
+    strict, loose = coincidence_of(first), coincidence_of(second)
+    if strict is None or loose is None or strict[2] != loose[2]:
+        return False
+    left, found = list(strict[3]), 0
+    for text, limits in loose[3]:
+        held = next((t for t in left if t[0] == text and stricter(t[1], limits)), None)
+        if held is not None:
+            left.remove(held)
+            found += 1
+    sure = strict[0] - (len(strict[3]) - found)
+    return loose[0] <= sure and some_fit_in(sure, strict[1], loose[0], loose[1])
+
+
 def stricter(first: tuple, second: tuple) -> bool:
     """Whether every limit of the first is at least as strict as the same one of the second."""
     return all(not (exceeds(b, a) if sign == ">=" else exceeds(a, b)) for (sign, a), (_, b) in zip(first, second, strict=True))
@@ -801,7 +870,10 @@ def region_of(node: dict, place: str) -> list:
     used = {"op", "terms"}
     if "veto" in node:  # it rejects the event, whatever the terms and their window are: a condition of its own
         bare, words = {k: v for k, v in node.items() if k != "veto"}, f"the veto {in_words(node['veto'])}"
-        return all_hold([region_of(bare, place), opaque({"veto": node["veto"]}, list(logic_nodes(node["veto"])), place, words)])
+        rejected = opaque({"veto": node["veto"]}, list(logic_nodes(node["veto"])), place, words)
+        for key in rejected[0]:
+            key[1].veto = node["veto"]
+        return all_hold([region_of(bare, place), rejected])
     if op == ACCEPTS:
         return [{}]
     if op == "threshold":
@@ -841,13 +913,15 @@ def region_of(node: dict, place: str) -> list:
     return all_hold([region, one_condition(node, further, place)])
 
 
-def settled(first: list, second: list) -> tuple[list, list]:
+def settled(first: list, second: list, deduce: bool = True) -> tuple[list, list]:
     """Two regions in which every count is comparable. A count without terms of the same channels in the same window becomes a quantity of
     its own, of which the smaller number decides. Any other count becomes a condition that is no threshold, and brings with it each
     condition of the two regions that follows from it: the same count with a smaller number, a longer window or looser terms, each of them no
-    stricter. A shorter window with a smaller number stays open: among enough hits some are close together. Counts whose
+    stricter; a coincidence of some of its channels; and a smaller number in a shorter window, if so many hits are always that close together.
+    Counts whose
     paths state different detector parts may be of two detectors: that is a condition on either side which the other one has not. The parts are
-    those of the whole path, so channels that are named one by one are taken as others only if the two paths have no part in common."""
+    those of the whole path, so channels that are named one by one are taken as others only if the two paths have no part in common. deduce: False
+    for a design of contracts 3.40.0, in which a coincidence implies only the same one with looser limits."""
     found = {(key, box[key][0]) for box in first + second for key in box if key[0] in ("count", "node", "parts")}
     if not found:
         return first, second
@@ -872,10 +946,10 @@ def settled(first: list, second: list) -> tuple[list, list]:
             return [("opaque", condition(f"count of {sorted(key[2])} {key[1]} in {sorted(key[3])}", words), key[2], False)] if others else []
         if key[0] == "node":
             return [("opaque", condition(f"{k[1]} {k[3]}", k[1].words, str(k[1])), k[2], False) for k, _ in found
-                    if k[:2] == key[:2] and k[0] == "node" and stricter(key[3], k[3])]
+                    if k[0] == "node" and (k[:2] == key[:2] and stricter(key[3], k[3]) or deduce and coincidence_implied(key, k))]
         out = []
         for other, limit in counts:
-            if other[:2] == key[:2] and limit <= least and fits_in(key[3], other[3]):
+            if other[:2] == key[:2] and limit <= least and (some_fit_in(least, key[3], limit, other[3]) if deduce else fits_in(key[3], other[3])):
                 op, n, names, _ = json.loads(other[1])
                 width = other[3] if other[3] is None or isinstance(other[3], tuple) else float(other[3])
                 stated = {"op": op, "k": limit, "n": int(n or 0), "cut_variables": names} | ({} if width in (None, math.inf) else {"window_s": width})
@@ -936,6 +1010,13 @@ def on_grid(first: list, second: list) -> tuple[list, list]:
     return [place(b) for b in first], [place(b) for b in second]
 
 
+def beside_path(tight: list, loose: list, variable: str) -> list:
+    """The alternatives of a reference that can accept an event which, but for this variable, the path accepts: the others say nothing about
+    a turn-on in the variable."""
+    rest = [{k: limits for k, limits in box.items() if not concerns(k, {variable}) and not may_follow(k, {variable})} for box in tight]
+    return [box for box in loose if any((part := both(box, other)) is not None and not accepts_nothing(part) for other in rest)]
+
+
 def may_follow(key: tuple, variables: set) -> bool:
     """Whether a condition that is no threshold may depend on one of the variables."""
     return key[0] == "opaque" and (key[2] is None or bool(key[2] & variables))
@@ -945,8 +1026,8 @@ class RegionPair:
     """The events of a path (tight) against those of its bootstrap reference (loose). Every answer is True, False or None: None
     when it depends on a condition that is no threshold and that the two do not share."""
 
-    def __init__(self, tight: list, loose: list, steps: int = 0):
-        self.tight, self.loose = on_grid(*([b for b in region if not vetoes_itself(b)] for region in settled(tight, loose)))
+    def __init__(self, tight: list, loose: list, steps: int = 0, deduce: bool = True):
+        self.tight, self.loose = on_grid(*([b for b in region if not vetoes_itself(b)] for region in settled(tight, loose, deduce)))
         self.channels: dict = {}                      # (name, n) -> the keys of its channels, the largest value first
         for key in sorted({k for box in self.tight + self.loose for k in box if k[0] == "channel"}, key=lambda k: k[3]):
             self.channels.setdefault(key[1:3], []).append(key)
@@ -1131,6 +1212,8 @@ class DesignRules:
     def __init__(self, doc: dict, rep: Report):
         self.doc, self.rep = doc, rep
         self.ext, self.excluded = without_not_applicable(doc["extension"])
+        from contracts.validate import _at_least
+        self.deduce = _at_least(doc.get("contract_version"), DEDUCTIONS_FROM)
         self.status = set(doc.get("status", []))
         self.illustrative = "illustrative" in self.status
         ext = self.ext
@@ -1187,6 +1270,7 @@ class DesignRules:
         if any(f.code.startswith("trigger_design.td0_") and f.severity == "error" for f in self.rep.findings):
             return                                        # the other rules follow the references TD0 found broken
         self.omissions()
+        self.paths_that_never_fire()
         self.efficiency_plans()                           # TD1, TD2
         self.rate_totals()                                # TD3
         self.budgets()                                    # TD4
@@ -1661,7 +1745,8 @@ class DesignRules:
         path = self.paths[path_id]
         own = node_region(with_origin(path["logic"], path), path_id) if "logic" in path else opaque(
             f"logic of {path_id}", [{"op": "external"}], path_id)
-        return own if self.reads_unselected(path_id) else all_hold([self.seed_region(tuple(self.seeds(path_id)), off), own])
+        found = own if self.reads_unselected(path_id) else all_hold([self.seed_region(tuple(self.seeds(path_id)), off), own])
+        return [box for box in found if not accepts_nothing(box)] if self.deduce else found
 
     def claimed_region(self, path_id: str, off: frozenset) -> list:
         """The events of the path that a plan measures: for a path that accepts everything, those of the seeds that it claims."""
@@ -1704,6 +1789,21 @@ class DesignRules:
         if still_open:
             self.omitted(rule, "kept_share_not_stated", where, f"'{path_id}' has several seeds, and whether it keeps the "
                          f"share {share:g} depends on which of them accept its events: state kept_shares in columns {still_open}")
+
+    def paths_that_never_fire(self) -> None:
+        """A path whose cuts, vetoes and seeds exclude each other in every column in which it runs."""
+        for path_id in self.paths:
+            models = self.scores_by_threshold(self.feeding(path_id))
+            if any(len(names) > 1 or "unknown" in names for names in models.values()):
+                continue                                  # thresholds on two scores under one name exclude nothing
+            running = {self.switched(c, 0) & self.feeding(path_id) for c in self.columns if self.off(path_id, c) is not True}
+            try:
+                if running and not any(not accepts_nothing(box) for off in running for box in self.region(path_id, off)):
+                    self.add(0, "path_never_fires", f"paths.{path_id}", f"by the stated logic '{path_id}' accepts no event: its cuts, its vetoes and "
+                                                                       "what its seeds ask for exclude each other",
+                             "error" if self.deduce else "warning")
+            except TooManyBoxes:
+                continue
 
     # -- TD1 and TD2
     def efficiency_plans(self) -> None:
@@ -2033,7 +2133,7 @@ class DesignRules:
             return found, steps
         pair = None
         try:
-            pair = RegionPair(self.claimed_region(path_id, off), self.region(reference, off), steps)
+            pair = RegionPair(self.claimed_region(path_id, off), self.region(reference, off), steps, self.deduce)
             nested = pair.nested()
             looser = pair.looser() if nested else True
         except TooManyBoxes:
@@ -2059,12 +2159,16 @@ class DesignRules:
             return found, steps
         pair = None
         try:
-            pair = RegionPair(self.claimed_region(path_id, off), self.region(reference, off), steps)
+            tight, loose = self.claimed_region(path_id, off), self.region(reference, off)
+            pair = RegionPair(tight, loose, steps, self.deduce)
             if variable != "unknown":
                 hidden = any(may_follow(k, {variable}) or k[3] for k in pair.shared | pair.loose_only)
                 cut = any(concerns(k, {variable}) for box in pair.loose for k in box) or any(
                     n["op"] == "threshold" and n["variable"] == variable for k in self.feeding(reference, off) for n in self.cuts(k, own=True))
                 further = pair.reaches_further(variable) if cut else (None if hidden else False)
+                if self.deduce and further is not False and len(beside := beside_path(tight, loose, variable)) < len(loose):
+                    again = RegionPair(tight, beside, pair.steps)
+                    further, pair.steps = again.reaches_further(variable), again.steps
                 if further is False:
                     found["reference_not_looser", "error", f"'{reference}' has no looser threshold than '{path_id}' on '{variable}'"] = ""
                 elif further is None:

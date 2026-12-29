@@ -1916,9 +1916,9 @@ class AcceptedDesigns(unittest.TestCase):
         self.assertEqual([rules.informative for _ in rules.rate_blocks()], [False, True])
         self.assertIs(rules.informative, False)
 
-    def test_known_limits_of_conditions_that_depend_on_each_other(self):
-        """TD1 takes a count and a veto on the same counters, and coincidences of unlike signals, as independent. These verdicts are limits that
-        rule-inputs.md states, not the truth; "decided" is the form to use."""
+    def test_conditions_that_depend_on_each_other(self):
+        """What a veto rejects and what a coincidence implies is found where the stated logic proves it. "a limit": a verdict that rule-inputs.md
+        states, not the truth."""
         def together(*names: str) -> dict:
             terms = [{"op": "external", "signal": name, "cut_variables": [f"{name}_hit"]} for name in names]
             return {"op": "k-of-n", "k": len(names), "n": len(names), "window_s": 1e-7, "terms": terms, "accidentals": accidentals(window_s=1e-7),
@@ -1928,25 +1928,49 @@ class AcceptedDesigns(unittest.TestCase):
             return counted(least, variables=("cosmic_hit",))
         high, low = threshold("online_muon_pt", 28.0), threshold("online_muon_pt", 10.0)
         three, two = together("upper", "middle", "lower"), together("upper", "lower")
+        looser, never = "error td1_reference_not_looser", "error td0_path_never_fires"
         cases = {  # name -> path, reference, the findings about the reference in a bootstrap, and with an implied reference
-            "the path accepts nothing: a silent limit": (
-                with_veto(both_hold(high, counters(2)), counters(1)), both_hold(low, counters(2)), set(), set()),
-            "the same with a signal: decided in a bootstrap": (
-                with_veto(both_hold(high, HALO), HALO), both_hold(low, HALO), {"error td1_reference_not_looser"}, set()),
-            "the reference never fires with the path: a limit": (
-                both_hold(high, counters(2)), with_veto(low, counters(1)), {"unresolved td1_chain_not_decided"}, {"unresolved td1_implication_not_decided"}),
+            "the path accepts nothing": (
+                with_veto(both_hold(high, counters(2)), counters(1)), both_hold(low, counters(2)), {never, looser}, {never}),
+            "the same with a signal": (
+                with_veto(both_hold(high, HALO), HALO), both_hold(low, HALO), {never, looser}, {never}),
+            "right: the veto asks for more counters than the path": (
+                with_veto(both_hold(high, counters(2)), counters(5)), both_hold(low, counters(2)), set(), set()),
+            "the reference never fires with the path: undecided when it is implied": (
+                both_hold(high, counters(2)), with_veto(low, counters(1)), {looser, "unresolved td1_chain_not_decided"},
+                {"unresolved td1_implication_not_decided"}),
             "right: without the veto": (both_hold(high, counters(2)), low, set(), set()),
-            "only an alternative that never fires with the path is looser: a silent limit": (
-                both_hold(high, counters(2)), {"op": "or", "terms": [high, both_hold(low, with_veto(two, counters(1)))]}, set(), set()),
-            "the seed implies the condition of the path: a silent limit": (
-                both_hold(high, two, three), both_hold(high, three), {"unresolved td1_chain_not_decided"}, set()),
-            "without the condition: decided": (
-                both_hold(high, three), both_hold(high, three), {"error td1_reference_not_looser"}, {"error td1_reference_not_looser"})}
-        names = ("reference_not", "chain_not", "implication_not", "input_unknown")
+            "only an alternative that never fires with the path is looser: undecided, no turn-on in the energy": (
+                both_hold(high, counters(2)), {"op": "or", "terms": [high, both_hold(low, with_veto(two, counters(1)))]},
+                {"unresolved td1_chain_not_decided"}, set()),
+            "the same where the seed has the counters, too": (
+                both_hold(high, counters(2)), {"op": "or", "terms": [both_hold(high, counters(2)), both_hold(low, counters(2), with_veto(two, counters(1)))]},
+                {looser}, {looser}),
+            "right: the looser alternative has no veto": (
+                both_hold(high, counters(2)), {"op": "or", "terms": [high, both_hold(low, two)]}, set(), set()),
+            "the seed implies the condition of the path": (both_hold(high, two, three), both_hold(high, three), {looser}, {looser}),
+            "right: the same with a lower energy": (both_hold(high, two, three), both_hold(low, three), set(), set()),
+            "without the condition": (
+                both_hold(high, three), both_hold(high, three), {looser}, {looser})}
+        names = ("td0_path_never", "td1_reference_not", "td1_chain_not", "td1_implication_not", "td1_input_unknown")
         for name, (path, reference, *expected) in cases.items():
             for chain, wanted in zip((True, False), expected, strict=True):
                 with self.subTest(name=name, chain=chain):
-                    self.assertEqual({f for f in findings(muon_reference(path, reference, chain=chain)) if any(f"td1_{n}" in f for n in names)}, wanted)
+                    self.assertEqual({f for f in findings(muon_reference(path, reference, chain=chain)) if any(n in f for n in names)}, wanted)
+
+    def test_a_design_of_an_earlier_contracts_version_keeps_its_errors(self):
+        """What a veto rejects and what a coincidence implies is deduced from contracts 3.41.0 on; before, a path that never fires is a warning."""
+        high, low = threshold("online_muon_pt", 28.0), threshold("online_muon_pt", 10.0)
+        pair, single = counted(2, variables=("cosmic_hit",)), counted(1, variables=("cosmic_hit",))
+        edit = muon_reference(with_veto(both_hold(high, pair), single), both_hold(low, pair), chain=True)
+        for version, expected in (("3.40.0", {"warning td0_path_never_fires"}),
+                                  ("3.41.0", {"error td0_path_never_fires", "error td1_reference_not_looser"})):
+            def older(doc, ext, version=version):
+                doc["contract_version"] = doc["versions"]["contracts"] = version
+                edit(ext)
+            codes = {f"{f.severity} {f.code.removeprefix('trigger_design.')}" for f in validate_artifact(trigger_design(older)).findings}
+            with self.subTest(version=version):
+                self.assertEqual({c for c in codes if "never" in c or "looser" in c or "chain" in c}, expected)
 
     def test_known_limit_of_a_signal_that_only_the_reference_asks_for_and_vetoes(self):
         """The reference misses events of the path by the hits only, yet the energy is named: a limit. Without the signal it is decided."""

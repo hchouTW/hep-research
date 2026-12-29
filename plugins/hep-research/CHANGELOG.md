@@ -3,6 +3,15 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+- trigger-design rules, known gaps of 0.94.0 (contracts 3.41.0). A path whose cuts, vetoes and seeds exclude each other gets the new error
+  `trigger_design.td0_path_never_fires`. A reference is `td1_reference_not_looser` also when the seeds imply what the path adds, so that its efficiency
+  would be 1 by construction. One that is looser only where a veto stops it is that error or unresolved (`td1_chain_not_decided`). A bootstrap whose path
+  asks for more channels than its reference in the same window is no longer unresolved. **Existing files:** a design of contracts 3.40 keeps its
+  result; a path that never fires is then a warning. What the rules still cannot prove is in `docs/dev/trigger-selection/rule-inputs.md`.
+- hep-ml hands a cut on a trained score under a trigger-rate or bandwidth budget to hep-measurement.
+
 ## 0.94.0 (2026-12-29)
 
 Minor release (PR #538): joint design of triggers and offline selections. Contracts 3.40.0 with the new artifact type `trigger-design`, `CORE_VERSION` 2.7.0, profiles

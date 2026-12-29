@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "contracts")]
+from contracts import CONTRACTS_VERSION  # noqa: E402
 from contracts.schema import Report  # noqa: E402
 from contracts.trigger_design import DesignRules  # noqa: E402
 
@@ -151,7 +152,7 @@ def menu(rng: random.Random, variables: tuple, extra: tuple = (), depth: int = 2
 
 def judged(ext: dict) -> set:
     rep = Report()
-    rules = DesignRules({"extension": ext}, rep)
+    rules = DesignRules({"contract_version": CONTRACTS_VERSION, "extension": ext}, rep)
     rules.plan_method("plan", rules.plans["plan"])
     return {f"{f.severity} {f.code.rsplit('td1_', 1)[-1]}" for f in rep.findings}
 

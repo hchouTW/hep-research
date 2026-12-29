@@ -960,6 +960,7 @@
   "tests.skills.hep_detector.test_coincidence_logic_simulation": 34.5,
   "tests.skills.hep_detector.test_coincidence_logic_exact_rate": 36.2,
   "tests.contracts.test_trigger_design": 8.3,
+  "tests.contracts.test_trigger_design_hit_times": 3.5,
   "tests.contracts.test_trigger_design_limits": 9.8,
   "tests.contracts.test_trigger_design_mutations": 110.0,
   "tests.contracts.test_trigger_design_mutations_rates": 115.0,

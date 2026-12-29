@@ -1,5 +1,5 @@
 """Versioned research contracts of the hep-research plugin (single canonical location)."""
-CONTRACTS_VERSION = "3.40.0"
+CONTRACTS_VERSION = "3.41.0"
 # Capabilities this reader implements; an artifact whose required_capabilities lists any other is rejected (F08).
 # stats:result-semantics (2.2.0): the artifact relies on the statistical-result semantic rules (contracts.validate,
 # _stat_semantics); a 2.1 reader does not implement them and must refuse it rather than read it under weaker rules.
@@ -235,7 +235,14 @@ CONTRACTS_VERSION = "3.40.0"
 # review_measurement_spec.py --check-bundle refuse with the reason (exit 2). Existing attestations of a 2.0.0 bundle
 # still verify (attestation.py keeps its digest rule). No artifact type, vocabulary term, envelope field or capability
 # changes (measurement:correction-keys-v1 stays): every 3.16 artifact keeps its outcome.
-# 3.40.0 (minor; trigger-selection task, phase T0; unreleased, the number is provisional until the task's final merge):
+# 3.41.0 (minor; known gaps of the trigger-design rules): TD0 and TD1 deduce what a veto rejects and what a coincidence
+# implies. New error trigger_design.td0_path_never_fires: the cuts, vetoes and seeds of a path exclude each other. A
+# reference that is efficient by construction, because the seeds imply what the path adds, is td1_reference_not_looser; one that
+# is looser only where a veto stops it is that error or td1_chain_not_decided. A chain that a coincidence of more channels
+# implies is no longer td1_chain_not_decided. Gated by the version: a design of contracts 3.40 keeps its outcome and gets
+# td0_path_never_fires as a warning. No field, vocabulary term or capability changes; a 3.40 reader reads a 3.41 design with the
+# warning of a newer minor and without these findings.
+# 3.40.0 (minor; trigger-selection task, phase T0; released with hep-research 0.94.0):
 # new artifact type trigger-design (contracts/schemas/ext_trigger_design.json, schema trigger-design/1; its release
 # candidate 1-rc was never released and is refused) with the rules TD0 to TD13 of contracts/trigger_design.py, run whatever
 # the validation mode; the standalone schema trigger-rate-table/1 (trigger_rate_table.json); the project check

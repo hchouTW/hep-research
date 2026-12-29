@@ -700,7 +700,7 @@ CASES = {
     "shared window with its length written as an integer": (coincidences(28.0, 10.0, 2.0, 2), {FAR}),
     "longer window of the reference": (coincidences(28.0, 10.0, 2.0, 3.0), {FAR}),
     "shorter window of the reference": (coincidences(28.0, 10.0, 3.0, 2.0), {FAR, UNDECIDED}),
-    "shared window over other terms": (coincidences(28.0, 10.0, 2.0, 2.0, extra="online_jet_et"), {FAR, UNDECIDED}),
+    "shared window over other terms": (coincidences(28.0, 10.0, 2.0, 2.0, extra="online_jet_et"), {FAR}),
     "majorities of two sets of channels": (majorities(32, 64), {UNDECIDED, "warning td1_cut_not_probed", FAR}),
     "majorities of one set of channels": (majorities(64, 64), {"warning td1_cut_not_probed", FAR}),
     "too many alternatives": (alternatives({"op": "and", "terms": [{"op": "or", "terms": [threshold(f"signal_{i}_{j}", 1.0) for j in range(8)]}
