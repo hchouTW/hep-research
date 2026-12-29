@@ -16,7 +16,7 @@ Software checks establish contract consistency only, not physical validity.
   bound of `efficiency.py turn-on` gives the ratio of distance and quoted error for `plateau_value` itself, if `--range` ends at or above the first plateau point.
   Examples: the records of the collider and streaming runs name their inputs and are dated after the samples they hold, and those of the collider run follow
   `--seed`. The space example runs the tools with one linear-algebra thread, so the hashes in its output do not depend on the number of threads; its README
-  names those that can differ on another processor. Numbers quoted in the READMEs are held by tests.
+  names those that can differ on another processor. Most numbers quoted in the READMEs are held by tests.
 - trigger-selection, routing and documents (phase T5). hep-detector names "trigger rates and logic" and hep-measurement "joint trigger and selection
   design" in the description and the Owns line. hep-measurement owns the choice of trigger settings under budgets, with or without the offline cuts;
   hep-detector computes and measures for given settings and runs the optimizer; hep-statistics fits turn-ons; hep-ml trains scores. New hand-over

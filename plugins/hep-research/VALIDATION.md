@@ -8922,6 +8922,17 @@ Three rounds of independent review: 2, 1 and 0 major findings, all corrected. Tw
 passed both. It now refuses only a missing or empty rule and one with a listed marker, and leaves every other rule open for a reader; it does not tell whether a
 rule is right. Passing checks show software consistency, not physical validity.
 
+## TRIGSEL-T6 (2026-12-28, Slurm and login node, E6): review of the whole trigger-selection task
+
+At `dc9175271` the full run (4 shards), the slow tier (23 modules with the registered gates C1 to C6 and E1 to E3) and the static checks pass; two static checks that need a
+host CLI and the live routing run (paid) were not run. The speed gate passes (0.17 and 0.55 times the kernel per evaluation, at most 88 s and 538 MB for 11000 evaluations).
+Each of the 14 faults of the task's list, planted in 23 variants, is refused by a test. One of them, a pull with sigma from the data, is refused by the test of the closure gate and
+by a check in the collider example, not reliably by the closure runs with 200 replicas. All artifacts of main keep their verdicts under contracts 3.40.0.
+
+Ten review assignments in five rounds, all by reviewers that wrote none of the files: one major finding (`trigger_emulation_check.py` flagged equal single-precision numbers
+written as text as different) and 36 minor ones, all corrected; the last review has no major finding. Not covered: three kinds of wrong design that the rules do not
+notice (`docs/dev/trigger-selection/gates/T6.md`). All data are synthetic. Passing checks show software consistency, not physical validity.
+
 ## GATE-INCLUDED-CORRECTIONS-NOT-READ (2026-12-27, E6): sci-fix, the comparison gate reads included_corrections
 
 Fix commit `0eb73da1d` on parent `4966fafb2` (S2, C2 D3, advisory SFA-2026-130; signed off by the maintainer on 2026-12-27). The gate compared the effects applied to the
