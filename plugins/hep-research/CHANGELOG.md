@@ -15,6 +15,8 @@ profiles and the adapter versions unchanged. No tool changes and no earlier resu
   are noted in the records: the header of the official P/S file says "P/Si", and the Cl/Ar ratio at 441-660 GV (0.2878) is not the quotient of the two
   published fluxes (0.394); the paper's figures show the same difference. The latest-result list was checked again on 2026-12-29.
   Profile `experiment:ams-02` 2.5.0 (from 2.4.0).
+- CI: `tools/optional_modules.json` lists `test_trigger_rate` for the extras `columnar` and `root-uproot`. The job `optional-selection` failed on main since
+  PR #538 because this list missed the module; the test itself passed.
 
 ## 0.94.0 (2026-12-29)
 

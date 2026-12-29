@@ -9195,9 +9195,10 @@ the release branch after this section, and verified on that export.
 
 Release branch `release/0.95.0`, based on `5299474a`, the merge of PR #540. Minor release, approved by the maintainer on 2026-12-29:
 - PR #540: the AMS-02 paper PRL 136, 241002 recorded in full (ten dataset records, claims C257-C274, source S84);
-- profile `experiment:ams-02` 2.5.0; contracts 3.40.0, `CORE_VERSION` 2.7.0, the other profiles and the adapter versions unchanged. No science correction and no tool change.
+- profile `experiment:ams-02` 2.5.0; contracts 3.40.0, `CORE_VERSION` 2.7.0, the other profiles and the adapter versions unchanged. No science correction and no tool change;
+- on the release branch: `tools/optional_modules.json` lists `tests.skills.hep_detector.test_trigger_rate` for `columnar` and `root-uproot` (approved by the maintainer on 2026-12-29).
 
-What changed on the release branch: version 0.95.0 in the same 15 files as 0.94.0; a CHANGELOG `0.95.0` section made from the former `Unreleased` entry; the manifest window of
+What changed on the release branch besides: version 0.95.0 in the same 15 files as 0.94.0; a CHANGELOG `0.95.0` section made from the former `Unreleased` entry; the manifest window of
 the plugin's `.gitattributes` moves to 0.72.0..0.95.0 (0.71.0 dropped). No committed output is regenerated.
 
 | Check | Result |
@@ -9207,7 +9208,9 @@ the plugin's `.gitattributes` moves to 0.72.0..0.95.0 (0.71.0 dropped). No commi
 | AMS-02 profile tests with version 0.95.0 | pass |
 | local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `check_ownership.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check` | pass |
 | CI on PR #540 at its final head | pass |
-| CI on main at `5299474a` | required to pass before the merge |
+| `optional_selection.py verify` with the new list on the CI records of main's run 52443477075 (`3352ef25`, 0.94.0) | pass; it failed with the old list |
+| CI on main at `5299474a`, all jobs except `optional-selection` | required to pass before the merge |
+| job `optional-selection` on main at `5299474a` | expected to fail as on 0.94.0: the list there misses the module; accepted by the maintainer for this merge |
 | CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
 
 Passing checks show software consistency, not physical validity.
