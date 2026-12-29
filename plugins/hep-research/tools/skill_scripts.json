@@ -1195,6 +1195,13 @@
    ]
   },
   {
+   "path": "skills/hep-ml/scripts/compare_quantized_scores.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
    "path": "skills/hep-ml/scripts/correct_inputs.py",
    "depth": 3,
    "skills": [
@@ -2476,7 +2483,7 @@
   {
    "skill": "hep-ml",
    "name": "sensitivity_and_gof.py",
-   "source": "skills/hep-ml/references/robustness-and-distribution-shift.md:263",
+   "source": "skills/hep-ml/references/robustness-and-distribution-shift.md:265",
    "matches": []
   },
   {
@@ -2804,7 +2811,7 @@
   }
  ],
  "counts": {
-  "scripts": 287,
+  "scripts": 288,
   "unresolved": 109,
   "named_without_main": 51
  }
