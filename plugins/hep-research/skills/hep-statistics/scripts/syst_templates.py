@@ -338,6 +338,10 @@ def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: f
                 out["sigma_mu"] = math.sqrt(col[0][0]) if col[0][0] > 0 else None
             except (TemplateError, LinAlgError):
                 out["sigma_mu"] = None
+            on = iv.at_kinks(found.plain, r.x, kinks, free, lower, upper) if out["sigma_mu"] is None and kinked and hess is not None else None
+            if on is not None and on.nll <= r.nll + iv.DNLL_TOL:       # the minimum is on the kink itself: the Hessian beside it has no meaning
+                r, hess, out["mu_hat"], out["theta"], out["nll"] = on, None, on.x[0], dict(zip(ts.names, on.x[1:])), on.nll
+                out["at_bound"] = {("mu" if i == 0 else ts.names[i - 1]): s for i, s in on.at_bound.items()}
             if out["sigma_mu"] is None and kinked and hess is None:
                 out["no_sigma"] = KINK_NOTE.format(", ".join(kinked))
             elif out["sigma_mu"] is None:

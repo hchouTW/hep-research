@@ -738,7 +738,7 @@ class _Card:
                     continue
                 out.append(tau * f - tau * a * math.log(f))   # Poisson(tau a | tau f), theta-free terms dropped
             else:
-                out.append(0.5 * (th[i] - a) ** 2)
+                out.append(0.5 * ((th[i] - a) * (th[i] - a)))       # not ** 2, which raises where the square leaves the range of a double
         return out
 
 
@@ -806,7 +806,7 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
             terms.append(_saturated_term(n, v) if n > 0 else v)
         for (i, form, w), a in zip(card.constraints, b["aux"]):
             if form != "poisson":
-                terms.append(0.5 * (th[i] - a) ** 2)
+                terms.append(0.5 * ((th[i] - a) * (th[i] - a)))
             elif not th[i] > 0.0:
                 return math.inf
             else:

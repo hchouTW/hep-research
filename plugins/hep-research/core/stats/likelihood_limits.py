@@ -178,6 +178,8 @@ def _lnl(n: float, mu: float) -> float:
 # ------------------------------------------------------------------- single bin
 NO_ERROR = 1e-9             # relative error of the background below which it counts as exact
 SMALL_ERROR = 1e-6          # error of the background, in units of s + b0, below which the shift of the profiled background is solved for directly
+SQUARES = 1e-140, 1e140     # sizes whose squares are far inside the range of a double (_ll1, constraint)
+WIDE = 1e4                  # error of the background from which the other form of the profiled background is used (_far_b_hat)
 
 
 def _b_hat(n: float, s: float, b0: float, sig: float) -> float:
@@ -185,6 +187,8 @@ def _b_hat(n: float, s: float, b0: float, sig: float) -> float:
     possible in a two-POI fit, cannot make the Poisson mean negative)."""
     if sig == 0.0:
         return b0
+    if not SQUARES[0] < sig < WIDE or not max(abs(s), abs(b0)) < SQUARES[1]:
+        return _far_b_hat(n, s, b0, sig)
     mean, var = s + b0, sig * sig
     if sig < SMALL_ERROR * mean:        # the shift from b0 itself: in the formula below its rounding is that of the mean, not of sig
         shift = 2.0 * var * (n - mean) / (mean + var + math.sqrt(max((mean + var) ** 2 + 4.0 * var * (n - mean), 0.0)))
@@ -194,7 +198,32 @@ def _b_hat(n: float, s: float, b0: float, sig: float) -> float:
     return max((-a + math.sqrt(max(a * a - 4.0 * c, 0.0))) / 2.0, 0.0, -s)
 
 
+def _far_b_hat(n: float, s: float, b0: float, sig: float) -> float:
+    """_b_hat for sizes whose squares leave the range of a double, and for a wide error, both of which a fit step far out in an
+    exponential factor proposes. Everything is in units of the largest size, without ** (it raises on overflow), and a small root is not
+    the difference of two large numbers. A size that is not finite gives inf, outside the domain."""
+    unit = max(abs(s), abs(b0), sig)
+    if not unit < math.inf:
+        return math.inf
+    q, u, v = sig / unit, s / unit, b0 / unit
+
+    def root(p, rest):                       # sqrt(p^2 + rest)
+        return abs(p) * math.sqrt(max(1.0 + rest / p / p, 0.0)) if abs(p) > 1.0 else math.sqrt(max(p * p + rest, 0.0))
+    if sig < SMALL_ERROR * (s + b0) and unit * q * q < u + v:                 # the shift from b0, as in _b_hat
+        p, rest = u + v + unit * q * q, 4.0 * q * q * (n - (s + b0))
+        return max(b0 + unit * (0.5 * rest / (p + root(p, rest))), 0.0, -s)
+    a, rest = unit * q * q + u - v, 4.0 * (q * q * (n - s) + u * v)              # b^2 + a b - rest / 4 = 0
+    if a <= 0.0:
+        return max(0.5 * unit * (root(a, rest) - a), 0.0, -s)
+    a += root(a, rest)
+    return max(2.0 * (unit * q * q / a * (n - s) + s / a * v), 0.0, -s)
+
+
 def _ll1(n: float, s: float, b: float, b0: float, sig: float) -> float:
+    if sig > 0 and not SQUARES[0] < sig < SQUARES[1] or not abs(b - b0) < SQUARES[1]:
+        value = _lnl(n, s + b)
+        pull = (b - b0) / sig if sig > 0 else 0.0
+        return max(value - 0.5 * pull * pull, NEG) if value > NEG else NEG
     return _lnl(n, s + b) - ((b - b0) ** 2 / (2.0 * sig * sig) if sig > 0 else 0.0)
 
 
@@ -1068,6 +1097,8 @@ class _ShapeModel:
     def constraint(self, th, aux):
         if self.k == 0:
             return 0.0
+        if any(abs(t) > SQUARES[1] for t in th):        # its square leaves the range of a double
+            return INVALID
         total = 0.0
         gauss_idx = [i for i in range(self.k) if not self.gamma[i]]
         if self.chol is not None:
@@ -1359,14 +1390,21 @@ class _ShapeModel:
 
     def glob(self, ns, aux, start=None):
         mu0 = max((sum(ns) - sum(self.b)) / max(sum(self.s), 1e-300), 0.1 * self._mu_unit(ns))
+        before = self.log.refused()
         g = self._glob_from(ns, aux, list(start) if start else [mu0] + [0.0] * self.k)
+        refused = self.log.failures() > before[0]           # this fit; one that ends lower and is accepted takes its place
         if self.log.context == "toy" or not self.k:
             return g
         u = self._mu_unit(ns)                       # the data, or their Asimov set: is there a lower minimum?
         here = FitResult([g[0] / u, *g[1]], g[2], "converged")
         for x in self._others(lambda v: self.nll(v[0] * u, v[1:], ns, aux), here, ns, None, [0.0] + [None] * self.k):
+            failures = self.log.failures()
             again = self._glob_from(ns, aux, [x[0] * u, *x[1:]])
-            g = again if again[2] < g[2] - SAME_MINIMUM else g
+            if again[2] < g[2] - SAME_MINIMUM:
+                g = again
+                if refused and self.log.failures() == failures:
+                    self.log.superseded(before)
+                    refused = False
         self._check_end(g[2])
         self.heights[tuple(ns)] = min(g[2], self.heights.get(tuple(ns), math.inf))
         self.known.setdefault(tuple(ns), []).append((g[0], list(g[1])))
