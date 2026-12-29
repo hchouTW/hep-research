@@ -57,6 +57,13 @@ session, so this map was rebuilt rather than copied; differences from the plan's
 | ml-training | Grouped splits, training, inference domain flags, calibration and ML artifacts | hep-ml | tool | yes | ML2, ML4 |  |
 | bdt-pipeline | BDT pipeline for analyses (cross-training, negative weights, working points) | hep-ml | tool | yes | ML3 |  |
 | ml-eras | Era changes in machine-learning studies | hep-ml | documentation | yes | ML1 |  |
+| ml-input-checks | Checks of a training table before training (sentinels, leakage, duplicates) | hep-ml | tool | yes | WP-O |  |
+| ml-hyperparameter-search | Hyperparameter search with grouped folds and a confirmation on unused events | hep-ml | tool | yes | WP-G |  |
+| ml-corrected-inputs | Simulated classifier inputs corrected to a control sample in data | hep-ml | tool | yes | WP-Q |  |
+| ml-score-application | Fold models applied to data and other samples, templates of systematic variations of a score | hep-ml | tool | yes | WP-C, WP-E |  |
+| ml-generated-samples | Report on a generated sample against full simulation | hep-ml | tool | yes | WP-I |  |
+| ml-sbi-diagnostics | Diagnostics of posterior draws and ratio estimates | hep-ml | tool | yes | WP-J |  |
+| ml-detector-signals | Machine learning on detector signals, with a worked example on synthetic pulses | hep-ml | tool | yes | WP-P |  |
 | literature-verification | Literature and citation verification, read levels, literature records, planned claims to recheck | hep-citations | tool | yes | Com1 |  |
 | claims-to-results | Claims linked to results, manuscript checks, citations checked against literature records | hep-authoring | tool | yes | Com2 |  |
 | terminology | Terminology and notation against a glossary | hep-authoring | tool | yes | Com3 |  |

@@ -1,0 +1,52 @@
+"""Damaged copies of the closing texts: check_texts.py must refuse each one, and accept the undamaged copy.
+
+Usage: python3 broken_variants.py --work EMPTY_FOLDER
+"""
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[5]
+VARIANTS = [
+    ("wrong option", "CHANGELOG.md", "`--fold-rule average`", "`--fold-rules average`"),
+    ("wrong script", "CHANGELOG.md", "new `scripts/apply_bdt.py`", "new `scripts/apply_bdts.py`"),
+    ("P0 entry changed", "CHANGELOG.md", "an AUC near 0.5.", "an AUC near 0.6."),
+    ("tool called unbuilt", "docs/capability-matrix.md", "planted sentinels,", "registered only, planted sentinels,"),
+    ("parked tool promised", "skills/hep-ml/README.md", "- `sbi_diagnostics.py`:", "- `omnifold_train.py`:"),
+    ("wrong option in the README", "skills/hep-ml/README.md", "`--mode hash --salt`", "`--mode hash --salts`"),
+    ("number changed", "VALIDATION.md", "0.4955 (0.0051)", "0.4965 (0.0051)"),
+    ("condition left out", "VALIDATION.md", "| 1.089 |", "| met |"),
+    ("private path", "docs/dev/hep-ml/follow-ups.md", "# Follow-ups", "# Follow-ups /ceph/x"),
+]
+
+
+def run(root):
+    script = root / HERE.relative_to(ROOT) / "check_texts.py"
+    return subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=300).returncode
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("--work", type=Path, required=True)
+    copy = p.parse_args().work / "plugin"
+    shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns("*.root", "*.b64", "*.npz", "__pycache__"))
+    result = {"undamaged copy accepted": run(copy) == 0}
+    for name, file, old, new in VARIANTS:
+        path = copy / file
+        text = path.read_text(encoding="utf-8")
+        if old not in text:
+            raise SystemExit(f"{name}: the text to damage is not in {file}")
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+        result[name] = run(copy) == 1
+        path.write_text(text, encoding="utf-8")
+    shutil.rmtree(copy)
+    print(json.dumps({"found": sum(result.values()), "of": len(result), "result": result}, indent=1))
+    return 0 if all(result.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -4,7 +4,57 @@
 | --- | --- |
 | Driver | Local addition at T0: the optional configuration key `exclude` becomes `sbatch --exclude`, because the site has nodes that the author leaves out. No rule on gates, reviews, ownership or budget was changed |
 | Driver | Local changes on 2026-12-28 for a slow file system: the checkout of a run worktree no longer holds the state lock, its removal runs in the background, and one array gets at most three eighths of the cores. No rule was changed. Later the same day: a job makes its tree itself, as a shared clone at the fixed commit on the disk of the node, instead of a worktree on the shared file system; checked by a rerun of G1 and 20 test modules on a commit whose gates had passed the old way |
-| Test environment | On several nodes (hpa-wn17, hpa-wn19, hpa-wn24) `test_ddp_skeleton_two_gloo_processes` hangs because gloo uses the network interface. Jobs set `GLOO_SOCKET_IFNAME=lo`. The test could set it itself, since it is meant for one node on loopback |
+| Test environment | On several nodes `test_ddp_skeleton_two_gloo_processes` hangs because gloo uses the network interface. Jobs set `GLOO_SOCKET_IFNAME=lo`. The test could set it itself, since it is meant for one node on loopback |
+
+The open points of the lane folders, each once (collected in FIX-4; the folder in brackets has the details). Points that a join or a repair unit closed are left out. Limits that only describe a method stand on
+the reference pages and in the help.
+
+### For the author
+
+| Point | Why |
+| --- | --- |
+| Runs of the 24 behaviour cases with a model (m1): about USD 23 for Sonnet with 3 repeats, about USD 4 for a first look | Paid. No model has answered them; whether a right answer is refused is not known |
+| A run of `train_bdt.py` with `device: cuda` (f2), the comparison of the network trainer between CPU and GPU, row A19 (d1), and the public benchmark WP-M2 | No GPU was used; the benchmark needs approval |
+| Parked lanes: finish L (three findings of its first review), start H and K, or drop them. The way back for each is in `lanes/fix-3/follow-ups.md` | Hours. If K is dropped and not only parked, the case `bump-hunt` goes as well (`lanes/m1/follow-ups.md`) |
+| `hep_metrics.cell_resample`: when another event has the same coordinates, the cell can close without its own negative event, which stays negative while `cells_still_negative` is 0 (f1, d1) | The repair (the cell starts with its own event) changes results: scientific-fix record and sign-off. Until then `train_bdt.py` ends as `incomplete` and the network trainer warns |
+| `unbinned_fit.py`, `sweights`: Newton steps below 1e-12 did not end for 2 of 8 samples of 1,000,000 events (q3) | Owner hep-statistics. It stops with an error, so there is no wrong result |
+| Size of `STATE.json`: 1.0 MB, three quarters of it the list of jobs | Not in the upload package (`docs/dev/` is left out), but in the repository. The driver could write finished jobs in short form |
+
+### For the merge (T10)
+
+| Point | What to do |
+| --- | --- |
+| CHANGELOG | Remove what stands between the marks `HEP-ML-P0` as far as the P0 release lists it, and what stands between the marks `IN-0.93.0`. Git puts new entries into the released 0.93.0 section without a conflict: look for them there and move them to Unreleased |
+| VALIDATION.md, science-correction ledger, advisories | The P0 sections come with the P0 release; next free advisory numbers |
+| `evals/behavior/DESIGN.zh-Hant.md`, line 109 | Says about 1,550 runs for a release, `plan` gives 2,499. Older than this task |
+
+### Tools and tests
+
+| Owner | Point |
+| --- | --- |
+| `apply_bdt.py` | Two samples that write one new group in different spellings get different folds, and no tool compares them. A group name that lost its value (few digits) cannot be recognized; an id column in the training closes the gap (c1). It could show `flagged_fraction` and the reasons of `domain_not_modelled` (c2). `calibration.py` does not record for which fold rule its scores were made (c1) |
+| `train_bdt.py` | The response, resolution and outliers of a regression are weighted with \|w\|; `_signed_quantiles` in `training_loop.py` has a rule for signed weights (d1). An event-number column in single precision merges numbers above 2^24 without a message (c2). A run that ends as `rejected` or `incomplete` early leaves the summary of an earlier run (a). Working points are on stdout only (jn-2) |
+| `check_surrogate_domain.py`, `DomainModel` | Features in small units are dropped as directions without variance; discrete features can put many events exactly on a threshold; IndexError when all held-out rows belong to one group; with an exact relation such as c = a + b, 20% to 99% of the usual events are flagged when they come in single precision. `train_bdt.py` avoids all four, the networks, `train_emulator.py` and the script itself do not (c2) |
+| `score_systematics.py` | Weights of one event in float32 in one file and float64 in the other give a relative shift of 1e-8, and an unchanged bin then counts as smoothable (jn-2). It could name the rows without a domain check (c1) |
+| `inference.py` | Writes the domain record `full_model` for parameterized models only (jn-2). A regression with several outputs has no form in I3 and is refused by `--scored-sample` (d2) |
+| `calibration.py` | Empty id cells of a CSV file count as one repeated id and are not refused, unlike a null in a JSON sample (fix-4). A test of the uncertainty of a temperature would tell right from wrong maps with few events (q2) |
+| `search_hyperparameters.py` | No searches over models of particle sets, and none with trainer options that need more columns, such as a protected variable. `confirm` does not check the number of threads. Most of its time on large tables was not profiled (g, jn-4). Independent tables with one row per channel can still be refused when runs have a common offset; the page gives the way out (jn-4) |
+| `compare_model_runs.py` | Fewer degrees of freedom for skewed scores of few trainings (jn-4). `student_t_quantile` stops at 1000, which cuts the seed-score interval for 2 seeds at a level of 0.9994 or more; for `lower_is_better` seed scores `best_of_n_difference` compares the worst scores (n3) |
+| `generative_report.py` | Event weights, inputs at the level of cells, an interval for the kernel distance on another scale, conditions that differ inside a group (i). <!-- OPEN-FIX-2: groups in one sample only; restore the case "groups-in-one" --> |
+| `correct_inputs.py` | A damaged tree file with a wrong child index can stop the process inside xgboost when its hash was changed to match (q1). A named cut that few runs feed rarely closes, and the correlation of two rare columns does not (q1) |
+| `sbi_diagnostics.py` | Weighted draws; a column of full precision that holds one draw of a file with rounded draws; the power for a wrong correlation (j) |
+| `waveform_regressor.py` | A predicted uncertainty that contains the differences between channels; a probability that there is a second pulse; no command line for the user's own tables; slow with jitter and a second pulse together (p2, jn-5) |
+| `make_grouped_splits.py` | A manifest of random groups has no record `assignment`, so `--extend` needs `--folds` again (q3). `--mode hash` refuses a CSV table with a suffix such as `.txt` (o1). It could refuse one group in two spellings when it makes the manifest (b2) |
+| `table_reader.py` | A row without a list (null, not empty) has no rule in I1 (o1) |
+| `syst_templates.py` (hep-statistics) | `smooth` takes the errors of the bins as independent, while migration correlates them (e) |
+| `ml-assisted-inference.md` (hep-statistics) | "Report coverage as a function of the parameter" reads as if a correct posterior were nominal at every value of the parameter; see `sbi-training.md` (j) |
+| `uncertainty-and-calibration.md` | The Gaussian likelihood gives badly fitted regions ever less weight; the remedy with a factor sigma^(2 beta) is written in `lanes/p1/follow-ups.md`, with its source (p1) |
+| Behaviour cases | In all twelve decisions the user is wrong; cases with a sound proposal would measure needless objections (m1) |
+| CI | No job has xgboost and pyhf together, so the pyhf half of the template check never runs there (jn-2). The tests that need xgboost and pyarrow or uproot together do not run there either: the job of the `bdt` extra has no table packages, the job of the table packages no xgboost (fix-4) |
+| `examples/analysis-to-paper/` | The committed output was written by plugin 0.54.0 (a) |
+| Records of lanes | `broken_variants.py` of e, g and jn-2 replace texts that later joins changed; the variants for the present code are in jn-2, jn-4 and jn-3 |
+
+<!-- OPEN-JN-6: closes the three inputs of `apply_bdt.py`, the sentinel in single precision, the second function for sentinels, the name of the parked tool in `inference.py`; add what it leaves open -->
 
 ## Conditions of the lanes that are not met
 
@@ -13,12 +63,16 @@ The rows are not edited in the cards (Section 3.8, step 4). Details in the lane 
 | Lane, row | Result | Why it stands |
 | --- | --- | --- |
 | E, C4 (control) | Too weak by construction, not met | Calculation of the reviewer, `lanes/e/follow-ups.md` |
+| I, "closed form, kernel", "hundred-events", "U3, only-tail" | Exact kernel distance more than two errors above the estimate in 6.5% of 1,500 toys; one false alarm in 51 reports; stated power of the tail 0.944 instead of 0.95 | The estimate is unbiased and decides nothing; the other two conditions were wrong by the ruling of the reviewer. `lanes/i/follow-ups.md` |
+| JN-4, C1: the 95% interval covers at least 93% | 91.9% in one of four cells | Condition judged wrong in review 1; the limit stands in the help and on two pages |
 | P2, W13: error on held-out channels larger in every training | Smaller in 1 of 20 and in 1 of 10 trainings | Condition wrong: 16 channels of training drawn at random can be harder than 200 others; mean difference 0.26 (0.07) |
 | P2, W21: warnings on coverage | No warning for held-out channels in 5 of 20 trainings; a needless warning in 1 of 10 | The first was wrong code and is fixed. The second is a wrong condition: the errors are not Gaussian, the exact posterior covers 69.6% (0.4%) |
 | Q2, S2: outcome `biased` after a Platt map in at most 10% of the toys with calibrated input | About 15% to 85% in 16 of 192 cases | Condition wrong, ruling of the reviewer in round 2: the fitted map is wrong there, and 60% to 96% of the alarms return on new samples in the four cases tested. The code is unchanged |
 | B1, own row: coverage 0.683 (0.04) and size within 10% at 20 or more expected effective entries | 8 values outside, all with scores in steps of 0.1 (6 of 31 judged chosen-cut and 2 of 63 signal-efficiency values with tied scores) | Condition wrong for tied scores, ruling of the reviewer in round 1: the true standard deviation itself covers 0.640 to 0.658 in seven of them; the eighth is 11% too large. The code is unchanged |
 | N1, both samples weighted alike (row added after review round 5) | 10.5% to 13.0% false alarms at weight 50 and 100, limit 10% | Stated as a limit on the page and in the ledger gap |
 | N1, heavily weighted value absent from the weighted sample, beside an unweighted one (row added after review round 5) | 4% to 83% false alarms at weights of 20 to 200, limit 10% | Not covered by the method; the output carries a `remark` when the distances see it |
+
+Not run: D1, A19 (no GPU); the rows of WP-H and WP-K in JN-5 (lanes parked).
 
 ## Budget rule of Section 3.9 not kept (2026-12-28)
 

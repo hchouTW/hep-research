@@ -296,9 +296,11 @@ jobs:
     # The hep-ml modules with PyTorch tests (sci-fix ML-DOMAIN among them) run with a pinned torch; a test skipped for
     # PyTorch fails the job (tools/run_required_backends.py), except the clean-degradation tests meant for its absence,
     # which the jobs without torch run. Required. The unpinned optional (torch-cpu) job stays as an early warning for
-    # new PyTorch releases; bump the pins here when it passes on a newer one.
+    # new PyTorch releases; bump the pins here when it passes on a newer one. pyarrow, uproot and awkward are required
+    # too: no other job has them together with torch, and the tests of particle lists from Parquet and ROOT need both.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # the listed modules took 19 to 40 min on shared cluster nodes with 4 cores (2026-12-28); not yet timed on a runner
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
@@ -310,10 +312,11 @@ jobs:
         run: |
           python -m pip install -r requirements-ci.lock
           python -m pip install "torch==2.14.1" "torchvision==0.29.1" --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
-      - name: PyTorch tests, no skip allowed for torch
+          python -m pip install "pyarrow==27.0.0" "uproot==5.7.9" "awkward==2.16.0"
+      - name: PyTorch tests, no skip allowed for torch or the table packages
         run: |
           mkdir -p ../../check-runs
-          python tools/run_required_backends.py --require torch==2.14.1,torchvision==0.29.1 \
+          python tools/run_required_backends.py --require torch==2.14.1,torchvision==0.29.1,pyarrow==27.0.0,uproot==5.7.9,awkward==2.16.0 \
             --allow-skip-reason "only meaningful when PyTorch is not installed" \
             --modules tests.contracts.test_t12_a13_gpu,tests.skills.hep_ml.test_assets_smoke,tests.skills.hep_ml.test_audit_domain_method,tests.skills.hep_ml.test_audit_metric_layer,tests.skills.hep_ml.test_audit_small_corrections,tests.skills.hep_ml.test_audit_train_keys,tests.skills.hep_ml.test_hep_losses,tests.skills.hep_ml.test_hep_ml_skill,tests.skills.hep_ml.test_inference_set_models,tests.skills.hep_ml.test_interfaces_torch,tests.skills.hep_ml.test_join_network_chain,tests.skills.hep_ml.test_join_pulses,tests.skills.hep_ml.test_join_search_torch,tests.skills.hep_ml.test_join_templates_torch,tests.skills.hep_ml.test_search_hyperparameters,tests.skills.hep_ml.test_set_classifier,tests.skills.hep_ml.test_train_classifier_tasks,tests.skills.hep_ml.test_trainer_oracles,tests.skills.hep_ml.test_training_loop,tests.skills.hep_ml.test_training_pipeline,tests.skills.hep_ml.test_waveform_regressor \
             --out ../../check-runs/torch-backend.json
@@ -330,7 +333,8 @@ jobs:
     # fails the job (tools/run_required_backends.py). Required. tests/tools/test_pyproject.py checks that every module
     # with such a test is listed. Bump the pins together with the `bdt` extra in pyproject.toml.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # the listed modules took 20 to 51 min on shared cluster nodes with 4 cores (2026-12-28); not yet timed on a runner
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0

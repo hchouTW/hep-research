@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 332390,
+   "bytes": 332832,
    "uncited": 0
   },
   "hep-review": {
@@ -4675,6 +4675,7 @@
     "skills/hep-detector/references/readout-digitization-and-overlay.md",
     "skills/hep-detector/references/silicon-hit-reconstruction.md",
     "skills/hep-detector/references/transition-radiation-detectors.md",
+    "skills/hep-ml/README.md",
     "skills/hep-ml/SKILL.md",
     "skills/hep-ml/assets/waveform_regressor.py",
     "tests/skills/hep_ml/test_lane_p1.py"
@@ -4929,8 +4930,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-weights.md",
    "owner": "hep-ml",
-   "bytes": 6963,
-   "lines": 88,
+   "bytes": 7202,
+   "lines": 90,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/assets/bdt_weights.py",
@@ -5007,8 +5008,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 36554,
-   "lines": 419,
+   "bytes": 36757,
+   "lines": 420,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",

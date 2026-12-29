@@ -1,0 +1,34 @@
+unit: FIX-4
+status: draft          # closed after JN-6, FIX-2, FIX-3 and train 26 (Q3) are taken in
+branch: task/hep-ml-fix-4
+base: 3528b915f        # head of FIX-3, before its merge
+open_marks:            # python3 studies/check_texts.py --final refuses them
+  OPEN-JN-6: [CHANGELOG.md (two), docs/capability-matrix.md, VALIDATION.md, follow-ups.md]
+  OPEN-FIX-2: [CHANGELOG.md, docs/capability-matrix.md, VALIDATION.md, follow-ups.md]
+  OPEN-Q3: [VALIDATION.md]
+after_the_take_in:
+  - JN-6: texts of lanes/jn-6/changelog.md; its two refusals (ROOT branch made after the first events, Parquet folder with mixed types) belong into the list of behaviour changes
+  - FIX-2: generative_report.py compares nothing when only one sample has groups; whether that is changed is decided with FIX-2
+  - Q3: CHANGELOG entry (lanes/q3/changelog.md), row in VALIDATION.md, the pilot note on R6, open points; in ml-analysis.md the route to data-strategy.md for training labels from data; in ml-analysis-weights.md a link to its section "sWeights as training weights" for the two numbers on cell resampling
+  - Q3 brought a CI module list with test_lane_q3 and texts with the parked tools back into view; take the version without the parked tools
+  - the P0 hash in studies/check_texts.py is that of the base; FIX-2 changes the P0 text, so set it again from the integration branch
+found_in_lane_texts:   # wrong, outdated or without a record; the shared files have the corrected statement
+  - "q2: an id column without one id per event is refused: only in JSON samples; empty cells of a CSV file count as one repeated id"
+  - "c1: events of unknown groups get the hash of the event key: only when the manifest alone knows the folds; a hash manifest gives them the rule of the group"
+  - "o2, d1, help of make_grouped_splits.py: Parquet and ROOT as soon as the reader has them: it has them"
+  - "s1: the command line does not offer PFN and ParTLite: it does"
+  - "d2 and help of inference.py: compare_quantized_scores.py: parked, JN-6 removes it"
+  - "jn-7: 52.8% against 56.0%: numbers of the second review of C2, not in the repository; lanes/c2/state.yaml has 53.8% and 57.1%"
+  - "f2, jn-7: times are ratios to the integration branch or to S2, not to 0.93.0"
+  - "f1: 7 to 9 times, d1: 10 to 15 times: ranges; the records have one value each, 7.6 and 13.3"
+  - "tested (E1): the lanes ran on E6"
+  - "jn-1 to jn-4: before, it was refused: about tools that were never released, so not in the list for users of 0.93.0"
+  - "q2/follow-ups.md: 16 of 168 cases; state.yaml: 16 of 192"
+  - "capability matrix: no bdt job in CI; README: SKILL.md under 8 KiB: both were wrong before this task's end"
+ci:
+  torch-backend: pyarrow, uproot and awkward pinned and required, time limit 60 minutes (its modules took 19 to 40 minutes in trains 22 to 26)
+  bdt-backend: time limit 60 minutes (20 to 51 minutes in the same trains)
+  not_shown: no run on a GitHub runner; permissions, secrets and module lists unchanged
+broken_variants: {of_the_checker: 9, found: 9, undamaged_copy: accepted}
+gates: {}              # after the take-in
+core_hours: 0          # login node only
