@@ -13375,8 +13375,8 @@
    ],
    "review": {
     "by": "maintainer (hchouTW)",
-    "date": "2026-12-06",
-    "scope": "whole entry, with the stated gaps: C2 D3, below the S1 minimum C3 D2, accepted; one counted independent kind, the exhaustive boundary oracle over pairs of photon numbers around 2^53, 2^62 and 2^63 (a boundary set, C4 not claimed); the PTRS part is evidenced only through the test-hook build; on the parent several cases already exit 2 for another reason; includes the follow-ups recorded in the entry"
+    "date": "2026-12-29",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps; renews the sign-off of 2026-12-06 (C2 D3) after a second counted independent kind (analytic) was added"
    }
   },
   {
