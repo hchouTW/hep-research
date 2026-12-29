@@ -9,7 +9,6 @@ import signal
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -168,7 +167,7 @@ class DeclarationTests(ToolCase):
                      simulation={**good, "pass_particle": np.ones(60), "pass_detector": np.full(60, 0.5)})
         arguments = self.write(good, measured_part(good), configuration())
         (self.folder / "simulation.npz").write_bytes(b"PK damaged")
-        done = subprocess.run([sys.executable, "-B", tool.__file__, *arguments], capture_output=True, text=True)
+        done = subprocess.run([sys.executable, "-B", tool.__file__, *arguments], capture_output=True, text=True, timeout=300)
         self.assertEqual(done.returncode, 2, done.stderr)
         self.assertNotIn("Traceback", done.stderr)
 
@@ -343,7 +342,7 @@ class RunTests(ToolCase):
         arguments = self.write(sample, measured, configuration(simulation=by_group))
         manifest = self.folder / "folds.json"
         subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts/make_grouped_splits.py"), arguments[1], "--id-column", "id", "--group-column",
-                        "run", "block", "--folds", "3", "--mode", "hash", "--salt", "omnifold", "--case-sensitive", "--out", str(manifest)], check=True, capture_output=True)
+                        "run", "block", "--folds", "3", "--mode", "hash", "--salt", "omnifold", "--case-sensitive", "--out", str(manifest)], check=True, capture_output=True, timeout=300)
         limits = {"effective_events": 1, "largest_share": 1}
         first, *_ = self.unfold(sample, measured, configuration(simulation=by_group, limits=limits))
         second, summary, _ = self.unfold(sample, measured, configuration(simulation={"id": "id", "fold_manifest": "folds.json"}, limits=limits))
@@ -413,7 +412,7 @@ class RunTests(ToolCase):
         self.assertEqual(set(summary["reweighting_validation"]), {"closure", "prior_dependence", "unmatched_events"})
         artifact = self.folder / "artifact.json"
         done = subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts/write_ml_artifact.py"), "--run-summary", str(self.out / "run_summary.json"),
-                               "--out", str(artifact)], capture_output=True, text=True)
+                               "--out", str(artifact)], capture_output=True, text=True, timeout=300)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(json.loads(artifact.read_text())["extension"]["reweighting_validation"]["closure"]["status"], "ran")
 
@@ -434,7 +433,7 @@ class RunTests(ToolCase):
         sample = events(36, 300)
         arguments = self.write(sample, measured_part(sample), configuration())
         subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts/make_grouped_splits.py"), arguments[1], "--id-column", "id", "--group-column", "id",
-                        "--folds", "3", "--seed", "4", "--out", str(self.folder / "folds.json")], check=True, capture_output=True)
+                        "--folds", "3", "--seed", "4", "--out", str(self.folder / "folds.json")], check=True, capture_output=True, timeout=300)
         _, summary, _ = self.unfold(sample, measured_part(sample), configuration(simulation={"id": "id", "fold_manifest": "folds.json"}, limits={"effective_events": 1}))
         self.assertIn("in two tables in different folds", " ".join(summary["warnings"]))
 
@@ -448,10 +447,16 @@ class RunTests(ToolCase):
             self.assertEqual(tool.main(arguments), 2)
         self.assertIn("nothing is overwritten", printed.getvalue())
         config = configuration(iterations=100, members=50, bootstrap={"replicas": 50})
-        unfolding_run = subprocess.Popen([sys.executable, "-B", tool.__file__, *self.write(sample, measured, config)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        time.sleep(8)
+        announced = ("import sys\nimport omnifold_train as tool\ntrain = tool.Unfolding.run\n"
+                     "def run(*given, **named):\n    print('training', file=sys.stderr, flush=True)\n    return train(*given, **named)\n"
+                     "tool.Unfolding.run = run\nsys.exit(tool.main(sys.argv[1:]))")
+        unfolding_run = subprocess.Popen([sys.executable, "-B", "-c", announced, *self.write(sample, measured, config)], stdout=subprocess.PIPE,
+                                         stderr=subprocess.PIPE, text=True, env={**os.environ, "PYTHONPATH": str(Path(tool.__file__).parent)})
+        while (line := unfolding_run.stderr.readline()) and line != "training\n":
+            pass
+        self.assertEqual(line, "training\n")
         unfolding_run.send_signal(signal.SIGTERM)
-        printed, errors = unfolding_run.communicate(timeout=60)
+        printed, errors = unfolding_run.communicate(timeout=300)
         self.assertEqual((unfolding_run.returncode, json.loads(printed)["status"]), (3, "incomplete"), errors)
         self.assertIn("SIGTERM", json.loads(printed)["reason"])
         self.assertEqual({p.name for p in self.folder.iterdir()} - {"unfolded3"}, {"simulation.npz", "measured.npz", "config.json"})

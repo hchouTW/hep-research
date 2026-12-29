@@ -23,8 +23,8 @@ Each simulated event has a particle level t, a detector level r and a weight w. 
 - With binned inputs the method is iterative Bayesian unfolding ([O], Eq. 4 and the text after it; [G], Section II). Test it that way once: one-hot bin
   features and a classifier that has converged. 200 trees at rate 0.1 agree with the D'Agostini iterations; 50 do not.
 - Stopping after a finite number of iterations is the regularization: less variance, more bias toward the prior ([O], Appendix).
-- `step_two`: `full` learns the map from the original simulation, `incremental` from the iteration before. [G] (Section III.B.1.c) reports that CMS
-  found the second one worse, with a larger variance of the weights, and that this has not been tested extensively.
+- `step_two`: `full` learns the map from the original simulation, `incremental` from the iteration before. [G] (Section III.B.1.c) reports that one
+  measurement found the second one worse, with a larger variance of the weights, and that this has not been tested extensively.
 
 ## Declarations without a default
 
@@ -45,8 +45,8 @@ The tool refuses a configuration that lacks one of these, and one that the table
   luminosity of the measured sample first. Otherwise the scale of the simulation drops out after the first iteration, except with `inefficiency: prior`.
 - [G] (Section III.D.a) recommends simulated background as events with negative weights for backgrounds that matter, and lists tests of such methods as
   open work (Section IV.A). `add-to-simulation` needs no negative weight.
-- **Negative weights.** Signed training is unstable where the net weight of a region is near zero ([ml-analysis-weights.md](ml-analysis-weights.md)). ATLAS
-  replaced such weights by positive ones with a smaller spread before the unfolding ([G], Section III.C.b); the tool does not do this.
+- **Negative weights.** Signed training is unstable where the net weight of a region is near zero ([ml-analysis-weights.md](ml-analysis-weights.md)). One
+  measurement replaced such weights by positive ones with a smaller spread before the unfolding ([G], Section III.C.b); the tool does not do this.
 - Limits of the method that no setting removes: the detector response of the simulation is taken as right ([O], Appendix), and a feature that drives the
   response but is not an input biases the result ([O], introduction).
 
@@ -67,12 +67,12 @@ The tool refuses a configuration that lacks one of these, and one that the table
   saw its group. Later steps use weights that were made with models of other folds, so the separation is exact per training, not over the chain. If the measured
   events are simulated ones, give both tables the same rule.
 - **Members** repeat the whole chain with other seeds; the weights are averaged per event (`mean` or `median`). [G] (Section III.E): typically 4 to 10
-  trainings, 100 in two ATLAS measurements, and the standard error over the members enters as an uncertainty. With XGBoost members differ only when
+  trainings, 100 in two measurements, and the standard error over the members enters as an uncertainty. With XGBoost members differ only when
   `subsample` is below 1.
 - **Replicas** give every group a Poisson(1) weight, independently in data and simulation, and repeat all trainings. [G] (Section III.I) quotes 50 to 100 replicas.
   With one member each, the scatter contains the training noise too. The covariance of R replicas has rank R - 1 at most.
 - **`--prior-weights`** starts from another particle-level distribution. The factor must be a function of the particle-level features; anything else changes the
-  response as well. ATLAS estimated this uncertainty from a prior reweighted to describe the data with a method other than OmniFold ([G], Section III.F.1).
+  response as well. One measurement estimated this uncertainty from a prior reweighted to describe the data with a method other than OmniFold ([G], Section III.F.1).
 - **Cost:** iterations x steps (2 to 4) x folds x (members + replicas x members per replica + priors x members + members for closure) trainings. `trainings` in the
   output has the number. With 1,000,000 events per sample, 4 features and 4 threads, 50 XGBoost trainings took 4.3 minutes and 1.2 GB.
 
