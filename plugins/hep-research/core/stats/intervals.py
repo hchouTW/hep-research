@@ -945,7 +945,8 @@ def at_kinks(f, x, kinks, free, lower, upper) -> Fit | None:
         if released is not None:
             on.remove(released)
             continue
-        if smooth and not _lowest_around(f, r, smooth, free, lower, upper):
+        # the others in on have a slope to both sides, which holds them while the smooth ones move a little
+        if smooth and not _lowest_around(f, r, smooth, [i for i in free if i in smooth or i not in on], lower, upper):
             return None
         return Fit(r.x, r.nll, True, [], {**r.at_bound, **dict.fromkeys(on, "kink")}, r.boundary, r.matrix)
     return None
