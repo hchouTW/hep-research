@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 372043,
+   "bytes": 373084,
    "uncited": 0
   },
   "hep-review": {
@@ -4686,7 +4686,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "16d25efa7 2026-12-28"
+   "last_commit": "beaf8e15f 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/distributed-training.md",
@@ -4920,8 +4920,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
    "owner": "hep-ml",
-   "bytes": 10643,
-   "lines": 148,
+   "bytes": 11684,
+   "lines": 154,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/detector-signal-ml.md",
@@ -4929,10 +4929,11 @@
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/serving-architecture.md",
     "skills/hep-ml/scripts/compare_quantized_scores.py",
-    "tests/skills/hep_ml/test_compare_quantized_scores.py"
+    "tests/skills/hep_ml/test_compare_quantized_scores.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "3ae820745 2026-12-28"
+   "last_commit": "c5e8d17cd 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-weights.md",
@@ -4997,7 +4998,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "dbd133fef 2026-12-28"
+   "last_commit": "beaf8e15f 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/monitoring-and-lifecycle.md",

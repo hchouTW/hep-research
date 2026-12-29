@@ -13,7 +13,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 87 | 1506 | 0 |
 | hep-measurement | 14 | 218 | 0 |
-| hep-ml | 45 | 372 | 0 |
+| hep-ml | 45 | 373 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 630 | 0 |
 | hep-theory | 31 | 257 | 0 |
@@ -324,7 +324,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `data-strategy.md` | hep-ml | 22.9 | no | 5 | - | 0593b92c7 2026-12-28 |
 | `debugging-pytorch.md` | hep-ml | 1.2 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `deep-learning-guide.md` | hep-ml | 11.7 | yes | 10 | hep-computing | 2295bf8b4 2026-12-05 |
-| `detector-signal-ml.md` | hep-ml | 31.8 | yes | 10 | hep-detector | 16d25efa7 2026-12-28 |
+| `detector-signal-ml.md` | hep-ml | 31.8 | yes | 10 | hep-detector | beaf8e15f 2026-12-29 |
 | `distributed-training.md` | hep-ml | 4.6 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `efficient-finetuning.md` | hep-ml | 2.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `evaluation-metrics.md` | hep-ml | 2.0 | no | 4 | - | 9257d7b5d 2026-10-15 |
@@ -339,9 +339,9 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `mixed-precision.md` | hep-ml | 4.0 | no | 6 | - | 9257d7b5d 2026-10-15 |
 | `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 29.8 | no | 10 | - | 7676093c1 2026-12-29 |
 | `ml-analysis-training-and-data.md` | hep-ml | 17.1 | no | 8 | - | bac8365c9 2026-12-29 |
-| `ml-analysis-validation-and-deployment.md` | hep-ml | 10.6 | no | 6 | - | 3ae820745 2026-12-28 |
+| `ml-analysis-validation-and-deployment.md` | hep-ml | 11.7 | no | 7 | - | c5e8d17cd 2026-12-29 |
 | `ml-analysis-weights.md` | hep-ml | 7.0 | no | 13 | - | 083c616bf 2026-12-28 |
-| `ml-analysis.md` | hep-ml | 7.9 | yes | 27 | hep-detector, hep-measurement | dbd133fef 2026-12-28 |
+| `ml-analysis.md` | hep-ml | 7.9 | yes | 27 | hep-detector, hep-measurement | beaf8e15f 2026-12-29 |
 | `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | 9257d7b5d 2026-10-15 |
 | `multivariate-analysis-bdt-nn.md` | hep-ml | 37.1 | yes | 15 | hep-detector | 985d8c493 2026-12-28 |
 | `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | 9257d7b5d 2026-10-15 |
