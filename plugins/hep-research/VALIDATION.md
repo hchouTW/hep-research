@@ -12176,3 +12176,21 @@ followed it, so the last digit of the data chose the result. Now the size there 
 | 719 random fits (peak, power law, cut-off, wave), starts off by up to a factor 4: global minimum / another / refused | before: 492 / 112 / 115; after: 518 / 127 / 74 |
 | 681 other random fits accepted after the change, searched again with Nelder-Mead from the result | 0 with a lower chi2 nearby |
 
+## HEPSTATS-TEMPLATE-KINK-SIGMA (2026-12-29, CI and login node, E6): the error of mu on the kink of a template fit
+
+CI on macOS failed `test_a_minimum_on_several_kinks_beside_an_accepted_point`: the search ended 5e-5 widths beside the kinks and an error of mu of 1.15 was printed, where the sides have 1.82 to 2.81. The
+same happened on E6 with inputs changed in the last digit. Cause: differences across a kink mix its two sides; with both variations on one side of the nominal yields the correlation with mu cancels.
+Now -ln L is continued smoothly from each side and its Hessian taken there (`6fb8f8e00`). An error outside those of the sides is not given; one from a single side is replaced by the exact one.
+
+Judge: an own likelihood in 40-digit arithmetic (mpmath), Hessian on each side; random inputs with 1 to 4 bins, 1 to 3 background, signal and shape nuisances, `code0` and `code1`, 1 to 20 %, 40 % of
+them with both variations on one side; tolerance 3 %. Same seeds, same time for each version.
+
+| Version | Error right or between the sides | Wrong | Printed where the kink holds the fit | None given |
+|---|---|---|---|---|
+| 0.81.0 | 1,226 | 385 | 194 | 0 |
+| 0.95.0 | 8,047 | 2,443 | 1,265 | 0 |
+| `ca513fda9`, before the fix | 983 | 163 | 5 | 630 |
+| `6fb8f8e00`, after | 917 | 0 | 0 | 791 |
+
+All wrong errors belong to fits with a nuisance within 0.001 of its kink. Wrong errors were as small as 0.08 times the smaller side. The other CI failure on macOS was a test: a line fit that cannot
+resolve its errors has the status `refused`, not `failed`.

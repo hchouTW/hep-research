@@ -40102,6 +40102,195 @@
     "date": "2026-12-29",
     "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
    }
+  },
+  {
+   "id": "TEMPLATE-FIT-KINK-SIGMA",
+   "title": "syst_templates.py: with the best fit at theta = 0 of a nuisance with piecewise interpolation (code0, the default of shapes, or code1) the error of mu came from differences across the kink, which mix the two sides. With both variations on one side of the nominal yields it was far too small (one bin, 612 background events, +10 % both ways: 0.90 instead of 2.37), with exit 0. An error outside those of the two sides is no longer given (no_sigma); beside a kink it is taken on the side of the best fit",
+   "changelog": {
+    "kind": "unreleased"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_against_the_scipy_derivatives",
+    "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_against_the_sympy_derivatives",
+    "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_one_bin_against_the_closed_form",
+    "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_equal_sides_keep_their_error",
+    "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_an_error_between_the_sides_is_kept",
+    "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_negative_control_differences_across_the_kink"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "symbolic",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_against_the_scipy_derivatives",
+     "basis": "third-party",
+     "detail": "scipy.differentiate.hessian of scipy.stats densities on each side of the kinks, two bins, shape and normalization nuisances",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_against_the_sympy_derivatives",
+     "basis": "third-party",
+     "detail": "the inverse of the Hessian SymPy derives on each side of the kinks, one and two bins",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "ca513fda9278e8d799954092f173c1fd3964a7a0",
+    "fix": "6fb8f8e00c98bc71bb51b46dc12404653e1d03eb",
+    "follow_up": [
+     "707673b2cfd42e9577787eb3f4e71fec207373fe"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_against_the_scipy_derivatives",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TEMPLATE-KINK-SIGMA",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_against_the_sympy_derivatives",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TEMPLATE-KINK-SIGMA",
+     "requires": {
+      "core": [
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_one_bin_against_the_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TEMPLATE-KINK-SIGMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_equal_sides_keep_their_error",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TEMPLATE-KINK-SIGMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_an_error_between_the_sides_is_kept",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TEMPLATE-KINK-SIGMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_negative_control_differences_across_the_kink",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-TEMPLATE-KINK-SIGMA",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/syst_templates.py::fit_set",
+     "mutation": "revert",
+     "detail": "the error from differences across the kink is printed",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_against_the_scipy_derivatives",
+      "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_against_the_sympy_derivatives",
+      "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_one_bin_against_the_closed_form"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/syst_templates.py::fit_set",
+     "mutation": "other",
+     "detail": "only one side is looked at",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_an_error_between_the_sides_is_kept"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/syst_templates.py::_one_side",
+     "mutation": "other",
+     "detail": "a code1 factor is not continued",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_one_bin_against_the_closed_form"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/syst_templates.py::_one_side",
+     "mutation": "other",
+     "detail": "a shape is not continued",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_against_the_scipy_derivatives",
+      "tests/skills/hep_statistics/test_template_error_at_a_kink.py::ErrorAtAKink::test_against_the_sympy_derivatives"
+     ]
+    }
+   ],
+   "gaps": [
+    "synthetic inputs only; the yields of the oracles were written by the assistant, the derivatives are those of SciPy and SymPy",
+    "with two different sides an error between theirs is still a mixture of the two, although no single error is right: with +20 % and -1 % it is 1.30, the sides have 4.46 and 0.93; a profile interval shows both",
+    "more fits have no error of mu now, and the operations that need one refuse such a template set: 790 of 1,370 random fits with a nuisance on its kink have none, 629 of 1,428 before; code4 or code4p have no kink",
+    "the limit of 2 % outside the errors of the sides is a choice"
+   ],
+   "note": "S1: a printed error was wrong with exit 0. Found by CI on macOS, where a test ended beside the kinks. VALIDATION HEPSTATS-TEMPLATE-KINK-SIGMA. Advisory SFA-2026-212. Not signed off."
   }
  ],
  "documentation_fixes": [

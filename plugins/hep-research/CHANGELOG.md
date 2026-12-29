@@ -50,6 +50,10 @@ Software checks establish contract consistency only, not physical validity.
   shape; warning `best-fit-not-unique`), also in one-bin models; `profile` then prints `mu_hat` null and `mu_hat_range` when the POI itself is not determined.
   `wald` is refused. Refusals say why in plain words. Many cards with more than 1e8 events that were refused give limits. Median CPU time of asymptotic `cls`
   0.7 s (0.93.0: 0.2 to 0.3 s), longest 186 s.
+- sci-fix TEMPLATE-FIT-KINK-SIGMA (S1, advisory SFA-2026-212; affected since 0.81.0): `syst_templates.py`: with the best fit at theta = 0 of a nuisance with piecewise
+  interpolation (`code0`, the default of shapes, or `code1`) the error of mu mixed the two sides of the kink. **Changed results**, exit 0 in 0.95.0: far too small when
+  both variations lie on one side of the nominal yields (612 background events in one bin, +10 % both ways: printed 0.90, right 2.37). An error outside those of the two
+  sides is no longer given (`no_sigma`), and operations that need one refuse; use `code4p`, `code4` or a profile interval.
 - sci-fix LIKELIHOOD-LIMITS-OTHER-MINIMUM (S1, advisory SFA-2026-206; affected since 0.3.0): `shape-limit`, `shape-significance`, `shape-gof` and `contour` took
   one start per fit and now use the same search and warnings. **Changed results**, status ok in 0.93.0: observed limit printed 2.075, right 2.037; q0 printed
   183.2, right 167.5, and printed 13.39, right 1.956; goodness of fit printed 12.35, right 10.67. An input with simulated-event errors (`mc_stat`) and same-side
