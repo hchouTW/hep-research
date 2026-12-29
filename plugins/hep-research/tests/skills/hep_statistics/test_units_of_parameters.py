@@ -412,8 +412,8 @@ class GridCellMinima(unittest.TestCase):
         shape = rng.normal(size=3) + 0.5 * rng.normal(size=(3, 3))
         shape = 3.0 * rng.choice([-1, 1], 3)[:, None] * (shape @ np.array([np.ones(6), x, np.sin(3 * x)]))
         table = np.array([np.exp(np.array(p) @ shape) for p in itertools.product(*axes)]).reshape(3, 3, 3, 6)
-        data = np.exp(rng.uniform(0.1, 0.9, 3) @ shape)
-        return axes, (table - data) / (0.05 * data), table / data
+        measured = np.exp(rng.uniform(0.1, 0.9, 3) @ shape)
+        return axes, (table - measured) / (0.05 * measured), table / measured
 
     def estimate(self, axes, residuals, limit=1e300, scale=None, **k):
         """chi2 at the lowest point of _points_below."""

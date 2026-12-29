@@ -380,8 +380,8 @@ class ReviewFindings(unittest.TestCase):
         m = shape_model(self.DOC)
         orig = ll.resolved_fit
 
-        def degraded(f, x0):
-            r = orig(f, x0)
+        def degraded(f, x0, *bounds):
+            r = orig(f, x0, *bounds)
             if len(x0) == m.k + 1:
                 return FitResult([-1.0] + r.x[1:], r.fval, r.status, r.reasons, r.iterations, r.edm, r.stop)
             return r
