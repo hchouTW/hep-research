@@ -431,8 +431,7 @@ class ChainTests(Case):
             mark.unlink(missing_ok=True)
             running = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "--background", str(self.folder / "background.npz"), "--config", str(self.folder / "config.json"),
                                         "--out-dir", str(self.folder / "out"), "--jobs", "2"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                                       env={**os.environ, **THREADS, "TMPDIR": str(self.folder)},
-                              timeout=600)
+                                       env={**os.environ, **THREADS, "TMPDIR": str(self.folder)})
             limit = time.time() + 60
             while not mark.exists() and time.time() < limit:
                 time.sleep(0.05)
