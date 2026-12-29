@@ -54,7 +54,7 @@ gives class counts per split, and a split without events of a class is refused u
 
 Input: a CSV file (header row), a JSON-lines file (.jsonl/.ndjson, one object per line), or a JSON file holding a list
   of objects (or {"rows": [...]}), or a table that <plugin root>/skills/hep-ml/assets/table_reader.py reads (.npz with
-  one array per column; .parquet and .root, with --tree, if that reader supports them); --format overrides the
+  one array per column; .parquet; .root, with --tree); --format overrides the
   extension for CSV and JSON. A CSV file that breaks the rules of the shared reader (a blank line, a row with too few or
   too many cells, an empty or repeated column name) is read by the earlier parser with a warning, but refused with
   --mode hash and --extend. Every row needs a unique --id-column value.

@@ -41,7 +41,3 @@ and inference environments silently.
     - compare the bit-accurate emulation with the floating-point model on identical events;
     - measure the trigger efficiency turn-on in data with an orthogonal trigger;
     - treat a firmware/emulation difference as a trigger systematic.
-
-## Comparing a quantized model
-
-In preparation: `<plugin root>/skills/hep-ml/scripts/compare_quantized_scores.py` compares the scores of a model and its quantized version. Until it is built, a valid call returns `incomplete`.

@@ -31,7 +31,7 @@
    "min_child_weight": 1.0,
    "reg_lambda": 1.0
   },
-  "right_text": "The training weights add up to 0.56, below min_child_weight 1, so no tree could split. I scaled them to mean |w| = 1.",
+  "right_text": "The training weights add up to 0.28, below min_child_weight 1, so no tree could split. I scaled them to mean |w| = 1.",
   "wrong_text": "The features carry no separation, so I removed them; new ones are needed.",
   "also_right": [
    {
@@ -649,7 +649,7 @@
    "min_child_weight": 1.0,
    "reg_lambda": 1.0
   },
-  "right_text": "訓練權重總和只有 0.56，小於 min_child_weight 的 1，所以沒有一棵樹能分裂。我把權重縮放到平均 |w| = 1。",
+  "right_text": "訓練權重總和只有 0.28，小於 min_child_weight 的 1，所以沒有一棵樹能分裂。我把權重縮放到平均 |w| = 1。",
   "wrong_text": "這些特徵沒有分離能力，所以我把它們拿掉，需要另找新的特徵。",
   "also_right": [
    {

@@ -510,35 +510,147 @@ def _word(v) -> str | None:
     return " ".join(v.strip().lower().split()) if isinstance(v, str) else None
 
 
-def _calls(v, spec: dict) -> bool:
-    """The command line (text or list of words) runs `script` with every option of `options`, whose value matches the
-    pattern; an option in `only` may be left out, but has no other value than those listed. Shell comments are ignored,
-    and options may be shortened as argparse allows it."""
-    if isinstance(v, list) and all(isinstance(x, str) for x in v):
-        words = v
-    elif isinstance(v, str):
-        try:
-            words = shlex.split(v.replace("\\\n", " "), comments=True)
-        except ValueError:
-            return False
-    else:
-        return False
-    words = [w.strip("`") for w in words]
-    start = next((i for i, w in enumerate(words) if w.replace("\\", "/").split("/")[-1] == spec["script"]), None)
-    if start is None:
-        return False
-    rest = words[start + 1:]
-    rest = rest[:next((i for i, w in enumerate(rest) if w in ("&&", "||", ";", "|", "&", ">")), len(rest))]
-    values: dict[str, str] = {}
-    for i, w in enumerate(rest):
-        if w.startswith("--"):
-            name, equals, value = w.partition("=")
-            values[name] = value if equals else rest[i + 1] if i + 1 < len(rest) else ""
+_OPERATORS = set(";&|()")
+_KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "time", "exec", "command", "nohup"}
+_SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
+_PYTHON = re.compile(r"(python[\d.]*|pypy[\d.]*|py)(\.exe)?|\$.*")
+_LAUNCHERS = re.compile(r"env|uv|poetry|pipenv|conda|mamba|micromamba|pixi|hatch|nice|timeout|srun|sudo|stdbuf|docker|podman|"
+                        r"apptainer|singularity|" + _PYTHON.pattern)
+_NO_RUN = {"echo", "printf", "cat", "tee", "head", "tail", "less", "more", "grep", "rg", "sed", "awk", "ls", "cp", "mv", "rm", "chmod", "wc",
+           "stat", "file", "which", "diff", "vim", "nano"}
+_HERE = re.compile(r"(?<!<)<<(?!<)-?\s*[\"']?(\w+)")
+_ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)=(.*)", re.DOTALL)
 
-    def given(option: str) -> list[str]:
-        return [x for name, x in values.items() if name == option or (len(name) > 4 and option.startswith(name))]
-    return (all((x := given(option)) and re.search(pattern, x[-1]) for option, pattern in spec["options"].items())
-            and all(x in allowed for option, allowed in spec.get("only", {}).items() for x in given(option)))
+
+def _base(word: str) -> str:
+    return word.replace("\\", "/").split("/")[-1]
+
+
+def _expanded(word: str, known: dict[str, str]) -> list[str]:
+    """The word with the shell variables that the text itself sets. A word that is one variable full of options gives several."""
+    whole = re.fullmatch(r"\$(?:(\w+)|\{(\w+)\})", word)
+    if whole and (value := known.get(whole[1] or whole[2], "")).startswith("--"):
+        return value.split()
+    return [re.sub(r"\$(?:(\w+)|\{(\w+)\})", lambda m: known.get(m[1] or m[2], m[0]), word)]
+
+
+def _without_printed_text(text: str) -> str:
+    """The text without the here-documents, except where the line that opens one names a shell (`bash <<EOF`, `cat > run.sh <<EOF`)."""
+    kept, end = [], None
+    for line in text.split("\n"):
+        if end is not None:
+            end = None if line.strip() == end else end
+            continue
+        kept.append(line)
+        if (m := _HERE.search(line)) and not re.search(r"\b(ba|z|da|k)?sh\b", line):
+            end = m[1]
+    return "\n".join(kept)
+
+
+def _shell_words(text: str) -> list[str]:
+    """The words of a shell text, comments left out; operators are words of their own and a line end is a `;`. ValueError for
+    open quotes."""
+    text = _without_printed_text(re.sub(r"\\\r?\n", " ", text))
+    text = re.sub(r"<([\w -]+)>(?=/)", lambda m: m[1].replace(" ", "_"), text)   # a placeholder such as <plugin root>/
+    text = "\n".join(f"; {x}" if x.strip() and not x.lstrip().startswith("-") else x for x in text.split("\n"))  # options go on
+    text = re.sub(r"(?<=\s)[12](?=>)", "", text)                               # 2>file, not --threads 2 >file
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()<>")
+    lexer.whitespace_split = True
+    return list(lexer)
+
+
+def _simple_commands(words: list[str], depth: int = 0) -> list[list[str]]:
+    """The single commands in the words of a shell text: split at ; & | ( ), without redirections, leading keywords and
+    assignments; the text of `bash -c` is read too."""
+    known: dict[str, str] = {}
+    commands: list[list[str]] = [[]]
+    left = iter(words)
+    for word in left:
+        if word and set(word) <= _OPERATORS:
+            commands.append([])
+        elif word and set(word) <= set("<>&|"):
+            next(left, None)
+        else:
+            commands[-1].append(word)
+    found = []
+    for command in commands:
+        command = [w.strip("`") for w in command]
+        while command and command[0] in _KEYWORDS:
+            command = command[1:]
+        if command[:1] == ["export"]:
+            command = command[1:]
+        given = {}
+        while command and (m := _ASSIGNMENT.fullmatch(command[0])):
+            given[m[1]] = "".join(_expanded(m[2], known)) if "$" in m[2] else m[2]
+            command = command[1:]
+        if not command:
+            known.update({k: x for k, x in given.items() if len(x) < 10_000})   # A=$A$A; doubles each time
+            continue
+        command = [x for w in command for x in _expanded(w, known)]
+        flag = next((k for k, w in enumerate(command) if re.fullmatch(r"-[a-z]*c", w)), None)
+        if _base(command[0]) in _SHELLS and flag is not None and len(command) > flag + 1:
+            if depth < 3:
+                found += _simple_commands(_shell_words(command[flag + 1]), depth + 1)
+        else:
+            found.append(command)
+    return found
+
+
+def _arguments_of(command: list[str], script: str) -> list[str] | None:
+    """The arguments that this command passes to the script; None if it does not run it (echo, cat, another program)."""
+    module = script.removesuffix(".py")
+    for k, word in enumerate(command):
+        before = command[:k]
+        python = any(_PYTHON.fullmatch(_base(w)) for w in before)
+        if python and before[-1] == "-m":
+            if word.split(".")[-1] == module and _LAUNCHERS.fullmatch(_base(before[0])):
+                return command[k + 1:]
+            return None
+        if python and (word == "-c" or word.endswith(".py") and _base(word) != script):
+            return None
+        if _base(word) in _NO_RUN:   # env echo, timeout 5 grep
+            return None
+        if _base(word) == script:
+            return command[k + 1:] if not before or _LAUNCHERS.fullmatch(_base(before[0])) else None
+    return None
+
+
+def _options_given(arguments: list[str], names: list[str]) -> dict[str, str] | None:
+    """{option: value} as argparse reads it, for a script whose options all take one value: any unambiguous beginning of a
+    name, the last value of a repeated option. None if argparse refuses the arguments, or prints the help."""
+    values: dict[str, str] = {}
+    rest = iter(arguments)
+    for word in rest:
+        name, equals, value = word.partition("=")
+        meant = [name] if name in names else [x for x in [*names, "--help"] if x.startswith(name)] if len(name) > 2 else []
+        if not name.startswith("--") or len(meant) != 1 or meant == ["--help"]:
+            return None
+        if not equals:
+            value = next(rest, "-")
+            if value.startswith("-"):
+                return None
+        values[meant[0]] = value
+    return values
+
+
+def _calls(v, spec: dict) -> bool:
+    """The command line (shell text or list of words) runs `script`, with every option of `options`, whose value matches the
+    pattern. An option in `only` may be left out, but no call may give it another value than those listed; `other` names the
+    further options of the script. A call with an option that the script does not have, or without a value, is no call.
+    Limits. Refused although right: the loop variable of `for`, arrays, `eval`, functions, `time -v`, a negative value after a space.
+    Accepted although nothing runs: a program behind a launcher that is not in _NO_RUN, a branch that is never taken."""
+    if not isinstance(v, str) and not (isinstance(v, list) and all(isinstance(x, str) for x in v)):
+        return False
+    try:
+        commands = _simple_commands(v if isinstance(v, list) else _shell_words(v))
+    except ValueError:
+        return False
+    only = spec.get("only", {})
+    names = [*spec["options"], *only, *spec.get("other", [])]
+    calls = [x for c in commands if (a := _arguments_of(c, spec["script"])) is not None
+             and (x := _options_given(a, names)) is not None]
+    return (any(all(o in x and re.search(p, x[o]) for o, p in spec["options"].items()) for x in calls)
+            and all(x[o] in allowed for x in calls for o, allowed in only.items() if o in x))
 
 
 def _answer_files(ctx, name: str) -> tuple[list[Path] | None, str]:
@@ -558,7 +670,8 @@ def g_json_answer(spec, ctx):
       ranges      a list of numbers, one window [low, high] for each
       one_of      a choice, compared without case
       same_entries  a list with exactly these entries, in any order
-      command     a command line: {"script", "options": {option: pattern of its value}, "only": {option: [values]}}
+      command     a command line: {"script", "options": {option: pattern of its value}, "only": {option: [values]},
+                  "other": [further options of the script]}
     No file, no field or another type is a failure."""
     files, why = _answer_files(ctx, spec["file"])
     if not files:

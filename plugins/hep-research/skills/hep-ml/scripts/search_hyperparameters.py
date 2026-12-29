@@ -4,7 +4,7 @@
 Purpose: find a better training configuration for train_bdt.py or assets/train_classifier.py without quoting the best of
 many trials as performance. Four steps: plan (tables, folds, list of trials), run (train them), collect (rank them),
 confirm (winner against a reference configuration on events that no trial used). The script never submits a job.
-Method: <plugin root>/skills/hep-ml/references/ml-analysis-training-and-data.md, "Running a hyperparameter search"
+Method: <plugin root>/skills/hep-ml/references/hyperparameter-search.md
 
   methods    grid (every combination), random (trials points; point i depends on the seed and on i only) or halving:
              points compete with a small budget (n_estimators of the BDT, epochs of the network), the best 1/factor go
@@ -591,6 +591,9 @@ def split_problems(done: subprocess.CompletedProcess) -> str:
     if shared := report.get("overlaps_between_splits"):
         first = min(shared)
         found.append(f"events are in more than one split, first {shared[first][0]!r} in {first.replace('|', ' and ')}")
+    if repeated := report.get("duplicates_within_split"):
+        first = min(repeated)
+        found.append(f"{sum(map(len, repeated.values()))} ids are listed more than once in one split, first {repeated[first][0]!r} in {first}")
     return "; ".join(found) or f"{', '.join(report.get('failure_kind') or ['no reason given'])}; run it on this file for the whole report"
 
 

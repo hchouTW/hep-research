@@ -79,8 +79,8 @@ Method:
            thresholds come from held-out rows; a pattern with fewer than 400 rows has none and gets no model
            (domain_not_modelled). flagged_fraction gives the expected fraction of flagged events of the same population and its
            95% limit, including 3 / (rows + 1) for each feature that is constant in training. After a
-           small training sample the check is weaker: with 600 rows it flagged 0.43% of the usual events, not 1%, and 52.8% of the
-           events of a changed sample, where a check at 1.03% found 56.0%. Relations between features that hold to within the rounding
+           small training sample the check is weaker: with 600 rows it flagged 0.38% of the usual events, not 1%, and 53.8% of the
+           events of a changed sample, where a check at 1.04% found 57.1%. Relations between features that hold to within the rounding
            of float32 are checked to that precision only. When features have an exact relation, such as c = a + b, store new
            events with at least 9 digits or as float32 or float64: with 6 digits 42 to 75% of good events were flagged.
   models   xgboost models are saved with save_model as JSON or UBJSON (model_fold<k>.json|ubj); model_hash is the

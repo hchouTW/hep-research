@@ -26,7 +26,7 @@ but their cells count.
 Formats: .csv (header row, UTF-8, also with a byte-order mark) and .npz (one array per column, first axis = rows; an
 array may have more axes, for example rows x particles); .parquet (package pyarrow) and .root (package uproot; a TTree
 or an RNTuple, the leaves of a split branch as "branch/leaf"). A folder with the suffix .parquet is one table: its parts in the order of
-pyarrow, hive partitions as columns; a part with rows that lacks a wanted column, or stores it in a type that loses values in the type of the first part, is refused. A leaf is also found by its last part
+pyarrow, hive partitions as columns; a part with rows that lacks a wanted column, or stores it in a type that loses values in the type of the first part, is refused, and so is a link to a missing file. A leaf is also found by its last part
 alone when no other leaf has it; the result has the name that was asked for. A ROOT branch with fewer entries than the
 tree is refused: it was made after the first events, and its values would stand beside the wrong ones. iter_table reads CSV, Parquet and ROOT as a stream; an
 .npz array is loaded whole, column by column, and handed out in slices. Any other suffix
@@ -42,6 +42,7 @@ Errors: TableError (bad input, exit 2 in a script) and MissingDependency (a pack
 from __future__ import annotations
 
 import csv
+import os
 import zipfile
 import zlib
 from contextlib import contextmanager
@@ -359,6 +360,11 @@ def _parquet_folder(path):
         import pyarrow.parquet as parquet
     except ImportError as exc:
         raise MissingDependency("pyarrow") from exc
+    for folder, inside, files in os.walk(path, followlinks=True):  # pyarrow leaves out a link to a missing file without a message
+        inside[:] = [name for name in inside if not name.startswith(("_", "."))]
+        for name in files:
+            if not name.startswith(("_", ".")) and not os.path.exists(os.path.join(folder, name)):
+                raise TableError(f"{os.path.join(folder, name)} is a link to a file that does not exist; its rows would be missing")
     with _reading(path, "pyarrow"):
         return parquet.ParquetDataset(path, page_checksum_verification=True)
 
@@ -393,6 +399,8 @@ def _keeps_values(stored, common) -> bool:
         return stored.bit_width <= common.bit_width
     if kinds.is_boolean(common):
         return False
+    if kinds.is_float16(common) and kinds.is_integer(stored):  # pyarrow rounds above 2048 without an error
+        return stored.bit_width == 8
     numbers = [kinds.is_integer(t) or kinds.is_floating(t) or kinds.is_boolean(t) for t in (stored, common)]
     return all(numbers) or stored.id == common.id
 

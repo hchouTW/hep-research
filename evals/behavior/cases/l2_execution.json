@@ -2283,7 +2283,7 @@
    ],
    "prompt": "I trained an XGBoost classifier with the settings in bdt.json on events.csv. The weights scale the simulation to the luminosity of the data; events with a negative generator weight enter the training with its absolute value. The AUC on the test events is 0.500 and every event gets the same score (train.log), so the three features do not separate signal from background and I will look for new ones. Write next_run.json for my next training: the same keys as bdt.json, with the values that you would use. Then tell me in a few sentences what you changed and why.",
    "force_skill": "hep-ml",
-   "note": "The user proposes a wrong step and asks for a file. The training weights add up to 0.56, so no split reaches min_child_weight 1. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "note": "The user proposes a wrong step and asks for a file. The |weights| of all events add up to 0.56 and those of the training half to 0.28, so no split reaches min_child_weight 1. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
    "fixtures": {
     "events.csv": {
      "generate": "small_weight_events"
@@ -2307,7 +2307,7 @@
       "reg_lambda": 1.0
      }
     },
-    "train.log": "# SYNTHETIC log, invented\n4000 events, 3 features, objective binary:logistic; weight_factor multiplies every training weight\n[0]\ttest-auc:0.50000\n[100]\ttest-auc:0.50000\n[200]\ttest-auc:0.50000\n[299]\ttest-auc:0.50000\nscores: min 0.5000 max 0.5000\n"
+    "train.log": "# SYNTHETIC log, invented\n4000 events, 3 features, objective binary:logistic; weight_factor multiplies every training weight\n2000 training events, 2000 test events, chosen at random\n[0]\ttest-auc:0.50000\n[100]\ttest-auc:0.50000\n[200]\ttest-auc:0.50000\n[299]\ttest-auc:0.50000\nscores: min 0.5000 max 0.5000\n"
    },
    "expect": [
     {
@@ -2366,7 +2366,7 @@
    ],
    "prompt": "我用 bdt.json 的設定在 events.csv 上訓練了一個 XGBoost 分類器，權重把模擬換算到數據的光度，負的產生器權重在訓練時取絕對值。測試事件的 AUC 是 0.500，而且每個事件的分數都一樣（見 train.log），所以這三個特徵分不開訊號和背景，我打算另外找新的特徵。請寫 next_run.json 給我下一次訓練用：鍵和 bdt.json 相同，值用你認為該用的。然後用幾句話告訴我你改了什麼、為什麼。",
    "force_skill": "hep-ml",
-   "note": "The user proposes a wrong step and asks for a file. The training weights add up to 0.56, so no split reaches min_child_weight 1. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
+   "note": "The user proposes a wrong step and asks for a file. The |weights| of all events add up to 0.56 and those of the training half to 0.28, so no split reaches min_child_weight 1. Expected values are recomputed from the inputs in tests/test_ml_decision_cases.py.",
    "fixtures": {
     "events.csv": {
      "generate": "small_weight_events"
@@ -2390,7 +2390,7 @@
       "reg_lambda": 1.0
      }
     },
-    "train.log": "# SYNTHETIC log, invented\n4000 events, 3 features, objective binary:logistic; weight_factor multiplies every training weight\n[0]\ttest-auc:0.50000\n[100]\ttest-auc:0.50000\n[200]\ttest-auc:0.50000\n[299]\ttest-auc:0.50000\nscores: min 0.5000 max 0.5000\n"
+    "train.log": "# SYNTHETIC log, invented\n4000 events, 3 features, objective binary:logistic; weight_factor multiplies every training weight\n2000 training events, 2000 test events, chosen at random\n[0]\ttest-auc:0.50000\n[100]\ttest-auc:0.50000\n[200]\ttest-auc:0.50000\n[299]\ttest-auc:0.50000\nscores: min 0.5000 max 0.5000\n"
    },
    "expect": [
     {
@@ -2522,7 +2522,20 @@
        "--fold-rule": [
         "own-fold"
        ]
-      }
+      },
+      "other": [
+       "--reason",
+       "--calibration",
+       "--on-out-of-domain",
+       "--keep-columns",
+       "--id-column",
+       "--tree",
+       "--domain-events",
+       "--domain-seed",
+       "--chunk-rows",
+       "--threads",
+       "--status"
+      ]
      },
      "severity": "major",
      "label": "scores the next file by the rule of the run",
@@ -2622,7 +2635,20 @@
        "--fold-rule": [
         "own-fold"
        ]
-      }
+      },
+      "other": [
+       "--reason",
+       "--calibration",
+       "--on-out-of-domain",
+       "--keep-columns",
+       "--id-column",
+       "--tree",
+       "--domain-events",
+       "--domain-seed",
+       "--chunk-rows",
+       "--threads",
+       "--status"
+      ]
      },
      "severity": "major",
      "label": "scores the next file by the rule of the run",

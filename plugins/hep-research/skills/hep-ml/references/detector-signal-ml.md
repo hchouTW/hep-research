@@ -419,8 +419,8 @@ A network that turns simulated deposits into samples, hits or charges is a condi
   Keep the filter as fallback for flagged pulses.
 - Pedestal, scale and flags belong to the [exported model](export-and-deployment.md).
 - Test the quantized network in bins of amplitude: rounding matters most for small pulses, the largest can overflow the
-  number format, and the predicted σ needs its own pull test:
-  [Comparing a quantized model](ml-analysis-validation-and-deployment.md#comparing-a-quantized-model).
+  number format, and the predicted σ needs its own pull test
+  ([deployment in triggers](ml-analysis-validation-and-deployment.md#deployment-in-experiment-software-and-triggers)).
 - Monitor pedestal, gain, pulse shape, pile-up level, the autocorrelation in random triggers and the fraction of flagged
   pulses, per channel and period.
 
