@@ -26,7 +26,7 @@
    "database_specific": {
     "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
     "introduced_basis": "intervals.py was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "262c8bec7f16fbbb30ba819cce329ac2d1aeac2d"
+    "fixed_commit": "a383455b8bda67d1327cd1058f3aa2c8b16a12ee"
    }
   },
   {
@@ -66,7 +66,7 @@
    "database_specific": {
     "introduced_commit": "03be35fd96bb0d3d9f6ebf12b83e86a83bfee17a",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "234ac102f087257620861ba7d870f6673b3d6a51"
+    "fixed_commit": "514c8c0fc47fdf816ea60c4e3bf422e90ff7952f"
    }
   },
   {
@@ -199,7 +199,7 @@
    "how_to_recognize": "not from the numbers alone: run again. A result of a card with same-side factors should always be repeated. Signs are an end where -ln L, minimized again over the nuisances from several starts, is not higher than at the best fit by half the squared quantile (1.92 at CL 0.95), a 68 % interval that is not inside the 95 % one, and different best fits from two tools"
   }
  },
- "remedy": "Run again with the fixed version, observed and expected limits, tests and toys alike. Limit of the fixed version: a minimum that no start reaches is not found (random models: 0 of 1,160 accepted best fits, 2 of 1,212 accepted asymptotic cls results, 1 of 370 best and 1 of 1,379 conditional oscillation fits); all of these had the warning several-minima or several-minima-possible. For results with these warnings, or with an older version, minimize the likelihood again at the best fit, at the printed ends and, for expected limits, on the Asimov data set, from several starts.",
+ "remedy": "Run again with the fixed version, observed and expected limits, tests and toys alike. Limit of the fixed version: a minimum that no start reaches is not found (random models: fewer than 0.6 % of the accepted asymptotic cls results at 95 % CL, and up to about 1 % of the best oscillation fits; other inputs can be worse). The misses seen had the warning several-minima or several-minima-possible. For results with these warnings, or with an older version, minimize the likelihood again at the best fit, at the printed ends and, for expected limits, on the Asimov data set, from several starts.",
  "references": [
   "https://github.com/hchouTW/hep-research/commit/3c5ae5d026f955192b71f9c0737a7fff11ec104b",
   "https://github.com/hchouTW/hep-research/commit/2491c8d3d4c8ab22bdba570efe91f00675db556e",
@@ -214,6 +214,9 @@
   "https://github.com/hchouTW/hep-research/commit/1fd641de930fde9e9bb55ebf21d34d4c7dc1fa55",
   "https://github.com/hchouTW/hep-research/commit/30ae3e512634a6a12f7c8bbe3f69ef78125fa1c1",
   "https://github.com/hchouTW/hep-research/commit/234ac102f087257620861ba7d870f6673b3d6a51",
-  "https://github.com/hchouTW/hep-research/commit/262c8bec7f16fbbb30ba819cce329ac2d1aeac2d"
+  "https://github.com/hchouTW/hep-research/commit/262c8bec7f16fbbb30ba819cce329ac2d1aeac2d",
+  "https://github.com/hchouTW/hep-research/commit/83d57b67fb4b6ab88d3f360bdb2b4bf74e0757f9",
+  "https://github.com/hchouTW/hep-research/commit/2e5d41d8b87e3260695b6c5dfaa9668d434ee70b",
+  "https://github.com/hchouTW/hep-research/commit/a383455b8bda67d1327cd1058f3aa2c8b16a12ee"
  ]
 }

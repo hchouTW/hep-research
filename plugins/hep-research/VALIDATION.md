@@ -11726,7 +11726,7 @@ and more than 300 s; 0.93.0: 0.3 and 0.2 s, longest 13 s).
 | test_very_many_events | fail (assertion) | pass |
 | test_limits_are_those_of_the_card_with_one_normalization | fail (assertion) | pass |
 | test_a_test_of_one_value_is_that_of_the_card_with_one_normalization | fail (assertion) | pass |
-| test_errors_and_best_fits_stay_refused_in_plain_words | fail (assertion) | pass |
+| test_errors_stay_refused_in_plain_words | fail (assertion) | pass |
 | test_a_signal_like_a_free_background_has_no_limit | pass | pass |
 | test_the_number_of_undetermined_combinations_is_counted | error (a new name or key is missing, or a crash) | error (a new name or key is missing, or a crash) |
 | test_a_falling_likelihood_is_no_level_one | error (a new name or key is missing, or a crash) | pass |
@@ -11764,3 +11764,106 @@ Open, not fixed:
 - The toys of `shape-limit` and `shape-significance` look for no other minima.
 - Some cards with more than about 1e9 events are refused.
 - Synthetic inputs only.
+
+## HEPSTATS-STEEP-VALLEYS (2026-12-29, login node E6 and Slurm): descents out of steep valleys, limits without a width, profile with a best fit that is not unique
+
+Base `7101cdcfd`. Commits `514c8c0fc` (LIKELIHOOD-LIMITS-OTHER-MINIMUM, follow-up, SFA-2026-206), `9523df924`, `83d57b67f`, `2e5d41d8b`, `a383455b8`,
+`56208230f` (INTERVALS-OTHER-MINIMUM, follow-up, SFA-2026-194). The twelfth independent review used models with one systematic whose variations lie on one side
+and have different sizes. It found 22 wrong of 740 `shape-limit`, 10 of 805 `shape-significance`, 10 of 806 template-fit and 1 of 77 `contour` results, a CLs+b
+limit set by rounding, and results of 0.93.0 that were refused.
+
+### Corrections to HEPSTATS-LOWEST-MINIMUM
+
+- The rates there hold for the models of that section only. With the models here the same code was wrong in 1 to 2 % of the results. A count of zero is an upper
+  limit, and the warnings and the guide give upper limits now.
+- "A limit stands only when it solves its equation in the full search": the search can miss a minimum, and then the limit solves a wrong equation. The limits
+  above are of this kind.
+- "stay refused": `profile` was refused too when the best fit is not unique, although 0.93.0 had 67 of 350 such intervals of the reviewer right. They are given
+  now.
+- "0.93.0 refuses 57 of all 58" split models: in the reviewer's 200 split models 0.93.0 had 43 right, and `7101cdcfd` had lost 23 of the one-bin ones.
+
+### Change
+
+- Every descent started with the curvature of the known minimum. In a much steeper valley the first step jumped over the kink at 0 back into the known valley.
+  The curvature is measured where the descent starts, and a descent stays on one side of 0 of each displaced nuisance until it ends there; then it goes on
+  beyond 0 if -ln L falls. Cards have the exact local curvature in the search: `cls`, `lrt`, `profile` and `uncertainty_breakdown.py` had no such miss in the
+  samples below; `pcl`, `neyman`, toys and `multi_era_fit.py` use the same search. Models given as a function had it.
+- `asymptotic_asimov_median_expected_limit` and `clsb.median` of `shape-limit` are the same quantity. When they differ by more than 1e-3 the search is repeated,
+  then the result fails (`median_expected_limits_disagree`).
+- Where the other parameters take up the whole signal in the Asimov data, q of the Asimov data is 0 and not its rounding. CLs is exp(-q/2) there. A CLs+b limit
+  has the warning `clsb-limit-without-width`.
+- `profile` gives an interval for a best fit that is not unique. A POI that is not determined itself has `mu_hat` null and `mu_hat_range`; one that the data do
+  not limit is refused with this reason. Two undetermined combinations are solved, also in one bin, and a fit that ends on a bound is recognized as the end of a
+  level part.
+- The level part of an earlier, higher best fit is forgotten when a run starts again.
+
+### Judging
+
+Criteria and seeds were written down before each run. First run: Slurm 9287950 and 9287951, 6.8 core-hours. One `cls` card that was right before (corr32332-1)
+was refused; one correction round followed (q of the Asimov data is set to 0 only up to 1e-7, not up to 1e-4). Second run with new seeds and the final code:
+Slurm 9288265 and 9288266, 7.7 core-hours. After it only texts changed. Reference: a second likelihood in NumPy with many starts. "Wrong": sqrt(q) at a limit
+off by more than 0.01, or -ln L of a fit above the lowest one by more than the tool's tolerance. Wrong of accepted results, and refused:
+
+| Sample | first run | second run | `7101cdcfd`, both runs | 0.93.0, both runs |
+|---|---|---|---|---|
+| one same-side systematic of 1 to 15 %, 1 to 4 bins: `shape-limit` | 0 of 738, 62 refused | 0 of 371, 29 refused | 25 of 1,096, 104 refused | 171 of 581, 619 refused |
+| the same: `shape-significance` | 0 of 797, 3 refused | 0 of 398, 2 refused | 12 of 1,191, 9 refused | 100 of 946, 254 refused |
+| the same: `shape-gof` | 0 of 216, 33 refused | 0 of 105, 11 refused | 1 of 320, 45 refused | 31 of 294, 71 refused |
+| the same: template fit | 0 of 794, 6 refused | 0 of 395, 5 refused | 16 of 1,185, 15 refused | 140 of 1,038, 162 refused |
+| the same: `contour` | 0 of 81, 220 refused | 0 of 49, 110 refused | 0 of 130, 330 refused | 21 of 59, 401 refused |
+| the same as cards: `cls` | 0 of 795 | 0 of 395 | 0 of 1,190 | 173 of 661, 110 refused |
+| the same as cards: `lrt` | 0 of 795 | 0 of 395 | 0 of 1,190 | 49 of 770, 1 refused |
+| the same, model given as a function: best fits | 0 of 776, 18 refused | 0 of 378, 16 refused | 25 of 1,154, 34 refused | not run |
+| `profile` of cards with one or several backgrounds of the same shape | 0 of 360, 199 refused | 0 of 360, 197 refused | 0 of 321, 795 refused | 15 of 537, 579 refused |
+| `cls` of cards with a background split into parts of the same shape | 0 of 140, 20 refused | 0 of 138, 18 refused | 0 of 195, 121 refused | 28 of 128, 188 refused |
+| ordinary `cls` cards of the earlier sections, 600 a run | 1 of 584, 9 refused | 1 of 573, 16 refused | 2 of 1,155, 27 refused | 65 of 189, 303 refused |
+| oscillation, best and conditional fits | 1 of 485, 115 refused | 0 of 469, 116 refused | 1 of 954, 231 refused | not run |
+| toy statistics, off by more than 0.05 | 0 of 16,000 | 0 of 16,000 | not run | not run |
+
+- One `profile` result of the first run, lev-6007, is left out of its row: the card goes on to the exact Feldman-Cousins interval of a single count, which the
+  reference of the row does not describe.
+- **Still wrong**, as with `7101cdcfd` and with a warning: two32213-0 (3.98e10 events; observed CLs, +1 and +2 sigma limits, sqrt(q) off by up to 0.77),
+  same33104-2 (2.0e9 events; +2 sigma limit, 0.012) and one best oscillation fit (seed 2414, -ln L 0.0036 too high).
+- Zero misses in 1,109, 1,195, 321, 1,189 and 130 results of the first five rows are upper limits of 0.27, 0.25, 0.9, 0.25 and 2.3 % at 95 % CL.
+- Nothing that `7101cdcfd` had right is wrong or refused in the second run, nor in the `cls` cards of the first run, which were run again with the final code.
+  Of the results that 0.93.0 had right, one is refused, as with `7101cdcfd`: the `shape-limit` input lim-kink-7009 (`no_certificate`).
+- The reviewer's twelve wrong inputs are right. Limits by rounding: mix-111 5.6219 (4.88288 before), mix-569 16.2756, mix-601 10.0489, all with the warning.
+- Background split with shapes that differ by 1e-6: seven cards have limits that differ from the unsplit card by 0.2 to 20 %. The reference confirms the limits:
+  at 1e8 to 1e11 events such a difference is resolved.
+
+CPU time of asymptotic `cls` on the batch nodes, ordinary cards: median 0.65 s (`7101cdcfd`: 0.63 s), 99 % below 35 s, longest 120 s; split backgrounds up to
+186 s.
+
+### Tests and mutants
+
+`tests/core/test_lowest_minimum.py`, new tests, on the base of each entry (`de022638f` or `dc622ded0`) and on `7101cdcfd`:
+
+| Test | On the base of the entry | On `7101cdcfd` |
+|---|---|---|
+| test_a_profile_interval_is_that_of_the_card_with_one_normalization | fail (assertion) | fail (assertion) |
+| test_a_profile_interval_around_a_level_poi | fail (assertion) | fail (assertion) |
+| test_a_level_part_that_ends_on_a_bound_is_seen | error (a new name or key is missing, or a crash) | fail (assertion) |
+| test_no_profile_interval_where_the_poi_has_no_limit | error (a new name or key is missing, or a crash) | error (a new name or key is missing, or a crash) |
+| test_one_bin_and_two_undetermined_combinations | fail (assertion) | fail (assertion) |
+| test_the_level_part_is_that_of_the_last_best_fit | fail (assertion) | fail (assertion) |
+| test_a_limit_where_the_asimov_data_do_not_constrain_the_signal | fail (assertion) | fail (assertion) |
+| test_the_cls_limit_where_the_asimov_data_do_not_constrain_the_signal | fail (assertion) | error (a new name or key is missing, or a crash) |
+| test_a_significance | fail (assertion) | fail (assertion) |
+| test_limits | fail (assertion) | fail (assertion) |
+| test_a_template_fit | fail (assertion) | fail (assertion) |
+| test_a_kink_with_a_weak_slope_beside_a_smooth_one | fail (assertion) | fail (assertion) |
+| test_two_different_medians_are_no_result | error (a new name or key is missing, or a crash) | fail (assertion) |
+| test_a_descent_stays_on_its_side_of_a_kink | error (a new name or key is missing, or a crash) | error (a new name or key is missing, or a crash) |
+| test_a_step_during_a_descent_does_not_cross_a_kink | error (a new name or key is missing, or a crash) | error (a new name or key is missing, or a crash) |
+| test_a_descent_goes_on_beyond_a_kink_when_it_falls_there | error (a new name or key is missing, or a crash) | error (a new name or key is missing, or a crash) |
+| test_the_curvature_where_a_descent_starts | error (a new name or key is missing, or a crash) | error (a new name or key is missing, or a crash) |
+
+All pass at `826855421`, with all 177 test modules that use these files (Slurm 9289267); after the last commit `db3d08f2e`, which changes one test only,
+`test_lowest_minimum` and `test_several_minima` were run again and pass. Twenty mutants, one at a time, are killed; five of them survived
+the first version of the tests, which were made sharper.
+
+Open, not fixed:
+- A minimum that no start reaches is not found; no local search can exclude one.
+- `wald` is refused when the best fit is not unique; some split models are refused because a fit along the undetermined combination is not confirmed.
+- The toys of `shape-limit` and `shape-significance` look for no other minima.
+- Some cards with more than about 1e9 events are refused. Synthetic inputs only.

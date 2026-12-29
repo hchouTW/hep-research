@@ -34439,7 +34439,7 @@
     "tests/core/test_lowest_minimum.py::Limits::test_very_many_events",
     "tests/core/test_lowest_minimum.py::NotUnique::test_limits_are_those_of_the_card_with_one_normalization",
     "tests/core/test_lowest_minimum.py::NotUnique::test_a_test_of_one_value_is_that_of_the_card_with_one_normalization",
-    "tests/core/test_lowest_minimum.py::NotUnique::test_errors_and_best_fits_stay_refused_in_plain_words",
+    "tests/core/test_lowest_minimum.py::NotUnique::test_errors_stay_refused_in_plain_words",
     "tests/core/test_lowest_minimum.py::NotUnique::test_a_signal_like_a_free_background_has_no_limit",
     "tests/core/test_lowest_minimum.py::NotUnique::test_the_number_of_undetermined_combinations_is_counted",
     "tests/core/test_lowest_minimum.py::NotUnique::test_a_falling_likelihood_is_no_level_one",
@@ -34453,7 +34453,15 @@
     "tests/core/test_lowest_minimum.py::ToysContoursOscillations::test_a_minimum_that_two_parameters_reach_together",
     "tests/core/test_lowest_minimum.py::ToysContoursOscillations::test_fast_oscillations",
     "tests/core/test_lowest_minimum.py::ToysContoursOscillations::test_the_gaussian_tail_does_not_end_at_zero",
-    "tests/core/test_lowest_minimum.py::ToysContoursOscillations::test_a_singular_curvature_ends_a_descent"
+    "tests/core/test_lowest_minimum.py::ToysContoursOscillations::test_a_singular_curvature_ends_a_descent",
+    "tests/core/test_lowest_minimum.py::NotUnique::test_a_profile_interval_is_that_of_the_card_with_one_normalization",
+    "tests/core/test_lowest_minimum.py::NotUnique::test_a_profile_interval_around_a_level_poi",
+    "tests/core/test_lowest_minimum.py::NotUnique::test_a_level_part_that_ends_on_a_bound_is_seen",
+    "tests/core/test_lowest_minimum.py::NotUnique::test_no_profile_interval_where_the_poi_has_no_limit",
+    "tests/core/test_lowest_minimum.py::NotUnique::test_one_bin_and_two_undetermined_combinations",
+    "tests/core/test_lowest_minimum.py::NotUnique::test_the_level_part_is_that_of_the_last_best_fit",
+    "tests/core/test_lowest_minimum.py::NotUnique::test_a_limit_where_the_asimov_data_do_not_constrain_the_signal",
+    "tests/core/test_lowest_minimum.py::NotUnique::test_the_cls_limit_where_the_asimov_data_do_not_constrain_the_signal"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -34546,6 +34554,34 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_lowest_minimum.py::NotUnique::test_a_profile_interval_around_a_level_poi",
+     "basis": "third-party",
+     "detail": "the rise of a second likelihood (NumPy), minimized by scipy.optimize, at the printed upper end, against the quantile of statistics.NormalDist",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_lowest_minimum.py::NotUnique::test_the_cls_limit_where_the_asimov_data_do_not_constrain_the_signal",
+     "basis": "third-party",
+     "detail": "q of the second likelihood (NumPy), minimized by scipy.optimize, at the printed limit, against -2 ln(1 - cl)",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
     }
    ],
    "commits": {
@@ -34565,7 +34601,12 @@
      "1fd641de930fde9e9bb55ebf21d34d4c7dc1fa55",
      "30ae3e512634a6a12f7c8bbe3f69ef78125fa1c1",
      "234ac102f087257620861ba7d870f6673b3d6a51",
-     "262c8bec7f16fbbb30ba819cce329ac2d1aeac2d"
+     "262c8bec7f16fbbb30ba819cce329ac2d1aeac2d",
+     "9523df924283f1fc2f7b8b9a612be5d8f98354dc",
+     "83d57b67fb4b6ab88d3f360bdb2b4bf74e0757f9",
+     "2e5d41d8b87e3260695b6c5dfaa9668d434ee70b",
+     "a383455b8bda67d1327cd1058f3aa2c8b16a12ee",
+     "56208230faae85cf39f63ff1f6b73c7a0a4a151a"
     ]
    },
    "parent_records": [
@@ -35291,7 +35332,7 @@
      }
     },
     {
-     "test": "tests/core/test_lowest_minimum.py::NotUnique::test_errors_and_best_fits_stay_refused_in_plain_words",
+     "test": "tests/core/test_lowest_minimum.py::NotUnique::test_errors_stay_refused_in_plain_words",
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
@@ -35522,6 +35563,134 @@
      "env": "E6",
      "adapted_parent": false,
      "validation": "HEPSTATS-LOWEST-MINIMUM",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::NotUnique::test_a_profile_interval_is_that_of_the_card_with_one_normalization",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::NotUnique::test_a_profile_interval_around_a_level_poi",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::NotUnique::test_a_level_part_that_ends_on_a_bound_is_seen",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::NotUnique::test_no_profile_interval_where_the_poi_has_no_limit",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::NotUnique::test_one_bin_and_two_undetermined_combinations",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::NotUnique::test_the_level_part_is_that_of_the_last_best_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::NotUnique::test_a_limit_where_the_asimov_data_do_not_constrain_the_signal",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::NotUnique::test_the_cls_limit_where_the_asimov_data_do_not_constrain_the_signal",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
      "requires": {
       "core": [
        "numpy",
@@ -35779,16 +35948,72 @@
      "killed_by": [
       "tests/core/test_lowest_minimum.py::Limits::test_a_limit_beyond_a_flat_best_fit"
      ]
+    },
+    {
+     "function": "core/stats/intervals.py::at_kinks",
+     "mutation": "other",
+     "detail": "a nuisance on a kink is left free beside a smooth one",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::SteepValleys::test_a_kink_with_a_weak_slope_beside_a_smooth_one"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::cls_asymptotic",
+     "mutation": "other",
+     "detail": "the rounding of q of the Asimov data sets the limit",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::NotUnique::test_a_limit_where_the_asimov_data_do_not_constrain_the_signal"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::cls_asymptotic",
+     "mutation": "other",
+     "detail": "no warning for a limit without a width",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::NotUnique::test_a_limit_where_the_asimov_data_do_not_constrain_the_signal"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::Problem.fit_held",
+     "mutation": "other",
+     "detail": "the level part of an earlier best fit is kept",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::NotUnique::test_the_level_part_is_that_of_the_last_best_fit"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::Problem.fit_held",
+     "mutation": "other",
+     "detail": "a level part that ends on a bound is not seen",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::NotUnique::test_a_level_part_that_ends_on_a_bound_is_seen"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::Problem._level",
+     "mutation": "other",
+     "detail": "only one undetermined combination",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::NotUnique::test_one_bin_and_two_undetermined_combinations"
+     ]
+    },
+    {
+     "function": "core/stats/intervals.py::run_profile",
+     "mutation": "other",
+     "detail": "mu-hat of a level POI is printed",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::NotUnique::test_a_profile_interval_around_a_level_poi"
+     ]
     }
    ],
    "gaps": [
     "synthetic inputs only; the oracles were written by the assistant on third-party densities or minimizers",
-    "a minimum that no start reaches is not found: 2 of 1,212 accepted asymptotic cls results of random models (one is cured since, one is still wrong: +1 and +2 sigma limits, sqrt(q) off by 0.012 and 0.014), 0 of 1,160 best fits; 1 of 370 best and 1 of 1,379 conditional oscillation fits; all with a warning",
-    "a model in which two combinations of the parameters are not determined is refused (4 of 55 random models with a split background), and so are 6 of 55 with one such combination",
+    "a minimum that no start reaches is not found: in the four judging runs of the twelfth review's corrections 2 of 1,157 accepted asymptotic cls results of random models and 0 of 1,190 of models with one steep valley, 1 of 208 best and 0 of 746 conditional oscillation fits; the three misses had a warning",
+    "a best fit that is not unique: wald is refused; some cards are refused because a fit along the undetermined combination is not confirmed",
     "models without constraint information (matrix_element) and with a likelihood of their own (resonance_search) get no search",
     "older results of this kind cannot be recognized from their numbers alone"
    ],
-   "note": "S1: printed numbers (exit 0) were wrong with no message. Found by the fourth independent review; already in 0.93.0. The eighth review found that the first repair took wrong branches (same-side factors, correlated nuisances) and that uncertainty_breakdown.py went from right to wrong (0.273 instead of 0.0100). The tenth review found that expected limits, far fits, template and oscillation fits still took higher minima; one expected limit went from right to wrong. VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN, HEPSTATS-SEVERAL-MINIMA, HEPSTATS-EXPECTED-LIMIT-MINIMA and HEPSTATS-LOWEST-MINIMUM. The eleventh review found limits that did not solve their own equation, searches that were skipped without a word, and toys without a search. Advisory SFA-2026-194."
+   "note": "S1: printed numbers (exit 0) were wrong with no message. Found by the fourth independent review; already in 0.93.0. The eighth review found that the first repair took wrong branches (same-side factors, correlated nuisances) and that uncertainty_breakdown.py went from right to wrong (0.273 instead of 0.0100). The tenth review found that expected limits, far fits, template and oscillation fits still took higher minima; one expected limit went from right to wrong. VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN, HEPSTATS-SEVERAL-MINIMA, HEPSTATS-EXPECTED-LIMIT-MINIMA and HEPSTATS-LOWEST-MINIMUM. The eleventh review found limits that did not solve their own equation, searches that were skipped without a word, and toys without a search. The twelfth review found a CLs+b limit set by rounding, refusals of profile and of one-bin models that 0.93.0 had right, and a level part kept from an earlier best fit (VALIDATION HEPSTATS-STEEP-VALLEYS). Advisory SFA-2026-194."
   },
   {
    "id": "LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR",
@@ -38489,7 +38714,16 @@
     "tests/core/test_lowest_minimum.py::ShapeFits::test_a_shape_fit_above_a_point_of_the_search_is_refused",
     "tests/core/test_lowest_minimum.py::ShapeFits::test_a_kink_without_a_slope_is_decided_from_its_sides",
     "tests/core/test_lowest_minimum.py::ShapeFits::test_template_fit_on_a_kink_gives_the_value",
-    "tests/core/test_lowest_minimum.py::ToysContoursOscillations::test_a_contour_follows_the_lowest_minimum"
+    "tests/core/test_lowest_minimum.py::ToysContoursOscillations::test_a_contour_follows_the_lowest_minimum",
+    "tests/core/test_lowest_minimum.py::SteepValleys::test_a_significance",
+    "tests/core/test_lowest_minimum.py::SteepValleys::test_limits",
+    "tests/core/test_lowest_minimum.py::SteepValleys::test_a_template_fit",
+    "tests/core/test_lowest_minimum.py::SteepValleys::test_a_kink_with_a_weak_slope_beside_a_smooth_one",
+    "tests/core/test_lowest_minimum.py::SteepValleys::test_two_different_medians_are_no_result",
+    "tests/core/test_lowest_minimum.py::SteepValleys::test_a_descent_stays_on_its_side_of_a_kink",
+    "tests/core/test_lowest_minimum.py::SteepValleys::test_a_step_during_a_descent_does_not_cross_a_kink",
+    "tests/core/test_lowest_minimum.py::SteepValleys::test_a_descent_goes_on_beyond_a_kink_when_it_falls_there",
+    "tests/core/test_lowest_minimum.py::SteepValleys::test_the_curvature_where_a_descent_starts"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -38554,6 +38788,34 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_lowest_minimum.py::SteepValleys::test_limits",
+     "basis": "third-party",
+     "detail": "sqrt(q) at the printed observed and median expected limits from 24 scipy.optimize fits on both sides of 0, against the quantile of statistics.NormalDist; the minimizer is independent, the -ln L is the tool's",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_lowest_minimum.py::SteepValleys::test_a_significance",
+     "basis": "third-party",
+     "detail": "q0 from 24 scipy.optimize fits on both sides of 0; the minimizer is independent, the -ln L is the tool's; the value agrees with the twelfth review's own likelihood",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
     }
    ],
    "commits": {
@@ -38562,7 +38824,8 @@
     "follow_up": [
      "ebee4ad264060368880851e6a1880bb0c998afdc",
      "b706659b41bb1519e1425c7fa45bb1739adf5429",
-     "158e68c27f8ad2de91876b79801c9655f510aa5a"
+     "158e68c27f8ad2de91876b79801c9655f510aa5a",
+     "514c8c0fc47fdf816ea60c4e3bf422e90ff7952f"
     ]
    },
    "parent_records": [
@@ -38830,6 +39093,150 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::SteepValleys::test_a_significance",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::SteepValleys::test_limits",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::SteepValleys::test_a_template_fit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::SteepValleys::test_a_kink_with_a_weak_slope_beside_a_smooth_one",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::SteepValleys::test_two_different_medians_are_no_result",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::SteepValleys::test_a_descent_stays_on_its_side_of_a_kink",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::SteepValleys::test_a_step_during_a_descent_does_not_cross_a_kink",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::SteepValleys::test_a_descent_goes_on_beyond_a_kink_when_it_falls_there",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_lowest_minimum.py::SteepValleys::test_the_curvature_where_a_descent_starts",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-STEEP-VALLEYS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -38882,15 +39289,72 @@
      "killed_by": [
       "tests/core/test_lowest_minimum.py::ShapeFits::test_a_fit_beside_a_kink_does_not_leave_the_domain"
      ]
+    },
+    {
+     "function": "core/stats/minima.py::Differences._local",
+     "mutation": "other",
+     "detail": "a descent starts with the curvature of the known minimum",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::SteepValleys::test_a_descent_stays_on_its_side_of_a_kink"
+     ]
+    },
+    {
+     "function": "core/stats/minima.py::Differences._local",
+     "mutation": "other",
+     "detail": "no mixed elements where the descent starts",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::SteepValleys::test_the_curvature_where_a_descent_starts"
+     ]
+    },
+    {
+     "function": "core/stats/minima.py::search",
+     "mutation": "other",
+     "detail": "a step may cross a kink during a descent",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::SteepValleys::test_a_step_during_a_descent_does_not_cross_a_kink"
+     ]
+    },
+    {
+     "function": "core/stats/minima.py::_within",
+     "mutation": "other",
+     "detail": "a descent never goes on beyond the kink",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::SteepValleys::test_a_descent_goes_on_beyond_a_kink_when_it_falls_there"
+     ]
+    },
+    {
+     "function": "core/stats/minima.py::Differences._steps",
+     "mutation": "other",
+     "detail": "differences are taken across the kink",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::SteepValleys::test_a_descent_goes_on_beyond_a_kink_when_it_falls_there"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::shape_limit",
+     "mutation": "other",
+     "detail": "two different medians are accepted",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::SteepValleys::test_two_different_medians_are_no_result"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::shape_limit",
+     "mutation": "other",
+     "detail": "different medians are not searched again",
+     "killed_by": [
+      "tests/core/test_lowest_minimum.py::SteepValleys::test_two_different_medians_are_no_result"
+     ]
     }
    ],
    "gaps": [
-    "synthetic inputs only; three of the numerical oracles minimize the tool's own -ln L",
+    "synthetic inputs only; the numerical oracles of the tests minimize the tool's own -ln L; the judging runs used a second likelihood",
     "toys of shape-limit and shape-significance look for no other minima",
-    "a minimum that no start reaches is not found: none in 1,389 accepted shape results and 611 accepted template fits of random sets; 7 of 445 template fits, 5 of 1,090 shape limits and significances and 6 of 555 goodness-of-fit values of the eleventh review were wrong before the last corrections",
+    "a minimum that no start reaches is not found: none was missed in 1,109 shape-limit, 1,195 shape-significance, 321 shape-gof, 1,189 template-fit and 130 contour results of models with one steep valley, which is an upper limit of 0.3 to 2.3 % at 95 % CL and not a rate of zero; the version before missed 25, 12, 1 and 16 in the same models",
+    "one shape-limit input that 0.93.0 had right is refused (no_certificate)",
     "0.7.0 and 0.93.0 were run, the versions between them were not"
    ],
-   "note": "S1: printed numbers (status ok) were wrong with no message. Found while repairing the findings of the tenth independent review. The eleventh review found skipped searches and limits off their equation in the first repair. VALIDATION HEPSTATS-EXPECTED-LIMIT-MINIMA and HEPSTATS-LOWEST-MINIMUM. Advisory SFA-2026-206."
+   "note": "S1: printed numbers (status ok) were wrong with no message. Found while repairing the findings of the tenth independent review. The eleventh review found skipped searches and limits off their equation in the first repair. VALIDATION HEPSTATS-EXPECTED-LIMIT-MINIMA and HEPSTATS-LOWEST-MINIMUM. The twelfth review found that a descent could jump over the kink out of a much steeper valley: about 2 % of the results with one same-side systematic of different sizes were still wrong (VALIDATION HEPSTATS-STEEP-VALLEYS). Advisory SFA-2026-206."
   }
  ],
  "documentation_fixes": [
