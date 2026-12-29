@@ -1,5 +1,5 @@
 """Limits, fits and toys where the search for the lowest minimum of -ln L is hard: limits that must solve their own equation, fits that end
-on a bound or on a kink, best fits that are not unique, very many events, contours and fast oscillations. The expected numbers come
+on a bound or on a kink, best fits that are not unique, very many events, toys, contours and fast oscillations. The expected numbers come
 from a second likelihood (test_several_minima.Second), from scipy fits with many starts, or from an equivalent model without the problem."""
 import json
 import math
@@ -312,7 +312,35 @@ class ShapeFits(unittest.TestCase):
 
 
 @unittest.skipIf(optimize is None, "needs SciPy")
-class ContoursOscillations(unittest.TestCase):
+class ToysContoursOscillations(unittest.TestCase):
+    def test_toys_look_for_minima_that_the_data_do_not_show(self):
+        """Oracle: the second likelihood on a generated data set. From the starts of the data alone t was 2.9882."""
+        problem = iv.Problem(ms.from_document(CARDS["toy"]))
+        problem.fit(None)
+        self.assertEqual(problem.several, {})
+        for block in CARDS["toy_sets"]:
+            dataset, mu = {k: block[k] for k in ("observed", "aux")}, block["mu"]
+            second = Second(CARDS["toy"])
+            toy = second.on(list(block["observed"]), dict(zip(second.width, block["aux"])))
+            got = problem.fit(dataset, mu), problem.fit(dataset)
+            t = 2.0 * (toy.lowest(mu, [got[0].x]) - toy.lowest(None, [got[1].x]))
+            self.assertAlmostEqual(iv._stat_on(problem, dataset, mu, "two-sided"), t, delta=2e-3)
+            self.assertAlmostEqual(t, 2.9058, delta=2e-3)
+
+    def test_a_minimum_that_two_parameters_reach_together(self):
+        """The first fit ends at mu = 0. A lower minimum lies at mu = 0.2 with n0 displaced; a start with n0 displaced alone lies so high
+        that n0 went back before mu could follow, and the best fit was 0.183 too high. Oracle: the second likelihood from a grid of starts."""
+        problem = iv.Problem(ms.from_document(CARDS["two_move_together"]))
+        block = CARDS["two_move_together_set"]
+        problem.fit(None)
+        toy = Second(CARDS["two_move_together"])
+        toy = toy.on(list(block["observed"]), dict(zip(toy.width, block["aux"])))
+        starts = [[mu, n0, 0.5] for mu in (0.0, 0.1, 0.2, 0.3) for n0 in (-1.0, 0.0, 0.5, 1.0)]
+        got = problem.fit(block)
+        self.assertAlmostEqual(got.x[0], 0.20442, delta=1e-4)
+        at = toy(got.x)
+        self.assertAlmostEqual(at, toy.lowest(None, starts), delta=1e-4)
+
     def test_a_contour_follows_the_lowest_minimum(self):
         """Oracle: scipy from 12 starts at four points of the contour. The kinds of the templates give two minima."""
         from core.stats import likelihood_limits as ll

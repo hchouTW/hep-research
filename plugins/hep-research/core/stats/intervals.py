@@ -174,7 +174,8 @@ LEVEL_NOTE = ("best-fit-not-unique: -ln L of {} has the same minimum for every {
               "contributions of the same shape, for example). The value of the minimum is certified and enough for this result; "
               "mu-hat in the output is only the lower end. Asymptotic formulas assume a unique best fit: check an important result with toys")
 SEVERAL_NOTE = ("-ln L has several minima; the lowest one found is used. The search starts from each constrained nuisance displaced by 1.5 "
-                "and 3 widths of its constraint, and by more where the fit is poor: a minimum that no start reaches cannot be excluded. Toys look for no others")
+                "and 3 widths of its constraint, and by more where the fit is poor: a minimum that no start reaches cannot be excluded. Toys of "
+                "shape-limit and shape-significance look for no others")
 POSSIBLE_NOTE = ("the up and down variations of {} do not lie on different sides, which easily gives -ln L several minima. One was found, but "
                  "a lower one cannot be excluded{}")
 FIT_RATE = (": in 600 random cards of this kind the search missed the lowest one in 2 of 579 accepted best fits, both with more than 5e9 "
@@ -474,6 +475,7 @@ class Problem:
         self.heights: dict = {}              # {POI value, None for the global fit: lowest -ln L} of the fits with the full search
         self.unconstrained: tuple = ()       # free parameters without a constraint in which -ln L can have several minima
         self.side_only: list | None = None   # in a root search of _searched_limits: the POI values whose fit was refused
+        self._last_toy: tuple | None = None  # (data set, its Problem) of the last toy (_toy)
         self.generated = False               # the data are a toy
         self.level: dict | None = None       # where the best fit of the data is not unique (Fit.level)
         self.asimov: Problem | None = None   # the Problem of the Asimov data set of an expected limit (on)
@@ -485,6 +487,7 @@ class Problem:
         other.model = self.model.on(dataset)
         other.observed_starts, other.pool, other.several, other.heights = [], [], {}, {}
         other.scan, other.asimov, other.one_minimum, other.level = False, None, self._convex, None
+        other._last_toy = None
         other._centres = other._constrained(_card(other.model))
         if "nll_fn" in self.__dict__:
             other.nll_fn = lambda d=None: self.nll_fn(dataset if d is None else d)   # type: ignore[method-assign]
@@ -513,15 +516,17 @@ class Problem:
         starts at the given points and at the init. The lowest end is kept.
 
         The data (dataset None) can have several minima. Their fit also looks for others (_descents, look_further), except where
-        one can be shown to be the only one (_Card.convex). A toy takes the second start only when the first fails, or when the
-        starts on the data did not agree (one_minimum); it then also starts from the minima of the data (_from_known), and looks for
-        no others. An Asimov data set is fitted as data (on)."""
+        one can be shown to be the only one (_Card.convex). A toy or an Asimov data set of a model with an expansion is fitted as data
+        (_toy, on). A toy of any other model takes the second start only when the first fails, or when the starts on the data did not
+        agree (one_minimum), and looks for no other minima."""
         best = self.fit_held({} if mu is None else {self.p: float(mu)}, starts, dataset)
         self.log.record(cast(FitResult, _Verdict(best)))   # duck-typed: ok, reasons, warnings
         return best
 
     def fit_held(self, held: dict, starts=(), dataset=None) -> Fit:
         """fit() with any parameters held (index -> value); it is not recorded in the log."""
+        if dataset is not None and self._own_expansion() is not None:
+            return self._toy(dataset).fit_held(held, starts)
         f = self.nll_fn(dataset)
         free = [i for i in self.free if i not in held]
         base = self.model.init()
@@ -563,8 +568,6 @@ class Problem:
                 self.one_minimum = found.ok and max(found.ends) - min(found.ends) <= DNLL_TOL
             if look and not self.scan and free:
                 self.look_further(found, held)
-            if dataset is not None and not once and free:
-                self._from_known(found, dataset, [inside(x) for x in self._known(held.get(self.p))])
         best = found.result()
         if not best.ok and found.undecided:
             best = self._level(f, best, free, dataset is None and not self.generated)
@@ -609,6 +612,16 @@ class Problem:
             fit.reasons = [*fit.reasons, "undetermined: " + why]
         return fit
 
+    def _toy(self, dataset) -> "Problem":
+        """The Problem of a toy, kept for its next fit. It gets the full search, as the data: a toy can have a lower minimum where the data
+        have none, and one missed in the best fit or at the tested POI value makes its statistic, and the p-value, wrong."""
+        if self._last_toy is None or self._last_toy[0] is not dataset:
+            toy = self.on(dataset)
+            toy.pool = [x for points in self.several.values() for _, x in points][:MAX_BRANCHES]
+            toy.generated = True
+            self._last_toy = (dataset, toy)
+        return self._last_toy[1]
+
     def _searchable(self) -> bool:
         """Other minima are possible, there are nuisances to displace, and nll_fn is the model's -ln L in the model's parameters."""
         return (not self._convex and bool(self._centres) and "nll_fn" not in self.__dict__
@@ -648,21 +661,6 @@ class Problem:
                 if found.attempt(x):
                     break
         self._note(ends, free, held)
-
-    def _known(self, mu) -> list:
-        """The minima of the data at the best fit and at the nearest POI value where several were seen."""
-        near = [k for k in self.several if k is not None]
-        keys = [None, *([min(near, key=lambda k: abs(k - (mu if mu is not None else k)))] if near else [])]
-        return [x for k in keys for _, x in self.several.get(k, [])][:MAX_BRANCHES]
-
-    def _from_known(self, found, dataset, points) -> None:
-        """One more fit of a toy when a descent from a minimum of the data ends below its fit."""
-        expansion = self.model.on(dataset).expansion() if points and self._searchable() else None
-        if expansion is None or found.best is None:
-            return
-        for e in minima.search(minima.Analytic(expansion, found.free), points, found.free, self.lower, self.upper)[:MAX_ATTEMPTS]:
-            if found.ok and e[0] >= found.best.nll - DNLL_TOL or found.attempt(e[1]):
-                break
 
     def look_further(self, found, held: dict) -> None:
         """_descents for a model without an expansion: other_minima around its accepted fit of the data."""

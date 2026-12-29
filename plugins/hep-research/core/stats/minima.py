@@ -269,6 +269,24 @@ def beside(x, spread) -> list:
     return [[v + s * STEP * spread[i][1] if j == i else v for j, v in enumerate(x)] for i in spread for s in (1.0, -1.0)]
 
 
+def followed(expand, x, spread, lower, upper) -> list:
+    """The starts one DISPLACE from x, one constrained nuisance at a time, with the other parameters at their best values for it. From a start
+    that leaves them where they are, a descent takes the nuisance back before a parameter on its bound, or two that compensate each
+    other, can follow. Only for an expansion that can be restricted to some parameters (Analytic)."""
+    if not getattr(expand, "exact", False):
+        return []
+    starts = []
+    for i in spread:
+        others = [j for j in expand.free if j != i]
+        for side in (1.0, -1.0) if others else ():
+            z = list(x)
+            z[i] += side * DISPLACE * spread[i][1]
+            if (lower[i] is None or z[i] > lower[i]) and (upper[i] is None or z[i] < upper[i]):
+                end = descend(Analytic(expand.expansion, others), z, others, lower, upper, (), MAX_LOOKS)
+                starts += [end[1]] if end is not None else []
+    return starts
+
+
 def search(expand, starts, free, lower, upper, known=(), steps: int = MAX_STEPS) -> list:
     """The ends (descend) that descents from the starts reach besides the known ones, lowest first."""
     found: list = []
@@ -295,7 +313,7 @@ def explore(expand, ends, spread, free, lower, upper, pull=None) -> list:
         lowest, x = ends[0][:2]
         reach = pull(lowest) if pull else FAR
         looks = displaced(x, spread, reach) if turn == 0 or reach > FAR else []
-        ends += search(expand, looks + beside(x, spread), free, lower, upper, ends, MAX_LOOKS)
+        ends += search(expand, looks + beside(x, spread) + followed(expand, x, spread, lower, upper), free, lower, upper, ends, MAX_LOOKS)
         ends.sort(key=lambda q: q[0])
         if ends[0][0] >= lowest - DNLL_TOL:
             break
