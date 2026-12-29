@@ -1,5 +1,5 @@
 unit: FIX-3
-status: built, trains 26 and 27 taken in, tested locally; gates run
+status: built, trains 26 and 27 taken in, all gates pass; waits for the narrow review
 branch: task/hep-ml-fix-3
 base: 34221e5de   # head of train 25
 taken_in: 0031933c39f2e94c30ff09bd98890bab2baa9172   # head of train 27, holds Q3 and JN-6; plain merge with the attributes of the driver
@@ -11,6 +11,6 @@ local_checks:   # login node
   settings_report: {accepted_below_bar: 76, named: 76}
   largest_input: {simulations: 20000, draws: 500, seconds: {without_column: 6, with: 6}, peak_memory_mb: {without_column: 801, with: 802}}
 review_1: {critical: 0, major: 0, minor: 5, fixed: [F3-1, F3-2, F3-3, F3-4, F3-5]}
-gates: {}   # after the take-in
-core_hours: 0
+gates: {commit: cdaa1b30caf60882bf6b331ae94f679540f8956f, G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}   # runs 877, 878; later commits change only this folder
+core_hours: 3.7
 next_action: narrow review of the part after review 1
