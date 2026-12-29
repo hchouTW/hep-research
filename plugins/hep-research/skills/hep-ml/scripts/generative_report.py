@@ -17,7 +17,7 @@ Configuration (JSON). Required:
                an energy, is left in place by shift and width.
                scan: further strengths for the smallest one found (default: strength times 1/4, 1/2, 2, 4)
 Optional, with the default: group_column (null; a name, or {"reference": a, "generated": b}): rows that are not independent, for example the
-  showers of one particle; same_group_kind (true); error_rate (0.05); minimum_power (0.8); power_repeats (200 at most, fewer when
+  showers of one particle; same_group_kind (true; false: the groups of the two samples are different things, such as files beside runs); error_rate (0.05); minimum_power (0.8); power_repeats (200 at most, fewer when
   the power is clearly above or below the required one); power_rows (20000);
   bins (20); tail_fraction (0.01); classifier ("logistic", or "bdt" with the extra bdt); pairs ("all", or a list of [a, b]);
   distance_scale ("reference-sd", "reference-max" or "none"); seed (1; set it before the first report and do not choose among seeds).
@@ -27,12 +27,16 @@ What decides, in every bin and in all bins together:
   tails        rows beyond the pooled 1% and 99% quantiles; energies: rows below the threshold and below 0 (Fisher's exact test)
   split test   a classifier trained on half of the groups and tested on the other half (split_test of domain_shift_report.py)
   Half of the error rate goes to the features, half to the split tests, each with Holm's correction over all bins.
+  Groups in one sample only, 1.5 times as many effective groups in one as in the other, or same_group_kind false: the sample with fewer groups may
+  miss a value that whole groups share. Then every test also needs hidden_groups_test of domain_shift_report.py, and a difference that chance could
+  explain in this way is a reason for "inconclusive", not a finding. The size of a group must not depend on its content.
 Before that the conditions with edges are matched: the ratio of the two spectra is fitted in each bin, and rows are dropped at random until
 both samples have one spectrum (compared_rows). A bin where this fails is not compared, nor one with conditions that vary inside a group, unless
-both samples hold the same lists of them; nothing is compared if only one sample has groups. Shared events are looked for.
+both samples hold the same lists of them. Shared events are looked for.
 Descriptive, without a verdict: separation power, Frechet and kernel distance with error and finite-sample floor, correlations.
 Power: fraction of repeated injections of a distortion, in one bin at a time, that the tests of this bin find. For each injection the rows
-of both files are dealt out at random to two samples of the present sizes, and one of them is distorted.
+of both files are dealt out at random to two samples of the present sizes, and one of them is distorted. With groups in one sample only the rows
+cannot be exchanged: there is no power, and a report without findings is inconclusive.
 
 Output: one JSON object on stdout, also in --out: status, status_label, verdict (difference-found, no-difference-found, inconclusive),
 reasons, notes, findings, cells, power, not_seen, defaults_used, and generative_validation for write_ml_artifact.py.
@@ -406,10 +410,24 @@ def units(rows: int, groups) -> float:
     return rows if groups is None else float(shift_report.effective_groups(np.ones(rows), groups))
 
 
-def feature_tests(x_r, x_g, groups_r, groups_g, threshold, bins: int, tail: float) -> tuple[dict, list]:
+def hidden_groups_p(number_r, number_g, groups_r, groups_g, same_kind: bool) -> float | None:
+    """p-value of hidden_groups_test for the numbers of the bins, None where the groups of the two samples are alike enough in kind and number."""
+    codes = [None if g is None else np.unique(g, return_inverse=True)[1].ravel() for g in (groups_r, groups_g)]
+    ones = [np.ones(len(number)) for number in (number_r, number_g)]
+    side = shift_report.side_with_few_groups(ones[0], codes[0], ones[1], codes[1], same_kind)
+    if side is None:
+        return None
+    few, many = (0, 1) if side == "reference" else (1, 0)
+    numbers = number_r, number_g
+    return shift_report.hidden_groups_test(numbers[few], ones[few], codes[few], numbers[many], ones[many],
+                                           other_codes=None if shift_report.grouped_side(*codes) else codes[many])[0]
+
+
+def feature_tests(x_r, x_g, groups_r, groups_g, threshold, bins: int, tail: float, same_kind: bool = True, level: float = 1.0) -> tuple[dict, list]:
     """({test: result}, [tests without a result]) of one feature in one cell; results hold p and what was compared. With groups a
     bin and a marked part need MIN_EXPECTED expected groups: the rows of a rare value can all lie in one group, and a sample without
-    this group does not show how large the spread is."""
+    this group does not show how large the spread is. A p-value up to level is raised to that of hidden_groups_p, and p_without_missed_groups holds
+    the one before; above level nothing can be found, and it stays."""
     ordered = np.sort(np.concatenate([x_r, x_g]), kind="stable")
     n, smaller = len(ordered), min(units(len(x_r), groups_r), units(len(x_g), groups_g))
     is_grouped = groups_r is not None or groups_g is not None
@@ -418,22 +436,28 @@ def feature_tests(x_r, x_g, groups_r, groups_g, threshold, bins: int, tail: floa
         return out, []
     missing = []
 
+    def compared(number_r, number_g, count):
+        result = homogeneity(number_r, number_g, count, groups_r, groups_g)
+        hidden = hidden_groups_p(number_r, number_g, groups_r, groups_g, same_kind) if is_grouped and result["p"] <= level else None
+        extra = {} if hidden is None else {"p_without_missed_groups": result["p"]}
+        return {**result, "p": max(result["p"], hidden or 0.0)}, extra
+
     def split(name, mark_r, mark_g, where):
         marked = int(mark_r.sum() + mark_g.sum())
         if is_grouped and 0 < marked < n and min(marked, n - marked) / n * smaller < MIN_EXPECTED * (1 - 1e-9):
             missing.append(name)
         elif 0 < marked < n:
-            r = homogeneity(mark_r.astype(np.int64), mark_g.astype(np.int64), 2, groups_r, groups_g)
-            out[name] = {"p": r["p"], "where": where, "reference": float(mark_r.mean()), "generated": float(mark_g.mean())}
+            r, extra = compared(mark_r.astype(np.int64), mark_g.astype(np.int64), 2)
+            out[name] = {"p": r["p"], "where": where, "reference": float(mark_r.mean()), "generated": float(mark_g.mean()), **extra}
 
     cuts = histogram_cuts(ordered, bins, MIN_EXPECTED * n / smaller)
     if len(cuts) > 1:
-        r = homogeneity(np.searchsorted(cuts, x_r), np.searchsorted(cuts, x_g), len(cuts), groups_r, groups_g)
+        r, extra = compared(np.searchsorted(cuts, x_r), np.searchsorted(cuts, x_g), len(cuts))
         k = r["worst"]
         low, high = float(ordered[0] if k == 0 else cuts[k - 1]), float(cuts[k])
         out["histogram"] = {"p": r["p"], "where": f"largest difference {'from' if k == 0 else 'above'} {low:.6g} to {high:.6g}",
                             "reference": float(r["h_r"][k]), "generated": float(r["h_g"][k]),
-                            **{key: r[key] for key in ("chi2", "dof", "separation_power", "separation_power_floor")}}
+                            **{key: r[key] for key in ("chi2", "dof", "separation_power", "separation_power_floor")}, **extra}
     else:
         values, counts = np.unique(ordered, return_counts=True)
         if 2 * counts.max() >= n and smaller >= shift_report.MIN_GROUPS:
@@ -491,7 +515,8 @@ def finds(settings: Settings, X_r, X_g, groups_r, groups_g, seed: int) -> bool:
     """Whether a test of this cell rejects at the first step of Holm's procedure."""
     if not (few_groups(groups_r, len(X_r)) or few_groups(groups_g, len(X_g))):
         for j, threshold in enumerate(settings.thresholds):
-            found, _ = feature_tests(X_r[:, j], X_g[:, j], groups_r, groups_g, threshold, settings.bins, settings.tail)
+            found, _ = feature_tests(X_r[:, j], X_g[:, j], groups_r, groups_g, threshold, settings.bins, settings.tail,
+                                     settings.config["same_group_kind"], settings.feature_level)
             if any(t["p"] <= settings.feature_level for t in found.values()):
                 return True
     if (X_r.max(axis=0) == X_r.min(axis=0)).all() and (X_g == X_r[0]).all():
@@ -973,7 +998,6 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
         if (np.abs(sample["X"]) > LARGEST_VALUE).any():
             column = int(np.argmax((np.abs(sample["X"]) > LARGEST_VALUE).any(axis=0)))
             raise InputError(f"{name}: {names[column]} has values above {LARGEST_VALUE:g}. Treat them like values that are not finite: report their number")
-    one_grouped = (reference["groups"] is None) != (generated["groups"] is None)
     settings = Settings(config, len(cells))
     several = len(cells) > 1
     checks = len(cells) * (len(ranged) + 1)
@@ -982,6 +1006,7 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
     notes: list = []
     untested: dict = {}  # cell -> features
     no_histogram: dict = {}
+    by_chance: dict = {}  # cell -> features with a difference that groups missed by chance could explain
     entries, feature_list, split_list = [], [], []
     varied = np.zeros(d, dtype=bool)
     fixed: dict = {}  # feature -> bins where it is constant in full simulation
@@ -992,9 +1017,7 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
         rows_r, rows_g, available = np.flatnonzero(rows_r), np.flatnonzero(rows_g), {"reference": int(rows_r.sum()), "generated": int(rows_g.sum())}
         together = several and cell == ALL_BINS
         refused, left = None, None
-        if one_grouped:
-            refused = "only one of the samples has groups: the tests are not valid for a value that whole groups share, and rows cannot be exchanged for the power"
-        elif (ranged or together) and min(len(rows_r), len(rows_g)) > 1:
+        if (ranged or together) and min(len(rows_r), len(rows_g)) > 1:
             values = [np.column_stack([s["conditions"][c][m].astype(float) for c in ranged]) if ranged else np.empty((len(m), 0))
                       for s, m in ((reference, rows_r), (generated, rows_g))]
             bins_of = [s["cell"][m] if together else None for s, m in ((reference, rows_r), (generated, rows_g))]
@@ -1030,11 +1053,10 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
             refused = f"the matching did not make the distributions of {', '.join(different)} equal"
         entry["comparable"] = entry["tested"] = not refused
         if refused:
-            if together and not one_grouped:
+            if together:
                 notes.append(f"{ALL_BINS} together not compared: {refused}; the single bins decide")
             else:
-                trouble.setdefault(f"not compared, {refused}" + ("" if one_grouped else " (generate at the conditions of the full simulation, or use more rows or finer bins)"),
-                                   []).append(cell)
+                trouble.setdefault(f"not compared, {refused} (generate at the conditions of the full simulation, or use more rows or finer bins)", []).append(cell)
 
         entry["features"] = {}
         constant = (X_r == X_r[0]).all(axis=0) & (X_g == X_r[0]).all(axis=0)
@@ -1049,10 +1071,13 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
                 continue
             row: dict = {}
             if enough:
-                found, missing = feature_tests(X_r[:, j], X_g[:, j], g_r, g_g, settings.thresholds[j], settings.bins, settings.tail)
+                found, missing = feature_tests(X_r[:, j], X_g[:, j], g_r, g_g, settings.thresholds[j], settings.bins, settings.tail,
+                                               config["same_group_kind"], config["error_rate"] / 2)
                 for kind, result in found.items():
                     row[kind] = result
                     if entry["tested"]:
+                        if result.get("p_without_missed_groups", 1.0) <= settings.feature_level < result["p"]:
+                            by_chance.setdefault(cell, []).append(name)
                         feature_list.append({"cell": cell, "feature": name, "test": kind, "result": result})
                 if "histogram" in missing and entry["tested"]:
                     no_histogram.setdefault(cell, []).append(name)
@@ -1108,6 +1133,9 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
     if untested:
         trouble[f"tails or shares below a threshold not tested for {listed(n for f in untested.values() for n in f)}, fewer than {MIN_EXPECTED} groups are expected "
                 "in them (use more groups, or a larger tail_fraction)"] = list(untested)
+    if by_chance:
+        trouble[f"difference of {listed(n for f in by_chance.values() for n in f)} not decided: the sample with fewer groups may miss a value that whole groups share, "
+                "and chance could explain the difference. More groups in this sample settle it"] = list(by_chance)
     for (name, cell), rows in strange.items():
         if not any((f["feature"], f["cell"]) == (name, cell) for f in findings):
             trouble.setdefault(f"{name} is constant in full simulation but not in {rows} generated rows, too few for a verdict", []).append(cell)
@@ -1122,6 +1150,10 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
     if copies["repeated_generated"] > max(0.01, 2 * copies["repeated_reference"]):
         notes.append(f"{copies['repeated_generated']:.1%} of the generated rows occur more than once in the generated file ({copies['repeated_reference']:.1%} in full "
                      "simulation): a generator that repeats itself, or a resampled file, whose rows are not independent")
+    names_of_groups = config["group_column"]
+    if None not in names_of_groups and names_of_groups[0] != names_of_groups[1] and any(d.startswith("same_group_kind") for d in config["defaults_used"]):
+        notes.append(f"the groups of the two samples ({' and '.join(names_of_groups)}) count as of one kind; set same_group_kind to false if they are different things, such as "
+                     "files and runs, or equal samples can look different")
     if any(outside.values()):
         notes.append(f"outside every condition bin and not compared: {outside['reference']} rows of full simulation, {outside['generated']} generated rows")
     if not config["conditions"]:

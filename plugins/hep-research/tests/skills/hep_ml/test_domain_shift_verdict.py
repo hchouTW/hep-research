@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 import numpy as np
-from scipy import stats
+from scipy import optimize, stats
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = ROOT / "skills" / "hep-ml" / "scripts"
@@ -368,14 +368,15 @@ class Verdict(unittest.TestCase):
 
     def test_missing_heavy_value_is_marked(self):
         """2,000 unit rows with a value in 5% of them, beside 800 rows without it: one sample of unequal weights, whose row of
-        that value would weigh 100, looks like a real loss. The verdict stays, the output says so."""
+        that value would weigh 100, looks like a real loss. The verdict stays, the output says so. In 20 runs of 40 rows it
+        is no shift either way: 20 runs can miss a value of 5%."""
         rng = np.random.default_rng(97)
         x = np.c_[np.repeat([1.0, 0.0], [100, 1900]), rng.normal(size=2000)]
         lost, spread = np.c_[np.zeros(800), rng.normal(size=800)], rng.lognormal(0, 0.1, 800)
-        for extra, more in (((), {}), (("--target-group-column", "run"), {"run": np.arange(800) // 40})):
+        for extra, more, found in (((), {}, (1, ["x0"])), (("--target-group-column", "run"), {"run": np.arange(800) // 40}, (3, []))):
             for weights, marked in ((spread, True), (np.ones(800), False)):
                 code, out = report(columns(x, w=np.ones(2000)), columns(lost, w=weights, **more), "--weight-column", "w", *extra)
-                self.assertEqual((code, out["drivers"], "remark" in out), (1, ["x0"], marked))
+                self.assertEqual((code, out["drivers"], "remark" in out), (*found, marked))
                 self.assertEqual(out["domain_shift"]["result"].get("remark"), out.get("remark"))
         code, out = report(columns(lost, w=spread), columns(x, w=np.ones(2000)), "--weight-column", "w")
         self.assertIn("x0: the reference, which has unequal weights, has no row at 1, where the target holds 0.05 of its weight", out["remark"])
@@ -627,6 +628,454 @@ class GroupedDataOracle(unittest.TestCase):
         alarms = sum(report(runs(rng, "a", 0.3), runs(rng, "b", 0.3), "--group-column", "run")[1]["shift_detected"]
                      for _ in range(40))
         self.assertLessEqual(alarms, 8)
+
+
+def shared_flag(rng, p: float, groups: int, side: str = "target", rows: int = 50, single: int = 5000):
+    """One population: a flag that whole groups share, with the probability p, and a Gaussian; the other sample has single
+    rows. Returns reference, target and the option that names the group column."""
+    index = np.repeat(np.arange(groups), rows)
+    grouped = columns(np.c_[(rng.random(groups) < p)[index], rng.normal(size=len(index))], run=index)
+    alone = columns(np.c_[rng.random(single) < p, rng.normal(size=single)])
+    return *((alone, grouped) if side == "target" else (grouped, alone)), f"--{side}-group-column"
+
+
+class GroupsInOneSampleOracle(unittest.TestCase):
+    """A value that whole groups share, beside single rows, which cannot show that it comes in groups."""
+
+    def test_false_alarms_with_a_value_that_groups_share(self):
+        """General result: a test at 5% nominal calls equal populations different in few cases. With at most 10% true
+        alarms, more than 8 of 40 have a probability of 1.5% (binomial)."""
+        for seed, side, p, groups in ((201, "target", 0.02, 40), (202, "reference", 0.02, 40), (203, "target", 0.01, 100)):
+            with self.subTest(side=side, p=p, groups=groups):
+                rng, alarms = np.random.default_rng(seed), 0
+                for _ in range(40):
+                    a, b, option = shared_flag(rng, p, groups, side)
+                    alarms += report(a, b, option, "run")[1]["shift_detected"] is True
+                self.assertLessEqual(alarms, 8)
+
+    def test_real_changes_beside_single_rows_are_found(self):
+        """General result: each change is more than 6 standard errors of its groups, or 40 groups miss it with a probability
+        below 1e-6."""
+        rng, index = np.random.default_rng(204), np.repeat(np.arange(40), 50)
+        flags = {(before, after): (rng.random(5000) < before, rng.random(2000) < after) for before, after in ((0.01, 0.045), (0.3, 0.0))}
+        for pair in (*flags.values(), (rng.normal(size=5000), rng.normal(0.35, 1, 2000))):
+            a, b = (columns(np.c_[x, rng.normal(size=len(x))]) for x in pair)
+            b["run"] = index
+            code, out = report(a, b, "--target-group-column", "run")
+            self.assertEqual((code, out["drivers"]), (1, ["x0"]))
+            code, out = report(b, a, "--reference-group-column", "run")
+            self.assertEqual((code, out["drivers"]), (1, ["x0"]))
+
+    def test_ratio_equals_the_direct_maximum(self):
+        """The likelihood of the group fractions and the single rows, maximised over all laws on 0, 1 and the fractions seen,
+        once with one mean for both samples and once free (SciPy, SLSQP)."""
+        rows, seen = 200.0, 0.05
+        for held in ([0.0, 0.1, 0.1, 0.2, 0.3, 0.5, 0.5, 0.9], [0.2, 0.25, 0.3, 0.3, 0.35, 0.4, 0.4, 0.45], [1.0] * 8, [0.0] * 6 + [1.0] * 2):
+            with self.subTest(held=held):
+                points = np.unique([0.0, 1.0, *held])
+                count = np.array([held.count(v) for v in points], dtype=float)
+
+                def loss(law):
+                    p = law @ points
+                    return -(count[count > 0] @ np.log(np.maximum(law[count > 0], 1e-300))
+                             + rows * (seen * np.log(p) + (1 - seen) * np.log(1 - p)))
+
+                start = (count + 1) / (count + 1).sum() * 0.5
+                start[0] += 0.5
+                best = optimize.minimize(loss, start, method="SLSQP", bounds=[(1e-12, 1)] * len(points), options={"ftol": 1e-13, "maxiter": 1000},
+                                         constraints={"type": "eq", "fun": lambda law: law.sum() - 1})
+                share = count[count > 0] / 8
+                free = 8 * share @ np.log(share) + rows * (seen * np.log(seen) + (1 - seen) * np.log(1 - seen))
+                ratio = dsr._log_likelihood_ratio(points[None], count[None], np.array([seen]), np.array([rows]))[0]
+                self.assertAlmostEqual(ratio, free + best.fun, delta=1e-4 * (1 + ratio))
+
+
+class GroupsInOneSample(unittest.TestCase):
+    def missing(self, h=0.05, groups=40, rows=50, single=100000):
+        """The value 1 in the fraction h of the single rows and in no group."""
+        x = np.zeros(single)
+        x[: round(h * single)] = 1
+        return x, np.ones(single), np.zeros(groups * rows), np.ones(groups * rows), np.repeat(np.arange(groups), rows)
+
+    def test_missing_value_has_the_probability_that_all_groups_miss_it(self):
+        for rows in (2, 50):
+            for h, groups in ((0.05, 40), (0.3, 20)):
+                x, w, y, v, codes = self.missing(h, groups, rows)
+                p, share = dsr.hidden_groups_test(y, v, codes, x, w)
+                self.assertAlmostEqual(p / (2 * (1 - h) ** groups), 1, delta=0.02)  # two directions, one cut
+                self.assertAlmostEqual(share, h, places=6)
+        x, w, y, v, codes = self.missing()
+        self.assertAlmostEqual(dsr.hidden_groups_test(y, v, codes, x, w, 1)[0], 0.95 ** 40, delta=0.002)
+        self.assertEqual(dsr.hidden_groups_test(y, v, codes, x, w, -1)[0], 1.0)  # no more rows of the value
+
+    def test_undecided_difference_is_neither_shift_nor_agreement(self):
+        for side, other in (("target", "reference"), ("reference", "target")):
+            with self.subTest(side=side):
+                grouped = columns(np.zeros((2000, 1)), run=np.repeat(np.arange(40), 50))
+                alone = columns((np.arange(5000) % 20 == 0).astype(float)[:, None])
+                pair = (alone, grouped) if side == "target" else (grouped, alone)
+                code, out = report(*pair, f"--{side}-group-column", "run")
+                self.assertEqual((code, out["status"], out["verdict"], out["shift_detected"], out["drivers"]),
+                                 (3, "incomplete", "inconclusive", None, []))
+                self.assertEqual(out["domain_shift"]["status"], "not-checked")
+                reason = {t["test"]: t for t in out["not_run"]}
+                self.assertEqual({t["reason"] for t in out["not_run"]}, {"too-few-groups"})
+                for text in (f"x0: only the {side} has groups, and its 40 groups may miss a value", "if 5.0% of all groups held other values",
+                             f"More groups of the {side} settle it, or a group column for the {other}"):
+                    self.assertIn(text, reason["feature-distances"]["detail"])
+                self.assertIn("test half: only the", reason["classifier"]["detail"])
+                ks = out["features"]["x0"]["ks"]
+                self.assertEqual(ks["p"], ks["p_hidden_groups"])
+                self.assertGreater(ks["d"], ks["critical_d"])
+
+    def test_binned_chi2_is_not_below_the_same_limit(self):
+        """5% of the single rows have a value that no group has, in a bin of its own."""
+        rng = np.random.default_rng(205)
+        x, y = rng.normal(size=(5000, 1)), rng.normal(size=(2000, 1))
+        x[::20] = -9.0
+        out = report(columns(x), columns(y, run=np.repeat(np.arange(40), 50)), "--target-group-column", "run", "--bins", "50")[1]
+        self.assertGreater(out["features"]["x0"]["binned_chi2"]["p"], 0.0125)
+        self.assertEqual(out["features"]["x0"]["binned_chi2"]["p"], out["features"]["x0"]["ks"]["p_hidden_groups"])
+
+    def test_split_test_keeps_its_interface(self):
+        """I5: the reason is one of its list; p is an upper limit at every level, also when nothing is rejected."""
+        x, y = (np.arange(5000) % 50 == 0).astype(float)[:, None], np.zeros((2000, 1))
+        g, one = np.repeat(np.arange(40), 50), np.ones
+        for pair in (((x, one(5000), None), (y, one(2000), g)), ((y, one(2000), g), (x, one(5000), None))):
+            out = dsr.split_test(*pair[0], *pair[1], alpha=0.025, seed=1)
+            self.assertEqual((out["status"], out["reason"], out["rejects"], out["p"], out["t"], out["perfect_separation"]),
+                             ("not-run", "too-few-groups", None, None, None, False))
+            self.assertGreater(out["auc"], out["critical_auc"])
+            small = dsr.split_test(*pair[0], *pair[1], alpha=1e-9, seed=1)
+            self.assertEqual((small["status"], small["rejects"]), ("ok", False))
+            self.assertGreater(small["p"], 0.3)  # 20 groups of the test half miss a value of 2% with a probability of 67%
+            self.assertEqual(set(out), set(small))
+
+    def test_scores_are_compared_in_the_direction_of_the_auc(self):
+        """A difference that makes the target less target-like is none for the one-sided test of the AUC."""
+        rng = np.random.default_rng(207)
+        x, y, g = rng.normal(size=(5000, 1)), rng.normal(1.0, 1.0, (2000, 1)), np.repeat(np.arange(40), 50)
+        for pair in ((x, None, y, g), (y, g, x, None)):
+            out = dsr.split_test(pair[0], np.ones(len(pair[0])), pair[1], pair[2], np.ones(len(pair[2])), pair[3], alpha=0.025, seed=2)
+            self.assertEqual((out["status"], out["rejects"]), ("ok", True))
+            self.assertLess(out["p"], 1e-3)
+
+    def test_grouped_side(self):
+        runs_, single = np.array([0, 0, 1, 1]), np.arange(4)
+        for pair, side in (((None, None), None), ((runs_, runs_), None), ((None, runs_), "target"), ((runs_, None), "reference"),
+                           ((single, None), None), ((single, runs_), "target"), ((single, single), None)):
+            self.assertEqual(dsr.grouped_side(*pair), side)
+
+    def test_other_inputs_have_no_such_p_value(self):
+        """Groups in both samples, and a column in which every row is its own group."""
+        rng = np.random.default_rng(208)
+        a, b = runs(rng, "a", 0.3), runs(rng, "b", 0.3)
+        self.assertNotIn("p_hidden_groups", report(a, b, "--group-column", "run")[1]["features"]["x0"]["ks"])
+        b["run"] = np.arange(2000)
+        with mock.patch.object(dsr, "hidden_groups_test", side_effect=AssertionError("not for single rows")):
+            report(columns(rng.normal(size=(2000, 2))), b, "--target-group-column", "run")
+
+    def test_period_without_a_shared_value(self):
+        rng = np.random.default_rng(209)
+        x = np.c_[np.arange(5000) % 20 == 0, rng.normal(size=5000)]
+        y = columns(np.c_[np.zeros(4000), rng.normal(size=4000)], run=np.repeat(np.arange(80), 50), era=np.repeat(["a", "b"], 2000))
+        out = report(columns(x), y, "--target-group-column", "run", "--period-column", "era")[1]
+        for era in "ab":
+            self.assertGreater(out["periods"][era]["x0"]["ks_p"], 0.1)  # 2 x 0.95^40
+
+    def test_more_groups_decide(self):
+        """2 x 0.95^40 = 0.26 and 2 x 0.95^200 = 7e-5 on either side of the threshold 0.0125; few_values says the same."""
+        rng = np.random.default_rng(210)
+        x = columns(np.c_[np.arange(5000) % 20 == 0, rng.normal(size=5000)])
+        for groups, drivers, lost in ((40, [], [1.0]), (200, ["x0"], [])):
+            y = columns(np.c_[np.zeros(50 * groups), rng.normal(size=50 * groups)], run=np.repeat(np.arange(groups), 50))
+            out = report(x, y, "--target-group-column", "run")[1]
+            self.assertEqual((out["drivers"], out["features"]["x0"]["few_values"]["loss_not_found"]), (drivers, lost))
+
+    def test_cuts(self):
+        one = np.ones
+        few = np.arange(20.0)
+        self.assertEqual(dsr._comparison_cuts(few, one(20), few, one(20)).tolist(), few[:-1].tolist())
+        rare = np.r_[np.zeros(1000), 1.0, 2.0]  # few values: all of them, however rare
+        self.assertEqual(dsr._comparison_cuts(rare, one(1002), rare, one(1002)).tolist(), [0.0, 1.0])
+        x = np.linspace(0, 1, 1001)
+        cuts = dsr._comparison_cuts(x, one(1001), x, one(1001))
+        np.testing.assert_allclose(cuts, np.arange(1, 10) / 10, atol=0.0011)
+        spiked = np.r_[x, np.full(15, 0.5505)]  # 1.5% of one sample
+        cuts = dsr._comparison_cuts(x, one(1001), spiked, one(1016))
+        self.assertEqual(len(cuts), 11)
+        self.assertEqual([c for c in cuts if 0.545 < c < 0.555], [0.55, 0.5505])
+
+    def test_weights_reduce_the_single_rows(self):
+        """Rows of the value that weigh 20 times the others count as fewer rows, so the evidence is smaller."""
+        _, _, y, v, codes = self.missing()
+        plain = dsr.hidden_groups_test(y, v, codes, np.repeat([1.0, 0.0], [120, 280]), np.ones(400))[0]
+        heavy = dsr.hidden_groups_test(y, v, codes, np.repeat([1.0, 0.0], [6, 280]), np.repeat([20.0, 1.0], [6, 280]))[0]
+        self.assertGreater(heavy, 30 * plain)
+
+    def test_many_groups_are_binned_without_more_evidence(self):
+        rng = np.random.default_rng(211)
+        codes, weights = np.repeat(np.arange(3000), 10), rng.lognormal(0, 0.5, 30000)
+        x, y = rng.normal(0.02, 1, 30000), rng.normal(size=20000)
+        binned = dsr.hidden_groups_test(x, weights, codes, y, np.ones(20000))
+        with mock.patch.object(dsr, "MAX_GROUP_FRACTIONS", 10 ** 6):
+            full = dsr.hidden_groups_test(x, weights, codes, y, np.ones(20000))
+        self.assertLess(full[0], 1)
+        self.assertGreaterEqual(binned[0], full[0] * (1 - 1e-9))
+        self.assertLess(math.log(binned[0] / full[0]), 0.1)
+
+
+class UnequalNumbersOfGroupsOracle(unittest.TestCase):
+    """A value that whole groups share, in few groups of one sample beside many small ones of the other."""
+
+    def test_false_alarms_beside_many_small_groups(self):
+        """General result: a test at 5% nominal calls equal populations different in few cases. With at most 10% true
+        alarms, more than 8 of 40 have a probability of 1.5% (binomial)."""
+        for seed, few_first in ((221, False), (222, True)):
+            with self.subTest(few_first=few_first):
+                rng, alarms = np.random.default_rng(seed), 0
+                for _ in range(40):
+                    pair = [columns(np.c_[(rng.random(groups) < 0.02)[index], rng.normal(size=len(index))], run=index)
+                            for groups, index in ((600, np.repeat(np.arange(600), 5)), (40, np.repeat(np.arange(40), 50)))]
+                    alarms += report(*(pair[::-1] if few_first else pair), "--group-column", "run")[1]["shift_detected"] is True
+                self.assertLessEqual(alarms, 8)
+
+    def test_real_changes_beside_many_small_groups_are_found(self):
+        """General result: each change is more than 6 standard errors of the 40 groups, or they miss it with a probability
+        below 1e-6."""
+        rng, events, index = np.random.default_rng(223), np.repeat(np.arange(1500), 2), np.repeat(np.arange(40), 50)
+        for x, y in ((rng.normal(size=3000), rng.normal(0.4, 1, 2000)), (rng.random(1500)[events] < 0.3, np.zeros(2000)),
+                     (rng.random(3000) < 0.01, rng.random(2000) < 0.05)):
+            a, b = columns(np.c_[x, rng.normal(size=3000)], run=events), columns(np.c_[y, rng.normal(size=2000)], run=index)
+            for pair in ((a, b), (b, a)):
+                code, out = report(*pair, "--group-column", "run")
+                self.assertEqual((code, out["drivers"]), (1, ["x0"]))
+
+    def test_ratio_of_two_free_laws_equals_the_direct_maximum(self):
+        """The likelihood of the fractions of two samples of groups, maximised over all laws on 0, 1 and the fractions seen,
+        once with one mean for both and once free (SciPy, SLSQP)."""
+        for held, other in (([0.0, 0.1, 0.4, 0.5, 0.5, 0.9], [0.0, 0.0, 0.0, 0.05, 0.1, 0.1, 0.2, 0.3] * 2), ([1.0, 0.0, 0.0, 1.0], [0.0] * 9 + [1.0]),
+                            ([0.3, 0.4, 0.35, 0.3], [0.1, 0.15, 0.2, 0.1, 0.12, 0.1]), ([0.2, 0.3], [0.0] * 5)):
+            with self.subTest(held=held):
+                points = [np.unique([0.0, 1.0, *y]) for y in (held, other)]
+                count = [np.array([y.count(v) for v in q], dtype=float) for y, q in zip((held, other), points)]
+                n = len(points[0])
+
+                def loss(law):
+                    return -sum(c[c > 0] @ np.log(np.maximum(part[c > 0], 1e-300)) for c, part in zip(count, (law[:n], law[n:])))
+
+                start = np.concatenate([(c + 1) / (c + 1).sum() for c in count])
+                best = optimize.minimize(loss, start, method="SLSQP", bounds=[(1e-12, 1)] * len(start), options={"ftol": 1e-13, "maxiter": 1000},
+                                         constraints=[{"type": "eq", "fun": lambda law: law[:n].sum() - 1}, {"type": "eq", "fun": lambda law: law[n:].sum() - 1},
+                                                      {"type": "eq", "fun": lambda law: law[:n] @ points[0] - law[n:] @ points[1]}])
+                free = sum(c[c > 0] @ np.log(c[c > 0] / c.sum()) for c in count)
+                ratio = dsr._log_likelihood_ratio(points[0][None], count[0][None], np.array([np.mean(other)]), None,
+                                                  (points[1][None], count[1][None]))[0]
+                self.assertAlmostEqual(ratio, free + best.fun, delta=1e-4 * (1 + ratio))
+
+
+class UnequalNumbersOfGroups(unittest.TestCase):
+    def pair(self, h=0.05, many=1000, few=40):
+        """The value 1 in the fraction h of many groups of 2 rows and in none of the few groups of 50 rows."""
+        return ((np.arange(many) < round(h * many)).astype(float).repeat(2), np.ones(2 * many), np.arange(many).repeat(2),
+                np.zeros(50 * few), np.ones(50 * few), np.arange(few).repeat(50))
+
+    def test_missing_value_has_the_likelihood_of_two_binomials(self):
+        for many in (80, 1000):
+            x, w, k, y, v, codes = self.pair(many=many)
+            p, share = dsr.hidden_groups_test(y, v, codes, x, w, other_codes=k)
+            common = 0.05 * many / (many + 40)
+            log_ratio = many * (0.05 * math.log(0.05 / common) + 0.95 * math.log(0.95 / (1 - common))) - 40 * math.log(1 - common)
+            self.assertAlmostEqual(p, min(1, 2 * math.exp(-log_ratio)), places=6)
+            self.assertAlmostEqual(share, 0.05, places=6)
+            for direction, expected in ((1, math.exp(-log_ratio)), (-1, 1.0)):
+                self.assertAlmostEqual(dsr.hidden_groups_test(y, v, codes, x, w, direction, k)[0], expected, places=6)
+
+    def test_groups_of_one_row_count_as_single_rows(self):
+        """The free law of fractions 0 and 1 is the binomial one."""
+        rng = np.random.default_rng(224)
+        x, y, codes = rng.normal(size=400), rng.normal(0.2, 1, 800) + rng.normal(0, 0.2, 40).repeat(20), np.arange(40).repeat(20)
+        alone, grouped = (dsr.hidden_groups_test(y, np.ones(800), codes, x, np.ones(400), other_codes=k) for k in (None, np.arange(400)))
+        self.assertLess(alone[0], 0.9)
+        np.testing.assert_allclose(grouped, alone, rtol=1e-6)
+
+    def test_weights_that_depend_on_the_content(self):
+        """Events of a normal law with the weights exp(x / 2) have the law of the runs, a normal one with the mean 0.5."""
+        rng = np.random.default_rng(225)
+        x, codes = rng.normal(size=4000), np.arange(2000).repeat(2)
+        y, runs_ = rng.normal(0.5, 1, 2000), np.arange(40).repeat(50)
+        self.assertGreater(dsr.hidden_groups_test(y, np.ones(2000), runs_, x, np.exp(x / 2), other_codes=codes)[0], 0.5)
+        self.assertLess(dsr.hidden_groups_test(y, np.ones(2000), runs_, x, np.ones(4000), other_codes=codes)[0], 1e-6)
+        # a rare heavy part has less evidence than its share of equal events
+        flag, plain = (np.arange(2000) < 100).astype(float).repeat(2), (np.arange(2000) < 10).astype(float).repeat(2)
+        p = [dsr.hidden_groups_test(np.zeros(2000), np.ones(2000), runs_, z, w, other_codes=codes)[0]
+             for z, w in ((flag, np.ones(4000)), (plain, np.where(plain > 0, 1990 * 0.05 / 0.95 / 10, 1.0)))]
+        self.assertGreater(p[1], p[0] * 1.1)
+
+    def test_condition_starts_at_the_ratio_of_the_effective_numbers(self):
+        def sample(groups, weight=1.0):
+            w = np.ones(2 * groups)
+            w[:2] = weight
+            return w, np.arange(groups).repeat(2)
+
+        few = dsr.side_with_few_groups
+        self.assertEqual([few(*sample(40), *sample(n)) for n in (20, 26, 27, 40, 59, 60, 1000)],
+                         ["target", "target", None, None, None, "reference", "reference"])
+        self.assertIsNone(few(*sample(20), *sample(20)))
+        self.assertEqual(few(*sample(20), *sample(20, 10.0)), "target")  # one group with a third of the weight: 6.8 groups
+        single = (np.ones(5000), None)
+        self.assertEqual((few(*single, *sample(40)), few(*sample(40), *single), few(*single, *single)), ("target", "reference", None))
+        self.assertEqual(few(np.ones(50), np.arange(50), *sample(40)), "target")
+
+    def test_undecided_difference_names_both_numbers_of_groups(self):
+        x, _, k, y, _, codes = self.pair()
+        many, one = columns(x[:, None], run=k), columns(y[:, None], run=codes)
+        for pair, few, other in (((many, one), "target", "reference"), ((one, many), "reference", "target")):
+            with self.subTest(few=few):
+                code, out = report(*pair, "--group-column", "run")
+                self.assertEqual((code, out["verdict"], out["shift_detected"], out["drivers"]), (3, "inconclusive", None, []))
+                detail = {t["test"]: t["detail"] for t in out["not_run"]}
+                for text in (f"the {other} has 1000 groups and the {few} 40 (effective numbers 1000 and 40), 25.0 times as many. From 1.5 times on",
+                             "the 40 groups may miss a value", "if 5.0% of all groups held other values", f"More groups of the {few} settle it",
+                             f"Merging groups of the {other} does not"):
+                    self.assertIn(text, detail["feature-distances"])
+                self.assertIn(f"test half: the {other} has 500 groups and the {few} 20", detail["classifier"])
+                ks = out["features"]["x0"]["ks"]
+                self.assertEqual(ks["p"], ks["p_hidden_groups"])
+                self.assertGreater(ks["p"], 0.1)
+                self.assertGreaterEqual(out["features"]["x0"]["binned_chi2"]["p"], ks["p"])
+
+    def test_split_test_keeps_its_interface(self):
+        """I5, as for groups in one sample."""
+        x, w, k, y, v, codes = self.pair(0.02)
+        for pair in (((x[:, None], w, k), (y[:, None], v, codes)), ((y[:, None], v, codes), (x[:, None], w, k))):
+            out, small = (dsr.split_test(*pair[0], *pair[1], alpha=alpha, seed=1, same_group_kind=False) for alpha in (0.025, 1e-9))
+            self.assertEqual((out["status"], out["reason"], out["rejects"], out["p"], out["t"]), ("not-run", "too-few-groups", None, None, None))
+            self.assertEqual((small["status"], small["rejects"], set(small)), ("ok", False, set(out)))
+            self.assertGreater(small["p"], 0.3)
+
+    def test_similar_numbers_of_groups_are_not_changed(self):
+        rng = np.random.default_rng(226)
+        a, b = (columns(np.c_[z, rng.normal(size=len(z))], run=np.arange(n).repeat(50))
+                for z, n in (((np.arange(59) < 12).astype(float).repeat(50), 59), (np.zeros(2000), 40)))
+        with mock.patch.object(dsr, "hidden_groups_test", side_effect=AssertionError("not for similar numbers")):
+            out = report(a, b, "--group-column", "run")[1]
+        self.assertEqual(out["drivers"], ["x0"])
+        self.assertNotIn("p_hidden_groups", out["features"]["x0"]["ks"])
+
+    def test_period_with_few_groups(self):
+        """80 groups in both samples, but 20 in one period: 5 groups of the reference with the value do not make a shift there."""
+        rng = np.random.default_rng(227)
+        flag = (np.arange(80) < 16).astype(float).repeat(50)
+        a = columns(np.c_[flag, rng.normal(size=4000)], run=np.arange(80).repeat(50))
+        b = columns(np.c_[flag * 0, rng.normal(size=4000)], run=np.arange(80).repeat(50), era=np.repeat(["a", "b", "b", "b"], 1000))
+        b["x0"] = np.where(np.arange(4000) < 1000, 0.0, flag)
+        out = report(a, b, "--group-column", "run", "--period-column", "era")[1]
+        self.assertGreater(out["periods"]["a"]["x0"]["ks_p"], 0.0125)
+        with mock.patch.object(dsr, "RATIO_OF_GROUPS", 100):
+            self.assertLess(report(a, b, "--group-column", "run", "--period-column", "era")[1]["periods"]["a"]["x0"]["ks_p"], 0.0125)
+
+    def test_more_groups_decide(self):
+        """The loss of a value of 5% is found with 250 groups, not with 40; few_values says the same."""
+        rng = np.random.default_rng(228)
+        for few, drivers, lost in ((40, [], [1.0]), (250, ["x0"], [])):
+            x, _, k, y, _, codes = self.pair(few=few)
+            out = report(columns(np.c_[x, rng.normal(size=len(x))], run=k), columns(np.c_[y, rng.normal(size=len(y))], run=codes), "--group-column", "run")[1]
+            self.assertEqual((out["drivers"], out["features"]["x0"]["few_values"]["loss_not_found"]), (drivers, lost))
+
+    def test_error_of_the_larger_sample_counts(self):
+        """12% of 150 groups against none of 40: beside an exact fraction 2 x 0.88^40 = 0.012 would be below the threshold 0.0125; with
+        the 150 groups as binomial draws it is 0.022."""
+        rng = np.random.default_rng(230)
+        a = columns(np.c_[(np.arange(150) < 18).astype(float).repeat(10), rng.normal(size=1500)], run=np.arange(150).repeat(10))
+        b = columns(np.c_[np.zeros(2000), rng.normal(size=2000)], run=np.arange(40).repeat(50))
+        feature = report(a, b, "--group-column", "run")[1]["features"]["x0"]
+        self.assertGreater(feature["ks"]["d"], feature["ks"]["critical_d"])
+        self.assertAlmostEqual(feature["ks"]["p"], 0.0224, delta=0.0005)
+        self.assertEqual(feature["few_values"]["loss_not_found"], [1.0])
+
+    def test_weighted_groups_are_binned_without_more_evidence(self):
+        rng = np.random.default_rng(229)
+        codes, w = np.arange(3000).repeat(10), rng.lognormal(0, 0.5, 30000)
+        x, y, runs_ = rng.normal(size=30000), rng.normal(0.08, 1, 10000), np.arange(100).repeat(100)
+        binned = dsr.hidden_groups_test(y, np.ones(10000), runs_, x, w, other_codes=codes)[0]
+        with mock.patch.object(dsr, "MAX_GROUP_FRACTIONS", 10 ** 6):
+            full = dsr.hidden_groups_test(y, np.ones(10000), runs_, x, w, other_codes=codes)[0]
+        self.assertLess(full, 1)
+        self.assertGreaterEqual(binned, full * (1 - 1e-9))
+        self.assertLess(math.log(binned / full), 0.1)
+
+
+class GroupsOfDifferentKindsOracle(unittest.TestCase):
+    def test_false_alarms_of_files_beside_runs(self):
+        """One population: every file holds 2% of a flag in its independent rows, 2% of the runs hold only the flag. General result: a test at
+        5% nominal calls equal populations different in few cases. With at most 10% true alarms, more than 8 of 40 have a
+        probability of 1.5% (binomial)."""
+        rng, alarms = np.random.default_rng(241), 0
+        files, runs_ = np.arange(40).repeat(125), np.arange(40).repeat(50)
+        for _ in range(40):
+            a = columns(np.c_[rng.random(5000) < 0.02, rng.normal(size=5000)], job=files)
+            b = columns(np.c_[(rng.random(40) < 0.02)[runs_], rng.normal(size=2000)], run=runs_)
+            alarms += report(a, b, "--reference-group-column", "job", "--target-group-column", "run")[1]["shift_detected"] is True
+        self.assertLessEqual(alarms, 8)
+
+
+class GroupsOfDifferentKinds(unittest.TestCase):
+    NAMES = "--reference-group-column", "job", "--target-group-column", "run"
+
+    def pair(self, second="run"):
+        """5% of the rows of each of 40 files have the value 1, no row of 40 runs."""
+        rng = np.random.default_rng(242)
+        a = columns(np.c_[np.arange(4000) % 20 == 0, rng.normal(size=4000)], job=np.arange(40).repeat(100))
+        b = columns(np.c_[np.zeros(4000), rng.normal(size=4000)], **{second: np.arange(40).repeat(100)}, era=np.arange(4000) // 2000)
+        return a, b
+
+    def test_two_names_ask_for_the_condition_and_one_name_does_not(self):
+        a, b = self.pair()
+        code, out = report(a, b, *self.NAMES, "--period-column", "era")
+        self.assertEqual((code, out["verdict"], out["drivers"]), (3, "inconclusive", []))
+        feature, detail = out["features"]["x0"], {t["test"]: t["detail"] for t in out["not_run"]}["feature-distances"]
+        for text in ("different names", "The target has 40 groups and the reference 40", "Each sample may miss a value", "take one column name in both",
+                     "One name for groups of different kinds, such as files beside runs, gives false shifts"):
+            self.assertIn(text, detail)
+        self.assertEqual(feature["ks"]["p"], feature["ks"]["p_hidden_groups"])
+        self.assertGreater(feature["ks"]["p"], 0.0125)
+        self.assertGreater(feature["binned_chi2"]["p"], 0.0125)
+        self.assertEqual(feature["few_values"]["loss_not_found"], [1.0])
+        self.assertGreater(min(out["periods"][era]["x0"]["ks_p"] for era in out["periods"]), 0.0125)
+        a, b = self.pair("job")
+        code, one = report(a, b, "--group-column", "job")
+        self.assertEqual((code, one["drivers"], one["features"]["x0"]["few_values"]["loss_not_found"]), (1, ["x0"], []))
+        self.assertNotIn("p_hidden_groups", one["features"]["x0"]["ks"])
+
+    def test_similar_numbers_in_every_order(self):
+        """Also with the fewer groups in the sample that has the value."""
+        x, y = (np.arange(4500) % 20 == 0).astype(float), np.zeros(4000)
+        for k in (np.arange(45).repeat(100), np.arange(36).repeat(125)):
+            a, b = columns(x[:, None], job=k), columns(y[:, None], run=np.arange(40).repeat(100))
+            self.assertEqual(report(a, b, *self.NAMES)[1]["features"]["x0"]["few_values"]["loss_not_found"], [1.0])
+            for pair, names in (((a, b), ("job", "run")), ((b, a), ("run", "job"))):
+                out = report(*pair, "--reference-group-column", names[0], "--target-group-column", names[1])[1]
+                self.assertEqual((out["verdict"], [t["reason"] for t in out["not_run"]]), ("inconclusive", ["too-few-groups"] * 2))
+
+    def test_split_test_uses_the_kind(self):
+        x, y, k = (np.arange(4000) % 20 == 0).astype(float)[:, None], np.zeros((4000, 1)), np.arange(40).repeat(100)
+        two, one = (dsr.split_test(x, np.ones(4000), k, y, np.ones(4000), k + 100, alpha=0.025, seed=1, same_group_kind=same) for same in (False, True))
+        self.assertEqual((two["status"], two["reason"], two["rejects"]), ("not-run", "too-few-groups", None))
+        self.assertEqual((one["status"], one["rejects"], set(one)), ("ok", True, set(two)))
+
+    def test_clear_changes_are_found(self):
+        rng, k = np.random.default_rng(243), np.arange(40).repeat(50)
+        for x, y in ((rng.normal(size=2000), rng.normal(0.7, 1, 2000)), (rng.random(2000) < 0.4, np.zeros(2000))):
+            out = report(columns(x[:, None], job=k), columns(y[:, None], run=k), *self.NAMES)[1]
+            self.assertEqual(out["drivers"], ["x0"])
+            self.assertLess(out["features"]["x0"]["ks"]["p_hidden_groups"], 0.0125)
+
+    def test_columns_of_single_rows_are_no_groups(self):
+        w, k, runs_ = np.ones(100), np.arange(100), np.arange(50).repeat(2)
+        self.assertIsNone(dsr.side_with_few_groups(w, k, w, k, False))
+        self.assertEqual(dsr.side_with_few_groups(w, runs_, w, runs_, False), "target")
+        self.assertIsNone(dsr.side_with_few_groups(w, runs_, w, runs_))
 
 
 class GroupedData(unittest.TestCase):

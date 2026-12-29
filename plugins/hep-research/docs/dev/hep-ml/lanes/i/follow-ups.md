@@ -1,8 +1,6 @@
 # Follow-ups of lane I
 
-- `domain_shift_report.py` (lane N1): with groups in one sample only, a value that lies in one group shows no spread in either sample. The review
-  found false alarms of its split test from this. Until N1 is repaired, `generative_report.py` compares nothing when only one sample has groups. Afterwards: remove
-  `one_grouped` in `compare` and restore the case "groups-in-one" of the study.
+- Done by FIX-2 (`lanes/n1/one-sided/port-card.md`): groups in one sample only are compared, and the case "groups-in-one" of the study is restored there.
 - Power when only one of the samples has groups is not computed; it would need a model of the group effect in the other sample.
 - Low-level inputs (cells) and event weights are not supported.
 - Kernel distance: the jackknife error follows the estimate (correlation 0.84 in 1,500 toys; exact value more than two errors above the estimate in 6.5%), so the

@@ -37,6 +37,8 @@ Checks (names for --skip):
                permuted if each has one class, otherwise whole events.
   split        are the splits recognized from the features? One split against the others, with split_test of
                domain_shift_report.py. More than 1% of the rows without a split: incomplete; fewer are named in not_in_verdict.
+               A split with few groups beside many can miss a value that whole groups share: a difference that this could explain
+               is too-few-groups, not a finding. 10 runs beside 50 show only gross differences, 20 one of a standard deviation
   source       the same for source files, only within one class and one --process-column value. Without a process column
                the result is reported and does not enter the verdict, since files differ when processes do. A source that is the
                group gives no verdict. A class and process with one source is not compared and is named in not_in_verdict;
