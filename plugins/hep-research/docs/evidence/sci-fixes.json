@@ -29506,7 +29506,7 @@
   },
   {
    "id": "PYHF-NUISANCE-ERROR-FIXED-STEP",
-   "title": "pyhf_nuisance_diagnostics.py: the Hessian used the step 1e-4 max(1, |p|). For a large nominal signal yield it spans many errors (yield 4e5: the fit stayed at its start and was printed), for a large likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). The likelihood of 5e5 and more events per channel hid the curvature by rounding too (1.5e6 events, 20 % background uncertainty: 2.4 instead of 7.2). Steps are now 1e-3 to 1e-2 of each error, -ln L is summed as differences per bin, and a fit or refit that stopped before the minimum is continued with Newton steps, or refused",
+   "title": "pyhf_nuisance_diagnostics.py: the Hessian used the step 1e-4 max(1, |p|). For a large nominal signal yield it spans many errors (yield 4e5: the fit stayed at its start and was printed), for a large likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). The likelihood of 5e5 and more events per channel hid the curvature by rounding too (1.5e6 events, 20 % background uncertainty: 2.4 instead of 7.2). Steps are now 1e-3 to 1e-2 of each error, -ln L is summed as differences per bin, and a fit or refit that stopped before the minimum is continued with Newton steps, or refused; the errors are taken at the minimum itself, not where the minimizer stops",
    "changelog": {
     "kind": "unreleased"
    },
@@ -29518,7 +29518,8 @@
     "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_counting_error_closed_form",
     "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_large_counts_closed_form",
     "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_rounding_of_a_large_likelihood",
-    "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_shape_workspace_against_the_reference_likelihood"
+    "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_shape_workspace_against_the_reference_likelihood",
+    "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_the_error_does_not_depend_on_where_the_minimizer_stops"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -29570,7 +29571,8 @@
      "1f52bd1cd1c829e72b29eda2e4cebabf790f2403",
      "a3050e82f7759c9a5630190f2c3141e22f4e3c2a",
      "658bf8e1bd7a4eee096aed80bb4e037c6c510d6e",
-     "f20fac72794a20fe6fcdea51e5077b2c0b9f3883"
+     "f20fac72794a20fe6fcdea51e5077b2c0b9f3883",
+     "18ce73c684bfb697da3d850a4b0463c1cba5adb8"
     ]
    },
    "parent_records": [
@@ -29700,6 +29702,24 @@
        "pyhf"
       ]
      }
+    },
+    {
+     "test": "tests/adapters/test_pyhf_nuisance_diagnostics.py::ScaleOfTheSignalYield::test_the_error_does_not_depend_on_where_the_minimizer_stops",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "py313: numpy 2.4.6, scipy 1.17.1, sympy 1.14.0, pyhf 0.7.6",
+     "adapted_parent": false,
+     "validation": "STEP-SIZE-OTHER",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "pyhf"
+      ]
+     }
     }
    ],
    "mutants": [
@@ -29721,11 +29741,11 @@
    "gaps": [
     "the reference likelihood was written by the assistant",
     "pyhf 0.7.6 with the scipy optimizer only",
-    "the fit has one start: a second, deeper minimum of -ln L (for example with strongly asymmetric normsys factors) is not found, as in 0.93.0",
-    "some fits are still refused: 7 of 480 random workspaces with up to 2e6 events and 14 of 240 with 1e5 to 2e7 (0.93.0: 67 and 64); 0.93.0 accepted one of them, with an error of mu off by more than 2 %",
-    "the run time is about 2 times (ordinary counts) to 6 times (large counts) that of 0.93.0, because every refit is tested"
+    "the fit has one start: a second, deeper minimum of -ln L (for example with strongly asymmetric normsys factors) is not found, as in 0.93.0; the 41 wrong results of the fixed code in one sample were all of this kind, exact at the minimum found",
+    "some fits are still refused: 7 of 46,647 judged random workspaces (0.95.0: 2,076); 0.95.0 accepted six of them with an error far too small, for example 6 instead of 318",
+    "the run time is about 2 times (ordinary counts) to 7 times (large counts) that of 0.93.0, because every refit is tested and the fit goes on to the minimum"
    ],
-   "note": "Rule for old results, tested on random inputs: 114 of 932 random one-bin workspaces had a POI off by more than 0.1 errors or its error by more than 2 %, 0 missed. The rule as first written missed 149 of 301 wrong results of 1,385 workspaces with one or two channels of 2 to 6 bins; the rule now given, tested on new seeds, finds all 301, 0 missed (978 of 1,385 flagged). A further test on 720 random workspaces with one or two channels and up to 2e7 events, against an own likelihood in 40-digit arithmetic: of 559 judged results of 0.93.0 147 had a wrong POI or error, 0 missed by the rule; of 661 judged results of the fixed code none. Where 0.93.0 had the POI and its error right, an impact differed by more than 0.05 errors in 34 of 412 workspaces; the new refit has the lower -ln L in 28 and an equal one in 6. The rule flags 32; in the other two the impact changes by at most 1 % of itself. Unchanged results: otherwise the error changes by less than 1.2 % relative; the two committed workspaces by less than 6e-5. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-186.",
+   "note": "The rule for old results was widened on 2026-12-29 from 1e6 to 30,000 observed events: on 20,483 random workspaces the rule with 1e6 missed 56 of 3,780 wrong results. The new limit was chosen on 22,428 workspaces and tested on 22,067 new ones: 0 of 4,113 wrong results missed, 13,459 flagged. In these two samples (one to five bins, one to nine nuisances, up to 2.5e7 events) an own likelihood in 40-digit arithmetic judged 0.95.0 wrong in 8,400 of 44,571 results and the fixed code in 72 of 46,640; the 41 of the first sample were studied: each has a second minimum and the result is exact at the one found. Until commit 18ce73c68 the fix took the errors where the minimizer stopped, up to 0.045 standard errors from the minimum, which changed the error by up to 11 % in random inputs and by more in constructed ones; found by CI on another processor. Earlier tests of the rule: 114 of 932 random one-bin workspaces had a POI off by more than 0.1 errors or its error by more than 2 %, 0 missed. The rule as first written missed 149 of 301 wrong results of 1,385 workspaces with one or two channels of 2 to 6 bins; the rule now given, tested on new seeds, finds all 301, 0 missed (978 of 1,385 flagged). A further test on 720 random workspaces with one or two channels and up to 2e7 events, against an own likelihood in 40-digit arithmetic: of 559 judged results of 0.93.0 147 had a wrong POI or error, 0 missed by the rule; of 661 judged results of the fixed code none. Where 0.93.0 had the POI and its error right, an impact differed by more than 0.05 errors in 34 of 412 workspaces; the new refit has the lower -ln L in 28 and an equal one in 6. The rule flags 32; in the other two the impact changes by at most 1 % of itself. Unchanged results: otherwise the error changes by less than 2 % relative; the two committed workspaces by less than 6e-5. No committed example, profile or published value uses the affected path. VALIDATION STEP-SIZE-OTHER. Advisory SFA-2026-186.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",

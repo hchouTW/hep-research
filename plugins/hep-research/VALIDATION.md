@@ -10696,6 +10696,7 @@ The revert of the fix fails 4 of these tests. Limits: the oracles were written b
 | test_rounding_of_a_large_likelihood | fail (assertion) | pass |
 | test_shape_workspace_against_the_reference_likelihood (oracle, independent-implementation) | fail (assertion) | pass |
 | test_large_counts_closed_form | fail (assertion) | pass |
+| test_the_error_does_not_depend_on_where_the_minimizer_stops | fail (assertion) | pass |
 
 The revert of the fix fails 7 of these tests. Limits: the reference likelihood was written by the assistant; pyhf 0.7.6 with the scipy optimizer only; the fit has one start: a second, deeper minimum of -ln L (for example with strongly asymmetric normsys factors) is not found, as in 0.93.0; some fits are still refused: 7 of 480 random workspaces with up to 2e6 events and 14 of 240 with 1e5 to 2e7 (0.93.0: 67 and 64); 0.93.0 accepted one of them, with an error of mu off by more than 2 %; the run time is about 2 times (ordinary counts) to 6 times (large counts) that of 0.93.0, because every refit is tested. The new test also fails on `024a2a199`, the state before the follow-up.
 
@@ -12143,3 +12144,22 @@ Open, not fixed:
 - A minimum that no start reaches is not found; no local search can exclude one. The toys of `shape-limit` and `shape-significance` look for no other minima.
 - `shape-limit` refuses about 10 % of the inputs of the first table; 0.93.0 refuses the same ones.
 - Not all second minima that the search sees are reported (above).
+
+## HEPSTATS-PYHF-END-POINT (2026-12-29, CI and Slurm): the POI error where the minimizer stops
+
+CI on PR #542 failed `test_large_counts_closed_form` with a ratio of 1.0098 (tolerance 5e-3), which had passed on E6 and Slurm: another processor, another end point. Cause: a fit
+up to 0.045 standard errors (expected decrease of -ln L 1e-3) from the minimum was accepted and the Hessian taken there. With large counts and a strong correlation the
+curvature changes over that distance: b = 3e6 events with 20 % uncertainty, 0.04 statistical errors across the valley, error 46 % too small. Now every accepted fit goes on to
+the minimum (expected decrease 1e-12) before its errors are taken, in the best fit and in the fits of the breakdown (`18ce73c68`). The test got a tolerance of 1e-3 and a second one moves the end point.
+
+| Check | Result |
+|---|---|
+| 56 one-bin cases, b = 100 to 3e6, end point moved by up to 0.04 statistical errors | before: up to a factor 44 wrong; after: below 1e-4 |
+| 44,571 results of 0.95.0 on random workspaces against an own likelihood in 40-digit arithmetic | 8,400 wrong (POI by more than 0.1 errors or its error by more than 2 %) |
+| 46,640 results of the fixed code, same inputs and judge | 72 wrong; the 41 of the first sample: a second minimum each, exact at the one found; the other 31 not studied one by one |
+| rule for old results, limit 1e6 events, 20,483 workspaces | 56 of 3,780 wrong results missed |
+| rule with 30,000 events, chosen on 22,428 workspaces, tested on 22,067 new ones | 0 of 4,113 missed |
+| `intervals.py`, Wald error, 68,353 random one-bin inputs up to 1e7 events | largest deviation 0.8 % |
+
+Also from this CI run: the grid of the coordinates in `distribution_tests.py` is looked for only where distances are taken (samples of 1e6 events cost seconds before; same
+numbers); the control of the old fit in `test_scaled_fit.py` no longer depends on the rounding of the processor; `module_timings.json` refreshed and the AMS-optional checks have 2400 s.

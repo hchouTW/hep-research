@@ -275,11 +275,12 @@ Software checks establish contract consistency only, not physical validity.
   likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). The
   likelihood of 5e5 and more events per channel hid the curvature by rounding too (1.5e6 events, 20 % background uncertainty: 2.4 instead of 7.2).
   Steps are now 1e-3 to 1e-2 of each error, -ln L is summed as differences per bin, and a fit or refit that stopped before the minimum is continued
-  with Newton steps, or refused. **Changed results**: results to repeat: poi_sigma_hessian below 0.02 or above 1; or poi_hat within 0.1
+  with Newton steps, or refused; the errors are taken at the minimum itself, not where the minimizer stops. **Changed results**: results to repeat:
+  poi_sigma_hessian below 0.02 or above 1; or poi_hat within 0.1
   poi_sigma_hessian of the start value of the POI (1 unless the workspace sets it); or a rho in poi_correlations above 0.9 in size; or a nominal
-  signal yield above 1e5; or more than 1e6 observed events in a channel. Repeat the run with the fixed version. If it refuses the fit, rescale the
+  signal yield above 1e5; or more than 30,000 observed events in a channel. Repeat the run with the fixed version. If it refuses the fit, rescale the
   nominal signal so that the signal strength is of order 1. A signal strength at its bound is accepted, as before. A second, deeper minimum is not
-  found, as in 0.93.0. The run time is 2 to 6 times longer. Otherwise the error changes by less than 1.2 % relative; the two committed workspaces by
+  found, as in 0.93.0. The run time is 2 to 7 times longer. Otherwise the error changes by less than 2 % relative; the two committed workspaces by
   less than 6e-5.
 - sci-fix ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION (S1, advisory SFA-2026-187; affected since 0.81.0): isotope_fraction.py: the ends of the
   profile interval were located to 1e-5 in the fraction, wider than the whole interval of a fraction near 0 or 1 in a large sample (no event of the
