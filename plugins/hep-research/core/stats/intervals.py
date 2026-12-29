@@ -527,6 +527,8 @@ class Problem:
         """fit() with any parameters held (index -> value); it is not recorded in the log."""
         if dataset is not None and self._own_expansion() is not None:
             return self._toy(dataset).fit_held(held, starts)
+        if dataset is None and not held:
+            self.level = None                               # that of an earlier, higher best fit
         f = self.nll_fn(dataset)
         free = [i for i in self.free if i not in held]
         base = self.model.init()
