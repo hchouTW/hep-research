@@ -1504,7 +1504,7 @@ class ProjectParts(unittest.TestCase):
                 if expected is None:  # reported twice, for the design and through the bound specification
                     report = check_project(self.root, self.root / "artifacts")
                     self.assertIn("$.inputs[0]", {f["path"].rsplit(":", 1)[-1] for d in report["designs"] for f in d["findings"]
-                                                  if f["path"].startswith("artifacts/trigger_design.json")})
+                                                  if f["path"].replace("\\", "/").startswith("artifacts/trigger_design.json")})
                 else:
                     self.assertEqual(got, expected)
 

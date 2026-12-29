@@ -168,7 +168,8 @@ class GateMalformedInputTests(unittest.TestCase):
 class MutationFuzzTests(unittest.TestCase):
     """Seeded mutation fuzzing of every valid artifact fixture, a gate plan and the ledgers (T09): no input raises.
 
-    Fast tier: every node of every fixture mutated four ways (null, type swap, list wrap, deletion), one at a time.
+    Fast tier: every node of every fixture mutated four ways (null, type swap, list wrap, deletion), one at a time; the trigger designs in
+    test_trigger_design_mutations.py.
     Slow tier: 10,000 random multi-mutations through the validator, the gate and the ledger checker."""
 
     PLAN = {"transformations": [
@@ -195,6 +196,8 @@ class MutationFuzzTests(unittest.TestCase):
     def test_every_single_mutation_of_every_fixture(self):
         n = 0
         for name, doc in self.docs.items():
+            if doc["artifact_type"] == "trigger-design":
+                continue  # in test_trigger_design_mutations.py, because these fixtures are large
             for what, mutated in single_mutations(doc):
                 n += 1
                 try:
