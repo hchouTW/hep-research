@@ -8792,6 +8792,16 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.92.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
 
+## TRIGSEL-T0 (2026-12-26, Slurm and login node, E6): artifact type trigger-design, first version of the contract
+
+Schema and rules TD0 to TD13 as release candidate `1-rc` (replaced by `trigger-design/1` in T4; it was never released). At `b9886c3af` every fixture validates or
+is refused with the id of its rule, with at least one refused fixture per rule. The full run had one failing test, `test_g4sim_digi_assess` of another package,
+which depends on times measured under load; main has repaired it and the later runs have no failure. Of the planted faults in the changed code
+(44 and 38) all were caught; four survivors of an earlier state change nothing or are named in `docs/dev/trigger-selection/gates/T0.md`.
+
+Six rounds of independent review; the last one left two major findings, whose repair no new reviewer saw in this phase. The reviews of T4 and T6 cover it.
+Passing checks show software consistency, not physical validity.
+
 ## TRIGSEL-T1 (2026-12-27, Slurm and login node, E6): trigger rate, reference sizing, coincidence and emulation tools, turn-on extension
 
 Four new hep-detector tools, the opt-in options of `efficiency.py turn-on` and the page `trigger-system-design.md`. Gates, designs and
@@ -8873,7 +8883,7 @@ least one; the test reads this from the files. Independent reviewers compared th
 changed ones in reviews 2 and 3; none was wrong.
 
 133 gaps of the schema and the rules are listed in `docs/dev/trigger-selection/schema-gaps.md`. **15 of the rows are correct designs that the
-rules refuse in their direct form** once a design is not `illustrative`; `tests/contracts/test_trigger_design_refused_designs.py` holds them, with every
+rules refuse in their direct form** once a design is not `illustrative`; `tests/contracts/test_trigger_design_refused_designs.py` (replaced in T4 by `test_trigger_design_accepted_designs.py`) held them, with every
 error they get. They are the mandatory input of the schema revision in T4.
 
 Known limits: the list of refusals is what the eight systems and three reviews showed, not proved complete; its last version was checked by its
@@ -8911,6 +8921,17 @@ same output as before (3000 changed specifications compared in review).
 Three rounds of independent review: 2, 1 and 0 major findings, all corrected. Two versions of the audit judged a rule by its wording, and undecided rules
 passed both. It now refuses only a missing or empty rule and one with a listed marker, and leaves every other rule open for a reader; it does not tell whether a
 rule is right. Passing checks show software consistency, not physical validity.
+
+## TRIGSEL-T6 (2026-12-28, Slurm and login node, E6): review of the whole trigger-selection task
+
+At `dc9175271` the full run (4 shards), the slow tier (23 modules with the registered gates C1 to C6 and E1 to E3) and the static checks pass; two static checks that need a
+host CLI and the live routing run (paid) were not run. The speed gate passes (0.17 and 0.55 times the kernel per evaluation, at most 88 s and 538 MB for 11000 evaluations).
+Each of the 14 faults of the task's list, planted in 23 variants, is refused by a test. One of them, a pull with sigma from the data, is refused by the test of the closure gate and
+by a check in the collider example, not reliably by the closure runs with 200 replicas. All artifacts of main keep their verdicts under contracts 3.40.0.
+
+Ten review assignments in five rounds, all by reviewers that wrote none of the files: one major finding (`trigger_emulation_check.py` flagged equal single-precision numbers
+written as text as different) and 36 minor ones, all corrected; the last review has no major finding. Not covered: three kinds of wrong design that the rules do not
+notice (`docs/dev/trigger-selection/gates/T6.md`). All data are synthetic. Passing checks show software consistency, not physical validity.
 
 ## GATE-INCLUDED-CORRECTIONS-NOT-READ (2026-12-27, E6): sci-fix, the comparison gate reads included_corrections
 

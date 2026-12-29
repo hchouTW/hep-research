@@ -29,7 +29,9 @@ Input (JSON, --input; file names are relative to its folder):
 A stage whose paths write to no stream needs event_size. Nothing has a silent default: what is missing is an error, and only
 a size or a budget limit may be "unknown" (the results that need it are then "unknown").
 A run without any event is a sample too: give its columns with no values, so that its live time counts.
-The same file (of a ROOT file: the same tree) in two samples is an error; two files or trees with equal contents give a warning.
+The same file (of a ROOT file: the same tree) in two samples is an error. A warning is given for a byte-for-byte copy of a file, and for two trees of
+one ROOT file with equal values in the columns that are read. The same events saved again, in another format or with other columns are not noticed:
+they count twice, and the uncertainty is too small, by sqrt(2) if every event is there twice.
 
 Method: rate = sum(w f)/T and its uncertainty sqrt(sum((w f)^2))/T, for the live time T, the event weight w (bias-undoing
 weight, times d of a random trigger, or over the probability that the recording menu kept the event through all its stages) and the probability f that the
@@ -489,7 +491,7 @@ def origin(path, tree) -> tuple:
 
 
 def content_digest(path, columns) -> str:
-    """Equal for a copy of a file, read with the same columns."""
+    """Equal for a byte-for-byte copy of a file, read with the same columns; not for the same events saved again."""
     digest = hashlib.sha256(path.read_bytes())
     for name in sorted(columns):
         digest.update(columns[name].tobytes())
@@ -582,9 +584,9 @@ def kept_patterns(fired, chain, paths, shares, model, every_stage=False) -> dict
             for kept, factor in subset_shares(eligible, shares, model).items():
                 key = kept if stage is chain[-1] and not every_stage else upstream | kept
                 following[key] = following.get(key, 0.0) + probability * factor
+            if len(following) > MAX_OUTCOMES:  # here and not after the stage: the number of patterns can be the product of those of two stages
+                raise Refusal(f"more than {MAX_OUTCOMES} kept patterns for one event: too many prescaled paths behind prescaled seeds")
         states = following
-        if len(states) > MAX_OUTCOMES:
-            raise Refusal(f"more than {MAX_OUTCOMES} kept patterns for one event: too many prescaled paths behind prescaled seeds")
     return states
 
 

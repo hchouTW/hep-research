@@ -2009,7 +2009,6 @@ CORRECTION_KEY_PATTERNS = {"target_scope": r"[A-Za-z0-9][A-Za-z0-9_.:/+-]{0,127}
 # contracts 3.40.0: the binding of a measurement-spec to a trigger-design, known only with the capability. Without it the
 # keys are an error (not a warning, as for the correction keys), so no reader ignores the binding.
 TRIGGER_DESIGN_CAPABILITY = "measurement:trigger-design-v1"
-TRIGGER_BINDING_FROM = "3.40.0"  # the rule on what a bound measurement-spec carries applies from this version
 _ISO_DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?([T ].*)?$")
 
 
@@ -2096,8 +2095,9 @@ def _mask_names_something(mask: dict) -> bool:
 def _trigger_binding(doc: dict, ext: dict, rep: Report) -> None:
     """contracts 3.40.0: trigger_design_ref (the trigger-design file, relative to the project root) and
     corrections[].trigger_plan_ref (the efficiency_plan entry that measures the correction). They need the capability
-    measurement:trigger-design-v1 in a spec of any version. A bound spec lists the design in inputs[] with its sha256, and its
-    trigger_efficiency correction names its plan entry; a plan entry without a design is an error.
+    measurement:trigger-design-v1. All of this holds whatever contract version the spec names. A bound spec lists the design
+    in inputs[] with its sha256, and each trigger_efficiency correction, at least one, names its plan entry; a plan entry
+    without a design is an error.
     contracts/trigger_design.py check resolves both."""
     x = "$.extension"
     corrections = [c for c in ext.get("corrections", []) if isinstance(c, dict)] if isinstance(ext.get("corrections"), list) else []
@@ -2114,7 +2114,7 @@ def _trigger_binding(doc: dict, ext: dict, rep: Report) -> None:
     if ref is None and used:
         rep.add("error", f"{x}.corrections", "measurement.trigger_design_ref_missing",
                 "trigger_plan_ref names a plan of the design in trigger_design_ref: give both")
-    if ref is None or not _at_least(doc.get("contract_version"), TRIGGER_BINDING_FROM):
+    if ref is None:
         return
     if not any(i.get("ref") == ref and i.get("artifact_type") == "trigger-design" and i.get("sha256") for i in doc.get("inputs", [])):
         rep.add("error", "$.inputs", "measurement.trigger_design_input_missing",

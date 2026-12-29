@@ -1180,22 +1180,33 @@ def _amplitude_limit(shape, x, k, n, fit, falling):
     return None
 
 
-def _amplitude_note(shape, x, k, n, theta, limit, error, at_bound):
-    """What the lower limit of A says about its error; with the points where the edge does not matter, if there are any."""
+def _amplitude_note(shape, x, k, n, theta, limit, error, at_bound, plateau=None):
+    """What the lower limit of A says about its error and, where it lies on the plateau, about that of plateau_value (its report entry, if a range
+    is declared); with the points where the edge does not matter, if there are any."""
     text = "A is on its bound 1, which its error ignores" if at_bound else f"1 - A is {(1 - theta[0]) / error:.2g} of the error of A" if error > 0 else "the error of A is 0"
     if limit is None:
         return text + "; the A where the deviance is 1 higher was not found, so this error is not checked"
     down = float(theta[0]) - limit
-    text += f"; the deviance is 1 higher at A - {down:.2g} (amplitude_lower_limit)"
-    if error > 0:
+
+    def judged(error, whose):
         ratio = down / error
         verdict = "too small" if ratio > 1.1 else "too large" if ratio < 0.9 else "about right"
-        text += f", which is {ratio:.2g} times the quoted error: on the lower side that error is {verdict}"
+        return f"{ratio:.2g} times {whose} quoted error: on the lower side that error is {verdict}"
+
+    def flat(at):  # there the edge costs less than a tenth of the distance
+        return -np.expm1(_log_curve(shape, list(theta[1:]), at)[0]) < 0.1 * down
+    text += f"; the deviance is 1 higher at A - {down:.2g} (amplitude_lower_limit)"
+    if error > 0:
+        text += f", which is {judged(error, 'the')}"
     else:
         text += ", while the quoted error is 0"
-    on = -np.expm1(_log_curve(shape, list(theta[1:]), x)[0]) < 0.1 * down  # there the edge costs less than a tenth of the distance
+    if plateau is not None and flat(np.array([plateau["x"]]))[0]:  # its error contains the slope of the edge, that of A on the bound does not
+        text += ". plateau_value has the same lower distance, " + (f"which is {judged(plateau['sigma'], 'its')}" if plateau["sigma"] > 0 else "and its quoted error is 0")
+    elif plateau is not None:
+        text += f". plateau_value lies at x = {plateau['x']:g}, where the edge still matters: its error is not checked"
+    on = flat(x)
     if on.any():
-        text += (f". The same holds for plateau_value if --range reaches the plateau. Points on the plateau: {on.sum()}, from x = {x[on][0]:g} to {x[on][-1]:g}, with {(n - k)[on].sum():.10g} failures in "
+        text += (f". Points on the plateau: {on.sum()}, from x = {x[on][0]:g} to {x[on][-1]:g}, with {(n - k)[on].sum():.10g} failures in "
                  f"{n[on].sum():.10g} events: for an interval with a stated coverage use `interval --method clopper-pearson` on them (`weighted` for weighted events)")
     else:
         text += ". No point lies so far on the plateau that the edge does not matter there: A depends on the fitted shape"
@@ -1304,7 +1315,7 @@ def turn_on_extended(xs, ks, ns, cl: float = DEFAULT_CL, plateau: float = 1.0, f
         out["amplitude_lower_limit"] = {"value": limit, "delta_deviance": 1.0,
                                         "definition": "the A below the fitted one where the profile deviance lies 1 above its minimum; its coverage depends on the "
                                                       "number of failures expected on the plateau and is no fixed level; null: not found"}
-        out["amplitude_error_note"] = _amplitude_note(shape, x, k, n, theta, limit, math.sqrt(cov[2, 2]), fit["at_bound"])
+        out["amplitude_error_note"] = _amplitude_note(shape, x, k, n, theta, limit, math.sqrt(cov[2, 2]), fit["at_bound"], block and block["plateau_value"])
     if falling:
         rising = int(np.argmax(ratio <= half))  # a point before the rise can have the highest ratio by chance
         out["scan_reaches_falling_midpoint"] = bool(ratio[rising + int(np.argmax(ratio[rising:])):].min() <= half)

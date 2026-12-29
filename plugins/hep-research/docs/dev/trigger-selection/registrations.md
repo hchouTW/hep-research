@@ -854,6 +854,11 @@ Corrections of 2026-12-28, after the gate runs. No registered value, seed or lim
 - The efficiency plan of the negative path quoted the bias check of charge one. It now has its own, on negative particles, with the seed 20261232.
 - New seeds, all outside the gates: 20261232, 424243, 424244, 5155 (tests and output), 90210030 (`trigger-space-spectrometer_accidentals.py`), 90210031 (trial of a test).
 
+Correction of 2026-12-28 to the second point above. `expected_accidentals()` holds leading-order rates, not "the correct rates". In the first bin its sum of 561.1 Hz is
+about 2 % above simulated hits (552.1 +- 1.3 Hz, `evidence/examples/trigger-space-spectrometer_accidentals.json`). The rate in the samples, 518 Hz, is 5 % above the
+formula for the pairs (493 Hz) and 7 % above the simulated hits less the random coincidences (484 Hz). Against the hits the effect is 0.05 % of the input rate, not
+0.04 %. The samples, the registered values and every gate number stay.
+
 ## T4: examples/trigger-streaming-reduction
 
 Written 2026-12-27, checked again 2026-12-28 against the present run.py (both studies and the outputs reproduce), before any gate run. Study scripts (truth ensembles, no gate seed), in `evidence/examples/`:

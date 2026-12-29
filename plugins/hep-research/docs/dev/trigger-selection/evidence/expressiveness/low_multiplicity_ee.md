@@ -1,5 +1,7 @@
 # low_multiplicity_ee.json
 
+Written for `trigger-design/1-rc`: the gaps, forms and counts of findings below are those of that version. The JSON file is now at `trigger-design/1`; `../../schema-decisions.md` says what changed.
+
 Source, read on 2026-12-27 from arxiv.org (PDF): 2407.00965v2, sections I to V, the start of VI, and the trigger parts of VII. It is a luminosity measurement with Bhabha, two-photon and
 dimuon events; the trigger is described only as far as these channels need it. No other source was used.
 

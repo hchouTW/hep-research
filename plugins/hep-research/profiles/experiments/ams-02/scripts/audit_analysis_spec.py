@@ -23,13 +23,17 @@ Usage (from the skill directory):
 --trigger-design reads a trigger-design artifact (schema trigger-design/1). It is refused (error) when it is not a valid
 one, when its SHA-256 is not the one in the specification's trigger_design_ref, when the efficiency of a physics path is
 not measured with the method unbiased-stream on a path of role unbiased, or when such a plan states no rule for events that
-fire both the physics and the unbiased trigger, that is, when both_fired_rule is missing, is no text, has no letter or digit,
+fire both the physics and the unbiased trigger, that is, when both_fired_rule is missing, has no letter or digit,
 or contains a marker for later work such as TBD, "to be decided" or 待定 (the page modules/methods/analysis-artifacts.md lists
 them all). A real rule that contains a marker is refused, too, and must be reworded. Every other rule is an open item
 (unresolved) for a reader, who alone can tell whether it is decided and right; no field closes it, so a correct
-specification with such a plan is at best "acceptable with open inputs". A path that accepts everything is measured at
-the physics seeds that cut. Warnings: a physics path that is off in every prescale column (without a plan the contract
-refuses it), and two unbiased triggers that can fire together when the rule does not mention a prescale for such events.
+specification with such a plan is at best "acceptable with open inputs". Some rules are not read, so neither an error nor an
+open item names them: every rule of a design that breaks the schema (except by an empty text) or has an error in its structure, such as an unknown or
+repeated id or a gap between the prescale columns (trigger_design.invalid, also for a rule that is no text; repair the design
+and run the audit again), the rules of a physics path that is off in every prescale column, and the rules of plans of other
+methods. A path that accepts everything is measured at the physics seeds that cut. Warnings: a physics
+path that is off in every prescale column (without a plan the contract refuses it), and two unbiased triggers that can fire
+together when the rule does not mention a prescale for such events.
 The open inputs of the design are reported as unresolved. The warnings of the contract are counted
 (trigger_design.contract_warnings in the report); they and the files
 that the design names are left to contracts/trigger_design.py check. Without the option no design is read.
@@ -78,7 +82,8 @@ MARKERS_ZH = ("待定", "待決定", "待决定", "待確認", "待确认", "待
 MARKERS_ALONE = ("n/a", "none", "unknown")  # only as the whole text
 MARKER = re.compile(r"(?<![a-z0-9])(?:" + "|".join([*MARKER_WORDS, f"(?:{'|'.join(MARKER_STARTS)}) (?:{'|'.join(MARKER_VERBS)})"]).lower()
                     + r")(?![a-z0-9])|" + "|".join(MARKERS_ZH) + "(?![義义])")  # 未定義 (undefined) is no marker
-PRESCALE_WORD = re.compile(r"pre-?scal|vorskal|預縮|预缩|預除|预除|分頻|分频")
+PRESCALE_WORD = re.compile(r"pre ?scal|vorskal|預縮|预缩|預除|预除|分頻|分频")
+HYPHENS = re.compile("[-\u2010-\u2015\u2043\u2212\u2e3a\u2e3b]")  # the ASCII hyphen, the Unicode hyphens and dashes, and the minus sign
 CONTRACT_CHECK = "run contracts/validate.py on the design, and contracts/trigger_design.py check on its project"
 SHA256 = re.compile(r"[0-9a-f]{64}")
 NUMBER_IN_RULE = re.compile(r"[<>≤≥]=?\s*\d|\d\s*[<>≤≥]|=\s*\d")
@@ -472,8 +477,8 @@ def _fire_together(rules, first: str, second: str) -> bool:
 
 
 def _plain(text: str) -> str:
-    """One form of each character, no case, single spaces, and a space for a hyphen."""
-    return " ".join(unicodedata.normalize("NFKC", text).casefold().replace("-", " ").split())
+    """One form of each character, no case, no invisible format characters, single spaces, and a space for a hyphen or dash."""
+    return " ".join(HYPHENS.sub(" ", "".join(c for c in unicodedata.normalize("NFKC", text).casefold() if unicodedata.category(c) != "Cf")).split())
 
 
 def _rule_problem(rule) -> str | None:
@@ -486,6 +491,7 @@ def _rule_problem(rule) -> str | None:
         return "it is empty"
     plain = _plain(rule)
     alone = re.sub(r"^[\W_]+|[\W_]+$", "", plain)
+    alone = "n/a" if alone == "n a" else alone  # written with a dash
     marker = MARKER.search(plain)
     words = marker.group() if marker else alone if alone in MARKERS_ALONE else None
     return f"it contains the marker '{words}'" if words else None
@@ -497,7 +503,7 @@ def _mentions_prescale(rule, path_id: str) -> bool:
         return False
     for sentence in re.split(r"[;；。\n]|\.(?=\s|$)", rule):
         rest = re.sub(rf"(?<![\w-]){re.escape(path_id)}(?![\w-])", " ", sentence)
-        if rest != sentence and PRESCALE_WORD.search(unicodedata.normalize("NFKC", rest).casefold()):
+        if rest != sentence and PRESCALE_WORD.search(_plain(rest)):
             return True
     return False
 
@@ -619,6 +625,17 @@ def audit_spec(spec: dict, claims: list | dict | None = None, low_count_threshol
     return report
 
 
+def _rule_in_code_span(finding: dict) -> str:
+    """The message of a finding for Markdown: a quoted both_fired_rule in a code span, so that a renderer shows it as it is written."""
+    if finding["code"] not in ("trigger_design.no_both_fired_rule", "trigger_design.both_fired_rule_to_confirm"):
+        return finding["message"]
+
+    def span(quoted: re.Match) -> str:
+        fence = "`" * (1 + max(map(len, re.findall("`+", quoted.group())), default=0))
+        return f"{fence}{quoted.group()}{fence}"
+    return re.sub(r"(?<= is )(['\"]).*\1(?=$|\. A reader must answer)", span, finding["message"], count=1)
+
+
 def render_markdown(report: dict, title: str = "") -> str:
     """Verdict-first draft (sections 1-4 of the review structure in modules/analysis-artifacts.md)."""
     c, f = report["counts"], report["findings"]
@@ -635,7 +652,7 @@ def render_markdown(report: dict, title: str = "") -> str:
             out += ["None.", ""]
             continue
         for x in rows:
-            line = f"- `{x['code']}` at `{x['path']}`: {x['message']}"
+            line = f"- `{x['code']}` at `{x['path']}`: {_rule_in_code_span(x)}"
             out.append(line + (f" Fix: {x['remedy']}" if x["remedy"] else ""))
         out.append("")
     out += ["## What would change the verdict",

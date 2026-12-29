@@ -111,6 +111,14 @@
   "ok": false,
   "strict_ok": false
  },
+ "contracts/fixtures/artifacts/invalid/measurement_trigger_design_older_version.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/measurement_trigger_design_second_no_plan.json": {
+  "ok": false,
+  "strict_ok": false
+ },
  "contracts/fixtures/artifacts/invalid/measurement_trigger_design_without_capability.json": {
   "ok": false,
   "strict_ok": false
@@ -603,6 +611,11 @@
   "strict_ok": false
  },
  "contracts/fixtures/artifacts/invalid/statres_illustrative_observed.json": {
+  "gate": "failed",
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/statres_illustrative_validated.json": {
   "gate": "failed",
   "ok": false,
   "strict_ok": false

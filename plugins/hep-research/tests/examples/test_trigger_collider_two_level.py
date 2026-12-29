@@ -3,21 +3,25 @@
 The committed output is reproduced, the truth of the closure equals a direct count of generated events, the planted fault moves one reference only, both
 designs are judged alike, and the design fits its contract. The gates with 200 replicas are in test_trigger_collider_two_level_closure.py."""
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
 import math
+import shlex
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+from contracts.lineage import entries_digest
 from tests._outputs import without_writer_versions
 
 PLUGIN = Path(__file__).resolve().parents[2]
 SCRIPT = PLUGIN / "examples" / "trigger-collider-two-level" / "run.py"
 FIRST_STEPS = PLUGIN / "docs/dev/trigger-selection/evidence/examples/trigger-collider-two-level_first_steps.py"
+DESIGN_ENSEMBLE = FIRST_STEPS.with_name("trigger-collider-two-level_design_ensemble.json")
 TEST_SEED = 640001                                  # of the tests here; neither a gate seed nor one of the registered ensembles
 
 try:
@@ -34,6 +38,11 @@ def load():
     sys.modules["trigger_collider_two_level_run"] = module
     spec.loader.exec_module(module)
     return module
+
+
+def readme_text():
+    """The README of the example, with every line break and run of spaces as one space."""
+    return " ".join((SCRIPT.parent / "README.md").read_text(encoding="utf-8").split())
 
 
 def first_steps_of(example):
@@ -114,10 +123,52 @@ class Example(unittest.TestCase):
                 for met in (run.MET_CUTS[0], *run.OTHER_MET_ACCEPTANCES):
                     with self.subTest(met=met, factor=factor), self.assertRaisesRegex(RuntimeError, "trigger-first"):
                         run.sequential_search(study["samples"], study["l1"], study["turn_on"], (run.LEPTON_CUTS[0], met), plateau=True)
-        self.assertAlmostEqual(first_steps_of(run).gain_with_the_rule_for_met_only(study), 0.0, delta=1e-12)
-        readme = " ".join((SCRIPT.parent / "README.md").read_text(encoding="utf-8").split())
-        self.assertIn(f"the lepton plateau starts {offset:.1f} GeV above the threshold", readme)
-        self.assertIn("With the rule for both cuts the first step finds no trigger in these rows", readme)
+        gain = first_steps_of(run).gain_with_the_rule_for_met_only(study)
+        self.assertAlmostEqual(gain, 0.0, delta=1e-12)
+        record = json.loads(FIRST_STEPS.with_suffix(".json").read_text(encoding="utf-8"))["first_steps"]["30, 168 GeV, for met only"]
+        self.assertIn(f"the lepton plateau starts {offset:.1f} GeV above the threshold, so a cut of {run.LEPTON_CUTS[0]:g} GeV permits thresholds up to "
+                      f"{run.LEPTON_CUTS[0] - offset:.1f} GeV, and the lowest of the list is {min(run.LEPTON_THRESHOLDS):g} GeV. With the rule for both cuts "
+                      "the first step finds no trigger in these rows. With the rule for met only, the row with 30 and 168 GeV gives the thresholds and "
+                      f"cuts of the joint design, and the gain is {round(abs(gain), 3):g}. In the 30 studies with other seeds the mean gain is then "
+                      f"{record['mean']:.3f} +- {record['uncertainty_of_the_mean']:.3f}, and it is 0 in {record['studies_with_gain_zero']} of them.",
+                      readme_text())
+
+    def test_the_numbers_in_the_readme_are_those_of_the_results(self):
+        """The other results that the text of the README quotes, from the study and from the record of the 2000 studies."""
+        found, record = self.results, json.loads(DESIGN_ENSEMBLE.read_text(encoding="utf-8"))
+        gain, joint, sequential = found["comparison"], found["comparison"]["joint"], found["comparison"]["sequential"]
+        many, quantile = record["gain"], record["gain"]["quantiles"]
+        met, optimism, added = [c["plateau_offset_gev"] for c in found["turn_on"]["met"]], found["optimism"], found["incremental"]
+        light, measured = added["light_signal_efficiency"], found["single_lepton_efficiency"]
+        pairs, reference = (measured["methods"][m]["above_offline_cut"] for m in ("tag_and_probe", "orthogonal_reference"))
+        shift, faults = measured["bias_check"], found["closure"]["injection"]
+        a, b = joint["uncertainty"], sequential["uncertainty"]
+        both = [(d["hlt_lepton"], d["hlt_met"], d["lepton_cut"], d["met_cut"]) for d in (found["joint_design"], found["sequential_design"]["design"])]
+        more_background = next(v["relative_figure"] for v in found["variations"] if v["id"] == "background_rate_up")
+        text = readme_text()
+        for phrase in (
+                "| HLT thresholds (lepton, met) | " + " | ".join(f"{d[0]:g}, {d[1]:g} GeV" for d in both) + " |",
+                "| Offline cuts (lepton, met) | " + " | ".join(f"{d[2]:g}, {d[3]:g} GeV" for d in both) + " |",
+                f"| Mean significance, evaluation events | {joint['mean_significance']:.2f} | {sequential['mean_significance']:.2f} |",
+                f"allows no met cut below {min(self.example.MET_THRESHOLDS) + max(met):.0f} GeV",
+                f"**Gain: {gain['gain']:.3f} +- {gain['paired_uncertainty']:.3f}.**",
+                f"the two figures, {a:.2f} and {b:.2f}, would give {math.hypot(a, b):.2f} if",
+                f"Over {record['studies']} repetitions with other seeds the mean gain is {many['mean']:.3f}, about {100 * many['relative_mean']:.0f} % of",
+                f"lie between {quantile['0.16']:.3f} and {quantile['0.84']:.3f}. In {100 * many['share_with_gain_and_uncertainty_zero']:.0f} % both",
+                f"with 10 % more background it keeps {more_background:.3f} of its value",
+                f"The met plateau starts {met[0]:.0f} GeV above the threshold at low pileup and {met[2]:.0f} GeV above it at high pileup",
+                f"here it does so by {min(c['margin_gev'] for c in found['plateau_margins']['met'].values()):.0f} GeV",
+                f"on the evaluation events is {optimism['value']:.2f} +- {optimism['uncertainty']:.2f} here",
+                f"({added['thresholds_gev']['added_lepton']:g} and {added['thresholds_gev']['added_met']:g} GeV) is added",
+                f"It costs {added['cost']['high']['bandwidth_Bps'] / 1e6:.0f} MB/s at high pileup",
+                f"in its region from {light['menu']:.3f} to {light['menu_and_path']:.3f}.",
+                f"at its own threshold of {measured['threshold_gev']:g} GeV. Above the offline cut the results are {pairs['value']:.4f} +- "
+                f"{pairs['uncertainty']:.4f} and {reference['value']:.4f} +- {reference['uncertainty']:.4f}.",
+                f"finds a relative shift of {shift['relative_shift']:.4f} +- {shift['uncertainty']:.4f}",
+                f"its threshold is {found['closure']['threshold_gev']:g} GeV",
+                f"sees a shift of {100 * faults['strong']['relative_shift']:.1f} %; it does not see one of {100 * faults['weak']['relative_shift']:.2f} %"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
 
     def test_the_mean_gains_in_the_readme_are_those_of_the_record(self):
         """The last column of the table, against the 30 recorded studies; one of them is made again, so that a change of the model is noticed."""
@@ -154,7 +205,7 @@ class Example(unittest.TestCase):
         self.assertLess(taken[1], joint[1])
 
     def test_the_readme_gives_the_rows_of_the_first_step(self):
-        readme = " ".join((SCRIPT.parent / "README.md").read_text(encoding="utf-8").split())
+        readme = readme_text()
         self.assertIn("the first sequential step does not use the plateau rule", readme)
         gain = self.results["comparison"]
         for row in self.results["sequential_with_other_acceptances"]:
@@ -183,7 +234,7 @@ class Example(unittest.TestCase):
         self.assertAlmostEqual(judged["pull"], pulls[path], delta=1e-6)
         self.assertAlmostEqual(math.erfc(judged["limit"] / math.sqrt(2.0)) * 7, 0.01, delta=1e-8)
         self.assertTrue(judged["within_limit"])
-        readme = " ".join((SCRIPT.parent / "README.md").read_text(encoding="utf-8").split())
+        readme = readme_text()
         self.assertIn(f"The largest one, for `{path}`, is {abs(pulls[path]):.2f} sigma from zero", readme)
         self.assertIn(f"is {judged['limit']:.2f} sigma", readme)
         note = next(p["notes"] for p in self.artifact["efficiency_plan"] if p["id"] == f"{path}_reference")
@@ -288,6 +339,37 @@ class Example(unittest.TestCase):
             self.assertGreater(column["bandwidth_Bps"], 0.0)
             self.assertAlmostEqual(column["rate_hz"], column["unique_rate_hz"], delta=1e-6 * column["rate_hz"])      # one added path: both are the same rate
         self.assertGreater(added["light_signal_efficiency"]["gain"], 0.0)
+
+    def test_the_records_follow_the_seed(self):
+        """A run with another seed: its records name this seed, and the recorded command repeats the run. The study itself is not made again here."""
+        for seed, options in ((self.example.SEED, []), (77001, ["--seed", "77001"])):
+            with self.subTest(seed=seed), tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), \
+                    mock.patch.object(self.example, "results", return_value=(self.results, self.parts)) as study:
+                self.assertEqual(self.example.main(["--out", folder, *options]), 0)
+                study.assert_called_once_with(seed)
+                run, exposure, decision = (json.loads((Path(folder) / name).read_text(encoding="utf-8")) for name in
+                                           ("artifacts/search_run.json", "records/exposure.json", "decisions/objective.json"))
+                command, = run["extension"]["commands"]
+                self.assertEqual(shlex.split(command), ["python3", "examples/trigger-collider-two-level/run.py", *options])
+                study.reset_mock()
+                self.example.main([*shlex.split(command)[2:], "--out", folder])
+                study.assert_called_once_with(seed)
+                self.assertEqual(run["extension"]["seeds"]["study"], seed)
+                self.assertEqual(exposure["source"], {"snapshot_id": f"seed {seed} of run.py", "sha256": hashlib.sha256(str(seed).encode()).hexdigest()})
+                self.assertEqual(decision["seen"]["entries_sha256"], entries_digest(exposure, 1))
+
+    def test_the_record_of_the_run_names_its_inputs_and_follows_them(self):
+        """The hashed results hold numbers from both samples: both are inputs with their hashes, and the record is dated after they were opened."""
+        committed = SCRIPT.parent / "output"
+        run, design, exposure, decision = (json.loads((committed / name).read_text(encoding="utf-8")) for name in (
+            "artifacts/search_run.json", "artifacts/trigger_design.json", "records/exposure.json", "decisions/objective.json"))
+        self.assertEqual(run["extension"]["input_manifest"], [{"path": f"samples/{role}.json", "sha256": hashlib.sha256(
+            (committed / f"samples/{role}.json").read_bytes()).hexdigest()} for role in ("optimization", "evaluation")])
+        opened = {entry["release_id"]: entry["time"] for entry in exposure["entries"]}
+        times = [opened["calibration"], decision["time"], opened["optimization"], opened["evaluation"], run["provenance"]["created"]]
+        self.assertEqual(times, sorted(set(times)))
+        self.assertGreaterEqual(design["provenance"]["created"], run["provenance"]["created"])
+        self.assertIn("The times in the decision, the exposure record and the two artifacts are invented", readme_text())
 
     def test_the_project_is_reproduced_and_fits_the_contract(self):
         """Design, records and hashes written anew: they pass the project check, as the committed ones do, and hold the committed numbers."""

@@ -259,11 +259,18 @@ class StatusAndBinding(unittest.TestCase):
         self.assertIn("dependency.provisional_source",
                       self.downstream(fixtures.VALID["trigger_design_provisional"], ["synthetic", "unvalidated"]))
 
-    def test_an_older_specification_is_not_bound_by_the_new_rule(self):
+    def test_the_binding_rule_holds_whatever_version_the_specification_names(self):
         from make_fixtures import measurement_bound
-        doc = measurement_bound(lambda d, e: e["corrections"][0].pop("trigger_plan_ref"))
-        doc["contract_version"] = doc["versions"]["contracts"] = "3.39.0"
-        self.assertNotIn("measurement.trigger_plan_ref_missing", codes(validate_artifact(doc)))
+        missing = {"measurement.trigger_design_input_missing", "measurement.trigger_plan_ref_missing"}
+        for version in ("2.6.0", "3.39.0", "3.40.0"):
+            for wrong in (False, True):
+                def edit(doc, ext):
+                    doc["contract_version"] = doc["versions"]["contracts"] = version
+                    if wrong:
+                        doc["inputs"] = []
+                        del ext["corrections"][0]["trigger_plan_ref"]
+                with self.subTest(version=version, wrong=wrong):
+                    self.assertEqual({f.code for f in validate_artifact(measurement_bound(edit)).errors}, missing if wrong else set())
 
     def test_a_specification_of_any_version_needs_the_capability(self):
         from make_fixtures import measurement_bound

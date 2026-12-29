@@ -253,7 +253,8 @@ def complete_bindings(ext: dict) -> None:
 
 
 def complete_rates(ext: dict, class_of_rates: str) -> None:
-    """In each column every path that is on accepts events of its own, 1 byte each, and each stage a tenth of what the stage before accepts."""
+    """In each column every path that is on accepts events of its own, 1 byte each, and each stage a tenth of what the stage before accepts, or all
+    of it where a path runs that accepts every event of all paths before it."""
     order, stages = [], {s["id"]: s for s in ext["graph"]["stages"]}
     while len(order) < len(stages):
         order += [k for k, s in stages.items() if k not in order and set(s["after"]) <= set(order)]
@@ -264,7 +265,10 @@ def complete_rates(ext: dict, class_of_rates: str) -> None:
             here = [p for p in ext["paths"] if p["stage"] == name]
             on = [p["id"] for p in here if not off(ext, column, p)]
             fed = sum(rates[s] for s in stages[name]["after"]) if stages[name]["after"] else 10.0
-            total = rates[name] = 0.1 * fed if on else 0.0 if here else fed
+            before = {p["id"] for p in ext["paths"] if p["stage"] in stages[name]["after"] and not off(ext, column, p)}
+            whole = any(p["id"] in on and p["logic"]["op"] == "accept" and before <= set(possible_seeds(ext, p))
+                        and column.get("prescales", {}).get(p["id"], p.get("prescale", 1)) == 1 for p in here)
+            total = rates[name] = (1.0 if whole else 0.1) * fed if on else 0.0 if here else fed
             budget = stages[name]["budget"] if isinstance(stages[name]["budget"], dict) else {}
             usage = {k: 1.0e-9 for k in ("latency_s", "buffer_s", "buffer_bytes", "storage_or_downlink_Bps", "cpu_s_per_event") if k in budget}
             if "farm_cores" in budget:
@@ -365,6 +369,22 @@ LEFT = {  # encoding -> {error or open finding of the completed design: why it i
 
 
 class CompletedEncodings(unittest.TestCase):
+    def test_the_path_that_keeps_everything(self):
+        """self_triggered_xenon: with the trigger disabled the software stage keeps all that reaches it, in the other modes it does not. A tenth
+        of the rate, as if this path selected, is an error."""
+        ext = (document := completed(load("self_triggered_xenon"), emulated_on_the_sample))["extension"]
+        self.assertEqual(next(p["logic"] for p in ext["paths"] if p["id"] == "all_pulses"), {"op": "accept"})
+        rates = {c["column"]: {s["stage"]: s["or_rate_hz"] for s in c["stages"]} for c in ext["rate_estimate"]["columns"]}
+        fed = next(s["after"] for s in ext["graph"]["stages"] if s["id"] == "software_trigger")
+        self.assertEqual({c for c, r in rates.items() if r["software_trigger"] == sum(r[s] for s in fed)}, {"trigger_disabled"})
+        for column in ext["rate_estimate"]["columns"]:
+            for entry in column["stages"]:
+                if (column["column"], entry["stage"]) == ("trigger_disabled", "software_trigger"):
+                    entry["or_rate_hz"] *= 0.1
+                    for row in entry["pattern_table"]["patterns"]:
+                        row["rate_hz"] *= 0.1
+        self.assertIn("trigger_design.td3_passed_rate_differs", {f.code for f in validate_artifact(document).findings if f.severity == "error"})
+
     def test_what_is_left(self):
         for name in ENCODINGS:
             document = completed(load(name), INVENTED.get(name, lambda _ext: None))

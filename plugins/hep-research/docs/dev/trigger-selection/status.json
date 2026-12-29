@@ -1,6 +1,6 @@
 {
  "schema": "trigsel-status/1",
- "updated": "2026-12-28T22:17:45Z",
+ "updated": "2026-12-29T00:17:33Z",
  "phases": {
   "T0": {
    "state": "closed",
@@ -51,7 +51,7 @@
    "blocked_on": []
   },
   "T6": {
-   "state": "in-progress",
+   "state": "closed",
    "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T6",
    "branch": "trigsel/T6",
    "task_card": "tasks/T6.md",
@@ -88,7 +88,9 @@
   "T4_start": 3964,
   "T4_end": 4013,
   "T5_start": 4013,
-  "T5_end": 4015
+  "T5_end": 4015,
+  "T6_start": 4015,
+  "T6_end": 4015
  },
  "interpreter": "/dicos_ui_home/hsinyichou/software/hep-practice-env/py313/bin/python3",
  "slurm": {
@@ -629,6 +631,86 @@
    "commit": "636354b2c",
    "state": "COMPLETED",
    "result": "23 of 23 pass"
+  },
+  {
+   "id": "9280520",
+   "phase": "T6",
+   "kind": "units array 1-4",
+   "commit": "275c03cea",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9280521",
+   "phase": "T6",
+   "kind": "slow tier 1-23",
+   "commit": "275c03cea",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9281578",
+   "phase": "T6",
+   "kind": "units array 1-4",
+   "commit": "7b463d225",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9281579",
+   "phase": "T6",
+   "kind": "slow tier 1-23",
+   "commit": "7b463d225",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9282032",
+   "phase": "T6",
+   "kind": "units array 1-4",
+   "commit": "b83c40ee7",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9282036",
+   "phase": "T6",
+   "kind": "slow tier 1-23",
+   "commit": "b83c40ee7",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9282529",
+   "phase": "T6",
+   "kind": "units array 1-4",
+   "commit": "dc9175271",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9282533",
+   "phase": "T6",
+   "kind": "slow tier 1-23",
+   "commit": "dc9175271",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9281612",
+   "phase": "T6",
+   "kind": "speed gate P1",
+   "commit": "7b463d225",
+   "state": "COMPLETED",
+   "result": "pass"
+  },
+  {
+   "id": "9282534",
+   "phase": "T6",
+   "kind": "speed gate P1",
+   "commit": "dc9175271",
+   "state": "COMPLETED",
+   "result": "pass"
   }
  ],
  "decisions": [

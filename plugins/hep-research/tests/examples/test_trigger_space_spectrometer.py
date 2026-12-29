@@ -6,6 +6,7 @@ import contextlib
 import functools
 import io
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -26,6 +27,8 @@ except ImportError:
 PLUGIN = Path(__file__).resolve().parents[2]
 COMMITTED_OUTPUT = PLUGIN / "examples" / "trigger-space-spectrometer" / "output"
 HASHES = ("sha256", "output_hashes", "script_sha256", "draft_sha256", "plugin_release", "version")    # and what a release or a contract changes
+ACCIDENTALS = PLUGIN / "docs" / "dev" / "trigger-selection" / "evidence" / "examples" / "trigger-space-spectrometer_accidentals.json"
+TIGHT_BUDGET_HZ, TIGHT_DESIGN = 7500.0, {"threshold": 2.5, "planes": 3, "offline_cut": 3.0}      # the README quotes them
 # The README explains each of them.
 WARNINGS = {"trigger_design.online_inputs_not_stated", "trigger_design.td5_variable_not_bound", "trigger_design.td13_no_specification"}
 
@@ -209,6 +212,56 @@ class SpaceSpectrometerTest(unittest.TestCase):
         expected = three_of_four_rate(region["singles_hz"], self.example.WINDOW_S)
         self.assertAlmostEqual(region["independent_planes"]["rate_hz"] / expected, 1, delta=0.003)
 
+    def test_hash_of_the_draft_does_not_depend_on_the_number_of_threads(self):
+        """The same search with one and with four threads allowed by the caller. The numbers differ in the last digits if the tool follows the caller."""
+        files = {role: [self.project / "samples" / f"{kind}_{role}.npz" for kind in ("rate", "signal")] for role in ("optimization", "evaluation")}
+        problem, hashes = self.example.search_problem(files, self.results["prescales"]), set()
+        for threads in "14":
+            with tempfile.TemporaryDirectory() as name, mock.patch.dict(os.environ, dict.fromkeys(self.example.ONE_THREAD, threads)):
+                self.example.optimize(problem, Path(name), "--out", Path(name) / "out", "--root", name, "--created", self.example.SEARCH_TIME)
+                hashes.add(read(Path(name) / "out" / "computational_run.json")["extension"]["draft_sha256"])
+        self.assertEqual(len(hashes), 1)
+
+    def test_numbers_in_the_readme(self):
+        """Each number of a result that the README quotes, from the results, the generating model or the stored study of the accidentals."""
+        e, found, hits = self.example, self.results, read(ACCIDENTALS)["cutoff_01"]
+        search, region, negative = found["search"], found["coincidence"]["regions"]["outside_validity"], found["closure"]["negative_bias_check"]
+        planes, expected = region["independence_test"], e.expected_accidentals(0)
+        true = {name: 1 - value / search["true_binned_yields"]["binned"] for name, value in search["true_binned_yields"].items()}
+        lost = {name: [round(100 * x) for x in sorted((true[name], search["paired_differences"][name]["relative_difference"]))]
+                for name in ("efficiency_only", "mean_rate")}
+        self.assertEqual(len(set(lost["efficiency_only"])), 1)
+        random_share = max(e.expected_accidentals(c)["three_random_hits"] / found["orbit"]["input_rate_hz"][c] for c in range(e.BINS))
+        in_samples = e.ACCIDENTAL_HZ[0]
+        above_formula = in_samples / (expected["side_pair_and_random_hit"] + expected["two_side_pairs"])
+        above_hits = in_samples / (hits["observed_hz"] - expected["three_random_hits"])
+        side_pair, rate = e.SPECIES["side_pair"], e.true_input_rate(e.CHOSEN, found["prescales"])[0]
+        with mock.patch.dict(e.SPECIES, side_pair=(side_pair[0] / above_hits, *side_pair[1:])):
+            change = rate / e.true_input_rate(e.CHOSEN, found["prescales"])[0] - 1
+        delayed = hits["from_delayed_planes_hz"] / hits["observed_hz"] - 1
+        text = " ".join((COMMITTED_OUTPUT.parent / "README.md").read_text(encoding="utf-8").split())
+        for phrase in (
+                "no veto, online charge one | " + ", ".join(str(found["prescales"][column]["charge_one"]) for column in e.COLUMNS) + " |",
+                f"their own secondaries ({100 * e.SPECIES['heavy'][1]:.0f} % of them in this model)",
+                f"takes the loosest one and loses {lost['efficiency_only'][0]} % of the yield",
+                f"takes a too tight one and loses {lost['mean_rate'][0]} to {lost['mean_rate'][1]} %:",
+                f"the hits give {planes['accidentals_observed_hz']:.0f} +- {planes['accidentals_observed_error_hz']:.0f} Hz, independent planes "
+                f"{region['independent_planes']['rate_hz']:.0f} Hz.",
+                f"an estimate {100 * delayed:.0f} % too high in that bin",
+                f"of any candidate is {search['candidates']['largest_input_rate_hz'] / 1e3:.0f} kHz, "
+                f"and {e.RATE_BUDGET_HZ * (1 - e.HEADROOM) / 1e3:.0f} kHz are allowed",
+                f"With a rate budget of {TIGHT_BUDGET_HZ / 1e3:g} kHz the search would move to the threshold {TIGHT_DESIGN['threshold']:g}.",
+                f"It reaches {negative['uncertainty']:.3f}, about the targets of its sizing ({min(e.TARGET_NEGATIVE):.3f} to {max(e.TARGET_NEGATIVE):.3f})",
+                f"In the low-cutoff column alone it reaches only {negative['uncertainty_by_column'][0]:.2f},",
+                f"with the probability {e.LOOSER_REFERENCE['inefficiency']:.4f}, from the plane efficiency of {e.PLANE_EFFICIENCY:g} in the model",
+                f"({expected['three_random_hits']:.0f} Hz at the lowest cutoff by the leading-order formula, "
+                f"at most {np.ceil(100 * random_share):.0f} % of the input rate)",
+                f"it is {100 * (above_formula - 1):.0f} % above the leading-order formula and {100 * (above_hits - 1):.0f} % above simulated hits; "
+                f"the input rate changes by {100 * change:.2f} %.",
+                f"resolution of the online score in the model ({found['turn_on']['online_resolution']:g})"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
     def test_ensembles_use_the_prescales_of_the_sizing(self):
         self.assertEqual(self.results["prescales"], ensembles.PRESCALES)
 
@@ -290,9 +343,9 @@ class PlantedFaultTest(unittest.TestCase):
         """With 7500 Hz the search leaves the chosen design, and the project check refuses that design."""
         columns = self.example.search_problem(self.files, self.results["prescales"])["prescale_columns"]
         for column in columns:
-            column["budget"]["rate_hz"] = 7500.0
-        self.assertEqual(self.search(prescale_columns=columns)["design"], {"threshold": 2.5, "planes": 3, "offline_cut": 3.0})
-        status, findings = self.edited_project(lambda design: design["graph"]["stages"][0]["budget"].update(rate_hz=7500.0))
+            column["budget"]["rate_hz"] = TIGHT_BUDGET_HZ
+        self.assertEqual(self.search(prescale_columns=columns)["design"], TIGHT_DESIGN)
+        status, findings = self.edited_project(lambda design: design["graph"]["stages"][0]["budget"].update(rate_hz=TIGHT_BUDGET_HZ))
         self.assertEqual(status, "error")
         self.assertIn(("error", "trigger_design.td4_budget_exceeded"), findings)
 

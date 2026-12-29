@@ -243,7 +243,8 @@ CONTRACTS_VERSION = "3.40.0"
 # gate.illustrative; never with observed or validated-in-scope) and provisional (simulated rates; not sticky, no gate,
 # the warning dependency.provisional_source one hop downstream). New capability measurement:trigger-design-v1: a
 # measurement-spec may bind a design with trigger_design_ref and corrections[].trigger_plan_ref; without the capability
-# the keys are an error. Only the content rule of that binding is gated by the version (TRIGGER_BINDING_FROM). An older
+# the keys are an error. These rules hold whatever contract version the spec names, since no earlier reader knows the
+# capability. An older
 # reader refuses the type, the statuses and the capability; every 3.39 artifact keeps its outcome, but a measurement-spec
 # that already used one of the two new keys (a warning before, unknown_key) and lacks the capability, which is now an error.
 # 3.39.0 (minor; the blinding mode of a measurement-spec, follow-up T7-2 of the hep-measurement strengthening): optional

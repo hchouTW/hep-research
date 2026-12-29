@@ -399,7 +399,8 @@ class UnreducedSampleOracle(unittest.TestCase):
 
     def design(self, rng: random.Random) -> tuple:
         """(extension, {column: (assumed share, least and largest kept share, whether TD2 reports that the trigger is off)} of the
-        columns in which the stage can run, those in which an unknown prescale decides whether it does). Beside the random trigger the stage has the path that it measures and a third one."""
+        columns in which the stage can run, those in which an unknown prescale decides whether it does). The stage has the path that is
+        measured, a third one, and the random trigger or not: then that is a path of another stage, and does not make this one run."""
         columns = [f"column{i}" for i in range(rng.randint(1, 3))]
         seeds = [f"seed{i}" for i in range(rng.choice((0, 0, 1, 2)))]
         same = rng.random() < 0.4
@@ -432,8 +433,9 @@ class UnreducedSampleOracle(unittest.TestCase):
             sizing = {"bins": bins}
         for row in rows:
             row["prescales"].update(others[row["id"]])
-        runs = [c for c in columns if prescales[c]["random"] or any(others[c].values())]
-        perhaps = [c for c in runs if not prescales[c]["random"] and not {1, 7} & set(others[c].values())]
+        elsewhere = rng.random() < 0.4
+        runs = [c for c in columns if prescales[c]["random"] and not elsewhere or any(others[c].values())]
+        perhaps = [c for c in runs if (elsewhere or not prescales[c]["random"]) and not {1, 7} & set(others[c].values())]
         nowhere = not any(prescales[c]["random"] for c in columns)
         one_share = "prescale" in sizing
         needed = {c: one_share or assumed[c] or not any(assumed.values()) for c in columns}
@@ -448,9 +450,10 @@ class UnreducedSampleOracle(unittest.TestCase):
         if not sample.get("columns"):
             sample.pop("columns", None)
             sample["fraction"] = min(1.0, fraction(rng.choice(columns)))
-        stages = [{"id": "before", "kind": "hardware", "after": []}, {"id": "readout", "kind": "front-end-self-trigger", "after": ["before"], "unreduced_sample": sample}]
+        stages = [{"id": "before", "kind": "hardware", "after": []}, {"id": "readout", "kind": "front-end-self-trigger", "after": ["before"], "unreduced_sample": sample},
+                  {"id": "side", "kind": "hardware", "after": ["before"]}]
         paths = [{"id": s, "stage": "before", "class": "event", "role": "monitoring", "seeds": []} for s in seeds] + [
-            {"id": p, "stage": "readout", "class": "event", "role": r, "seeds": seeds if p == "random" else []} for p, r in (
+            {"id": p, "stage": "side" if elsewhere and p == "random" else "readout", "class": "event", "role": r, "seeds": seeds if p == "random" else []} for p, r in (
                 ("random", "unbiased"), ("measured", "physics"), ("third", "monitoring"))]
         return ({"mode": "new", "conditions": {"variables": []}, "prescale_columns": rows, "graph": {"streams": [], "stages": stages}, "paths": paths,
                  "efficiency_plan": [{"id": "plan", "path": "measured", "method": "unbiased-stream", "reference_path": "random", "sizing": sizing}]},
@@ -524,8 +527,10 @@ class UnreducedSampleOracle(unittest.TestCase):
             silent = [c for c, (_, _, high, reported) in runs.items() if not high and not reported]
             seen["the trigger is off, the stage runs"] += bool(set(silent) - set(perhaps))
             seen["open whether the stage runs"] += "unresolved input_unknown" in want
+            seen["open, the trigger keeps something"] += "unresolved input_unknown" in want and any(runs[c][2] for c in perhaps)
         self.assertGreater(sum(seen.values()), 2000)
-        self.assertGreater(min(seen["the trigger is off, the stage runs"], seen["open whether the stage runs"]), 100)
+        self.assertGreater(min(seen["the trigger is off, the stage runs"], seen["open whether the stage runs"],
+                               seen["open, the trigger keeps something"]), 100, seen)
         for form in (True, False):
             self.assertGreater(seen[form, frozenset()], 100, seen)
 

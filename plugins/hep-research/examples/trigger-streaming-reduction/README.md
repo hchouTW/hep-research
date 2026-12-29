@@ -12,7 +12,8 @@ python3 examples/trigger-streaming-reduction/run.py          # from the plugin r
 the objective, which was registered before the search with the optimization sample already open, the exposure record,
 the search run and the samples. The sample files are large and are not
 stored: `optimization_sample.json`, `evaluation_sample.json`, `reference_samples.json` and `quiet_stream.json` give seed and size, and `run.py`
-makes the events again. Check the design with
+makes the events again. The search run is the record of the whole run and lists these four files as its inputs. The times in the decision, the
+exposure record and the run are those of an invented history. Check the design with
 
 ```bash
 python3 contracts/trigger_design.py check --root examples/trigger-streaming-reduction/output \

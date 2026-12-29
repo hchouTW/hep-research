@@ -85,11 +85,11 @@
    "2026-12-27T12:00:00Z"
   ],
   "script_sha256": {
-   "<plugin>/skills/hep-detector/scripts/trigger_selection_optimize.py": "3720455bbbede6cb64609bf0ec70d47e7f7b3c29b83403a52f35d1835b10ce02",
+   "<plugin>/skills/hep-detector/scripts/trigger_selection_optimize.py": "3fdf213917c769541c44d7c6505b204e5d7ff15a20b8da26f2f4e494b20f3093",
    "<plugin>/skills/hep-detector/scripts/design_search_lib/__init__.py": "6b8353b9b23ee7a6f7e3748cb0a49ad0bdcbbc2914dd87d92a904b64ec5b0b4f",
    "<plugin>/skills/hep-detector/scripts/design_search_lib/hypervolume.py": "f585d79b8b9a680f045f043c18436aa1829c4071aa1756eb8990c750ce7d8ce1",
    "<plugin>/skills/hep-detector/scripts/design_search_lib/nsga2.py": "f1105fc5409ac4ab8d269d42248a49d40955fed9c5e2750a3365bed2363da1fe",
-   "<plugin>/skills/hep-detector/scripts/trigger_rate.py": "9cbe8a2a06a714dc079734af3efc9ccdbc5d701b1e74e9a47447c852ae1d3e63",
+   "<plugin>/skills/hep-detector/scripts/trigger_rate.py": "4de4aed5de9c8219022eb2eed89d4f98f957e6750973dd934bf5db3a59f0308f",
    "<plugin>/skills/hep-detector/scripts/trigger_selection_lib/__init__.py": "60cc652329ca800be82e41c54213d900bbfa045797a359bcbeacc11c9cbd3316",
    "<plugin>/skills/hep-detector/scripts/trigger_selection_lib/model.py": "887906d4b35c73b52af6b303432f86df3a80bcb79ef70770c60112023776e513"
   },

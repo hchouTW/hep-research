@@ -26,8 +26,15 @@ online-inputs: --recorded FILE --emulation FILE --input NAME ... --alpha A --dat
   Kolmogorov distribution at n m/(n + m) events. With ties (digitized inputs) the p-value is an upper bound where both
   files round a value in the same way: such a test flags too rarely. Other steps or another rounding in one file are flagged.
   A column stored in single or half precision in one file is compared at that precision in both, with a warning if this
-  changed a number; the edges of --bin-by are rounded alike. Single precision is also recognized in doubles and text
-  that need no more digits, half precision only by the type of a .npz or ROOT column. If the rounding step is large for the
+  changed a number; the edges of --bin-by are rounded alike. Single precision is also recognized in doubles, JSON and CSV
+  if every number of the column is a float32 number in one of these forms: all digits (%.17g), the shortest text, or 7, 8
+  or 9 significant digits (%.7g, %.8g, %.9g). With 7 or 8 digits the other file is rounded to these digits, too. Text
+  with 6 digits or less (%.6g) is compared at 7 digits, so a digitized input whose numbers need more, such as 1/3, is
+  flagged. Not recognized, so that equal digitized numbers can be flagged: fixed point with 6 decimals (%f), which can
+  pass for text with 7 digits, and the warning then says so; single precision written with 10 to 16 digits (%.12g, %.15g),
+  against doubles; doubles written with 7 to 16 digits, against the full doubles, and with 7 or 8 digits also against
+  single precision; a column of whole numbers up to 2^24 only; integers of a .npz or ROOT file; a column with one number in another form; and half precision, unless a .npz or
+  ROOT column has that type. In these cases round the column alike in both files. If the rounding step is large for the
   values (narrow, far from 0), the warning advises to subtract a constant: do it in full precision, before the values are
   stored in the lower one, and in both files. Never subtract it from the stored values: the lost digits do not come back,
   the test flags the rounding as a difference, and no warning can say so. Without the original values, state the step as
@@ -320,25 +327,41 @@ def _numbers(column, name, path):
     return column.astype(float)
 
 
-def _precision(column):
-    """Floating-point type of the numbers in a column: its own, or float32 for doubles that need no more (0.10000000149011612, the float32 next to
-    0.1, or 0.1, its shortest text). Whole numbers are the same in every type and do not count."""
+def _precision(column, exact=False):
+    """(floating-point type, significant digits or None) of the numbers in a column. The type is its own, or float32 for doubles and integers that are
+    all float32 numbers in one of these forms: the number itself (0.10000000149011612), its shortest text (0.1) or its text with 9 digits (0.100000001),
+    which keep the number, or its text with 7 or 8 digits, which does not always: then the digits are given, too. Whole numbers up to 2^24 are the same in
+    every type and do not count. exact: integers of a binary file, which nobody has rounded."""
     if column.dtype.kind == "f" and column.dtype.itemsize < 8:
-        return np.dtype(f"f{column.dtype.itemsize}")
+        return np.dtype(f"f{column.dtype.itemsize}"), None
+    whole, column = column.dtype.kind != "f", column.astype(float)
 
-    def fits(values):
+    def fits(digits, values):
         with np.errstate(over="ignore"):
             single = values.astype(np.float32)
-        return np.all((single == values) | (single.astype(str).astype(float) == values))
-    single = column.dtype.kind == "f" and np.any(column % 1 != 0) and fits(column[:1000]) and fits(column)
-    return np.dtype(np.float32 if single else np.float64)
+        if digits:
+            return np.array_equal(_with_digits(single, digits), values)
+        same = (single == values) | (single.astype(str).astype(float) == values)
+        return np.all(same) or np.array_equal(_with_digits(single[~same], 9), values[~same])
+    if not (whole and exact) and np.any((column % 1 != 0) | (np.abs(column) > 2.0 ** 24)):
+        for digits in (None,) if whole else (7, 8, None):  # a float32 text of 7 or 8 digits without point or exponent has lost nothing
+            if fits(digits, column[:1000]) and fits(digits, column):
+                return np.dtype(np.float32), digits
+    return np.dtype(np.float64), None
 
 
-def _rounded(values, precision):
-    """values as doubles, rounded to the numbers of a floating-point type; those beyond its range stay as they are."""
+def _with_digits(values, digits):
+    """values as doubles, written with this number of significant digits and read again."""
+    return np.array([float(f"{v:.{digits}g}") for v in np.asarray(values, dtype=float).tolist()], dtype=float)
+
+
+def _rounded(values, precision, digits=None):
+    """values as doubles, rounded to the numbers of a floating-point type and then to the digits; those beyond the range of the type stay as they are."""
     values = np.asarray(values, dtype=float)
     with np.errstate(over="ignore"):
         rounded = values.astype(precision).astype(float)
+    if digits:
+        rounded = _with_digits(rounded, digits)
     return np.where(np.isfinite(rounded), rounded, values)
 
 
@@ -549,17 +572,22 @@ def run_online_inputs(args, recorded, emulation):
     # the same number stored in single and in double precision differs: compare at the lower of the two precisions
     warnings, rounded_edges = [], {}
     for name in names:
-        precision = min((_precision(columns[name]) for columns, _ in files), key=lambda kind: kind.itemsize)
-        rounded = [_rounded(sample[name], precision) for sample in samples]
+        forms = [_precision(columns[name], isinstance(doc[name], np.ndarray) and not isinstance(doc, CsvColumns)) for (columns, _), doc in zip(files, (recorded, emulation))]
+        precision, digits = min(forms, key=lambda form: (form[0].itemsize, form[1] or 9))
+        rounded = [_rounded(sample[name], precision, digits) for sample in samples]
         # the different numbers that the rounding changes: markers such as 0 or -999 are exact in every type, and any other one counts once
         changed = np.unique(np.concatenate([sample[name][sample[name] != values] for sample, values in zip(samples, rounded)]))
         if changed.size:
             typical = float(np.median(np.abs(changed)))
             step = float(np.spacing(min(precision.type(typical), np.nextafter(np.finfo(precision).max, precision.type(0)))))
+            resolution, stored = float(np.finfo(precision).eps), precision.name
+            if digits:
+                step, resolution = max(step, 10.0 ** (math.floor(math.log10(typical)) + 1 - digits)), 10.0 ** (1 - digits)
+                stored += f" with {digits} digits"
             half = changed.size // 2
             width = float(np.min(changed[half:] - changed[:changed.size - half]))  # the shortest interval with half of them: a narrow peak beside a tail counts
-            warnings.append(f"'{name}': the numbers of one file have only {precision.name} precision, those of the other have more: both were rounded to "
-                            f"{precision.name} before the comparison, and relative differences below {np.finfo(precision).eps:.0e} are not seen, "
+            warnings.append(f"'{name}': the numbers of one file have only {precision.name} precision{f' and {digits} digits' if digits else ''}, those of the other have more: both were rounded to "
+                            f"{stored} before the comparison, and relative differences below {resolution:.0e} are not seen, "
                             f"here steps of {step:.2g} at {typical:.3g}, the median size of the changed numbers"
                             + (f", which is {step / width:.2g} of the shortest interval with half of them. If the original values still exist, subtract a constant from them in full "
                                f"precision, before they are stored in {precision.name}, and the same constant from the other file. Do not subtract it from the stored values: the "
@@ -568,7 +596,7 @@ def run_online_inputs(args, recorded, emulation):
         for sample, values in zip(samples, rounded):
             sample[name] = values
         if name in bins:
-            rounded_edges[name] = _rounded(bins[name], precision)
+            rounded_edges[name] = _rounded(bins[name], precision, digits)
     # bin number of every event in the product of the declared bins, -1 outside
     shape = [len(edges) - 1 for edges in bins.values()]
     cells = []

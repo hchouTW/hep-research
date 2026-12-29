@@ -77,7 +77,8 @@ Method:
   dead-time rate is given, tau_s is 0 or the minimum is 0) have the verdict "unknown", within_constraints is "unknown" and feasible is not true.
   The search does not reject such a design: it counts with the rate 0, so it can be in the front and win. feasible_candidates leaves these designs
   out, candidates_without_rate_data counts them. If the limits of the chosen design cannot be judged on a sample, best_judged_design is the design that the rule
-  takes from those that keep every limit with rate events; it is not the chosen one. budget_verdict is "none stated" without a budget and a minimum.
+  takes from those that keep every limit with rate events of the search; it is not the chosen one. The evaluation sample does not decide, so there it
+  can exceed a limit: the warning says so, and its evaluation has within_constraints false. budget_verdict is "none stated" without a budget and a minimum.
 - Uncertainty of a figure, a rate and a bandwidth: first-order propagation event by event over all samples. What one event does to rate, live fraction
   and yields, in several condition bins or processes, is added before squaring: one entry with a list of bins, equal files or rows in the same order,
   or equal event_key. If all or no events of a sample pass, the spread is 0 but not the uncertainty: 1.84 events of the mean weight are then added,
@@ -988,10 +989,14 @@ def name_best_judged(problem, judged, record, report) -> None:
         report["warnings"].append("no evaluated design with a figure of merit has limits that can be judged: more rate events are needed")
     else:
         report["best_judged_design"] = {"optimization": describe(problem, best, "optimization")}
+        exceeds = ""
         if judged:
-            report["best_judged_design"]["evaluation"] = describe(problem, known[problem.design_key(best["design"])], "evaluation")
-        report["warnings"].append("the limits of the chosen design cannot be judged on every sample; best_judged_design is the best evaluated one with rate events. It was not chosen: "
-                                  "search again with more rate events, or without the designs that have none")
+            on_evaluation = known[problem.design_key(best["design"])]
+            report["best_judged_design"]["evaluation"] = describe(problem, on_evaluation, "evaluation")
+            if keeps_limits(problem, on_evaluation) is False:
+                exceeds = " It EXCEEDS a limit on the evaluation sample: do not take it as it is."
+        report["warnings"].append("the limits of the chosen design cannot be judged on every sample; best_judged_design is the best evaluated one that keeps every limit with rate events of the search."
+                                  f"{exceeds} It was not chosen: search again with more rate events, or without the designs that have none")
 
 
 def judge(problem, events, settings, plan, chosen, record, report) -> dict:
