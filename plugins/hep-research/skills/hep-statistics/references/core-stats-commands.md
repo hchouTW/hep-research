@@ -1178,16 +1178,18 @@ wrong, or the interval was empty, with status ok, when one signal event was a sm
   `asimov_data_set`) and a warning. The warning `several-minima-possible` comes when one was seen but the two variations
   of a systematic do not lie on different sides (also when one of the factors is exactly 1), when a free nuisance can
   have several minima, or when a fit of the data lies more than 8 standard deviations above the best one.
-  A minimum that no start reaches cannot be excluded. In random models with an independent reference this happened in
-  none of 1,160 accepted best fits and in 2 of 1,212 accepted asymptotic `cls` results; in none of 451 `shape-limit`,
-  477 `shape-significance`, 461 `shape-gof` and 611 `syst_templates.py fit` results; and in `oscillation_stats.py` with
-  a free mass splitting in 1 of 370 best and 1 of 1,379 conditional fits. All four misses had a warning. Before the last
-  correction another set of random models gave up to 1.6 % (`syst_templates.py` 7 of 445). Toys get the same search. A
-  best fit that is not unique (two contributions of the same shape, `best-fit-not-unique`) does not refuse `cls`, `pcl`,
-  `lrt` and `neyman`, which need the minimum value only; `wald` and a printed best fit stay refused. So is a card in
-  which two combinations of the parameters are not determined, with that reason. Models without constraint information
-  (matrix elements) take fewer starts. Asymptotic `cls` takes 0.7 s of CPU time in the median and up to 2 minutes with
-  many nuisances and events.
+  A minimum that no start reaches cannot be excluded. In the random models of the tests, with an independent reference,
+  the search missed the lowest one in fewer than 0.3 % of the accepted best fits and `syst_templates.py fit` results,
+  0.6 % of asymptotic `cls` results and 1 % of `shape-limit`, `shape-significance`, `shape-gof` and `contour` results
+  (upper limits at 95 % CL); in `oscillation_stats.py` with a free mass splitting in up to about 1 % of the best fits.
+  Other inputs can be worse: earlier versions of the search looked as good until a new kind of model was tried. Toys get
+  the same search. A best fit that is not unique (two contributions of the same shape, `best-fit-not-unique`) does not
+  refuse `cls`, `pcl`, `lrt`, `neyman` and `profile`, which need the minimum value only. When the POI itself is the
+  parameter that is not determined, `profile` gives the interval, `mu_hat` null and `mu_hat_range`. `wald` is refused,
+  and so is every method when -ln L falls or stays level without an end. Where the other parameters take up the whole
+  signal in the Asimov data, the asymptotic CLs+b limit has no width (`clsb-limit-without-width`): use the CLs limit or
+  toys. Models without constraint information (matrix elements) take fewer starts. Asymptotic `cls` takes 0.7 s of CPU
+  time in the median and up to 2 minutes with many nuisances and events.
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts

@@ -531,7 +531,9 @@ class Warned(unittest.TestCase):
         guide = (PLUGIN / "skills" / "hep-statistics" / "references" / "core-stats-commands.md").read_text(encoding="utf-8")
         for text in (*texts, guide):
             self.assertNotRegex(text, r"TO COME|RATE-|TODO|\{\}")
-        self.assertRegex(iv.CLS_RATE, r"\d+ of [\d,]+ accepted")
+        for rate in (iv.FIT_RATE, iv.CLS_RATE, iv.TEMPLATE_RATE.format(1)):          # an upper limit: no warning promises a rate of zero
+            self.assertRegex(rate, r"fewer than [\d.]+ % of the accepted results")
+        self.assertNotRegex(" ".join((*texts, guide)), r"(none|\b0) of [\d,{]+")
 
     def test_two_equal_minima_are_reported(self):
         """The same template for up and down: t and -t fit the excess equally well."""

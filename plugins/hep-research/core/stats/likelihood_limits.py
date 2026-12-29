@@ -1400,7 +1400,7 @@ class _ShapeModel:
     def minima_warnings(self) -> list:
         """The warnings of a result on the data about other minima (intervals.minima_messages)."""
         from core.stats import intervals as iv
-        return iv.minima_messages(self.several, self.same_side, (), self.far, iv.TEMPLATE_RATE.format("1,389"), self.unsearched)
+        return iv.minima_messages(self.several, self.same_side, (), self.far, iv.TEMPLATE_RATE.format(1), self.unsearched)
 
     def q(self, mu, ns, aux, g=None):
         """q-tilde_mu = 2 (conditional NLL at mu - global NLL), 0 when mu-hat > mu. A conditional minimum below the
