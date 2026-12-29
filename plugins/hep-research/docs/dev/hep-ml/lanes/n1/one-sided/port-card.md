@@ -29,8 +29,15 @@ false alarms (a rate of 5% exceeds that in fewer than 1 of 1,000 cases) and 100 
 | P6 | A shift by 1 sigma of one feature with offsets of 0.3, 40 groups beside 5,000 rows, and beside 2,500 groups | at least 90 of 100 found |
 | P7 | Reports without groups, and with groups of one kind in equal numbers: equal to those of the parent (with the merged split test) in every field | all of 60 |
 | P8 | A shift of 0.5; the flag 25% to 50%; groups of toy A 40 beside 40 with a shift of 0.5, one kind and two kinds | reported, no limit |
+| P9 | 20 flags, each shared by 30% of the groups: 40 groups beside 5,000 rows, 64 and 2,500 groups, and two kinds 40 beside 40 | 22 of 240 each |
 
-P1 to P4 also run without the new condition in the feature tests. If the condition changes nothing there, it is not needed and goes.
+P9 was added after the pilot (20 toys per case) and before the counted run: with one flag the pilot gave the feature tests hardly an occasion to fail. The error of
+the test from the spread between groups grows as the level per test falls, so many features show it. 30%, because a second pilot at 25% (40 toys) tested nothing: below 10 expected groups
+the report does not test a share. All cases of single features use only the product of the two continuous ones (`pairs`), which saves time.
+
+P1 to P4 and P9 also run without the new condition in the feature tests. The condition stays if without it the feature tests give a
+false alarm in more than 14 of 240 toys of some row (their share of the error rate is 2.5%; 2.5% exceeds 14 in 1 of 500 cases) or the report in more than 22. Otherwise it goes. Fixed after the
+pilots, which had 0 to 3 such alarms in 20 to 60 toys.
 Seeds: counted run 20261901, pilot 20261801. Broken variants: each deciding line of both changes, broken, must be caught by a test.
 
 ## Cost, estimated before the first job

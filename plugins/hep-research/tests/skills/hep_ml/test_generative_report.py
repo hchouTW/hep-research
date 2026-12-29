@@ -454,11 +454,71 @@ class WholeReportTests(unittest.TestCase):
         self.assertTrue(any("all bins together not compared" in n for n in out["notes"]))
 
     def test_groups_in_one_sample_only(self):
+        """Compared, and a real difference is found; without one the report stays open, because the power is not known."""
         rng = np.random.default_rng(36)
-        X = rng.normal(size=(2000, 3))
-        _, out = report.compare(configuration(conditions=[]), sample(X), sample(X + 1, None, np.repeat(np.arange(100), 20)))
+        X, Y, groups = rng.normal(size=(2000, 3)), rng.normal(size=(2000, 3)), np.repeat(np.arange(100), 20)
+        for move, wanted in ((1, "difference-found"), (0, "inconclusive")):
+            for pair in ((sample(X), sample(Y + move, None, groups)), (sample(X, None, groups), sample(Y + move))):
+                _, out = report.compare(configuration(conditions=[]), *pair, descriptive=False)
+                self.assertEqual((out["verdict"], out["cells"][0]["tested"], out["cells"][0]["split_test"]["status"]), (wanted, True, "ok"))
+                self.assertEqual({f["feature"] for f in out["findings"]}, {None, "visible", "depth", "width"} if move else set())
+                self.assertTrue(any("power not computed: only one of the samples has groups" in r for r in out["reasons"]), out["reasons"])
+
+    @staticmethod
+    def shared_flag(few=(5, 40), many=(750, 2500), rows=20):
+        """(flag, groups) of two samples: in each, whole groups hold the flag, many = (with the flag, all)."""
+        return [(np.repeat(np.arange(n) < k, rows).astype(float), np.repeat(np.arange(n), rows)) for k, n in (few, many)]
+
+    def test_missed_groups_can_explain_a_difference(self):
+        """5 of 40 groups hold a flag that 30% have. P(at most 5 of 40) is 0.0086, so no test may give much less; the spread between groups does."""
+        (few, codes), (many, other) = self.shared_flag()
+        for name, second, same_kind in (("rows", None, True), ("more groups", other, True)):
+            for reverse in (False, True):
+                values, groups = [few, many], [codes, second]
+                if reverse:
+                    values, groups = values[::-1], groups[::-1]
+                with self.subTest(name, reverse=reverse):
+                    found = report.feature_tests(*values, *groups, None, 20, 0.01, same_kind)[0]["histogram"]
+                    self.assertLess(found["p_without_missed_groups"], 0.004)
+                    self.assertGreater(found["p"], 0.0086)
+
+    def test_kind_of_groups_and_level_decide_whether_missed_groups_count(self):
+        (few, codes), (many, other) = self.shared_flag(many=(18, 40))
+        def tested(**options):
+            return report.feature_tests(few, many, codes, other, None, 20, 0.01, **options)[0]["histogram"]
+        plain, kinds = tested(), tested(same_kind=False)
+        self.assertNotIn("p_without_missed_groups", plain)
+        self.assertEqual(kinds["p_without_missed_groups"], plain["p"])
+        self.assertGreater(kinds["p"], plain["p"])
+        self.assertEqual(tested(same_kind=False, level=plain["p"] / 2), plain)  # above the level nothing can be found
+
+    def test_difference_that_missed_groups_explain_is_a_reason(self):
+        """Not a finding, not silence, and the power counts it as not found."""
+        rng = np.random.default_rng(38)
+        (few, codes), (many, _) = self.shared_flag(few=(5, 40), many=(15000, 50000), rows=1)
+        few, codes = np.repeat(few, 25), np.repeat(codes, 25)
+        columns = [np.column_stack([rng.normal(size=len(f)), f]) for f in (many[rng.permutation(len(many))[:5000]], few)]
+        config = report.checked_config({"features": ["a", "flag"], "conditions": [], "distortions": [{**SHIFT, "feature": "a"}], "group_column": {"generated": "run"}})
+        out = quick(config, (sample(columns[0]), sample(columns[1], None, codes)))
         self.assertEqual((out["verdict"], out["findings"]), ("inconclusive", []))
-        self.assertTrue(any("only one of the samples has groups" in r for r in out["reasons"]))
+        self.assertTrue(any(r.startswith("difference of flag not decided: the sample with fewer groups may miss") for r in out["reasons"]), out["reasons"])
+        settings = report.Settings(config, 1)
+        self.assertFalse(report.finds(settings, *columns, None, codes, 1))
+        original, report.hidden_groups_p = report.hidden_groups_p, lambda *_: None
+        try:
+            self.assertEqual({f["feature"] for f in quick(config, (sample(columns[0]), sample(columns[1], None, codes)))["findings"]}, {"flag"})
+            self.assertTrue(report.finds(settings, *columns, None, codes, 1))
+        finally:
+            report.hidden_groups_p = original
+
+    def test_two_names_of_groups_are_noted(self):
+        rng = np.random.default_rng(39)
+        pair = [sample(rng.normal(size=(400, 3)), None, np.repeat(np.arange(40), 10)) for _ in range(2)]
+        for group, option, noted in ((("run", "file"), {}, True), (("run", "file"), {"same_group_kind": True}, False), (("run", "file"), {"same_group_kind": False}, False),
+                                     (("run", "run"), {}, False), (("run", None), {}, False)):
+            config = configuration(conditions=[], group_column=dict(zip(("reference", "generated"), group)), **option)
+            data = [p if g else {**p, "groups": None, "labels": None} for p, g in zip(pair, group)]
+            self.assertEqual(any("run and file) count as of one kind" in n for n in quick(config, data)["notes"]), noted, (group, option))
 
     def test_tail_without_a_test_is_a_reason(self):
         """150 groups of 30 rows and 2% negative energies: 3 expected groups, so nothing is said, and this is a reason."""
