@@ -54,13 +54,16 @@ samples".
            with the 1% it flags of training-like events by construction. domain_check.models gives it for each pattern of missing
            features beside the fraction that the training run expects for its own population, with a 95% limit. domain.range_failures
            counts the events outside a range, among all events. An event with an infinite input gets no score.
-  missing  the sentinels of the run become missing values. The rates of missing values and the fractions of the folds are
-           compared with those of the training sample; a difference above 0.02 and 3 standard deviations gives a warning.
+  missing  the sentinels of the run become missing values, also as stored in single precision when the training did the same
+           ("single_precision" in run_summary.json; an older run is followed as it was trained). The rates of missing values
+           and the fractions of the folds are compared with those of the training sample; a difference above 0.02 and 3
+           standard deviations gives a warning.
   older runs of train_bdt.py lack some fields. The key forms are then taken from the manifest, the number of trees from
            the model files, and "not_checked" lists what could not be compared.
 
 Input: --run-summary FILE of a run with the xgboost backend; --events, a table that assets/table_reader.py reads (.csv,
-  .npz, ...) with the features, the key columns, or the group columns if the folds follow groups, and the columns to keep.
+  .npz, .root, .parquet or a .parquet folder of parts) with the features, the key columns, or the group columns if the folds
+  follow groups, and the columns to keep. For a leaf of a split ROOT branch the last part of its name will do if no other has it.
   The id is --id-column, or the column "id" if there is one, otherwise the event key; it must be unique.
 Output: --out FILE.csv (id, fold, score, calibrated_score with --calibration, out_of_domain, ood_reasons, then the columns
   of --keep-columns with their values as stored; flags as 1 and 0) and FILE.csv.json with the hashes and the rule. Neither
@@ -71,8 +74,9 @@ Output: --out FILE.csv (id, fold, score, calibrated_score with --calibration, ou
 Exit codes: 0 ok; 1 refused (a file whose hash or content does not fit the run, a sample that holds training events, events
   outside the domain with --on-out-of-domain reject); 2 bad input; 3 numpy, scipy, xgboost or a reader package missing, a
   numerical failure of the domain model, or a run ended by a signal.
-Memory: the sample is read twice, in chunks of --chunk-rows; about 20 bytes per event stay in memory. The reader loads an
-  .npz file whole.
+Memory: the sample is read twice, in chunks of --chunk-rows. About 20 bytes per event stay in memory, and 8 more for each new
+  number of every event-number or id column that is compared with the training; at the end of the first pass such a column
+  needs about 41 bytes per number for a moment. The reader loads an .npz file whole.
 Run: python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/run_summary.json --events data.csv \\
        --sample-kind data --region sideband --keep-columns run,mass --out data_scores.csv
 """
@@ -152,7 +156,9 @@ class Unfinished(Exception):
 
 
 class Interrupted(BaseException):
-    """SIGTERM or SIGINT: the part files are removed on the way out."""
+    """SIGTERM or SIGINT: the part files are removed on the way out. received: the signal is kept, because Python drops an exception that
+    is raised while a __del__ runs, such as the one of an .npz file; the run then ends at the next chunk, or before the output appears."""
+    received: list[str] = []
 
 
 class JsonArgumentParser(argparse.ArgumentParser):
@@ -169,6 +175,33 @@ def need(module):
         return __import__(module)
     except ImportError as exc:
         raise Unfinished("missing-dependency", error=f"{module} is not installed ({exc})", install=INSTALL[module]) from exc
+
+
+def events_table(path, out) -> Path:
+    """The path of the events: a file, or a folder of Parquet parts, in which the scores must not lie."""
+    path = Path(path)
+    if not (path.is_dir() and path.suffix.lower() == ".parquet"):
+        return existing_file(path)
+    folders = {path, *(q for part in table_files(path) for q in part.parents if path in q.parents)}  # with those behind links
+    if not {q.resolve() for q in folders}.isdisjoint(out.resolve().parents):
+        raise InputError(f"--out {out} lies in the folder {path} of the events: the scores would become a part of the table")
+    return path
+
+
+def table_files(path) -> list[Path]:
+    """The file, or the parts of a folder that are read, also those behind links."""
+    return [path] if path.is_file() else sorted(map(Path, table_reader.parquet_files(path)))
+
+
+def table_state(path) -> list[tuple]:
+    return [(str(p), (state := p.stat()).st_size, state.st_mtime_ns) for p in table_files(path)]
+
+
+def table_digest(path) -> str:
+    """The SHA-256 of a file; for a folder that of the lines "sha256:HASH  RELATIVE/PATH", sorted by path."""
+    if path.is_file():
+        return file_digest(path)
+    return digest("".join(f"{file_digest(p)}  {p.relative_to(path).as_posix()}\n" for p in table_files(path)).encode())
 
 
 def existing_file(path) -> Path:
@@ -259,11 +292,12 @@ class TrainingRun:
         self.sample_kind = summary.get("training_sample_kind")
         if self.sample_kind is None:
             self.not_checked.append("the run does not declare training_sample_kind: data may hold its training events")
-        self.sentinels = {}
+        self.sentinels, self.single_precision = {}, False
         for step in summary.get("preprocessing") or []:
             if step["step"] != "missing-value sentinels to NaN" or not set(step["features"]) <= set(self.features):
                 raise InputError(f"unknown preprocessing step {step['step']!r}")
             self.sentinels = {f: float(v) for f, v in step["features"].items()}
+            self.single_precision = step.get("single_precision") is True  # the training took the other forms of a sentinel as missing, too
         self.ranges = {f: (float(lo), float(hi)) for f, (lo, hi) in summary.get("training_domain", {}).items()}
         if not set(self.features) <= set(self.ranges):
             self.not_checked.append(f"no training range for {sorted(set(self.features) - set(self.ranges))}")
@@ -661,8 +695,8 @@ class KnownTexts:
            density that is even over one step, a share of 1/500 of all numbers within half a step is within t. Runs and spills do not matter.
         2. Among themselves: how often new names are within t of each other. If new and training events come from one process, m new and n
            training names have 2 n m near pairs across for every m^2 + n^2 within the two samples (none within the training, by the
-           choice of t). This covers events in bursts, which are closer than chance. If the new names are coarser than t (whole seconds),
-           events of one burst have one name, and its repetitions count instead; not if most new names are near misses, as in a copy.
+           choice of t). This covers events in bursts, which are closer than chance. If the new names are stored more coarsely (ms, whole
+           seconds), events of one burst share a name, so repetitions count, too; not if most new names are near misses, as in a copy.
         "clear" needs both to give a probability below CHANCE; one near miss is never clear."""
         import numpy as np
         if not self._unknown:
@@ -690,8 +724,8 @@ class KnownTexts:
         centres = np.array([number for number, _ in self._near])
         places = 1 + int((np.diff(centres) > self._step).sum())
         among = int((np.diff(everything) <= self._step).sum())
-        if not among and 2 * inside < len(everything):
-            among = self._unknown_rows - len(everything)
+        if 2 * inside < len(everything):
+            among += self._unknown_rows - len(everything)
         odds = 2 * places * len(everything) / (len(everything) ** 2 + places ** 2)
         count = len(texts)
         clear = (binomial_tail(count, count + beside, 1 / REACH) < CHANCE and binomial_tail(count, count + among, odds / (1 + odds)) < CHANCE)
@@ -809,6 +843,7 @@ def chunks(path, columns, stored, args, names=(), groups=()):
     first = 0
     for chunk in table_reader.iter_table(path, columns, as_stored=[c for c in columns if c in stored],
                                          chunk_rows=args.chunk_rows, tree=args.tree, nulls_allowed=groups):
+        end_if_interrupted()
         for name, values in chunk.items():
             if values.ndim != 1 or values.dtype.kind == "O":
                 raise InputError(f"{path}: column {name!r} has more than one value per row")
@@ -1144,7 +1179,7 @@ class Scorer:
                 rng = np.random.default_rng(args.domain_seed)
                 self.full_check[rng.choice(sample.rows, size=int(args.domain_events), replace=False)] = True
         self.missing = dict.fromkeys(run.features, 0)
-        self.sentinel_like = {}
+        self.sentinel_like, self.other_forms = {}, {}
         self.by_pattern: dict[tuple, list[int]] = {}  # events checked and flagged by the full model
         self.full_checked = self.full_flagged = self.range_failures = self.no_pattern = self.no_score = 0
 
@@ -1161,6 +1196,15 @@ class Scorer:
             x[:, j] = values
             if name in self.run.sentinels:
                 sentinel = self.run.sentinels[name]
+                if self.run.single_precision:
+                    declared, *others = table_reader.sentinel_forms(sentinel)
+                    missing = x[:, j] == declared
+                    for other in others:
+                        found = x[:, j] == other
+                        self.other_forms[name, other] = self.other_forms.get((name, other), 0) + int(found.sum())
+                        missing |= found
+                    x[missing, j] = np.nan
+                    continue
                 rounded = (x[:, j] == float(np.float32(sentinel))) & (x[:, j] != sentinel)
                 if rounded.any():
                     self._rounded_sentinel(name, sentinel, int(rounded.sum()))
@@ -1168,8 +1212,8 @@ class Scorer:
         return x
 
     def _rounded_sentinel(self, name, sentinel, count):
-        """A sentinel stored in single precision is not the declared number. Training did not recognize it either, so it is
-        a value of the training sample when the training range holds it, and otherwise a sentinel the model never saw."""
+        """For runs that do not record single_precision: a sentinel stored in single precision is not the declared number, and training did
+        not recognize it either. So it is a value of the training sample when the training range holds it, and otherwise a sentinel the model never saw."""
         lo, hi = self.run.ranges.get(name, (math.inf, -math.inf))
         if not lo <= float(self.np.float32(sentinel)) <= hi:
             raise InputError(f"feature {name!r} holds the sentinel {sentinel!r} rounded to single precision, which is not the declared "
@@ -1267,7 +1311,20 @@ def missing_rate_report(run, scorer, rows, warnings):
 
 # ---------------------------------------------------------------- run
 
-def kept_columns(text, header) -> list[str]:
+def with_short_names(path, header, run, args) -> list[str]:
+    """The column names, and the short names of ROOT leaves that the run or the call uses, as train_bdt.py takes them. A short name that
+    only a check could use is left out when several leaves have it."""
+    if path.suffix.lower() != ".root":
+        return header
+    needed = [*run.features, *run.group_columns, *kept_columns(args.keep_columns), *filter(None, [args.id_column])]
+    leaves = table_reader.leaf_names(path, header, needed)
+    for name in [*run.key_columns, *filter(None, [run.id_name])]:
+        if name not in leaves and sum(full.rpartition("/")[2] == name for full in header) == 1:
+            leaves[name] = name
+    return [*header, *(name for name in leaves if name not in header)]
+
+
+def kept_columns(text) -> list[str]:
     names = next(csv.reader([text]), []) if text else []
     if any(is_reserved(n) for n in names) or len(set(names)) != len(names):
         raise InputError(f"--keep-columns {names}: a name is repeated, or is a column of the scored sample itself")
@@ -1332,6 +1389,7 @@ def place(part, final_path):
 def publish(part, part_sidecar, out, sidecar):
     """The scores last: they never stand without their record. Without the scores the record goes again."""
     ignore_signals()
+    end_if_interrupted()
     place(part_sidecar, sidecar)
     try:
         place(part, out)
@@ -1348,13 +1406,19 @@ def ignore_signals():
 
 def interrupt(number, frame):
     ignore_signals()
-    raise Interrupted(signal.Signals(number).name)
+    Interrupted.received.append(signal.Signals(number).name)
+    raise Interrupted(Interrupted.received[0])
+
+
+def end_if_interrupted():
+    if Interrupted.received:
+        raise Interrupted(Interrupted.received[0])
 
 
 def run(args) -> tuple[str, dict]:
     defaults_used = check_arguments(args)
     existing_file(args.run_summary)
-    events = existing_file(args.events)
+    events = events_table(args.events, Path(args.out))
     out, sidecar = output_paths(args.out)
     need("numpy")
     training = TrainingRun(args.run_summary)
@@ -1366,9 +1430,9 @@ def run(args) -> tuple[str, dict]:
     if calibration and args.fold_rule == "average":
         warnings.append("the calibration does not say for which fold rule it was made: one fitted on out-of-fold scores does not "
                         "hold for the average")
-    before = events.stat()
-    header = table_reader.table_columns(events, tree=args.tree)
-    kept = kept_columns(args.keep_columns, header)
+    before = table_state(events)
+    header = with_short_names(events, table_reader.table_columns(events, tree=args.tree), training, args)
+    kept = kept_columns(args.keep_columns)
     wanted = [*training.features, *kept, *training.group_columns, *([args.id_column] if args.id_column else [])]
     absent = sorted(set(wanted) - set(header))
     if absent:
@@ -1394,6 +1458,9 @@ def run(args) -> tuple[str, dict]:
     fractions = sample.fold_fractions(warnings)
     if not sample.rows:
         warnings.append("the sample has no events")
+    if late := table_reader.late_fields(events, args.tree, [*training.features, *sample.columns]) if events.suffix.lower() == ".root" else []:
+        warnings.append(f"field(s) {late} were added to the RNTuple after its first rows; the format gives 0 or an empty text for the rows before, "
+                        "and these were taken as measured")
     scorer = Scorer(training, args, sample, calibration)
     score_columns = ["score"]
     calibrated_columns = ["calibrated_score"] if calibration else []
@@ -1418,8 +1485,7 @@ def run(args) -> tuple[str, dict]:
                     flags[flag] += 1
                 flagged_ids += [i for i, flag in zip(ids, columns[-2]) if flag == "1"][:50 - len(flagged_ids)]
                 writer.writerows(zip(ids, *columns, *([stored_text(v) for v in cells[c]] for c in kept)))
-        after = events.stat()
-        if total != sample.rows or (after.st_size, after.st_mtime_ns) != (before.st_size, before.st_mtime_ns):
+        if total != sample.rows or table_state(events) != before:
             raise InputError(f"{events} changed while it was read")
         if flags["1"] and args.on_out_of_domain == "reject":
             raise Refused(f"{flags['1']} event(s) are outside the training domain; no scores written",
@@ -1440,7 +1506,7 @@ def run(args) -> tuple[str, dict]:
             "status_label": args.status}
         with open(part_sidecar, "x", encoding="utf-8") as handle:
             handle.write(json.dumps(record, indent=1, allow_nan=False) + "\n")
-        events_hash = file_digest(events)
+        events_hash = table_digest(events)
         missing_rates = missing_rate_report(training, scorer, sample.rows, warnings)
         publish(part, part_sidecar, out, sidecar)
     finally:
@@ -1453,6 +1519,10 @@ def run(args) -> tuple[str, dict]:
     for name, count in scorer.sentinel_like.items():
         warnings.append(f"feature {name!r}: {count} value(s) equal the sentinel only in single precision; they were kept as values, as in "
                         "the training sample, whose range holds them")
+    for (name, stored), count in scorer.other_forms.items():
+        if count and name not in (training.summary.get("rounded_sentinels") or {}):
+            warnings.append(f"feature {name!r}: {count} value(s) are {stored!r}, which equals the sentinel {training.sentinels[name]!r} in single "
+                            "precision; they were taken as missing, by the rule of the training")
     if scorer.no_score:
         warnings.append(f"{scorer.no_score} event(s) with an infinite input have no score")
     if "failed" in (training.summary.get("status") or []):
@@ -1502,6 +1572,7 @@ def main(argv=None) -> int:
     parser.add_argument("--threads", type=int, metavar="N", help="threads of xgboost (default 1)")
     add_status_argument(parser)
     args = parser.parse_args(argv)
+    Interrupted.received.clear()  # the record belongs to one run
     earlier = {name: signal.signal(name, interrupt) for name in (signal.SIGTERM, signal.SIGINT)}
     try:
         status, report = run(args)
@@ -1520,6 +1591,7 @@ def main(argv=None) -> int:
     finally:
         for name, earlier_action in earlier.items():
             signal.signal(name, earlier_action)
+        Interrupted.received.clear()  # so that a class used without main() is not ended by it
     print(json.dumps({"status": status, "status_label": args.status, **report}, indent=1, allow_nan=False))
     return exit_code(status)
 

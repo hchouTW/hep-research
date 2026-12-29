@@ -22,7 +22,6 @@ HAS_XGBOOST = HAS_NUMPY and importlib.util.find_spec("xgboost") is not None
 if HAS_NUMPY:
     import numpy as np
 import correct_inputs as tool  # noqa: E402
-import domain_shift_report  # noqa: E402
 
 THREADS = 2
 PAIR = {"features": ["width", "depth"], "conditioning": ["energy", "angle"], "tolerances": {"ks": 0.03, "correlation": 0.04},
@@ -158,13 +157,9 @@ class KnownPairTests(unittest.TestCase):
         self.assertGreaterEqual(self.separation(before, target), 5 * self.separation(after, target))
 
     def test_split_test_is_reported(self):
-        """A3: with its numbers, or by name as not run; the verdict does not depend on it."""
+        """A1 and A3: |AUC - 0.5| of the split test falls by at least 5; the verdict does not depend on it."""
         for sample in ("control", "validation"):
             after, before = self.report[sample]["split_test"], self.report[sample]["before_correction"]["split_test"]
-            if after["reason"] == "not-available":
-                self.assertFalse(hasattr(domain_shift_report, "split_test"))
-                self.assertTrue(any("the split test did not run (not-available)" in w for w in self.report["warnings"]))
-                continue
             self.assertEqual(checks.split_test_problems(after), [])
             self.assertEqual((after["classifier"], sum(after["n_test_groups"].values())), ("bdt", sum(self.report[sample]["rows"].values()) // 2))
             self.assertTrue(before["rejects"])
@@ -1039,7 +1034,7 @@ class RunTests(unittest.TestCase):
             work.config["negative_weights"] = "average"
             code, answer = work.save().fit()
             self.assertEqual(code, 3, answer)
-            self.assertIn(work.report()["control"]["split_test"]["reason"], ("negative-weights", "not-available"))
+            self.assertEqual(work.report()["control"]["split_test"]["reason"], "negative-weights")
 
     def test_command_line_refusals(self):
         with workspace(rows=1500) as work:

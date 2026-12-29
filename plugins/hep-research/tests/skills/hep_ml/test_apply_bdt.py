@@ -1,7 +1,9 @@
 """Lane C1: apply_bdt.py. Expected folds come from hashlib and expected scores from xgboost, not from the script."""
+import contextlib
 import csv
 import hashlib
 import importlib.util
+import io
 import json
 import math
 import os
@@ -12,6 +14,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
@@ -1070,6 +1073,42 @@ class RuleTests(Workspace):
             self.assertIn(number.name, json.loads(stdout_text)["reason"])
             self.assertEqual([p.name for p in self.folder.iterdir() if "scores.csv" in p.name], [])
 
+    def test_a_signal_whose_exception_python_drops(self):
+        """It arrives while a __del__ runs, once in the first pass and once after the last chunk: still no scores, exit 3."""
+        sys.path.insert(0, str(SCRIPTS))
+        import apply_bdt
+        run, *_ = self.number_run()
+        call = ["--run-summary", str(run), "--events", str(self.long_table(20_000)), "--sample-kind", "simulation", "--out", str(self.folder / "scores.csv"),
+                "--status", "synthetic", "--chunk-rows", "5000"]
+
+        class Closing:
+            def __del__(self):
+                os.kill(os.getpid(), signal.SIGTERM)
+                sum(range(1000))
+        for place in ("check_exact_numbers", "missing_rate_report"):
+            original, dropped, passes = getattr(apply_bdt, place), [], []
+
+            def closing(*arguments):
+                if not dropped:
+                    del [Closing()][0]
+                passes.append(1)
+                return original(*arguments)
+            text = io.StringIO()
+            with self.subTest(place), unittest.mock.patch.object(sys, "unraisablehook", dropped.append), contextlib.redirect_stdout(text), \
+                    unittest.mock.patch.object(apply_bdt, place, closing):
+                code = apply_bdt.main(call)
+                self.assertEqual((code, json.loads(text.getvalue())["status"], len(dropped), len(passes)), (3, "incomplete", 1, 1))
+                self.assertIn("SIGTERM", json.loads(text.getvalue())["reason"])
+                self.assertEqual(apply_bdt.Interrupted.received, [])
+                self.assertEqual([p.name for p in self.folder.iterdir() if "scores.csv" in p.name], [])
+                apply_bdt.Interrupted.received.append("SIGINT")  # left by anything before
+                again = io.StringIO()  # the next run of this process is another one
+                with contextlib.redirect_stdout(again), unittest.mock.patch.object(apply_bdt, place, original):
+                    code = apply_bdt.main(call)
+                self.assertEqual((code, json.loads(again.getvalue())["rows"]), (0, 20_000))
+                (self.folder / "scores.csv").unlink()
+                (self.folder / "scores.csv.json").unlink()
+
     def test_repeated_and_empty_ids(self):
         run, x, _ = self.number_run()
         self.assertIn("twice", self.apply(run, self.events("a.csv", x[:4], event=[1, 2, 3, 1]), code=2,
@@ -1159,6 +1198,35 @@ class RuleTests(Workspace):
                          self.direct_scores(run, x, [i % 2 for i in range(600)]).tolist())
         np.savez(self.folder / "single.npz", event=np.arange(600), pt=x[:, 0], eta=filled[:, 1].astype(np.float32))
         self.assertIn("single precision", self.apply(run, self.folder / "single.npz", "x.csv", code=2)["error"])
+
+    def test_the_rule_of_the_training_for_sentinels(self):
+        """A run that records single_precision: both forms are missing, whichever was declared. A run without the record: as it was trained."""
+        import numpy as np
+        x, label = self.sample(600, 1)
+        x[::5, 1] = np.nan
+        single = float(np.float32(-999.1))
+        expected = None
+        for number, (declared, stored, record) in enumerate(((-999.1, single, {}), (single, -999.1, {}), (-999.1, single, {
+                "rounded_sentinels": {"eta": {"declared": -999.1, "stored": single, "rows": 3}}}), (-9.0, -9.0, {}))):
+            run, problems = make_run(self.folder / f"run{number}", x, label, [str(i) for i in range(600)], [i % 2 for i in range(600)],
+                                     method="event number mod 2", key_columns=["event"], key_forms=["integer"],
+                                     preprocessing=[{"step": "missing-value sentinels to NaN", "features": {"eta": declared}, "single_precision": True}], **record)
+            self.assertEqual(problems, [])
+            expected = expected or self.direct_scores(run, x, [i % 2 for i in range(600)]).tolist()
+            filled = np.where(np.isnan(x[:, 1]), np.where(np.arange(600) % 2, stored, declared), x[:, 1])
+            np.savez(self.folder / "events.npz", event=np.arange(600), pt=x[:, 0], eta=filled)
+            with self.subTest(declared=declared, record=record):
+                report = self.apply(run, self.folder / "events.npz", f"{number}.csv")
+                self.assert_same([float(r["score"]) for r in read_csv(self.folder / f"{number}.csv")], expected)
+                self.assertEqual(report["missing_rates"]["sample"]["eta"], 0.2)
+                said = [w for w in report["warnings"] if "single precision" in w]
+                self.assertEqual(len(said), int(declared != stored and not record), report["warnings"])
+                self.assertTrue(all(f"60 value(s) are {stored!r}, which equals the sentinel {declared!r}" in w for w in said))
+        old = [{"step": "missing-value sentinels to NaN", "features": {"eta": single}}]
+        run, _ = make_run(self.folder / "old", x, label, [str(i) for i in range(600)], [i % 2 for i in range(600)],
+                          method="event number mod 2", key_columns=["event"], key_forms=["integer"], preprocessing=old)
+        np.savez(self.folder / "events.npz", event=np.arange(600), pt=x[:, 0], eta=np.where(np.isnan(x[:, 1]), -999.1, x[:, 1]))
+        self.assertEqual(self.apply(run, self.folder / "events.npz", "old.csv")["missing_rates"]["sample"]["eta"], 0)
 
     def test_fold_fractions(self):
         run, x, _ = self.number_run()

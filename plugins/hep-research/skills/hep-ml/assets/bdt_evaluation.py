@@ -14,7 +14,8 @@ for _folder in (_ASSETS, _ASSETS.parents[2]):
     if str(_folder) not in sys.path:
         sys.path.insert(0, str(_folder))
 from bdt_folds import fold_parts  # noqa: E402
-from bdt_inputs import InputError, numeric_column, sentinel_forms  # noqa: E402
+from bdt_inputs import InputError, numeric_column  # noqa: E402
+from table_reader import is_sentinel  # noqa: E402
 from core.stats._poisson import asimov_q0_counting  # noqa: E402  the shared Asimov implementation (hep-statistics R5b)
 
 ASIMOV_NEFF_WARNING = 10  # effective background entries above the best cut
@@ -439,7 +440,7 @@ def _bin_values(state: dict, column: str):
     np, sentinels = state["np"], state["cfg"]["missing_values"]
     values = numeric_column(state, column)
     if column in sentinels:
-        values = np.where(np.isin(values, sentinel_forms(np, sentinels[column])), np.nan, values)
+        values = np.where(is_sentinel(values, [sentinels[column]]), np.nan, values)
     return values
 
 

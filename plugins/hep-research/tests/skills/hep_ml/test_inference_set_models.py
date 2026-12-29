@@ -823,7 +823,7 @@ class TableModelTests(InferenceCase):
                         (None, "biased", last["offset"])] if len(classes) == 2 else [
                         (c, tables[c]["verdict"], tables[c]["offset"]) for c in classes])
                     path, document = self.fitted_map(method, 1.0, classes)
-                    undecided = [f"{path}: {inference.JUDGED['inconclusive']}"] * (document["verdict"] == "inconclusive")      # too few events
+                    undecided = [f"{path}: {inference.JUDGED['inconclusive']}"] * bool(document["inconclusive_tests"])      # too few events
                     self.assertEqual(self.infer(table, "--calibration", path, "--status", "synthetic")["warnings"],
                                      [*undecided, *(f"{path}: {t}" for t in document["warnings"])])
                     fixed = [t for t in document["calibration"]["warnings"] if t.startswith("temperature scaling")]     # said for every such map
@@ -832,6 +832,18 @@ class TableModelTests(InferenceCase):
             named = self.infer(table, "--calibration", path, "--status", "synthetic")["warnings"]
             self.assertEqual(sum("log-odds are biased" in w for w in named), sum("log-odds are biased" in w for w in document["warnings"]))
             self.assertFalse([w for w in named if "still biased" in w])
+
+    def test_an_undecided_map_of_two_classes_is_named(self):
+        """60 evaluation events with 3 times the signal: the ECE is within its floor, so outcome and verdict say nothing. Enough events: no text."""
+        import inference
+        table = self.table(self.events(4)[0])
+        self.dense_model(outputs=1, labels=["background", "signal"])
+        self.model_hash = self.infer(table)["model_hash"]
+        for factor, rows, count in ((3.0, 60, 1), (1.0, 20000, 0)):
+            path, document = self.fitted_map("platt", factor, ("background", "signal"), rows)
+            self.assertEqual((document["verdict"], len(document["inconclusive_tests"])), ("no-op-within-floor" if count else document["verdict"], count))
+            said = self.infer(table, "--calibration", path, "--status", "synthetic")["warnings"]
+            self.assertEqual(sum(inference.JUDGED["inconclusive"] in w for w in said), count, said)
 
     def test_which_bias_matters(self):
         """Significant and large: a common factor above 1.25, a bin above 2, or an ECE above twice its floor. All else is only recorded."""
