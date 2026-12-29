@@ -102,29 +102,31 @@ class Pooled:
         self.d = self.z.shape[1]
         self.weighted = [bool(weights is not None and weights[i] is not None) for i in range(self.k)]
         self.scale = scale
-        # distances come from place * measure: whole numbers of steps where a coordinate lies on a grid, so that ties
-        # between distances survive an offset (resample.common_grid); else the coordinate itself, never shifted or scaled
-        # before the differences are taken
-        self.place, self.measure = self.z.copy(), np.ones(self.d)
-        for c in range(self.d):
-            grid = common_grid(self.z[:, c].tolist())
-            if grid is not None:
-                self.place[:, c], self.measure[c] = grid
-                for b in range(c):       # steps that agree within the rounding are one step
-                    error = 4.0 * np.finfo(float).eps * np.abs(self.z[:, [b, c]]).max()
-                    if abs(self.measure[b] - self.measure[c]) * self.place[:, c].max() <= error:
-                        self.measure[c] = self.measure[b]
+        self.raw, self.spread = self.z, np.ones(self.d)      # the coordinates as given, and their scale
         if scale == "pooled-std":
             sd = (self.z - self.z.min(axis=0)).std(axis=0)
             if np.any(sd <= 0):
                 raise DistributionTestError("a coordinate takes one value in the pooled sample: it cannot be scaled")
-            self.z = (self.z - self.z.mean(axis=0)) / sd
-            self.measure = self.measure / sd
+            self.raw, self.z = self.z, (self.z - self.z.mean(axis=0)) / sd
+            self.spread = sd
         elif scale != "none":
             raise DistributionTestError("scale is none or pooled-std")
 
     def distances(self):
-        return difference_distances(self.place, self.measure)
+        import numpy as np
+        # distances come from place * measure: whole numbers of steps where a coordinate lies on a grid, so that ties
+        # between distances survive an offset (resample.common_grid); else the coordinate itself, never shifted or scaled
+        # before the differences are taken
+        place, measure = self.raw.copy(), np.ones(self.d)
+        for c in range(self.d):
+            grid = common_grid(self.raw[:, c].tolist())
+            if grid is not None:
+                place[:, c], measure[c] = grid
+                for b in range(c):       # steps that agree within the rounding are one step
+                    error = 4.0 * np.finfo(float).eps * np.abs(self.raw[:, [b, c]]).max()
+                    if abs(measure[b] - measure[c]) * place[:, c].max() <= error:
+                        measure[c] = measure[b]
+        return difference_distances(place, measure / self.spread)
 
     def negative_weights(self) -> int:
         return int((self.w < 0).sum())
