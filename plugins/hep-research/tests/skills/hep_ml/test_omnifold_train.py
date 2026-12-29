@@ -358,6 +358,8 @@ class NothingBehindItTests(ToolCase):
                              simulation={**sample, "r": np.where(lost, value, sample["r"])}, measured=passed)
         self.refused(self.quick(), "row", simulation={**sample, "r": np.where(lost, np.nan, sample["r"])}, measured=passed)
         self.refused(self.quick(), "particle-level selection", "declare fakes", simulation={**sample, "t": np.where(lost, -999.0, sample["t"])}, measured=passed)
+        few = rng.random(5000) < 0.1  # between unmatched_share and support_resolution
+        inconclusive(self, {**sample, "r": np.where(few, -5.0, sample["r"])}, passed, self.quick(), "of the simulated weight lies where almost no event was")
         for value in (-5.0, 0.0):  # no usual default
             inconclusive(self, {**sample, "r": np.where(lost, value, sample["r"])}, passed, self.quick(), "of the simulated weight lies where almost no event was")
 
@@ -368,6 +370,7 @@ class NothingBehindItTests(ToolCase):
             absent = rng.random(5000) < 0.3
             table["s"], table["u"] = np.where(absent, -999.0, rng.exponential(1, 5000)), np.where(absent, -999.0, rng.exponential(1, 5000))
         self.unfold(sample, measured_part(seen, "s"), self.quick(detector_features=["r", "s"], particle_features=["t", "u"]))
+        self.unfold(sample, measured_part(seen, "s"), self.quick(detector_features=["s"], limits={"refolding": 1}))  # the measured sample has it too
         config = self.quick(detector_features=["s"], particle_features=["u"], limits={"refolding": 1})
         self.refused(config, "missing_quantity_values", simulation=sample, measured=measured_part(seen, "s"))
         self.unfold(sample, measured_part(seen, "s"), {**config, "missing_quantity_values": [-999]})
@@ -498,6 +501,8 @@ class RunTests(ToolCase):
             np.testing.assert_allclose(entry["contents"], np.histogram(sample["t"], EDGES, weights=weights["weight"][:, i])[0], rtol=1e-9)
             np.testing.assert_allclose(entry["prior_shift"]["constant"], 0, atol=0.05)  # a constant factor is no other prior
             self.assertGreater(max(map(abs, entry["prior_shift"]["v"])), 1)
+            filled = np.histogram(sample["t"], EDGES, weights=weights["prior_variation_weight"][:, 0, i])[0]
+            np.testing.assert_allclose(entry["prior_shift"]["v"], filled - entry["contents"], atol=1e-2)
         self.assertIn("rank 3", " ".join(report["warnings"]))
         self.assertEqual(summary["trainings"], 2 * 2 * 2 * (3 + 4 + 2 * 3))
         self.assertEqual(set(summary["reweighting_validation"]["prior_dependence"]["priors"]), {"v", "constant"})

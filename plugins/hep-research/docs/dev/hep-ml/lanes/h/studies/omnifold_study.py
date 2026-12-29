@@ -146,7 +146,7 @@ def coverage(seed: int) -> dict:
 
 
 def large_input(seed: int) -> dict:
-    events, rng = 1_000_000, np.random.default_rng(seed)
+    events, rng = 1_000_000, np.random.default_rng([seed, 1])  # not the stream of gaussian_pair: tb would be a copy of t
     simulation, measured = gaussian_pair(seed, events, TRUTH)
     for name in ("b", "c", "d"):
         for table in (simulation, measured):

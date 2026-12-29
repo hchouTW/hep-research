@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 46,
-   "bytes": 374141,
+   "bytes": 376371,
    "uncited": 0
   },
   "hep-review": {
@@ -5042,8 +5042,8 @@
   {
    "path": "skills/hep-ml/references/omnifold-training.md",
    "owner": "hep-ml",
-   "bytes": 9124,
-   "lines": 100,
+   "bytes": 11354,
+   "lines": 119,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/ml-analysis-training-and-data.md",
@@ -5051,7 +5051,7 @@
     "skills/hep-ml/scripts/omnifold_train.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "825c7ab59 2026-12-29"
+   "last_commit": "05dcac6ff 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
