@@ -1,0 +1,38 @@
+# Port of the group repair to the integration branch (unit FIX-2)
+
+## Objective
+The repaired split test (`split_test`, I5) can judge groups in one sample only and groups in unequal numbers. Two callers follow:
+`generative_report.py` compares such samples instead of refusing them, and `correct_inputs.py` lets the user say whether the groups of both samples
+are of one kind. SYNTHETIC toys only.
+
+## Changes
+1. Merge of `sci-fix/hep-ml-n1-groups` at 6b68a7bdb. No further change of `domain_shift_report.py`.
+2. `generative_report.py`: the refusal `one_grouped` goes. The report has chi-square and Fisher tests of its own per feature that do not go through
+   `split_test`; where `side_with_few_groups` names a sample, their p-value is raised to that of `hidden_groups_test` on the same histogram bins
+   (or the same marked rows). `same_group_kind` has the same meaning for both. A difference that only this condition does not confirm is a reason (`inconclusive`), never silence.
+   Power needs rows that can be exchanged between the samples: with groups in one sample it stays "not computed", so such a report is
+   `difference-found` or `inconclusive`, never `no-difference-found`.
+3. `correct_inputs.py`: option `same_group_kind`, null (default), true or false. Null: true when both samples name the same column, else false. The report states the value used.
+   The split test is no part of the verdict there, so no verdict changes.
+
+## Conditions, fixed before the counted run
+Reports with `with_power=False`, error rate 5% for the whole report; a false alarm is `difference-found` for samples of one law. 240 toys, at most 22
+false alarms (a rate of 5% exceeds that in fewer than 1 of 1,000 cases) and 100 toys, at least 90 found, are the limits of the FIX-2 study. Limits stay whatever comes out.
+
+| Row | Case | Limit |
+| --- | --- | --- |
+| P1 | One sample grouped, 40 groups of 25 rows beside 5,000 rows, a flag shared by 2.5%, 10%, 25%, 40% of the groups and two features with offsets; the grouped sample as generated, and at 25% also as full simulation | 22 of 240 each |
+| P2 | Same with 100 groups, flag 3%, 10%, 25% | 22 of 240 each |
+| P3 | Both grouped, 40 beside 64, 120 and 2,500 groups, flag 5% and 25% | 22 of 240 each |
+| P4 | `same_group_kind` false, 40 files beside 40 runs, flag of the runs 5% and 25% | 22 of 240 each |
+| P5 | "groups-in-one" of lane I (toy A, 5 energy bins, 40 groups per bin beside 1,000 rows per bin), and the same with toy B (zeros, counts) | 33 of 400, as in lane I; toy B 22 of 240 |
+| P6 | A shift by 1 sigma of one feature with offsets of 0.3, 40 groups beside 5,000 rows, and beside 2,500 groups | at least 90 of 100 found |
+| P7 | Reports without groups, and with groups of one kind in equal numbers: equal to those of the parent (with the merged split test) in every field | all of 60 |
+| P8 | A shift of 0.5; the flag 25% to 50%; groups of toy A 40 beside 40 with a shift of 0.5, one kind and two kinds | reported, no limit |
+
+P1 to P4 also run without the new condition in the feature tests. If the condition changes nothing there, it is not needed and goes.
+Seeds: counted run 20261901, pilot 20261801. Broken variants: each deciding line of both changes, broken, must be caught by a test.
+
+## Cost, estimated before the first job
+2.9 core-hours are left of 22 and are the end: gates 1.8 (static 0.5, backends 0.3, modules 1.0), study 0.4 to 0.6. The pilot, the broken variants and the reader part of G3 run on
+the login node (at most 2 processes) or in the merge train.
