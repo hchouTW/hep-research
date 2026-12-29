@@ -13,7 +13,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 87 | 1506 | 0 |
 | hep-measurement | 14 | 218 | 0 |
-| hep-ml | 46 | 376 | 0 |
+| hep-ml | 46 | 377 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 630 | 0 |
 | hep-theory | 31 | 257 | 0 |
@@ -344,7 +344,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `ml-analysis.md` | hep-ml | 8.0 | yes | 28 | hep-detector, hep-measurement | 765bd36ee 2026-12-29 |
 | `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | 9257d7b5d 2026-10-15 |
 | `multivariate-analysis-bdt-nn.md` | hep-ml | 37.1 | yes | 15 | hep-detector | 985d8c493 2026-12-28 |
-| `omnifold-training.md` | hep-ml | 11.4 | no | 3 | - | 05dcac6ff 2026-12-29 |
+| `omnifold-training.md` | hep-ml | 11.6 | no | 3 | - | 758742376 2026-12-29 |
 | `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | 9257d7b5d 2026-10-15 |
 | `parallelism-strategy.md` | hep-ml | 3.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `particle-and-jet-architectures.md` | hep-ml | 8.5 | yes | 8 | - | 9257d7b5d 2026-10-15 |
