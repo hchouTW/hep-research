@@ -131,6 +131,32 @@ class InterfaceTests(unittest.TestCase):
             Path(f"{second}.json").write_text(json.dumps({**side, "model_hash": "sha256:" + "d4" * 32}))
             self.assertIn("model_hash", " ".join(checks.template_set_problems([first, second])))
 
+    def test_i3_a_quantized_model(self):
+        """Lane L compares two models event by event, also with a file of another tool."""
+        first = FIXTURES / "scored_sample.csv"
+        other = FIXTURES / "scored_sample_other_tool.csv"  # no sidecar
+        self.assertEqual(checks.score_pair_problems(first, other), [])
+        with tempfile.TemporaryDirectory() as folder:
+            second = Path(folder) / "quantized.csv"
+            shutil.copy(first, second)
+            side = checks.strict_json(f"{first}.json")
+
+            def write(**changes):
+                Path(f"{second}.json").write_text(json.dumps({**side, **changes}))
+            write(model_hash="sha256:" + "d4" * 32, calibration={"sha256": "sha256:" + "e5" * 32, "method": "temperature"})
+            self.assertEqual(checks.score_pair_problems(first, second), [])
+            write(score_kind="value")
+            self.assertIn("score_kind", " ".join(checks.score_pair_problems(first, second)))
+            write(rows=3)
+            self.assertIn("rows", " ".join(checks.score_pair_problems(first, second)))
+            Path(f"{second}.json").unlink()
+            text = other.read_text()
+            for wrong, message in ((text.replace("1-9007199254740993", "9-1"), "different ids"),
+                                   (text.replace("id,score", "id,output"), "id and score"),
+                                   (text + text.splitlines()[1] + "\n", "not unique")):
+                second.write_text(wrong)
+                self.assertIn(message, " ".join(checks.score_pair_problems(first, second)))
+
     def test_i4_split_manifest(self):
         path = FIXTURES / "split_manifest_hash.json"
         manifest = checks.strict_json(path)

@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 364504,
+   "bytes": 372043,
    "uncited": 0
   },
   "hep-review": {
@@ -4055,10 +4055,12 @@
     "skills/hep-detector/scripts/pileup_reweight.py",
     "skills/hep-detector/scripts/tag_and_probe_efficiency.py",
     "skills/hep-measurement/references/histograms-efficiencies.md",
-    "skills/hep-measurement/references/weights-normalization.md"
+    "skills/hep-measurement/references/weights-normalization.md",
+    "skills/hep-ml/references/ml-analysis-validation-and-deployment.md"
    ],
    "cited_by_other_skills": [
-    "hep-measurement"
+    "hep-measurement",
+    "hep-ml"
    ],
    "last_commit": "a1267715b 2026-10-25"
   },
@@ -4666,7 +4668,7 @@
   {
    "path": "skills/hep-ml/references/detector-signal-ml.md",
    "owner": "hep-ml",
-   "bytes": 31816,
+   "bytes": 31801,
    "lines": 432,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -4918,17 +4920,19 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
    "owner": "hep-ml",
-   "bytes": 3121,
-   "lines": 44,
+   "bytes": 10643,
+   "lines": 148,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/detector-signal-ml.md",
     "skills/hep-ml/references/export-and-deployment.md",
     "skills/hep-ml/references/ml-analysis.md",
-    "skills/hep-ml/references/serving-architecture.md"
+    "skills/hep-ml/references/serving-architecture.md",
+    "skills/hep-ml/scripts/compare_quantized_scores.py",
+    "tests/skills/hep_ml/test_compare_quantized_scores.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "16d25efa7 2026-12-28"
+   "last_commit": "3ae820745 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-weights.md",
@@ -4957,7 +4961,7 @@
   {
    "path": "skills/hep-ml/references/ml-analysis.md",
    "owner": "hep-ml",
-   "bytes": 7888,
+   "bytes": 7920,
    "lines": 89,
    "linked_from_skill_md": true,
    "cited_by": [
