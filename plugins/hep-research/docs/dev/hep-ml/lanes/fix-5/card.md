@@ -55,3 +55,8 @@ Broken variants: every deciding line of both rules, broken, must be caught by a 
 ## Hours
 Declared 5 core-hours, limit 7.5 with the gates. The site charges two cores per task at least, so jobs ask for 2. Estimate: study 1.5, equality 0.4, static check 0.5, bdt set 1.5, torch set 0.7, lane modules 2.0:
 6.6, so the pilots, variants and the readers run on the login node (at most 2 processes).
+
+## Round 2, after review 1 (written while its runs were going, after the results of the first two rows on sizes)
+- When the two older tests do not reject, the permutation takes 2,000 draws, not 50 / alpha: the verdict cannot depend on it. All draws are taken all the same with at most 1,000 / alpha ways to deal, and if a perfect deal among
+  the 2,000 would make the critical AUC 1. Condition: status, reason, verdict and AUC equal to the version before in every toy of the cases S1 to S15, P and page, at their own level and at 1%, 0.1% and 0.03%.
+- Parts whose mean group sizes differ by a factor of 2 or more: the result says so. Four of the reviewer's cases with own seeds (20263001), 2,000 toys each, reported.

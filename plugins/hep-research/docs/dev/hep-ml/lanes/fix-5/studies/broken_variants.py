@@ -5,10 +5,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 root, work = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
-G, C, T = "generative_report", "domain_shift_report", "check_training_inputs"
-TESTS = {G: ("generative_report", ["names_of"]), C: ("domain_shift_verdict", ["dealt", "one_population", "which_condition", "flags_of_whole_runs"]), T: ("check_training_inputs", ["split"])}
+G, C, T, T2 = "generative_report", "domain_shift_report", "check_training_inputs", "check_training_inputs, in the chain"
+TESTS = {G: ("generative_report", ["names_of"]), C: ("domain_shift_verdict", ["dealt", "one_population", "which_condition", "flags_of_whole_runs", "draws_when", "perfect_deal", "different_size"]), T: ("check_training_inputs", ["split"]), T2: ("join_split_test", ["different_size"])}
+FILE = {T2: T}
 VARIANTS = [
-    ("control", G, "", ""), ("control", C, "", ""), ("control", T, "", ""),
+    ("control", G, "", ""), ("control", C, "", ""), ("control", T, "", ""), ("control", T2, "", ""),
     ("option on by default", C, "same_group_kind=True, one_population=False) -> dict:", "same_group_kind=True, one_population=True) -> dict:"),
     ("two kinds accepted with one population", C, "if one_population and not same_group_kind:", "if False:"),
     ("option without an effect", C, "deal = (side and one_population and", "deal = (side and False and"),
@@ -23,8 +24,8 @@ VARIANTS = [
     ("no rejection although the permutation rejects", C, '["rejects"] and result["p"] < alpha', '["rejects"] and False'),
     ("permutation without a say in the verdict", C, '["rejects"] and result["p"] < alpha', '["rejects"]'),
     ("critical AUC of the permutation left out", C, 'max(result["critical_auc"] or 0.0, dealt[1])', 'result["critical_auc"]'),
-    ("ok although the test cannot reject", C, "    if math.comb(n_r + n_t, n_t) <= 1 / alpha:\n        return None\n", ""),
-    ("one way fewer is enough", C, "n_t) <= 1 / alpha:", "n_t) < 1 / alpha:"),
+    ("ok although the test cannot reject", C, "    if ways <= 1 / alpha:\n        return None\n", ""),
+    ("one way fewer is enough", C, "if ways <= 1 / alpha:", "if ways < 1 / alpha:"),
     ("reason of the few ways lost", C, "    if detail is None and dof <", "    if dof <"),
     ("weights scaled by sample", C, "np.concatenate([wr, wt])  # not scaled", "np.concatenate([wr / wr.sum(), wt / wt.sum()])  # not scaled"),
     ("weights ignored", C, "np.concatenate([wr, wt])  # not scaled", "np.ones(len(wr) + len(wt))  # not scaled"),
@@ -32,9 +33,20 @@ VARIANTS = [
     ("groups of the wrong sample chosen as target", C, "(np.arange(n) >= n_r)", "(np.arange(n) < n_t)"),
     ("other number of groups dealt", C, "np.argpartition(place, n_t - 1, axis=1)[:, :n_t]", "np.argpartition(place, n_r - 1, axis=1)[:, :n_r]"),
     ("ties of the AUC not counted", C, "drawn >= observed - 1e-12", "drawn > observed + 1e-12"),
-    ("one not added to the p-value", C, "p = (1 + int(np.sum(", "p = (0 + int(np.sum("),
-    ("critical AUC at the other end", C, "drawn[draws - 1 - allowed]", "drawn[allowed]"),
-    ("fewer draws than the level needs", C, "math.ceil(50 / alpha)", "0"),
+    ("one not added to the p-value", C, "return (1 + int(np.sum(drawn", "return (0 + int(np.sum(drawn"),
+    ("critical AUC at the other end", C, "np.sort(drawn)[draws - 1 - allowed]", "np.sort(drawn)[allowed]"),
+    ("fewer draws than the level needs", C, "max(MIN_RESAMPLES, math.ceil(50 / alpha))", "MIN_RESAMPLES"),
+    ("fewer draws although the other tests reject", C, 'coarse=not result["rejects"])', "coarse=True)"),
+    ("always all draws", C, 'coarse=not result["rejects"])', "coarse=False)"),
+    ("fewer draws with few ways to deal", C, "if coarse and ways > 1000 / alpha else", "if coarse else"),
+    ("a perfect deal among few draws ends the test", C, "        if critical < 1:\n            break\n", "        break\n"),
+    ("place of the critical AUC below zero", C, "allowed = max(0, math.ceil(alpha * (1 + draws)) - 2)", "allowed = math.ceil(alpha * (1 + draws)) - 2"),
+    ("number of draws not named", C, '        out["permutation_draws"] = None if dealt is None else dealt[2]\n', ""),
+    ("ratio of the sizes not named", C, "    if ratio < NAMED_SIZE_RATIO * (1 - 1e-9):", "    if True:"),
+    ("ratio of the sizes always named", C, "    if ratio < NAMED_SIZE_RATIO * (1 - 1e-9):", "    if False:"),
+    ("larger side exchanged", C, "if size_r > size_t else", "if size_r < size_t else"),
+    ("weights not in the sizes", C, "float(wt.sum() / (kt.max() + 1))", "float(len(wt) / (kt.max() + 1))"),
+    ("note not in the finding", T2, 'if "group_size_note" in result else', "if False else"),
     ("caller does not use the option", T, ", one_population=True)", ")"),
     ("kind always one", G, 'config["same_group_kind"] = None in group or group[0] == group[1]', 'config["same_group_kind"] = True'),
     ("kind always two", G, 'config["same_group_kind"] = None in group or group[0] == group[1]', 'config["same_group_kind"] = False'),
@@ -57,7 +69,7 @@ def check(item):
     for package in ("tests/__init__.py", "tests/skills/__init__.py"):
         if (root / package).exists():
             shutil.copy(root / package, copy / package)
-    path = copy / f"skills/hep-ml/scripts/{script}.py"
+    path = copy / f"skills/hep-ml/scripts/{FILE.get(script, script)}.py"
     text = path.read_text()
     if piece and text.count(piece) != 1:
         return {"variant": name, "script": script, "error": f"text found {text.count(piece)} times"}

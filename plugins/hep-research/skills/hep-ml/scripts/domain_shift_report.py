@@ -159,6 +159,7 @@ RATIO_OF_GROUPS = 1.5
 MIN_RESAMPLES = 2000
 MAX_DEALT_GROUPS = 2000  # held-out groups of both samples up to which dealt_groups_test runs: its time and memory grow with the square
 MAX_DEALS = 200_000
+NAMED_SIZE_RATIO = 2  # from this ratio of the mean group sizes on, a result of dealt_groups_test names it
 RESAMPLES_PER_CHUNK = 2000
 BDT_ROUNDS = 200
 BDT_PARAMETERS = {"objective": "binary:logistic", "max_depth": 4, "eta": 0.1, "min_child_weight": 10.0,
@@ -762,17 +763,21 @@ def hidden_groups_test(x, w, codes, y, v, direction=None, other_codes=None):
     return min(1.0, len(sides) * len(cuts) * math.exp(-best)), share
 
 
-def dealt_groups_test(sr, wr, kr, st, wt, kt, alpha: float, rng):
+def dealt_groups_test(sr, wr, kr, st, wt, kt, alpha: float, rng, coarse: bool = False):
     """(p-value, critical AUC, number of draws) of the AUC when the groups of both samples come from one population.
 
     Whole groups, with their rows, scores and weights (one scale for both samples), are dealt out again to the two
     samples, as many to each as before. Valid for every law of the content, the sizes and the weights of the groups that
     is the same in both samples; not when sizes or weights differ between them by construction. The critical AUC is the
-    largest that does not reject. None when there are no more than 1 / alpha ways to deal: the test could not reject."""
+    largest that does not reject. None when there are no more than 1 / alpha ways to deal: the test could not reject.
+    max(MIN_RESAMPLES, 50 / alpha) draws. coarse: for a caller that will not reject anyway, MIN_RESAMPLES draws, so p and
+    the critical AUC are less exact; p is then never below 1 / (1 + MIN_RESAMPLES). All draws where one or a few deals
+    could make the critical AUC 1, which would change the status."""
     import numpy as np
     kr, kt = (np.unique(k, return_inverse=True)[1].ravel() for k in (kr, kt))
     n_r, n_t = int(kr.max()) + 1, int(kt.max()) + 1
-    if math.comb(n_r + n_t, n_t) <= 1 / alpha:
+    ways = math.comb(n_r + n_t, n_t)
+    if ways <= 1 / alpha:
         return None
     groups, w = np.concatenate([kr, kt + n_r]), np.concatenate([wr, wt])  # not scaled by sample: the scale would depend on the deal
     cells = np.unique(np.concatenate([sr, st]), return_inverse=True)[1].ravel()
@@ -793,17 +798,32 @@ def dealt_groups_test(sr, wr, kr, st, wt, kt, alpha: float, rng):
         return ((target @ above) * (1 - target)).sum(axis=1) / (content * (size.sum() - content))
 
     observed = float(auc_of((np.arange(n) >= n_r)[None].astype(float))[0])
-    draws = min(MAX_DEALS, max(MIN_RESAMPLES, math.ceil(50 / alpha)))
-    drawn = []
-    for first in range(0, draws, RESAMPLES_PER_CHUNK):
-        place = rng.random((min(RESAMPLES_PER_CHUNK, draws - first), n))
-        target = np.zeros_like(place)
-        np.put_along_axis(target, np.argpartition(place, n_t - 1, axis=1)[:, :n_t], 1.0, axis=1)
-        drawn.append(auc_of(target))
-    drawn = np.sort(np.concatenate(drawn))
-    p = (1 + int(np.sum(drawn >= observed - 1e-12))) / (1 + draws)
-    allowed = math.ceil(alpha * (1 + draws)) - 2  # so many draws may reach the AUC of a rejection
-    return p, float(drawn[draws - 1 - allowed]), draws
+    every = min(MAX_DEALS, max(MIN_RESAMPLES, math.ceil(50 / alpha)))
+    drawn = np.empty(0)
+    for draws in (MIN_RESAMPLES, every) if coarse and ways > 1000 / alpha else (every,):
+        while len(drawn) < draws:
+            place = rng.random((min(RESAMPLES_PER_CHUNK, draws - len(drawn)), n))
+            target = np.zeros_like(place)
+            np.put_along_axis(target, np.argpartition(place, n_t - 1, axis=1)[:, :n_t], 1.0, axis=1)
+            drawn = np.concatenate([drawn, auc_of(target)])
+        allowed = max(0, math.ceil(alpha * (1 + draws)) - 2)  # so many draws may reach the AUC of a rejection
+        critical = float(np.sort(drawn)[draws - 1 - allowed])
+        if critical < 1:
+            break
+    return (1 + int(np.sum(drawn >= observed - 1e-12))) / (1 + draws), critical, draws
+
+
+def _group_sizes(wr, kr, wt, kt) -> dict:
+    """group_size_ratio and group_size_note for dealt_groups_test, empty below NAMED_SIZE_RATIO. Sizes are sums of weights."""
+    size_r, size_t = float(wr.sum() / (kr.max() + 1)), float(wt.sum() / (kt.max() + 1))
+    ratio = max(size_r, size_t) / min(size_r, size_t)
+    if ratio < NAMED_SIZE_RATIO * (1 - 1e-9):
+        return {}
+    larger, smaller = ("reference", "target") if size_r > size_t else ("target", "reference")
+    return {"group_size_ratio": ratio, "group_size_note": (
+        f"the groups of the {larger} hold on average {ratio:.1f} times as many rows (by weight) as those of the {smaller}. A value that whole groups share, "
+        "such as a flag of a dead module, can then make samples without a difference look different more often than the level says. Before you act on a "
+        "rejection, look for such a value in the few largest groups")}
 
 
 def _hidden_groups_detail(sample: str, w, codes, v, other_codes, p: float, share: float, level: float) -> str:
@@ -937,6 +957,9 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
     not for simulation beside data. Where the numbers of groups differ, dealt_groups_test then takes the place of
     hidden_groups_test and finds smaller differences, up to MAX_DEALT_GROUPS held-out groups and MAX_DEALS draws. The
     result has one more field, condition_for_few_groups: "permutation", "missed-groups", or None (not needed, or no test).
+    With "permutation" also permutation_draws: only MIN_RESAMPLES when the other two tests do not reject, so that p and
+    critical_auc are coarser then, the verdict being the same; and, when the groups of one sample are on average
+    NAMED_SIZE_RATIO times as large or more, group_size_ratio and group_size_note (the condition is then less safe).
     Returns status ok or not-run with its reason; bad input is a ValueError."""
     import numpy as np
     Xr, wr, gr = _checked_sample(Xr, wr, gr, "reference")
@@ -1017,7 +1040,10 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
     if one_population and side:
         out["condition_for_few_groups"] = "permutation" if deal else "missed-groups"
     if deal:
-        dealt = dealt_groups_test(scores[0], wr[held_r], kr[held_r], scores[1], wt[held_t], kt[held_t], alpha, _rng(seed, 10 ** 6))
+        out.update(_group_sizes(wr, kr, wt, kt))
+        dealt = dealt_groups_test(scores[0], wr[held_r], kr[held_r], scores[1], wt[held_t], kt[held_t], alpha, _rng(seed, 10 ** 6),
+                                  coarse=not result["rejects"])
+        out["permutation_draws"] = None if dealt is None else dealt[2]
         if dealt is None:
             halves = " and ".join(str(n) for n in result["n_test_groups"].values())
             detail = (f"the test halves have {halves} groups: at most {1 / alpha:.3g} ways to deal them out, so chance "

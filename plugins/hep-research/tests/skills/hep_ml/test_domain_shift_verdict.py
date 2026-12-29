@@ -347,6 +347,49 @@ class SplitTest(unittest.TestCase):
             self.assertEqual((out["status"], out["condition_for_few_groups"]), (status, "permutation"))
         self.assertIn("7 and 4 groups: at most 500 ways to deal them out", out["reason_detail"])
 
+    def test_draws_when_nothing_is_rejected(self):
+        """The verdict is that of all draws; fewer are taken only if the other two tests do not reject."""
+        original, seen = dsr.dealt_groups_test, set()
+        for seed, few, many, alpha, move, draws in ((0, 20, 40, 0.001, 1.0, 50000), (1, 20, 40, 0.001, 0.0, 2000), (2, 20, 40, 0.0003, 0.0, 2000), (3, 40, 100, 0.0003, 1.0, 166667),
+                                                    (4, 40, 100, 0.05, 0.0, 2000), (5, 8, 14, 0.004, 0.0, 12500)):  # the last: 330 ways, so all draws
+            sample = self.runs(few, many, move=move, seed=seed)
+            found = dsr.split_test(**sample, alpha=alpha, seed=seed, one_population=True)
+            with mock.patch.object(dsr, "dealt_groups_test", side_effect=lambda *a, coarse: original(*a)):
+                full = dsr.split_test(**sample, alpha=alpha, seed=seed, one_population=True)
+            self.assertEqual([found[k] for k in ("status", "rejects", "auc")], [full[k] for k in ("status", "rejects", "auc")])
+            self.assertEqual((found["permutation_draws"], full["permutation_draws"]), (draws, max(2000, math.ceil(50 / alpha))))
+            seen.add(found["rejects"])
+        self.assertEqual(seen, {True, False})
+
+    def test_perfect_deal_among_few_draws(self):
+        """Two draws that are both the perfect deal would give a critical AUC of 1 and so no verdict: the other draws are then taken too."""
+        rng, scores, w = np.random.default_rng(5), np.arange(26.0), np.ones(26)
+        place = np.ones((2, 26))
+        place[:, 20:] = 0
+        draws = mock.Mock(random=mock.Mock(side_effect=lambda shape: place if shape[0] == 2 else rng.random(shape)))
+        with mock.patch.object(dsr, "MIN_RESAMPLES", 2):
+            p, critical, number = dsr.dealt_groups_test(scores[:20], w[:20], scores[:20], scores[20:], w[20:], scores[20:], 0.0049, draws, coarse=True)
+        self.assertEqual(number, math.ceil(50 / 0.0049))
+        self.assertLess(critical, 1)
+
+    def test_groups_of_different_size_are_named(self):
+        """Mean sizes that differ twice or more, by rows or by weight, are named with the larger side; the verdict does not depend on it."""
+        rng = np.random.default_rng(92)
+        for sizes, weight, ratio, larger in (((100, 100), 1.0, None, None), ((190, 100), 1.0, None, None), ((200, 100), 1.0, 2.0, "target"), ((30, 120), 1.0, 4.0, "reference"),
+                                             ((100, 100), 3.0, 3.0, "target")):
+            kt, kr = np.repeat(np.arange(12), sizes[0]), np.repeat(np.arange(12, 72), sizes[1])
+            sample = dict(Xr=rng.normal(size=(len(kr), 2)), wr=np.ones(len(kr)), gr=kr, Xt=rng.normal(size=(len(kt), 2)), wt=np.full(len(kt), weight), gt=kt)
+            out = dsr.split_test(**sample, alpha=0.05, seed=0, one_population=True)
+            self.assertEqual(out["condition_for_few_groups"], "permutation")
+            self.assertEqual("group_size_note" in out, ratio is not None)
+            if ratio:
+                self.assertAlmostEqual(out["group_size_ratio"], ratio)
+                self.assertIn(f"the groups of the {larger} hold on average {ratio:.1f} times as many rows", out["group_size_note"])
+            with mock.patch.object(dsr, "_group_sizes", return_value={}):
+                plain = dsr.split_test(**sample, alpha=0.05, seed=0, one_population=True)
+            self.assertEqual({k: v for k, v in out.items() if not k.startswith("group_size")}, plain)
+            self.assertNotIn("group_size_note", dsr.split_test(**sample, alpha=0.05, seed=0))
+
     def test_flags_of_whole_runs_in_parts_of_one_population(self):
         """A flag shared by 10% of the runs: the spread between 5 held-out runs that all miss it is too small. 5% of 200 is 10, at most 22."""
         seen = {True: 0, False: 0}

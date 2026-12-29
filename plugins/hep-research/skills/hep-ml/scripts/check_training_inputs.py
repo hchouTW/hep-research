@@ -40,7 +40,9 @@ Checks (names for --skip):
                If the others have 1.5 times as many groups or more, few groups can miss a value that whole groups share. A
                difference then also has to be larger than when the groups of the table are dealt out again at random
                (condition_for_few_groups: permutation). Above 2,000 held-out groups or for very many tests the wider condition
-               of domain_shift_report.py is used (missed-groups), which ends more often as too-few-groups
+               of domain_shift_report.py is used (missed-groups), which ends more often as too-few-groups. Splits made by
+               make_grouped_splits.py keep the level. Groups of clearly different size in the two parts may not, if whole
+               groups share a value: from a ratio of 2 of the mean sizes on, the result and the finding say so
   source       the same for source files, only within one class and one --process-column value. Without a process column
                the result is reported and does not enter the verdict, since files differ when processes do. A source that is the
                group gives no verdict. A class and process with one source is not compared and is named in not_in_verdict;
@@ -821,7 +823,8 @@ def recognition(np, sample, questions, alpha, args, rule: str) -> dict:
         if result["status"] != "ok":
             not_run.append({**about, "reason": result["reason"]})
         elif result["rejects"]:
-            findings.append({"rule": rule, **about, "auc": result["auc"], "auc_se": result["auc_se"], "p": result["p"]})
+            findings.append({"rule": rule, **about, "auc": result["auc"], "auc_se": result["auc_se"], "p": result["p"],
+                             **({"note": result["group_size_note"]} if "group_size_note" in result else {})})
     return {"tests": tests, "findings": findings, "tests_not_run": not_run,
             "gaps": list(dict.fromkeys(t["reason"] for t in not_run))}
 

@@ -86,6 +86,16 @@ class InputCheckTests(InFolder):
             columns["copy"] = (columns[column] == columns[column][0]) + 0.01 * columns["y"]
             report = self.check(columns, "--group-column", "run", *option, code=1)
             self.assertEqual({f["rule"] for f in report["findings"]}, {rule})
+            self.assertFalse(any("note" in f for f in report["findings"]))
+
+    def test_finding_between_groups_of_different_size_has_a_note(self):
+        columns = self.runs()
+        used = (columns["run"] < 40) | (columns["run"] >= 50) | (np.arange(3000) % 50 < 20)  # 10 runs of 20 rows beside 50 of 50
+        columns = {name: v[used] for name, v in columns.items()}
+        inside = (columns["run"] >= 40) & (columns["run"] < 50)
+        columns.update(part=np.where(inside, "test", "train"), x=columns["x"] + 2.0 * inside)
+        report = self.check(columns, "--group-column", "run", "--split-column", "part", "--ignore-columns", "file,process", code=1)
+        self.assertIn("2.5 times as many rows", report["findings"][0]["note"])
 
     def test_clean_samples_pass(self):
         rng = np.random.default_rng(4)
