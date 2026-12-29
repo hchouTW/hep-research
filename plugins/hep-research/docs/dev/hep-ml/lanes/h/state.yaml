@@ -1,6 +1,7 @@
 unit: H
-status: built, all gates passed
-head: a0a2a34713ddd0acce4eb7e55741986544495859  # later commits change only this folder
+status: fix round 1 built and studied; stopped by the coordinator before the gates; NOT GATED at the new head
+head_with_gates: a0a2a34713ddd0acce4eb7e55741986544495859  # before review 1; the tool has changed since
+head_of_the_tool: 05dcac6ff2f22717e523306e139ca77b5fcfa241  # omnifold_train.py unchanged after it; all counted runs of round 1 use it
 base: 27e173696ccfc0bae0f86921f6f4e8c708d0df51
 interfaces: {I1: used, I4: used, I7: used, I9: used}
 card_committed_before_the_counted_runs: 765bd36ee   # not changed since
@@ -8,13 +9,28 @@ studies:   # the script did not change after the commit of the study
   rows: {commit: 765bd36ee, not_met: [], result: studies/result.json}
   rows_C1_and_D4: {commit: fdbeb58f9, why: "the reference of C1 in the study script had two variables of one name and stopped, D4 was behind it in the same task; no toy of either row had been counted"}
   broken_variants: {result: studies/broken-variants-result.json, first_run: "41 of 45 caught", after_new_tests: "the other 4 caught at fdbeb58f9; not all 45 again"}
-  largest_input: {events_per_sample: 1000000, features: 4, trainings: 50, threads: 4, seconds: 258, peak_memory_gb: 1.2}
-gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: pass}  # at head
+  largest_input: {events_per_sample: 1000000, features: 4, trainings: 50, threads: 4, seconds: 266, peak_memory_gb: 1.2}
+gates_at_a0a2a3471: all passed
+gates: {G1: not-run, G2: not-run, G3: not-run, G4: not-run, G5: not-run, G6: not-run, G7: not-run, G8: not-run, G9: not-run, ACC: not-run}  # at the new head
 runs: {static: 927, modules: 928, backends: 929, readers: 930, study: [895, 904], broken_variants: [896, 905]}
 failed_runs:
   - "911 and 912 at 825c7ab59: names of experiments on the page, child processes without a time limit in the tests; both corrected"
   - "913, task 0 cancelled by the worker, the head had already changed; task 1 passed"
-core_hours: 13.3
+core_hours: 20.6   # 13.3 before round 1, 7.3 in it
+round_1:
+  conditions_committed: 46b8a93971e0d8ae2cbbd8fecc78eef4ac20a160   # amended after a pilot with other seeds, in the commit of the code, before the counted runs
+  row_G_at_a0a2a3471: "NOT MET with the default training (H-C1); stays recorded as failed at first"
+  H-C1: {fixed: support test without the classifier, rows: {V1: pass, V2: pass, V3: pass, V4: pass}, result: studies/support-result.json}
+  H-M1: {fixed: measured sample and simulation with both levels judged, tests: V5}
+  H-M2: {fixed: share of simulation without measured counterpart; usual placeholders refused, tests: V6}
+  H-m1: {fixed: a failed closure run gives closure not-run and a warning; messages name the run}
+  H-m2: {fixed: warnings and outside_edges}
+  H-m3: {fixed: prior weights keep the particle-level sum}
+  H-m4: {fixed: three statements on the page}
+  class_of_fault: {tests: V7, still_ok_although_wrong: listed on the page}
+  V8: {result: studies/result.json, not_met: [], F1_first_try: "stopped, inconclusive: the study gave the simulation a feature that was a copy of t and the measured sample an independent one (one random stream used twice). Fault of the study, corrected at 19926b0dd. The F1 numbers of the first report came from the same wrong input"}
+  broken_variants: "63: 60 caught at 05dcac6ff, 62 at 19926b0dd, the last one alone at 1dc2b43ab; not all 63 again at one commit"
+  runs: {study: 939, support: 940, broken_variants: [941, 943, 947], F1: 944}
 open_points:
   - the coverage study is one toy model at 1, 3 and 5 iterations; no claim
   - see follow-ups.md

@@ -1,0 +1,728 @@
+{
+ "passed": true,
+ "rows": {
+  "V1": {
+   "cases": {
+    "gap, 1 feature(s), n 2000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.022965000000000003,
+      "largest": 0.0335
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 2 feature(s), n 2000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.03999499999999999,
+      "largest": 0.0525
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 5 feature(s), n 2000": {
+     "toys": 100,
+     "found": 0.99,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.023295,
+      "largest": 0.035
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 5 feature(s), n 2000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.040064999999999996,
+      "largest": 0.0545
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 1 feature(s), n 20000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.013207000000000002,
+      "largest": 0.0154
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 2 feature(s), n 20000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.014964500000000002,
+      "largest": 0.01685
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 5 feature(s), n 20000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.013171500000000001,
+      "largest": 0.01535
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 5 feature(s), n 20000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.015004,
+      "largest": 0.01705
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 1 feature(s), n 200000": {
+     "toys": 20,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.014650000000000002,
+      "largest": 0.01585
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 2 feature(s), n 200000": {
+     "toys": 20,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.014910000000000001,
+      "largest": 0.0166
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 5 feature(s), n 200000": {
+     "toys": 20,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0143425,
+      "largest": 0.0162
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 5 feature(s), n 200000": {
+     "toys": 20,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0148375,
+      "largest": 0.0161
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    }
+   },
+   "passed": true
+  },
+  "V2": {
+   "cases": {
+    "1 feature(s), Gaussian, n 1000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "1 feature(s), long tails, n 1000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "2 feature(s), Gaussian, n 1000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "2 feature(s), long tails, n 1000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "5 feature(s), Gaussian, n 1000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "5 feature(s), long tails, n 1000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "10 feature(s), Gaussian, n 1000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "10 feature(s), long tails, n 1000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "1 feature(s), Gaussian, n 5000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "1 feature(s), long tails, n 5000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "2 feature(s), Gaussian, n 5000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "2 feature(s), long tails, n 5000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "5 feature(s), Gaussian, n 5000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "5 feature(s), long tails, n 5000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "10 feature(s), Gaussian, n 5000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "10 feature(s), long tails, n 5000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "1 feature(s), Gaussian, n 20000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "1 feature(s), long tails, n 20000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "2 feature(s), Gaussian, n 20000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "2 feature(s), long tails, n 20000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "5 feature(s), Gaussian, n 20000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "5 feature(s), long tails, n 20000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "10 feature(s), Gaussian, n 20000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "10 feature(s), long tails, n 20000": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "1 feature(s), Gaussian, n 100000": {
+     "toys": 20,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "1 feature(s), long tails, n 100000": {
+     "toys": 20,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "2 feature(s), Gaussian, n 100000": {
+     "toys": 20,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "2 feature(s), long tails, n 100000": {
+     "toys": 20,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "5 feature(s), Gaussian, n 100000": {
+     "toys": 20,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "5 feature(s), long tails, n 100000": {
+     "toys": 20,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "10 feature(s), Gaussian, n 100000": {
+     "toys": 20,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "10 feature(s), long tails, n 100000": {
+     "toys": 20,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    }
+   },
+   "passed": true
+  },
+  "V3": {
+   "cases": {
+    "truth 0.2 0.8": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0012540000000000001,
+      "largest": 0.0055
+     }
+    },
+    "truth 0.3 1.2": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.001308,
+      "largest": 0.00375
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "exponential": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 2.45e-05,
+      "largest": 0.00115
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "slices": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0005044300718901001,
+      "largest": 0.0011419536666976732
+     }
+    },
+    "groups": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.002242,
+      "largest": 0.00685
+     },
+     "reverse_share": {
+      "mean": 0.0023795,
+      "largest": 0.00545
+     }
+    },
+    "rounded": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "counts": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0013365000000000002,
+      "largest": 0.005
+     },
+     "reverse_share": {
+      "mean": 0.0001275,
+      "largest": 0.00215
+     }
+    }
+   },
+   "passed": true
+  },
+  "V4": {
+   "cases": {
+    "xgboost, gap, 400 events": {
+     "toys": 5,
+     "found": 1.0,
+     "passed": true
+    },
+    "xgboost, gap, 1000 events": {
+     "toys": 5,
+     "found": 1.0,
+     "passed": true
+    },
+    "xgboost, gap, 2000 events": {
+     "toys": 5,
+     "found": 1.0,
+     "passed": true
+    },
+    "xgboost, corner, 600 events": {
+     "toys": 5,
+     "found": 1.0,
+     "passed": true
+    },
+    "torch, gap, 400 events": {
+     "toys": 5,
+     "found": 1.0,
+     "passed": true
+    },
+    "torch, gap, 1000 events": {
+     "toys": 5,
+     "found": 1.0,
+     "passed": true
+    },
+    "torch, gap, 2000 events": {
+     "toys": 5,
+     "found": 1.0,
+     "passed": true
+    },
+    "torch, corner, 600 events": {
+     "toys": 5,
+     "found": 1.0,
+     "passed": true
+    }
+   },
+   "passed": true
+  }
+ }
+}

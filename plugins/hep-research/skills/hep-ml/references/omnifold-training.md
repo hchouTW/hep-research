@@ -74,7 +74,8 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 
 - **Support test.** An event has no counterpart if the ball around it that holds its 40 nearest events of its own sample holds at most 2 of the other one. It runs
   in ranks, for each feature, each pair and all together. It finds a compact group of events with a share of max(1.5%, 80 / n), n being the
-  smaller sample (at most 100,000 are used); the output has the number for the run (`smallest_share_found`).
+  smaller sample (at most 100,000 are used); the output has the number for the run (`smallest_share_found`). Measured on toys: such a group is found in 99% to
+  100% of them (n = 2,000 to 200,000, up to 5 features), and equal densities never failed (100 toys per case for n = 1,000 to 20,000, 20 for 100,000; 1 to 10 features).
 - Not found: smaller or widely spread groups, and an empty combination of three or more features that no pair shows, unless the ball in all features sees it.
 - **What gives `ok` although the result is wrong**, because one pair of samples cannot show it: a detector response that differs between data and simulation
   (scale, shift, resolution, sign), a wrong luminosity where absolute numbers count, background or lost events that were removed before without a
