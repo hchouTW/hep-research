@@ -115,7 +115,8 @@ from core.stats import model_spec as ms
 from core.stats import scaled_fit
 from core.stats import toy_ensemble as te
 from core.stats._linalg import LinAlgError, cholesky, jacobi_eigh, solve
-from core.stats.fit_diagnostics import DNLL_TOL, FitLog, FitResult, boundary_minimum, conditional_units, newton_fit
+from core.stats.fit_diagnostics import (DNLL_TOL, BoundaryResult, FitLog, FitResult, boundary_minimum, conditional_units,
+                                        newton_fit)
 
 LABEL = "[General method]"
 ENTRY = "core/stats/intervals.py"   # the key of this module's declarations in the applicability table
@@ -136,6 +137,7 @@ KINK_NEAR = 0.02                    # a parameter this close to the kink of its 
 MAX_KINKS = 5                       # parameters at a kink without a slope, at most (2^5 combinations of sides)
 KINK_SIDE = 0.1                     # start on the other side of a kink, in widths, for a fit on it; a fit within 5 of these starts there too
 KINK_STEP = 1e-3                    # step, relative to the one that raises -ln L by 1/2, that tells a slope from a curvature
+LEVEL_PART = 1e-9                   # a step whose effect on -ln L the other parameters take back up to this part is level
 SAME_MINIMUM = 1e-9                 # a second start replaces the first only when it ends lower than this
 SIDE_MARGIN = 0.02                  # [Proposal] relative distance that a limit must keep from a refused fit of its root search
 MAX_FOLLOWED = 3                    # root searches along the known minima before every fit gets the full search (_searched_limits)
@@ -167,6 +169,10 @@ class FitFailed(IntervalsError):
     A subclass of IntervalsError, so library callers that catch IntervalsError (the INF-1 studies) are unchanged."""
 
 
+VALUE_ONLY = ("cls", "pcl", "neyman", "lrt", "lrt-toys")     # commands that need only the minimum value of -ln L
+LEVEL_NOTE = ("best-fit-not-unique: -ln L of {} has the same minimum for every {} from {} to {}, with other parameters following it (two "
+              "contributions of the same shape, for example). The value of the minimum is certified and enough for this result; "
+              "mu-hat in the output is only the lower end. Asymptotic formulas assume a unique best fit: check an important result with toys")
 SEVERAL_NOTE = ("-ln L has several minima; the lowest one found is used. The search starts from each constrained nuisance displaced by 1.5 "
                 "and 3 widths of its constraint, and by more where the fit is poor: a minimum that no start reaches cannot be excluded. Toys look for no others")
 POSSIBLE_NOTE = ("the up and down variations of {} do not lie on different sides, which easily gives -ln L several minima. One was found, but "
@@ -198,6 +204,34 @@ def minima_messages(several, one_sided_shifts=(), unconstrained=(), far: bool = 
     if far:
         out.append(FAR_NOTE.format(math.sqrt(2.0 * FAR_FIT)))
     return ["several-minima-possible: " + text for text in out]
+
+
+REFUSED = (                         # why a fit was refused, in plain words: the first of these that its reasons hold
+    ("undetermined: ", ""),
+    ("refused_start_is_lower", "a search ended at a lower -ln L than the accepted fit, at a point that is no confirmed minimum"),
+    ("singular", "some combination of the parameters is not determined by the data"),
+    ("invalid_domain", "the lowest point lies at the edge of the region where the model is defined"),
+    ("boundary", "-ln L still falls away from a parameter's bound at which the fit stopped"),
+    ("no_certificate", "the curvature of -ln L at the lowest point found is not that of a minimum"),
+    ("max_iterations", "the fit did not converge"))
+
+
+def why_refused(fit) -> str:
+    """The reasons of a refused fit as the end of a sentence (": ..."); for a best fit that is not unique, from where to where."""
+    if fit.level is not None and fit.level["flat"]:
+        at = fit.level
+        return (f": the best fit is not unique. -ln L is the same for every {at['parameter']} from {_shown(at['from'])} to {_shown(at['to'])}, "
+                "with other parameters following it, so the data do not determine every best-fit value, and no error is given. A limit or a test of one value (cls, "
+                "pcl, lrt, neyman) can still be computed")
+    for key, text in REFUSED:
+        for reason in fit.reasons:
+            if key in reason:
+                return ": " + (text or reason.split(key, 1)[1])
+    return ": " + (", ".join(fit.reasons) or "no reason given")
+
+
+def _shown(v) -> str:
+    return "no limit" if v is None else f"{v:.4g}"
 
 
 class LowerMinimum(FitFailed):
@@ -288,12 +322,20 @@ class Fit:
         self.matrix = matrix     # the search's Hessian of the parameters not on a bound
         self.at_bound = dict(at_bound or {})
         self.boundary = boundary
+        self.level: dict | None = None      # not ok, but the minimum value of -ln L is certified: where it is level (Problem._level)
+
+    @property
+    def usable(self) -> bool:
+        """The minimum value of -ln L is certified: enough for a test statistic or a limit, not for a best-fit value or an error."""
+        return self.ok or self.level is not None
 
     def as_dict(self, names) -> dict:
         out = {"ok": self.ok, "nll": self.nll + self.constant if math.isfinite(self.nll) else None,
                "theta": {n: v for n, v in zip(names, self.x)}}
         if self.reasons:
             out["reasons"] = self.reasons
+        if self.level is not None:
+            out["level"] = self.level
         if self.at_bound:
             out["at_bound"] = self.at_bound
             out["boundary_minimum"] = self.boundary
@@ -312,21 +354,30 @@ class _Lowest:
         self.ends: list = []            # -ln L of each fit, inf for a refused one
         self.low = math.inf             # the lowest -ln L at which a refused fit ended
         self.unsearched = False         # other_minima could not start
+        self.undecided = False          # a fit found no lower point, but could not decide whether its end is a minimum
 
     @property
     def ok(self) -> bool:
         return self.best is not None and self.best.ok
 
-    def attempt(self, x0) -> bool:
+    def attempt(self, x0, rows=None, first: bool = False) -> bool:
+        """One certified fit from x0. rows: the linearized residuals of a descent that ended at x0 (minima.descend), whose axes start the
+        fit when the search of _bounded_fit fails, or, with first, before it."""
         if x0 in self.tried:
             return False
         self.tried.append(x0)
         def settle(r):
             return at_kinks(self.plain or self.f, r.x, self.kinks, self.free, self.lower, self.upper)
-        r = _bounded_fit(self.f, x0, self.free, self.lower, self.upper, *((settle, self.plain) if self.kinks else ()))
-        if not r.ok and self.kinks and math.isfinite(r.nll):
-            on = settle(r)
-            r = on if on is not None and on.nll <= r.nll + DNLL_TOL else r
+        r = _along_axes(self.f, x0, rows, self.free, self.lower, self.upper) if first and rows else None
+        if r is None or not r.ok:
+            tried, r = r, _bounded_fit(self.f, x0, self.free, self.lower, self.upper, *((settle, self.plain) if self.kinks else ()))
+            if not r.ok and rows:
+                tried = tried or _along_axes(self.f, x0, rows, self.free, self.lower, self.upper)
+                r = tried if tried is not None and tried.ok else r
+            if not r.ok and self.kinks and math.isfinite(r.nll):
+                on = settle(r)
+                r = on if on is not None and on.nll <= r.nll + DNLL_TOL else r
+            self.undecided |= not r.ok and math.isfinite(r.nll)
         if self.best is None or r.ok and (not self.best.ok or r.nll < self.best.nll - SAME_MINIMUM):
             self.best = r
         self.ends.append(r.nll if r.ok else math.inf)
@@ -423,6 +474,8 @@ class Problem:
         self.heights: dict = {}              # {POI value, None for the global fit: lowest -ln L} of the fits with the full search
         self.unconstrained: tuple = ()       # free parameters without a constraint in which -ln L can have several minima
         self.side_only: list | None = None   # in a root search of _searched_limits: the POI values whose fit was refused
+        self.generated = False               # the data are a toy
+        self.level: dict | None = None       # where the best fit of the data is not unique (Fit.level)
         self.asimov: Problem | None = None   # the Problem of the Asimov data set of an expected limit (on)
 
     def on(self, dataset) -> "Problem":
@@ -431,7 +484,7 @@ class Problem:
         other = copy.copy(self)
         other.model = self.model.on(dataset)
         other.observed_starts, other.pool, other.several, other.heights = [], [], {}, {}
-        other.scan, other.asimov, other.one_minimum = False, None, self._convex
+        other.scan, other.asimov, other.one_minimum, other.level = False, None, self._convex, None
         other._centres = other._constrained(_card(other.model))
         if "nll_fn" in self.__dict__:
             other.nll_fn = lambda d=None: self.nll_fn(dataset if d is None else d)   # type: ignore[method-assign]
@@ -494,7 +547,8 @@ class Problem:
         if expansion is not None and free:
             expand = minima.Analytic(expansion, free)
             moved = [minima.carried(expand, x, held, self.lower, self.upper) for x in (*given, *self.pool)] if held else []
-            points = [inside(x) for x in (*moved, *([] if held and self.scan else given), base, *(alone() if second else ()))]
+            starts = moved if moved and self.scan else [*moved, *given, base, *(alone() if second else ())]
+            points = [inside(x) for x in starts]
             self._descents(found, expand, points, held)
         else:
             for s in given:
@@ -512,8 +566,48 @@ class Problem:
             if dataset is not None and not once and free:
                 self._from_known(found, dataset, [inside(x) for x in self._known(held.get(self.p))])
         best = found.result()
+        if not best.ok and found.undecided:
+            best = self._level(f, best, free, dataset is None and not self.generated)
         best.constant = self.model.objective_constant(dataset)
         return best
+
+    def _level(self, f, fit: Fit, free, ends: bool) -> Fit:
+        """fit, refused because some combination of the free parameters is not determined, with fit.level when the minimum value of -ln L is
+        certified all the same (minima.level). Two templates of the same shape do that: the sum of their yields is measured, the parts
+        are not, and the profile of -ln L is flat until one of them stops at its bound."""
+        why, expansion = "", self._own_expansion()
+        for at in sorted((i for i in free if i not in self._centres), key=lambda i: i != self.p):
+            others = [i for i in free if i != at]
+
+            def conditional(v, start, _at=at, _others=others):
+                x = list(start)
+                x[_at] = v
+                if not _others:
+                    return True, f(x), x
+                end = None if expansion is None else minima.descend(minima.Analytic(expansion, _others), x, _others, self.lower, self.upper)
+                r = _along_axes(f, end[1], end[2], _others, self.lower, self.upper) if end is not None and end[3] else None
+                if r is None or not r.ok:
+                    r = _bounded_fit(f, x if end is None else end[1], _others, self.lower, self.upper)
+                return r.ok, r.nll, r.x
+            got = minima.level(conditional, f, at, fit.x, fit.nll, self.lower, self.upper, ends and at == self.p)
+            if isinstance(got, str):
+                why = why or got
+                continue
+            low, high, x, flat = got
+            if at == self.p and high is None:
+                why = "the data do not limit the POI: -ln L stays level however large it is"
+                continue
+            out = Fit(x if at == self.p else fit.x, fit.nll, False, fit.reasons, None if at == self.p else fit.at_bound,
+                      None if at == self.p else fit.boundary)
+            if at == self.p:
+                out.at_bound = {i: side for i in free for side, b in (("lower", self.lower[i]), ("upper", self.upper[i])) if b == x[i]}
+            out.level = {"parameter": self.model.names[at], "from": low, "to": high, "flat": flat}
+            if flat and ends and self.p in free:
+                self.level = out.level
+            return out
+        if why:
+            fit.reasons = [*fit.reasons, "undetermined: " + why]
+        return fit
 
     def _searchable(self) -> bool:
         """Other minima are possible, there are nuisances to displace, and nll_fn is the model's -ln L in the model's parameters."""
@@ -544,7 +638,7 @@ class Problem:
         if not self.scan:                    # -ln L is at least 0 and at least pull^2 / 2 here
             ends = minima.explore(expand, ends, self._spread(free), free, self.lower, self.upper, lambda v: math.sqrt(2.0 * max(v, 0.0)))
         for e in ends[:MAX_ATTEMPTS]:
-            if found.attempt(e[1]):
+            if found.attempt(e[1], e[2] if e[3] else None, bool(held)):
                 break
         if found.ok and not self.scan:
             for e in [e for e in ends if not e[3] and e[0] <= found.best.nll + FAR_END][:MAX_ATTEMPTS]:
@@ -621,7 +715,9 @@ class Problem:
         """The warnings of a result: several minima were seen, or the model easily has them (minima_messages)."""
         parts = [self] if self.asimov is None else [self, self.asimov]
         far = any(v - p.heights.get(None, math.inf) > FAR_FIT for p in parts for v in p.heights.values())
-        return minima_messages(any(p.several for p in parts), self.model.same_side, self.unconstrained, far,
+        notes = [LEVEL_NOTE.format(what, p.level["parameter"], _shown(p.level["from"]), _shown(p.level["to"]))
+                 for what, p in zip(("the data", "the Asimov data"), parts) if p.level]
+        return notes + minima_messages(any(p.several for p in parts), self.model.same_side, self.unconstrained, far,
                                FIT_RATE if self.asimov is None and self.model.expansion() is not None else CLS_RATE if self.asimov else "",
                                any(p.unsearched for p in parts))
 
@@ -642,14 +738,14 @@ class Problem:
         """Two-sided t = 2 (NLL(mu, profiled) - NLL_min) >= 0; a conditional NLL below the global one by more than
         DNLL_TOL triggers a global refit from the conditional point (and failure if it stays below)."""
         cond = cond or self.profile(dataset, mu, glob)
-        if dataset is None and cond.ok and glob.ok and cond.nll - glob.nll > FAR_RISE and self._own_expansion() is None:
+        if dataset is None and cond.usable and glob.usable and cond.nll - glob.nll > FAR_RISE and self._own_expansion() is None:
             cond = self._other_branches(mu, glob, cond)
         lower = cond.x if cond.nll < glob.nll - DNLL_TOL else None
-        if cond.ok and glob.ok and lower is None and dataset is None:
+        if cond.usable and glob.usable and lower is None and dataset is None:
             lower = self.below(glob, cond.x)
-        if cond.ok and glob.ok and lower is not None:
+        if cond.usable and glob.usable and lower is not None:
             refit = self.fit(dataset, None, [lower])
-            if refit.ok and refit.nll < glob.nll:
+            if refit.usable and refit.nll < glob.nll:
                 glob = refit
             if cond.nll < glob.nll - DNLL_TOL:
                 self.log.fail("global_above_conditional")
@@ -683,12 +779,13 @@ class Problem:
                 cache[key] = glob.nll                # the best fit itself
             if key not in cache:
                 c = self.profile(dataset, key, glob)
-                if not c.ok:
+                if not c.usable:
                     if self.scan and self.side_only is not None and math.isfinite(c.nll):
                         self.side_only.append(key)   # used only to choose a side in a root search (_searched_limits)
                         cache[key] = c.nll
                         return c.nll
-                    raise te.ToyFailure("fit_failed")
+                    raise te.ToyFailure("fit_failed", "" if dataset is not None else
+                                        f"the fit with {self.poi} held at {key:.6g} was refused{why_refused(c)}")
                 lower = c.x if c.nll < glob.nll - DNLL_TOL else self.below(glob, c.x) if dataset is None and not self.scan else None
                 if lower is not None:
                     raise LowerMinimum(lower, self)
@@ -704,7 +801,7 @@ def _selected(prob: Problem, sel, dataset, mu: float, glob: Fit) -> tuple[float,
             return sel.statistic(mu, prob.fit_record(dataset, glob)), glob
         except LowerMinimum as exc:
             again = prob.fit(dataset, None, [exc.x])
-            if not again.ok or not again.nll < glob.nll:
+            if not again.usable or not again.nll < glob.nll:
                 break
             glob = again
     prob.log.fail("global_above_conditional")
@@ -715,9 +812,9 @@ class _Verdict:
     """Adapter of a Fit to FitLog.record (status, reasons, warnings)."""
 
     def __init__(self, fit: Fit) -> None:
-        self.ok = fit.ok
+        self.ok = fit.usable
         self.reasons = fit.reasons
-        self.warnings: list[str] = []
+        self.warnings: list[str] = [] if fit.ok or not fit.usable else ["best_fit_not_unique"]
 
 
 def _bounded_fit(f, x0, free, lower, upper, settle=None, plain=None) -> Fit:
@@ -768,6 +865,50 @@ def _bounded_fit(f, x0, free, lower, upper, settle=None, plain=None) -> Fit:
     if low < failed.nll:                    # the point reported is the lowest one seen
         failed = Fit(where.x, low, False, failed.reasons, where.at_bound, where.boundary)
     return failed
+
+
+def _along_axes(f, x, rows, free, lower, upper) -> Fit | None:
+    """The fit from the end x of a descent, along the principal axes of its linearized residuals rows; None when it has no end. At
+    large counts parameters that compensate each other to 1e-6 are common, and differences along the parameters do not see them."""
+    on = {a: side for a, i in enumerate(free) for side, b in (("lower", lower[i]), ("upper", upper[i])) if b is not None and x[i] == b}
+    sub = [a for a in range(len(free)) if a not in on]
+    short = scaled_fit.principal_axes([[math.fsum(r[a] * r[b] for r in rows) for b in sub] for a in sub])
+    if short is None:
+        return None
+    axes = [[axis[sub.index(a)] if a in sub else 0.0 for a in range(len(free))] for axis in short]
+
+    def inner(z):
+        w = list(x)
+        for i, v in zip(free, z):
+            w[i] = v
+        return f(w)
+    m = scaled_fit.minimum(inner, [x[i] for i in free], [lower[i] for i in free], [upper[i] for i in free], (axes, on))
+    if not m.ok or m.fval > f(x) + DNLL_TOL:
+        return None
+    z = list(x)
+    for i, v in zip(free, m.x):
+        z[i] = v
+    if m.pinned:
+        # bounds that hold nothing back (an Asimov data set made at them): the minimum of all parameters together
+        hess = [[math.fsum(r[a] * r[b] for r in rows) for b in range(len(free))] for a in range(len(free))]
+        if scaled_fit.certificate(inner, m.x, hess, m.fval, [lower[i] for i in free], [upper[i] for i in free]).ok:
+            sides = {free[a]: side for a, side in m.pinned.items()}
+            return Fit(z, m.fval, True, [], sides, BoundaryResult(True, 0.0 if len(sides) == 1 else [0.0] * len(sides), "weakly-active").as_dict())
+    follow = {}
+    held = [i for a, i in enumerate(free) if a in m.pinned]
+    inside = [a for a in range(len(free)) if a not in m.pinned]
+    for a, i in enumerate(free):
+        if i in held:                    # one step inwards with the free parameters at their best values for it, and how long it is
+            column = [r[a] for r in rows]
+            move = minima.least_squares(rows, column, inside)
+            left = [q + math.fsum(r[b] * v for b, v in zip(inside, move)) for r, q in zip(rows, column)]
+            size = math.sqrt(math.fsum(v * v for v in left))
+            if size > LEVEL_PART * math.sqrt(math.fsum(v * v for v in column)):
+                follow[i], m.widths[a] = {free[b]: v for b, v in zip(inside, move)}, 1.0 / size
+    out = _bound_verdict(f, z, m, free, lower, upper, follow)
+    if (out.boundary or {}).get("needs_profile_scan"):          # almost level from the bound inwards: _level decides
+        return Fit(z, out.nll, False, ["boundary_hessian_singular"], out.at_bound, out.boundary)
+    return out
 
 
 def at_kinks(f, x, kinks, free, lower, upper) -> Fit | None:
@@ -846,9 +987,10 @@ def _certified(f, r: Fit, free, lower, upper) -> bool:
                                              [upper[i] for i in sub]).ok
 
 
-def _bound_verdict(f, x, m, free, lower, upper) -> Fit:
+def _bound_verdict(f, x, m, free, lower, upper, follow=None) -> Fit:
     """The accepted scaled_fit.minimum m at x as a Fit; a stop on a bound is judged by boundary_minimum in units in which its fixed
-    steps are 0.02 standard deviations."""
+    steps are 0.02 standard deviations. follow: {index on a bound: {free index: its move for each unit of the first}}. A free parameter that
+    can compensate the one on the bound hides the curvature between them from a step of one parameter alone."""
     if not m.pinned:
         cov = [[math.fsum(axis[a] * axis[b] for axis in m.axes) for b in range(len(free))] for a in range(len(free))]
         return Fit(x, m.fval, True, matrix=_inverse_hessian(cov))      # the axes are one standard deviation long
@@ -863,6 +1005,8 @@ def _bound_verdict(f, x, m, free, lower, upper) -> Fit:
                 z[i] += 200.0 * t * v
         for t, i in zip(u, sides):
             z[i] = x[i] + unit[i] * t
+            for j, v in (follow or {}).get(i, {}).items():
+                z[j] += v * unit[i] * t
         return f(z)
     k = len(sides)
     br = boundary_minimum(scaled, [0.0] * (k + len(sub)), list(range(k)), [0.0] * k, free=list(range(k, k + len(sub))),
@@ -1240,7 +1384,7 @@ def _stat_on(prob: Problem, dataset, mu: float, kind: str, sel=None):
     """The statistic of one data set at mu: kind two-sided, upper or lower (t with the bounded MLE), or the R8
     selection's statistic (sel) for upper limits."""
     glob = prob.fit(dataset, None)
-    if not glob.ok:
+    if not glob.usable:
         raise te.ToyFailure("fit_failed")
     if sel is not None:
         return sel.statistic(mu, prob.fit_record(None, glob)) if dataset is None else _selected(prob, sel, dataset, mu, glob)[0]
@@ -1248,7 +1392,7 @@ def _stat_on(prob: Problem, dataset, mu: float, kind: str, sel=None):
     t, glob, cond = prob.t_stat(dataset, mu, glob)
     if dataset is None and glob.nll < first.nll - DNLL_TOL:
         raise LowerMinimum(glob.x)              # the run is repeated from there: the values before this one used the higher fit
-    if not cond.ok or not math.isfinite(t):
+    if not cond.usable or not math.isfinite(t):
         raise te.ToyFailure("fit_failed")
     return one_sided(t, glob.x[prob.p], mu, kind)
 
@@ -1661,11 +1805,11 @@ def cls_scan(prob: Problem, sel, cl: float, grid: list, toys: int, seed: int, ki
     g: Fit | None
     for ds in stored:
         g = prob.fit(ds, None)
-        globs_b.append(g if g.ok else None)
+        globs_b.append(g if g.usable else None)
     prob.log.context = "observed"
     glob = prob.fit(None, None)
-    if not glob.ok:
-        raise FitFailed("fit-converged: the global fit on the data failed")
+    if not glob.usable:
+        raise FitFailed("fit-converged: the global fit on the data failed" + why_refused(glob))
     rows: list = []
     curves: dict[str, list] = {"observed": [], "clsb": [], **{nm: [] for nm, _ in BANDS},
                                **{"clsb_" + nm: [] for nm, _ in BANDS}}
@@ -1677,7 +1821,7 @@ def cls_scan(prob: Problem, sel, cl: float, grid: list, toys: int, seed: int, ki
 
         def evaluate(ds, _mu=mu):
             g = prob.fit(ds, None)
-            if not g.ok:
+            if not g.usable:
                 raise te.ToyFailure("fit_failed")
             return _selected(prob, sel, ds, _mu, g)[0]
         res = _toy_values(prob, kind, seed, toys, mu, evaluate, plug, sample if mu == grid[0] else None)
@@ -1839,14 +1983,14 @@ def cls_asymptotic(prob: Problem, sel, cl: float, hi: float | None = None) -> di
     lo_b = prob.poi_bounds[0]
     mu_b = 0.0 if lo_b is None or lo_b <= 0.0 else lo_b
     glob = prob.fit(None, None)
-    if not glob.ok:
-        raise FitFailed("fit-converged: the global fit on the data failed")
+    if not glob.usable:
+        raise FitFailed("fit-converged: the global fit on the data failed" + why_refused(glob))
     cond0 = prob.fit(None, mu_b, [glob.x])
     if cond0.nll == math.inf and _impossible(prob, mu_b):
         raise FitFailed(f"fit-converged: without a signal ({prob.poi} = {mu_b:g}) the observed data are impossible: a bin with events has no "
                         "expected counts. There is no background-only hypothesis, and so no CLs limit; use an interval (profile, neyman)")
-    if not cond0.ok:
-        raise FitFailed("fit-converged: the background-only fit on the data failed")
+    if not cond0.usable:
+        raise FitFailed("fit-converged: the background-only fit on the data failed" + why_refused(cond0))
     lower = cond0.x if cond0.nll < glob.nll - DNLL_TOL else prob.below(glob, cond0.x)
     if lower is not None:
         raise LowerMinimum(lower, prob)
@@ -1884,8 +2028,8 @@ def cls_asymptotic(prob: Problem, sel, cl: float, hi: float | None = None) -> di
     start = [cond0.x]
     for left in range(MAX_RESTARTS, -1, -1):
         glob_a = expected.fit(None, None, start)
-        if not glob_a.ok:
-            raise FitFailed("fit-converged: the fit on the Asimov data failed")
+        if not glob_a.usable:
+            raise FitFailed("fit-converged: the fit on the Asimov data failed" + why_refused(glob_a))
         reach = max(_poi_reach(prob, glob, None, mu_b), _poi_reach(expected, glob_a, None, mu_b))
         top = 2.0 ** 20 * reach if hi is None else 64.0 * hi
         top = top if highest is None else min(top, highest)
@@ -1920,7 +2064,7 @@ def cls_asymptotic(prob: Problem, sel, cl: float, hi: float | None = None) -> di
 # --------------------------------------------------------------------------------------------------- LRT
 def likelihood_ratio_test(prob: Problem, glob: Fit, mu0: float, sides: str) -> dict:
     t, glob, cond = prob.t_stat(None, mu0, glob)
-    if not cond.ok or not math.isfinite(t):
+    if not cond.usable or not math.isfinite(t):
         raise FitFailed("fit-converged: the fit at mu0 failed")
     q = one_sided(t, glob.x[prob.p], mu0, sides)
     lo, hi = prob.poi_bounds
@@ -2407,8 +2551,12 @@ def _boundary_checks(run: Run, ctx, glob: Fit) -> bool:
     return not regular
 
 
-def _global(run: Run, ctx) -> Fit:
+def _global(run: Run, ctx, value_only: bool = False) -> Fit:
+    """The best fit and its check. value_only: the method needs the minimum value of -ln L, not a unique best fit (Fit.level)."""
     glob = run.prob.fit(None, None)
+    if value_only and glob.level is not None:
+        ctx.check("fit-converged", True, evidence={"minimum_value_certified": True, "best_fit_unique": False, "level": glob.level})
+        return glob
     if not glob.ok and glob.reasons[:1] == ["boundary_not_a_minimum"] and "boundary-minimum" in ctx.conditions:
         # a boundary stop that is not a valid minimum: boundary-minimum fails before fit-converged reports it
         ctx.check("boundary-minimum", False, evidence={"parameters": {run.model.names[i]: v for i, v in
@@ -2418,7 +2566,10 @@ def _global(run: Run, ctx) -> Fit:
 
 
 def _fit_out(run: Run, glob: Fit) -> dict:
-    return {"global_fit": glob.as_dict(run.model.names), "fit_diagnostics": run.prob.log.summary()}
+    out = {"global_fit": glob.as_dict(run.model.names), "fit_diagnostics": run.prob.log.summary()}
+    if not glob.ok and not (glob.usable and run.args.command in VALUE_ONLY):
+        out["error"] = "no result: the fit of the data was refused" + why_refused(glob)
+    return out
 
 
 def _common(run: Run, op: str) -> dict:
@@ -2565,8 +2716,8 @@ def run_neyman(run: Run, a=None) -> dict:
         raise IntervalsError("neyman on this model needs toys: --toys, --seed, --ensemble and --poi-range")
     if a.poi_range is None:
         raise IntervalsError("neyman with toys needs --poi-range LO HI")
-    glob = _global(run, ctx)
-    if not glob.ok:
+    glob = _global(run, ctx, True)
+    if not glob.usable:
         out.update(_fit_out(run, glob))
         return out
     run.select("ordering", ordering)
@@ -2648,14 +2799,14 @@ def _limit_common(run: Run, op: str) -> tuple:
     ctx.flip_flopping()      # a limit is a one-sided choice
     out = _common(run, op)
     sel = run.select("test-statistic", a.statistic)
-    glob = _global(run, ctx)
+    glob = _global(run, ctx, True)
     out.update(_fit_out(run, glob))
     return a, cl, ctx, out, sel, glob
 
 
 def _limits(run: Run, op: str) -> tuple:
     a, cl, ctx, out, sel, glob = _limit_common(run, op)
-    if not glob.ok:
+    if not glob.usable:
         return out, None, ctx, sel
     toys = run.toy_settings()
     mexp = _min_expected(run.prob, glob.x)
@@ -2763,10 +2914,10 @@ def _lrt_base(run: Run, op: str):
     ctx = run.context(op)
     if a.sides != "unified":
         ctx.flip_flopping()
-    glob = _global(run, ctx)
+    glob = _global(run, ctx, True)
     out = _common(run, op)
     out.update(_fit_out(run, glob), mu0=a.mu0, sides=a.sides)
-    if not glob.ok:
+    if not glob.usable:
         return ctx, out, None
     lo, hi = run.prob.poi_bounds
     if (lo is not None and a.mu0 < lo) or (hi is not None and a.mu0 > hi):

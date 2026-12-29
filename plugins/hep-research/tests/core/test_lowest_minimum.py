@@ -1,6 +1,6 @@
 """Limits, fits and toys where the search for the lowest minimum of -ln L is hard: limits that must solve their own equation, fits that end
-on a bound or on a kink, contours and fast oscillations. The expected numbers come from a second likelihood (test_several_minima.Second) or from scipy fits with many
-starts."""
+on a bound or on a kink, best fits that are not unique, very many events, contours and fast oscillations. The expected numbers come
+from a second likelihood (test_several_minima.Second), from scipy fits with many starts, or from an equivalent model without the problem."""
 import json
 import math
 import random
@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.core.test_several_minima import Second, iv, optimize, run
+from tests.core.test_several_minima import Second, iv, ms, numpy, optimize, run
 
 CARDS = json.loads((Path(__file__).parent / "fixtures" / "lowest_minimum.json").read_text(encoding="utf-8"))
 NORMAL = statistics.NormalDist()
@@ -23,6 +23,17 @@ def least(f, starts, lower=None):
     best = min((optimize.minimize(bounded, s, method="Nelder-Mead", options={"maxiter": 4000, "xatol": 1e-8, "fatol": 1e-10}) for s in starts),
                key=lambda r: r.fun)
     return best.fun, list(best.x)
+
+
+def two_bins(free, observed=(60, 75), signal=(5.0, 12.0)):
+    """A card with two bins and the free normalizations given as (name, yields); mu >= 0."""
+    samples = [{"name": n, "channel": "c", "yields": list(y), "modifiers": [{"type": "free-normalization", "parameter": n}]} for n, y in free]
+    samples.append({"name": "s", "channel": "c", "yields": list(signal), "modifiers": [{"type": "poi", "parameter": "mu"}]})
+    samples.append({"name": "fixed", "channel": "c", "yields": [10.0, 10.0], "modifiers": []})
+    return {"schema_version": "1.0", "name": "card", "channels": [{"name": "c", "role": "signal-region", "observed": list(observed)}],
+            "samples": samples, "constraints": [], "poi": "mu",
+            "parameters": [{"name": "mu", "role": "poi", "init": 0.1, "lower": 0.0},
+                           *({"name": n, "role": "nuisance", "init": 1.0, "lower": 0.0} for n, _ in free)]}
 
 
 @unittest.skipIf(optimize is None, "needs SciPy")
@@ -78,6 +89,134 @@ class Limits(unittest.TestCase):
             q = 2.0 * (asimov.lowest(out["expected"][name], [at]) - asimov.lowest(None, [at]))
             self.assertAlmostEqual(math.sqrt(q), NORMAL.inv_cdf(1.0 - 0.05 * NORMAL.cdf(n)) + n, delta=5e-3)
 
+    def test_very_many_events(self):
+        """Oracle: the second likelihood is too coarse at 1e10 events; the limits must scale: sqrt(q) of the plugin's own objective,
+        minimized again along the axes of its residuals from the printed points. Every fit here was refused before."""
+        code, out = run("cls", CARDS["high_counts"], "--cl", "0.95")
+        self.assertEqual(code, 0, out)
+        bands = list(out["expected"].values())
+        self.assertEqual(bands, sorted(bands))
+        self.assertGreater(out["upper_limit"], out["expected"]["median"])
+
+
+class NotUnique(unittest.TestCase):
+    """Two free normalizations with proportional templates: only their sum is determined. Oracle: the card with one of them."""
+    ONE = two_bins([("k", (30.0, 24.0))])
+    TWO = two_bins([("k", (30.0, 24.0)), ("m", (15.0, 12.0))])
+
+    def test_limits_are_those_of_the_card_with_one_normalization(self):
+        _, want = run("cls", self.ONE, "--cl", "0.95")
+        code, got = run("cls", self.TWO, "--cl", "0.95")
+        self.assertEqual(code, 0, got)
+        self.assertAlmostEqual(got["upper_limit"], want["upper_limit"], delta=1e-4 * want["upper_limit"])
+        for name, v in want["expected"].items():
+            self.assertAlmostEqual(got["expected"][name], v, delta=1e-4 * v)
+        self.assertTrue(any(w.startswith("best-fit-not-unique") for w in got["warnings"]), got["warnings"])
+        self.assertFalse(any(w.startswith("best-fit-not-unique") for w in want.get("warnings", [])))
+
+    def test_a_test_of_one_value_is_that_of_the_card_with_one_normalization(self):
+        _, want = run("lrt", self.ONE, "--mu0", "3")
+        code, got = run("lrt", self.TWO, "--mu0", "3")
+        self.assertEqual(code, 0, got)
+        self.assertAlmostEqual(got["t"], want["t"], delta=1e-5)
+
+    def test_errors_and_best_fits_stay_refused_in_plain_words(self):
+        code, out = run("wald", self.TWO)
+        self.assertNotEqual(code, 0)
+        self.assertIn("the best fit is not unique", json.dumps(out))
+
+    def test_a_signal_like_a_free_background_has_no_limit(self):
+        """Negative control: with the signal template proportional to a background that can be negative, no value of mu is excluded."""
+        doc = two_bins([("k", (5.0, 12.0)), ("m", (15.0, 12.0))])
+        for p in doc["parameters"][1:]:
+            p.pop("lower")
+        code, out = run("cls", doc, "--cl", "0.95")
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("upper_limit", out)
+
+    def test_a_falling_likelihood_is_no_level_one(self):
+        """Negative control of minima.level: a value that still falls along the direction, by little, does not stand."""
+        def conditional(value, _start):
+            return True, -1e-3 * value, [value]
+        got = iv.minima.level(conditional, lambda x: -1e-3 * x[0], 0, [1.0], -1e-3, [0.0], [None])
+        self.assertIsInstance(got, str)
+
+    def test_no_background_only_hypothesis_is_said_so(self):
+        doc = two_bins([("k", (30.0, 0.0))])
+        doc["samples"] = doc["samples"][:-1]
+        code, out = run("cls", doc, "--cl", "0.95")
+        self.assertNotEqual(code, 0)
+        self.assertIn("no expected counts", json.dumps(out))
+
+
+@unittest.skipIf(optimize is None, "needs SciPy")
+class Safeguards(unittest.TestCase):
+    """The steps around the search, one at a time: each test fails when its step is left out."""
+
+    def test_an_asimov_data_set_is_searched_around_its_own_auxiliary_values(self):
+        problem = iv.Problem(ms.from_document(CARDS["equation"]))
+        aux = [a + 1.5 for a in problem.model.blocks["aux"]]
+        other = problem.on({"observed": problem.model.blocks["observed"], "aux": aux})
+        before, after = list(problem._centres.values()), list(other._centres.values())
+        self.assertTrue(before)
+        for (a, width), (b, same), value in zip(before, after, aux):
+            self.assertAlmostEqual(b, value, places=12)
+            self.assertAlmostEqual(b - a, 1.5, places=12)
+            self.assertEqual(width, same)
+
+    def test_the_best_fit_of_the_asimov_data_gets_the_full_search(self):
+        """The Problem of the Asimov data set reports the minima that its best fit saw; a fit without the search sees one only."""
+        seen, real = [], iv.Problem._descents
+
+        def look(prob, found, expand, points, held):
+            seen.append((prob, dict(held), prob.scan))
+            return real(prob, found, expand, points, held)
+        with mock.patch.object(iv.Problem, "_descents", look):
+            self.assertEqual(run("cls", CARDS["equation"], "--cl", "0.99")[0], 0)
+        data = seen[0][0]
+        self.assertIsNotNone(data.asimov)
+        self.assertTrue([1 for prob, held, scan in seen if prob is data.asimov and not held and not scan])
+
+    def test_a_limit_beside_a_refused_fit_is_searched_again(self):
+        """A root search takes the side of a refused fit from its -ln L; a root within 2 % of such a fit is not taken from it."""
+        for distance, again in ((0.01, True), (0.05, False)):
+            with self.subTest(distance):
+                fits = []
+
+                class One:
+                    poi, scan, side_only = "mu", False, None
+
+                    def __init__(self):
+                        self.pool = [[0.0]]
+
+                    def fit_record(self, _dataset, _glob):
+                        return self
+                data, asimov = One(), One()
+
+                def statistic(mu, prob):
+                    fits.append(prob.scan)
+                    if prob.scan and prob is data:
+                        prob.side_only.append(2.0 * (1.0 + distance))
+                    return mu * mu
+                chosen = mock.Mock(statistic=statistic)
+                values, *_ = iv._searched_limits(data, asimov, (None, None), chosen,
+                                                 [(lambda q, _a: lambda mu: 4.0 - q(mu), iv.MEASURED, 100.0)], (0.0, 1.0))
+                self.assertAlmostEqual(values[0], 2.0, places=6)
+                self.assertEqual(fits.count(False) > 3, again, fits)
+
+    def test_a_shape_limit_above_a_lower_fit_is_searched_again(self):
+        """The followed fits give -ln L 1 at the root and the full search 0: the root search must run again."""
+        from core.stats import likelihood_limits as ll
+        model = mock.Mock(k=1, better_global={}, follow=False)
+        model.aux_obs.return_value = [0.0]
+        calls = []
+
+        def limits():
+            calls.append(model.follow)
+            return [1.0]
+        model.cond.side_effect = lambda mu, ns, aux: ([0.0], 1.0 if model.follow and len(calls) == 1 else 0.0)
+        out = ll._ShapeModel.searched(model, limits, [[(5.0,)]], [lambda mu: 1.0 - mu])
+        self.assertEqual((out, calls), ([1.0], [True, True]))
 
 
 @unittest.skipIf(optimize is None, "needs SciPy")

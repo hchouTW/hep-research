@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import math
 from itertools import combinations
+from operator import mul
 
 from core.stats._linalg import LinAlgError, cholesky
 from core.stats.fit_diagnostics import DNLL_TOL
@@ -35,6 +36,10 @@ MAX_LOOKS = 25              # the same for a descent from a displaced nuisance
 PART = 0.1                  # part of a step at which its curvature is measured
 STEP_EDM = 1e-7             # a descent ends when the expected decrease of -ln L is below this
 NEAR = 1.0                  # and how much higher a passing descent may be to be compared with it
+LEVEL_STEP = 0.05           # first step along an undetermined combination, in units that raise -ln L by 1/2 with the others fixed (level)
+LEVEL_FLAT = 0.1            # a level part longer than this part of the distance at which -ln L has risen by 1/2 is flat
+LEVEL_REACH = 1e6           # and the step after which it has no end
+LEVEL_HALVES = 12           # halvings between the last level point and the first higher one
 SAME = 1e-2                 # squared distance, in standard deviations, within which two ends are the same minimum
 
 
@@ -109,33 +114,49 @@ class Analytic:
 def _step(rows, res, act, damping):
     """(step s of the parameters act, expected decrease) that minimizes |rows s + res|^2 / 2 with the damping, by Householder
     reflections: the squared matrix would lose the direction in which two parameters differ at large counts."""
-    norm = [math.sqrt(sum(r[a] * r[a] for r in rows)) or 1.0 for a in act]
-    m = [[r[a] / v for a, v in zip(act, norm)] + [-q] for r, q in zip(rows, res)]
     k, root = len(act), math.sqrt(damping)
-    m += [[root if b == a else 0.0 for b in range(k)] + [0.0] for a in range(k)]
+    columns = [[r[a] for r in rows] for a in act]
+    norm = [math.sqrt(sum(map(mul, c, c))) or 1.0 for c in columns]
+    m = [[v / q for v in c] + [root if b == a else 0.0 for b in range(k)] for a, (c, q) in enumerate(zip(columns, norm))]
+    m.append([-q for q in res] + [0.0] * k)              # m holds columns; the last one is the right-hand side
     for c in range(k):
-        size = math.sqrt(sum(r[c] * r[c] for r in m[c:]))
+        v = m[c][c:]
+        size = math.sqrt(sum(map(mul, v, v)))
         if size == 0.0:
             return None, 0.0
-        top = m[c][c]
-        lead = top + math.copysign(size, top)
-        v = [lead] + [r[c] for r in m[c + 1:]]
+        top = v[0]
+        v[0] = lead = top + math.copysign(size, top)
         beta = 1.0 / (size * abs(lead))
         for b in range(c + 1, k + 1):
-            dot = beta * sum(p * r[b] for p, r in zip(v, m[c:]))
+            low = m[b][c:]
+            dot = beta * sum(map(mul, v, low))
             if dot:
-                for p, r in zip(v, m[c:]):
-                    r[b] -= dot * p
+                m[b][c:] = [p - dot * q for p, q in zip(low, v)]
         m[c][c] = -math.copysign(size, top)
     out = [0.0] * k
     for c in reversed(range(k)):
-        out[c] = (m[c][k] - sum(m[c][b] * out[b] for b in range(c + 1, k))) / m[c][c]
-    return [v / q for v, q in zip(out, norm)], 0.5 * sum(m[c][k] ** 2 for c in range(k))
+        out[c] = (m[k][c] - sum([m[b][c] * out[b] for b in range(c + 1, k)])) / m[c][c]
+    return [v / q for v, q in zip(out, norm)], 0.5 * sum([v * v for v in m[k][:k]])
+
+
+def least_squares(rows, res, act) -> list:
+    """The changes s of the parameters act that minimize |rows s + res|^2."""
+    return (_step(rows, res, act, 1e-30)[0] or [0.0] * len(act)) if act else []
 
 
 def _distance(x, known, free, rows) -> float:
     d = [x[i] - known[i] for i in free]
-    return sum(sum(a * b for a, b in zip(r, d)) ** 2 for r in rows)
+    return sum([sum(map(mul, r, d)) ** 2 for r in rows])
+
+
+def _beside(x, known, free, rows) -> bool:
+    """_distance below SAME; most points are far away, which the first rows tell."""
+    d, left = [x[i] - known[i] for i in free], SAME
+    for r in rows:
+        left -= sum(map(mul, r, d)) ** 2
+        if left <= 0.0:
+            return False
+    return True
 
 
 def _moved(x, free, act, step, lower, upper) -> list:
@@ -187,9 +208,9 @@ def descend(expand, x, free, lower, upper, known=(), steps: int = MAX_STEPS):
     damping, bent = 1e-3, False
     for _ in range(steps):
         for f0, z, m, *_ in known:
-            if fx < f0 + NEAR and _distance(x, z, free, m) < SAME:
+            if fx < f0 + NEAR and _beside(x, z, free, m):
                 return None
-        g = [sum(r[a] * q for r, q in zip(rows, res)) for a in range(len(free))]
+        g = [sum(map(mul, column, res)) for column in zip(*rows)]
         act = [a for a, i in enumerate(free) if not _held(x[i], lower[i], upper[i], g[a])]
         for _ in range(25 + len(free)) if act else ():
             step, expected = _step(rows, res, act, damping)
@@ -288,3 +309,78 @@ def distinct(ends, free) -> list:
         if e[3] and all(max(_distance(e[1], q[1], free, q[2]), _distance(e[1], q[1], free, e[2])) > DISTINCT for q in out):
             out.append(e)
     return out
+
+
+def level(conditional, f, at: int, x, height: float, lower, upper, ends: bool = True):
+    """Is height the certified minimum value of -ln L = f although x is not a unique point? The parameter `at` is held at a series of
+    values, and conditional(value, start) fits the others: (accepted, -ln L, point). The value stands when the fit at x[at] is accepted
+    and no fit on either side ends below it, up to where -ln L rises or a bound stops the parameter. The result is (from, to, point at
+    `from`, flat); an end is None where -ln L stays level without a bound, and flat is False when the level part is no longer than
+    that of any narrow minimum. A string says in plain words why the value does not stand."""
+    falls = "-ln L still falls along a combination of parameters that the data hardly determine"
+    ok, here, point = conditional(x[at], x)
+    if not ok:
+        return "more than one combination of parameters is not determined, or -ln L has a kink at its lowest point"
+    if abs(here - height) > DNLL_TOL:
+        return falls if here < height else "the fits disagree on the minimum"
+    base = f(point)
+
+    def rises(d) -> bool:
+        inside = [z for z in (point[at] + d, point[at] - d) if (lower[at] is None or z >= lower[at]) and (upper[at] is None or z <= upper[at])]
+        heights = [f([z if i == at else v for i, v in enumerate(point)]) for z in inside]
+        return not heights or any(not math.isfinite(v) or v - base >= 0.5 for v in heights)
+    unit = abs(point[at]) or 1.0
+    while not rises(unit) and unit < 1e150:
+        unit *= 8.0
+    while unit > 1e-150 and rises(0.5 * unit):
+        unit *= 0.5
+    reached: list = []
+    far = 0.0                                           # distance at which -ln L has risen by 1/2
+    for side, bound in ((-1.0, lower[at]), (1.0, upper[at])):
+        last, step, end, start = point[at], LEVEL_STEP * unit, None, point
+        while step <= LEVEL_REACH * unit:               # beyond it: level without an end
+            v = last + side * step
+            stop = bound is not None and side * (v - bound) >= 0
+            v = bound if stop else v
+            if v == last:
+                end = last
+                break
+            ok, h, z = conditional(v, start)
+            for _ in range(LEVEL_HALVES):               # a refused fit that lies higher: a nearer one tells where -ln L begins to rise
+                if ok or not h > height + DNLL_TOL:
+                    break
+                v, stop = 0.5 * (last + v), False
+                ok, h, z = conditional(v, start)
+            if not ok:
+                return f"a fit along the combination of parameters that the data do not determine fails (one of them held at {v:.6g})"
+            if h < height - DNLL_TOL:
+                return falls
+            if h > height + DNLL_TOL:
+                high = v
+                while ends and far == 0.0 and h < height + 0.5 and step <= LEVEL_REACH * unit and not stop:
+                    step *= 4.0
+                    v = point[at] + side * step
+                    stop = bound is not None and side * (v - bound) >= 0
+                    ok, h, _ = conditional(bound if stop else v, z)
+                    if not ok:
+                        break
+                if h >= height + 0.5:
+                    far = abs(v - point[at])
+                for _ in range(LEVEL_HALVES if ends else 0):
+                    middle = 0.5 * (last + high)
+                    ok, h, z = conditional(middle, start)
+                    if ok and h <= height + DNLL_TOL:
+                        last, start = middle, z
+                    else:
+                        high = middle
+                end = last
+                break
+            last, start = v, z
+            if stop:
+                end = v
+                break
+            step *= 4.0
+        reached.append((end, start))
+    low, high = reached[0][0], reached[1][0]
+    flat = None in (low, high) or far == 0.0 or high - low > LEVEL_FLAT * far
+    return low, high, reached[0][1] if low is not None else point, flat
