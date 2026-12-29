@@ -55,7 +55,7 @@ that holds 60% of the weight count as 2.8. Then there is no p-value, only the di
 
 **Without a group column** rows count as independent, and nothing in the output can warn you. If rows belong together, equal
 samples are called shifted: with a flag shared by whole runs, beside 5,000 single rows, in 83 of 120 comparisons for 2% of 40
-runs, 93 for 5% of 40 and 80 for 1% of 100. Give the group column of every sample that has runs or
+runs, 93 for 5% of 40 and 80 for 1% of 100. That is more than in release 0.93.0 (28, 61 and 21). Give the group column of every sample that has runs or
 events with several rows. The group is the smallest independent unit: a file or job number is one only when its rows depend on each other.
 
 **Grouped data.** Rows of one run or event move together, so many rows are little evidence. With a group column the

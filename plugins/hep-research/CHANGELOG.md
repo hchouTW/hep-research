@@ -57,7 +57,9 @@ Software checks establish contract consistency only, not physical validity.
   runs. The report says `shift` when a flag of this kind is missing in single weighted rows: false alarms in up to 81% of the comparisons beside single rows and 61% beside 20
   runs, for rows that weigh 5 to 200 times the others; the earlier version gave 11% to 56% beside single rows and 2% to 4% with runs. The new `remark` names the values, because
   a real loss looks the same; a shift from the classifier test alone has no remark. With both samples weighted alike, in single rows, and weights of 50 to 100 the rate
-  is 10% to 14%, without a remark. Also not covered: similar numbers of groups of different kinds under one column name, such as 40 simulation files that all hold a value beside 40 runs of which 2%
+  is 10% to 14%, without a remark. Also not covered: runs in the
+  data without a group column. A flag shared by 2% of 40, 5% of 40 or 1% of 100 runs, beside 5,000 single rows, is then a false shift in 83, 93 and 80 of 120 comparisons, in 0.93.0 in 28, 61 and 21.
+  And similar numbers of groups of different kinds under one column name, such as 40 simulation files that all hold a value beside 40 runs of which 2%
   share it, 48% false shifts (0.93.0: 7%); give the events of the simulation as groups, or two names. `ks.decided_by` names the p-value that decided.
 - sci-fix MODEL-COMPARISON-TEST-SAMPLE (S2, advisory SFA-2026-139; affected since 0.3.0): `compare_model_runs.py` no longer calls a variant
   better or worse from seed scores alone. All seeds are scored on one finite test sample, which favours one model by chance: two
