@@ -21412,7 +21412,8 @@
    "id": "WEIGHTED-EFFICIENCY-MISSED-CLASS-UNWARNED",
    "title": "efficiency.py weighted and weighted-bootstrap gave no warning when the sample misses a rare class of events with large weights and Kish's counts of the passing and failing events look sufficient: the interval then excludes the true efficiency (100 events, a class of probability 0.01 with 30 times the weight: an interval that excludes the truth without a warning in 15.6% of all samples at 0.6827, with both operations). No interval from the sample can show this. Every run of both operations without a declared largest weight now warns, also for signed weights. weighted takes the declared largest weight as --max-weight, with a new method that allows for unseen events of that weight. The numbers of the default and of the bootstrap do not change",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -21576,7 +21577,8 @@
    "id": "GEANT4-TOLERANCE-SE-OWN-MEAN",
    "title": "geant4_benchmarks.py scaled the statistical part of the tolerance (k_sigma x SE) of the stopping-power, range and longitudinal-profile benchmarks by the run's own value, but compared it with a difference in units of the reference. It is in units of the reference now, as in the most-probable-loss, multiple-scattering and hadronic benchmarks",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -21747,7 +21749,8 @@
    "id": "GEANT4-DL-CONTROL-TOLERANCE",
    "title": "The detection limit of geant4_benchmarks.py used the tolerance of the nominal run, but a control is caught by its own tolerance. For a control with a larger standard error a true shift equal to the limit was caught with much less than the promised probability of 0.977. The limit takes the larger tolerance of the two runs now (slab and detector-level benchmarks), and such a shift is caught with probability at least about 0.977",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -21991,7 +21994,8 @@
    "id": "GEANT4-LOSS-SE-MOVING-REFERENCE",
    "title": "The reference of the Geant4 stopping-power benchmark is Bethe's value at the mean energy of the run, so it moves with the measured loss. The standard error of the ratio ignored that and was too large in thick slabs, and the shift of a control was divided by the reference of the nominal although its verdict uses its own. Both follow the ratio now, and declared-size/1 expects the injected density change itself",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -22257,7 +22261,8 @@
    "id": "GEANT4-LOSS-MEAN-ENERGY-LIMIT",
    "title": "The Geant4 stopping-power benchmark judged slabs of any thickness against Bethe's value at the mean energy, on a straight track. In thick slabs, and for light particles in heavy material also in thinner ones, that reference is wrong by up to the declared accuracy and more: a run with perfect physics could fail and a wrong one pass. The benchmark is not applicable now when the estimated error of the reference (mean energy instead of the mean over the slab, plus path excess by multiple scattering) exceeds a tenth of the declared accuracy; a slab beyond the range is not applicable instead of refused",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -22669,7 +22674,8 @@
    "id": "GEANT4-HADRONIC-EM-SCALE-OWN-RESPONSE",
    "title": "The calibration part (em_scale) of the tolerance of the Geant4 hadronic-response benchmark with a power-law reference was relative to the run's own response, but it is added to a tolerance on a difference in units of the reference. It is in units of the reference now, as the part of the MIP unit beside it",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -22823,7 +22829,8 @@
    "id": "RNG-POISSON-LARGE-MEAN",
    "title": "The Poisson sampler of the response pipeline (PTRS in core/simulation/rng.py, and its C++ port in g4sim_digi) drew from a too wide distribution at very large means: its acceptance test subtracts terms of size mean ln(mean), and from about 1e14 on rounding decides it. A mean above 1e12 is refused now: by the sampler in Python, by digitize.check_job for a job whose dark_rate_per_ns x gate_ns is larger, and by g4sim_digi itself when it reads such a job",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -23023,7 +23030,8 @@
    "id": "ROLKE-FIT-FAILED-CONVEX",
    "title": "rare_event_limits.py rolke: global, conditional and toy fits that did not converge (a start at b = 0 with no OFF event, a stop beside a bound, a flat profile with 1 of 1 trials) failed the run or were counted as failed toys, although the problem is convex and has one minimum. Such a fit now takes the exact minimum (closed form in b, bisection of the score in e). The output counts the replaced fits (replaced_fits)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -23368,7 +23376,8 @@
    "id": "ROLKE-FLAT-PROFILE-END",
    "title": "rare_event_limits.py rolke: on a flat profile a conditional fit was accepted beside its minimum, so an end was wrong with no warning. Printed results with status ok were affected for a Gaussian efficiency, mainly with (e / sigma)^2 just above z^2 (n 100, b 2, efficiency 0.5 +- 0.3038, CL 0.9: 143254.6 instead of 333940.2), and k = m trials at a high CL (OFF 200 at tau 0.5, n 30000, CL 0.9999999: 7.5e7 instead of 4.3e10). Every fit now takes the exact minimum, and one that failed or stopped more than EDM_TOL (1e-5) in the NLL above it counts as replaced",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -23594,7 +23603,8 @@
    "id": "ROLKE-KNOWN-BACKGROUND-FLOOR",
    "title": "rare_event_limits.py rolke held a known background --b below 0.001, 0 included, at 0.001, the start value meant for a fitted background. Both ends were too low by (0.001 - b) / e, and with b = 0 the lower end could be 0 although any event excludes s = 0. A known background is now used as given; the floor stays for the start of a fitted one",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -23842,7 +23852,8 @@
    "id": "ROLKE-ENSEMBLE-CHECK-CONSTANT-AUX",
    "title": "rare_event_limits.py rolke with toys: when the auxiliary counts of all inspected toys are equal, as with k = m and e = 1 or a known background and efficiency, the shared ensemble-consistency check took conditional-fluctuated-aux or unconditional-prior toys for another ensemble and failed a correct run. The check is now not-checked when the declared ensemble can give toys as constant as these with probability 1e-3 or more at every grid value (bound p^(T - 1) for T toys), and states that bound",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -24163,7 +24174,8 @@
    "id": "INTERVALS-PROFILE-STEP-TOO-COARSE",
    "title": "core/stats: the steps and bound tolerances of the core fitter are absolute, so a parameter known to much less than about 1e-3 of its unit (max(1, |value|)) gave a wrong best fit, wrong interval ends or a false minimum on a bound with exit 0, or no fit at all (n 66226, efficiency 0.00688 +- 20 %, CL 0.95: best fit 58507 instead of 66226 and no upper end; n 18370, efficiency 0.38 +- 0.3797: upper end 8.58e6 instead of 6.30e7). A fit that failed, stopped on a bound or is not resolved is now repeated in standard deviations along the principal axes, or refused, and the built-in likelihood is summed relative to its saturated value. Affects intervals.py, likelihood_limits.py shape-limit, shape-significance and contour, and every tool on intervals.Problem or _bounded_fit",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -24650,7 +24662,8 @@
    "id": "INTERVALS-WALD-SIGMA-STEP",
    "title": "core/stats/intervals.py wald: the finite-difference Hessian has the fixed step 1e-4 max(1, |x|) and was not checked, so sigma could be wrong with exit 0: for a nuisance known to less than about 1e-3 of its unit (n 657, efficiency 5.4e-4 +- 28 %: 99.2 instead of 185.7), and through rounding from about 5e4 events in all when nuisances are almost degenerate (factors up to 7). The step is now checked at two and three times its size and, when sigma is not stable to 1 %, replaced by differences along the principal axes in standard deviations, or no sigma is given (condition sigma-step-error). Same for uncertainty_breakdown, syst_templates, multi_era_fit and matrix_element",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -25066,7 +25079,8 @@
    "id": "PROPAGATION-PROFILE-BOUND-NOT-REACHED",
    "title": "propagation_fit.py profile_interval: the scan stopped after 12 doublings and then gave the domain bound as the end, with the kind bound-without-crossing, although it had not evaluated the bound (one datum 100 +- 1 = s e, e = 0.5 +- 0.4999, s in [0, 1e12]: 1e12; the crossing is at 1.0e6). The scan now continues to the bound, on both sides; an end that is not reached has the kind not-reached and no value",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -25293,7 +25307,8 @@
    "id": "MODEL-SPEC-TOY-POINT-STEP",
    "title": "core/stats/model_spec.py: the built-in binned-poisson model fitted the nuisances of its toy generation point with the absolute step, so for a factor that is small in its own unit the toys of neyman and cls were generated beside the conditional best fit, or refused (background factor 7.65e-4 of a large simulated yield: 0.59 standard deviations off; up to 6.3 in random cards, and a p-value of 0.017 instead of 0.156). The fit now uses units of the conditional widths, also within the bounds, and starts inside them",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -25500,7 +25515,8 @@
    "id": "BACKGROUND-YIELD-ERROR-ROUNDING",
    "title": "core/stats/background_families.py: the error of a signal yield that is small against the background was lost to rounding, because the Hessian was a double difference of the predicted counts with a step of 1e-4 max(1, |yield|) (3e6 events: error 622 instead of 78). The yield enters linearly, so its derivatives are now exact, and the curvature is first derivatives plus one difference",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -25852,7 +25868,8 @@
    "id": "TEMPLATE-FIT-HESSIAN-ROUNDING",
    "title": "core/stats/template_fit.py: the errors of the template fits came from second differences of a log likelihood that carries large constants, so with large data or simulation samples they were wrong by up to a factor 3 with outcome converged. The constants are removed before the difference, and a step that changes ln L by less than 1e-5 is enlarged",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -26151,7 +26168,8 @@
    "id": "RESAMPLE-PERMUTATION-TIE-TOLERANCE",
    "title": "core/stats/resample.py permutation: a permuted difference counted as equal to the observed one within an absolute 1e-12, so for data in a small unit (lifetimes in seconds) every arrangement was a tie and p was 1 instead of 1e-4. The tolerance is now relative to the data. For values above about 1e4 the old tolerance was below their rounding: ties were missed and p was too small",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -26397,7 +26415,8 @@
    "id": "TWO-SAMPLE-ENERGY-TIE-TOLERANCE",
    "title": "core/stats/distribution_tests.py: with unscaled data in a small unit the energy test counted every resampled statistic as equal to the observed one (absolute tolerance 1e-12), so p was 1. The tolerance is now relative to the mean distance of the pooled events",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -26552,7 +26571,8 @@
    "id": "POOLING-REML-ABSOLUTE-SCALE",
    "title": "core/simcal/pooling.py: the ridge and the stopping rule of the REML search for the spread between segments were absolute, so for a parameter far from unit scale the search stopped near its start (0.32 of the right spread in one example). Both now apply to the variance in units of the squared segment standard error",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -26715,7 +26735,8 @@
    "id": "FISHER-MIXED-UNITS-DEGENERATE",
    "title": "core/stats/fisher.py: the degeneracy screen compared the eigenvalues of the Fisher matrix itself, so parameters in very different units (a yield of 1e5 and a mass in TeV) gave a false degenerate direction and no errors. A matrix that fails is judged again, and inverted, with unit diagonal",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -26943,7 +26964,8 @@
    "id": "SHAPE-FIT-FALSE-BOUND",
    "title": "core/stats/shapes.py fit: with one bound only, any value within 1e-6 of it counted as at the bound, so a lifetime in seconds was reported as ended at its bound 0, 20 errors away. The distance is now also compared with the error of the parameter",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -27078,7 +27100,8 @@
    "id": "EMULATOR-CONSTANT-OBSERVABLE-SCALE",
    "title": "core/simcal/emulator.py: an observable whose spread was below an absolute 1e-12 counted as constant, so its correlation length was not fitted (0.05 instead of 0.2) and its interpolation variance was 0. The threshold is now relative to the mean, and the tolerance of the design box relative to the box",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -27331,7 +27354,8 @@
    "id": "TEMPLATE-FIT-NAIVE-STALLED",
    "title": "core/stats/template_fit.py: the naive fit started only from the equal split and could stop with a yield at its floor, 14 in ln L below the maximum in one example (with nuisances up to 1.2e4), with status ok; the Barlow-Beeston fit starts from it and could end lower too. The naive fit now uses the same further starts",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -27651,7 +27675,8 @@
    "id": "SIMULATOR-FIT-ABSOLUTE-BOUND",
    "title": "core/simulator_inference/fit.py minimize: a parameter within an absolute 1e-12 of a bound counted as at it, so the fit of a value near 1e-13 returned its start as converged. The minimizer clips onto its bounds, so the comparison is now exact",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -27826,7 +27851,8 @@
    "id": "COMMON-SCALE-SEARCH-RANGE",
    "title": "core/stats/likelihood_limits.py: the profiled common background scale was searched up to 1 + 12 sigma + 5 and that end was returned when the data pull it further (12.0 instead of 12.4). The range is now extended until the likelihood falls",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -27990,7 +28016,8 @@
    "id": "UNFOLDING-QUANTILE-RANGE",
    "title": "core/stats/unfolding_diagnostics.py: the chi2 quantile was searched up to ndf + 20 sqrt(ndf) + 20 and that end was returned for tails below about 1e-10 (41.0 instead of 50.8). The range is now extended, and a probability outside [0, 1) is refused",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -28148,7 +28175,8 @@
    "id": "FISHER-JACOBIAN-STEP",
    "title": "core/stats/fisher.py jacobian: the step 1e-5 max(1, |theta|) does not resolve a parameter far from unit scale, and the derivative was wrong without a message. A column that changes by more than 1% when the step is halved is now refused",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -28476,7 +28504,8 @@
    "id": "UNBINNED-SWEIGHTS-YIELDS-UNDAMPED-NEWTON",
    "title": "unbinned_fit.py weighted-fit with sWeights: the Newton fit of the yields took full steps and could leave the region where every event density is positive, ending at another stationary point with a negative yield (20,000 events, 10 % signal of width 0.05: yields -9882 and 29882 instead of 1929 and 18071), or stop with a singular matrix; the wrong sWeights entered the fit. Each step is now halved until every density is positive and -ln L does not rise, and a large sample no longer fails on rounding",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -28645,7 +28674,8 @@
    "id": "UNBINNED-SWEIGHTS-COVARIANCE-FIXED-STEP",
    "title": "unbinned_fit.py weighted-fit with sWeights: the covariance took derivatives with respect to W, whose entries are of order 1/N, with the step 1e-6; from about 1e5 events the errors were wrong (500,000 events, 10 % signal: 437 instead of 395 for the total yield). The derivatives are now exact",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -28795,7 +28825,8 @@
    "id": "UNBINNED-PROFILE-ROOT-ABSOLUTE-TOLERANCE",
    "title": "unbinned_fit.py: the ends of the profile interval were located to 1e-6 max(1, error), so a parameter whose error is small in the unit of the data got a wrong end with exit 0 (up to 0.38 errors off when the error is below 1e-6 in that unit; 2 % of the error at 1e-5); now 1e-6 of the error",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -28926,7 +28957,8 @@
    "id": "UNBINNED-UNIT-DEPENDENT-FAILURES",
    "title": "unbinned_fit.py refused good fits of data in very small or very large units: the distance to a bound was compared with 1e-6 max(1, range), and the eigenvalues of the raw covariance or Hessian were lost in rounding; both tests are now free of the unit",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -29033,7 +29065,8 @@
    "id": "SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR",
    "title": "spectrum_transform.py: with the constant within-bin shape, and in the default mode (one isotope, no --to-edges: mapped edges), a source bin with zero or very small flux lost its uncertainty (0.05 instead of 0.255 when merged with a neighbour; 0 instead of 0.433 with mapped edges, where rounding leaves a sliver of the neighbour), because the finite-difference step was scaled to its value; the derivative of this linear transform is now exact",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -29167,7 +29200,8 @@
    "id": "CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT",
    "title": "cr_spectrum_powerlaw_fit.py --free-break: a best break at an end of the search range (second lowest to second highest energy) was printed as fitted with an uncertainty and exit 0 (true break 11, printed 14.14 with index_below 2.58 instead of 2.0, chi2 0). There the break and the index beyond it are degenerate; they are now null, with break_at_search_limit and exit 3",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -29369,7 +29403,8 @@
    "id": "CR-SPECTRUM-LAFFERTY-WYATT-RISING",
    "title": "cr_spectrum_powerlaw_fit.py --bin-centre lafferty-wyatt: the search assumed a falling spectrum, so for a rising or flat one every centre became a bin edge (J = E: index -1.158 +- 0.007 instead of -1). Rising, flat and peaked spectra now get the point where the model equals its bin mean",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -29508,7 +29543,8 @@
    "id": "PYHF-NUISANCE-ERROR-FIXED-STEP",
    "title": "pyhf_nuisance_diagnostics.py: the Hessian used the step 1e-4 max(1, |p|). For a large nominal signal yield it spans many errors (yield 4e5: the fit stayed at its start and was printed), for a large likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). The likelihood of 5e5 and more events per channel hid the curvature by rounding too (1.5e6 events, 20 % background uncertainty: 2.4 instead of 7.2). Steps are now 1e-3 to 1e-2 of each error, -ln L is summed as differences per bin, and a fit or refit that stopped before the minimum is continued with Newton steps, or refused; the errors are taken at the minimum itself, not where the minimizer stops",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -29756,7 +29792,8 @@
    "id": "ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION",
    "title": "isotope_fraction.py: the ends of the profile interval were located to 1e-5 in the fraction, wider than the whole interval of a fraction near 0 or 1 in a large sample (no event of the isotope among 1e5: upper end 0.31 events instead of 0.50; among 1e6: 3.05). They are now located to 1 % of their distance from the best fit",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -29885,7 +29922,8 @@
    "id": "PYHF-CARD-CONDITIONAL-FIT-FIXED-STEP",
    "title": "model_card.py: the conditional fit of the nuisances before toys used the step 1e-4 max(1, |x|). A free normalization whose error is below 1e-2 got a wrong value without a message, for example 0 (nominal yield 1e5 or more), so toys would be generated at a wrong point, or the fit was refused. The step now shrinks to 1e-2 of the error",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -30031,7 +30069,8 @@
    "id": "HEPDATA-COVARIANCE-SYMMETRY-ABSOLUTE-TOLERANCE",
    "title": "hepdata_record.py accepted an asymmetric covariance matrix when its entries are small (errors of 1e-5 or less in the unit of the table), because the symmetry check had an absolute tolerance of 1e-9; the tolerance is now relative to the errors of the two bins",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -30115,7 +30154,8 @@
    "id": "HISTOGRAM-CHECK-ABSOLUTE-TOLERANCE",
    "title": "check_histogram_errors.py had an absolute tolerance of 1e-9: with small weights it did not see passed > total (weights below 1e-9) or a weighted fill without Sumw2 (weights near 1e-12), and reported ok; the tolerance is now relative",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -30195,7 +30235,8 @@
    "id": "GRID-FIT-AXIS-UNIT",
    "title": "covariance_fit.py, tabulated grid: with a linear axis far from order one (D0 near 3e28 cm^2/s) the minimizer stopped at its start, with exit 0; it now works in units of the axis range",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -30378,7 +30419,8 @@
    "id": "DEGENERACY-SCAN-AXIS-UNIT",
    "title": "degeneracy.py: in a scan with a linear axis far from order one the other parameters did not follow, so the profile was too high; the minimizer works in units of the axis ranges, and a slope is judged in them",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -30535,7 +30577,8 @@
    "id": "DEGENERACY-SCAN-EMPTY-INTERVAL",
    "title": "degeneracy.py: when no scan point lay within the threshold, flat_interval was printed with min above max, and a plane scan crashed; the interval now comes from the best fit and the scan points next to it, with a warning",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -30766,7 +30809,8 @@
    "id": "SWEIGHTED-ASYMPTOTIC-STEP",
    "title": "sweighted_fit.py: the asymptotic lifetime uncertainty came from differences with a step of 1e-6 max(1, |x|): wrong by orders of magnitude for times in seconds and for large samples; the derivatives are now in closed form",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -30948,7 +30992,8 @@
    "id": "SWEIGHTED-YIELD-STOP",
    "title": "sweighted_fit.py: the yield fit stopped on a step of 1e-10 events, which rounding does not reach from about 1e5 events on, so some large samples were refused; the tolerance grows with the sample",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S4",
    "evidence_tests": [
@@ -31014,7 +31059,8 @@
    "id": "SWEIGHTED-YIELDS-UNDAMPED-NEWTON",
    "title": "sweighted_fit.py: a full Newton step of the two-component yield fit could leave the region of positive density and end at another stationary point with exit 0 (-153 signal events instead of 1499); steps are halved until they stay inside, as in SFA-2026-180",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -31172,7 +31218,8 @@
    "id": "MODEL-COMPARISON-PARAMETER-UNIT",
    "title": "model_comparison.py: parameters with errors far from one (strengths of 1e-8, slopes of 1e-3), and parameters in a box narrower than their error, were put on their bound or not fitted, so q, p-values, information criteria and chi-bar weights were wrong with status ok; fits and derivatives now use the parameter's error, or the width of its box, as unit",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -31410,7 +31457,8 @@
    "id": "COVARIANCE-FIT-DOF-ABSOLUTE-STEP",
    "title": "covariance_fit.py: fitted parameters were counted from a Jacobian with the step 1e-6 in the user's unit, so a mass in eV or a flux below about 1e-8 gave too many degrees of freedom and a wrong p-value; step, matrix and threshold now have no unit",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -31565,7 +31613,8 @@
    "id": "COVARIANCE-FIT-PARAMETER-UNIT",
    "title": "covariance_fit.py: a small parameter next to a bound, or in a box narrower than its error, was put on the bound (a flux of 1.9e-8, 3.9 sigma from zero, printed as 0); the error of a parameter above about 1e4 times its error was up to a factor 2 too large (a line position); fits of fluxes far from one were refused; search and Hessian now use every parameter's error, centred on the fit",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -31981,7 +32030,8 @@
    "id": "LOOK-ELSEWHERE-NEWTON-STOP",
    "title": "look_elsewhere.py: the fit of the signal strength stopped after one step when the strength is below about 1e-12 in the unit of the templates, so q0 was too low (42.0 instead of 59.5) and the p-value too large; the stop is relative to the strength's error",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -32112,7 +32162,8 @@
    "id": "BUILD-COVARIANCE-PSD-SCALE",
    "title": "build_covariance.py: the positive-semidefinite check had an absolute tolerance, so for errors below about 1e-5, or a small block beside a large one, a matrix that is no covariance passed; the check uses the matrix scaled to unit diagonal",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -32285,7 +32336,8 @@
    "id": "PROPAGATION-FIT-AXIS-UNIT",
    "title": "propagation_fit.py: with a linear axis far from order one (D0 in cm^2/s, a potential in MV; the default scale) the parameter could lose its error, the error of the other parameters was too small, the degrees of freedom one too high and a degenerate direction was reported, with status converged; steps and thresholds now use the parameters' errors and the width of the axis",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -32503,7 +32555,8 @@
    "id": "COMBINE-LIKELIHOODS-SEARCH-UNIT",
    "title": "combine_likelihoods.py: for a parameter range far from one (a cross-section in cm^2) the combined value was a point of the search grid, up to 0.35 of the error from the maximum, and the interval ends had the same tolerance problem; the search uses the width of the range",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -32643,7 +32696,8 @@
    "id": "PARTIAL-POOLING-REML-TOLERANCE",
    "title": "partial_pooling.py: the spread between groups was searched with an absolute tolerance in tau^2, wrong for standard errors below about 1e-5, and a valid tau = 0 was refused below about 1e-4; both tolerances now follow the errors",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -32794,7 +32848,8 @@
    "id": "TIME-FIT-UNIT-OF-TIME",
    "title": "amplitude_and_angular.py time-fit: with times in seconds the fit was refused; it now uses the lifetime as unit",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -32903,7 +32958,8 @@
    "id": "COVARIANCE-INPUT-CHECK-SCALE",
    "title": "split_consistency.py, efficiency.py, oscillation_stats.py and state_space.py accepted an asymmetric matrix, split_consistency.py and efficiency.py also one with a correlation above one, as covariance when its entries are small, or small beside a large one; the checks are made on the correlation matrix",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -33092,7 +33148,8 @@
    "id": "RESONANCE-CONSTANT-RATIO-SCALE",
    "title": "resonance_search.py: ratios of interference to signal that differ by less than 1e-9 in the user's unit counted as constant, so for couplings below about 1e-9 the closed-form p-value for a constant ratio was used for any pattern; the tolerance is relative",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -33274,7 +33331,8 @@
    "id": "CALO-SHAPE-SMALL-FLAT-TERM",
    "title": "calorimeter_resolution.py --shape-fit: the flat term is a small number in the internal units, and the finite-difference step 1e-4 was wider than its value or its error. With a floor constrained by a control sample the fit could print a wrong floor with exit 0, mostly 0 (110,000 entries, control floor 0.088 +- 0.008 per GeV: 0 instead of 0.088). A free floor, whose result always carries a failed status and exit 1, was refused, shifted (42.9 +- 7.0 instead of 39.6 +- 6.8 entries) or 0 (9,876 entries: 0 instead of 14.1 +- 7.0). Such a fit is now repeated in units of the conditional widths, and a floor stays at 0 only if the minimum is there",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -33427,7 +33485,8 @@
    "id": "RING-MIRROR-PATH-LOST",
    "title": "cherenkov_ring_reconstruction.py with a spherical mirror: Newton-Raphson for the reflection point did not converge, or left the interval, for part of the geometry, and the pixel was treated as unreachable without a message (theta null, no expected signal, wrong ln L). Bisection between the two directions now finds the point",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -33550,7 +33609,8 @@
    "id": "BACKGROUND-PROFILE-LARGE-COUNTS",
    "title": "data_driven_background.py (abcd, on-off, matrix-method, fake-factor): with counts of about 1e6 and more the errors of the nuisances are below the finite-difference step, and n ln n hides the curvature by rounding; good inputs were reported as failed. The profiles now use steps of the size of the error and -ln L relative to its minimum in each count",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -33660,7 +33720,8 @@
    "id": "CORE-NEWTON-NARROW-MINIMUM",
    "title": "the core-newton component of the sampler-optimizer extension point returned a point beside a minimum narrower than its step 1e-4 max(1, |x|), or the end of a failed fit, without a sign; it now refines the step until the value no longer falls, and raises an error for a failed fit",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -33782,7 +33843,8 @@
    "id": "TWO-SAMPLE-DISTANCE-OFFSET",
    "title": "core/stats/distribution_tests.py: the energy and MMD tests took their distances from |x|^2 + |y|^2 - 2 x.y, which loses them to rounding for data far from zero with --scale none (120 times in unix seconds: energy distance -4.27 and p 0.752 instead of 2.917 and 0.014). The distances now come from the coordinate differences, in whole steps where a coordinate lies on a grid, so that ties are exact, also in the nearest-neighbour test",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -34014,7 +34076,8 @@
    "id": "SHAPE-LIMIT-SIGNAL-UNIT",
    "title": "core/stats/likelihood_limits.py: the global fits of shape-limit, shape-significance and contour started at mu = 0.1 and stepped by 1e-4 max(1, mu), so with signal yields far from one event per unit strength they stopped at the start (significance 0.0016 instead of 0.73) or were refused. They now run in units of the error of mu",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -34191,7 +34254,8 @@
    "id": "BOUNDED-MINIMUM-FIXED-STEP",
    "title": "core/stats/fit_diagnostics.py: bounded_minimum stepped by 1e-4 max(1, |x|), so for factors of large simulated yields it accepted a point several standard deviations beside the minimum, or failed; the conditional toys of the built-in binned-poisson model were generated there. The step now follows the error of each parameter",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -34351,7 +34415,8 @@
    "id": "INTERVALS-WIDE-PARAMETER",
    "title": "core/stats/intervals.py: a parameter much wider than its unit looks flat to the fixed steps of the core fitter, so a signal strength with few events per unit was held at its start or on its bound as a valid minimum, with exit 0 (1.06e-5 events per unit: mu_hat 0, q 0, p 0.5 instead of 20 events, q 39.7, 6.3 standard deviations; cls limit 5.0e6 instead of 2.5e6). Every accepted fit now has a certificate that does not depend on the units; the others are repeated in standard deviations, or refused. Affects every tool on intervals.Problem or _bounded_fit",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -34704,7 +34769,8 @@
    "id": "INTERVALS-OTHER-MINIMUM",
    "title": "core/stats/intervals.py: the fits took one of several minima of -ln L with exit 0. A conditional fit started at the best fit alone, and its jump to another minimum was taken as the end of the interval (three bins, 39,000 events, three nuisances: upper end 1.5878 instead of 2.2105; -ln L rises there by 0.82 instead of 1.92). With systematics whose up and down factors lie on the same side, also of 1 to 3 %, and with correlated nuisances, the best fit, the ends and the test statistic could belong to a higher minimum (lower end 1.210 instead of 1.1155 at CL 0.95; t 16.2 instead of 11.6). The tenth review found the same in the data sets behind expected limits (0.93.0 printed a median of 0.285, right is 0.794), in fits far from the best fit (t 694.5 instead of 409.6), in template fits and in a free oscillation dm2 (2.355 instead of 2.700). The fits of the data and of the Asimov data set now also start from displaced nuisances and take the lowest minimum, the scan stays on the lowest branch, no fit ends above its start, and a refused start that lies lower refuses the fit",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -36506,7 +36572,8 @@
    "id": "LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR",
    "title": "core/stats/likelihood_limits.py: an error of the background far below its rounding, for example 1e-18 written for \"no error\", divided the rounding of the profiled background, so limits were wrong with exit 0 (multibin-limit 0.26 instead of 2.02; profile-cls 10.30 instead of 6.44). An error below 1e-9 of the background now counts as an exact background. A filler background far below the signal in its bin, with an error of its own size, had the same fault (31.79 instead of 7.218); its shift is now solved for directly",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -36714,7 +36781,8 @@
    "id": "INTERVALS-POI-UNIT",
    "title": "core/stats/intervals.py: the roots of the asymptotic cls and pcl limits stopped at 1e-7 POI units, their default bracket reached at least 10 units and the exact neyman grid had a step of 0.001 units. With one signal event at 1e-9 units cls gave 28.5 instead of 12.2 events and the exact interval was empty, with status ok; a limit far above the Poisson error was null with status ok. All lengths now follow the scale of the problem, an empty interval is incomplete, and resonance_search.py takes its lengths in g from g_range",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -37176,7 +37244,8 @@
    "id": "MODEL-COMPARISON-P-AT-ZERO",
    "title": "model_comparison.py: for a strength on its bound under the null the asymptotic p was 1 at q = 0 and 0.5 at q = 1e-16, so a rounding of q decided; at q = 0 it is now P(q > 0): 1 for a two-sided test, 1 minus the weight at zero (0.5 for one parameter) for a bounded one, and p_value_rule says which",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S2",
    "evidence_tests": [
@@ -37284,7 +37353,8 @@
    "id": "MODEL-COMPARISON-NARROW-MINIMUM",
    "title": "model_comparison.py: the fit's verdict called newton_fit, whose fixed step is longer than the error of precise parameters, so models with errors below about 1e-4 were refused; it calls resolved_fit",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S4",
    "evidence_tests": [
@@ -37390,7 +37460,8 @@
    "id": "PROPAGATION-TOYS-AXIS-UNIT",
    "title": "propagation_fit.py: toy and closure studies with a linear axis far from order one stopped (toy-failure-threshold); the fits on the response model now run in units of the axis widths",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S4",
    "evidence_tests": [
@@ -37499,7 +37570,8 @@
    "id": "PROPAGATION-VERDICT-STEP",
    "title": "propagation_fit.py: the verdict's fixed difference step is longer than the error of precise parameters or on a narrow axis, so right fits ended as failed; the step is 0.02 of the error",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S4",
    "evidence_tests": [
@@ -37609,7 +37681,8 @@
    "id": "TIME-FIT-LOCAL-MINIMUM",
    "title": "amplitude_and_angular.py time-fit: with dm and S or C free and a few hundred events the fit from one start could end in a minimum of -ln L in dm that is not the lowest, or in the mirror image (-dm, -S), with exit 0 and not the same one in every unit; dm is now scanned over the start +- 3 / tau and the lowest minimum found there is given",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -37808,7 +37881,8 @@
    "id": "TIME-FIT-ZERO-ERROR",
    "title": "amplitude_and_angular.py time-fit: where the data fix only the product of dm and S, the errors of both were printed as 0.0 or null with status ok; the covariance must now be positive definite, else all errors are null and the fit fails (exit 1)",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -37955,7 +38029,8 @@
    "id": "GRID-FIT-KINK",
    "title": "covariance_fit.py, tabulated grid: the interpolated chi2 has kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now goes on inside the cells it touches, also from the 16 lowest nodes and, in the fit and the scan points, from the lowest points that a linearized prediction gives for the cells from their centre and corners, and keeps the lowest end",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -38380,7 +38455,8 @@
    "id": "GRID-FIT-NODE-ERROR",
    "title": "covariance_fit.py, tabulated grid: for a best fit on a grid node the error used the width of one cell on both sides, and rounding chose the cell; between cells of unequal width the error was wrong and the mirrored problem gave another one; each side now uses its own cell",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -38528,7 +38604,8 @@
    "id": "CLS-ASYMPTOTIC-TAIL",
    "title": "core/stats/likelihood_limits.py _cls_asymptotic: CLs = p_mu / (1 - p_b) was a ratio of two 1 - Phi, rounding noise where the data disfavour the tested signal by about 7 sigma more than the background-only Asimov data set does, and was set to 1 beyond 8.3 sigma. The search for the limit crosses such values also for ordinary data with shared nuisances: a card with its best fit at mu 0.84 gave 3.764 instead of 1.056. Two bins with 60 events each over 125 gave 0.19 instead of 2.81, n = 0 with b = 880 gave 158620 instead of 2.99, with status ok. Beyond 4 sigma the ratio is taken in closed form with erfcx",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -38762,7 +38839,8 @@
    "id": "POISSON-CLS-UNDERFLOW",
    "title": "core/stats/poisson_diagnostics.py cls-limit: P(N <= n | s + b) / P(N <= n | b) lost its digits when both probabilities fell below 1e-308 (from b = 709 at n = 0): the limit was 1.13 instead of 3.00 at b = 744, with status ok, and a traceback beyond 745. Below 1e-250 the ratio now comes from the logarithms",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -38919,7 +38997,8 @@
    "id": "UPPER-TAIL-P-VALUE",
    "title": "Small p-values were formed as 1 minus a number near 1, or with NormalDist.cdf(-z) = (1 + erf(-z / sqrt 2)) / 2: digits lost below 1e-13 and 0 below 1e-16 with status ok, in intervals.py lrt (significance null), background_functions.py signal-fit and order-select, split_consistency.py, tail_extrapolation.py target sf and data_driven_background.py; expected_bands.py power-curve gave n_critical 67 instead of 68 at z = 8.2 and a traceback at 9. Now erfc, the upper incomplete beta function and expm1",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -39226,7 +39305,8 @@
    "id": "LIKELIHOOD-LIMITS-OTHER-MINIMUM",
    "title": "core/stats/likelihood_limits.py: the fits of shape-limit, shape-significance and shape-gof took one start and could stop in a higher minimum of -ln L, with status ok. Several minima are ordinary when the up and down templates of a systematic lie on the same side of the nominal one: observed upper limit 2.075 instead of 2.037 and q0 183.2 instead of 167.5 (one input), saturated goodness of fit 2.106 instead of 1.573 (another). On the data and their Asimov set the fits now use the search for other minima of intervals.py, each limit is checked by it, and the result warns",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [
@@ -40107,7 +40187,8 @@
    "id": "TEMPLATE-FIT-KINK-SIGMA",
    "title": "syst_templates.py: with the best fit at theta = 0 of a nuisance with piecewise interpolation (code0, the default of shapes, or code1) the error of mu came from differences across the kink, which mix the two sides. With both variations on one side of the nominal yields it was far too small (one bin, 612 background events, +10 % both ways: 0.90 instead of 2.37), with exit 0. An error outside those of the two sides is no longer given (no_sigma); beside a kink it is taken on the side of the best fit",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.96.0"
    },
    "severity": "S1",
    "evidence_tests": [

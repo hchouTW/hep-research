@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
     "introduced_basis": "intervals.py was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -39,6 +43,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -46,7 +53,8 @@
    "database_specific": {
     "introduced_commit": "fc31cf6e65fdfa8af44c1bcc3a6d9cbd57d66a46",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -59,6 +67,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -66,7 +77,8 @@
    "database_specific": {
     "introduced_commit": "03be35fd96bb0d3d9f6ebf12b83e86a83bfee17a",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -80,6 +92,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -87,7 +102,8 @@
    "database_specific": {
     "introduced_commit": "3522077153f7ec93af90fd8234eb17c53ff91285",
     "introduced_basis": "matrix_element.py, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -100,6 +116,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -107,7 +126,8 @@
    "database_specific": {
     "introduced_commit": "021e6546f2000aefee8b452f7cbcfb9d02842a5e",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -120,6 +140,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -127,7 +150,8 @@
    "database_specific": {
     "introduced_commit": "65575ed12d2afea67278f03499d0176abb22bcc0",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -140,6 +164,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -147,7 +174,8 @@
    "database_specific": {
     "introduced_commit": "41de17c0dc42adb10e4111567af0d23424a44d26",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -160,6 +188,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -167,7 +198,8 @@
    "database_specific": {
     "introduced_commit": "4754aac9b7bb36d663dfea6cb8fe45a4c341d0b3",
     "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
-    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -180,6 +212,9 @@
      "events": [
       {
        "introduced": "0.3.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -187,7 +222,8 @@
    "database_specific": {
     "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
     "introduced_basis": "the step was in the file from the first release; 0.3.0 was run on shape-limit (3e5 signal events per unit strength: 3.009 instead of 2.978)",
-    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

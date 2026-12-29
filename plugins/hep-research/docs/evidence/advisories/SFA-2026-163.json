@@ -20,6 +20,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -27,7 +30,8 @@
    "database_specific": {
     "introduced_commit": "0c95da30d622cec5f1b1bb3a9156bc40cc14a44d",
     "introduced_basis": "the tie rule was added in this commit; earlier versions were not run for this advisory",
-    "fixed_commit": "7b18c5939cb800508925270de0f4bbc2df95389e"
+    "fixed_commit": "7b18c5939cb800508925270de0f4bbc2df95389e",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

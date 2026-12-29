@@ -3,7 +3,14 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
-## Unreleased
+## 0.96.0 (2026-12-29)
+
+Minor release (PR #542): science corrections of the statistics tools, the detector-simulation scripts and the Geant4 study benchmarks. 81 new ledger entries, 63 of them S1 (a wrong
+result without a sign of it), all S1 entries signed off by the maintainer; advisories SFA-2026-140 to 149 and 160 to 212. Earlier results can be wrong: scan a project with
+`tools/scifix_advisories.py scan PROJECT_DIR`. Contracts 3.40.0, `CORE_VERSION` 2.7.0 and the profiles are unchanged; adapter `geant4` 0.22.1.
+
+Known limits: a minimum of -ln L that no start of the search reaches is not found, and in the last judging runs three results stayed wrong, each with a warning. The toys of
+`shape-limit` and `shape-significance` look for no other minima. An asymptotic `cls` limit takes 0.7 s in the median (0.2 to 0.3 s before), in rare cases about 3 minutes.
 
 - sci-fix INTERVALS-POI-UNIT (S1, advisory SFA-2026-205; affected since 0.81.0): the limits of `intervals.py cls` and `pcl` and the exact interval of
   `neyman` do not depend on the unit of the POI. **Changed results**: 28.5 instead of 12.2 events at 1e-9 POI units per signal event, and an empty

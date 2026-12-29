@@ -20,6 +20,9 @@
      "events": [
       {
        "introduced": "0.3.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -27,7 +30,8 @@
    "database_specific": {
     "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
     "introduced_basis": "added in this commit; 0.3.0 and 0.93.0 were run and print the wrong number",
-    "fixed_commit": "0b3491732e06a0c5b79eb736b0d86410f07ac67e"
+    "fixed_commit": "0b3491732e06a0c5b79eb736b0d86410f07ac67e",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -40,6 +44,9 @@
      "events": [
       {
        "introduced": "0.14.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -47,7 +54,8 @@
    "database_specific": {
     "introduced_commit": "bb2e0465fc5e7518abd153bf486af497b15e379a",
     "introduced_basis": "added in this commit; 0.14.0 and 0.93.0 were run and print the wrong number",
-    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -60,6 +68,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -67,7 +78,8 @@
    "database_specific": {
     "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
     "introduced_basis": "added in this commit; 0.81.0 and 0.93.0 were run and print the wrong number",
-    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -81,6 +93,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -88,7 +103,8 @@
    "database_specific": {
     "introduced_commit": "1852d04c87c0b088c77c23b7bfa0301eaba35e7d",
     "introduced_basis": "added in this commit; 0.81.0 and 0.93.0 were run and print the wrong number",
-    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -101,6 +117,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -108,7 +127,8 @@
    "database_specific": {
     "introduced_commit": "01486eed206d36209592bb258c86a5d7ad67dd80",
     "introduced_basis": "added in this commit; 0.81.0 and 0.93.0 were run and print the wrong number",
-    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -121,6 +141,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -128,7 +151,8 @@
    "database_specific": {
     "introduced_commit": "00060f43262257a1d6c73acb2697ba2ed9ed816c",
     "introduced_basis": "added in this commit; 0.81.0 and 0.93.0 were run and print the wrong number",
-    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -141,6 +165,9 @@
      "events": [
       {
        "introduced": "0.89.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -148,7 +175,8 @@
    "database_specific": {
     "introduced_commit": "1b8bff62379febb621218b28fdcc5701b7ad0c40",
     "introduced_basis": "added in this commit; 0.89.0 and 0.93.0 were run and print the wrong number",
-    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96"
+    "fixed_commit": "dbfc2db9ef7f98548ca02b83f51195ef53cd7e96",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

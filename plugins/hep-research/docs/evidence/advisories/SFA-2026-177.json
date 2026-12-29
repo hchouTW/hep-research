@@ -20,6 +20,9 @@
      "events": [
       {
        "introduced": "0.43.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -27,7 +30,8 @@
    "database_specific": {
     "introduced_commit": "40737c7a77d4f278162302fddb43788c27f77cfb",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "587bcbf403afd42de8725b1d84e00cb88555af77"
+    "fixed_commit": "587bcbf403afd42de8725b1d84e00cb88555af77",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

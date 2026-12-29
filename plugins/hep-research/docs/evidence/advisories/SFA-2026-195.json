@@ -20,6 +20,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -27,7 +30,8 @@
    "database_specific": {
     "introduced_commit": "0c95da30d622cec5f1b1bb3a9156bc40cc14a44d",
     "introduced_basis": "the distances were added in this commit; earlier versions were not run for this advisory",
-    "fixed_commit": "847fbd86d73fa40651b74c842fc31d614980a26a"
+    "fixed_commit": "847fbd86d73fa40651b74c842fc31d614980a26a",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

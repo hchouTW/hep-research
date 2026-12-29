@@ -20,6 +20,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -27,7 +30,8 @@
    "database_specific": {
     "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
     "introduced_basis": "the engine was added in this commit; 0.81.0 and 0.93.0 were run and print the wrong numbers",
-    "fixed_commit": "6e9b1b16c1cfca87d9cf0556124e9d3ea18b7209"
+    "fixed_commit": "6e9b1b16c1cfca87d9cf0556124e9d3ea18b7209",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -40,6 +44,9 @@
      "events": [
       {
        "introduced": "0.85.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -47,7 +54,8 @@
    "database_specific": {
     "introduced_commit": "e63a58872ac83ab838898e8819f83f1c5263b659",
     "introduced_basis": "the lengths in g were added in this commit; earlier versions were not run for this advisory",
-    "fixed_commit": "6e9b1b16c1cfca87d9cf0556124e9d3ea18b7209"
+    "fixed_commit": "6e9b1b16c1cfca87d9cf0556124e9d3ea18b7209",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

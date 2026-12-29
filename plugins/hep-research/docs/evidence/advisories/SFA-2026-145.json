@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.59.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "8b75203c788529c5eff79a50e95dc9e852d8885a",
     "fixed_commit": "1ae61d79621273673ba85b22a74afe37035399a7",
-    "introduced_basis": "the commit that adds the sampler; first release manifest that lists the file"
+    "introduced_basis": "the commit that adds the sampler; first release manifest that lists the file",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -39,6 +43,9 @@
      "events": [
       {
        "introduced": "0.64.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -46,7 +53,8 @@
    "database_specific": {
     "introduced_commit": "44c6688d2be4701547b5ea5262bd797e4b3e2dea",
     "fixed_commit": "1ae61d79621273673ba85b22a74afe37035399a7",
-    "introduced_basis": "the commit that adds the digitization and its C++ port"
+    "introduced_basis": "the commit that adds the digitization and its C++ port",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -60,6 +68,9 @@
      "events": [
       {
        "introduced": "0.64.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -67,7 +78,8 @@
    "database_specific": {
     "introduced_commit": "44c6688d2be4701547b5ea5262bd797e4b3e2dea",
     "fixed_commit": "0b60c885ab83a73677afced1dcaa466b1b07574d",
-    "introduced_basis": "the commit that adds the digitization and its C++ port"
+    "introduced_basis": "the commit that adds the digitization and its C++ port",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],
