@@ -1,28 +1,28 @@
 {
  "title": "AMS-02 latest-result records per observable (H1 step 1)",
- "verification_date": "2026-11-22",
+ "verification_date": "2026-12-29",
  "queries": [
   {
    "system": "INSPIRE-HEP",
    "query": "collaboration:\"AMS\" and date>2018 and tc:p",
    "sort": "mostrecent",
-   "ran": "2026-11-22",
+   "ran": "2026-12-29",
    "hits": 22,
-   "claim": "ams02:C249"
+   "claim": "ams02:C257"
   },
   {
    "system": "INSPIRE-HEP",
    "query": "collaboration:\"AMS\" and date>=2025",
    "sort": "mostrecent",
-   "ran": "2026-11-22",
+   "ran": "2026-12-29",
    "hits": 11,
-   "claim": "ams02:C249"
+   "claim": "ams02:C257"
   },
   {
    "system": "AMS publications page",
    "url": "https://ams02.space/publications",
-   "ran": "2026-11-22",
-   "claim": "ams02:C249"
+   "ran": "2026-12-29",
+   "claim": "ams02:C257"
   }
  ],
  "read_level": "metadata-only for the query; full-text (whole table) for every transcribed table",
@@ -252,6 +252,148 @@
    ],
    "newer_not_peer_reviewed": [],
    "notes": null
+  },
+  {
+   "observable": "phosphorus flux",
+   "latest": {
+    "source": "ams02:S15",
+    "table": "Supplemental Table SI",
+    "record": "datasets/phosphorus-flux-2026.json",
+    "claim": "ams02:C265"
+   },
+   "also_current": [],
+   "superseded": [],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "chlorine flux",
+   "latest": {
+    "source": "ams02:S15",
+    "table": "Supplemental Table SII",
+    "record": "datasets/chlorine-flux-2026.json",
+    "claim": "ams02:C266"
+   },
+   "also_current": [],
+   "superseded": [],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "argon flux",
+   "latest": {
+    "source": "ams02:S15",
+    "table": "Supplemental Table SIII",
+    "record": "datasets/argon-flux-2026.json",
+    "claim": "ams02:C267"
+   },
+   "also_current": [],
+   "superseded": [],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "potassium flux",
+   "latest": {
+    "source": "ams02:S15",
+    "table": "Supplemental Table SIV",
+    "record": "datasets/potassium-flux-2026.json",
+    "claim": "ams02:C268"
+   },
+   "also_current": [],
+   "superseded": [],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "calcium flux",
+   "latest": {
+    "source": "ams02:S15",
+    "table": "Supplemental Table SV",
+    "record": "datasets/calcium-flux-2026.json",
+    "claim": "ams02:C269"
+   },
+   "also_current": [],
+   "superseded": [],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "fluorine flux",
+   "latest": {
+    "source": "ams02:S15",
+    "table": "Supplemental Table SVII",
+    "record": "datasets/fluorine-flux-2026.json",
+    "claim": "ams02:C270"
+   },
+   "also_current": [],
+   "superseded": [
+    {
+     "source": "ams02:S58",
+     "record": null,
+     "note": "PRL 126, 081102 (2021), 8.5 years"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "sulfur flux",
+   "latest": {
+    "source": "ams02:S15",
+    "table": "Supplemental Table SVIII",
+    "record": "datasets/sulfur-flux-2026.json",
+    "claim": "ams02:C271"
+   },
+   "also_current": [],
+   "superseded": [
+    {
+     "source": "ams02:S60",
+     "record": null,
+     "note": "PRL 130, 211002 (2023), ten years"
+    }
+   ],
+   "newer_not_peer_reviewed": [],
+   "notes": null
+  },
+  {
+   "observable": "phosphorus-to-sulfur flux ratio",
+   "latest": {
+    "source": "ams02:S15",
+    "table": "Supplemental Table SIX",
+    "record": "datasets/phosphorus-to-sulfur-2026.json",
+    "claim": "ams02:C272"
+   },
+   "also_current": [],
+   "superseded": [],
+   "newer_not_peer_reviewed": [],
+   "notes": "read the quotient note in the record before dividing the two fluxes"
+  },
+  {
+   "observable": "chlorine-to-argon flux ratio",
+   "latest": {
+    "source": "ams02:S15",
+    "table": "Supplemental Table SX",
+    "record": "datasets/chlorine-to-argon-2026.json",
+    "claim": "ams02:C273"
+   },
+   "also_current": [],
+   "superseded": [],
+   "newer_not_peer_reviewed": [],
+   "notes": "read the quotient note in the record before dividing the two fluxes"
+  },
+  {
+   "observable": "potassium-to-calcium flux ratio",
+   "latest": {
+    "source": "ams02:S15",
+    "table": "Supplemental Table SXI",
+    "record": "datasets/potassium-to-calcium-2026.json",
+    "claim": "ams02:C274"
+   },
+   "also_current": [],
+   "superseded": [],
+   "newer_not_peer_reviewed": [],
+   "notes": "read the quotient note in the record before dividing the two fluxes"
   },
   {
    "observable": "iron flux",

@@ -69,6 +69,13 @@ Software checks establish contract consistency only, not physical validity.
   give an interval that covers the test sample and the seeds; only these can give "Supported". Every report has the new fields
   `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
+- **AMS-02: the heavy-nuclei paper PRL 136, 241002 (2026; doi 10.1103/d2vf-fw3v) is recorded in full.** Ten new dataset records with values from the
+  official AMS tables: the P, Cl, Ar, K and Ca fluxes, the F and S fluxes updated to 13.5 years, and the P/S, Cl/Ar and K/Ca ratios (the Si flux was
+  there already). Every number was compared with the tables of the PDF. The Supplemental Material is now read; new claims C258-C264 hold the flux
+  definition, the systematic errors, the selection, the primary and secondary components, the fits and the four classes of elements. Two points for users
+  are noted in the records: the header of the official P/S file says "P/Si", and the Cl/Ar ratio at 441-660 GV (0.2878) is not the quotient of the two
+  published fluxes (0.394); the paper's figures show the same difference. The latest-result list was checked again on 2026-12-29.
+  Profile `experiment:ams-02` 2.5.0 (from 2.4.0).
 
 ## 0.94.0 (2026-12-29)
 
