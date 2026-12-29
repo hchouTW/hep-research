@@ -9190,3 +9190,27 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.94.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## 0.95.0 release check (2026-12-29, CI, Slurm and login node)
+
+Release branch `release/0.95.0`, based on `5299474a`, the merge of PR #540. Minor release, approved by the maintainer on 2026-12-29:
+- PR #540: the AMS-02 paper PRL 136, 241002 recorded in full (ten dataset records, claims C257-C274, source S84);
+- profile `experiment:ams-02` 2.5.0; contracts 3.40.0, `CORE_VERSION` 2.7.0, the other profiles and the adapter versions unchanged. No science correction and no tool change.
+
+What changed on the release branch: version 0.95.0 in the same 15 files as 0.94.0; a CHANGELOG `0.95.0` section made from the former `Unreleased` entry; the manifest window of
+the plugin's `.gitattributes` moves to 0.72.0..0.95.0 (0.71.0 dropped). No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| full run of `a59e621b`, the head of PR #540 (same files as `5299474a`), Slurm, 13 parts | pass |
+| numbers of the ten dataset records against the CSV files and the tables of the PDF | equal within rounding |
+| AMS-02 profile tests with version 0.95.0 | pass |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `check_ownership.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check` | pass |
+| CI on PR #540 at its final head | pass |
+| CI on main at `5299474a` | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.95.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
