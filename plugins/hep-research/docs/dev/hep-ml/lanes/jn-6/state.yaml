@@ -1,12 +1,12 @@
 unit: JN-6
-status: gates-running
+status: review
 branch: task/hep-ml-jn6
 found_by_the_gates: apply_bdt.py ignored SIGTERM or SIGINT that arrived while Python closed a file, and wrote its scores; an old fault (JN-1), repaired here with a test. The first
   repair kept the record for the next run of the same process (run 848); it is now empty before and after each run
 base: f1198dd7c13911ab4e003dbbda660016bd4da16b  # train 23
 taken_in: 34221e5deb640ced6f214d2544c8000233bdb5ce  # train 25 (JN-4 and I); then 9d63e5f01, train 26 (Q3). Both by a plain merge with the attributes of the driver,
   # because the test list in tests.yml collided: both additions kept
-head: ef6355e9c38cc1fa221f73c9065e35cd1a7582c0  # commit of the gates; later commits change only this folder
+head: dd6595a06fcf76bd055acf9331ec586cb1d410b2  # last commit that changes more than this folder. Not every gate ran on it, see gates
 card_sha256: d6664cec8ba28a076ddc64342da27abcdeb922b2ce8c8688f09c9712f9cbcda7
 items:  # one line for each item of the list of this join
   near misses in bursts (R2-m1 of JN-1, required): done, the line of the review; test_bursts_in_milliseconds, study coarse_stamps.py, 300/1,000,000 included.
@@ -27,12 +27,33 @@ rows:
   M2: met, 0 refused in every case (base 13 of 40 for trains cut to tenths, 0 else). The power law gave only 5 near misses in 160 samples, so it tests little
   M3: met, 40 of 40 alone and among; with 3 rows for each event 40 of 40 alone, 0 of 40 among (base 36 of 40)
   R1, R2, S2, T1, T2, T3, W1: tests of the normal run
-  R3, S1: met, 93 answers of the readers and 17 files or calls of both BDT tools equal
-  R4: met, 5 pairs for each format, time 0.97 to 1.02 and memory 1.00 of the base
+  R3, S1: met, 93 answers of the readers and 17 files or calls of both BDT tools equal; again in run 861 on dd6595a06
+  R4: met, run 861 on dd6595a06, 5 pairs for each format - time 0.99 to 1.01 and memory 0.99 to 1.00 of the base. A copy of the head that holds 100 MB more is over the limit
+    in each format (1.30 to 2.49). The memory of run 834 (1.00) was not valid, it had the size of the starting process as its floor (review 1, M1); its time was 0.97 to 1.02
   T4: met with the split test of the base, run 840 - null 4 and 1 of 200 (limit 19), fault of one bin found 100 of 100 with "all bins" silent 100, 100 events inconclusive
     51 of 51. Toys, seeds and limits of the study of lane I (its card rows Z1, L1, P2), fixed there before this run
   W2: met, at most 0.1% for every k; 200 of 200 real cases named
-  variants: 59 of 59 found (55 in run 841, 4 for the signal alone on the login node)
+  variants: 55 of 55 in run 841 at 7138c8099, 4 of 4 for the signal (repair of 6b423a3a8 to d060fce63) and 12 of 12 for review 1 (code of dd6595a06), both on the login node. The 55 were not repeated on the last head
+review_1:  # of ef6355e9c, 0 critical, 1 major, 4 minor
+  M1: done, tables written by another process, VmHWM read after exec, new part "memory" with the heavy copy; the condition of R4 is unchanged and met
+  m1: done, the parts come from pyarrow (table_reader.parquet_files), so files behind links are in the hash and in the check for changes; --out behind a link is refused too
+  m2: done, a part whose type can change values in the type of the first part is refused, also in train_bdt.py, which read it before (changelog). Wider types stay
+  m3: done, see gates
+  m4: done, test_a_signal_whose_exception_python_drops starts its second run with a signal left over, and a variant
+gates:  # what ran where; the train repeats every module, bdt, torch and the readers on the cluster before anything lands
+  G1: static part complete on dd6595a06, on the login node, 31 passed, 2 skipped (the two that need a command-line client)
+  G2: all 128 modules of the lane set on dd6595a06, each in a process of its own on the login node, 2 to 4 at a time. 2,247 tests ran, none failed, 7 skipped
+    (test_gpu_real 4, test_hep_ml_skill 2, test_domain_shift_report 1). The four shards on the cluster never passed together (runs 839 and 848, see failed_runs)
+  G3: on dd6595a06, on the login node, by run_required_backends.py - the five modules of the readers, and six of the BDT list that the last change touches (test_apply_bdt,
+    test_train_bdt, test_join_split_test, test_bdt_inputs_and_backends, test_bdt_evaluation, test_join_bdt_chain). The whole BDT list and the readers passed in run 853 on
+    ef6355e9c, both torch parts only in run 839 on 7138c8099; no torch code of this unit changed since, but train 26 was taken in between
+  G4: on dd6595a06 against 9d63e5f01 (train 26), on the login node
+  G5, G6: part of G1
+  G7: 8998 bytes, 16927 with ml-analysis.md, on dd6595a06
+  G8: tests of the normal run in G2 (test_cli_robustness, test_apply_bdt, test_join_split_test)
+  G9: na, no new statement from a publication
+  ACC: R3, S1, R4 in run 861 on dd6595a06; R1, R2, S2, T1, T2, T3, W1 in G2. M1, M2, M3, W2 in run 830 (59cff042a) and T4 in run 840 (7138c8099), before the last changes, which touch
+    neither the rule for near misses nor the split test, but the reading of Parquet folders, the record of signals and --out
 notes:
   - T3, one file per process - no finding, but exit 3, because the asked comparison of sources does not exist; this is the rule of lane O1
   - the other scripts with signals (looked at, not changed) - search_hyperparameters.py keeps the signal and checks it before and after every training, so only a signal that is lost
@@ -50,5 +71,5 @@ failed_runs:
     needed xgboost, but the module is not in that list; test moved to test_join_split_test.py
   848: gates at 6b423a3a8, 2 of 10 tasks failed, both in test_apply_bdt - the record of a signal stayed set. Repaired; the whole module passed 4 times, twice in each of two
     processes at the same time
-core_hours: 14.1  # 12 declared, 15 hard limit; two repeats of the gates
-next_action: review
+core_hours: 14.3  # 12 declared, 15 hard limit; two repeats of the gates
+next_action: train. Review 2 of dd6595a06 had 0 critical, 0 major; its two new minors (integer to half precision, link to a missing file) go to FIX-3
