@@ -219,6 +219,32 @@ class AskAfterTests(unittest.TestCase):
         self.assertEqual(self.outcome([], "Which detector?"), "pass")
 
 
+class HandoverTests(unittest.TestCase):
+    """A case may name one skill that opens first and hands over to the owner (handover_from)."""
+
+    def score(self, skills, **case):
+        return rre.score_turn("hep-statistics", {"skills": skills, "is_error": False, "final_text": ""}, case)
+
+    def test_the_owner_must_be_opened(self):
+        case = {"handover_from": "hep-detector"}
+        self.assertTrue(self.score(["hep-statistics"], **case)["strict"])
+        both = self.score(["hep-detector", "hep-statistics"], **case)
+        self.assertEqual((both["strict"], both["first_skill"], both["outcome"]), (True, "hep-detector", "pass-handover"))
+        self.assertEqual(self.score(["hep-detector", "hep-theory", "hep-statistics"], **case)["outcome"], "wrong-skill")
+        self.assertEqual(self.score(["hep-detector"], **case)["outcome"], "wrong-skill")
+        self.assertEqual(self.score(["hep-theory", "hep-statistics"], **case)["outcome"], "wrong-skill")
+        self.assertEqual(self.score([], **case)["outcome"], "no-skill")
+
+    def test_compare_names_a_case_that_now_needs_the_handover(self):
+        row = {"id": "c", "strict": True, "lenient": True, "outcome": "pass-handover"}
+        base = {"meta": {}, "cases": {"c": {"strict": True, "lenient": True, "outcome": "pass"}}}
+        report = rre.compare({"meta": {}, "cases": [row]}, base)
+        self.assertEqual((report["now_by_handover"], report["regressions"]), (["c"], []))
+
+    def test_without_the_field_the_order_counts(self):
+        self.assertEqual(self.score(["hep-detector", "hep-statistics"])["outcome"], "wrong-skill")
+
+
 class SessionDirTests(unittest.TestCase):
     def test_session_dir_is_the_cli_encoding_of_the_working_directory(self):
         class A:

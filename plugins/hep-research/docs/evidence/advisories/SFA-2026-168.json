@@ -1,0 +1,56 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-168",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "TEMPLATE-FIT-NAIVE-STALLED"
+ ],
+ "summary": "template_fit.py: the template fits could stop below the maximum of their likelihood with status ok, when templates are similar or a yield is small: the naive fit at a yield of 0 instead of 46 events in 2.5e6, the Barlow-Beeston fit at 2.16 +- 1.53 instead of 2.00 +- 1.41 in 1e6. The yields, their errors and the error inflation were wrong.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/template_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the naive fit was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "056dfdba00060ede780e58cfc8f1e4780db550b7"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "naive, Barlow-Beeston and effective-likelihood yields and their errors",
+   "error inflation"
+  ],
+  "bias": "in both directions; a yield at its floor 0 while the maximum is elsewhere",
+  "trigger": "several templates of similar shape, or a yield of up to about 100 events beside 1e5 or more"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/template_fit.py"
+   ],
+   "how_to_recognize": "a template fit with three or more templates, with more than 1e6 data events, with a yield below 100 events, or whose diagnostics have an outcome other than converged; among the other fits about one changed yield in 20 is missed, by 0.02 to 0.07 of its error"
+  }
+ },
+ "remedy": "Repeat the fit with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/2a250f3624a44942e788b8d4404447cdbe4a0329",
+  "https://github.com/hchouTW/hep-research/commit/086660bcb61a7b273278f25a987aecaaacb73ae8",
+  "https://github.com/hchouTW/hep-research/commit/056dfdba00060ede780e58cfc8f1e4780db550b7"
+ ]
+}

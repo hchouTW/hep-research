@@ -674,7 +674,9 @@ def regime(spec: dict, point: dict, model) -> dict:
     rs = [ik / sk for sk, ik in zip(s, i) if sk > 0]
     orphan = any(sk == 0 and ik != 0 for sk, ik in zip(s, i))
     r = rs[0] if rs else None
-    constant = bool(rs) and not orphan and all(abs(x - rs[0]) <= R_TOL * max(1.0, abs(rs[0])) for x in rs)
+    # relative to the ratio itself; an interference of 0 may be left as a rounding, 1e-14 of sqrt(background / signal)
+    least = 1e-14 * math.sqrt(max(0.0, min((bk / sk for bk, sk in zip(b, s) if sk > 0), default=0.0)))
+    constant = bool(rs) and not orphan and all(abs(x - rs[0]) <= max(R_TOL * max(map(abs, rs)), least) for x in rs)
     out: dict = {"sigma_g": sig_g if math.isfinite(sig_g) else None, "sigma_h": sig_h if math.isfinite(sig_h) else None,
                  "constant_ratio": constant, "r": r if constant else None, "symmetric": constant}
     if constant:
@@ -1338,13 +1340,14 @@ class _BoundSearch:
         return piece if a is None or c is None or a > c else [a, c, piece[2]]
 
     def nudge(self, g: float, sign: float, f):
-        """The nearest g on the side sign with a finite -ln L, within EDGE of g (None: there is none)."""
-        step = 0.0
-        while step <= self.EDGE * max(1.0, abs(g)):
+        """The nearest g on the side sign with a finite -ln L, within EDGE of g (None: there is none). Lengths are
+        relative to size, the larger of g and the width of g_range, since g has no natural unit."""
+        step, size = 0.0, max(abs(g), self.hi - self.lo)
+        while step <= self.EDGE * size:
             v = g + sign * step
             if self.lo <= v <= self.hi and math.isfinite(f(self._at(v))):
                 return v
-            step = max(2.0 * step, 1e-16 * max(1.0, abs(g)))
+            step = max(2.0 * step, 1e-16 * size)
         return None
 
     def usable(self, g: float, f) -> float:
@@ -1436,7 +1439,8 @@ class _BoundSearch:
         starts = [(q, x, None) for q, x in self._starts(f, pieces, aux)] if full else []
         for g0, g1, x in extra:
             for q, (a, c, _k) in enumerate(pieces):
-                if a - self.EDGE * max(1.0, abs(a)) <= x[self.p] <= c + self.EDGE * max(1.0, abs(c)):
+                slack = self.EDGE * (self.hi - self.lo)
+                if a - slack <= x[self.p] <= c + slack:
                     z = list(x)
                     z[self.p] = min(c, max(a, x[self.p]))
                     if math.isfinite(f(z)):
@@ -1547,12 +1551,16 @@ def _make_signed(base):
                     best = r
             if best is None:
                 best = iv.Fit(base_x, math.inf, False, ["no_finite_start"])
+            low = min((r for r in seen if not r.ok and math.isfinite(r.nll)), key=lambda r: r.nll, default=None)
+            if self.bound is None and best.ok and low is not None and low.nll < best.nll - iv.LOWER_TOL:
+                best = iv.Fit(low.x, low.nll, False, ["refused_start_is_lower", *low.reasons], low.at_bound)
             # the starts above reach only the minima around g = 0 and -r / 2, and not those on the positivity bound
             if self.bound is not None:
                 best = self.bound.search(f, dataset, seen, cand[:len(starts)], best)
                 if best.ok and f.low < best.nll - iv.DNLL_TOL:      # never a result above a point that was evaluated
                     best = iv.Fit(best.x, best.nll, False, ["lower_point_without_minimum"])
                 self._note(best)
+            best.constant = self.model.objective_constant(dataset)
             self.log.record(iv._Verdict(best))
             return best
 
@@ -1585,6 +1593,7 @@ def _make_signed(base):
                 again = self.bound.conditional_fit(self.nll_fn(dataset), dataset, float(mu), [r])
                 if again.nll < r.nll - iv.DNLL_TOL:
                     r = again
+            r.constant = self.model.objective_constant(dataset)
             self.log.record(iv._Verdict(r))
             return r
 
@@ -2070,7 +2079,7 @@ def _grid_warning(g_hat: float, rows: list, excluded: list, limits: dict | None)
     """[a warning] when the grid is too coarse to show the accepted set around the best fit: neither grid value next to
     g_hat in its allowed interval is accepted, or a CLs limit lies on the wrong side of g_hat."""
     ends = [-math.inf] + [e for q in excluded for e in q] + [math.inf]
-    tol = 1e-9 * max(1.0, abs(g_hat))
+    tol = 1e-9 * max(abs(v) for v in (g_hat, *(r["g"] for r in rows)))
     a, c = next(((a, c) for a, c in zip(ends[::2], ends[1::2]) if a - tol <= g_hat <= c + tol), (-math.inf, math.inf))
     near = [r for r in rows if a - tol <= r["g"] <= c + tol]
     sides = [max((r for r in near if r["g"] <= g_hat), key=lambda r: r["g"], default=None),

@@ -267,7 +267,7 @@
      "radiation_length_mm": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "description": "CV-B2: X0 from the independent source (material-definition, multiple-scattering-reference scope)"
+      "description": "CV-B2: X0 from the independent source (material-definition, multiple-scattering-reference scope; stopping-power: path excess by multiple scattering, without it the shortest of all elements is assumed)"
      }
     },
     "additionalProperties": false,

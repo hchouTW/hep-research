@@ -294,6 +294,20 @@
       "reason": "the Hessian of the free parameters at the MLE must be positive definite; otherwise no Wald error exists (use profile or neyman)"
      },
      {
+      "id": "sigma-step-error",
+      "check": {
+       "computed": "sigma_step_error",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the error of sigma from the finite-difference step, estimated as twice its largest change at two and three times the step, must be at most this fraction (1 % is a choice, intervals.SIGMA_STEP_TOL); otherwise no Wald error is given (use profile or neyman)"
+     },
+     {
       "id": "hessian-conditioning",
       "check": {
        "computed": "condition_number",

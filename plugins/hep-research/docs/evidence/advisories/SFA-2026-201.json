@@ -1,0 +1,76 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-201",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR"
+ ],
+ "summary": "The single-bin and multi-bin limits of likelihood_limits.py divide the difference between the profiled and the nominal background by the given error. When the error is far below the rounding of the background, for example 1e-18 written for \"no error\", the rounding is divided by it and the limit is wrong with exit 0. An error of exactly 0 was always handled correctly. The same happened when the background itself is a numerical filler far below the signal in its bin, with an error of its own size.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/likelihood_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the division was in the file from the first release; 0.3.0 was run on multibin-limit (0.2613 instead of 2.0189)",
+    "fixed_commit": "b4fc301f8bc5b8766de180132f11bb0a9f48cb05"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/expected_bands.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "00060f43262257a1d6c73acb2697ba2ed9ed816c",
+    "introduced_basis": "the tool, whose limits are those of likelihood_limits.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "b4fc301f8bc5b8766de180132f11bb0a9f48cb05"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "upper limits of profile-limit, profile-cls, profile-fc, neyman-limit and multibin-limit",
+   "expected bands of these limits"
+  ],
+  "bias": "in either direction. Examples at CL 0.95: multibin-limit 0.26 instead of 2.02 (bins 3, 2 with backgrounds 2.3, 0.9 and errors 1e-18), profile-cls 10.30 instead of 6.44 (n 3, b 2.3, error 1e-30), +2 sigma expected limit 5.57 instead of 10.66 (b 2.3, error 1e-18); with a filler bin, 31.79 instead of 7.218 (n 1, b 2.8e-16, error 1.6e-16, s 0.51)",
+  "trigger": "a non-zero error of the background (sigma_b, sigma per bin, sigma of the common scale, mc_stat) below 1e-9 of the background in the input, or an error of the background below about 1e-9 of s + b in a bin, also when it is not small against b (backgrounds below about 1e-9 written to fill empty bins)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/likelihood_limits.py",
+    "skills/hep-statistics/scripts/expected_bands.py"
+   ],
+   "how_to_recognize": "a non-zero error of the background (sigma_b, sigma per bin, sigma of the common scale, mc_stat) below 1e-9 of the background in the input, or an error of the background below about 1e-9 of s + b in a bin, also when it is not small against b (backgrounds below about 1e-9 written to fill empty bins). Wrong results were seen from about 1e-12 of the background downwards; results with a larger error are not affected"
+  }
+ },
+ "remedy": "Run the tool again with the fixed version. With an older version, write 0 for a background without error. Write 0 for a filler background and for its error, or leave out the bin's error.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/c098c653bc4887def9915f5b6b9a66ce145c3988",
+  "https://github.com/hchouTW/hep-research/commit/b4fc301f8bc5b8766de180132f11bb0a9f48cb05"
+ ]
+}

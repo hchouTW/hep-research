@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-182",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "UNBINNED-PROFILE-ROOT-ABSOLUTE-TOLERANCE"
+ ],
+ "summary": "unbinned_fit.py located the ends of a profile interval with an absolute tolerance. A parameter with a small error in the unit of the data got wrong ends with exit 0.",
+ "affected": [
+  {
+   "paths": [
+    "adapters/unbinned-fit/assets/unbinned_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the affected code was added in this commit, by search of the history; the code before 0.93.0 was not run for this advisory",
+    "fixed_commit": "7831af3bad20422c1790aeac01bc128c1673004f"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "profile_interval of mu, sigma or slope"
+  ],
+  "bias": "an end is off by up to 0.38 errors when the error is below 1e-6 in the unit of the data, by about 2 % of the error at 1e-5",
+  "trigger": "profile_parameter mu, sigma or slope with an error below about 1e-4 in its unit"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "adapters/unbinned-fit/assets/unbinned_fit.py"
+   ],
+   "how_to_recognize": "profile_interval of a parameter whose value in hesse_errors is below 1e-3"
+  }
+ },
+ "remedy": "Repeat the fit with the fixed version, or give the data in a unit in which the error is of order 1.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/7831af3bad20422c1790aeac01bc128c1673004f"
+ ]
+}

@@ -1,0 +1,206 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-193",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "INTERVALS-WIDE-PARAMETER"
+ ],
+ "summary": "The core fitter (core/stats/intervals.py, and the tools that use it) works with steps and bound tolerances of a fixed size. A parameter much wider than its unit, for example a signal strength with 1e-5 events per unit, looks flat to them. It was held at its start value or on its bound as if that were a minimum, with exit 0.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/intervals.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
+    "introduced_basis": "intervals.py was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/uncertainty_breakdown.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "fc31cf6e65fdfa8af44c1bcc3a6d9cbd57d66a46",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/syst_templates.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "03be35fd96bb0d3d9f6ebf12b83e86a83bfee17a",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/matrix_element.py",
+    "skills/hep-statistics/scripts/matrix_element_likelihood.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3522077153f7ec93af90fd8234eb17c53ff91285",
+    "introduced_basis": "matrix_element.py, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/oscillation_stats.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "021e6546f2000aefee8b452f7cbcfb9d02842a5e",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "65575ed12d2afea67278f03499d0176abb22bcc0",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/point_source.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "41de17c0dc42adb10e4111567af0d23424a44d26",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/multi_era_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "4754aac9b7bb36d663dfea6cb8fe45a4c341d0b3",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "best-fit values",
+   "test statistic and p-value of lrt",
+   "cls limits",
+   "both ends of the profile interval",
+   "sigma"
+  ],
+  "bias": "large: with 25 and 35 events observed and 10 +- 10 % expected per bin, p 0.5 instead of 6.3 standard deviations, and a limit twice too high",
+  "trigger": "a parameter whose uncertainty is above about 1e3 units, mostly with a start at 0 or on a bound"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py",
+    "skills/hep-statistics/scripts/uncertainty_breakdown.py",
+    "skills/hep-statistics/scripts/syst_templates.py",
+    "core/stats/matrix_element.py",
+    "skills/hep-statistics/scripts/matrix_element_likelihood.py",
+    "skills/hep-statistics/scripts/oscillation_stats.py",
+    "skills/hep-statistics/scripts/resonance_search.py",
+    "skills/hep-statistics/scripts/point_source.py",
+    "skills/hep-statistics/scripts/multi_era_fit.py"
+   ],
+   "how_to_recognize": "a result with a parameter whose uncertainty is above about 1e3 units, or a best fit at its start value or on a bound. In 1,084 accepted results of 0.93.0 on random problems all 6 wrong fits or ends that the rule of SFA-2026-146 did not find had this mark. It also marks right results"
+  }
+ },
+ "remedy": "Run again with the fixed version. With an older version, write the parameter in a unit in which its uncertainty is about 1.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+ ]
+}

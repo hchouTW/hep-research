@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-163",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "TWO-SAMPLE-ENERGY-TIE-TOLERANCE"
+ ],
+ "summary": "two_sample.py with the energy statistic and --scale none: for data in a small unit the p-value was too large, up to 1, with exit 0.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/distribution_tests.py",
+    "skills/hep-statistics/scripts/two_sample.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "0c95da30d622cec5f1b1bb3a9156bc40cc14a44d",
+    "introduced_basis": "the tie rule was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "7b18c5939cb800508925270de0f4bbc2df95389e"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "permutation and bootstrap p-value of the energy test"
+  ],
+  "bias": "too large; 160 of 500 random inputs with units from 1e-18 to 1e3 changed",
+  "trigger": "--scale none and data whose spread is below about 1e-8 in the unit of the input"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/distribution_tests.py",
+    "skills/hep-statistics/scripts/two_sample.py"
+   ],
+   "how_to_recognize": "an energy-test result with scale none for coordinates whose spread is below 1e-7 in the unit of the input"
+  }
+ },
+ "remedy": "Repeat the test with the fixed version, or with --scale pooled-std.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/7b18c5939cb800508925270de0f4bbc2df95389e"
+ ]
+}

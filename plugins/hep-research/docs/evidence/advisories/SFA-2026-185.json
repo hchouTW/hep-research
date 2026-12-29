@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-185",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "CR-SPECTRUM-LAFFERTY-WYATT-RISING"
+ ],
+ "summary": "cr_spectrum_powerlaw_fit.py --bin-centre lafferty-wyatt put the points of a rising or flat spectrum on the bin edges.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-measurement/scripts/cr_spectrum_powerlaw_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.11.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "9257d7b5d0ea7a7a84bba74113ab32f774cd19e9",
+    "introduced_basis": "the affected code was added in this commit, by search of the history; the code before 0.93.0 was not run for this advisory",
+    "fixed_commit": "1acfc255084f109fde6ad178a18b4f49d8893ffa"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "point_energies, index, index_below, index_above, chi2 and the pivot flux"
+  ],
+  "bias": "for J = E in bins of ratio 1.2 to 1.8 the index is off by 0.16 (21 of its errors); larger for steeper rises and wider bins",
+  "trigger": "--bin-centre lafferty-wyatt with a model that rises, is flat or has a maximum in any bin"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-measurement/scripts/cr_spectrum_powerlaw_fit.py"
+   ],
+   "how_to_recognize": "a run with --bin-centre lafferty-wyatt whose index, index_below or index_above is below 0.01"
+  }
+ },
+ "remedy": "Repeat the fit with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/1acfc255084f109fde6ad178a18b4f49d8893ffa"
+ ]
+}

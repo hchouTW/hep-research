@@ -340,19 +340,27 @@ class Problem:
         import numpy as np
         from scipy.optimize import minimize
 
+        unit = poi_unit(low, high)
+
         def f(z):
-            v, g, dmu = self.nll(float(z[0]), z[1:])
-            return v, np.concatenate([[dmu], g])
-        bounds = [(low, high)] + [(None, None)] * self.dim
-        res = minimize(f, np.concatenate([[mu0], np.asarray(p0, float)]), jac=True, method="L-BFGS-B",
+            v, g, dmu = self.nll(float(z[0]) * unit, z[1:])
+            return v, np.concatenate([[dmu * unit], g])
+        bounds = [(low / unit, high / unit)] + [(None, None)] * self.dim
+        res = minimize(f, np.concatenate([[mu0 / unit], np.asarray(p0, float)]), jac=True, method="L-BFGS-B",
                        bounds=bounds, options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 5000})
-        mu = float(res.x[0])
+        mu = min(max(float(res.x[0]) * unit, low), high)
         val, p, ok = self.profile(mu, res.x[1:])   # polish the nuisances at the found POI
         return mu, val, p, ok and (bool(res.success) or abs(f(res.x)[1][0]) < GRAD_TOL or mu in (low, high))
 
     def nuisance_values(self, p) -> dict:
         return {i: {k: self.nu(p, i, k) for k in self.terms[i].nuisances} for i in self.ids
                 if self.terms[i].nuisances}
+
+
+def poi_unit(low: float, high: float) -> float:
+    """The width of the POI range: the minimizer's and the root finder's tolerances are fractions of it, so that a
+    cross-section of 1e-45 cm^2 and a signal strength are searched alike."""
+    return high - low
 
 
 def fit(problem: Problem, low: float, high: float, n_grid: int) -> dict:
@@ -385,7 +393,7 @@ def fit(problem: Problem, low: float, high: float, n_grid: int) -> dict:
         if g_inner >= 0:   # no sign change even at the maximum: the profile is inconsistent, so not converged
             bracket_ok[0] = False
             return inner
-        return float(brentq(g, float(grid[n]), inner, xtol=1e-12, rtol=1e-12))
+        return float(brentq(g, float(grid[n]), inner, xtol=1e-12 * poi_unit(low, high), rtol=1e-12))
     ends, inside = [None, None], [True, True]
     left = [n for n in range(len(grid)) if grid[n] < mu_hat and vals[n] > target]
     right = [n for n in range(len(grid)) if grid[n] > mu_hat and vals[n] > target]

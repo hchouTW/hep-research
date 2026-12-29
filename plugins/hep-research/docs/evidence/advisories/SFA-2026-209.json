@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-209",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "GEANT4-DL-CONTROL-TOLERANCE"
+ ],
+ "summary": "The detection limit of geant4_benchmarks.py used the tolerance of the nominal run, but a control is caught by its own tolerance.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.39.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3710ac62e694706fb68e93c30e094b54a987864e",
+    "fixed_commit": "0a0a03fdb7e0e6aa7e0aebd8677c9c703ee87080",
+    "introduced_basis": "the commit that computes the limit from the combined standard error of the shift"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "negative_control.detection_limit_relative, scope.detection_limit_relative and at_claimed_detection_limit of every reference and setup-matched benchmark"
+  ],
+  "bias": "detection limit too low: 14 to 25 % for a control with twice the standard error of the nominal, 26 to 39 % at four times (accuracy 3 %, k 3, block scatter 2 %); a shift of that size is caught less often than 0.977",
+  "trigger": "a negative control with a larger standard error than the nominal (fewer events)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
+   ],
+   "how_to_recognize": "a control entry without tolerance_total whose standard error, sqrt(se_of_shift^2 - relative_se^2), exceeds relative_se"
+  }
+ },
+ "remedy": "Run geant4_benchmarks.py again on the stored summaries or crossings with the fixed version; no Geant4 run is needed.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/0a0a03fdb7e0e6aa7e0aebd8677c9c703ee87080"
+ ]
+}

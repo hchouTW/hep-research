@@ -92,6 +92,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 
 import argparse
 import copy
+import itertools
 import json
 import math
 import sys
@@ -275,10 +276,54 @@ def asimov(ts: TemplateSet, mu: float) -> tuple[list, list]:
     return ts.model.expected(mu, [0.0] * ts.k), ts.model.aux_obs()
 
 
+SIDE_TOL = 0.02     # an error of mu may lie this far outside the errors of the sides of a kink
+KINK_NOTE = ("no-error: the best fit lies at 0 of {}, where its piecewise interpolation (code0 or code1) changes its slope. mu_hat is certified, "
+             "but -ln L has no second derivative there and so no Hessian error; use code4p or code4, or a profile interval")
+
+
+def _one_side(d: dict, sign: int, bins: list) -> dict:
+    """The nuisance d with the variation of one side of theta = 0 continued to the other: smooth, and equal to d on that side."""
+    given, other = (("up", "down") if sign > 0 else ("down", "up")) if d["kind"].endswith("_shape") else (("hi", "lo") if sign > 0 else ("lo", "hi"))
+    if d["kind"].endswith("_shape"):
+        nominal = [x["b" if d["kind"] == "background_shape" else "s"] for x in bins]
+        return {**d, other: [2.0 * v - u for u, v in zip(d[given], nominal)]}
+    return {**d, other: 1.0 / d[given] if d["interpolation"] == "code1" else 2.0 - d[given]}
+
+
+def _errors_of_the_sides(ts: TemplateSet, counts: list, aux: list, x: list, idx: list, sides: dict) -> list | None:
+    """sigma_mu at x on each combination of the sides (sides: position in x -> signs) of the kinked nuisances, each from the Hessian of the
+    smooth -ln L of that combination; None when one of them has none, or falls from x, so that the kink itself holds the fit."""
+    out = []
+    for signs in itertools.product(*sides.values()):
+        nuis = list(ts.nuis)
+        for i, sign in zip(sides, signs):
+            nuis[i - 1] = _one_side(nuis[i - 1], sign, ts.bins)
+        model = ll._ShapeModel(ts.bins, nuis, ts.chol)
+
+        def smooth(v, model=model):
+            return model.nll(v[0], list(v[1:]), counts, aux)
+        hess, _ = iv.checked_hessian(smooth, x, idx, [0])
+        if hess is None:
+            return None
+        try:
+            size = [math.sqrt(1.0 / hess[a][a]) for a in range(len(idx))]
+            slope = [(smooth([v + 1e-2 * s * (j == i) for j, v in enumerate(x)]) - smooth([v - 1e-2 * s * (j == i) for j, v in enumerate(x)]))
+                     / (2e-2 * s) for i, s in zip(idx, size)]
+            step = solve(hess, [[g, 1.0 if a == 0 else 0.0] for a, g in enumerate(slope)], error=TemplateError, what="Hessian")
+        except (TemplateError, LinAlgError, ValueError, ZeroDivisionError):
+            return None
+        if not (step[0][1] > 0 and 0.5 * sum(g * v[0] for g, v in zip(slope, step)) < iv.DNLL_TOL):
+            return None
+        out.append(math.sqrt(step[0][1]))
+    return out
+
+
 def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: float = 0.0,
             fixed: dict | None = None, start: list | None = None) -> dict:
     """Bounded fit of (mu, theta) with the indices of fixed (into theta) held; mu_hat, its Hessian sigma (None when
-    the Hessian is not positive definite) and the fit verdict."""
+    the Hessian is not positive definite or sigma depends on the finite-difference step) and the fit verdict.
+    Templates give -ln L several minima easily: the search of intervals.py looks for them (intervals.other_minima), the lowest one
+    found is used, and several_minima lists the converged ones."""
     model = ts.model
     fixed = fixed or {}
 
@@ -291,29 +336,66 @@ def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: f
     bound = guard.bound
     lower = [poi_lower] + [(-bound if bound is not None else None)] * k
     upper = [None] + [(bound if bound is not None else None)] * k
+    several: list = []
     x0 = list(start) if start else [max(1.0, poi_lower), *([0.0] * k)]
     for j, v in fixed.items():
         x0[1 + j] = float(v)
     free = [0] + [1 + j for j in range(k) if j not in fixed]
-    r = iv._bounded_fit(f, x0, free, lower, upper)
+    kinks = [1 + j for j, d in enumerate(ts.nuis) if d.get("interpolation", "code0" if d["kind"].endswith("_shape") else "") in ("code0", "code1")]
+    found = iv._Lowest(f, free, lower, upper, kinks)
+    found.plain = lambda x: model.nll(x[0], list(x[1:]), counts, aux)
+    found.attempt(x0)
+    if found.ok:                             # the search itself is not a point of the fit: the guard does not judge it
+        found.f = found.plain
+        first = found.best
+        ends = iv.other_minima(found, {1 + j: (0.0, 1.0) for j in range(k) if j not in fixed})
+        if found.best is not first:
+            f(found.best.x)
+        several = iv.minima.distinct([e for e in ends if e[0] <= found.best.nll + iv.FAR_END], free)
+    r = found.result()
     out = {"ok": bool(r.ok), "mu_hat": r.x[0], "theta": dict(zip(ts.names, r.x[1:])), "nll": r.nll,
            "sigma_mu": None, "reasons": list(r.reasons)}
     if r.at_bound:
         out["at_bound"] = {("mu" if i == 0 else ts.names[i - 1]): s for i, s in r.at_bound.items()}
-    if r.ok:
+    if found.unsearched:
+        out["other_minima_not_searched"] = True
+    if len(several) > 1:
+        out["several_minima"] = [{"mu": e[1][0], "delta_nll": e[0] - several[0][0]} for e in several]
+    kinked = [ts.names[i - 1] for i in kinks if i in free and r.ok and (r.at_bound.get(i) == "kink" or abs(r.x[i]) < iv.KINK_NEAR)]
+    if any(r.at_bound.get(i) == "kink" for i in kinks):
+        out["no_sigma"] = KINK_NOTE.format(", ".join(kinked))
+    elif r.ok:
         idx = [i for i in free if i not in r.at_bound]
         if 0 in idx:
-            hess = iv._hessian(f, r.x, idx)
+            hess, _ = iv.checked_hessian(f, r.x, idx, [0])
             try:
+                if hess is None:
+                    raise TemplateError(iv.STEP_REFUSAL)
                 cholesky(hess, "Hessian", error=TemplateError)
                 col = solve(hess, [[1.0 if a == 0 else 0.0] for a in range(len(idx))], error=TemplateError,
                             what="Hessian")
                 out["sigma_mu"] = math.sqrt(col[0][0]) if col[0][0] > 0 else None
             except (TemplateError, LinAlgError):
                 out["sigma_mu"] = None
-            if out["sigma_mu"] is None:
+            on = iv.at_kinks(found.plain, r.x, kinks, free, lower, upper) if kinked and hess is not None else None
+            if out["sigma_mu"] is not None and any(i in idx for i in kinks):
+                held = [i for i in kinks if on is not None and on.at_bound.get(i) == "kink"]
+                errors = _errors_of_the_sides(ts, counts, aux, on.x if held else r.x, idx,
+                                              {i: (1, -1) if i in held else (1,) if r.x[i] > 0 else (-1,) for i in kinks if i in idx})
+                if errors is None and held:
+                    out["sigma_mu"] = None
+                elif errors and not (1 - SIDE_TOL) * min(errors) <= out["sigma_mu"] <= (1 + SIDE_TOL) * max(errors):
+                    out["sigma_mu"] = None if held else errors[0]      # differences taken across a kink mix the two sides
+                if out["sigma_mu"] is not None:
+                    on = None
+            if on is not None and on.nll <= r.nll + iv.DNLL_TOL:       # the minimum is on the kink itself: the Hessian beside it has no meaning
+                r, hess, out["mu_hat"], out["theta"], out["nll"] = on, None, on.x[0], dict(zip(ts.names, on.x[1:])), on.nll
+                out["at_bound"] = {("mu" if i == 0 else ts.names[i - 1]): s for i, s in on.at_bound.items()}
+            if out["sigma_mu"] is None and kinked and hess is None:
+                out["no_sigma"] = KINK_NOTE.format(", ".join(kinked))
+            elif out["sigma_mu"] is None:
                 out["ok"] = False
-                out["reasons"].append("hessian_not_positive_definite")
+                out["reasons"].append("sigma_step_error" if hess is None else "hessian_not_positive_definite")
     out["x"] = list(r.x)
     return out
 
@@ -347,6 +429,8 @@ class Run:
         self.bound, self.poi_lower = nuisance_bound, poi_lower
         self.guards: list[Guard] = []
         self.fits: list[dict] = []
+        self.several = self.unsearched = False
+        self.one_sided: dict = {}            # the fitted nuisances whose up and down variations lie on one side somewhere
         if nuisance_bound is not None:
             self.ctx.check("nuisance-bound-declared", None, evidence={"bound": nuisance_bound})
 
@@ -363,6 +447,7 @@ class Run:
         n, aux = dataset if dataset is not None else self.dataset_for(ts, on)
         r = fit_set(ts, n, aux, g, self.poi_lower, fixed, start)
         self.fits.append(r)
+        self.one_sided.update(dict.fromkeys(n for j, n in enumerate(ts.names) if n in ts.model.same_side and j not in (fixed or {})))
         return r
 
     def guard_summary(self) -> dict:
@@ -382,11 +467,19 @@ class Run:
                                    "extrapolation, the additive sum of shape shifts, or code4p undershoot); never "
                                    "clipped: run positivity and declare a bound (--nuisance-bound) that excludes "
                                    "the region, or change the interpolation code or the templates")
+        if any("several_minima" in f for f in self.fits):
+            self.several = True
+        self.unsearched = any("other_minima_not_searched" in f for f in self.fits)
+        out.setdefault("warnings", []).extend(iv.minima_messages(self.several, list(self.one_sided), rate=iv.TEMPLATE_RATE.format(0.3), unsearched=self.unsearched))
+        out["warnings"] += list(dict.fromkeys(f["no_sigma"] for f in self.fits if "no_sigma" in f))
+        if not out["warnings"]:
+            del out["warnings"]
         if self.fits:
-            bad = [i for i, f in enumerate(self.fits) if not f["ok"]]
+            # an operation that compares fits needs their errors; the operation fit prints the value and says why it has none
+            bad = [i for i, f in enumerate(self.fits) if not f["ok"] or "no_sigma" in f and self.op != "fit"]
             self.ctx.check("fit-converged", not bad, evidence={"fits": len(self.fits), "failed": len(bad),
                                                                "reasons": sorted({r for i in bad for r in
-                                                                                  self.fits[i]["reasons"]})})
+                                                                                  [*self.fits[i]["reasons"], *(["no_sigma"] if "no_sigma" in self.fits[i] else [])]})})
         return self.ctx.finish(out)
 
 

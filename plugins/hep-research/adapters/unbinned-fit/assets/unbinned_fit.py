@@ -142,6 +142,19 @@ def _hessian(f, x0, steps):
     return h
 
 
+def _inverse_positive(h):
+    """Inverse of a symmetric matrix that must be positive definite (LinAlgError otherwise). The eigenvalues are taken
+    after scaling to a unit diagonal: parameters in very different units (a yield and a width in TeV) spread the raw
+    eigenvalues beyond the rounding of eigvalsh, while the scaling does not change their signs."""
+    d = np.sqrt(np.diag(h)) if np.all(np.diag(h) > 0) else None
+    if d is None or not np.all(np.isfinite(h)):
+        raise np.linalg.LinAlgError
+    unit = 0.5 * (h + h.T) / np.outer(d, d)
+    if np.any(np.linalg.eigvalsh(unit) <= 0):
+        raise np.linalg.LinAlgError
+    return np.linalg.inv(unit) / np.outer(d, d)
+
+
 def fit(x, lo, hi, start, profile_parameter="n_sig"):
     x = np.asarray(x, dtype=float)
     if x.size == 0 or np.any(x < lo) or np.any(x > hi):
@@ -153,10 +166,10 @@ def fit(x, lo, hi, start, profile_parameter="n_sig"):
     # L-BFGS-B often ends with "ABNORMAL" (line search) at a true minimum when ftol is this tight, so convergence is
     # judged by a repeat pass that no longer lowers -log L and by the estimated distance to the minimum (EDM) below
     problems = [] if res.stable else ["-log L still falling after 5 minimizer passes"]
-    on_bound = [NAMES[i] for i, (a, b) in enumerate(bounds) if min(theta[i] - a, b - theta[i]) < 1e-6 * max(1.0, abs(b - a))]
+    on_bound = [NAMES[i] for i, (a, b) in enumerate(bounds) if min(theta[i] - a, b - theta[i]) < 1e-6 * (b - a)]
     # n_sig at its lower bound is a boundary estimate, not a failed fit: the profile interval then starts at the bound
     # and the Hesse error is not used (coverage counts the toy through the profile interval only; STH-T3.2)
-    signal_boundary = on_bound == ["n_sig"] and theta[0] - bounds[0][0] < 1e-6 * max(1.0, bounds[0][1] - bounds[0][0])
+    signal_boundary = on_bound == ["n_sig"] and theta[0] - bounds[0][0] < 1e-6 * (bounds[0][1] - bounds[0][0])
     if on_bound and not signal_boundary:
         problems.append(f"on a bound: {on_bound}")
     # Hessian steps on each parameter's natural scale (yields ~ sqrt(N), mu and sigma ~ sigma, slope ~ 1/width), so the
@@ -164,9 +177,7 @@ def fit(x, lo, hi, start, profile_parameter="n_sig"):
     steps = 1e-3 * _scales(dict(zip(NAMES, theta)), lo, hi)
     hess = _hessian(f, theta, steps)
     try:
-        cov = np.linalg.inv(hess)
-        if np.any(np.linalg.eigvalsh(0.5 * (cov + cov.T)) <= 0):
-            raise np.linalg.LinAlgError
+        cov = _inverse_positive(hess)
         grad = np.array([(f(theta + e) - f(theta - e)) / (2 * s) for e, s in zip(np.diag(steps), steps)])
         free = [i for i in range(len(theta)) if NAMES[i] not in on_bound]
         edm = float(0.5 * grad[free] @ cov[np.ix_(free, free)] @ grad[free])
@@ -232,7 +243,7 @@ def _profile(f, theta, bounds, scale, k, err):
             continue
         start = theta[others].copy()
         try:
-            ends.append(float(optimize.brentq(prof, min(a, b), max(a, b), xtol=1e-6 * max(1.0, abs(err)))))
+            ends.append(float(optimize.brentq(prof, min(a, b), max(a, b), xtol=1e-6 * abs(err))))
         except ValueError:
             # the refitted profile is not monotonic between the bracket ends (another local minimum of the other
             # parameters): the interval is not established; the fit is reported as failed and counted, never dropped
@@ -336,17 +347,39 @@ def event_scores(theta, x, lo, hi, steps):
 
 def sweights(F):
     """sPlot (Pivk and Le Diberder 2005) for per-event component densities F (events x K) of the discriminating
-    variable: extended-ML yields N (Newton), W_kl = sum F_ik F_il / D_i^2, V = W^-1, sWeights w_ic = sum_k V_ck F_ik / D_i.
+    variable: extended-ML yields N (Newton, a step halved until every event density is positive and -log L does not rise:
+    -log L is convex, but a full step can leave its domain and end at another stationary point), W_kl = sum F_ik F_il / D_i^2, V = W^-1, sWeights w_ic = sum_k V_ck F_ik / D_i.
     Returns (N, W, all sWeights events x K)."""
     n, kc = F.shape
     y = np.full(kc, n / kc)
+
+    def neg_log_l(v):
+        dens = F @ v
+        return float(np.sum(v) - np.sum(np.log(dens))) if np.all(dens > 0) else math.inf
+
+    value = neg_log_l(y)
+    if not math.isfinite(value):
+        raise FitError("an event has zero density in every component of the discriminating variable")
+    small = 0
     for _ in range(200):
         D = F @ y
         g = (F / D[:, None]).sum(axis=0) - 1.0
         H = -(F[:, :, None] * F[:, None, :] / (D ** 2)[:, None, None]).sum(axis=0)
-        step = np.linalg.solve(H, -g)
-        y = y + step
-        if np.max(np.abs(step) / np.maximum(1.0, np.abs(y))) < 1e-12:
+        try:
+            step = np.linalg.solve(H, -g)
+        except np.linalg.LinAlgError:
+            raise FitError("the yield fit of the discriminating variable is singular: its components are not distinct") from None
+        trial_value = neg_log_l(y + step)
+        for _ in range(60):
+            if trial_value <= value + 1e-12 * (1.0 + abs(value)):  # rounding of a sum over the events
+                break
+            step = 0.5 * step
+            trial_value = neg_log_l(y + step)
+        y, value = y + step, trial_value
+        # done when the step is below 1e-12 of the yields, or when two steps in a row are below 1e-8 of the yields' error
+        # (g . step is the step squared in units of that error): in a large sample rounding holds the step above 1e-12
+        small = small + 1 if abs(float(g @ step)) < 1e-16 else 0
+        if np.max(np.abs(step) / np.maximum(1.0, np.abs(y))) < 1e-12 or small == 2:
             break
     else:
         raise FitError("the yield fit of the discriminating variable did not converge in 200 Newton steps")
@@ -377,9 +410,9 @@ def _sweight_of(phi, F, kc, comp):
 def sweights_covariance(F, comp, theta, scores, hessian, nu_gradient):
     """Asymptotic covariance of theta from a fit with the sWeights of component comp (Langenbruch 2022, EPJC 82, 393,
     arXiv:1911.01303): the stacked estimating equations of the yields N, the matrix W and theta, V = A^-1 B A^-T,
-    with B = sum_i u_i u_i^T over events (Poisson process) and A = d(sum u - c)/d(phi) (numerical for the first
-    stage and for the dependence of the weights on N and W; the theta block is minus the Hessian of the weighted
-    -log L). scores: events x p gradients of the per-event log density at theta; hessian: p x p Hessian of the
+    with B = sum_i u_i u_i^T over events (Poisson process) and A = d(sum u - c)/d(phi) (exact derivatives for the
+    first stage and for the dependence of the weights on N and W, which has entries of order 1/N, below any fixed
+    step; the theta block is minus the Hessian of the weighted -log L). scores: events x p gradients of the per-event log density at theta; hessian: p x p Hessian of the
     weighted -log L; nu_gradient: gradient of the extended term (zeros for a non-extended fit). Returns the p x p
     block of theta. The general form of sweighted_fit.py's chain() (which stacks a single lifetime)."""
     n, kc = F.shape
@@ -391,16 +424,18 @@ def sweights_covariance(F, comp, theta, scores, hessian, nu_gradient):
     w = _sweight_of(phi, F, kc, comp)
     U = np.column_stack([u1, w[:, None] * scores])
     A = np.zeros((m + p, m + p))
-    for j in range(m):
-        h = 1e-6 * max(1.0, abs(phi[j]))
-        pp, pm = phi.copy(), phi.copy()
-        pp[j] += h
-        pm[j] -= h
-        up, cp = _sweight_first_stage(pp, F, kc)
-        um, cm = _sweight_first_stage(pm, F, kc)
-        A[:m, j] = ((up.sum(axis=0) - cp) - (um.sum(axis=0) - cm)) / (2 * h)
-        dw = (_sweight_of(pp, F, kc, comp) - _sweight_of(pm, F, kc, comp)) / (2 * h)
-        A[m:, j] = dw @ scores
+    D = F @ N
+    G = F / D[:, None]
+    inv = np.linalg.inv(W)
+    GV = G @ inv
+    for j in range(kc):  # D = sum_k N_k F_k, so dD/dN_j = F_j
+        A[:kc, j] = -(G * G[:, [j]]).sum(axis=0)
+        A[kc:m, j] = -2.0 * (G[:, iu[0]] * G[:, iu[1]] * G[:, [j]]).sum(axis=0)
+        A[m:, j] = -(w * G[:, j]) @ scores
+    for q, (a, b) in enumerate(zip(*iu)):  # d(W^-1) = -W^-1 dW W^-1 with dW symmetric in (a, b)
+        A[kc + q, kc + q] = -1.0
+        dw = -(GV[:, a] * inv[b, comp] + (GV[:, b] * inv[a, comp] if a != b else 0.0))
+        A[m:, kc + q] = dw @ scores
     A[m:, m:] = -np.asarray(hessian)
     Ai = np.linalg.inv(A)
     V = Ai @ (U.T @ U) @ Ai.T
@@ -437,7 +472,7 @@ def weighted_fit(x, w, lo, hi, start, kind="known", F=None, comp=0):
     res = _minimize(f, np.array([start[k] for k in NAMES], float), bounds, _scales(start, lo, hi))
     theta = res.x
     problems = [] if res.stable else ["-log L still falling after 5 minimizer passes"]
-    on_bound = [NAMES[i] for i, (a, b) in enumerate(bounds) if min(theta[i] - a, b - theta[i]) < 1e-6 * max(1.0, abs(b - a))]
+    on_bound = [NAMES[i] for i, (a, b) in enumerate(bounds) if min(theta[i] - a, b - theta[i]) < 1e-6 * (b - a)]
     if on_bound:
         problems.append(f"on a bound: {on_bound}")
     steps = 1e-3 * _scales(dict(zip(NAMES, theta)), lo, hi)
@@ -446,9 +481,7 @@ def weighted_fit(x, w, lo, hi, start, kind="known", F=None, comp=0):
            "sum_w2": float(np.sum(w * w)), "kish_effective_events": float(np.sum(w) ** 2 / np.sum(w * w)),
            "negative_weights": int(np.sum(w < 0)), "problems": problems}
     try:
-        hinv = np.linalg.inv(hess)
-        if np.any(np.linalg.eigvalsh(0.5 * (hess + hess.T)) <= 0):
-            raise np.linalg.LinAlgError
+        hinv = _inverse_positive(hess)
     except np.linalg.LinAlgError:
         problems.append("the weighted Hessian is not positive definite")
         return out

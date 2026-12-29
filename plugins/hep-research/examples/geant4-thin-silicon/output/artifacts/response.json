@@ -8,7 +8,7 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.93.0",
+  "plugin": "0.95.0",
   "contracts": "3.40.0",
   "plugin_release": {
    "release": "unreleased",
@@ -20,6 +20,7 @@
   "producer_skill": "hep-detector",
   "code_paths": [
    "contracts/__init__.py",
+   "contracts/hidden_value.py",
    "contracts/identity.py",
    "contracts/protected_use.py",
    "contracts/response_adapter.py",

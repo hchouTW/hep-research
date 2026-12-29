@@ -28,7 +28,7 @@ level is 0.95, not 0.683.
 
 **Choosing the interval.** Default to Wilson or Jeffreys, each with the Brown–Cai–DasGupta (2001) boundary modification. Wald coverage is erratic even when n·ε(1−ε) reaches 5 or 10, and its width is 0 at k = 0 or n, so no count threshold makes it acceptable. When pointwise coverage at least the nominal level is required, use unmodified two-sided Clopper–Pearson. At k = 0 or k = n a one-sided bound may be quoted, labelled as a one-sided statement and never in place of the two-sided interval. Judge an interval method by its exact coverage: sum the binomial probabilities over an efficiency grid that reaches close to 0 and 1. Toys are not needed for unweighted events.
 
-**Weighted events.** With weights the binomial likelihood no longer holds, so state the method. The effective-sample-size method (`efficiency.py weighted`) takes the Clopper-Pearson form at (ε·n, n), with n the smaller of Kish's count and n_eff = ε(1−ε)/Var with the variance above. It needs positive weights. For signed weights use the event-level bootstrap, which is not clipped to [0, 1].
+**Weighted events.** With weights the binomial likelihood no longer holds, so state the method. The effective-sample-size method (`efficiency.py weighted`) takes the Clopper-Pearson form at (ε·n, n), with n the smaller of Kish's count and n_eff = ε(1−ε)/Var with the variance above. It needs positive weights. If you know the largest weight W that an event can have, declare it with `--max-weight W` (see below). For signed weights use the event-level bootstrap, which is not clipped to [0, 1].
 
 **Bias of the weighted estimator.** Let each event have a property x with weight w(x) and pass probability p(x). The
 ratio `sum w_pass / sum w` estimates `E[w p]/E[w]` (Dembinski and Schmelling, arXiv:2110.00294, Eqs. 15 and 24).
@@ -67,8 +67,44 @@ standard deviation of the weights relative to their mean; "failing x30" means th
 - Both warn when Kish's count of the passing or of the failing events is below 10 `[Proposal]`. At the 67 points where at
   most 10% of the toys carried the warning, the bootstrap stayed above 0.653 and 0.92 too.
 - **No interval is safe when a rare class carries very large weights.** A sample that misses the class does not show it:
-  `weighted` fell to 0.55, and at a nominal 0.95 to 0.63, and up to 36% of such toys carried no warning. Look at the
+  `weighted` fell to 0.55, and at a nominal 0.95 to 0.63, and in up to 36% of such toys the effective counts gave no warning. Look at the
   largest weights that the generator can give, not only at those in the sample, or measure the coverage with toys.
+- **With a known largest weight, use `weighted --max-weight W`.** W is the largest weight any event of the population can
+  have, from the generator or the weight formula, not the largest in the sample. The gamma limits of a weighted Poisson
+  sum (Fay and Feuer, Stat. Med. 16 (1997) 791, Eq. 11) are taken for the passing and the failing weights and combined
+  into one interval (melding, Fay and Hunsberger, arXiv:1904.05416, section 7); one unseen event of weight W is added to
+  the sum that pulls each end outwards. Equal weights W give Clopper-Pearson. Coverage has not been proven for unequal
+  weights.
+- Its registered study (148 synthetic points with 30 to 3000 events, rare classes of up to 250 times the common weight)
+  found at least 0.687 at the level 0.6827 and 0.951 at 0.95, where the default fell to 0.06 and 0.08. Declared three times too
+  large, W also covered.
+- **Above the level 0.95 the tool uses wider limits.** The limits above cover less than their level there (0.9954 at 0.9973 for
+  3000 events of weight 1 and on average 5 of weight 100). The sum that pulls an end outwards is therefore also taken as a
+  constant plus W times a gamma variable, with the same mean and variance and a longer tail, and the wider limit is used. This
+  step has no published source or proof. A second registered study (2315 synthetic points, 30 to 1e8 events) found no
+  point below the level at 0.97, 0.99 and 0.9973. Largest misses, nominal values in brackets:
+
+| Level | two-sided | lower end alone | upper end alone |
+| --- | --- | --- | --- |
+| 0.97 | 0.0292 (0.0300) | 0.0148 (0.0150) | 0.0144 (0.0150) |
+| 0.99 | 0.0096 (0.0100) | 0.0049 (0.0050) | 0.0047 (0.0050) |
+| 0.9973 | 0.0026 (0.0027) | 0.0013 (0.00135) | 0.0013 (0.00135) |
+
+- Above 0.9973 nothing was studied, and the tool refuses.
+- **At 0.95 do not quote one end alone as a limit:** one end can miss in up to about 0.05 of the cases, twice the nominal 0.025 (0.0445 with 1e6 events, 0.049 with 1e8). The
+  two-sided coverage at these points was 0.955 and 0.951. It falls slightly below 0.95 with 1e7 events or more (lowest found: 0.949 with
+  1e7, 0.948 with 1e8, 0.946 with 1e10).
+- The price is width. Median and largest ratio to the default width in the study (without unit weights), W declared correctly:
+
+| Events | median, 0.6827 | largest, 0.6827 | median, 0.95 | largest, 0.95 |
+| --- | --- | --- | --- | --- |
+| 30 | 2.41 | 6.3 | 1.75 | 4.2 |
+| 150 | 1.36 | 5.6 | 1.24 | 4.2 |
+| 700 | 1.09 | 4.7 | 1.04 | 4.1 |
+| 3000 | 1.05 | 3.1 | 1.03 | 2.7 |
+
+- A W that is too small brings the failure back. Without a declared W every run of `weighted` and `weighted-bootstrap` warns,
+  because the sample cannot show what it misses. For signed weights there is no such interval: measure the coverage with toys.
 
 **ROOT's TEfficiency with weights.** Its weighted mode is an approximation. A ROOT developer states the conditions:
 large statistics, a spread of the weights that is not too large, and weights uncorrelated with the binomial process

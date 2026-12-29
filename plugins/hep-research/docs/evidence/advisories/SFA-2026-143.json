@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-143",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "ROLKE-KNOWN-BACKGROUND-FLOOR"
+ ],
+ "summary": "rare_event_limits.py rolke computed a known background --b below 0.001, 0 included, with 0.001. This is not the toy failure first recorded, which was fixed in 0.91.0 (SFA-2026-105).",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "33dc21362b16ffc08b5203760070fb3f75abbded",
+    "introduced_basis": "the defect is in the code of this commit and of 0.82.0, the first release that contains rolke (read, not run)",
+    "fixed_commit": "5c0f3b025b8d222f86bf2bf337aa01a4819df9cc"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "interval, rolke and not_used.rolke_asymptotic of rolke",
+   "rows of the toy construction at signal 0"
+  ],
+  "bias": "both ends too low by (0.001 - b) / efficiency (n 1, CL 90%: lower end 0.1047 instead of 0.1057); with b = 0 the lower end is 0 for n 1 and 2 at CL 0.9999999, where it lies above 0; ends below about 1e-6 were cut at a scan width of 1e-7 (n 1, CL 0.99999999: 0 instead of 2.7e-8)",
+  "trigger": "rolke with --b below 0.001 and no --sigma-b"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "how_to_recognize": "a rolke output with background.kind known and background.value below 0.001 (theta_hat.b is then 0.001)"
+  }
+ },
+ "remedy": "Run rolke again with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/5c0f3b025b8d222f86bf2bf337aa01a4819df9cc"
+ ]
+}

@@ -303,8 +303,9 @@ def bounded_minimum(f, x0, bounds) -> list:
         return v if np.isfinite(v) else np.inf
 
     fx, edm = value(x), np.inf
+    small = np.full(k, np.inf)      # the largest step allowed so far (see below)
     for _ in range(200):
-        h = np.minimum(1e-4 * np.maximum(1.0, np.abs(x)), (hi - lo) / 8)
+        h = np.minimum(np.minimum(1e-4 * np.maximum(1.0, np.abs(x)), (hi - lo) / 8), small)
         c, e = np.clip(x, lo + 2 * h, hi - 2 * h), np.diag(h)       # every point of the differences is inside
         fc, up, down = value(c), [value(c + d) for d in e], [value(c - d) for d in e]
         g, hess = np.zeros(k), np.zeros((k, k))
@@ -314,6 +315,13 @@ def bounded_minimum(f, x0, bounds) -> list:
             for b in range(a):
                 hess[a, b] = hess[b, a] = (value(c + e[a] + e[b]) - value(c + e[a] - e[b]) - value(c - e[a] + e[b])
                                            + value(c - e[a] - e[b])) / (4 * h[a] * h[b])
+        # a step above 1e-2 of the parameter's own error 1 / sqrt(d2f/dx2) (a normalization of order 1e-4 of a large
+        # yield) does not see the minimum, or leaves the domain of f: repeat with a smaller one
+        diag = np.diag(hess)
+        wide = np.array([not np.isfinite(diag[a]) or (diag[a] > 0 and h[a] * np.sqrt(diag[a]) > 1e-2) for a in range(k)])
+        if wide.any() and np.isfinite(fx) and np.all(h[wide] > 1e-14 * np.maximum(1e-3, np.abs(x[wide]))):
+            small[wide] = h[wide] / 10
+            continue
         if not (np.all(np.isfinite(g)) and np.all(np.isfinite(hess))):
             break
         g = g + hess @ (x - c)
@@ -321,10 +329,14 @@ def bounded_minimum(f, x0, bounds) -> list:
         move = ~(flat | ((x <= lo) & (g >= 0)) | ((x >= hi) & (g <= 0)))
         if not move.any():
             return [float(v) for v in x]
+        unit = np.ones(int(move.sum()))
         w, u = np.linalg.eigh(hess[np.ix_(move, move)])
+        if np.abs(w).min() < 1e-10 * max(1.0, float(np.abs(w).max())):   # parameters of very different size: in units of
+            unit = np.where(diag[move] > 0, np.sqrt(np.abs(diag[move])), 1.0)     # their errors, or the floor below hides one
+            w, u = np.linalg.eigh(hess[np.ix_(move, move)] / np.outer(unit, unit))
         w = np.maximum(np.abs(w), 1e-10 * max(1.0, float(np.abs(w).max())))
         step = np.zeros(k)
-        step[move] = -u @ ((u.T @ g[move]) / w)
+        step[move] = -(u @ ((u.T @ (g[move] / unit)) / w)) / unit
         edm, t, trial, f_trial = -0.5 * float(g @ step), 1.0, x, np.inf
         while t > 1e-12:
             trial = np.clip(x + t * step, lo, hi)

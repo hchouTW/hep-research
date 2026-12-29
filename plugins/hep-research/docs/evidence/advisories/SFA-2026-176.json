@@ -1,0 +1,56 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-176",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "PROPAGATION-FIT-AXIS-UNIT"
+ ],
+ "summary": "propagation_fit.py: with a linear axis far from order one (D0 in cm^2/s, a potential in MV; the default scale) the parameter could lose its error, the error of the other parameters was too small, the degrees of freedom one too high and a degenerate direction was reported, with status converged; steps and thresholds now use the parameters' errors and the width of the axis.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/propagation_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.43.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "295b9372828427f5864a4213185ef76ea1dce3a5",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "d4fbbe8b7506fa95c78c8152e439889a848a1dc2"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "errors and correlations of the fitted parameters",
+   "degrees of freedom and p-value",
+   "list of degenerate directions"
+  ],
+  "bias": "the errors of the other parameters are too small (0.0109 instead of 0.0167 for delta with a closed-form provider); one degree of freedom too many",
+  "trigger": "a parameter with scale linear, the default, whose domain is wide or narrow against one (D0 in cm^2/s, a potential in MV on 0 to 1000); log axes are not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/propagation_fit.py"
+   ],
+   "how_to_recognize": "the input has a parameter without scale log (linear is the default) and its domain width is outside 0.05 to 1000, or the printed error of a parameter is null, or dof is not the number of points minus the number of free parameters"
+  }
+ },
+ "remedy": "Run the tool again on the same input with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/999851a3558e520dcd4b1b412f3c6a0551bbac13",
+  "https://github.com/hchouTW/hep-research/commit/d4fbbe8b7506fa95c78c8152e439889a848a1dc2"
+ ]
+}

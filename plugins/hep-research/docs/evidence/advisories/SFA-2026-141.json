@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-141",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "ROLKE-FLAT-PROFILE-END"
+ ],
+ "summary": "rare_event_limits.py rolke: on a flat profile the asymptotic ends could be far too low with status ok and no message, for a Gaussian efficiency whose relative width is near 1 / z (n 100, b 2, efficiency 0.5 +- 0.3038, CL 0.9: upper end 143254.6 instead of 333940.2) and for all trials passed at a high CL (7.5e7 instead of 4.3e10 at n 30000). This is not the toy failure first recorded, which was fixed in 0.91.0 (SFA-2026-105).",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "33dc21362b16ffc08b5203760070fb3f75abbded",
+    "introduced_basis": "rolke was added in this commit (as in SFA-2026-105); the code before 0.93.0 was not run for this advisory",
+    "fixed_commit": "58bd550d94e93b41ece7a9b7a9947d9bbab86b0f"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "interval of rolke (status ok) and rolke.lower, rolke.upper",
+   "not_used.rolke_asymptotic of rolke"
+  ],
+  "bias": "the upper end is mostly too low: by more than 1% when sigma_eff / efficiency is within about 15% below 1 / z (from 0.89 at CL 0.68, 0.53 at 0.90, 0.47 at 0.95 and 0.32 at 0.9973 up to 1 / z = 1.006, 0.608, 0.510 and 0.333), by factors up to 185 next to 1 / z. For smaller widths the shift was below 1% in either direction; lower ends moved by up to 0.9%. With 1 of 1 trials: factors of 1.0004 to 1.0014 at CL 0.999, 9 at 0.99999 and 576 to 775 at 0.9999999 (n 30000 and 100000); 2 of 2 trials: up to 7e-5",
+  "trigger": "rolke with --sigma-eff, or with --eff-passed equal to --eff-trials (1 or 2), and a printed upper end above 2000 sqrt(n). In 3,524 compared inputs no result with a smaller upper end changed, and 404 of the 1,099 with a larger one did. Binomial efficiencies with failed trials were not affected. The compared fix still accepted fits within 1e-5 of the minimum: next to 1 / z (relative distance below about 1e-4) older upper ends can be wrong in either direction, also beyond this comparison"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "how_to_recognize": "a rolke output with efficiency.kind gaussian, or binomial with value equal to width_or_trials, whose upper end (interval.upper, rolke.upper or not_used.rolke_asymptotic.upper) is above 2000 times the square root of n"
+  }
+ },
+ "remedy": "Run rolke again with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/58bd550d94e93b41ece7a9b7a9947d9bbab86b0f",
+  "https://github.com/hchouTW/hep-research/commit/ed46640d0029dc065b6aed50125b190faf38c9ff"
+ ]
+}

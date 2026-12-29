@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-202",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "GRID-FIT-NODE-ERROR"
+ ],
+ "summary": "covariance_fit.py, tabulated grid: for a best fit on a grid node the error used the width of one cell on both sides, and rounding chose the cell; between cells of unequal width the error was wrong and the mirrored problem gave another one; each side now uses its own cell.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.11.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "7425266a8922d642b6755d7be3214c0ab702634e",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "4a245d24d16adc615fe296883e0e29da204e929d"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "errors, covariance and correlation of a tabulated-grid fit"
+  ],
+  "bias": "an error up to 30 % too large or too small in the random problems of the review (0.0136 and 0.0194 for the same problem); 0.0300 and 0.0245 instead of 0.0261 in the mirrored pair; more is possible on coarse tables",
+  "trigger": "the best fit lies on a grid node between two cells of unequal width (on a log axis: unequal in ln)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "how_to_recognize": "covariance_fit fitted a tabulated grid (grid.parameters) and the best_fit of a parameter equals an inner node of its axis whose two cells have unequal widths (on a log axis: unequal in ln)"
+  }
+ },
+ "remedy": "Run covariance_fit.py again on the same input with the fixed version. Where the best fit is on a node, a finer grid around it gives a better error.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/4a245d24d16adc615fe296883e0e29da204e929d"
+ ]
+}

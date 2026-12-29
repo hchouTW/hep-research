@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-212",
+ "published": "2026-12-29T00:00:00Z",
+ "modified": "2026-12-29T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "TEMPLATE-FIT-KINK-SIGMA"
+ ],
+ "summary": "syst_templates.py took the error of mu from differences across theta = 0. When the best fit lies there and a nuisance has piecewise interpolation (code0, the default of shapes, or code1), these mix the two sides of the kink. With up and down variations on one side of the nominal yields the printed error was far too small, with exit 0. The fixed version gives no error outside those of the two sides.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/syst_templates.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "03be35fd96bb0d3d9f6ebf12b83e86a83bfee17a",
+    "introduced_basis": "the tool was added in this commit; 0.81.0 and 0.95.0 were run",
+    "fixed_commit": "6fb8f8e00c98bc71bb51b46dc12404653e1d03eb"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "sigma_mu of the fit",
+   "impacts, pruning and comparisons in units of sigma_mu"
+  ],
+  "bias": "mostly too small, by up to a factor 12 in random inputs; one bin with 612 background and 28 signal events and one systematic of +10 % both ways: printed 0.90, right 2.37",
+  "trigger": "a nuisance with code0 or code1 whose best-fit value is 0. On random template fits 0.95.0 printed 3,708 wrong errors, or errors that do not exist, in 11,755 results that were judged, all of them with such a nuisance"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/syst_templates.py"
+   ],
+   "how_to_recognize": "a nuisance with code0 (also a shape without a declared interpolation) or code1 whose theta in the result is below 0.001 in size; none of 1,990 errors of other fits was wrong. Fits of Asimov data always have theta = 0"
+  }
+ },
+ "remedy": "Run again with the fixed version. Where it gives no error, use code4p for shapes or code4 for factors, or a profile interval.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/6fb8f8e00c98bc71bb51b46dc12404653e1d03eb",
+  "https://github.com/hchouTW/hep-research/commit/707673b2cfd42e9577787eb3f4e71fec207373fe"
+ ]
+}

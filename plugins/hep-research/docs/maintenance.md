@@ -17,7 +17,7 @@ Feldman-Cousins tables, the 10,000-mutation contract fuzz and the full theory-co
 runs each test module in its own process with a time limit (`--module-timeout`, default 600 s, or the
 `HEP_MODULE_TIMEOUT` environment variable) and records every module's duration. The slow tier needs more:
 `tests.examples.test_stats_benchmarks` alone takes about 525-545 s there and timed out under parallel load, so the
-weekly `latest` CI job, which runs the slow tier, sets `HEP_MODULE_TIMEOUT=5400` (beside other modules on 4 cores some need more than 1800 s) and runs in ten parallel jobs; the AMS-optional rerun has its own limit, 1200 s or `HEP_AMS_OPTIONAL_TIMEOUT` (2400 s in the hostile-paths relocated run, 5400 s in `latest`); do the same for a local slow-tier
+weekly `latest` CI job, which runs the slow tier, sets `HEP_MODULE_TIMEOUT=5400` (beside other modules on 4 cores some need more than 1800 s) and runs in ten parallel jobs; the AMS-optional rerun has its own limit, 1200 s or `HEP_AMS_OPTIONAL_TIMEOUT` (2400 s in the checks legs and in the hostile-paths relocated run, 5400 s in `latest`); do the same for a local slow-tier
 run (`HEP_SLOW_TESTS=1 HEP_MODULE_TIMEOUT=5400 python3 tools/run_all_checks.py`) rather than reducing toys, seeds or
 tolerances. A fast-tier module listed under `slow_modules` (over 60 s) belongs in the slow tier. Modules start
 slowest first, using the durations recorded in `tools/module_timings.json`. CI splits the run into parallel jobs:
@@ -72,8 +72,8 @@ has a timeout (`tests/tools/test_subprocess_timeouts.py`).
   which is the safe default.
 
 `check_ams_optional.py` has its own limit (`AMS_OPTIONAL_TIMEOUT`, 1200 s). It took about 190 s locally and 7–10 min
-on CI runners when it got its limit, about 15–20 min on the full plan of PR #411 and main; CI sets 1800 s for each of
-its two shards (2400 s relocated), kept from the unsharded run until shard times are measured.
+on CI runners when it got its limit, about 15–20 min on the full plan of PR #411 and main; CI sets 2400 s for each of
+its two shards, relocated or not (17-19 min on main, over 30 min on PR #542, 2026-12-29).
 
 Software checks show contract consistency only, not physical validity. Report pass, fail, skip and unverified
 separately; a skipped test (missing tool) is unverified, never passing.

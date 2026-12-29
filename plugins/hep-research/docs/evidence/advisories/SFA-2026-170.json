@@ -1,0 +1,78 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-170",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "GRID-FIT-AXIS-UNIT",
+  "DEGENERACY-SCAN-AXIS-UNIT"
+ ],
+ "summary": "covariance_fit.py, tabulated grid: with a linear axis far from order one (D0 near 3e28 cm^2/s) the minimizer stopped at its start, with exit 0; it now works in units of the axis range; degeneracy.py: in a scan with a linear axis far from order one the other parameters did not follow, so the profile was too high; the minimizer works in units of the axis ranges, and a slope is judged in them.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.11.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "7425266a8922d642b6755d7be3214c0ab702634e",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "8d6725c251d6317ddc0887c5b7418e5d33f1e4ea"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/degeneracy.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.43.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "40737c7a77d4f278162302fddb43788c27f77cfb",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "8d6725c251d6317ddc0887c5b7418e5d33f1e4ea"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "best-fit parameters, chi2 and p-value of a tabulated-grid fit",
+   "profile and flat interval of a degeneracy scan"
+  ],
+  "bias": "the best fit stays at or near its start; a profile is too high away from the best fit",
+  "trigger": "a parameter axis with scale linear whose range (largest minus smallest grid value) is above 100 or below 0.1; log axes are not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/covariance_fit.py",
+    "skills/hep-statistics/scripts/degeneracy.py"
+   ],
+   "how_to_recognize": "the input's grid has a linear axis with a range outside 0.1 to 100"
+  }
+ },
+ "remedy": "Run the tool again on the same input with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/70140af63c460b552fd2888c96abca08254b2186",
+  "https://github.com/hchouTW/hep-research/commit/762e2b4526e3b56c81c3e779dfaf6906f0b3866b",
+  "https://github.com/hchouTW/hep-research/commit/8d6725c251d6317ddc0887c5b7418e5d33f1e4ea"
+ ]
+}

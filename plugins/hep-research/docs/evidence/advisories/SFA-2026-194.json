@@ -1,0 +1,223 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-194",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "INTERVALS-OTHER-MINIMUM"
+ ],
+ "summary": "The fits of core/stats/intervals.py, and of the tools that use it, took one minimum of -ln L when the data, or the Asimov data set behind an expected limit, have several. Several minima are ordinary when the up and down factors of a systematic lie on the same side of 1, also for one systematic of 1 to 3 %, and possible with correlated nuisances. The best fit, an end of the interval, a test statistic, or an observed or expected limit of cls and pcl could then belong to a higher minimum, with exit 0. The fixed version searches for other minima, uses the lowest one it finds, and says when it saw several or when others are likely. It cannot exclude a minimum that no start reaches.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/intervals.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
+    "introduced_basis": "intervals.py was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "a383455b8bda67d1327cd1058f3aa2c8b16a12ee"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/uncertainty_breakdown.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "fc31cf6e65fdfa8af44c1bcc3a6d9cbd57d66a46",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "262c8bec7f16fbbb30ba819cce329ac2d1aeac2d"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/syst_templates.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "03be35fd96bb0d3d9f6ebf12b83e86a83bfee17a",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "514c8c0fc47fdf816ea60c4e3bf422e90ff7952f"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/matrix_element.py",
+    "skills/hep-statistics/scripts/matrix_element_likelihood.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3522077153f7ec93af90fd8234eb17c53ff91285",
+    "introduced_basis": "matrix_element.py, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "2491c8d3d4c8ab22bdba570efe91f00675db556e"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/oscillation_stats.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "021e6546f2000aefee8b452f7cbcfb9d02842a5e",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "f6a6371c5795b475c54a4bcb06e10fd10aa2991f"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "65575ed12d2afea67278f03499d0176abb22bcc0",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "83feba48bd2341f25c7ee90f049fda8e2227198d"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/point_source.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "41de17c0dc42adb10e4111567af0d23424a44d26",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "2491c8d3d4c8ab22bdba570efe91f00675db556e"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/multi_era_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "4754aac9b7bb36d663dfea6cb8fe45a4c341d0b3",
+    "introduced_basis": "the tool, whose fits are those of intervals.py, was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "a21785bff86d598e628e3121f9fa0de11aa5e27f"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "lower and upper end of the profile interval",
+   "test statistics at one value of the parameter",
+   "best-fit values",
+   "observed and expected upper limits of cls and pcl (asymptotic)",
+   "p-values and limits from toys"
+  ],
+  "bias": "in either direction, and without a limit in size. Printed by 0.93.0 and right value: upper end of the interval at CL 0.95 printed 1.5878, right 2.2105 (three bins, 39,000 events, three nuisances); lower end printed 1.210, right 1.1155 (7 bins, 1.1e6 events, a 3 % normalization and one 2 % same-side systematic); lrt t printed 16.2, right 11.6 (10 bins, 2,700 events) and, far from the best fit, printed 694.5, right 409.6; cls at CL 0.90 median expected limit printed 0.285, right 0.794 (9,500 events); cls at CL 0.95 observed limit printed 0.1518, right 0.1693 and median printed 0.0897, right 0.1596 (1,200 events); template fit mu printed 1.832, right 1.791; oscillation dm2 printed 2.355, right 2.700",
+  "trigger": "a likelihood with more than one minimum in the nuisances: a systematic whose up and down factors are both above or both below 1, of any size (one of 1 % is enough at many events); or two or more correlated nuisances, mostly of 10 to 30 % and from about 1e3 events. Also a factor of exactly 1 on one side, and a free oscillation dm2. In 1,200 random models, 0.93.0 was judged on 484: 64 cls results were wrong, 133 right and 287 refused (a quarter of the models and every regression, so the share is not that of ordinary models). For multi_era_fit.py: a fixed background, an era with fewer events than its background and one with an excess, and era nuisances of about 40 % or more: in 31 of 54 random inputs of this kind with two minima 0.93.0 printed the higher one, in 29 of them a normalization or spectrum value of 0 with no interval (exit 1)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py",
+    "skills/hep-statistics/scripts/uncertainty_breakdown.py",
+    "skills/hep-statistics/scripts/syst_templates.py",
+    "core/stats/matrix_element.py",
+    "skills/hep-statistics/scripts/matrix_element_likelihood.py",
+    "skills/hep-statistics/scripts/oscillation_stats.py",
+    "skills/hep-statistics/scripts/resonance_search.py",
+    "skills/hep-statistics/scripts/point_source.py",
+    "skills/hep-statistics/scripts/multi_era_fit.py"
+   ],
+   "how_to_recognize": "not from the numbers alone: run again. A result of a card with same-side factors should always be repeated. Signs are an end where -ln L, minimized again over the nuisances from several starts, is not higher than at the best fit by half the squared quantile (1.92 at CL 0.95), a 68 % interval that is not inside the 95 % one, and different best fits from two tools"
+  }
+ },
+ "remedy": "Run again with the fixed version, observed and expected limits, tests and toys alike. Limit of the fixed version: a minimum that no start reaches is not found (random models: fewer than 0.6 % of the accepted asymptotic cls results at 95 % CL, and up to about 1 % of the best oscillation fits; other inputs can be worse). The misses seen had the warning several-minima or several-minima-possible. For results with these warnings, or with an older version, minimize the likelihood again at the best fit, at the printed ends and, for expected limits, on the Asimov data set, from several starts.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/3c5ae5d026f955192b71f9c0737a7fff11ec104b",
+  "https://github.com/hchouTW/hep-research/commit/2491c8d3d4c8ab22bdba570efe91f00675db556e",
+  "https://github.com/hchouTW/hep-research/commit/83feba48bd2341f25c7ee90f049fda8e2227198d",
+  "https://github.com/hchouTW/hep-research/commit/7cebf9b1b06b19c569c00bc4bbfd56caa17cbc29",
+  "https://github.com/hchouTW/hep-research/commit/7c8592ea7cacf2969974884def7dafb0f5fd533b",
+  "https://github.com/hchouTW/hep-research/commit/dc622ded0edf4806826d57af5d73ef2655fc0207",
+  "https://github.com/hchouTW/hep-research/commit/b96bd6aa81d6d91e6ff2a06550911f1e596b0f2f",
+  "https://github.com/hchouTW/hep-research/commit/d67cf508c6c7ae162964124ad6ae1998f9f519f4",
+  "https://github.com/hchouTW/hep-research/commit/b08d53ef4450db293d5a0d4b9af8a7576600fd23",
+  "https://github.com/hchouTW/hep-research/commit/f6a6371c5795b475c54a4bcb06e10fd10aa2991f",
+  "https://github.com/hchouTW/hep-research/commit/1fd641de930fde9e9bb55ebf21d34d4c7dc1fa55",
+  "https://github.com/hchouTW/hep-research/commit/30ae3e512634a6a12f7c8bbe3f69ef78125fa1c1",
+  "https://github.com/hchouTW/hep-research/commit/234ac102f087257620861ba7d870f6673b3d6a51",
+  "https://github.com/hchouTW/hep-research/commit/262c8bec7f16fbbb30ba819cce329ac2d1aeac2d",
+  "https://github.com/hchouTW/hep-research/commit/83d57b67fb4b6ab88d3f360bdb2b4bf74e0757f9",
+  "https://github.com/hchouTW/hep-research/commit/2e5d41d8b87e3260695b6c5dfaa9668d434ee70b",
+  "https://github.com/hchouTW/hep-research/commit/a383455b8bda67d1327cd1058f3aa2c8b16a12ee",
+  "https://github.com/hchouTW/hep-research/commit/a21785bff86d598e628e3121f9fa0de11aa5e27f"
+ ]
+}

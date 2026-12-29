@@ -91,10 +91,11 @@ class Boundary(unittest.TestCase):
 
 
     def test_weak_bound_in_shape_limit(self):
-        # n = b and a tiny signal (s = 1e-3): mu-hat = 0 with an outward derivative within the EDM tolerance of zero
+        # n = b but for 1e-7 and a tiny signal (s = 1e-3): mu-hat = 0 with an outward derivative within the EDM tolerance of zero
         # (weakly active); the full Hessian with the nuisance is positive definite, and the bound step follows the
-        # derivative's scale, so no spurious flat direction (step-8 findings 4 and 6)
-        doc = {"bins": [{"n": 5, "b": 5.0, "s": 1e-3}, {"n": 3, "b": 3.0, "s": 1e-3}],
+        # derivative's scale, so no spurious flat direction (step-8 findings 4 and 6). b is 1e-7 above n, so that the sign
+        # of the free optimum does not depend on rounding
+        doc = {"bins": [{"n": 5, "b": 5.0000001, "s": 1e-3}, {"n": 3, "b": 3.0000001, "s": 1e-3}],
                "nuisances": [{"name": "bkg", "kind": "background_norm", "sigma": 0.1}]}
         model = ll._ShapeModel(*ll._load_shape(doc))
         mu, th, val = model.glob(model.n, model.aux_obs())
@@ -139,17 +140,32 @@ class Boundary(unittest.TestCase):
 
 
 class NonPositiveDefiniteHessian(unittest.TestCase):
-    def test_contour_fit_on_a_flat_direction_is_failed_with_its_reason(self):
-        # a two-POI contour whose rays reach a region where s1 and s2 cannot be separated (s2 about 2.03 s1 in both bins):
-        # an inner fit stops on a singular Hessian; the run is failed (exit 1), never ok, and since R7a the reason
-        # names the zero eigenvalue (hessian_singular) beside hessian_not_positive_definite
+    def test_contour_of_almost_proportional_signals_has_the_exact_best_fit(self):
+        # s2 is about 2.03 s1 in both bins, so the best fit is thousands of units away along an almost flat direction. The search in
+        # the parameters' own units stops there on a singular Hessian; the one in standard deviations reaches the minimum,
+        # which is the solution of the two linear equations n - b = mu1 s1 + mu2 s2 (Cramer's rule)
         doc = {"bins": [{"n": 16, "b": 13.3, "s1": 6.5518, "s2": 13.3146},
                         {"n": 10, "b": 14.6, "s1": 0.3783, "s2": 0.7717}]}
         r = ll.profile_contour(doc)
+        a, b = doc["bins"]
+        det = a["s1"] * b["s2"] - a["s2"] * b["s1"]
+        da, db = a["n"] - a["b"], b["n"] - b["b"]
+        self.assertEqual(r["status"], "ok")
+        self.assertLess(abs(r["best_fit"]["mu1"] * det / (da * b["s2"] - db * a["s2"]) - 1.0), 1e-5)
+        self.assertLess(abs(r["best_fit"]["mu2"] * det / (a["s1"] * db - b["s1"] * da) - 1.0), 1e-5)
+
+    def test_contour_fit_on_a_flat_direction_is_failed_with_its_reason(self):
+        # identical signals: only mu1 + mu2 is known. The run is failed (exit 1), never ok, and the reason of a singular
+        # Hessian names the zero eigenvalue (hessian_singular, R7a)
+        from core.stats import fit_diagnostics as fd
+        r = ll.profile_contour({"bins": [{"n": 92, "b": 60.0, "s1": 10.0, "s2": 10.0},
+                                         {"n": 64, "b": 50.0, "s1": 10.0, "s2": 10.0}]}, (0.6827,), 8)
         self.assertEqual(r["status"], "failed")
-        reasons = r["fit_diagnostics"]["observed"]["reasons"]
-        self.assertGreaterEqual(reasons.get("hessian_not_positive_definite", 0), 1)
-        self.assertEqual(reasons.get("hessian_singular"), reasons.get("hessian_not_positive_definite"))
+        self.assertGreaterEqual(r["fit_diagnostics"]["observed"]["failed"], 1)
+        r = fd.newton_fit(lambda x: 0.5 * (x[0] + x[1] - 1.0) ** 2, [0.0, 0.0])
+        self.assertEqual(r.status, "failed")
+        self.assertIn("hessian_singular", r.reasons)
+        self.assertEqual(fd.resolved_fit(lambda x: 0.5 * (x[0] + x[1] - 1.0) ** 2, [0.0, 0.0]).status, "failed")
 
     def test_saddle_start_is_failed_with_a_negative_eigenvalue(self):
         from core.stats import fit_diagnostics as fd
@@ -171,7 +187,8 @@ class Degeneracy(unittest.TestCase):
         r = ll.profile_contour(doc, (0.6827,), 8)
         self.assertNotEqual(r["status"], "ok")                          # open contour along the flat direction
         self.assertIn("rays_not_closed", r)
-        self.assertEqual(r["fit_diagnostics"]["observed"].get("warnings"), {"hessian_ill_conditioned": 1})
+        self.assertEqual(r["status"], "failed")                          # an exactly flat direction gives no certificate
+        self.assertEqual(r["fit_diagnostics"]["observed"]["reasons"], {"no_certificate": 1})
 
     @unittest.skipUnless(HAVE_NUMPY, "isotope_fraction.py fit needs numpy")
     def test_indistinguishable_isotopes_are_warned(self):
@@ -822,8 +839,9 @@ class MultipleMinimaFromOneStart(unittest.TestCase):
         self.assertNotIn("multistart", r)
         self.assertNotIn("warnings", r)
 
-    def test_broken_power_law_from_a_far_break_is_refused_not_trapped(self):
-        # caught: from a break start 4 times too high the fit stops on a flat direction and is refused (exit 1)
+    def test_broken_power_law_from_a_far_break_is_refused_or_right(self):
+        # from a break start 4 times too high the fit is refused (0.93.0: it stops on a flat direction, exit 1) or ends
+        # at the minimum that the near start finds (0.94.0); it never gives another point as a result
         _need_scipy(self)
         import covariance_fit as cf
         import random
@@ -838,12 +856,20 @@ class MultipleMinimaFromOneStart(unittest.TestCase):
         cov = [[(0.03 * flux(x[i])) ** 2 if i == j else 0.0 for j in range(16)] for i in range(16)]
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "b.json"
-            for start, want in (([2.0, 2.0, 3.0, math.log(2.0)], 0), ([2.0, 2.0, 3.0, math.log(40.0)], 1)):
-                p.write_text(json.dumps({"model": "broken-power-law", "x": x, "y": y, "cov": cov, "start": start}))
+            ends = {}
+            for name, position in (("near", 2.0), ("far", 40.0)):
+                p.write_text(json.dumps({"model": "broken-power-law", "x": x, "y": y, "cov": cov,
+                                         "start": [2.0, 2.0, 3.0, math.log(position)]}))
                 code, out = _run_main(cf.main, ["fit", "--input", str(p)])
-                self.assertEqual(code, want, out)
-                if code == 0:
-                    self.assertAlmostEqual(out["theta"][3], 2.323, delta=0.01)
+                if name == "far" and code == 1:
+                    continue
+                self.assertEqual(code, 0, out)
+                ends[name] = out
+            for out in ends.values():
+                self.assertAlmostEqual(out["theta"][3], 2.323, delta=0.01)
+                self.assertAlmostEqual(out["chi2"], ends["near"]["chi2"], delta=1e-4)
+                for got, want, error in zip(out["theta"], ends["near"]["theta"], ends["near"]["theta_errors"]):
+                    self.assertAlmostEqual(got, want, delta=0.01 * error)
 
     def test_calorimeter_shape_fit_keeps_the_fit_warnings(self):
         # fixed in R7b: _minimize dropped FitResult.warnings, so a converged fit with an ill-conditioned Hessian

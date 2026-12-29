@@ -362,7 +362,9 @@ class InteriorBinsUnchanged(unittest.TestCase):
             for name, (v, e) in ref.items():
                 self.assertEqual(sorted(row["fractions"][name]), ["error", "value"])
                 self.assertAlmostEqual(row["fractions"][name]["value"], v, delta=1e-12)
-                self.assertAlmostEqual(row["fractions"][name]["error"], e, delta=1e-12)
+                # the fork's Hessian carried the rounding of the large terms of ln L, up to 6.4e-8 here (sci-fix
+                # TEMPLATE-FIT-HESSIAN-ROUNDING); the values are identical
+                self.assertAlmostEqual(row["fractions"][name]["error"] / e, 1.0, delta=1e-6)
 
 
 class Refusals(unittest.TestCase):

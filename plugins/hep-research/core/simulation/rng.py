@@ -5,6 +5,11 @@ distribution. PTRS is Hormann, Insurance: Mathematics and Economics 12 (1993) 39
 216, doi:10.1145/42372.42381; Gamma is Marsaglia and Tsang, ACM TOMS 26 (2000) 363, doi:10.1145/358407.358414. These papers were checked at metadata level; the constants of PTRS and BTPE were read from
 NumPy's `distributions.c`, including its correction of the sign of two error terms in the 1988 paper's final test.
 
+`log_gamma` is CPython's own algorithm for `math.lgamma` (Modules/mathmodule.c, lanczos_sum and m_lgamma, 3.13.2; the same steps as LogGamma of g4sim_digi's Samplers.hh), adapted
+under the Python Software Foundation License (reproduced in adapters/geant4/assets/PYTHON-LICENSE.txt): Copyright (c) 2001-2024 Python Software Foundation; All Rights Reserved.
+It is written out here because a compiler may contract the C code to fused multiply-adds (Apple clang on arm64 does), which moves the last bit of `math.lgamma` and, at a large
+mean, the acceptance of a Poisson draw. In Python every operation is rounded by itself on every host.
+
 A sub-stream is (key, event, channel or volume, sub-index): 2^16 output groups of two uniform variates. Each draw, and each attempt of a rejection sampler, starts a new output
 group, so a draw depends only on its sub-stream and the draws before it there. Chunks enter neither the key nor the counter.
 """
@@ -25,9 +30,22 @@ EVENT_LIMIT = 2 ** 32
 SUMMAND_LIMIT = 1e290
 SUMMAND_COUNT_LIMIT = 2 ** 48
 INVERSE_LIMIT = 30  # below this mean, Poisson and binomial use the inverse transform
+# The largest Poisson mean that is drawn. The acceptance test of PTRS subtracts terms of size T = mean ln(mean), so its logarithm is off by up to
+# about 8 T 2^-53: 0.02 at 1e12, where the variance is still right within 1e-4 of the mean (3e-3 up to 5e12), and 1 to 5 from 1e14 on, where rounding
+# decides and the variance is up to 1.3 times the mean (up to 1.8 above 1e16). VALIDATION RNG-POISSON-LARGE-MEAN.
+POISSON_MEAN_LIMIT = 1e12
 # Section 10.2, across platforms: continuous values within these ulps; measured on 200,000 draws, E2 against E5, at 3, 1 and 7 (S4 task card)
 CROSS_PLATFORM_ULPS = {"gaussian": 8, "exponential": 4, "gamma": 32}
 BOUNDARY_DISTANCE = 2.0 ** -40  # a discrete value may differ only if a uniform variate lies this close to a decision boundary
+LANCZOS_G = 6.024680040776729583740234375
+LANCZOS_TERMS = (  # (numerator, denominator) coefficients in rising order, CPython's lanczos_num_coeffs and lanczos_den_coeffs
+    (23531376880.410759688572007674451636754734846804940, 0.0), (42919803642.649098768957899047001988850926355848959, 39916800.0),
+    (35711959237.355668049440185451547166705960488635843, 120543840.0), (17921034426.037209699919755754458931112671403265390, 150917976.0),
+    (6039542586.3520280050642916443072979210699388420708, 105258076.0), (1439720407.3117216736632230727949123939715485786772, 45995730.0),
+    (248874557.86205415651146038641322942321632125127801, 13339535.0), (31426415.585400194380614231628318205362874684987640, 2637558.0),
+    (2876370.6289353724412254090516208496135991145378768, 357423.0), (186056.26539522349504029498971604569928220784236328, 32670.0),
+    (8071.6720023658162106380029022722506138218516325024, 1925.0), (210.82427775157934587250973392071336271166969580291, 66.0),
+    (2.5066282746310002701649081771338373386264310793408, 1.0))
 CHANNEL_PREFIX = "g4sim-rng/1\0channel"
 VOLUME_PREFIX = "g4sim-rng/1\0volume"
 
@@ -84,6 +102,14 @@ def check_event_range(first_event: int, events: int) -> None:
         raise RngError("event-range", f"first_event {first_event} + events {events} exceeds 2^32")
 
 
+def poisson_mean_refusal(mean: float) -> str | None:
+    """Why a finite mean is not drawn, or None. poisson() and digitize.check_job (for g4sim_digi too) share this limit and text."""
+    if not mean > POISSON_MEAN_LIMIT:
+        return None
+    digits = next(t for t in (f"{mean:.6g}", f"{mean:.17g}") if float(t) > POISSON_MEAN_LIMIT)   # never "1e+12 is above 1e+12"
+    return f"a Poisson mean of {digits} is above {POISSON_MEAN_LIMIT:.0e}, the largest that is drawn: beyond it rounding spoils the sampler's acceptance test"
+
+
 class SubStream:
     """One sub-stream. Word 0 is the event, words 1 and 2 the cellID or volume ID, word 3 the sub-index and the output group."""
 
@@ -116,6 +142,9 @@ class SubStream:
     def poisson(self, mean: float) -> int:
         if mean < 0 or math.isinf(mean) or math.isnan(mean):
             raise RngError("poisson-mean", f"mean {mean}")
+        refusal = poisson_mean_refusal(mean)
+        if refusal:
+            raise RngError("poisson-mean-limit", refusal)
         if mean == 0:
             return 0
         return _poisson_inverse(self, mean) if mean < INVERSE_LIMIT else _poisson_ptrs(self, mean)
@@ -171,6 +200,28 @@ def _poisson_inverse(stream: SubStream, mean: float) -> int:
     return count
 
 
+def log_gamma(x: float) -> float:
+    """log Gamma(x) for finite x >= 1, with the same rounding on every host whose `math.log` agrees; never `math.lgamma` (module docstring)."""
+    if not 1.0 <= x < math.inf:
+        raise RngError("lgamma-argument", f"log_gamma takes finite arguments of 1 or more, not {x}")
+    if x in (1.0, 2.0):
+        return 0.0
+    numerator = denominator = 0.0
+    if x < 5.0:
+        for above, below in reversed(LANCZOS_TERMS):
+            numerator = numerator * x + above
+            denominator = denominator * x + below
+    else:
+        for above, below in LANCZOS_TERMS:
+            numerator = numerator / x + above
+            denominator = denominator / x + below
+    result = math.log(numerator / denominator) - LANCZOS_G
+    result += (x - 0.5) * (math.log(x + LANCZOS_G - 0.5) - 1.0)
+    if result == math.inf:
+        raise OverflowError("math range error")  # as math.lgamma
+    return result
+
+
 def _poisson_ptrs(stream: SubStream, mean: float) -> int:
     root, log_mean = math.sqrt(mean), math.log(mean)
     b = 0.931 + 2.53 * root
@@ -186,7 +237,7 @@ def _poisson_ptrs(stream: SubStream, mean: float) -> int:
             return count
         if count < 0 or (us < 0.013 and v > us):
             continue
-        if math.log(v) + math.log(inverse_alpha) - math.log(a / (us * us) + b) <= -mean + count * log_mean - math.lgamma(count + 1.0):
+        if math.log(v) + math.log(inverse_alpha) - math.log(a / (us * us) + b) <= -mean + count * log_mean - log_gamma(count + 1.0):
             return count
 
 

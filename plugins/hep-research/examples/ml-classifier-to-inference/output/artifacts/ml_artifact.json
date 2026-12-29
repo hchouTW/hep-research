@@ -1,5 +1,5 @@
 {
- "contract_version": "3.29.0",
+ "contract_version": "3.39.0",
  "artifact_id": "synthetic-j9-classifier",
  "artifact_type": "ml-artifact",
  "objective": "SYNTHETIC J9: event classifier whose (prior-corrected, temperature-scaled) score feeds a template fit",
@@ -13,8 +13,8 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.73.0",
-  "contracts": "3.29.0",
+  "plugin": "0.93.0",
+  "contracts": "3.39.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -27,6 +27,7 @@
   "producer_skill": "hep-ml",
   "code_paths": [
    "contracts/__init__.py",
+   "contracts/hidden_value.py",
    "contracts/identity.py",
    "contracts/protected_use.py",
    "contracts/schema.py",

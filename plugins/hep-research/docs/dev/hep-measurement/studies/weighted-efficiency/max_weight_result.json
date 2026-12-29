@@ -1,0 +1,9457 @@
+{
+ "label": "synthetic toy study, no physics result",
+ "registered_run": true,
+ "design": {
+  "seed": 20261228,
+  "toys": 20000,
+  "levels": [
+   0.6827,
+   0.95
+  ],
+  "tolerance": 0.01,
+  "events": [
+   30,
+   150,
+   700,
+   3000
+  ],
+  "declared_factors": [
+   1.0,
+   3.0,
+   0.5
+  ],
+  "judged_factors": [
+   1.0,
+   3.0
+  ],
+  "width_events": 700,
+  "width_ratio": 1.5,
+  "control_gap": 0.05,
+  "control_points": 3,
+  "exact_sigma": 4.0,
+  "exact_sets": 60,
+  "exact_two_weights": [
+   12,
+   25
+  ],
+  "exact_three_weights": 9
+ },
+ "commit": "6f2e7bc81fd7e086eb2a53c1f9452d3833ef9aa6",
+ "sha256": {
+  "efficiency.py": "7a357aa103a4b2449dcb31bbcb8ba9c470330a5ecbc1c62f318f73b707a00122",
+  "weighted-efficiency-max-weight.md": "3e287b49e3c0fd0d75abf12f85d93d696380cc84342744ee9d6261c112eb78c3",
+  "coverage_study.py": "0543522e6f28f1ef5234a2a6d63bfdb8f9414c1a7b84358d4b79edf219dc9529",
+  "max_weight_study.py": "5c5055210804513ba1f835de6136c7b01314e448726011f7d7ccefb1e13d0cfa"
+ },
+ "versions": {
+  "python": "3.13.18",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1"
+ },
+ "seed": 20261228,
+ "toys": 20000,
+ "core_seconds": 2472.6,
+ "criteria": {
+  "M1": "passed",
+  "M2": "passed",
+  "M3": "passed",
+  "M4": "passed",
+  "M5": "passed",
+  "M6": "passed"
+ },
+ "failures": {
+  "M1": [],
+  "M2": [],
+  "M3": [],
+  "M4": [],
+  "M5": [],
+  "M6": []
+ },
+ "points": [
+  {
+   "index": 0,
+   "kind": "toys",
+   "name": "unit weights, efficiency 0.03",
+   "group": "unit",
+   "efficiency": 0.03,
+   "events": 30,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.93895,
+     "mean_width": 0.0906130063273533
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9873,
+     "mean_width": 0.16072056663167963
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.93895,
+     "mean_width": 0.0906130063273533
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9873,
+     "mean_width": 0.16072056663167963
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.93895,
+     "mean_width": 0.18361014365693965
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9873,
+     "mean_width": 0.30532098890949816
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 12.33,
+   "exact_coverage": [
+    0.9399309054788825,
+    0.9880953574279385
+   ]
+  },
+  {
+   "index": 1,
+   "kind": "toys",
+   "name": "unit weights, efficiency 0.03",
+   "group": "unit",
+   "efficiency": 0.03,
+   "events": 150,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.86065,
+     "mean_width": 0.03399647738629438
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97205,
+     "mean_width": 0.06102407982773757
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.86065,
+     "mean_width": 0.03399647738629438
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97205,
+     "mean_width": 0.061024079827737464
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.91645,
+     "mean_width": 0.0542243133912335
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98305,
+     "mean_width": 0.09254470840736369
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 14.33,
+   "exact_coverage": [
+    0.8580782523127092,
+    0.9740902035915152
+   ]
+  },
+  {
+   "index": 2,
+   "kind": "toys",
+   "name": "unit weights, efficiency 0.03",
+   "group": "unit",
+   "efficiency": 0.03,
+   "events": 700,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7795,
+     "mean_width": 0.01428118801558727
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9539,
+     "mean_width": 0.02667997118176047
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7795,
+     "mean_width": 0.014281188015587268
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9539,
+     "mean_width": 0.026679971181760447
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8454,
+     "mean_width": 0.01813625220794048
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9763,
+     "mean_width": 0.0318181556869934
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 15.16,
+   "exact_coverage": [
+    0.7784926526690571,
+    0.9546393235115773
+   ]
+  },
+  {
+   "index": 3,
+   "kind": "toys",
+   "name": "unit weights, efficiency 0.03",
+   "group": "unit",
+   "efficiency": 0.03,
+   "events": 3000,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.68865,
+     "mean_width": 0.006557679962577144
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96125,
+     "mean_width": 0.012539374841503585
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.68865,
+     "mean_width": 0.006557679962577171
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96125,
+     "mean_width": 0.012539374841503593
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.75505,
+     "mean_width": 0.007349272996018128
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9685,
+     "mean_width": 0.0134701126962639
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 20.12,
+   "exact_coverage": [
+    0.6909456069746973,
+    0.9581894529085184
+   ]
+  },
+  {
+   "index": 4,
+   "kind": "toys",
+   "name": "unit weights, efficiency 0.4",
+   "group": "unit",
+   "efficiency": 0.4,
+   "events": 30,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8087,
+     "mean_width": 0.2050453655951945
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96275,
+     "mean_width": 0.36155440310620407
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8087,
+     "mean_width": 0.2050453655951945
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96275,
+     "mean_width": 0.36155440310620407
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.90855,
+     "mean_width": 0.26725271361974207
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99695,
+     "mean_width": 0.4239950787951685
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 16.48,
+   "exact_coverage": [
+    0.8089319403491568,
+    0.9615770988935933
+   ]
+  },
+  {
+   "index": 5,
+   "kind": "toys",
+   "name": "unit weights, efficiency 0.4",
+   "group": "unit",
+   "efficiency": 0.4,
+   "events": 150,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7263,
+     "mean_width": 0.08609203333283132
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9641,
+     "mean_width": 0.16157791933445112
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7263,
+     "mean_width": 0.08609203333283132
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9641,
+     "mean_width": 0.1615779193344511
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7933,
+     "mean_width": 0.09995007888494396
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9769,
+     "mean_width": 0.1761273415369915
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 14.26,
+   "exact_coverage": [
+    0.7214119612412824,
+    0.9631583731785801
+   ]
+  },
+  {
+   "index": 6,
+   "kind": "toys",
+   "name": "unit weights, efficiency 0.4",
+   "group": "unit",
+   "efficiency": 0.4,
+   "events": 700,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7046,
+     "mean_width": 0.038407499453017156
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95435,
+     "mean_width": 0.07383045314950369
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7046,
+     "mean_width": 0.038407499453017156
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95435,
+     "mean_width": 0.07383045314950368
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.74035,
+     "mean_width": 0.041357055832351386
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.965,
+     "mean_width": 0.07687800790916852
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 16.55,
+   "exact_coverage": [
+    0.7023887542621639,
+    0.9509435376855255
+   ]
+  },
+  {
+   "index": 7,
+   "kind": "toys",
+   "name": "unit weights, efficiency 0.4",
+   "group": "unit",
+   "efficiency": 0.4,
+   "events": 3000,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.6942,
+     "mean_width": 0.01821599587044535
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9532,
+     "mean_width": 0.035373702500099066
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.6942,
+     "mean_width": 0.0182159958704453
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9532,
+     "mean_width": 0.035373702500099066
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7125,
+     "mean_width": 0.01889495303759017
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9581,
+     "mean_width": 0.03606498360416444
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 23.16,
+   "exact_coverage": [
+    0.6945747505174851,
+    0.9517391936702331
+   ]
+  },
+  {
+   "index": 8,
+   "kind": "toys",
+   "name": "unit weights, efficiency 0.9",
+   "group": "unit",
+   "efficiency": 0.9,
+   "events": 30,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.88355,
+     "mean_width": 0.13625760412346638
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9929,
+     "mean_width": 0.23575229778651496
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.88355,
+     "mean_width": 0.13625760412346638
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9929,
+     "mean_width": 0.23575229778651496
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9259,
+     "mean_width": 0.2177496464660042
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9929,
+     "mean_width": 0.34700364055776434
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 14.1,
+   "exact_coverage": [
+    0.884418733324904,
+    0.9922163807620787
+   ]
+  },
+  {
+   "index": 9,
+   "kind": "toys",
+   "name": "unit weights, efficiency 0.9",
+   "group": "unit",
+   "efficiency": 0.9,
+   "events": 150,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.78075,
+     "mean_width": 0.05525686778000346
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.973,
+     "mean_width": 0.10178565409947797
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.78075,
+     "mean_width": 0.05525686778000346
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.973,
+     "mean_width": 0.10178565409947796
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.853,
+     "mean_width": 0.07232679244867583
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98595,
+     "mean_width": 0.1239308904028209
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 14.06,
+   "exact_coverage": [
+    0.7810603968253678,
+    0.9716710100583977
+   ]
+  },
+  {
+   "index": 10,
+   "kind": "toys",
+   "name": "unit weights, efficiency 0.9",
+   "group": "unit",
+   "efficiency": 0.9,
+   "events": 700,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.71755,
+     "mean_width": 0.024058038306201644
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95595,
+     "mean_width": 0.04576965943676328
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.71755,
+     "mean_width": 0.02405803830620164
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95595,
+     "mean_width": 0.04576965943676328
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.76635,
+     "mean_width": 0.027389218263168227
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96985,
+     "mean_width": 0.04963997277349622
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 15.5,
+   "exact_coverage": [
+    0.7160453004937589,
+    0.9563444609139637
+   ]
+  },
+  {
+   "index": 11,
+   "kind": "toys",
+   "name": "unit weights, efficiency 0.9",
+   "group": "unit",
+   "efficiency": 0.9,
+   "events": 3000,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.68665,
+     "mean_width": 0.011282838848723675
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.953,
+     "mean_width": 0.021792344948248023
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.68665,
+     "mean_width": 0.011282838848723673
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.953,
+     "mean_width": 0.021792344948248027
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.72665,
+     "mean_width": 0.012006557525367344
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9595,
+     "mean_width": 0.022575638592731373
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 18.94,
+   "exact_coverage": [
+    0.684746060079079,
+    0.9554270227378026
+   ]
+  },
+  {
+   "index": 12,
+   "kind": "toys",
+   "name": "failing x10",
+   "group": "large",
+   "efficiency": 0.763779527559055,
+   "events": 30,
+   "top": 10.0,
+   "toys": 20000,
+   "refused_understated": 12010,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.5432,
+     "mean_width": 0.31390862396187724
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.5894,
+     "mean_width": 0.4766792701358955
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9427,
+     "mean_width": 0.446988516197869
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9983,
+     "mean_width": 0.628187441111162
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9889,
+     "mean_width": 0.6594571873710671
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8021988202465202
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.24038322159986
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.39548216279669496
+    }
+   ],
+   "seconds": 12.87
+  },
+  {
+   "index": 13,
+   "kind": "toys",
+   "name": "failing x10",
+   "group": "large",
+   "efficiency": 0.763779527559055,
+   "events": 150,
+   "top": 10.0,
+   "toys": 20000,
+   "refused_understated": 19816,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8581,
+     "mean_width": 0.20142582911939771
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9755,
+     "mean_width": 0.3473485310911262
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8581,
+     "mean_width": 0.2072011415816004
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9755,
+     "mean_width": 0.3428126873701581
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.96015,
+     "mean_width": 0.3082934910687856
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9982,
+     "mean_width": 0.4573672004107299
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.05815572569743143
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.11070567259694038
+    }
+   ],
+   "seconds": 14.21
+  },
+  {
+   "index": 14,
+   "kind": "toys",
+   "name": "failing x10",
+   "group": "large",
+   "efficiency": 0.763779527559055,
+   "events": 700,
+   "top": 10.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.73275,
+     "mean_width": 0.08775953451390678
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9659,
+     "mean_width": 0.16260565098649188
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.77715,
+     "mean_width": 0.08968237429260384
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96335,
+     "mean_width": 0.163388402207312
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8788,
+     "mean_width": 0.11514120715485766
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.991,
+     "mean_width": 0.19286879233922288
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 15.03
+  },
+  {
+   "index": 15,
+   "kind": "toys",
+   "name": "failing x10",
+   "group": "large",
+   "efficiency": 0.763779527559055,
+   "events": 3000,
+   "top": 10.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.6903,
+     "mean_width": 0.04057007814868828
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9557,
+     "mean_width": 0.0774320918608255
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7149,
+     "mean_width": 0.04108425018414995
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9557,
+     "mean_width": 0.07782443375790807
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.78145,
+     "mean_width": 0.046851469682448035
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96955,
+     "mean_width": 0.0841630388546845
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 16.58
+  },
+  {
+   "index": 16,
+   "kind": "toys",
+   "name": "half of failing x10",
+   "group": "large",
+   "efficiency": 0.8546255506607927,
+   "events": 30,
+   "top": 10.0,
+   "toys": 20000,
+   "refused_understated": 7343,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.3418,
+     "mean_width": 0.22853343897711148
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.591,
+     "mean_width": 0.354169143408051
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.92525,
+     "mean_width": 0.43193255170771644
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9958,
+     "mean_width": 0.6091080693755477
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99,
+     "mean_width": 0.6638473479280481
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99985,
+     "mean_width": 0.8039623387799111
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.2518352431519374
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.4044898472239888
+    }
+   ],
+   "seconds": 14.39
+  },
+  {
+   "index": 17,
+   "kind": "toys",
+   "name": "half of failing x10",
+   "group": "large",
+   "efficiency": 0.8546255506607927,
+   "events": 150,
+   "top": 10.0,
+   "toys": 20000,
+   "refused_understated": 17881,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7995,
+     "mean_width": 0.17288664267589768
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.87545,
+     "mean_width": 0.2947338870451037
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.82765,
+     "mean_width": 0.18920136510415872
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99025,
+     "mean_width": 0.30840040927724083
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9439,
+     "mean_width": 0.3098090317381311
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99575,
+     "mean_width": 0.4582685773729031
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.06912055216209358
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.033978291647003306,
+     "mean_width": 0.12056248091137631
+    }
+   ],
+   "seconds": 14.57
+  },
+  {
+   "index": 18,
+   "kind": "toys",
+   "name": "half of failing x10",
+   "group": "large",
+   "efficiency": 0.8546255506607927,
+   "events": 700,
+   "top": 10.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7422,
+     "mean_width": 0.07907709687936612
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95945,
+     "mean_width": 0.1448263268391626
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.75985,
+     "mean_width": 0.08133419331062294
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96645,
+     "mean_width": 0.14594938367130283
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.89145,
+     "mean_width": 0.1125573368861092
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9893,
+     "mean_width": 0.1858540598191158
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 14.89
+  },
+  {
+   "index": 19,
+   "kind": "toys",
+   "name": "half of failing x10",
+   "group": "large",
+   "efficiency": 0.8546255506607927,
+   "events": 3000,
+   "top": 10.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7099,
+     "mean_width": 0.03632813426287402
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9575,
+     "mean_width": 0.06888468908765231
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7202,
+     "mean_width": 0.03688869186057394
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9601,
+     "mean_width": 0.06931683701819236
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.80075,
+     "mean_width": 0.04378976429360159
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9766,
+     "mean_width": 0.07740855342323759
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 16.99
+  },
+  {
+   "index": 20,
+   "kind": "toys",
+   "name": "10% of failing x30",
+   "group": "large",
+   "efficiency": 0.6976744186046512,
+   "events": 30,
+   "top": 30.0,
+   "toys": 20000,
+   "refused_understated": 5158,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.23505,
+     "mean_width": 0.2617010141130044
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.4722,
+     "mean_width": 0.392228473515962
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9886,
+     "mean_width": 0.6704941219935513
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99995,
+     "mean_width": 0.8156955967568948
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99995,
+     "mean_width": 0.8468628614623691
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9241691618976984
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.5131282024635083
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.6799986248499025
+    }
+   ],
+   "seconds": 17.08
+  },
+  {
+   "index": 21,
+   "kind": "toys",
+   "name": "10% of failing x30",
+   "group": "large",
+   "efficiency": 0.6976744186046512,
+   "events": 150,
+   "top": 30.0,
+   "toys": 20000,
+   "refused_understated": 15603,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.6839,
+     "mean_width": 0.26245392342605717
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.7651,
+     "mean_width": 0.43273697117393095
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9452,
+     "mean_width": 0.3466856979439445
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9968,
+     "mean_width": 0.5159414023170404
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9951,
+     "mean_width": 0.5345783325665138
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.6953937912021227
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.003866272458494428,
+     "mean_width": 0.18198568298147497
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9658858312485786,
+     "mean_width": 0.28531232262220463
+    }
+   ],
+   "seconds": 15.57
+  },
+  {
+   "index": 22,
+   "kind": "toys",
+   "name": "10% of failing x30",
+   "group": "large",
+   "efficiency": 0.6976744186046512,
+   "events": 700,
+   "top": 30.0,
+   "toys": 20000,
+   "refused_understated": 19982,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7378,
+     "mean_width": 0.13733133634051237
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95305,
+     "mean_width": 0.24908619221162445
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8064,
+     "mean_width": 0.15161193822786
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9725,
+     "mean_width": 0.2606839292454685
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9544,
+     "mean_width": 0.2227998384644407
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9979,
+     "mean_width": 0.3431431023323062
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.052785042851717
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.08552151750678878
+    }
+   ],
+   "seconds": 14.99
+  },
+  {
+   "index": 23,
+   "kind": "toys",
+   "name": "10% of failing x30",
+   "group": "large",
+   "efficiency": 0.6976744186046512,
+   "events": 3000,
+   "top": 30.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7169,
+     "mean_width": 0.06383582682166271
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95615,
+     "mean_width": 0.12068211303419132
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.74425,
+     "mean_width": 0.06726739695714574
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9625,
+     "mean_width": 0.1238334824720298
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.86075,
+     "mean_width": 0.08494868682840745
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9867,
+     "mean_width": 0.14405286358262728
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 18.62
+  },
+  {
+   "index": 24,
+   "kind": "toys",
+   "name": "passing x10",
+   "group": "large",
+   "efficiency": 0.3448275862068966,
+   "events": 30,
+   "top": 10.0,
+   "toys": 20000,
+   "refused_understated": 15703,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7218,
+     "mean_width": 0.37397988972359114
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.7815,
+     "mean_width": 0.5704171968692083
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.93665,
+     "mean_width": 0.4536771939238858
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99635,
+     "mean_width": 0.6417093001031733
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99635,
+     "mean_width": 0.646980892028634
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7956914363126041
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.2403832215998999
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.39548216279666926
+    }
+   ],
+   "seconds": 13.34
+  },
+  {
+   "index": 25,
+   "kind": "toys",
+   "name": "passing x10",
+   "group": "large",
+   "efficiency": 0.3448275862068966,
+   "events": 150,
+   "top": 10.0,
+   "toys": 20000,
+   "refused_understated": 19988,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7395,
+     "mean_width": 0.19465695160460883
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9762,
+     "mean_width": 0.342787787611253
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.79805,
+     "mean_width": 0.20458790983724107
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97235,
+     "mean_width": 0.34578047129161094
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.95475,
+     "mean_width": 0.29146563870331577
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9986,
+     "mean_width": 0.4383141998931335
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.058155725697431215
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.11070567259694042
+    }
+   ],
+   "seconds": 14.16
+  },
+  {
+   "index": 26,
+   "kind": "toys",
+   "name": "passing x10",
+   "group": "large",
+   "efficiency": 0.3448275862068966,
+   "events": 700,
+   "top": 10.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.741,
+     "mean_width": 0.08459275759658555
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9551,
+     "mean_width": 0.15848560495247976
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.741,
+     "mean_width": 0.08739194570069161
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96455,
+     "mean_width": 0.1607015459242903
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.86035,
+     "mean_width": 0.10883548508298063
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9887,
+     "mean_width": 0.18433031114697593
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 15.17
+  },
+  {
+   "index": 27,
+   "kind": "toys",
+   "name": "passing x10",
+   "group": "large",
+   "efficiency": 0.3448275862068966,
+   "events": 3000,
+   "top": 10.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7051,
+     "mean_width": 0.03936863608598367
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95665,
+     "mean_width": 0.07555415671259136
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7051,
+     "mean_width": 0.04006178523834185
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95665,
+     "mean_width": 0.07618971737290162
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.77695,
+     "mean_width": 0.0449704959838349
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9715,
+     "mean_width": 0.08142867612420239
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 16.77
+  },
+  {
+   "index": 28,
+   "kind": "toys",
+   "name": "5% of failing x100",
+   "group": "large",
+   "efficiency": 0.40201005025125636,
+   "events": 30,
+   "top": 100.0,
+   "toys": 20000,
+   "refused_understated": 5208,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.26005,
+     "mean_width": 0.3244751617756539
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.26135,
+     "mean_width": 0.4619314227077216
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99985,
+     "mean_width": 0.8403281823056461
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9288206727616087
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.9350231234845207
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9732905922192662
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.7725388771299975
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8748983618364014
+    }
+   ],
+   "seconds": 18.29
+  },
+  {
+   "index": 29,
+   "kind": "toys",
+   "name": "5% of failing x100",
+   "group": "large",
+   "efficiency": 0.40201005025125636,
+   "events": 150,
+   "top": 100.0,
+   "toys": 20000,
+   "refused_understated": 15634,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7759,
+     "mean_width": 0.394923587592315
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.7817,
+     "mean_width": 0.595944280003893
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9952,
+     "mean_width": 0.5334415225598103
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7194004489404945
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.7282404316971595
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8562715241628194
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.4036499429403136
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9970224461749886,
+     "mean_width": 0.5508183544592397
+    }
+   ],
+   "seconds": 16.05
+  },
+  {
+   "index": 30,
+   "kind": "toys",
+   "name": "5% of failing x100",
+   "group": "large",
+   "efficiency": 0.40201005025125636,
+   "events": 700,
+   "top": 100.0,
+   "toys": 20000,
+   "refused_understated": 19977,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.83125,
+     "mean_width": 0.21605198838339798
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9741,
+     "mean_width": 0.379243090410758
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.86765,
+     "mean_width": 0.22802534800242347
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97975,
+     "mean_width": 0.37334278587186787
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99455,
+     "mean_width": 0.35881557312665086
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.5126600777731237
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.13278274663591266
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.20066681442863793
+    }
+   ],
+   "seconds": 16.31
+  },
+  {
+   "index": 31,
+   "kind": "toys",
+   "name": "5% of failing x100",
+   "group": "large",
+   "efficiency": 0.40201005025125636,
+   "events": 3000,
+   "top": 100.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.80845,
+     "mean_width": 0.09791309473005594
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98075,
+     "mean_width": 0.18271819124457336
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7776,
+     "mean_width": 0.09240739295834278
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97205,
+     "mean_width": 0.16479900110522971
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.928,
+     "mean_width": 0.13210922688161617
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99575,
+     "mean_width": 0.2118393143276915
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 21.98
+  },
+  {
+   "index": 32,
+   "kind": "toys",
+   "name": "class 0.002 x20 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.8653179190751444,
+   "events": 30,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 1162,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.746,
+     "mean_width": 0.16103175166917727
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9551,
+     "mean_width": 0.2688336973316198
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.98945,
+     "mean_width": 0.5834528565970083
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99975,
+     "mean_width": 0.7414848133049675
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99865,
+     "mean_width": 0.7989037154740629
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8926767810967629
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9980889691050006,
+     "mean_width": 0.42287107575647054
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.592493426450258
+    }
+   ],
+   "seconds": 17.97
+  },
+  {
+   "index": 33,
+   "kind": "toys",
+   "name": "class 0.002 x20 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.8653179190751444,
+   "events": 150,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 5215,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.5105,
+     "mean_width": 0.10514266041559561
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.8661,
+     "mean_width": 0.1833628533379459
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.96255,
+     "mean_width": 0.2407576246042688
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99855,
+     "mean_width": 0.3682862451701735
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99085,
+     "mean_width": 0.4462779570693926
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99985,
+     "mean_width": 0.6061602478510395
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9975650997632736,
+     "mean_width": 0.13886286967736658
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9999323638823131,
+     "mean_width": 0.2215375536899859
+    }
+   ],
+   "seconds": 17.67
+  },
+  {
+   "index": 34,
+   "kind": "toys",
+   "name": "class 0.002 x20 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.8653179190751444,
+   "events": 700,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 15146,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.66485,
+     "mean_width": 0.061088117947216025
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.8031,
+     "mean_width": 0.11281056636539698
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9066,
+     "mean_width": 0.08775398077526604
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9963,
+     "mean_width": 0.14677130527656249
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9532,
+     "mean_width": 0.1631495135540908
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99855,
+     "mean_width": 0.2538301692431138
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.3380716934487021,
+     "mean_width": 0.041864282007492065
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.8634116192830655,
+     "mean_width": 0.06946305459080286
+    }
+   ],
+   "seconds": 19.51
+  },
+  {
+   "index": 35,
+   "kind": "toys",
+   "name": "class 0.002 x20 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.8653179190751444,
+   "events": 3000,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 19945,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.70195,
+     "mean_width": 0.03032322344578498
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.93675,
+     "mean_width": 0.057692365850137095
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7942,
+     "mean_width": 0.035693232291776636
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97245,
+     "mean_width": 0.06381472830358503
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.91395,
+     "mean_width": 0.05399782818905236
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9944,
+     "mean_width": 0.08859306775237355
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.015012508927966555
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.02629416062482971
+    }
+   ],
+   "seconds": 21.95
+  },
+  {
+   "index": 36,
+   "kind": "toys",
+   "name": "class 0.002 x60 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.8033989266547407,
+   "events": 30,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 1120,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.34155,
+     "mean_width": 0.17162162949958937
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.82985,
+     "mean_width": 0.27512444427546595
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99825,
+     "mean_width": 0.797258297627009
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8932737736135845
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.9195654625159035
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9609574873266432
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.6709276735404109
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8071184945608273
+    }
+   ],
+   "seconds": 18.72
+  },
+  {
+   "index": 37,
+   "kind": "toys",
+   "name": "class 0.002 x60 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.8033989266547407,
+   "events": 150,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 5321,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.2313,
+     "mean_width": 0.16333826950253652
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.33935,
+     "mean_width": 0.26142632511428626
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.96405,
+     "mean_width": 0.45946916374625746
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99935,
+     "mean_width": 0.6244335547891777
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99685,
+     "mean_width": 0.6946713292108382
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8205704461957141
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.29203557363766014
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.432082600801961
+    }
+   ],
+   "seconds": 18.72
+  },
+  {
+   "index": 38,
+   "kind": "toys",
+   "name": "class 0.002 x60 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.8033989266547407,
+   "events": 700,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 15116,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.66625,
+     "mean_width": 0.14280043890606994
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.74205,
+     "mean_width": 0.2504485446461455
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9436,
+     "mean_width": 0.20173811049268517
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99625,
+     "mean_width": 0.3205227846618485
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.98035,
+     "mean_width": 0.3498010213854789
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99945,
+     "mean_width": 0.49982346852486864
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.011466011466011465,
+     "mean_width": 0.08771240529361979
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9600737100737101,
+     "mean_width": 0.13855492569995698
+    }
+   ],
+   "seconds": 17.06
+  },
+  {
+   "index": 39,
+   "kind": "toys",
+   "name": "class 0.002 x60 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.8033989266547407,
+   "events": 3000,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 19946,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.72845,
+     "mean_width": 0.07606442615942655
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9298,
+     "mean_width": 0.14119665260343026
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7992,
+     "mean_width": 0.08710360260687028
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9726,
+     "mean_width": 0.15263449500640366
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9332,
+     "mean_width": 0.13252597504339328
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9962,
+     "mean_width": 0.21143629592471785
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.02564250898074121
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.0413026370113513
+    }
+   ],
+   "seconds": 19.45
+  },
+  {
+   "index": 40,
+   "kind": "toys",
+   "name": "class 0.002 x250 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.5995994659546061,
+   "events": 30,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 1185,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.06095,
+     "mean_width": 0.17678168731733182
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0848,
+     "mean_width": 0.2792257759787244
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99995,
+     "mean_width": 0.9348675641151721
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9707722137773892
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.9765864539604169
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9898917681611336
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8915745779673514
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.945128587307269
+    }
+   ],
+   "seconds": 18.31
+  },
+  {
+   "index": 41,
+   "kind": "toys",
+   "name": "class 0.002 x250 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.5995994659546061,
+   "events": 150,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 5236,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.25765,
+     "mean_width": 0.22908992925066754
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.26175,
+     "mean_width": 0.31297228949924993
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99585,
+     "mean_width": 0.7474671430398119
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99995,
+     "mean_width": 0.8657042045226985
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8904980066492195
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9472814426168882
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.6155839519083965
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7575305970378123
+    }
+   ],
+   "seconds": 18.69
+  },
+  {
+   "index": 42,
+   "kind": "toys",
+   "name": "class 0.002 x250 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.5995994659546061,
+   "events": 700,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 15110,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7019,
+     "mean_width": 0.31278884734207013
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.75285,
+     "mean_width": 0.49430904208431586
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.98335,
+     "mean_width": 0.44325852879344446
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9995,
+     "mean_width": 0.6235624653105385
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9995,
+     "mean_width": 0.6435230822489372
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7881468783011333
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.26099820305638066
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.38763584652487554
+    }
+   ],
+   "seconds": 17.3
+  },
+  {
+   "index": 43,
+   "kind": "toys",
+   "name": "class 0.002 x250 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.5995994659546061,
+   "events": 3000,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 19962,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7158,
+     "mean_width": 0.18466189518511789
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96975,
+     "mean_width": 0.328700762439766
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.80325,
+     "mean_width": 0.2094195920849939
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9767,
+     "mean_width": 0.3481461743229201
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9828,
+     "mean_width": 0.31373382982550146
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99965,
+     "mean_width": 0.4599800235020403
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.07956978954518891
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.1235023903283084
+    }
+   ],
+   "seconds": 19.21
+  },
+  {
+   "index": 44,
+   "kind": "toys",
+   "name": "class 0.007 x20 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.7887908208296558,
+   "events": 30,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 3761,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.4011,
+     "mean_width": 0.21619622035593766
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.846,
+     "mean_width": 0.34286928199862843
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.98085,
+     "mean_width": 0.587837684368106
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99925,
+     "mean_width": 0.7486968917356889
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99835,
+     "mean_width": 0.7960264083658549
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8926259051735357
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.422823976267272
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.5924629095916887
+    }
+   ],
+   "seconds": 18.04
+  },
+  {
+   "index": 45,
+   "kind": "toys",
+   "name": "class 0.007 x20 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.7887908208296558,
+   "events": 150,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 13045,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.5594,
+     "mean_width": 0.18396386221558547
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.6547,
+     "mean_width": 0.3134352517324815
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.94225,
+     "mean_width": 0.26877315586362527
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99645,
+     "mean_width": 0.4127052223975226
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.98495,
+     "mean_width": 0.45050496929786465
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99975,
+     "mean_width": 0.6120820678743154
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.43853342918763477,
+     "mean_width": 0.1389180202149702
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.22159753136103338
+    }
+   ],
+   "seconds": 16.55
+  },
+  {
+   "index": 46,
+   "kind": "toys",
+   "name": "class 0.007 x20 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.7887908208296558,
+   "events": 700,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 19850,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.72345,
+     "mean_width": 0.0979473956856922
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.94185,
+     "mean_width": 0.17963390200541984
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.809,
+     "mean_width": 0.11220626430536729
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9751,
+     "mean_width": 0.1939270249846602
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.94645,
+     "mean_width": 0.17318801190346392
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99675,
+     "mean_width": 0.2715235762872074
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.041850382556995754
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.06943789203661858
+    }
+   ],
+   "seconds": 15.56
+  },
+  {
+   "index": 47,
+   "kind": "toys",
+   "name": "class 0.007 x20 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.7887908208296558,
+   "events": 3000,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7067,
+     "mean_width": 0.04617237162090144
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95415,
+     "mean_width": 0.08762878865546418
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7443,
+     "mean_width": 0.04931132080912977
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9637,
+     "mean_width": 0.09074627391207622
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.85835,
+     "mean_width": 0.06364486597191706
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98755,
+     "mean_width": 0.10805658997946686
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 19.52
+  },
+  {
+   "index": 48,
+   "kind": "toys",
+   "name": "class 0.007 x60 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.632484076433121,
+   "events": 30,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 3745,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.17625,
+     "mean_width": 0.2517565599584613
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.24745,
+     "mean_width": 0.3648802862990258
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9983,
+     "mean_width": 0.7891119787159488
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9999,
+     "mean_width": 0.8937800004459772
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.9127723563907307
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9597319450300994
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.6708817435054388
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8070873812043869
+    }
+   ],
+   "seconds": 17.83
+  },
+  {
+   "index": 49,
+   "kind": "toys",
+   "name": "class 0.007 x60 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.632484076433121,
+   "events": 150,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 13036,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.56445,
+     "mean_width": 0.3046058958833242
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.64935,
+     "mean_width": 0.4763047389685166
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9773,
+     "mean_width": 0.47123190755270317
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99945,
+     "mean_width": 0.6496715989889894
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99945,
+     "mean_width": 0.6775141047766434
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8138466700209792
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.24282021826536473,
+     "mean_width": 0.2920577147780595
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.4320734849895286
+    }
+   ],
+   "seconds": 16.33
+  },
+  {
+   "index": 50,
+   "kind": "toys",
+   "name": "class 0.007 x60 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.632484076433121,
+   "events": 700,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 19864,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.74505,
+     "mean_width": 0.1915569718927695
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.94195,
+     "mean_width": 0.33880964331359886
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.81795,
+     "mean_width": 0.21816046980421533
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98835,
+     "mean_width": 0.35940290237456896
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.98575,
+     "mean_width": 0.3296045416666734
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9996,
+     "mean_width": 0.479265652784738
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.08763572874152901
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.1385369904743078
+    }
+   ],
+   "seconds": 15.72
+  },
+  {
+   "index": 51,
+   "kind": "toys",
+   "name": "class 0.007 x60 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.632484076433121,
+   "events": 3000,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.72145,
+     "mean_width": 0.08904477936553258
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9575,
+     "mean_width": 0.16662987576377783
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7637,
+     "mean_width": 0.09570206973145394
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96835,
+     "mean_width": 0.1727325805146671
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.89935,
+     "mean_width": 0.12734060271480918
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9941,
+     "mean_width": 0.20864358825781645
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 18.95
+  },
+  {
+   "index": 52,
+   "kind": "toys",
+   "name": "class 0.007 x250 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.3258111556689756,
+   "events": 30,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 3787,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.18935,
+     "mean_width": 0.26162269065016713
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.18935,
+     "mean_width": 0.3711139609655944
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.9151018462592663
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.966727565384473
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.9674555389660012
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9880269679890474
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8915614592431081
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9451180734509352
+    }
+   ],
+   "seconds": 18.27
+  },
+  {
+   "index": 53,
+   "kind": "toys",
+   "name": "class 0.007 x250 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.3258111556689756,
+   "events": 150,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 13011,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.64985,
+     "mean_width": 0.45090370836110394
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.65055,
+     "mean_width": 0.5959959424020331
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9999,
+     "mean_width": 0.6880835517776895
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.842539645211907
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8440718692888682
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.929621786985642
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.015023608527686364,
+     "mean_width": 0.6155965496318206
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7575231004561653
+    }
+   ],
+   "seconds": 16.02
+  },
+  {
+   "index": 54,
+   "kind": "toys",
+   "name": "class 0.007 x250 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.3258111556689756,
+   "events": 700,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 19849,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.85985,
+     "mean_width": 0.33300770944089647
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99245,
+     "mean_width": 0.5424373324287773
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.85335,
+     "mean_width": 0.33230546604003364
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99225,
+     "mean_width": 0.513054050129104
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.5077362279321156
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.6765325830381747
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.26099297660868276
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.3876556366151217
+    }
+   ],
+   "seconds": 16.08
+  },
+  {
+   "index": 55,
+   "kind": "toys",
+   "name": "class 0.007 x250 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.3258111556689756,
+   "events": 3000,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8941,
+     "mean_width": 0.1481806010102067
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9934,
+     "mean_width": 0.26831292068776863
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.81505,
+     "mean_width": 0.12691156076141816
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97565,
+     "mean_width": 0.21997029723382439
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9563,
+     "mean_width": 0.19862717745782224
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99915,
+     "mean_width": 0.30697119243891535
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 19.23
+  },
+  {
+   "index": 56,
+   "kind": "toys",
+   "name": "class 0.03 x20 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.5560509554140128,
+   "events": 30,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 12008,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.57615,
+     "mean_width": 0.38120141245291145
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.6031,
+     "mean_width": 0.5669624478007061
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.988,
+     "mean_width": 0.5827955189962273
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9998,
+     "mean_width": 0.7591043929597281
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99995,
+     "mean_width": 0.7720018946522479
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8842272544354435
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.5948448448448449,
+     "mean_width": 0.4231613947767317
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.5927126675893852
+    }
+   ],
+   "seconds": 15.99
+  },
+  {
+   "index": 57,
+   "kind": "toys",
+   "name": "class 0.03 x20 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.5560509554140128,
+   "events": 150,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 19796,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.76395,
+     "mean_width": 0.24090289229856776
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98415,
+     "mean_width": 0.4162280546463267
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8434,
+     "mean_width": 0.2725872118623468
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9865,
+     "mean_width": 0.4371717129522229
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99395,
+     "mean_width": 0.40792063467948664
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.5715032764251619
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.13914300458585419
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.22184188031873453
+    }
+   ],
+   "seconds": 15.32
+  },
+  {
+   "index": 58,
+   "kind": "toys",
+   "name": "class 0.03 x20 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.5560509554140128,
+   "events": 700,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7269,
+     "mean_width": 0.10389709502920134
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9664,
+     "mean_width": 0.1934125496065802
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.76905,
+     "mean_width": 0.11246848227495036
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97005,
+     "mean_width": 0.201377829613638
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.91785,
+     "mean_width": 0.1523282535562053
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99615,
+     "mean_width": 0.24596137214477562
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 15.53
+  },
+  {
+   "index": 59,
+   "kind": "toys",
+   "name": "class 0.03 x20 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.5560509554140128,
+   "events": 3000,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.70705,
+     "mean_width": 0.04805302522778424
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95155,
+     "mean_width": 0.09197845818839909
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.72875,
+     "mean_width": 0.05017227369275752
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9572,
+     "mean_width": 0.09409111024368819
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.80935,
+     "mean_width": 0.05949478827390692
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9781,
+     "mean_width": 0.10429404105128594
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 18.8
+  },
+  {
+   "index": 60,
+   "kind": "toys",
+   "name": "class 0.03 x60 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.31516245487364625,
+   "events": 30,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 11988,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.59915,
+     "mean_width": 0.47035465127924037
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.5994,
+     "mean_width": 0.6216075695792722
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9998,
+     "mean_width": 0.7276956836863555
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8719593771505448
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8692452110520175
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9447580707938016
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.5801298052920619,
+     "mean_width": 0.6708491062242351
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8070759494509453
+    }
+   ],
+   "seconds": 15.56
+  },
+  {
+   "index": 61,
+   "kind": "toys",
+   "name": "class 0.03 x60 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.31516245487364625,
+   "events": 150,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 19780,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9329,
+     "mean_width": 0.35405893741342115
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.989,
+     "mean_width": 0.5683082140378553
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.90245,
+     "mean_width": 0.35424215360392747
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9889,
+     "mean_width": 0.5407696988677902
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.5351590639521353
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7040645651024374
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.2920697036225291
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.4320627627327923
+    }
+   ],
+   "seconds": 14.2
+  },
+  {
+   "index": 62,
+   "kind": "toys",
+   "name": "class 0.03 x60 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.31516245487364625,
+   "events": 700,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8974,
+     "mean_width": 0.15074244870280248
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.994,
+     "mean_width": 0.2723122842028845
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.81995,
+     "mean_width": 0.1277266511965113
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9779,
+     "mean_width": 0.2212028276914564
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9573,
+     "mean_width": 0.20093906479356327
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99885,
+     "mean_width": 0.31043368338320426
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 17.15
+  },
+  {
+   "index": 63,
+   "kind": "toys",
+   "name": "class 0.03 x60 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.31516245487364625,
+   "events": 3000,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.87375,
+     "mean_width": 0.06851618983428275
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.995,
+     "mean_width": 0.12933331917999855
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.75345,
+     "mean_width": 0.05208231566534446
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96545,
+     "mean_width": 0.09525097490036412
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.87115,
+     "mean_width": 0.07001352642514153
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98755,
+     "mean_width": 0.11698152249613263
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 18.57
+  },
+  {
+   "index": 64,
+   "kind": "toys",
+   "name": "class 0.03 x250 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.10306965761511215,
+   "events": 30,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 12040,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.602,
+     "mean_width": 0.4907534170362441
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.602,
+     "mean_width": 0.637107166428285
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8107352477251463
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9273015338555886
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.9149245839707395
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9708685030462322
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.5915829145728643,
+     "mean_width": 0.8915594495362961
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9451168469387818
+    }
+   ],
+   "seconds": 15.38
+  },
+  {
+   "index": 65,
+   "kind": "toys",
+   "name": "class 0.03 x250 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.10306965761511215,
+   "events": 150,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 19798,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9899,
+     "mean_width": 0.4162898913720465
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9899,
+     "mean_width": 0.610897736296078
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9172,
+     "mean_width": 0.38934750802466
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9899,
+     "mean_width": 0.5854336993515579
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.6071594546747002
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7761849837164209
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.6156089343263292
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.7575129560096968
+    }
+   ],
+   "seconds": 16.78
+  },
+  {
+   "index": 66,
+   "kind": "toys",
+   "name": "class 0.03 x250 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.10306965761511215,
+   "events": 700,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99815,
+     "mean_width": 0.15735989081954332
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.2688602754839579
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.866,
+     "mean_width": 0.10792571950602507
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97885,
+     "mean_width": 0.1808124048260195
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.95755,
+     "mean_width": 0.223524044180865
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9987,
+     "mean_width": 0.34785187043319205
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 18.07
+  },
+  {
+   "index": 67,
+   "kind": "toys",
+   "name": "class 0.03 x250 always fails, others pass 0.9",
+   "group": "rare",
+   "efficiency": 0.10306965761511215,
+   "events": 3000,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9984,
+     "mean_width": 0.06578617687081739
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.12028339895982473
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.84405,
+     "mean_width": 0.033435969013981756
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.978,
+     "mean_width": 0.0570058036846674
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9035,
+     "mean_width": 0.06586087172362881
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9897,
+     "mean_width": 0.10545957339768454
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 20.23
+  },
+  {
+   "index": 68,
+   "kind": "toys",
+   "name": "class 0.002 x20 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.07890173410404624,
+   "events": 30,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 1171,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7376,
+     "mean_width": 0.1317694886613397
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99055,
+     "mean_width": 0.21992991431134729
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.96295,
+     "mean_width": 0.5749537117292031
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99905,
+     "mean_width": 0.7357232228332249
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99885,
+     "mean_width": 0.7960023761905619
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8907636062132942
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9966540974029423,
+     "mean_width": 0.4102875698643028
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9999468904349673,
+     "mean_width": 0.5829026026313845
+    }
+   ],
+   "seconds": 17.93
+  },
+  {
+   "index": 69,
+   "kind": "toys",
+   "name": "class 0.002 x20 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.07890173410404624,
+   "events": 150,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 5195,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.4492,
+     "mean_width": 0.09196387298242605
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.8174,
+     "mean_width": 0.15653849101915665
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.96835,
+     "mean_width": 0.23195959198596666
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9982,
+     "mean_width": 0.3618005092334803
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9792,
+     "mean_width": 0.44109733367022547
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9993,
+     "mean_width": 0.6061600833574368
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9983113812901047,
+     "mean_width": 0.13096771250801262
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.21453824584998862
+    }
+   ],
+   "seconds": 18.82
+  },
+  {
+   "index": 70,
+   "kind": "toys",
+   "name": "class 0.002 x20 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.07890173410404624,
+   "events": 700,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 15029,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.58915,
+     "mean_width": 0.05673019577139891
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.71105,
+     "mean_width": 0.10271457681484641
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.92135,
+     "mean_width": 0.08288349180806244
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99375,
+     "mean_width": 0.1389146660474531
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.94645,
+     "mean_width": 0.1601782264543662
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9962,
+     "mean_width": 0.2549181565342285
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.44699255682961175,
+     "mean_width": 0.037319666853190464
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9899416616374975,
+     "mean_width": 0.06178792096599684
+    }
+   ],
+   "seconds": 17.17
+  },
+  {
+   "index": 71,
+   "kind": "toys",
+   "name": "class 0.002 x20 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.07890173410404624,
+   "events": 3000,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 19946,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.70865,
+     "mean_width": 0.02871540296554723
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.93295,
+     "mean_width": 0.053970876872207724
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.79535,
+     "mean_width": 0.0335922245994799
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97085,
+     "mean_width": 0.05980081482790798
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.90485,
+     "mean_width": 0.05272741126959983
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9924,
+     "mean_width": 0.08713926713413046
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.012321758398166195
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.021111770843839143
+    }
+   ],
+   "seconds": 16.61
+  },
+  {
+   "index": 72,
+   "kind": "toys",
+   "name": "class 0.002 x250 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.30033377837116154,
+   "events": 30,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 1180,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.05825,
+     "mean_width": 0.14803480645175168
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.11845,
+     "mean_width": 0.23141444584526039
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9987,
+     "mean_width": 0.9342449554294125
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9703604911933942
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.9764157502273038
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9897707745225666
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8904590833123407
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9442849273329587
+    }
+   ],
+   "seconds": 16.11
+  },
+  {
+   "index": 73,
+   "kind": "toys",
+   "name": "class 0.002 x250 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.30033377837116154,
+   "events": 150,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 5050,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.2299,
+     "mean_width": 0.2063957541981672
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.2525,
+     "mean_width": 0.2820321831495161
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9774,
+     "mean_width": 0.7453209352314296
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8653831094591548
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8906824543822724
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9476735342344617
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.6130407330986443
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7589002670890121
+    }
+   ],
+   "seconds": 17.07
+  },
+  {
+   "index": 74,
+   "kind": "toys",
+   "name": "class 0.002 x250 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.30033377837116154,
+   "events": 700,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 15007,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.5828,
+     "mean_width": 0.3085882997058364
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.68095,
+     "mean_width": 0.47797000552572455
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.97285,
+     "mean_width": 0.4378209652171257
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9959,
+     "mean_width": 0.6173630850695043
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99545,
+     "mean_width": 0.6429871229857679
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7886493565698194
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.10414580412577609,
+     "mean_width": 0.2573647881882647
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.3938232386417209
+    }
+   ],
+   "seconds": 15.57
+  },
+  {
+   "index": 75,
+   "kind": "toys",
+   "name": "class 0.002 x250 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.30033377837116154,
+   "events": 3000,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 19932,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7541,
+     "mean_width": 0.197433539222583
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.94675,
+     "mean_width": 0.34520777895966026
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8152,
+     "mean_width": 0.21428092677774016
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97885,
+     "mean_width": 0.3547420727762717
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.96505,
+     "mean_width": 0.319063907626284
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9985,
+     "mean_width": 0.46977955639570135
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.07832537251575573
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.12681649727248723
+    }
+   ],
+   "seconds": 16.86
+  },
+  {
+   "index": 76,
+   "kind": "toys",
+   "name": "class 0.007 x20 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.14267431597528688,
+   "events": 30,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 3752,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.4305,
+     "mean_width": 0.1872749964935019
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.8124,
+     "mean_width": 0.2953542048512298
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.988,
+     "mean_width": 0.5778814714804694
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99945,
+     "mean_width": 0.7411797406618497
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99515,
+     "mean_width": 0.7926677073948366
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8903658114803554
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.4102169949876116
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.5828519380955354
+    }
+   ],
+   "seconds": 15.95
+  },
+  {
+   "index": 77,
+   "kind": "toys",
+   "name": "class 0.007 x20 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.14267431597528688,
+   "events": 150,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 13111,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.4988,
+     "mean_width": 0.17566956608483558
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.61575,
+     "mean_width": 0.29256118528943337
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.94495,
+     "mean_width": 0.25889837814933064
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99475,
+     "mean_width": 0.3999876993166172
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.97175,
+     "mean_width": 0.4454346535832521
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99895,
+     "mean_width": 0.6098594969259575
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8667440847728263,
+     "mean_width": 0.13085681981136796
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.21444942045046747
+    }
+   ],
+   "seconds": 14.91
+  },
+  {
+   "index": 78,
+   "kind": "toys",
+   "name": "class 0.007 x20 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.14267431597528688,
+   "events": 700,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 19839,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.74185,
+     "mean_width": 0.09689216954039243
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9363,
+     "mean_width": 0.17491665883084123
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.80565,
+     "mean_width": 0.10840860080689724
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97105,
+     "mean_width": 0.1865753506666334
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9296,
+     "mean_width": 0.1715613697738351
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9938,
+     "mean_width": 0.2712613271261131
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.03737168514656912
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.061862774737131185
+    }
+   ],
+   "seconds": 14.64
+  },
+  {
+   "index": 79,
+   "kind": "toys",
+   "name": "class 0.007 x20 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.14267431597528688,
+   "events": 3000,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.71895,
+     "mean_width": 0.045305762169000716
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9537,
+     "mean_width": 0.08522713592694038
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7494,
+     "mean_width": 0.04769144281692764
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96375,
+     "mean_width": 0.08754975559531378
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8606,
+     "mean_width": 0.06256613962482191
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98595,
+     "mean_width": 0.10625187025559243
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 16.78
+  },
+  {
+   "index": 80,
+   "kind": "toys",
+   "name": "class 0.007 x250 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.528490703609187,
+   "events": 30,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 3768,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.18795,
+     "mean_width": 0.23682885210789087
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.1884,
+     "mean_width": 0.3301727668488518
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.9153551370091105
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9670925997096615
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.9677440371716247
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9882357487497937
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8904508135099013
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9442795196891217
+    }
+   ],
+   "seconds": 15.57
+  },
+  {
+   "index": 81,
+   "kind": "toys",
+   "name": "class 0.007 x250 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.528490703609187,
+   "events": 150,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 13091,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.619,
+     "mean_width": 0.4460772352848025
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.65455,
+     "mean_width": 0.5924562297407934
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9821,
+     "mean_width": 0.6966119064014793
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8529292710201062
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8495421787259542
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9348192793799032
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.6130265525745515
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.758901068139349
+    }
+   ],
+   "seconds": 14.86
+  },
+  {
+   "index": 82,
+   "kind": "toys",
+   "name": "class 0.007 x250 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.528490703609187,
+   "events": 700,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 19865,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.85895,
+     "mean_width": 0.3539804389569157
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97785,
+     "mean_width": 0.5718946810987778
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8682,
+     "mean_width": 0.3720160430413279
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.991,
+     "mean_width": 0.5705977841588648
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9974,
+     "mean_width": 0.5318887260075565
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7064960476737875
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.2572784014636174
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.39393561521057113
+    }
+   ],
+   "seconds": 14.14
+  },
+  {
+   "index": 83,
+   "kind": "toys",
+   "name": "class 0.007 x250 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.528490703609187,
+   "events": 3000,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7639,
+     "mean_width": 0.15851761870776515
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97915,
+     "mean_width": 0.2872063996073085
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.77495,
+     "mean_width": 0.16275471833533772
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9717,
+     "mean_width": 0.2859842228919684
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.93645,
+     "mean_width": 0.22530186652925308
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99835,
+     "mean_width": 0.35338190126250796
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 16.8
+  },
+  {
+   "index": 84,
+   "kind": "toys",
+   "name": "class 0.03 x20 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.3366242038216561,
+   "events": 30,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 11898,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.47765,
+     "mean_width": 0.35902768014375575
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.5983,
+     "mean_width": 0.5309328296143601
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.96905,
+     "mean_width": 0.5755644933857701
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99945,
+     "mean_width": 0.7527326261794343
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99945,
+     "mean_width": 0.7707101169578556
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8835675128804914
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.41022773375889665
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.5828550319053197
+    }
+   ],
+   "seconds": 14.31
+  },
+  {
+   "index": 85,
+   "kind": "toys",
+   "name": "class 0.03 x20 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.3366242038216561,
+   "events": 150,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 19814,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.76625,
+     "mean_width": 0.25508823432774325
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95565,
+     "mean_width": 0.43255727819762896
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.83965,
+     "mean_width": 0.27861414783336125
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98145,
+     "mean_width": 0.4446128408343566
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.98175,
+     "mean_width": 0.4134535057524907
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99965,
+     "mean_width": 0.5805542135994635
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.13085940856220163
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.0,
+     "mean_width": 0.2144519401821199
+    }
+   ],
+   "seconds": 13.51
+  },
+  {
+   "index": 86,
+   "kind": "toys",
+   "name": "class 0.03 x20 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.3366242038216561,
+   "events": 700,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7314,
+     "mean_width": 0.11363406769712149
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9569,
+     "mean_width": 0.20948108964138565
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.75925,
+     "mean_width": 0.11935745091676413
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9643,
+     "mean_width": 0.21392733943214406
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8957,
+     "mean_width": 0.15885604536993153
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9927,
+     "mean_width": 0.25816471364830895
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 14.19
+  },
+  {
+   "index": 87,
+   "kind": "toys",
+   "name": "class 0.03 x20 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.3366242038216561,
+   "events": 3000,
+   "top": 20.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7106,
+     "mean_width": 0.052602813282442915
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95565,
+     "mean_width": 0.1002192589687949
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7248,
+     "mean_width": 0.054013140794862975
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95945,
+     "mean_width": 0.10150497934338017
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8056,
+     "mean_width": 0.06327485100562147
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.977,
+     "mean_width": 0.11161268180433304
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 17.22
+  },
+  {
+   "index": 88,
+   "kind": "toys",
+   "name": "class 0.03 x250 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.7141086186540732,
+   "events": 30,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 11923,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.58955,
+     "mean_width": 0.4886046272632079
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.59585,
+     "mean_width": 0.6236999318218541
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9934,
+     "mean_width": 0.8266879277745894
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9997,
+     "mean_width": 0.9390980635696112
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9997,
+     "mean_width": 0.9220002262588148
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9753097009251432
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8904517162671123
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9442808873151537
+    }
+   ],
+   "seconds": 15.24
+  },
+  {
+   "index": 89,
+   "kind": "toys",
+   "name": "class 0.03 x250 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.7141086186540732,
+   "events": 150,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 19806,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.90935,
+     "mean_width": 0.48180586713515483
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9813,
+     "mean_width": 0.6995778474117583
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9188,
+     "mean_width": 0.47798276606712814
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99555,
+     "mean_width": 0.6943706824428767
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99175,
+     "mean_width": 0.6548464138758747
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8222267091127491
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.6129172782089374
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7589296558596916
+    }
+   ],
+   "seconds": 13.53
+  },
+  {
+   "index": 90,
+   "kind": "toys",
+   "name": "class 0.03 x250 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.7141086186540732,
+   "events": 700,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.82855,
+     "mean_width": 0.20748049887936731
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98435,
+     "mean_width": 0.36097596945487587
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.79345,
+     "mean_width": 0.1967303340568614
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9731,
+     "mean_width": 0.3397543413464433
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.94505,
+     "mean_width": 0.28333015074085527
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99755,
+     "mean_width": 0.4363257589077478
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 15.44
+  },
+  {
+   "index": 91,
+   "kind": "toys",
+   "name": "class 0.03 x250 passes 0.8, others 0.05",
+   "group": "rare",
+   "efficiency": 0.7141086186540732,
+   "events": 3000,
+   "top": 250.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7724,
+     "mean_width": 0.09270273158150669
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97465,
+     "mean_width": 0.17227921523176315
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.73975,
+     "mean_width": 0.08597827820039203
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9599,
+     "mean_width": 0.15850735897706472
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8467,
+     "mean_width": 0.10845875621970671
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9843,
+     "mean_width": 0.18433067670430398
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 18.07
+  },
+  {
+   "index": 92,
+   "kind": "toys",
+   "name": "class 0.01 x40, efficiency 0.1 in both",
+   "group": "rare",
+   "efficiency": 0.1,
+   "events": 30,
+   "top": 40.0,
+   "toys": 20000,
+   "refused_understated": 5283,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8904,
+     "mean_width": 0.23762458481801782
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99455,
+     "mean_width": 0.37288274895923185
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.97755,
+     "mean_width": 0.6981925476169788
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9995,
+     "mean_width": 0.8399829924485577
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99945,
+     "mean_width": 0.8684049950925471
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9387639722717229
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9979615410749474,
+     "mean_width": 0.5808592562080296
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7378851594094614
+    }
+   ],
+   "seconds": 17.11
+  },
+  {
+   "index": 93,
+   "kind": "toys",
+   "name": "class 0.01 x40, efficiency 0.1 in both",
+   "group": "rare",
+   "efficiency": 0.1,
+   "events": 150,
+   "top": 40.0,
+   "toys": 20000,
+   "refused_understated": 15652,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.90015,
+     "mean_width": 0.17455130461618856
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9902,
+     "mean_width": 0.28943553701716734
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9728,
+     "mean_width": 0.3150136079695659
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9992,
+     "mean_width": 0.4746386400579808
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9922,
+     "mean_width": 0.5510646190082972
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99995,
+     "mean_width": 0.7139307373161634
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9606715731370745,
+     "mean_width": 0.2228682699386467
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9981600735970562,
+     "mean_width": 0.34152382553583993
+    }
+   ],
+   "seconds": 16.82
+  },
+  {
+   "index": 94,
+   "kind": "toys",
+   "name": "class 0.01 x40, efficiency 0.1 in both",
+   "group": "rare",
+   "efficiency": 0.1,
+   "events": 700,
+   "top": 40.0,
+   "toys": 20000,
+   "refused_understated": 19982,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8754,
+     "mean_width": 0.08471280537051368
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.995,
+     "mean_width": 0.15185226625223108
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9369,
+     "mean_width": 0.10959878689313855
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9971,
+     "mean_width": 0.18095742675593204
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9639,
+     "mean_width": 0.21736555212402378
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99885,
+     "mean_width": 0.3362122039599487
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.06479989482512695
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.10363816434708835
+    }
+   ],
+   "seconds": 14.94
+  },
+  {
+   "index": 95,
+   "kind": "toys",
+   "name": "class 0.01 x40, efficiency 0.1 in both",
+   "group": "rare",
+   "efficiency": 0.1,
+   "events": 3000,
+   "top": 40.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7528,
+     "mean_width": 0.03703740124445059
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98285,
+     "mean_width": 0.06947216925254444
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8221,
+     "mean_width": 0.04243249891495263
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98085,
+     "mean_width": 0.07433469408585237
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9214,
+     "mean_width": 0.07141316715055142
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9951,
+     "mean_width": 0.1161617212100334
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 18.28
+  },
+  {
+   "index": 96,
+   "kind": "toys",
+   "name": "class 0.01 x40, efficiency 0.5 in both",
+   "group": "rare",
+   "efficiency": 0.5,
+   "events": 30,
+   "top": 40.0,
+   "toys": 20000,
+   "refused_understated": 5166,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.848,
+     "mean_width": 0.31909014819006204
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9682,
+     "mean_width": 0.49189995412679444
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99925,
+     "mean_width": 0.7181841137435371
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8514612585234945
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8750278416736835
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9420392219725374
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.594991820596212
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7410858614050472
+    }
+   ],
+   "seconds": 20.49
+  },
+  {
+   "index": 97,
+   "kind": "toys",
+   "name": "class 0.01 x40, efficiency 0.5 in both",
+   "group": "rare",
+   "efficiency": 0.5,
+   "events": 150,
+   "top": 40.0,
+   "toys": 20000,
+   "refused_understated": 15489,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.74825,
+     "mean_width": 0.23921141727810155
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98975,
+     "mean_width": 0.40816167155561833
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.972,
+     "mean_width": 0.3629313790183364
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9998,
+     "mean_width": 0.5311584142219352
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.5754904854935539
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7290509459817078
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9997783196630459,
+     "mean_width": 0.2332206968887684
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.33945062359515005
+    }
+   ],
+   "seconds": 18.14
+  },
+  {
+   "index": 98,
+   "kind": "toys",
+   "name": "class 0.01 x40, efficiency 0.5 in both",
+   "group": "rare",
+   "efficiency": 0.5,
+   "events": 700,
+   "top": 40.0,
+   "toys": 20000,
+   "refused_understated": 19976,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.72325,
+     "mean_width": 0.11959577035931504
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9642,
+     "mean_width": 0.22096012257669517
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.84945,
+     "mean_width": 0.14762635974840424
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98605,
+     "mean_width": 0.2485077475921343
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99095,
+     "mean_width": 0.2387909853441222
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99995,
+     "mean_width": 0.35572569850996655
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9583333333333334,
+     "mean_width": 0.07267791714227634
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.11555953223158115
+    }
+   ],
+   "seconds": 16.88
+  },
+  {
+   "index": 99,
+   "kind": "toys",
+   "name": "class 0.01 x40, efficiency 0.5 in both",
+   "group": "rare",
+   "efficiency": 0.5,
+   "events": 3000,
+   "top": 40.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7033,
+     "mean_width": 0.05656709534777858
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95725,
+     "mean_width": 0.10785768659919243
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7639,
+     "mean_width": 0.0632248608362155
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96915,
+     "mean_width": 0.11450564800487316
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.90355,
+     "mean_width": 0.08608667854041366
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9948,
+     "mean_width": 0.1413668036222472
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 23.38
+  },
+  {
+   "index": 100,
+   "kind": "toys",
+   "name": "class 0.01 x40, efficiency 0.95 in both",
+   "group": "rare",
+   "efficiency": 0.95,
+   "events": 30,
+   "top": 40.0,
+   "toys": 20000,
+   "refused_understated": 5147,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.94165,
+     "mean_width": 0.20566979531808055
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97645,
+     "mean_width": 0.3266726151039156
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.98465,
+     "mean_width": 0.6925446793289604
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9999,
+     "mean_width": 0.8357463087381578
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99025,
+     "mean_width": 0.8669841223599184
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99995,
+     "mean_width": 0.9375830874363059
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9847842186763617,
+     "mean_width": 0.5733162882384006
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9999326735339662,
+     "mean_width": 0.733141258845999
+    }
+   ],
+   "seconds": 16.52
+  },
+  {
+   "index": 101,
+   "kind": "toys",
+   "name": "class 0.01 x40, efficiency 0.95 in both",
+   "group": "rare",
+   "efficiency": 0.95,
+   "events": 150,
+   "top": 40.0,
+   "toys": 20000,
+   "refused_understated": 15628,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8942,
+     "mean_width": 0.13891585346738322
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98905,
+     "mean_width": 0.23434015390913346
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.96075,
+     "mean_width": 0.2996097338347465
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99825,
+     "mean_width": 0.4612128259877636
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99225,
+     "mean_width": 0.5432923300062181
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99985,
+     "mean_width": 0.7098232335704527
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9286367795059469,
+     "mean_width": 0.2163299004558342
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9965690759377859,
+     "mean_width": 0.34113795902515825
+    }
+   ],
+   "seconds": 16.43
+  },
+  {
+   "index": 102,
+   "kind": "toys",
+   "name": "class 0.01 x40, efficiency 0.95 in both",
+   "group": "rare",
+   "efficiency": 0.95,
+   "events": 700,
+   "top": 40.0,
+   "toys": 20000,
+   "refused_understated": 19982,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9397,
+     "mean_width": 0.0673443680238198
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99565,
+     "mean_width": 0.11857234252806875
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.94815,
+     "mean_width": 0.0955599187196876
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9969,
+     "mean_width": 0.15985903541965849
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9609,
+     "mean_width": 0.20714702128320872
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9984,
+     "mean_width": 0.3293769038026374
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9444444444444444,
+     "mean_width": 0.061302304574803616
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.10040538285426905
+    }
+   ],
+   "seconds": 14.03
+  },
+  {
+   "index": 103,
+   "kind": "toys",
+   "name": "class 0.01 x40, efficiency 0.95 in both",
+   "group": "rare",
+   "efficiency": 0.95,
+   "events": 3000,
+   "top": 40.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.76975,
+     "mean_width": 0.02848853639665382
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99365,
+     "mean_width": 0.05272097518126666
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8929,
+     "mean_width": 0.03409358847083334
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99465,
+     "mean_width": 0.05864271448956316
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.92415,
+     "mean_width": 0.0653386924659242
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9959,
+     "mean_width": 0.10782188058124885
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 17.22
+  },
+  {
+   "index": 104,
+   "kind": "toys",
+   "name": "weights 1, 7, 60",
+   "group": "spread",
+   "efficiency": 0.5112781954887218,
+   "events": 30,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 9074,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.72035,
+     "mean_width": 0.45802854628524037
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.8587,
+     "mean_width": 0.6598547169599969
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9956,
+     "mean_width": 0.7153636362275815
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8655379988123927
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.866422173945247
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9441207786494118
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.6245220991516722
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7801435080132196
+    }
+   ],
+   "seconds": 15.98
+  },
+  {
+   "index": 105,
+   "kind": "toys",
+   "name": "weights 1, 7, 60",
+   "group": "spread",
+   "efficiency": 0.5112781954887218,
+   "events": 150,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 19010,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.77365,
+     "mean_width": 0.30500310797813723
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9271,
+     "mean_width": 0.5077315972216518
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9103,
+     "mean_width": 0.36651055685772044
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99705,
+     "mean_width": 0.5565833709569141
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9994,
+     "mean_width": 0.5460856488882019
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7148410497465552
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.401010101010101,
+     "mean_width": 0.2607437247326282
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9363636363636364,
+     "mean_width": 0.39061923684384703
+    }
+   ],
+   "seconds": 13.76
+  },
+  {
+   "index": 106,
+   "kind": "toys",
+   "name": "weights 1, 7, 60",
+   "group": "spread",
+   "efficiency": 0.5112781954887218,
+   "events": 700,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7387,
+     "mean_width": 0.1392940685648236
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9655,
+     "mean_width": 0.25493018976162407
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7949,
+     "mean_width": 0.15370852105918104
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9747,
+     "mean_width": 0.26742018868698986
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9585,
+     "mean_width": 0.22192940606607586
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99955,
+     "mean_width": 0.3432958761124904
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 14.88
+  },
+  {
+   "index": 107,
+   "kind": "toys",
+   "name": "weights 1, 7, 60",
+   "group": "spread",
+   "efficiency": 0.5112781954887218,
+   "events": 3000,
+   "top": 60.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7209,
+     "mean_width": 0.06427553721383841
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9615,
+     "mean_width": 0.12209929944686548
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.74805,
+     "mean_width": 0.0678014692916125
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9646,
+     "mean_width": 0.12533932997816494
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.85525,
+     "mean_width": 0.08459517467428301
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98675,
+     "mean_width": 0.14406168837219016
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 19.42
+  },
+  {
+   "index": 108,
+   "kind": "toys",
+   "name": "weights 1, 0.1, 0.01",
+   "group": "spread",
+   "efficiency": 0.4426829268292682,
+   "events": 30,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 15717,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7791,
+     "mean_width": 0.5182607921318708
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9473,
+     "mean_width": 0.7389557739574779
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9709,
+     "mean_width": 0.6216044128106599
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9999,
+     "mean_width": 0.8150679306339451
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.7924297313616414
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9107357491095547
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9558720522997899,
+     "mean_width": 0.5731337315568097
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7442031921012399
+    }
+   ],
+   "seconds": 13.98
+  },
+  {
+   "index": 109,
+   "kind": "toys",
+   "name": "weights 1, 0.1, 0.01",
+   "group": "spread",
+   "efficiency": 0.4426829268292682,
+   "events": 150,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 19988,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7924,
+     "mean_width": 0.264390207998241
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97625,
+     "mean_width": 0.4519089711433425
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.83665,
+     "mean_width": 0.28202320764670813
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98495,
+     "mean_width": 0.4609040460480525
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.98915,
+     "mean_width": 0.4127338393260621
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9999,
+     "mean_width": 0.5871671112369489
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.0,
+     "mean_width": 0.22466044647068126
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.4166666666666667,
+     "mean_width": 0.34817814822551946
+    }
+   ],
+   "seconds": 13.88
+  },
+  {
+   "index": 110,
+   "kind": "toys",
+   "name": "weights 1, 0.1, 0.01",
+   "group": "spread",
+   "efficiency": 0.4426829268292682,
+   "events": 700,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7469,
+     "mean_width": 0.11493131762262276
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96775,
+     "mean_width": 0.21283515400172145
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.76375,
+     "mean_width": 0.11768545162850776
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96575,
+     "mean_width": 0.21246334354793134
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.89625,
+     "mean_width": 0.15547977066965518
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9933,
+     "mean_width": 0.25426130399388597
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 14.57
+  },
+  {
+   "index": 111,
+   "kind": "toys",
+   "name": "weights 1, 0.1, 0.01",
+   "group": "spread",
+   "efficiency": 0.4426829268292682,
+   "events": 3000,
+   "top": 1.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.72065,
+     "mean_width": 0.053180778526012044
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96195,
+     "mean_width": 0.10154147570387008
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7212,
+     "mean_width": 0.05311530927460373
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9591,
+     "mean_width": 0.10003863549581318
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.79685,
+     "mean_width": 0.06194150632046826
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97705,
+     "mean_width": 0.10960504467432784
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 19.32
+  },
+  {
+   "index": 112,
+   "kind": "toys",
+   "name": "power-law weights 1 to 300, efficiency 0.05",
+   "group": "spread",
+   "efficiency": 0.05,
+   "events": 30,
+   "top": 300.0,
+   "toys": 20000,
+   "refused_understated": 208,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.93515,
+     "mean_width": 0.20524362207444197
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98975,
+     "mean_width": 0.339382862524756
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99885,
+     "mean_width": 0.8832667419190384
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9441894258571543
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99995,
+     "mean_width": 0.957318427925344
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9805891961485333
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9959579628132579,
+     "mean_width": 0.7950561402955475
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9999494745351657,
+     "mean_width": 0.8952191981252176
+    }
+   ],
+   "seconds": 16.01
+  },
+  {
+   "index": 113,
+   "kind": "toys",
+   "name": "power-law weights 1 to 300, efficiency 0.05",
+   "group": "spread",
+   "efficiency": 0.05,
+   "events": 150,
+   "top": 300.0,
+   "toys": 20000,
+   "refused_understated": 1018,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9059,
+     "mean_width": 0.10484283717733954
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99475,
+     "mean_width": 0.17947102591985353
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9941,
+     "mean_width": 0.5861105782917383
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99995,
+     "mean_width": 0.7423148839124404
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9997,
+     "mean_width": 0.8056461983740989
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8953560080784623
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9807712569802971,
+     "mean_width": 0.4252770209041903
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9996839110736487,
+     "mean_width": 0.5959643513493814
+    }
+   ],
+   "seconds": 17.66
+  },
+  {
+   "index": 114,
+   "kind": "toys",
+   "name": "power-law weights 1 to 300, efficiency 0.05",
+   "group": "spread",
+   "efficiency": 0.05,
+   "events": 700,
+   "top": 300.0,
+   "toys": 20000,
+   "refused_understated": 4376,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8733,
+     "mean_width": 0.05053490988321636
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99515,
+     "mean_width": 0.09017732739990357
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.97285,
+     "mean_width": 0.2361150921797384
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9995,
+     "mean_width": 0.3683547426125731
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99695,
+     "mean_width": 0.4675276885702873
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99995,
+     "mean_width": 0.6324407027432654
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9487967229902714,
+     "mean_width": 0.14368298270630017
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9983998975934459,
+     "mean_width": 0.23398013086335784
+    }
+   ],
+   "seconds": 18.01
+  },
+  {
+   "index": 115,
+   "kind": "toys",
+   "name": "power-law weights 1 to 300, efficiency 0.05",
+   "group": "spread",
+   "efficiency": 0.05,
+   "events": 3000,
+   "top": 300.0,
+   "toys": 20000,
+   "refused_understated": 13055,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.81235,
+     "mean_width": 0.02388032401148073
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99375,
+     "mean_width": 0.04443400021107571
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9371,
+     "mean_width": 0.07331283199413813
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99805,
+     "mean_width": 0.12002035173646945
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.979,
+     "mean_width": 0.17513168531855913
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9998,
+     "mean_width": 0.27953654519662446
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.911879049676026,
+     "mean_width": 0.043410420357160764
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9961123110151188,
+     "mean_width": 0.0712754536851021
+    }
+   ],
+   "seconds": 17.97
+  },
+  {
+   "index": 116,
+   "kind": "toys",
+   "name": "uniform weights 0 to 2, efficiency 0.05",
+   "group": "spread",
+   "efficiency": 0.05,
+   "events": 30,
+   "top": 2.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9199,
+     "mean_width": 0.1325502238127763
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9891,
+     "mean_width": 0.22900256251698592
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.92025,
+     "mean_width": 0.1581353439231048
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9894,
+     "mean_width": 0.2671598302613242
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.94035,
+     "mean_width": 0.30961347291081087
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9947,
+     "mean_width": 0.472582307761272
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 12.11
+  },
+  {
+   "index": 117,
+   "kind": "toys",
+   "name": "uniform weights 0 to 2, efficiency 0.05",
+   "group": "spread",
+   "efficiency": 0.05,
+   "events": 150,
+   "top": 2.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7902,
+     "mean_width": 0.050497473236466056
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9761,
+     "mean_width": 0.0906471477957995
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.831,
+     "mean_width": 0.05503724826956865
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.984,
+     "mean_width": 0.09643877265467035
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9035,
+     "mean_width": 0.09498176371697344
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98845,
+     "mean_width": 0.1583485035234376
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 13.12
+  },
+  {
+   "index": 118,
+   "kind": "toys",
+   "name": "uniform weights 0 to 2, efficiency 0.05",
+   "group": "spread",
+   "efficiency": 0.05,
+   "events": 700,
+   "top": 2.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.72945,
+     "mean_width": 0.021105568330386945
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96365,
+     "mean_width": 0.03954343367557295
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.74835,
+     "mean_width": 0.021973162533155448
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9667,
+     "mean_width": 0.040408123861274264
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8544,
+     "mean_width": 0.03003621108051522
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9832,
+     "mean_width": 0.05149730103589111
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 13.96
+  },
+  {
+   "index": 119,
+   "kind": "toys",
+   "name": "uniform weights 0 to 2, efficiency 0.05",
+   "group": "spread",
+   "efficiency": 0.05,
+   "events": 3000,
+   "top": 2.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7054,
+     "mean_width": 0.009679667979097096
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9557,
+     "mean_width": 0.01854534605568542
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.71475,
+     "mean_width": 0.009866233858898604
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9572,
+     "mean_width": 0.018704390574007145
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7804,
+     "mean_width": 0.011514233643685666
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9723,
+     "mean_width": 0.02070250814070592
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 16.73
+  },
+  {
+   "index": 120,
+   "kind": "toys",
+   "name": "power-law weights 1 to 300, efficiency 0.5",
+   "group": "spread",
+   "efficiency": 0.5,
+   "events": 30,
+   "top": 300.0,
+   "toys": 20000,
+   "refused_understated": 221,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.80255,
+     "mean_width": 0.33530331506779565
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98425,
+     "mean_width": 0.5385809518058295
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8905347925254462
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9492086587253887
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.959446101328973
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9822380645744041
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8100967071310808
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.905276010065238
+    }
+   ],
+   "seconds": 17.55
+  },
+  {
+   "index": 121,
+   "kind": "toys",
+   "name": "power-law weights 1 to 300, efficiency 0.5",
+   "group": "spread",
+   "efficiency": 0.5,
+   "events": 150,
+   "top": 300.0,
+   "toys": 20000,
+   "refused_understated": 1010,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.74605,
+     "mean_width": 0.18522950369413307
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9771,
+     "mean_width": 0.3254293204335432
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.6059392182836325
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7466313007096652
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8124312542048914
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8970383751937397
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9999473407056345,
+     "mean_width": 0.4534457467085768
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.6054905553284007
+    }
+   ],
+   "seconds": 19.86
+  },
+  {
+   "index": 122,
+   "kind": "toys",
+   "name": "power-law weights 1 to 300, efficiency 0.5",
+   "group": "spread",
+   "efficiency": 0.5,
+   "events": 700,
+   "top": 300.0,
+   "toys": 20000,
+   "refused_understated": 4391,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7015,
+     "mean_width": 0.09429844347091701
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96835,
+     "mean_width": 0.1758590085610791
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9995,
+     "mean_width": 0.2563034903664565
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.369458451634953
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.48233235193382507
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.6217423408723244
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9853930424754949,
+     "mean_width": 0.16573303260880223
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9999359343968224,
+     "mean_width": 0.2531891858569845
+    }
+   ],
+   "seconds": 21.23
+  },
+  {
+   "index": 123,
+   "kind": "toys",
+   "name": "power-law weights 1 to 300, efficiency 0.5",
+   "group": "spread",
+   "efficiency": 0.5,
+   "events": 3000,
+   "top": 300.0,
+   "toys": 20000,
+   "refused_understated": 13043,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.6934,
+     "mean_width": 0.04624263053564778
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9583,
+     "mean_width": 0.0885744222623403
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9623,
+     "mean_width": 0.08708062378354413
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9996,
+     "mean_width": 0.13747065729724928
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.18391942315206203
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.2661622353258369
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8867327871208854,
+     "mean_width": 0.058862007760781446
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9931004743423889,
+     "mean_width": 0.09810872851607781
+    }
+   ],
+   "seconds": 25.44
+  },
+  {
+   "index": 124,
+   "kind": "toys",
+   "name": "uniform weights 0 to 2, efficiency 0.5",
+   "group": "spread",
+   "efficiency": 0.5,
+   "events": 30,
+   "top": 2.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.76895,
+     "mean_width": 0.24428811868726302
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9685,
+     "mean_width": 0.4227537009207238
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8171,
+     "mean_width": 0.2629286156121832
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9788,
+     "mean_width": 0.4387962970056038
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.97665,
+     "mean_width": 0.3740171162969117
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99995,
+     "mean_width": 0.5469884248009467
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 15.16
+  },
+  {
+   "index": 125,
+   "kind": "toys",
+   "name": "uniform weights 0 to 2, efficiency 0.5",
+   "group": "spread",
+   "efficiency": 0.5,
+   "events": 150,
+   "top": 2.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7248,
+     "mean_width": 0.10228819726245039
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96235,
+     "mean_width": 0.19072540063970644
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.74745,
+     "mean_width": 0.10656154575151297
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9668,
+     "mean_width": 0.19484328089878283
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.87105,
+     "mean_width": 0.13500907970405393
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9917,
+     "mean_width": 0.22572505863058026
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 13.61
+  },
+  {
+   "index": 126,
+   "kind": "toys",
+   "name": "uniform weights 0 to 2, efficiency 0.5",
+   "group": "spread",
+   "efficiency": 0.5,
+   "events": 700,
+   "top": 2.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.703,
+     "mean_width": 0.0454640011749415
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95695,
+     "mean_width": 0.08715870828843775
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.71325,
+     "mean_width": 0.04640595972652816
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9595,
+     "mean_width": 0.0880912524437656
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.77585,
+     "mean_width": 0.05248192397318925
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9733,
+     "mean_width": 0.0945519239686993
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 15.2
+  },
+  {
+   "index": 127,
+   "kind": "toys",
+   "name": "uniform weights 0 to 2, efficiency 0.5",
+   "group": "spread",
+   "efficiency": 0.5,
+   "events": 3000,
+   "top": 2.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.69635,
+     "mean_width": 0.021517852547374157
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.94995,
+     "mean_width": 0.04173342100957395
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7014,
+     "mean_width": 0.021739311160050682
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9511,
+     "mean_width": 0.0419541185186378
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7309,
+     "mean_width": 0.023122065058310225
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9589,
+     "mean_width": 0.04338630712998238
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 25.57
+  },
+  {
+   "index": 128,
+   "kind": "toys",
+   "name": "power-law weights 1 to 300, efficiency 0.95",
+   "group": "spread",
+   "efficiency": 0.95,
+   "events": 30,
+   "top": 300.0,
+   "toys": 20000,
+   "refused_understated": 212,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.93465,
+     "mean_width": 0.2037199762441734
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98875,
+     "mean_width": 0.3368997907947995
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99865,
+     "mean_width": 0.8835278500272925
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9443034653369207
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9999,
+     "mean_width": 0.9574277933495289
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9806309850029462
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9953001819284415,
+     "mean_width": 0.7953957657985089
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8953633214378502
+    }
+   ],
+   "seconds": 20.13
+  },
+  {
+   "index": 129,
+   "kind": "toys",
+   "name": "power-law weights 1 to 300, efficiency 0.95",
+   "group": "spread",
+   "efficiency": 0.95,
+   "events": 150,
+   "top": 300.0,
+   "toys": 20000,
+   "refused_understated": 1004,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9087,
+     "mean_width": 0.10376788660864683
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9935,
+     "mean_width": 0.17774648322118822
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99335,
+     "mean_width": 0.5861949121004464
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7423224167124655
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9997,
+     "mean_width": 0.8057520499806137
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8953814108041508
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9805748578648137,
+     "mean_width": 0.425108862288511
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9998420720151611,
+     "mean_width": 0.595743427832582
+    }
+   ],
+   "seconds": 18.55
+  },
+  {
+   "index": 130,
+   "kind": "toys",
+   "name": "power-law weights 1 to 300, efficiency 0.95",
+   "group": "spread",
+   "efficiency": 0.95,
+   "events": 700,
+   "top": 300.0,
+   "toys": 20000,
+   "refused_understated": 4360,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.87255,
+     "mean_width": 0.05041961107272042
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9953,
+     "mean_width": 0.09001405575401107
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.97325,
+     "mean_width": 0.23594754473022175
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99975,
+     "mean_width": 0.3681194897442548
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9975,
+     "mean_width": 0.46738874111144724
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.6323066894031685
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9502557544757033,
+     "mean_width": 0.1437894003619579
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9983375959079284,
+     "mean_width": 0.2341210089683294
+    }
+   ],
+   "seconds": 18.51
+  },
+  {
+   "index": 131,
+   "kind": "toys",
+   "name": "power-law weights 1 to 300, efficiency 0.95",
+   "group": "spread",
+   "efficiency": 0.95,
+   "events": 3000,
+   "top": 300.0,
+   "toys": 20000,
+   "refused_understated": 12963,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.81895,
+     "mean_width": 0.023739577406017086
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99425,
+     "mean_width": 0.04418464949897055
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9381,
+     "mean_width": 0.07329321843906746
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9984,
+     "mean_width": 0.11997759263784603
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9803,
+     "mean_width": 0.1751847047137987
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9998,
+     "mean_width": 0.2796142597422299
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9201364217706409,
+     "mean_width": 0.04335525798226324
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9964473497228933,
+     "mean_width": 0.07116672489543939
+    }
+   ],
+   "seconds": 18.69
+  },
+  {
+   "index": 132,
+   "kind": "toys",
+   "name": "uniform weights 0 to 2, efficiency 0.95",
+   "group": "spread",
+   "efficiency": 0.95,
+   "events": 30,
+   "top": 2.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.92225,
+     "mean_width": 0.13228258354696187
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9896,
+     "mean_width": 0.22863927106902066
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.92245,
+     "mean_width": 0.1579561078364676
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99025,
+     "mean_width": 0.26696796446806137
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9425,
+     "mean_width": 0.3095679668635739
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99435,
+     "mean_width": 0.4725928111848373
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 12.94
+  },
+  {
+   "index": 133,
+   "kind": "toys",
+   "name": "uniform weights 0 to 2, efficiency 0.95",
+   "group": "spread",
+   "efficiency": 0.95,
+   "events": 150,
+   "top": 2.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7828,
+     "mean_width": 0.05042986203572899
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97435,
+     "mean_width": 0.0905305621601463
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8244,
+     "mean_width": 0.054967504895983066
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9835,
+     "mean_width": 0.09632424347417919
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9005,
+     "mean_width": 0.09488579031426785
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9878,
+     "mean_width": 0.1582180444432808
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 13.05
+  },
+  {
+   "index": 134,
+   "kind": "toys",
+   "name": "uniform weights 0 to 2, efficiency 0.95",
+   "group": "spread",
+   "efficiency": 0.95,
+   "events": 700,
+   "top": 2.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.73565,
+     "mean_width": 0.021105106072962263
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9645,
+     "mean_width": 0.039542824298556385
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7553,
+     "mean_width": 0.02196944599525605
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.96675,
+     "mean_width": 0.04040132256858874
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.85625,
+     "mean_width": 0.030030785834099266
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.98275,
+     "mean_width": 0.05148756344614505
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 14.31
+  },
+  {
+   "index": 135,
+   "kind": "toys",
+   "name": "uniform weights 0 to 2, efficiency 0.95",
+   "group": "spread",
+   "efficiency": 0.95,
+   "events": 3000,
+   "top": 2.0,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.70875,
+     "mean_width": 0.009682191824991158
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.95545,
+     "mean_width": 0.018550214629946157
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7177,
+     "mean_width": 0.009868007531325534
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9571,
+     "mean_width": 0.018707829248965344
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.77955,
+     "mean_width": 0.011516051831908763
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97285,
+     "mean_width": 0.02070595664111618
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 16.3
+  },
+  {
+   "index": 136,
+   "kind": "toys",
+   "name": "w = x^-2, x 0.05 to 1, p = x",
+   "group": "spread",
+   "efficiency": 0.1576701196870025,
+   "events": 30,
+   "top": 400.0000001,
+   "toys": 20000,
+   "refused_understated": 9678,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8949,
+     "mean_width": 0.43064004363392433
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97515,
+     "mean_width": 0.643643850262827
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.98765,
+     "mean_width": 0.655961011678581
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99975,
+     "mean_width": 0.8226484067484551
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9996,
+     "mean_width": 0.835878506376545
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9269669344476528
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9506878511916296,
+     "mean_width": 0.5775223954949023
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9987405541561712,
+     "mean_width": 0.7606838534425499
+    }
+   ],
+   "seconds": 15.61
+  },
+  {
+   "index": 137,
+   "kind": "toys",
+   "name": "w = x^-2, x 0.05 to 1, p = x",
+   "group": "spread",
+   "efficiency": 0.1576701196870025,
+   "events": 150,
+   "top": 400.0000001,
+   "toys": 20000,
+   "refused_understated": 19297,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9217,
+     "mean_width": 0.19520423833498543
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9922,
+     "mean_width": 0.33214242827417517
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9476,
+     "mean_width": 0.2655884344882848
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9978,
+     "mean_width": 0.4107422019686078
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.99465,
+     "mean_width": 0.47202936000553536
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99995,
+     "mean_width": 0.6385169924675628
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.748221906116643,
+     "mean_width": 0.22026572962980326
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9630156472261735,
+     "mean_width": 0.34895025447466416
+    }
+   ],
+   "seconds": 13.7
+  },
+  {
+   "index": 138,
+   "kind": "toys",
+   "name": "w = x^-2, x 0.05 to 1, p = x",
+   "group": "spread",
+   "efficiency": 0.1576701196870025,
+   "events": 700,
+   "top": 400.0000001,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.87235,
+     "mean_width": 0.08220771537710805
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9933,
+     "mean_width": 0.15086994667804718
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8916,
+     "mean_width": 0.08913098319246816
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9922,
+     "mean_width": 0.1493038707802369
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.95895,
+     "mean_width": 0.16805511735245673
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9983,
+     "mean_width": 0.2602136348391145
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 15.2
+  },
+  {
+   "index": 139,
+   "kind": "toys",
+   "name": "w = x^-2, x 0.05 to 1, p = x",
+   "group": "spread",
+   "efficiency": 0.1576701196870025,
+   "events": 3000,
+   "top": 400.0000001,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.85,
+     "mean_width": 0.03750345549769845
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99235,
+     "mean_width": 0.07118777076999917
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.80725,
+     "mean_width": 0.034140650226694484
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.97855,
+     "mean_width": 0.06065958443606714
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.90925,
+     "mean_width": 0.05353483769214324
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9913,
+     "mean_width": 0.08700895723305671
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 20.15
+  },
+  {
+   "index": 140,
+   "kind": "toys",
+   "name": "w = x^-2, x 0.05 to 1, p = 1 - x",
+   "group": "spread",
+   "efficiency": 0.8423298803129976,
+   "events": 30,
+   "top": 400.0000001,
+   "toys": 20000,
+   "refused_understated": 9720,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.89905,
+     "mean_width": 0.43085654668201295
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9773,
+     "mean_width": 0.6436625817220631
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9893,
+     "mean_width": 0.655964559249258
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99995,
+     "mean_width": 0.822765526995094
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9998,
+     "mean_width": 0.8360020122715616
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.927055794425221
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9497081712062256,
+     "mean_width": 0.5754389767057019
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9987354085603113,
+     "mean_width": 0.7591522881642764
+    }
+   ],
+   "seconds": 16.02
+  },
+  {
+   "index": 141,
+   "kind": "toys",
+   "name": "w = x^-2, x 0.05 to 1, p = 1 - x",
+   "group": "spread",
+   "efficiency": 0.8423298803129976,
+   "events": 150,
+   "top": 400.0000001,
+   "toys": 20000,
+   "refused_understated": 19272,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9203,
+     "mean_width": 0.19542950904143158
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9909,
+     "mean_width": 0.332549602091057
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.94515,
+     "mean_width": 0.26577039188351903
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99695,
+     "mean_width": 0.4109836680584191
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9945,
+     "mean_width": 0.4719971218853706
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.6384546117210982
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7239010989010989,
+     "mean_width": 0.22042575003530182
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9546703296703297,
+     "mean_width": 0.34895027917830534
+    }
+   ],
+   "seconds": 13.65
+  },
+  {
+   "index": 142,
+   "kind": "toys",
+   "name": "w = x^-2, x 0.05 to 1, p = 1 - x",
+   "group": "spread",
+   "efficiency": 0.8423298803129976,
+   "events": 700,
+   "top": 400.0000001,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8707,
+     "mean_width": 0.08220442339482424
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99205,
+     "mean_width": 0.15087207570341965
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8887,
+     "mean_width": 0.08915837947598093
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9907,
+     "mean_width": 0.14936012444196564
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.95575,
+     "mean_width": 0.16803751788224042
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99805,
+     "mean_width": 0.2601830651249625
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 15.14
+  },
+  {
+   "index": 143,
+   "kind": "toys",
+   "name": "w = x^-2, x 0.05 to 1, p = 1 - x",
+   "group": "spread",
+   "efficiency": 0.8423298803129976,
+   "events": 3000,
+   "top": 400.0000001,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.84615,
+     "mean_width": 0.03748932764996091
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99315,
+     "mean_width": 0.07116075420174027
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.8064,
+     "mean_width": 0.03409392439874212
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9786,
+     "mean_width": 0.06056956943267354
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9095,
+     "mean_width": 0.053493839059548964
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9928,
+     "mean_width": 0.08693329808661851
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 21.0
+  },
+  {
+   "index": 144,
+   "kind": "toys",
+   "name": "w = x^-2, x 0.05 to 1, p = 0.98 - 0.9 (x < 0.1)",
+   "group": "spread",
+   "efficiency": 0.5063116448352292,
+   "events": 30,
+   "top": 400.0000001,
+   "toys": 20000,
+   "refused_understated": 9652,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7492,
+     "mean_width": 0.4930877631113838
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.80615,
+     "mean_width": 0.7076768383197887
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9974,
+     "mean_width": 0.6941366192690991
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.8491674128984492
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 1.0,
+     "mean_width": 0.8503134394007722
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.9345072562005647
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9543873212214921,
+     "mean_width": 0.6035361327055347
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.7797446848113442
+    }
+   ],
+   "seconds": 14.49
+  },
+  {
+   "index": 145,
+   "kind": "toys",
+   "name": "w = x^-2, x 0.05 to 1, p = 0.98 - 0.9 (x < 0.1)",
+   "group": "spread",
+   "efficiency": 0.5063116448352292,
+   "events": 150,
+   "top": 400.0000001,
+   "toys": 20000,
+   "refused_understated": 19276,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.80935,
+     "mean_width": 0.26337863818680396
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.977,
+     "mean_width": 0.45005548206995755
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9219,
+     "mean_width": 0.3275366695036756
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.997,
+     "mean_width": 0.501445310790363
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.9995,
+     "mean_width": 0.5029936056420156
+    },
+    {
+     "level": 0.95,
+     "coverage": 1.0,
+     "mean_width": 0.6667099516775247
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": 0.28591160220994477,
+     "mean_width": 0.27810253605517626
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.7223756906077348,
+     "mean_width": 0.4390398000516755
+    }
+   ],
+   "seconds": 13.77
+  },
+  {
+   "index": 146,
+   "kind": "toys",
+   "name": "w = x^-2, x 0.05 to 1, p = 0.98 - 0.9 (x < 0.1)",
+   "group": "spread",
+   "efficiency": 0.5063116448352292,
+   "events": 700,
+   "top": 400.0000001,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.7448,
+     "mean_width": 0.11227097395117253
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9706,
+     "mean_width": 0.2082708012186347
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.81275,
+     "mean_width": 0.12893541155755273
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9797,
+     "mean_width": 0.22377147045010123
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.96945,
+     "mean_width": 0.19278779106819105
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.99975,
+     "mean_width": 0.29759015456592863
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 13.85
+  },
+  {
+   "index": 147,
+   "kind": "toys",
+   "name": "w = x^-2, x 0.05 to 1, p = 0.98 - 0.9 (x < 0.1)",
+   "group": "spread",
+   "efficiency": 0.5063116448352292,
+   "events": 3000,
+   "top": 400.0000001,
+   "toys": 20000,
+   "refused_understated": 20000,
+   "default": [
+    {
+     "level": 0.6827,
+     "coverage": 0.70605,
+     "mean_width": 0.05142053361695444
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9596,
+     "mean_width": 0.0982915771138994
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "coverage": 0.74395,
+     "mean_width": 0.055407121658314795
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9638,
+     "mean_width": 0.1020350275113488
+    }
+   ],
+   "declared x3": [
+    {
+     "level": 0.6827,
+     "coverage": 0.86085,
+     "mean_width": 0.07077783194642533
+    },
+    {
+     "level": 0.95,
+     "coverage": 0.9887,
+     "mean_width": 0.11958686916593499
+    }
+   ],
+   "declared x0.5": [
+    {
+     "level": 0.6827,
+     "coverage": null,
+     "mean_width": null
+    },
+    {
+     "level": 0.95,
+     "coverage": null,
+     "mean_width": null
+    }
+   ],
+   "seconds": 16.93
+  },
+  {
+   "index": 148,
+   "kind": "exact",
+   "events": 12,
+   "weights": [
+    1.0,
+    3.0
+   ],
+   "sets": 60,
+   "largest_error_of_total": 3.3306690738754696e-15,
+   "default": [
+    {
+     "level": 0.6827,
+     "lowest": 0.6471974289091593,
+     "mean": 0.853569865879652,
+     "sets_below_level": 2,
+     "class_probabilities_of_lowest": [
+      0.042029051363386694,
+      0.8931558271758075,
+      0.06479791979749365,
+      1.7201663311978664e-05
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.9628743053676723,
+     "mean": 0.9847673866701626,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.006139375268535382,
+      0.009483697011097667,
+      0.5081009840245586,
+      0.47627594369580845
+     ]
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "lowest": 0.7637155885428801,
+     "mean": 0.881123457465733,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.007309914215458923,
+      0.000894002160390175,
+      0.5451134300316993,
+      0.4466826535924517
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.9628104828929691,
+     "mean": 0.9878957701938094,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.006139375268535382,
+      0.009483697011097667,
+      0.5081009840245586,
+      0.47627594369580845
+     ]
+    }
+   ],
+   "seconds": 0.2
+  },
+  {
+   "index": 149,
+   "kind": "exact",
+   "events": 12,
+   "weights": [
+    1.0,
+    20.0
+   ],
+   "sets": 60,
+   "largest_error_of_total": 3.9968028886505635e-15,
+   "default": [
+    {
+     "level": 0.6827,
+     "lowest": 0.3568094961807121,
+     "mean": 0.8666459385329492,
+     "sets_below_level": 5,
+     "class_probabilities_of_lowest": [
+      0.019805392710397298,
+      0.9433613812436762,
+      0.034149747679409134,
+      0.0026834783665174
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.374858816423234,
+     "mean": 0.9546908630176326,
+     "sets_below_level": 5,
+     "class_probabilities_of_lowest": [
+      0.9612700689340844,
+      0.00033329780939481466,
+      0.0015210019283474472,
+      0.03687563132817319
+     ]
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "lowest": 0.7709134207889405,
+     "mean": 0.9127501933437594,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.14865709307857836,
+      0.012545502190096092,
+      0.4696721574598618,
+      0.36912524727146384
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.9769394607718302,
+     "mean": 0.9915426437210461,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.14865709307857836,
+      0.012545502190096092,
+      0.4696721574598618,
+      0.36912524727146384
+     ]
+    }
+   ],
+   "seconds": 0.2
+  },
+  {
+   "index": 150,
+   "kind": "exact",
+   "events": 12,
+   "weights": [
+    1.0,
+    200.0
+   ],
+   "sets": 60,
+   "largest_error_of_total": 3.774758283725532e-15,
+   "default": [
+    {
+     "level": 0.6827,
+     "lowest": 0.16664102847511558,
+     "mean": 0.8478549926290178,
+     "sets_below_level": 5,
+     "class_probabilities_of_lowest": [
+      0.3698552293779192,
+      0.6249548734633616,
+      0.005177905024428557,
+      1.1992134290632127e-05
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.27349885273483554,
+     "mean": 0.9419863592134726,
+     "sets_below_level": 7,
+     "class_probabilities_of_lowest": [
+      0.0008396652196926995,
+      0.9728853260502749,
+      0.019513414485041913,
+      0.006761594244990431
+     ]
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "lowest": 0.7880151027877961,
+     "mean": 0.9050183904598661,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.09085567092020837,
+      0.036070182020360615,
+      0.5351978463209988,
+      0.33787630073843217
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.972839727190374,
+     "mean": 0.9899680235151636,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.09085567092020837,
+      0.036070182020360615,
+      0.5351978463209988,
+      0.33787630073843217
+     ]
+    }
+   ],
+   "seconds": 0.21
+  },
+  {
+   "index": 151,
+   "kind": "exact",
+   "events": 25,
+   "weights": [
+    1.0,
+    3.0
+   ],
+   "sets": 60,
+   "largest_error_of_total": 8.659739592076221e-15,
+   "default": [
+    {
+     "level": 0.6827,
+     "lowest": 0.6841036166254854,
+     "mean": 0.8243074724579674,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.9152944973258735,
+      0.027795402520177582,
+      0.006551750876375146,
+      0.050358349277573794
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.7834883793051205,
+     "mean": 0.9724850086137508,
+     "sets_below_level": 4,
+     "class_probabilities_of_lowest": [
+      0.937411463057692,
+      4.348188064401148e-06,
+      1.1589215731010855e-07,
+      0.06258407286208638
+     ]
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "lowest": 0.7636557289995373,
+     "mean": 0.8447359768878572,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.010692797003791886,
+      0.015702169639198967,
+      0.2274974401163714,
+      0.7461075932406378
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.9699064777198221,
+     "mean": 0.9825396645974717,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      1.4150543841079202e-05,
+      0.023764239673965404,
+      0.5010699012580879,
+      0.47515170852410565
+     ]
+    }
+   ],
+   "seconds": 1.46
+  },
+  {
+   "index": 152,
+   "kind": "exact",
+   "events": 25,
+   "weights": [
+    1.0,
+    20.0
+   ],
+   "sets": 60,
+   "largest_error_of_total": 6.5503158452884236e-15,
+   "default": [
+    {
+     "level": 0.6827,
+     "lowest": 0.29901156436412346,
+     "mean": 0.8405850984381512,
+     "sets_below_level": 4,
+     "class_probabilities_of_lowest": [
+      0.07072915425646104,
+      0.9218328948664922,
+      0.00696672599638488,
+      0.00047122488066168953
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.4150956650390333,
+     "mean": 0.9607564439828203,
+     "sets_below_level": 7,
+     "class_probabilities_of_lowest": [
+      0.9713495143572951,
+      0.007536509537562523,
+      0.004274993106794897,
+      0.01683898299834734
+     ]
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "lowest": 0.7556102014880267,
+     "mean": 0.8857669123827028,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.13021483180635973,
+      0.0012698873652013548,
+      0.3214932191753641,
+      0.5470220616530749
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.9670995522032197,
+     "mean": 0.987855252869995,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      2.6650957708627225e-08,
+      0.033441944403773266,
+      0.514282366189203,
+      0.452275662756066
+     ]
+    }
+   ],
+   "seconds": 1.51
+  },
+  {
+   "index": 153,
+   "kind": "exact",
+   "events": 25,
+   "weights": [
+    1.0,
+    200.0
+   ],
+   "sets": 60,
+   "largest_error_of_total": 6.217248937900877e-15,
+   "default": [
+    {
+     "level": 0.6827,
+     "lowest": 0.08893985940882983,
+     "mean": 0.8446191472573473,
+     "sets_below_level": 3,
+     "class_probabilities_of_lowest": [
+      0.11534180902139783,
+      0.8809452056238991,
+      0.0037093735442668796,
+      3.611810436286888e-06
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.10727966885709618,
+     "mean": 0.9442438418896287,
+     "sets_below_level": 5,
+     "class_probabilities_of_lowest": [
+      0.11534180902139783,
+      0.8809452056238991,
+      0.0037093735442668796,
+      3.611810436286888e-06
+     ]
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "lowest": 0.7622243118129317,
+     "mean": 0.8877592076314496,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.03771297076933162,
+      0.0616903772171096,
+      0.37514551223988823,
+      0.5254511397736706
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.9712235084304789,
+     "mean": 0.9867149955242343,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      1.1092482408879353e-06,
+      0.23235634106335518,
+      0.3393865364251789,
+      0.42825601326322515
+     ]
+    }
+   ],
+   "seconds": 1.54
+  },
+  {
+   "index": 154,
+   "kind": "exact",
+   "events": 9,
+   "weights": [
+    1.0,
+    6.0,
+    80.0
+   ],
+   "sets": 60,
+   "largest_error_of_total": 5.88418203051333e-15,
+   "default": [
+    {
+     "level": 0.6827,
+     "lowest": 0.2114078961101505,
+     "mean": 0.8516320410009386,
+     "sets_below_level": 6,
+     "class_probabilities_of_lowest": [
+      0.05906973134067285,
+      0.7946824948656369,
+      0.004287128653514816,
+      0.12125297896954351,
+      0.02070486043835175,
+      2.805732280308646e-06
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.5053491904109919,
+     "mean": 0.9512250675435777,
+     "sets_below_level": 15,
+     "class_probabilities_of_lowest": [
+      0.6917715098779248,
+      0.1603086744910795,
+      0.10775143430587289,
+      0.0100604694110927,
+      4.3237635733719964e-06,
+      0.030103588150456776
+     ]
+    }
+   ],
+   "declared x1": [
+    {
+     "level": 0.6827,
+     "lowest": 0.846016716381371,
+     "mean": 0.9514346673195183,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.03702105418739534,
+      0.05196698837083701,
+      0.009096058551304903,
+      0.17573871222481757,
+      0.349239076151535,
+      0.3769381105141102
+     ]
+    },
+    {
+     "level": 0.95,
+     "lowest": 0.9828758497913697,
+     "mean": 0.996728948512524,
+     "sets_below_level": 0,
+     "class_probabilities_of_lowest": [
+      0.03702105418739534,
+      0.05196698837083701,
+      0.009096058551304903,
+      0.17573871222481757,
+      0.349239076151535,
+      0.3769381105141102
+     ]
+    }
+   ],
+   "seconds": 0.91
+  }
+ ]
+}

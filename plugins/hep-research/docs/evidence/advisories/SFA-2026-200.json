@@ -1,0 +1,79 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-200",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "GRID-FIT-KINK"
+ ],
+ "summary": "covariance_fit.py, tabulated grid: the interpolated chi2 has kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now goes on inside the cells it touches, also from the 16 lowest nodes and, in the fit and the scan points, from the lowest points that a linearized prediction gives for the cells from their centre and corners, and keeps the lowest end.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/covariance_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.11.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "7425266a8922d642b6755d7be3214c0ab702634e",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "6d9394de400e2d3234abe3de0c8bb87691946d23"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/degeneracy.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.43.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "40737c7a77d4f278162302fddb43788c27f77cfb",
+    "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "069b05ab0681c93c5f6d82bdc20df0ddf9fdb05f"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "best fit, chi2 and p-value of a tabulated-grid fit",
+   "profile scans of the grid"
+  ],
+  "bias": "the best fit is not at the lowest chi2: in 42 of 284 random grids chi2 is more than 0.001 too high, and the largest shift of a parameter in such a fit is 38 of its error in the median and 2.3e+03 at most; in examples/bc-propagation-fit up to 0.09 of an error in 100 toys and 0.15 in a committed fit",
+  "trigger": "parameters whose effects on the data are similar (correlation above about 0.9), on linear and log axes; coarse grids and precise data make it larger"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/covariance_fit.py",
+    "skills/hep-statistics/scripts/degeneracy.py"
+   ],
+   "how_to_recognize": "covariance_fit fitted a tabulated grid (grid.parameters) with two or more parameters, or with one and a normalization nuisance; the output does not show whether a lower minimum exists"
+  }
+ },
+ "remedy": "Run covariance_fit.py again on the same input with the fixed version and compare chi2 and the best fit. If the new fit is refused because the minimum is on the grid edge, extend the grid.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/e6cd1e389dfefe1e0d57ebaab66865770b60acd7",
+  "https://github.com/hchouTW/hep-research/commit/60ee89424699510672bf56f0043615e7486979c6",
+  "https://github.com/hchouTW/hep-research/commit/2508b581a297d6128828b2e96d40c3db247cc1ba",
+  "https://github.com/hchouTW/hep-research/commit/069b05ab0681c93c5f6d82bdc20df0ddf9fdb05f",
+  "https://github.com/hchouTW/hep-research/commit/6d9394de400e2d3234abe3de0c8bb87691946d23"
+ ]
+}

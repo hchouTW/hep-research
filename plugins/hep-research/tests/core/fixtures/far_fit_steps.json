@@ -1,0 +1,691 @@
+{
+ "limit": {
+  "bins": [
+   {
+    "n": 42,
+    "b": 30.921263180925067,
+    "s": 6.309106889729466,
+    "mc_stat": 0.3092126318092507
+   },
+   {
+    "n": 47,
+    "b": 43.04850125902526,
+    "s": 7.888627322132437,
+    "mc_stat": 0.43048501259025257
+   },
+   {
+    "n": 66,
+    "b": 61.01577223627191,
+    "s": 2.2043395877190854,
+    "mc_stat": 0.610157722362719
+   }
+  ],
+  "nuisances": [
+   {
+    "name": "n0",
+    "kind": "background_norm",
+    "interpolation": "code0",
+    "hi": 1.11275065228848,
+    "lo": 1.0301947370975078
+   },
+   {
+    "name": "t",
+    "kind": "signal_norm",
+    "interpolation": "code4",
+    "hi": 1.0198542023173156,
+    "lo": 0.9801457976826843
+   }
+  ],
+  "cl": 0.95
+ },
+ "significance": {
+  "bins": [
+   {
+    "n": 5942,
+    "b": 6344.907372603117,
+    "s": 98.9819796215787,
+    "mc_stat": 63.44907372603117
+   }
+  ],
+  "nuisances": [
+   {
+    "name": "n0",
+    "kind": "background_norm",
+    "interpolation": "code0",
+    "hi": 1.0115016816365499,
+    "lo": 1.0491359695310079
+   },
+   {
+    "name": "n1",
+    "kind": "background_norm",
+    "interpolation": "code1",
+    "hi": 0.9808860636528316,
+    "lo": 0.9232829038846941
+   }
+  ],
+  "cl": 0.95
+ },
+ "goodness_of_fit": {
+  "bins": [
+   {
+    "n": 64,
+    "b": 69.18158736074804,
+    "s": 1.362489013615086,
+    "mc_stat": 0.6918158736074804
+   },
+   {
+    "n": 32,
+    "b": 28.755124689090607,
+    "s": 8.991582631909402,
+    "mc_stat": 0.28755124689090605
+   },
+   {
+    "n": 60,
+    "b": 62.276924589349996,
+    "s": 15.256042394980968,
+    "mc_stat": 0.6227692458935
+   }
+  ],
+  "nuisances": [
+   {
+    "name": "n0",
+    "kind": "background_norm",
+    "interpolation": "code1",
+    "hi": 0.9888954782363739,
+    "lo": 0.9801593939386873
+   },
+   {
+    "name": "n1",
+    "kind": "background_shape",
+    "interpolation": "code0",
+    "up": [
+     77.33497750193013,
+     30.906042102518494,
+     64.25405846276293
+    ],
+    "down": [
+     71.54464109139882,
+     29.378513651241466,
+     62.84994679173011
+    ]
+   }
+  ],
+  "cl": 0.95
+ },
+ "template_fit": {
+  "bins": [
+   {
+    "n": 34,
+    "b": 34.9594577952737,
+    "s": 5.753096077022558,
+    "mc_stat": 0.349594577952737
+   },
+   {
+    "n": 56,
+    "b": 34.443212401986294,
+    "s": 2.9761002749340233,
+    "mc_stat": 0.34443212401986295
+   }
+  ],
+  "nuisances": [
+   {
+    "name": "n0",
+    "kind": "background_norm",
+    "interpolation": "code1",
+    "hi": 1.0906805115897154,
+    "lo": 1.0266582173700791
+   },
+   {
+    "name": "n1",
+    "kind": "background_norm",
+    "interpolation": "code1",
+    "hi": 0.9857920881224432,
+    "lo": 0.9897992800285209
+   }
+  ],
+  "cl": 0.9
+ },
+ "refused_then_lower": {
+  "bins": [
+   {
+    "n": 2217,
+    "b": 2079.600772106492,
+    "s": 110.73951120838683
+   },
+   {
+    "n": 3951,
+    "b": 3695.4013117219033,
+    "s": 130.5094886214727
+   },
+   {
+    "n": 3339,
+    "b": 2951.616716877358,
+    "s": 34.53515564718917
+   },
+   {
+    "n": 3912,
+    "b": 3300.320590535386,
+    "s": 4.524542335173676
+   }
+  ],
+  "nuisances": [
+   {
+    "name": "n0",
+    "kind": "background_shape",
+    "interpolation": "code4p",
+    "up": [
+     2106.2343014295884,
+     3788.2702157403373,
+     3062.169042712665,
+     3464.6063817568174
+    ],
+    "down": [
+     2163.337788225227,
+     3987.3853300013448,
+     3299.198210044581,
+     3816.8425197435654
+    ]
+   },
+   {
+    "name": "n1",
+    "kind": "background_shape",
+    "interpolation": "code0",
+    "up": [
+     2009.0915379349844,
+     3519.9127863736544,
+     2771.3569682576885,
+     3053.936127429155
+    ],
+    "down": [
+     2036.5154607883921,
+     3588.167446027204,
+     2841.4673516394737,
+     3149.7651147653123
+    ]
+   },
+   {
+    "name": "n2",
+    "kind": "background_shape",
+    "interpolation": "code4p",
+    "up": [
+     2103.3419554111506,
+     3737.9399296072875,
+     2985.873889588212,
+     3338.938465350244
+    ],
+    "down": [
+     2224.091538043955,
+     3954.294788146648,
+     3160.1086467160826,
+     3535.3521068364676
+    ]
+   },
+   {
+    "name": "t",
+    "kind": "signal_norm",
+    "interpolation": "code1",
+    "hi": 1.069615285716153,
+    "lo": 0.9303847142838471
+   }
+  ],
+  "cl": 0.9
+ },
+ "minimum_on_kinks": {
+  "bins": [
+   {
+    "n": 679,
+    "b": 612.1738686927144,
+    "s": 27.728469181311095
+   }
+  ],
+  "nuisances": [
+   {
+    "name": "n0",
+    "kind": "background_norm",
+    "interpolation": "code0",
+    "hi": 0.9877155677747501,
+    "lo": 0.9547853468356047
+   },
+   {
+    "name": "n1",
+    "kind": "background_norm",
+    "interpolation": "code1",
+    "hi": 1.1159345389675015,
+    "lo": 1.069163378873668
+   },
+   {
+    "name": "t",
+    "kind": "background_norm",
+    "interpolation": "code1",
+    "hi": 1.0188437317298258,
+    "lo": 0.9811562682701741
+   }
+  ],
+  "cl": 0.95
+ },
+ "level_range": {
+  "schema_version": "1.0",
+  "name": "mix",
+  "channels": [
+   {
+    "name": "sr",
+    "role": "signal-region",
+    "observed": [
+     848,
+     1929
+    ]
+   }
+  ],
+  "samples": [
+   {
+    "name": "b0",
+    "channel": "sr",
+    "yields": [
+     434.5112255570368,
+     1069.4502145772035
+    ],
+    "modifiers": [
+     {
+      "type": "free-normalization",
+      "parameter": "fa"
+     }
+    ]
+   },
+   {
+    "name": "b1",
+    "channel": "sr",
+    "yields": [
+     319.13545542534706,
+     675.1779698240746
+    ],
+    "modifiers": [
+     {
+      "type": "free-normalization",
+      "parameter": "fb"
+     }
+    ]
+   },
+   {
+    "name": "sig",
+    "channel": "sr",
+    "yields": [
+     8.452071296398719,
+     20.196345028393285
+    ],
+    "modifiers": [
+     {
+      "type": "poi",
+      "parameter": "mu"
+     }
+    ]
+   }
+  ],
+  "constraints": [],
+  "parameters": [
+   {
+    "name": "mu",
+    "role": "poi",
+    "init": 1.0,
+    "lower": null,
+    "upper": null,
+    "constraint": null,
+    "scale": "linear"
+   },
+   {
+    "name": "fa",
+    "role": "nuisance",
+    "init": 1.0,
+    "lower": -1000.0,
+    "upper": 1.3,
+    "constraint": null,
+    "scale": "linear"
+   },
+   {
+    "name": "fb",
+    "role": "nuisance",
+    "init": 1.0,
+    "lower": null,
+    "upper": null,
+    "constraint": null,
+    "scale": "linear"
+   }
+  ],
+  "ensemble": {
+   "kind": "conditional-fluctuated-aux",
+   "description": "review"
+  },
+  "provenance": {}
+ },
+ "eras": {
+  "stack": {
+   "kind": "stacked-response",
+   "eras": [
+    "e0",
+    "e1",
+    "e2"
+   ],
+   "n_reco": 1,
+   "n_truth": 1,
+   "matrix": [
+    [
+     37.18184182005985
+    ],
+    [
+     0.23693443520493862
+    ],
+    [
+     6.892021177086124
+    ]
+   ],
+   "row_blocks": [
+    {
+     "era": "e0",
+     "rows": [
+      0,
+      1
+     ]
+    },
+    {
+     "era": "e1",
+     "rows": [
+      1,
+      2
+     ]
+    },
+    {
+     "era": "e2",
+     "rows": [
+      2,
+      3
+     ]
+    }
+   ],
+   "weights_applied": true
+  },
+  "counts": {
+   "e0": [
+    629
+   ],
+   "e1": [
+    39
+   ],
+   "e2": [
+    533
+   ]
+  },
+  "background": {
+   "e0": [
+    695.6443237016779
+   ],
+   "e1": [
+    9.58161363174936
+   ],
+   "e2": [
+    558.6576299250654
+   ]
+  },
+  "poi": {
+   "kind": "normalization",
+   "shape": [
+    0.816033527399834
+   ],
+   "name": "norm"
+  },
+  "ensemble": "conditional-fluctuated-aux",
+  "era_nuisances": [
+   {
+    "name": "n0",
+    "era_correlation": "correlated",
+    "constraint": "gaussian",
+    "eras": [
+     "e0",
+     "e1",
+     "e2"
+    ],
+    "width": {
+     "e0": 0.102,
+     "e1": 0.871,
+     "e2": 0.103
+    }
+   },
+   {
+    "name": "n1",
+    "era_correlation": "partial",
+    "constraint": "gaussian",
+    "eras": [
+     "e0",
+     "e1",
+     "e2"
+    ],
+    "width": {
+     "e0": 0.381,
+     "e1": 0.79,
+     "e2": 0.384
+    },
+    "correlation": 0.28
+   },
+   {
+    "name": "n2",
+    "era_correlation": "correlated",
+    "constraint": "gaussian",
+    "eras": [
+     "e0",
+     "e1",
+     "e2"
+    ],
+    "width": {
+     "e0": 0.272,
+     "e1": 0.531,
+     "e2": 0.305
+    }
+   }
+  ]
+ },
+ "eras_second_higher": {
+  "stack": {
+   "kind": "stacked-response",
+   "eras": [
+    "e0",
+    "e1"
+   ],
+   "n_reco": 1,
+   "n_truth": 1,
+   "matrix": [
+    [
+     100.8904593444051
+    ],
+    [
+     0.7307557834902925
+    ]
+   ],
+   "row_blocks": [
+    {
+     "era": "e0",
+     "rows": [
+      0,
+      1
+     ]
+    },
+    {
+     "era": "e1",
+     "rows": [
+      1,
+      2
+     ]
+    }
+   ],
+   "weights_applied": true
+  },
+  "counts": {
+   "e0": [
+    2078
+   ],
+   "e1": [
+    28
+   ]
+  },
+  "background": {
+   "e0": [
+    2275.172788605466
+   ],
+   "e1": [
+    6.753819751645507
+   ]
+  },
+  "poi": {
+   "kind": "normalization",
+   "shape": [
+    1.0686557692269694
+   ],
+   "name": "norm"
+  },
+  "ensemble": "conditional-fluctuated-aux",
+  "era_nuisances": [
+   {
+    "name": "n0",
+    "era_correlation": "uncorrelated",
+    "constraint": "gaussian",
+    "eras": [
+     "e0",
+     "e1"
+    ],
+    "width": {
+     "e0": 0.17,
+     "e1": 0.905
+    }
+   }
+  ]
+ },
+ "eras_one_nuisance_far": {
+  "stack": {
+   "kind": "stacked-response",
+   "eras": [
+    "e0",
+    "e1",
+    "e2"
+   ],
+   "n_reco": 2,
+   "n_truth": 2,
+   "matrix": [
+    [
+     35.66361555101875,
+     6.2935792148856615
+    ],
+    [
+     6.2935792148856615,
+     35.66361555101875
+    ],
+    [
+     0.11570775174375031,
+     0.020419015013602996
+    ],
+    [
+     0.020419015013602996,
+     0.11570775174375031
+    ],
+    [
+     5.836674247487191,
+     1.030001337791857
+    ],
+    [
+     1.030001337791857,
+     5.836674247487191
+    ]
+   ],
+   "row_blocks": [
+    {
+     "era": "e0",
+     "rows": [
+      0,
+      2
+     ]
+    },
+    {
+     "era": "e1",
+     "rows": [
+      2,
+      4
+     ]
+    },
+    {
+     "era": "e2",
+     "rows": [
+      4,
+      6
+     ]
+    }
+   ],
+   "weights_applied": true
+  },
+  "counts": {
+   "e0": [
+    707,
+    703
+   ],
+   "e1": [
+    44,
+    43
+   ],
+   "e2": [
+    345,
+    345
+   ]
+  },
+  "background": {
+   "e0": [
+    724.6272958819228,
+    724.6272958819228
+   ],
+   "e1": [
+    11.869253493215732,
+    11.869253493215732
+   ],
+   "e2": [
+    354.69404339671314,
+    354.69404339671314
+   ]
+  },
+  "poi": {
+   "kind": "normalization",
+   "shape": [
+    1.1315978461545821,
+    0.8560609244370273
+   ],
+   "name": "norm"
+  },
+  "ensemble": "conditional-fluctuated-aux",
+  "era_nuisances": [
+   {
+    "name": "n0",
+    "era_correlation": "partial",
+    "constraint": "gaussian",
+    "eras": [
+     "e0",
+     "e1",
+     "e2"
+    ],
+    "width": {
+     "e0": 0.38,
+     "e1": 0.822,
+     "e2": 0.115
+    },
+    "correlation": 0.53
+   },
+   {
+    "name": "n1",
+    "era_correlation": "correlated",
+    "constraint": "gaussian",
+    "eras": [
+     "e0",
+     "e1",
+     "e2"
+    ],
+    "width": {
+     "e0": 0.154,
+     "e1": 0.418,
+     "e2": 0.291
+    }
+   }
+  ]
+ }
+}

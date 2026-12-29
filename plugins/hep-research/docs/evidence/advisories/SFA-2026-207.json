@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-207",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "WEIGHTED-EFFICIENCY-MISSED-CLASS-UNWARNED"
+ ],
+ "summary": "efficiency.py weighted and weighted-bootstrap did not warn when a rare class of events with large weights is missing from the sample and the effective counts look sufficient. The interval then excludes the true efficiency.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/efficiency.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "6284adad327c938575b281bd90df83c71b551db8",
+    "fixed_commit": "eab42307944196a6488901437208f85dab197ec4",
+    "introduced_basis": "both operations were added in this commit (as in SFA-2026-107)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "warnings and assumption_ledger of weighted and weighted-bootstrap"
+  ],
+  "bias": "no number changes; the interval can miss the true efficiency: for 100 events with a class of probability 0.01 and 30 times the weight, coverage 0.55 (weighted) and 0.56 (weighted-bootstrap) at 0.6827, 0.63 and 0.64 at 0.95; weighted fell to 0.06 and 0.08 for 30 events and a class of probability 0.002 with 250 times the weight",
+  "trigger": "events of the population can carry much larger weights than those in the sample"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/efficiency.py"
+   ],
+   "how_to_recognize": "an output of weighted or weighted-bootstrap without the item largest-weight-declared in assumption_ledger"
+  }
+ },
+ "remedy": "Find the largest weight that an event of the population can have. If it is larger than the weights in the sample and all weights are positive, run weighted again with --max-weight at a level up to 0.95. Use both ends together: at 0.95 one end alone can miss in up to about 0.05 of the cases, twice the nominal 0.025. With signed weights, or above 0.95, measure the coverage with toys that use the analysis' own weights.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/6f2e7bc81fd7e086eb2a53c1f9452d3833ef9aa6",
+  "https://github.com/hchouTW/hep-research/commit/eab42307944196a6488901437208f85dab197ec4",
+  "https://github.com/hchouTW/hep-research/commit/d740b15150e17226aa3ebdb9eaa0af0ce4e891d3"
+ ]
+}

@@ -516,14 +516,16 @@ def _inverse(h: list):
         return None
 
 
-def joint_fit(doc: dict, pois: list, cls: list) -> dict:
+def joint_fit(doc: dict, pois: list, cls: list, starts=(), restarts: int = 3) -> dict:
     """Global fit, the Hessian covariance of the free parameters and the profile interval of every POI at every cl
-    (the intervals.py engines on the bound card). Returns the facts the conditions need and the results."""
+    (the intervals.py engines on the bound card). Returns the facts the conditions need and the results. When an interval
+    scan finds a point below the best fit, everything is repeated from there."""
     iv = _import("core.stats.intervals")
     model = _bind(doc)
     prob = iv.Problem(model, pois[0])
-    glob = prob.fit()
+    glob = prob.fit(None, None, starts)
     out: dict = {"model": model, "glob": glob, "names": list(model.names), "fit_log": prob.log}
+    out["warnings"] = iv.minima_messages(True) if prob.several_minima() else prob.minima_warnings()    # also of a fit that is refused
     if not glob.ok:
         return out
     out["at_bound"] = {model.names[i]: s for i, s in glob.at_bound.items()}
@@ -531,8 +533,9 @@ def joint_fit(doc: dict, pois: list, cls: list) -> dict:
         return out
     nu = iv.expected_counts(model, glob.x)
     out["min_expected"] = min((v for v in nu if v > 0), default=None)
-    hess = iv._hessian(prob.nll_fn(), glob.x, prob.free)
-    inv = _inverse(hess)
+    hess, _ = iv.checked_hessian(prob.nll_fn(), glob.x, prob.free)
+    inv = None if hess is None else _inverse(hess)
+    out["no_covariance"] = iv.STEP_REFUSAL if hess is None else None
     out["hessian_pd"] = inv is not None
     if inv is None:
         return out
@@ -543,14 +546,17 @@ def joint_fit(doc: dict, pois: list, cls: list) -> dict:
                                    "counts) make it less accurate than the profile intervals, which give sigma"}
     sig = {n: math.sqrt(inv[k][k]) for k, n in enumerate(free)}
     out["sigma"] = sig
-    results, bracketed = {}, True
+    results, bracketed, searched = {}, True, [prob]
     for name in pois:
         p = iv.Problem(model, name, log=prob.log)
+        searched.append(p)
         ivs = {}
         for cl in list(dict.fromkeys(list(cls) + [DEFAULT_CL])):
             r = iv.profile_interval(p, glob, cl, "unified", sig[name] if sig[name] > 0 else 0.1)
             ok = r.get("lower_bracketed", True) and r.get("upper_bracketed", True)
-            bracketed = bracketed and ok
+            if r.get("best_fit_replaced") and restarts:
+                return joint_fit(doc, pois, cls, [glob.x], restarts - 1)
+            bracketed = bracketed and ok and not r.get("best_fit_replaced")
             ivs[_cl_key(cl)] = {"lower": r.get("lower"), "upper": r.get("upper"),
                                 "lower_at_bound": r.get("lower_at_bound", False)}
         one = ivs[_cl_key(DEFAULT_CL)]
@@ -559,6 +565,10 @@ def joint_fit(doc: dict, pois: list, cls: list) -> dict:
                          "intervals": {k: v for k, v in ivs.items() if k in {_cl_key(c) for c in cls}}}
     out["results"] = results
     out["bracketed"] = bracketed
+    out["several_minima"] = {name: seen for name, seen in ((p.poi, p.several_minima()) for p in searched) if seen}
+    out["warnings"] = list(dict.fromkeys(w for p in searched for w in p.minima_warnings()))
+    if out["several_minima"]:
+        out["warnings"] = iv.minima_messages(True)
     return out
 
 
@@ -583,9 +593,11 @@ def era_estimates(stack, weights, counts, background, poi, ensemble, eras) -> di
         if not glob.ok or glob.at_bound:
             excluded[e] = "the era-alone fit did not converge to an interior minimum"
             continue
-        inv = _inverse(iv._hessian(prob.nll_fn(), glob.x, prob.free))
+        hess, _ = iv.checked_hessian(prob.nll_fn(), glob.x, prob.free, [model.index(n) for n in names])
+        inv = None if hess is None else _inverse(hess)
         if inv is None:
-            excluded[e] = "the era-alone Hessian is not positive definite"
+            excluded[e] = ("the era-alone Hessian is not positive definite" if hess is not None else
+                           f"no covariance of the era alone: {iv.STEP_REFUSAL}")
             continue
         idx = [prob.free.index(model.index(n)) for n in names]
         est[e] = {"values": [glob.x[model.index(n)] for n in names],
@@ -821,6 +833,8 @@ def run_fit(a, options: dict) -> dict:
                     "parameters": jf["names"]}
     out["joint_fit"] = glob.as_dict(model.names)
     out["fit_diagnostics"] = jf["fit_log"].summary()
+    if jf["warnings"]:
+        out.setdefault("warnings", []).extend(jf["warnings"])
     if glob.at_bound or glob.reasons[:1] == ["boundary_not_a_minimum"]:
         ctx.check("boundary-minimum", glob.ok, evidence={"parameters": {model.names[i]: s for i, s in
                                                                         (glob.at_bound or {}).items()}})
@@ -842,13 +856,15 @@ def run_fit(a, options: dict) -> dict:
               message=f"a bin with a non-zero expectation has {low if low is None else format(low, '.3g')} expected "
                       "counts, below the asymptotic threshold: the coverage of the profile intervals is not assured; calibrate with the "
                       "Feldman-Cousins neyman construction of core/stats/intervals.py on --model-out")
-    ctx.check("hessian-pd", jf["hessian_pd"])
+    ctx.check("hessian-pd", jf["hessian_pd"], message=jf["no_covariance"])
     if not jf["hessian_pd"]:
         return ctx.finish(out)
     ctx.check("profile-bracketed", jf["bracketed"])
     cov = jf["covariance"]
     out["covariance"] = cov
     out["results"] = jf["results"]
+    if jf["several_minima"]:
+        out["several_minima"] = jf["several_minima"]
     fitted = {}
     for nu in nuisances:
         for q in nu["parameters"]:

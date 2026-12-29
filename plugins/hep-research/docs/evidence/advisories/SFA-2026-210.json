@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-210",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "GEANT4-LOSS-SE-MOVING-REFERENCE"
+ ],
+ "summary": "The reference of the Geant4 stopping-power benchmark is Bethe's value at the mean energy of the run, so it moves with the measured loss.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.19.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3f4f9985388cf9c39131cd8819bc90050fd54314",
+    "fixed_commit": "48debbbbd9fb60b12743edb1b85df9f535dd4bff",
+    "introduced_basis": "first release with the stopping-power benchmark"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "relative_se, se_of_shift, shift, tolerance and detection_limit_relative of the stopping-power benchmark"
+  ],
+  "bias": "too large below minimum ionization (100 MeV protons: 6 % at a loss of 0.14 of the energy, 12 % at 0.25, 14 % at 0.29), up to 1.5 % too small at 10 GeV",
+  "trigger": "a stopping-power benchmark in a slab where the particle loses more than a few percent of its energy"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
+   ],
+   "how_to_recognize": "a stopping-power result with verdict pass or fail whose thin_slab_approximation has no loss_ratio_response"
+  }
+ },
+ "remedy": "Run geant4_benchmarks.py again on the stored summaries or crossings with the fixed version; no Geant4 run is needed.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/48debbbbd9fb60b12743edb1b85df9f535dd4bff"
+ ]
+}

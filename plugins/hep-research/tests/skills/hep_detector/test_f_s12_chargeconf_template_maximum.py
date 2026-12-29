@@ -35,6 +35,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PLUGIN = Path(__file__).resolve().parents[3]
 SCRIPT = PLUGIN / "skills" / "hep-detector" / "scripts" / "charge_confusion_rate.py"
@@ -250,8 +251,9 @@ class TemplateMaximum(unittest.TestCase):
         k = CASES.index((1e6, 1e-2, 0))
         tnames, observed, m, mc = tf._load(self.docs[k])
         total = sum(observed)
-        y0 = tf._fit_yields_full(observed, m, mc, "naive", [max(total / len(tnames), 1.0)] * len(tnames))[0]
-        y = tf._fit_yields_full(observed, m, mc, "bb", [max(v, 1.0) for v in y0])[0]
+        with mock.patch.object(tf, "_polish", lambda ll, x, *rest: x, create=True):     # added later
+            y0 = tf._fit_yields_full(observed, m, mc, "naive", [max(total / len(tnames), 1.0)] * len(tnames))[0]
+            y = tf._fit_yields_full(observed, m, mc, "bb", [max(v, 1.0) for v in y0])[0]
         pre = dict(zip(tnames, y))
         gap = 2.0 * (nll(self.docs[k], pre) - self.oracle[k][1])
         self.assertGreater(gap, 1.0)

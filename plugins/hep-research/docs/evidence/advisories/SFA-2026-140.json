@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-140",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "ROLKE-FIT-FAILED-CONVEX"
+ ],
+ "summary": "rare_event_limits.py rolke: fits that did not converge failed the run or were counted as failed toys, mainly with no OFF event, or with 1 of 1 trials passed at a high CL, or with a small efficiency or background width. The failed toys first recorded at k / m of 0.98 or more were already fixed in 0.91.0 (SFA-2026-105).",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "33dc21362b16ffc08b5203760070fb3f75abbded",
+    "introduced_basis": "rolke was added in this commit (as in SFA-2026-105); the code before 0.93.0 was not run for this advisory",
+    "fixed_commit": "ba86b7d61f36b4b8ee45cbf613e1dce9f8e254d7"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "status and interval of rolke",
+   "failed toys and interval of rolke with --toys"
+  ],
+  "bias": "a run without a result; with toys, failed toys are left out, so the p-values rest on fewer toys and the run is incomplete",
+  "trigger": "rolke with --off 0, with 1 of 1 trials, with a very large n, or with a small efficiency or a background near 0 (n 1000, b 2e-4, efficiency 1e-4)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "how_to_recognize": "a rolke output with status failed (boundary_not_a_minimum, invalid_domain) or incomplete with engine.fit_diagnostics.toy.failed above 0"
+  }
+ },
+ "remedy": "Run rolke again with the fixed version; its replaced_fits counts the fits that took the exact minimum.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/ba86b7d61f36b4b8ee45cbf613e1dce9f8e254d7"
+ ]
+}

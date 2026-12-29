@@ -23,6 +23,8 @@ Conventions (each echoed in the output):
                (near-degenerate directions).
 Unconstrained parameters (normfactor, shapefactor, lumi with no aux) have no pre-fit width: no pull and no pre-fit
 impact, but a post-fit impact. A refit that fails is listed with status "failed", never dropped.
+A nominal fit that pyhf's minimizer ends short of the minimum is continued with Newton steps, with a warning; it is
+refused when they do not reach the minimum either. The fit has one start: another, deeper minimum is not searched for.
 
 Usage: python3 pyhf_nuisance_diagnostics.py WORKSPACE.json [--measurement NAME] [--groups GROUPS.json]
                                           [--corr-threshold 0.5] [--json OUT.json]
@@ -43,10 +45,14 @@ import sys
 try:
     import numpy as np
     import pyhf
+    from scipy import optimize
 except ImportError:  # pragma: no cover - exercised by the test that hides pyhf
-    np = pyhf = None
+    np = pyhf = optimize = None
 
 TOLERANCE = 1e-10
+EDM_MAX = 1e-3      # largest accepted expected decrease of -ln L below the fitted point (0.045 standard errors)
+EDM_AT_MINIMUM = 1e-12  # the errors are taken here: with large counts and a strong correlation the curvature changes by
+                        # tens of per cent within the 0.045 standard errors above
 
 
 def _components(model):
@@ -83,13 +89,76 @@ def _fit(data, model, fixed=None, init=None):
     return np.asarray(pars, float), float(twice_nll) / 2.0
 
 
-def _hessian(data, model, p, free):
-    """Central-difference Hessian of -ln L in the free parameters."""
+def _nll_from(observed, model, reference):
+    """-ln L(q) + ln L(reference) as a function of q, summed over the differences of each bin and each constraint. In the
+    sum over the bins itself, n ln n, the rounding at 1e6 events is as large as the changes that give the errors."""
+    n_main = model.config.nmaindata
+    counts, auxiliary = np.asarray(observed[:n_main], float), list(observed[n_main:])
+    reference = np.asarray(reference, float)
+    expected = np.asarray(model.expected_actualdata(reference), float)
+    constraints, k = [], 0      # (parameter indices, auxiliary data, Gaussian widths or None, Poisson factors or None)
+    for name in model.config.auxdata_order:
+        ps, sl = model.config.param_set(name), model.config.par_slice(name)
+        aux, k = np.asarray(auxiliary[k:k + ps.n_parameters], float), k + ps.n_parameters
+        if getattr(ps, "pdf_type", None) == "poisson":
+            constraints.append((sl, aux, None, np.asarray(ps.factors, float)))
+        else:
+            constraints.append((sl, aux, np.asarray(getattr(ps, "sigmas", None) or [1.0] * ps.n_parameters, float), None))
+
+    def poisson(n, mean, before):
+        if np.any(~np.isfinite(mean)) or np.any((n > 0) & ((mean <= 0) | (before <= 0))):
+            return math.inf
+        ratio = np.divide(mean - before, before, out=np.zeros_like(mean), where=n > 0)
+        return float(np.sum(mean - before - n * np.log1p(ratio)))
+
     def nll(q):
-        return -float(model.logpdf(q, data)[0])
+        q = np.asarray(q, float)
+        total = poisson(counts, np.asarray(model.expected_actualdata(q), float), expected)
+        for sl, aux, sigma, factor in constraints:
+            if sigma is None:
+                total += poisson(aux, q[sl] * factor, reference[sl] * factor)
+            else:
+                total += float(np.sum((q[sl] - reference[sl]) * (q[sl] + reference[sl] - 2 * aux) / (2 * sigma ** 2)))
+        return total
+    return nll
+
+
+def _steps(nll, p, free):
+    """Finite-difference step of each free parameter: 1e-4 max(1, |p|), kept when it lies between 1e-3 and 1e-2 of the
+    parameter's own error s = 1 / sqrt(d2(-ln L)/dp2) (the second difference is h^2 / s^2), otherwise 3e-3 s. A signal
+    strength of a large nominal yield has s far below 1e-4, so a fixed step spans many errors; for a small yield, or a
+    large -ln L, the second difference of a fixed step is lost in rounding. A parameter without a
+    positive curvature keeps the first step; the Hessian is refused later if it is not positive definite."""
+    steps = []
+    for i in free:
+        first = h = max(1e-4, 1e-4 * abs(p[i]))
+        for _ in range(60):
+            q = np.array([p, p, p], float)
+            q[1, i] += h
+            q[2, i] -= h
+            mid, up, down = (nll(v) for v in q)
+            d = up + down - 2 * mid
+            if not math.isfinite(d):        # a step out of the likelihood's domain
+                h /= 10
+            elif d <= 1e-12 * (1.0 + abs(mid)):   # the rounding of -ln L: the step is too small, or there is no curvature
+                h *= 10
+                if h > 1e12 * first:
+                    break
+            elif 1e-6 <= d <= 1e-4:         # 1e-3 <= h / s <= 1e-2
+                first = h
+                break
+            else:
+                h *= 3e-3 / math.sqrt(d)
+        steps.append(first)
+    return steps
+
+
+def _hessian(data, model, p, free):
+    """Central-difference Hessian of -ln L in the free parameters, the steps scaled to their errors (_steps)."""
+    nll = _nll_from(data, model, p)
     lo_b = [b[0] for b in model.config.suggested_bounds()]
     hi_b = [b[1] for b in model.config.suggested_bounds()]
-    h = [max(1e-4, 1e-4 * abs(p[i])) for i in free]
+    h = _steps(nll, p, free)
     n = len(free)
     H = np.zeros((n, n))
     for a in range(n):
@@ -105,6 +174,113 @@ def _hessian(data, model, p, free):
     at_bound = [model.config.par_names[i] if hasattr(model.config, "par_names") else i
                 for i in free if p[i] - h[free.index(i)] < lo_b[i] or p[i] + h[free.index(i)] > hi_b[i]]
     return H, at_bound
+
+
+def _step_to_minimum(observed, model, p, free, cov):
+    """(decrease, shift): expected decrease of -ln L down to its minimum within the bounds, and the shift of the free
+    parameters that reaches it. The decrease is the largest -(g^T d + d^T H d / 2) over the shifts
+    d that keep every parameter inside its bounds, H = cov^-1. A parameter on a bound, or within rounding of it (the
+    minimizer often returns 1e-15 for 0), whose slope points outward has nowhere to go and does not count.
+    Unlike the minimizer's own test it does not depend on the scale of the parameters."""
+    nll = _nll_from(observed, model, p)
+    bounds, g = model.config.suggested_bounds(), []
+    for i, h in zip(free, _steps(nll, p, free)):
+        up, down = np.array(p, float), np.array(p, float)
+        up[i] += h
+        down[i] -= h
+        g.append((nll(up) - nll(down)) / (2 * h))
+    if not np.all(np.isfinite(g)):
+        return math.nan, np.zeros(len(free))
+    sigma = np.sqrt(np.diag(cov))       # shifts in units of the errors
+    g = np.array(g) * sigma
+    lower = np.array([min(bounds[i][0] - p[i], 0.0) for i in free]) / sigma
+    upper = np.array([max(bounds[i][1] - p[i], 0.0) for i in free]) / sigma
+    root = np.linalg.cholesky(np.linalg.inv(np.asarray(cov) / np.outer(sigma, sigma)))   # H = root root^T
+    d = optimize.lsq_linear(root.T, -np.linalg.solve(root, g), bounds=(lower, upper), method="bvls", tol=1e-14).x
+    return float(-(g @ d + 0.5 * np.sum((root.T @ d) ** 2))), d * sigma
+
+
+def _distance_to_minimum(observed, model, p, free, cov):
+    return _step_to_minimum(observed, model, p, free, cov)[0]
+
+
+def _continue_fit(observed, model, p, fixed_idx=(), steps=100):
+    """Newton steps within the bounds from a point where the minimizer stopped short of the minimum. Returns the point
+    with -ln L; the caller tests its distance to the minimum (a kink of -ln L can stop these steps too)."""
+    lo, hi = np.array(model.config.suggested_bounds(), float).T
+    p = np.array(p, float)
+    for _ in range(steps):
+        cov, free, _, _ = _covariance(observed, model, p, fixed_idx)
+        convex = cov is not None
+        if not convex:      # far from the minimum: the size of each curvature gives a step that lowers -ln L
+            H = _hessian(observed, model, p, free)[0]
+            if not np.all(np.isfinite(H)):
+                break
+            unit = 1 / np.sqrt(np.maximum(np.abs(np.diag(H)), 1e-300))
+            w, u = np.linalg.eigh(H * np.outer(unit, unit))
+            cov = (u / np.maximum(np.abs(w), 1e-6 * np.abs(w).max())) @ u.T * np.outer(unit, unit)
+        decrease, shift = _step_to_minimum(observed, model, p, free, cov)
+        if convex and not decrease > EDM_AT_MINIMUM or not np.any(shift):
+            break
+        nll = _nll_from(observed, model, p)
+        for halving in range(30):
+            q = p.copy()
+            q[free] = np.clip(p[free] + shift / 2 ** halving, lo[free], hi[free])
+            if nll(q) < 0:
+                break
+        else:
+            break
+        p = q
+    return p, -float(model.logpdf(p, observed)[0])
+
+
+def _covariance_at_minimum(observed, model, p, fixed_idx=()):
+    """(p, _covariance there) for an accepted fit, after Newton steps from it down to the rounding of -ln L."""
+    result = _covariance(observed, model, p, fixed_idx)
+    if result[0] is not None and _distance_to_minimum(observed, model, p, result[1], result[0]) > EDM_AT_MINIMUM:
+        p = _continue_fit(observed, model, p, fixed_idx, steps=10)[0]
+        result = _covariance(observed, model, p, fixed_idx)
+    return p, result
+
+
+def _held_at_bounds(observed, model, p, free):
+    """The free parameters that lie on a bound with -ln L rising from there into the allowed range: they stay on the bound,
+    and only the curvature in the other parameters decides whether p is a minimum."""
+    nll, bounds, held = _nll_from(observed, model, p), model.config.suggested_bounds(), []
+    for i, h in zip(free, _steps(nll, p, free)):
+        for bound, inward in ((bounds[i][0], h), (bounds[i][1], -h)):
+            if p[i] == bound:
+                q = np.array([p, p], float)
+                q[0, i] += inward
+                q[1, i] += inward / 2
+                if nll(q[0]) > 0 and nll(q[1]) > 0:
+                    held.append(i)
+    return held
+
+
+def _refit(observed, model, p_hat, fixed, cov_hat):
+    """Fit with parameters fixed, from the best fit. Its distance to the minimum is taken with cov_hat, the covariance of
+    the best fit; one that stopped short is continued, and raises an error when it does not reach its minimum."""
+    p, value = _fit(observed, model, fixed=fixed, init=p_hat)
+    every = [i for i, f in enumerate(model.config.suggested_fixed()) if not f]
+    keep = [k for k, i in enumerate(every) if i not in fixed]
+    if not keep:
+        return p, value
+    sigma = np.sqrt(np.diag(cov_hat))
+    information = np.linalg.inv(np.asarray(cov_hat) / np.outer(sigma, sigma))[np.ix_(keep, keep)]
+    conditional = np.linalg.inv(information) * np.outer(sigma[keep], sigma[keep])
+    if not _distance_to_minimum(observed, model, p, [every[k] for k in keep], conditional) <= 0.1 * EDM_MAX:
+        p, value = _continue_fit(observed, model, p, tuple(fixed))
+        cov, free, _, _ = _covariance(observed, model, p, tuple(fixed))
+        if cov is None:
+            held = _held_at_bounds(observed, model, p, free)
+            if held and len(held) == len(free):
+                return p, value
+            if held:
+                cov, free, _, _ = _covariance(observed, model, p, tuple(fixed) + tuple(held))
+        if cov is None or not _distance_to_minimum(observed, model, p, free, cov) <= EDM_MAX:
+            raise RuntimeError("the refit stopped before its minimum")
+    return p, value
 
 
 def _covariance(data, model, p, fixed_idx=()):
@@ -139,9 +315,32 @@ def diagnostics(spec, measurement=None, groups=None, corr_threshold=0.5):
         out.update(status="failed", failures=[{"fit": "nominal", "error": str(exc)}])
         return out, 1
     cov, free, at_bound, min_eig = _covariance(data, model, p_hat)
+    stopped = math.nan
+    if cov is None:     # no minimum at the end of the minimizer
+        stopped, (p_hat, nll_hat) = math.inf, _continue_fit(data, model, p_hat)
+        cov, free, at_bound, min_eig = _covariance(data, model, p_hat)
     if cov is None:
         out.update(status="failed", failures=[{"fit": "nominal Hessian", "error": f"not positive definite (min eigenvalue {min_eig:.3g})"}])
         return out, 1
+    edm = _distance_to_minimum(data, model, p_hat, free, cov)
+    if not edm <= EDM_MAX:
+        stopped, (p_hat, nll_hat) = edm, _continue_fit(data, model, p_hat)
+        cov, free, at_bound, min_eig = _covariance(data, model, p_hat)
+        edm = stopped if cov is None else _distance_to_minimum(data, model, p_hat, free, cov)
+    if not math.isnan(stopped):
+        short = f"expected decrease of -ln L {stopped:.3g}" if stopped < math.inf else "no minimum: the curvature is not positive"
+        out["warnings"].append(f"the minimizer of pyhf stopped before the minimum ({short}); the fit "
+                               "was continued with Newton steps. A fit by pyhf alone gives other values")
+    if not edm <= EDM_MAX:
+        out.update(status="failed", failures=[{"fit": "nominal", "error": f"the minimizer stopped before the minimum (expected "
+                   f"decrease of -ln L {edm:.3g} > {EDM_MAX:g}): rescale the nominal yields so that the parameters are of order 1"}])
+        return out, 1
+    if edm > EDM_AT_MINIMUM:
+        p_hat, (cov, free, at_bound, min_eig) = _covariance_at_minimum(data, model, p_hat)
+        nll_hat = -float(model.logpdf(p_hat, data)[0])
+        if cov is None:
+            out.update(status="failed", failures=[{"fit": "nominal Hessian", "error": f"not positive definite (min eigenvalue {min_eig:.3g})"}])
+            return out, 1
     if at_bound:
         out["warnings"].append(f"parameters within one Hessian step of a bound: {at_bound}; errors there are unreliable")
     sig_post = {i: math.sqrt(cov[k, k]) for k, i in enumerate(free)}
@@ -167,7 +366,7 @@ def diagnostics(spec, measurement=None, groups=None, corr_threshold=0.5):
         for kind, s in kinds:
             for sign, label in ((1, "up"), (-1, "down")):
                 try:
-                    p_fix, _ = _fit(data, model, fixed={i: float(p_hat[i] + sign * s)}, init=p_hat)
+                    p_fix, _ = _refit(data, model, p_hat, {i: float(p_hat[i] + sign * s)}, cov)
                     impacts[f"{kind}_{label}"] = float(p_fix[poi] - p_hat[poi])
                 except Exception as exc:
                     impacts[f"{kind}_{label}"] = None
@@ -197,7 +396,7 @@ def diagnostics(spec, measurement=None, groups=None, corr_threshold=0.5):
                                       for k, i in enumerate(free) if i != poi), key=lambda x: -abs(x["rho"]))
 
     if groups:
-        out["breakdown"] = _breakdown(data, model, p_hat, comps, groups, sigma_total, out)
+        out["breakdown"] = _breakdown(data, model, p_hat, comps, groups, sigma_total, out, cov)
     if out["failures"]:
         out["status"] = "failed"
         return out, 1
@@ -214,33 +413,33 @@ def _expand(model, comps, names):
     return idx
 
 
-def _sigma_frozen(data, model, p_hat, idx, out, label):
+def _sigma_frozen(data, model, p_hat, idx, out, label, cov_hat):
     poi = model.config.poi_index
     try:
-        p, _ = _fit(data, model, fixed={i: float(p_hat[i]) for i in idx}, init=p_hat)
+        p, _ = _refit(data, model, p_hat, {i: float(p_hat[i]) for i in idx}, cov_hat)
     except Exception as exc:
         out["failures"].append({"fit": f"breakdown {label}", "status": "failed", "error": str(exc)})
         return None
-    cov, free, _, min_eig = _covariance(data, model, p, idx)
+    p, (cov, free, _, min_eig) = _covariance_at_minimum(data, model, p, idx)
     if cov is None:
         out["failures"].append({"fit": f"breakdown {label} Hessian", "status": "failed", "error": f"min eigenvalue {min_eig:.3g}"})
         return None
     return math.sqrt(cov[free.index(poi), free.index(poi)])
 
 
-def _breakdown(data, model, p_hat, comps, groups, sigma_total, out):
+def _breakdown(data, model, p_hat, comps, groups, sigma_total, out, cov_hat):
     nuis = [c["index"] for c in comps if c["index"] != model.config.poi_index and not model.config.suggested_fixed()[c["index"]]]
     res = {"sigma_total": sigma_total, "freeze_one": {}, "sequential": {}}
     for g, names in groups.items():
-        s = _sigma_frozen(data, model, p_hat, _expand(model, comps, names), out, g)
+        s = _sigma_frozen(data, model, p_hat, _expand(model, comps, names), out, g, cov_hat)
         res["freeze_one"][g] = None if s is None else math.sqrt(max(sigma_total ** 2 - s ** 2, 0.0))
-    s_stat = _sigma_frozen(data, model, p_hat, nuis, out, "all nuisances")
+    s_stat = _sigma_frozen(data, model, p_hat, nuis, out, "all nuisances", cov_hat)
     res["sigma_stat_all_frozen"] = s_stat
     for order_name, order in (("given", list(groups)), ("reversed", list(groups)[::-1])):
         frozen, prev, seq = [], sigma_total, {}
         for g in order:
             frozen += _expand(model, comps, groups[g])
-            s = _sigma_frozen(data, model, p_hat, frozen, out, f"sequential {g}")
+            s = _sigma_frozen(data, model, p_hat, frozen, out, f"sequential {g}", cov_hat)
             seq[g] = None if s is None or prev is None else math.sqrt(max(prev ** 2 - s ** 2, 0.0))
             prev = s
         res["sequential"][order_name] = seq
