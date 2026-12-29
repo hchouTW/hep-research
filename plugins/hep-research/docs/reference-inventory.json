@@ -4622,7 +4622,7 @@
     "tests/skills/hep_ml/test_lane_q3.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "0593b92c7 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/debugging-pytorch.md",
@@ -4880,7 +4880,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "59cff042a 2026-12-28"
+   "last_commit": "ef6355e9c 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
