@@ -86,6 +86,8 @@ class Differences:
             low, _ = cholesky(self.h, "curvature", semidefinite=True)
         except LinAlgError:
             return fx, None, None
+        if not all(low[a][a] > 0.0 for a in range(len(g))):
+            return fx, None, None                       # singular within rounding
         k, res = len(g), []
         for a in range(k):
             res.append((g[a] - math.fsum(low[a][b] * res[b] for b in range(a))) / low[a][a])

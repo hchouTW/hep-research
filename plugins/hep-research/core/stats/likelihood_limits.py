@@ -418,6 +418,18 @@ def _root_increasing(f, lo: float, hi: float, tol: float = 1e-7, max_iter: int =
     return 0.5 * (lo + hi)
 
 
+def cls_band_target(cl: float, k: int) -> float:
+    """sqrt(q_asimov) at the expected CLs limit of the band of k standard deviations (_asymptotic_cls_results)."""
+    nd = NormalDist()
+    return nd.inv_cdf(1.0 - (1.0 - cl) * nd.cdf(k)) + k
+
+
+def cls_band_targets(cl: float, k: int) -> tuple:
+    """cls_band_target, and sqrt(q_asimov) at the CLs+b limit of the same band (_asymptotic_cls_results)."""
+    z = NormalDist().inv_cdf(cl)
+    return cls_band_target(cl, k), z + k if k >= 0 else k + math.sqrt(k * k + z * z)
+
+
 def _asymptotic_cls_results(q_obs, q_asimov, cl: float, hi: float) -> dict:
     """Observed asymptotic CLs limit and the expected limits under background only from the Asimov data set.
     q_obs(mu) and q_asimov(mu) give q-tilde at mu on the data and on the Asimov data. The expected limit of band N
@@ -430,9 +442,7 @@ def _asymptotic_cls_results(q_obs, q_asimov, cl: float, hi: float) -> dict:
     obs = _root_increasing(lambda m: alpha - _cls_asymptotic(q_obs(m), q_asimov(m)), 0.0, hi)
     bands: dict[str, dict[str, float]] = {"cls": {}, "clsb": {}}
     for name, k in BANDS:
-        z = nd.inv_cdf(cl)
-        for kind, target in (("cls", nd.inv_cdf(1.0 - alpha * nd.cdf(k)) + k),
-                             ("clsb", z + k if k >= 0 else k + math.sqrt(k * k + z * z))):
+        for kind, target in zip(("cls", "clsb"), cls_band_targets(cl, k)):
             bands[kind][name] = _root_increasing(lambda m: math.sqrt(q_asimov(m)) - target, 0.0, hi)
     return {"asymptotic_observed_cls_upper_limit": obs, "asymptotic_expected_limits": bands}
 
@@ -1013,6 +1023,10 @@ class _ShapeModel:
         self.known: dict = {}          # counts of the data or their Asimov set -> [(mu, theta)] of the lowest minima seen
         self.follow = False            # True inside a root search: the fits start at the known minima and look for no others
         self.several = False           # several minima of the data or the Asimov set were seen
+        self.lowest_end = math.inf   # the lowest -ln L that the last search saw (_others, _check_end)
+        self.kinks = [j for j, d in enumerate(nuis) if d.get("interpolation", "code0" if d["kind"].endswith("_shape") else "") in
+                      ("code0", "code1")]
+        self.unsearched = False      # the search for other minima could not start at some fit
         self.heights: dict = {}        # counts -> the lowest global -ln L seen
         self.far = False               # a fit lies more than intervals.FAR_FIT above it
         self.better_global: dict = {}  # counts -> a global fit better than the one a caller passed to q
@@ -1147,7 +1161,7 @@ class _ShapeModel:
 
         def fit(x0):
             r = newton_fit(f, x0)
-            return r if r.ok else self._edge_fit(f, r, 0)
+            return r if r.ok else self._kink_fit(f, self._edge_fit(f, r, 0), 0)
         r = fit(th0)
         if self.log.context != "toy":
             near = sorted(self.known.get(tuple(ns), ()), key=lambda q: abs(q[0] - mu))[:KNOWN_STARTS]
@@ -1160,6 +1174,7 @@ class _ShapeModel:
                     again = fit(x)
                     if again.ok and (not r.ok or again.fval < r.fval - SAME_MINIMUM):
                         r = again
+                self._check_end(r.fval)
                 self.known.setdefault(tuple(ns), []).append((mu, list(r.x)))
                 self.far = self.far or r.fval - self.heights.get(tuple(ns), math.inf) > FAR_FIT
         r = self.log.record(r)
@@ -1170,14 +1185,27 @@ class _ShapeModel:
         f, or its certified fit when r failed."""
         from core.stats import intervals as iv
         x = list(r.x)
-        found = iv._Lowest(f, list(range(len(x))), lower or [None] * len(x), [None] * len(x))
+        found = iv._Lowest(f, list(range(len(x))), lower or [None] * len(x), [None] * len(x), [len(x) - self.k + j for j in self.kinks])
         if not found.attempt(x):
-            return []
+            if not r.ok:                    # the fit is reported as failed
+                return []
+            found.best = iv.Fit(x, r.fval, True)        # accepted by other rules, for example on a bound: the search starts from it
         best, low = found.best, self.heights.get(tuple(ns), math.inf)
         ends = iv.other_minima(found, {len(x) - self.k + j: (0.0, 1.0) for j in range(self.k)}, lambda v: math.sqrt(2.0 * max(v - low, 0.0)))
+        self.unsearched = self.unsearched or found.unsearched
         own = [e for e in iv.minima.distinct(ends, found.free) if e[0] <= found.best.nll + iv.FAR_END]
         self.several = self.several or len(own) > 1
-        return [found.best.x] if found.best is not best or not r.ok else []
+        self.lowest_end = min(e[0] for e in ends) if ends else math.inf
+        if found.best is not best or not r.ok:
+            return [found.best.x]
+        return [e[1] for e in ends if e[0] < r.fval - DNLL_TOL][:iv.MAX_ATTEMPTS]   # not certified there: the fits of this model try
+
+    def _check_end(self, val) -> None:
+        """A fit of the data that stays above a point the search has seen is not the minimum: it is refused."""
+        from core.stats import intervals as iv
+        if self.lowest_end < val - iv.LOWER_TOL:
+            self.log.fail("refused_start_is_lower")
+        self.lowest_end = math.inf
 
     def _edge_fit(self, f, r, off, mu_max=None):
         """r failed against the lower end of a linear normalization factor's domain (1 + sigma theta -> 0, for example
@@ -1214,6 +1242,19 @@ class _ShapeModel:
             return r
         self._note_bound(best[1], best[2])
         return best[0]
+
+    def _kink_fit(self, f, r, off):
+        """r, or for a refused r the certified fit with nuisances on the kink of their piecewise interpolation (intervals.at_kinks)."""
+        from core.stats import intervals as iv
+        kinks = [off + j for j in self.kinks]
+        if r.ok or not kinks or not math.isfinite(r.fval):
+            return r
+        n = len(r.x)
+        got = iv.at_kinks(f, r.x, kinks, list(range(n)), [None] * n, [None] * n)
+        if got is None or got.nll > r.fval + DNLL_TOL:
+            return r
+        self.log.events["minimum_on_a_kink"] += 1
+        return FitResult(list(got.x), got.nll, "converged", [], r.iterations, 0.0, "kink")
 
     def _edge_candidate(self, f, r, on, off, lin, mu_max):
         """One placement of _edge_fit: the coordinates `on` on their bounds; (FitResult, regime, nuisance indices) or
@@ -1295,10 +1336,17 @@ class _ShapeModel:
                 if bm.needs_profile_scan:
                     self.log.events["boundary_hessian_singular"] += 1
             else:
+                # -ln L falls from mu = 0 inwards: the minimum with mu > 0 that the first search ran past
+                again = self._kink_fit(scaled, resolved_fit(scaled, [1.0, *th], [0.0] + [None] * self.k, [None] * (1 + self.k)), 1)
+                if again.ok and again.x[0] > 0.0 and again.fval < val:
+                    self.log.events["restarted_from_the_bound"] += 1
+                    self.log.record(again)
+                    return again.x[0] * u, again.x[1:], again.fval
                 self.log.fail(bm.reasons[0])
             return 0.0, th, val
         if not r.ok:
             r = self._edge_fit(scaled, r, 1, EDGE_MU_SIZE * (sum(ns) + 1.0) / max(sum(self.s), 1e-300) / u)
+            r = self._kink_fit(scaled, r, 1)
         self.log.record(r)
         return r.x[0] * u, r.x[1:], r.fval
 
@@ -1317,14 +1365,20 @@ class _ShapeModel:
         for x in self._others(lambda v: self.nll(v[0] * u, v[1:], ns, aux), here, ns, None, [0.0] + [None] * self.k):
             again = self._glob_from(ns, aux, [x[0] * u, *x[1:]])
             g = again if again[2] < g[2] - SAME_MINIMUM else g
+        self._check_end(g[2])
         self.heights[tuple(ns)] = min(g[2], self.heights.get(tuple(ns), math.inf))
         self.known.setdefault(tuple(ns), []).append((g[0], list(g[1])))
         return g
 
-    def searched(self, limits, sets) -> list:
+    def searched(self, limits, sets, equations) -> list:
         """limits(), a list of roots in mu of q on the data sets sets[i] (counts), each checked by the search for other minima: the root
-        searches follow the known minima (follow), and are repeated while the search at a root finds a lower fit there."""
+        searches follow the known minima (follow), and are repeated while the search at a root finds a lower fit there, or while the root
+        does not solve equations[i](mu) = 0 with these fits (a followed fit in a higher minimum makes a false step in q)."""
         aux = self.aux_obs()
+
+        def solved(values) -> bool:
+            return not self.k or all(iv.solves(f, m, 0.0, max(values)) for m, f in zip(values, equations))
+        from core.stats import intervals as iv
         for _ in range(FOLLOWED):
             self.follow = True
             try:
@@ -1332,14 +1386,19 @@ class _ShapeModel:
                 at = [(m, ns, self.cond(m, ns, aux)[1]) for m, used in zip(values, sets) for ns in used if self.k]
             finally:
                 self.follow = False
-            if not [m for m, ns, before in at if self.cond(m, ns, aux)[1] < before - DNLL_TOL]:
+            if self.better_global:          # the best fit was not the lowest: the caller begins again with the lower one
                 return values
-        return limits()
+            if not [m for m, ns, before in at if self.cond(m, ns, aux)[1] < before - DNLL_TOL] and solved(values):
+                return values
+        values = limits()
+        if not self.better_global and not solved(values):
+            self.log.fail("limit_does_not_solve_its_equation")
+        return values
 
     def minima_warnings(self) -> list:
         """The warnings of a result on the data about other minima (intervals.minima_messages)."""
         from core.stats import intervals as iv
-        return iv.minima_messages(self.several, self.same_side, (), self.far)
+        return iv.minima_messages(self.several, self.same_side, (), self.far, "", self.unsearched)
 
     def q(self, mu, ns, aux, g=None):
         """q-tilde_mu = 2 (conditional NLL at mu - global NLL), 0 when mu-hat > mu. A conditional minimum below the
@@ -1628,7 +1687,8 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
         g = model.glob(ns, aux0)
         for _attempt in range(3):   # a refit that finds a better global minimum restarts the limit from it
             hi = g[0] + 30.0 * (math.sqrt(sum(ns) + 1.0) + 1.0) / max(sum(model.s), 1e-300) + 20.0 / max(sum(model.s), 1e-300)
-            lim = model.searched(lambda g=g, hi=hi: [_bisect(lambda m: model.q(m, ns, aux0, g) - z * z, g[0], hi, 45)], [[ns]])[0]
+            lim = model.searched(lambda g=g, hi=hi: [_bisect(lambda m: model.q(m, ns, aux0, g) - z * z, g[0], hi, 45)], [[ns]],
+                                 [lambda m, g=g: math.sqrt(model.q(m, ns, aux0, g)) - z])[0]
             better = model.better_global.pop(tuple(ns), None)
             if better is None:
                 return lim, g
@@ -1649,7 +1709,16 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
                                              cl, max(obs, asimov, 1e-6) * 2.0))
         return [found["asymptotic_observed_cls_upper_limit"], *(v for b in found["asymptotic_expected_limits"].values() for v in b.values())]
     found: dict = {}
-    model.searched(cls_limits, [[model.n, asimov_ns], *[[asimov_ns]] * (2 * len(BANDS))])
+
+    def root_q(m):
+        return math.sqrt(model.q(m, asimov_ns, aux0, g_a))
+
+    def observed_cls(m):
+        p = _cls_asymptotic(model.q(m, model.n, aux0, g_obs), model.q(m, asimov_ns, aux0, g_a))
+        return math.log(p / (1.0 - cl)) if p > 0.0 else -math.inf
+    targets = [cls_band_targets(cl, k)[kind] for kind in (0, 1) for _, k in BANDS]
+    model.searched(cls_limits, [[model.n, asimov_ns], *[[asimov_ns]] * (2 * len(BANDS))],
+                   [observed_cls, *(lambda m, t=t: root_q(m) - t for t in targets)])
     out.update(found)
     toy_fails = 0
     if toys:
