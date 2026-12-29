@@ -421,7 +421,10 @@ class SteepValleys(unittest.TestCase):
         for key, observed, median in (("steep_one_bin", 9.0291, 9.0378), ("steep_limit", 9.8448, 13.8721), ("steep_median", None, 16.7291)):
             with self.subTest(key):
                 doc = CARDS[key]
-                out = ll.shape_limit(doc, 0.95, 0, 1)
+                try:
+                    out = ll.shape_limit(doc, 0.95, 0, 1)
+                except ll.LikelihoodError as refused:            # the versions before the search refuse one of the cards
+                    self.fail(refused)
                 self.assertEqual(out["status"], "ok", out["fit_diagnostics"])
                 target = NORMAL.inv_cdf(doc["cl"])
                 limit, expected = out["asymptotic_observed_upper_limit"], out["asymptotic_asimov_median_expected_limit"]
