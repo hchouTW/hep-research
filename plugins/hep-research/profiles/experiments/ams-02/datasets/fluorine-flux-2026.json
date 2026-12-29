@@ -1,0 +1,175 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-fluorine-flux-2026",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: Fluorine flux (PRL 136, 241002, 2026)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.94.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.5.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-12-29",
+  "tool": "CSV transcription script (Python csv module; not shipped), values compared with the PDF tables",
+  "evidence_ids": [
+   "ams02:S15",
+   "ams02:C270",
+   "ams02:C258"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[N2, E1] absolute rigidity-scale width for this table: the paper gives only the misalignment part, 1/34 TV^-1 (C259), not the magnetic-field part as a number; the per-bin rigidity-scale column gives the effect on the flux",
+  "[H2] bin-to-bin correlations of every systematic component (P22)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:fluorine-flux-2026",
+  "source_evidence_ids": [
+   "ams02:S15"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": {
+   "start": "2011-05-19",
+   "end": "2024-11-26",
+   "evidence": "claim C30"
+  },
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/species/nuclei-and-isotopes.md",
+   "claims": [
+    "ams02:C30",
+    "ams02:C258",
+    "ams02:C259",
+    "ams02:C260"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C270",
+   "source_url": "https://ams02.space/sites/default/files/publication/202601/table-s7.csv",
+   "accessed": "2026-12-29",
+   "sha256": "06b3171f0cf6379b8ca803f80e9c9f66e727ea09f8e9f6fb84f648d345a44cee",
+   "file": "table-s7.csv",
+   "table": "Supplemental Table SVII (PRL 136, 241002)",
+   "data_page": "https://ams02.space/publications/202601",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "latest fluorine flux (13.5 years)"
+  ],
+  "observable": {
+   "quantity": "differential-flux",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "fluorine"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 33.5, 38.9, 45.1, 52.2, 60.3, 69.7, 80.5, 93.0, 108.0, 125.0, 147.0, 175.0, 211.0, 259.0, 330.0, 441.0, 660.0, 1200.0, 3000.0]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-provided",
+    "convention": "flux = counts / (exposure x bin width); exposure values are not published in this table"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 2.15,
+    "max": 3000.0,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "ams02:C258"
+  },
+  "data": {
+   "edges": [2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 33.5, 38.9, 45.1, 52.2, 60.3, 69.7, 80.5, 93.0, 108.0, 125.0, 147.0, 175.0, 211.0, 259.0, 330.0, 441.0, 660.0, 1200.0, 3000.0],
+   "values": [0.02649, 0.02603, 0.02477, 0.02289, 0.02022, 0.01758, 0.01499, 0.01238, 0.01038, 0.008593, 0.007097, 0.005797, 0.004753, 0.003902, 0.003202, 0.002613, 0.00215, 0.001703, 0.001382, 0.001124, 0.0009086, 0.0007496, 0.0005902, 0.0004686, 0.0003842, 0.0003031, 0.0002409, 0.0001924, 0.0001573, 0.0001111, 7.042e-05, 4.617e-05, 3.016e-05, 1.906e-05, 1.221e-05, 8.048e-06, 5.152e-06, 3.202e-06, 2.123e-06, 1.391e-06, 8.42e-07, 4.381e-07, 2.663e-07, 1.483e-07, 6.107e-08, 2.361e-08, 4.563e-09, 1.177e-09],
+   "unit": "m^-2 sr^-1 s^-1 GV^-1",
+   "uncertainties": [
+    {
+     "name": "statistical",
+     "kind": "statistical",
+     "values": [0.000299, 0.000262, 0.00023, 0.000198, 0.000167, 0.000142, 0.000118, 9.27e-05, 7.62e-05, 6.33e-05, 5.23e-05, 4.27e-05, 3.5e-05, 2.92e-05, 2.47e-05, 2.11e-05, 1.81e-05, 1.51e-05, 1.33e-05, 1.13e-05, 9.47e-06, 8.05e-06, 6.66e-06, 5.48e-06, 4.58e-06, 3.77e-06, 3.06e-06, 2.58e-06, 2.23e-06, 1.23e-06, 9.09e-07, 6.88e-07, 5.2e-07, 3.87e-07, 2.87e-07, 2.17e-07, 1.62e-07, 1.17e-07, 8.92e-08, 6.33e-08, 4.31e-08, 2.76e-08, 1.86e-08, 1.13e-08, 5.9e-09, 2.5e-09, 7.17e-10, 5.16e-10],
+     "correlation": "unknown",
+     "ams02:source_column": "F_flux_error_statistical",
+     "ams02:time_class": "statistical (per period)"
+    },
+    {
+     "name": "acceptance",
+     "kind": "systematic",
+     "values": [0.000972, 0.000921, 0.000853, 0.000772, 0.000673, 0.000579, 0.000491, 0.000403, 0.000337, 0.000279, 0.00023, 0.000188, 0.000154, 0.000127, 0.000104, 8.5e-05, 7e-05, 5.54e-05, 4.5e-05, 3.66e-05, 2.96e-05, 2.45e-05, 1.93e-05, 1.53e-05, 1.26e-05, 9.96e-06, 7.94e-06, 6.36e-06, 5.22e-06, 3.71e-06, 2.37e-06, 1.57e-06, 1.04e-06, 6.61e-07, 4.28e-07, 2.85e-07, 1.84e-07, 1.15e-07, 7.72e-08, 5.11e-08, 3.13e-08, 1.65e-08, 1.02e-08, 5.79e-09, 2.45e-09, 9.93e-10, 2.14e-10, 9.15e-11],
+     "correlation": "unknown",
+     "ams02:source_column": "F_flux_error_acceptance",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "unfolding",
+     "kind": "systematic",
+     "values": [0.000465, 0.000339, 0.000265, 0.000205, 0.000152, 0.000111, 8.07e-05, 5.71e-05, 4.16e-05, 3.05e-05, 2.28e-05, 1.73e-05, 1.35e-05, 1.07e-05, 8.7e-06, 7.1e-06, 5.9e-06, 4.74e-06, 3.92e-06, 3.26e-06, 2.71e-06, 2.3e-06, 1.87e-06, 1.53e-06, 1.3e-06, 1.07e-06, 8.78e-07, 7.28e-07, 6.17e-07, 4.6e-07, 3.13e-07, 2.2e-07, 1.53e-07, 1.03e-07, 6.99e-08, 4.86e-08, 3.27e-08, 2.13e-08, 1.48e-08, 1.03e-08, 6.91e-09, 4.21e-09, 3.2e-09, 2.41e-09, 1.47e-09, 9.3e-10, 3.53e-10, 8.16e-11],
+     "correlation": "unknown",
+     "ams02:source_column": "F_flux_error_unfolding",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "rigidity_scale",
+     "kind": "systematic",
+     "values": [0.000128, 7.91e-05, 4.12e-05, 1.62e-05, 3.61e-06, 9.35e-06, 1.41e-05, 1.61e-05, 1.66e-05, 1.6e-05, 1.47e-05, 1.31e-05, 1.15e-05, 9.98e-06, 8.61e-06, 7.33e-06, 6.27e-06, 5.14e-06, 4.3e-06, 3.6e-06, 2.99e-06, 2.53e-06, 2.04e-06, 1.65e-06, 1.38e-06, 1.11e-06, 9.02e-07, 7.34e-07, 6.11e-07, 4.44e-07, 2.92e-07, 1.99e-07, 1.36e-07, 9.03e-08, 6.14e-08, 4.32e-08, 2.97e-08, 2e-08, 1.44e-08, 1.04e-08, 7.06e-09, 4.23e-09, 3.05e-09, 2.09e-09, 1.12e-09, 6.05e-10, 1.94e-10, 8.75e-11],
+     "correlation": "unknown",
+     "ams02:source_column": "F_flux_error_rigidity_scale",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    }
+   ]
+  },
+  "ams02:systematic_total": {
+   "source_column": "F_flux_error_systematic_total",
+   "values": [0.00108, 0.000984, 0.000894, 0.000799, 0.00069, 0.00059, 0.000497, 0.000408, 0.00034, 0.000281, 0.000232, 0.000189, 0.000155, 0.000128, 0.000105, 8.56e-05, 7.05e-05, 5.59e-05, 4.54e-05, 3.69e-05, 2.99e-05, 2.47e-05, 1.95e-05, 1.55e-05, 1.27e-05, 1.01e-05, 8.03e-06, 6.44e-06, 5.29e-06, 3.76e-06, 2.41e-06, 1.6e-06, 1.06e-06, 6.75e-07, 4.38e-07, 2.92e-07, 1.89e-07, 1.19e-07, 7.99e-08, 5.32e-08, 3.28e-08, 1.76e-08, 1.11e-08, 6.61e-09, 3.07e-09, 1.49e-09, 4.56e-10, 1.51e-10],
+   "note": "total systematic error as tabulated; the per-source components above combine to it in quadrature within the rounding shown in max_relative_difference",
+   "max_relative_difference": 0.0047
+  },
+  "ams02:systematics": {
+   "per_source": [
+    "acceptance",
+    "unfolding",
+    "rigidity_scale"
+   ],
+   "total_column": "F_flux_error_systematic_total"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the paper plots points at R~ calculated for a flux proportional to R^-2.7; plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C258"
+  }
+ }
+}

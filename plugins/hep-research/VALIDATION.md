@@ -9204,5 +9204,8 @@ the stated logic proves it; `docs/dev/trigger-selection/rule-inputs.md` lists wh
 | the three designs that T4 and T6 recorded as unnoticed, each with a right design next to it (`test_conditions_that_depend_on_each_other`) | noticed; the right designs have no finding |
 | host checks that the runs of the phase T6 skipped, on 0.94.0: `claude plugin validate --strict`, load in Codex, `measure_entrypoints.py` | pass |
 
+The two runs on main after 0.94.0 failed in the job `optional-selection`, which pull requests skip: `tests.skills.hep_detector.test_trigger_rate` has a test that
+needs uproot and was not in `tools/optional_modules.json`. No test failed. It is listed now for `columnar` and `root-uproot`.
+
 A first version also compared path and reference where a condition of the path holds. The oracle refuted it, since such a condition can depend on the measured
 variable, so it was taken out: these designs are unresolved, not errors. Passing checks show software consistency, not physical validity.

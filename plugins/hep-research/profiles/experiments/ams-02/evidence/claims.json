@@ -6374,7 +6374,7 @@
       "data_period": "2011-05-19 to 2024-11-26",
       "analysis": "H1 transcription (cr-flux-fits)"
     },
-    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; not compared with the PDF table; correlations between bins and between uncertainty components are not given by the table",
+    "limitations": "values as in the collaboration's machine-readable CSV linked from the publication's data page; compared number by number with Table SVI of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table",
     "verification_strength": "full-text",
     "numeric_quotation_allowed": true,
     "last_reviewed": "2026-11-22",
@@ -7134,6 +7134,550 @@
     "verification_strength": "full-text",
     "numeric_quotation_allowed": true,
     "last_reviewed": "2026-12-28",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C257",
+    "claim": "Latest-result check run on 2026-12-29: INSPIRE `collaboration:\"AMS\" and date>2018 and tc:p` (sorted mostrecent) returned 22 published records and `collaboration:\"AMS\" and date>=2025` 11 records, the counts of the check of 2026-11-22 (C249); the newest journal paper with flux tables is still PRL 136, 241002 (2026-06-17; P, Cl, Ar, K, Ca), and the newest entry of the AMS publications page is its data page 202601",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "absence_search",
+    "source_ids": [
+      "ams02:S84",
+      "ams02:S29"
+    ],
+    "location": "inspirehep.net API queries and https://ams02.space/publications, both read 2026-12-29",
+    "scope": {
+      "text": "search-limited: AMS journal papers to 2026-12-29",
+      "species": "all",
+      "range": "all",
+      "data_period": null,
+      "analysis": "latest-result check"
+    },
+    "limitations": "search-limited to INSPIRE and the collaboration page on that date; conference papers were not read and are preliminary (tier 3)",
+    "verification_strength": "metadata-only",
+    "numeric_quotation_allowed": false,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C258",
+    "claim": "Heavy nuclei P-Ca, flux definition and samples: the isotropic flux in rigidity bin i is N_i / (A_i eps_i T_i Delta R_i), with N_i the events corrected for bin-to-bin migration, A_i the effective acceptance (geometric acceptance, reconstruction and selection efficiencies, inelastic interactions in the AMS materials), eps_i the trigger efficiency and T_i the collection time; rigidity at the top of AMS; samples after background subtraction 0.17 x 10^6 P, 0.14 x 10^6 Cl, 0.21 x 10^6 Ar, 0.17 x 10^6 K and 0.30 x 10^6 Ca nuclei; P, Cl and K fluxes from 2.15 GV to 1.2 TV, Ar and Ca from 2.15 GV to 3.0 TV; total flux errors at 100 GV about 6% for Ar and Ca and about 8% for P, Cl and K; points are plotted at R~ calculated for a flux proportional to R^-2.7",
+    "claim_types": [
+      "analysis_method",
+      "performance_number"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "Introduction; Event selection; Data analysis, Eq. (1); Results",
+    "scope": {
+      "text": "flux definition, samples and ranges of the P, Cl, Ar, K, Ca fluxes",
+      "species": [
+        "P",
+        "Cl",
+        "Ar",
+        "K",
+        "Ca"
+      ],
+      "range": "2.15 GV to 1.2 TV (P, Cl, K); to 3.0 TV (Ar, Ca)",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "heavy nuclei, 13.5 years"
+    },
+    "limitations": "The text says 46 bins for P, Cl, K and 47 for Ar, Ca, but Tables SI-SV (PDF and CSV) hold 47 and 48 bins; use the tables.",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C259",
+    "claim": "Heavy nuclei P-Ca, systematic errors on the fluxes: background subtraction < 5% (P) and < 3% (Cl, K, Ar, Ca); trigger efficiency < 1%; geomagnetic cutoff factor varied from 1.0 to 1.4, < 0.1% below 30 GV; data/MC acceptance corrections < 5% and reconstruction and selection < 2%; inelastic cross sections < 4% up to 100 GV, rising to 5% at 3.0 TV; rigidity resolution function 4% at 2 GV, < 1% from 3 to 300 GV, 3% at 1.2 TV and 6% at 3 TV (Gaussian core width varied by 5%, non-Gaussian tails by 10%); rigidity scale < 1% up to 300 GV, 2% at 1.2 TV and 6% at 3 TV, from residual tracker misalignment (1/34 TV^-1, from E/p of electrons and positrons) and from the magnetic field map and its temperature corrections; the background from interactions above L1, estimated from simulation, is 10% at 2.15 GV, 14% at 10 GV, 13% at 100 GV and 10% at 1.2 TV for P and < 8% for the other nuclei, and the residual background after the cut on the L1 charge is 2% to 20%, depending on rigidity and nucleus",
+    "claim_types": [
+      "analysis_method",
+      "performance_number"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "Event selection; Data analysis (pp. 3-4)",
+    "scope": {
+      "text": "systematic errors of the P, Cl, Ar, K, Ca fluxes",
+      "species": [
+        "P",
+        "Cl",
+        "Ar",
+        "K",
+        "Ca"
+      ],
+      "range": "2.15 GV to 3.0 TV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "heavy nuclei, 13.5 years"
+    },
+    "limitations": "1/34 TV^-1 is the misalignment part of the rigidity-scale error only; the width of the magnetic-field part is not given as a number in this paper.",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C260",
+    "claim": "Heavy nuclei P-Ca, selection and acceptance in the Supplemental Material: collection time counts only seconds with normal detector operation, AMS within 40 degrees of the local zenith and the ISS outside the South Atlantic Anomaly, 2.9 x 10^8 s above 30 GV; downward-going, inner-tracker track that passes through L1 (and L9 for Ar and Ca at R >= 1.2 TV), chi2/d.o.f. < 10 in the bending plane; charge on L1, upper TOF, inner tracker and, for R > 1.2 TV, lower TOF and L9 compatible with Z; rigidity above 1.2 times the maximum geomagnetic cutoff in the field of view, from backtracing to 50 Earth radii; effective acceptance A_geom x survival x selection efficiency x product of four (1 + delta) data/MC corrections with A_geom = 2016 cm^2 sr; maximum detectable rigidity 3.0 to 3.6 TV for P to Ca over L1-L9; charge resolution sigma_Z/Z 2.9% per tracker layer, 1.1% inner tracker, 2% upper TOF; velocity resolution sigma(1/beta) = 0.01; trigger efficiency > 95%",
+    "claim_types": [
+      "analysis_method",
+      "performance_number"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "Supplemental Material, Detector, Event Selection and Data Analysis, Eq. (S1), pp. 2-3",
+    "scope": {
+      "text": "selection and effective acceptance of the P, Cl, Ar, K, Ca analysis",
+      "species": [
+        "P",
+        "Cl",
+        "Ar",
+        "K",
+        "Ca"
+      ],
+      "range": "2.15 GV to 3.0 TV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "heavy nuclei, 13.5 years"
+    },
+    "limitations": "Selection of this analysis; not a rule for other AMS papers.",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C261",
+    "claim": "Primary and secondary components (weighted sum of the Si and F fluxes; fits above 10 GV for P, Cl, K and above 2.15 GV for S, Ar, Ca), with the primary fraction at 10 GV, 100 GV and 1 TV: P (0.0034 +- 0.0014) x Si + (0.33 +- 0.01) x F, 8 +- 3, 17 +- 5, 24 +- 7 %, chi2/d.o.f. 9/29; S (0.161 +- 0.005) x Si + (0.33 +- 0.04) x F, 81 +- 2, 90 +- 1, 93 +- 1 %, 11/46; Cl (0.0097 +- 0.0015) x Si + (0.30 +- 0.02) x F, 21 +- 3, 38 +- 5, 43 +- 7 %, 12/29; Ar (0.022 +- 0.002) x Si + (0.48 +- 0.02) x F, 28 +- 2, 47 +- 3, 57 +- 3 %, 24/46; K (0.0046 +- 0.0016) x Si + (0.47 +- 0.02) x F, 8 +- 3, 16 +- 5, 22 +- 7 %, 10/29; Ca (0.077 +- 0.003) x Si + (0.45 +- 0.03) x F, 59 +- 2, 77 +- 2, 83 +- 2 %, 13/46; the paper gives the primary coefficients as the source abundance ratios to Si, determined independent of cosmic-ray propagation, and states that those of Ar and Ca (even Z) are larger than those of P, Cl and K (odd Z)",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "Results; Table I; Fig. 4",
+    "scope": {
+      "text": "primary and secondary components of the P, S, Cl, Ar, K, Ca fluxes",
+      "species": [
+        "P",
+        "S",
+        "Cl",
+        "Ar",
+        "K",
+        "Ca",
+        "Si",
+        "F"
+      ],
+      "range": "above 10 GV (P, Cl, K); above 2.15 GV (S, Ar, Ca)",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "heavy nuclei, 13.5 years"
+    },
+    "limitations": "The decomposition assumes Si as the characteristic primary and F as the characteristic secondary flux; the reading of the primary coefficients as source abundances is the statement of the paper. The S values update those of the ten-year sample (C173).",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C262",
+    "claim": "Rigidity dependence relative to F: P/F, Cl/F and K/F fitted with k (R/R0)^Delta1 for R <= R0 and k (R/R0)^Delta2 above (Eq. 2): P k = 0.36 +- 0.01, R0 = 11 +- 1 GV, Delta1 = -0.11 +- 0.02, Delta2 = 0.041 +- 0.013, chi2/d.o.f. 16/40; Cl 0.38 +- 0.01, 12 +- 2 GV, -0.09 +- 0.04, 0.111 +- 0.015, 14/37; K 0.51 +- 0.02, 8 +- 2 GV, -0.06 +- 0.03, 0.031 +- 0.011, 12/40. With a primary term, p Si/F + k (R/R0)^Delta1 for R <= R0 and p Si/F + k above (Eq. 3): P p = (3.5 +- 1.4) x 10^-3, k = 0.33 +- 0.01, 15/40; Cl (10.1 +- 1.3) x 10^-3, 0.30 +- 0.02, 14/37; K (4.2 +- 1.4) x 10^-3, 0.47 +- 0.02, 11/40; Ar from 2.15 GV (2.14 +- 0.05) x 10^-2, 0.49 +- 0.02, 22/44; Ca from 2.15 GV (7.6 +- 0.3) x 10^-2, 0.45 +- 0.02, 15/44; the paper concludes that a primary component of a few per mill of the Si flux can explain the differences of P, Cl and K from F at high rigidity and that P, Cl, K and F belong to the same class of dominantly secondary cosmic rays",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "Results, Eqs. (2)-(3), Fig. 3; Supplemental Tables SXII and SXIII",
+    "scope": {
+      "text": "fits of the P/F, Cl/F, K/F, Ar/F and Ca/F flux ratios",
+      "species": [
+        "P",
+        "Cl",
+        "Ar",
+        "K",
+        "Ca",
+        "F",
+        "Si"
+      ],
+      "range": "from 2.97 GV (P, K), 4.02 GV (Cl), 2.15 GV (Ar, Ca) to 1200 GV (P, Cl, K) or 3000 GV (Ar, Ca) for Eq. (3)",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "heavy nuclei, 13.5 years"
+    },
+    "limitations": "Eq. (2) fits are stated as above ~3-4 GV. The fits of Ar and Ca from 4.02 GV and the R0 and Delta1 of Eq. (3) are in Table SXIII. In Fig. 5 the paper lists Cl among the elements that combine both components, and F, P and K as the class Secondary II.",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C263",
+    "claim": "Components of lighter nuclei updated to the 13.5-year period, with the primary fraction at 10 GV, 100 GV and 1 TV: C (0.840 +- 0.025) x O + (0.70 +- 0.02) x B, 80 +- 1, 91 +- 0.5, 95 +- 0.5 %, chi2/d.o.f. 45/65; N (0.091 +- 0.002) x O + (0.61 +- 0.02) x B, 34 +- 1, 55 +- 1, 70 +- 1 %, 37/64; Ne (0.823 +- 0.025) x Si + (1.97 +- 0.13) x F, 78 +- 1.5, 89 +- 1, 92 +- 0.6 %, 19/47; Na (0.039 +- 0.003) x Si + (1.31 +- 0.04) x F, 20 +- 1, 36 +- 2, 46 +- 3 %, 19/36; Mg (0.996 +- 0.029) x Si + (2.45 +- 0.17) x F, 78 +- 1.5, 89 +- 1, 92 +- 0.5 %, 14/47; Al (0.108 +- 0.004) x Si + (1.01 +- 0.04) x F, 48 +- 1, 67 +- 1, 75 +- 2 %, 9/36",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "Supplemental Table SXV; Refs. [2,3] notes",
+    "scope": {
+      "text": "primary and secondary components of the C, N, Ne, Na, Mg, Al fluxes",
+      "species": [
+        "C",
+        "N",
+        "Ne",
+        "Na",
+        "Mg",
+        "Al",
+        "O",
+        "B",
+        "Si",
+        "F"
+      ],
+      "range": "primary fractions at 10 GV, 100 GV and 1 TV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "heavy nuclei, 13.5 years"
+    },
+    "limitations": "The paper says the Ne, Mg, Na, Al and N fluxes were extended to 13.5 years but does not tabulate them; it does not state the period of the C, O and B fluxes in this table. Earlier values: C173.",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C264",
+    "claim": "The paper sorts the twenty elements measured by AMS (He to Ca, and Fe) by rigidity dependence above 30 GV into two classes of dominantly primary cosmic rays, He-C-O-Fe (Primary I) and Ne-Mg-Si-S (Primary II), and two classes of secondary cosmic rays, Li-Be-B (Secondary I) and F-P-K (Secondary II); N, Na, Al, Cl, Ar and Ca are combinations of primary and secondary cosmic rays",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "Results; Fig. 5; conclusion",
+    "scope": {
+      "text": "classification of the elements by rigidity dependence",
+      "species": [
+        "He",
+        "Li",
+        "Be",
+        "B",
+        "C",
+        "N",
+        "O",
+        "F",
+        "Ne",
+        "Na",
+        "Mg",
+        "Al",
+        "Si",
+        "P",
+        "S",
+        "Cl",
+        "Ar",
+        "K",
+        "Ca",
+        "Fe"
+      ],
+      "range": "above 30 GV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "heavy nuclei, 13.5 years"
+    },
+    "limitations": "A classification by the AMS Collaboration from the measured shapes; the text also calls Cl dominantly secondary together with P, K and F.",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C265",
+    "claim": "Official AMS data table table-s1.csv (Supplemental Table SI (PRL 136, 241002)) of Properties of Heavy Cosmic Nuclei P, Cl, Ar, K, Ca, PRL 136, 241002 gives P flux in 47 rigidity bins from 2.15 to 1200 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/phosphorus-flux-2026.json; file SHA-256 5666bfb5194b4208438e6e626171748197f4e25bbcca6af76feaa0f2fdca1b63",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202601/table-s1.csv (accessed 2026-12-29), linked from https://ams02.space/publications/202601",
+    "scope": {
+      "text": "Phosphorus flux (PRL 136, 241002, 2026); Supplemental Table SI (PRL 136, 241002)",
+      "species": [
+        "phosphorus"
+      ],
+      "range": "2.15-1200 GV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "transcription of the official table"
+    },
+    "limitations": "compared number by number with Supplemental Table SI of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C266",
+    "claim": "Official AMS data table table-s2.csv (Supplemental Table SII (PRL 136, 241002)) of Properties of Heavy Cosmic Nuclei P, Cl, Ar, K, Ca, PRL 136, 241002 gives Cl flux in 47 rigidity bins from 2.15 to 1200 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/chlorine-flux-2026.json; file SHA-256 cc8222688b385aedcf49cd5296d501264b169a0f2c02ef610ce0f87591949f14",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202601/table-s2.csv (accessed 2026-12-29), linked from https://ams02.space/publications/202601",
+    "scope": {
+      "text": "Chlorine flux (PRL 136, 241002, 2026); Supplemental Table SII (PRL 136, 241002)",
+      "species": [
+        "chlorine"
+      ],
+      "range": "2.15-1200 GV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "transcription of the official table"
+    },
+    "limitations": "compared number by number with Supplemental Table SII of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C267",
+    "claim": "Official AMS data table table-s3.csv (Supplemental Table SIII (PRL 136, 241002)) of Properties of Heavy Cosmic Nuclei P, Cl, Ar, K, Ca, PRL 136, 241002 gives Ar flux in 48 rigidity bins from 2.15 to 3000 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/argon-flux-2026.json; file SHA-256 34a98bcae8fec630b7f0edb6226720613a9f665ba852815d0f21730d3f12a41c",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202601/table-s3.csv (accessed 2026-12-29), linked from https://ams02.space/publications/202601",
+    "scope": {
+      "text": "Argon flux (PRL 136, 241002, 2026); Supplemental Table SIII (PRL 136, 241002)",
+      "species": [
+        "argon"
+      ],
+      "range": "2.15-3000 GV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "transcription of the official table"
+    },
+    "limitations": "compared number by number with Supplemental Table SIII of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C268",
+    "claim": "Official AMS data table table-s4.csv (Supplemental Table SIV (PRL 136, 241002)) of Properties of Heavy Cosmic Nuclei P, Cl, Ar, K, Ca, PRL 136, 241002 gives K flux in 47 rigidity bins from 2.15 to 1200 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/potassium-flux-2026.json; file SHA-256 0ce3daf8b8df8ac13d9d6cb67ec77ddbcd3b0fa1bad7be83b29fc5d1a2c253ab",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202601/table-s4.csv (accessed 2026-12-29), linked from https://ams02.space/publications/202601",
+    "scope": {
+      "text": "Potassium flux (PRL 136, 241002, 2026); Supplemental Table SIV (PRL 136, 241002)",
+      "species": [
+        "potassium"
+      ],
+      "range": "2.15-1200 GV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "transcription of the official table"
+    },
+    "limitations": "compared number by number with Supplemental Table SIV of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C269",
+    "claim": "Official AMS data table table-s5.csv (Supplemental Table SV (PRL 136, 241002)) of Properties of Heavy Cosmic Nuclei P, Cl, Ar, K, Ca, PRL 136, 241002 gives Ca flux in 48 rigidity bins from 2.15 to 3000 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/calcium-flux-2026.json; file SHA-256 d55c553abe1164796391b6485280078e57408ff69045933847b3b57a25d79697",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202601/table-s5.csv (accessed 2026-12-29), linked from https://ams02.space/publications/202601",
+    "scope": {
+      "text": "Calcium flux (PRL 136, 241002, 2026); Supplemental Table SV (PRL 136, 241002)",
+      "species": [
+        "calcium"
+      ],
+      "range": "2.15-3000 GV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "transcription of the official table"
+    },
+    "limitations": "compared number by number with Supplemental Table SV of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C270",
+    "claim": "Official AMS data table table-s7.csv (Supplemental Table SVII (PRL 136, 241002)) of Properties of Heavy Cosmic Nuclei P, Cl, Ar, K, Ca, PRL 136, 241002 gives F flux in 48 rigidity bins from 2.15 to 3000 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/fluorine-flux-2026.json; file SHA-256 06b3171f0cf6379b8ca803f80e9c9f66e727ea09f8e9f6fb84f648d345a44cee",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202601/table-s7.csv (accessed 2026-12-29), linked from https://ams02.space/publications/202601",
+    "scope": {
+      "text": "Fluorine flux (PRL 136, 241002, 2026); Supplemental Table SVII (PRL 136, 241002)",
+      "species": [
+        "fluorine"
+      ],
+      "range": "2.15-3000 GV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "transcription of the official table"
+    },
+    "limitations": "compared number by number with Supplemental Table SVII of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C271",
+    "claim": "Official AMS data table table-s8.csv (Supplemental Table SVIII (PRL 136, 241002)) of Properties of Heavy Cosmic Nuclei P, Cl, Ar, K, Ca, PRL 136, 241002 gives S flux in 48 rigidity bins from 2.15 to 3000 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/sulfur-flux-2026.json; file SHA-256 8994ab6545eb50d3fa6506589d1127b9b9b4d14401795663ce78afa4dfcf0c37",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202601/table-s8.csv (accessed 2026-12-29), linked from https://ams02.space/publications/202601",
+    "scope": {
+      "text": "Sulfur flux (PRL 136, 241002, 2026); Supplemental Table SVIII (PRL 136, 241002)",
+      "species": [
+        "sulfur"
+      ],
+      "range": "2.15-3000 GV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "transcription of the official table"
+    },
+    "limitations": "compared number by number with Supplemental Table SVIII of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C272",
+    "claim": "Official AMS data table table-s9.csv (Supplemental Table SIX (PRL 136, 241002)) of Properties of Heavy Cosmic Nuclei P, Cl, Ar, K, Ca, PRL 136, 241002 gives P/S flux ratio in 47 rigidity bins from 2.15 to 1200 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/phosphorus-to-sulfur-2026.json; file SHA-256 9ce9fdc78f185896ab476a4bfccd0eb655e265560c8819d3444a0ef92fd9b977",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202601/table-s9.csv (accessed 2026-12-29), linked from https://ams02.space/publications/202601",
+    "scope": {
+      "text": "Phosphorus-to-sulfur flux ratio (PRL 136, 241002, 2026); Supplemental Table SIX (PRL 136, 241002)",
+      "species": [
+        "phosphorus",
+        "sulfur"
+      ],
+      "range": "2.15-1200 GV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "transcription of the official table"
+    },
+    "limitations": "the header of the value column reads \"P/Si_flux_ratio\", a misprint of the file: the values are P/S, as in the PDF table and as the error columns say; compared number by number with Supplemental Table SIX of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table; the tabulated ratio is not everywhere the quotient of the tabulated fluxes: the median difference is 0.02%, but in 441-660 GV the table gives 0.06945 and the quotient is 0.07171 (PDF and CSV agree on all three numbers); the paper gives no reason. The figures repeat the difference: Fig. S9(a) shows the tabulated ratio, Fig. 3(a) the flux of Table SI (marker positions read 2026-12-29). Use the tabulated ratio with its errors; the systematic errors of the two fluxes are correlated",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C273",
+    "claim": "Official AMS data table table-s10.csv (Supplemental Table SX (PRL 136, 241002)) of Properties of Heavy Cosmic Nuclei P, Cl, Ar, K, Ca, PRL 136, 241002 gives Cl/Ar flux ratio in 47 rigidity bins from 2.15 to 1200 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/chlorine-to-argon-2026.json; file SHA-256 14ea619c0babef47117b58a9d7ca14ede7dd567f37827b5de005e0db04e231d4",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202601/table-s10.csv (accessed 2026-12-29), linked from https://ams02.space/publications/202601",
+    "scope": {
+      "text": "Chlorine-to-argon flux ratio (PRL 136, 241002, 2026); Supplemental Table SX (PRL 136, 241002)",
+      "species": [
+        "chlorine",
+        "argon"
+      ],
+      "range": "2.15-1200 GV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "transcription of the official table"
+    },
+    "limitations": "compared number by number with Supplemental Table SX of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table; the tabulated ratio is not everywhere the quotient of the tabulated fluxes: the median difference is 0.03%, but in 441-660 GV the table gives 0.2878 and the quotient is 0.3938 (PDF and CSV agree on all three numbers); the paper gives no reason. The figures repeat the difference: Fig. S9(b) shows the tabulated ratio (0.288 in this bin), Figs. 3(b), 4(b) and 4(e) the tabulated fluxes (Fig. 4: about 0.39; marker positions read 2026-12-29). Use the tabulated ratio with its errors; the systematic errors of the two fluxes are correlated",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C274",
+    "claim": "Official AMS data table table-s11.csv (Supplemental Table SXI (PRL 136, 241002)) of Properties of Heavy Cosmic Nuclei P, Cl, Ar, K, Ca, PRL 136, 241002 gives K/Ca flux ratio in 47 rigidity bins from 2.15 to 1200 GV; the values and their uncertainty columns are transcribed unchanged (numbers only, no rounding or recomputation) into profiles/experiments/ams-02/datasets/potassium-to-calcium-2026.json; file SHA-256 ed4f1abf807219acde12d4a9e465783ef1e9dbaf4011389cfcfba96a58fdd4be",
+    "claim_types": [
+      "published_result"
+    ],
+    "claim_type_note": null,
+    "support_kind": "primary",
+    "source_ids": [
+      "ams02:S15"
+    ],
+    "location": "official data table https://ams02.space/sites/default/files/publication/202601/table-s11.csv (accessed 2026-12-29), linked from https://ams02.space/publications/202601",
+    "scope": {
+      "text": "Potassium-to-calcium flux ratio (PRL 136, 241002, 2026); Supplemental Table SXI (PRL 136, 241002)",
+      "species": [
+        "potassium",
+        "calcium"
+      ],
+      "range": "2.15-1200 GV",
+      "data_period": "2011-05-19 to 2024-11-26",
+      "analysis": "transcription of the official table"
+    },
+    "limitations": "compared number by number with Supplemental Table SXI of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table; the tabulated ratio is not everywhere the quotient of the tabulated fluxes: the median difference is 0.02%, but in 441-660 GV the table gives 0.2536 and the quotient is 0.2758 (PDF and CSV agree on all three numbers); the paper gives no reason. The figures repeat the difference: Fig. S9(c) shows the tabulated ratio, Fig. 3(c) the flux of Table SIV (marker positions read 2026-12-29). Use the tabulated ratio with its errors; the systematic errors of the two fluxes are correlated",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-29",
     "evidence_status": "public-fact"
   }
 ]

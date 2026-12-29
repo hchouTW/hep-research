@@ -11,6 +11,13 @@ Software checks establish contract consistency only, not physical validity.
   asks for more channels than its reference in the same window is no longer unresolved. **Existing files:** a design of contracts 3.40 keeps its
   result; a path that never fires is then a warning. What the rules still cannot prove is in `docs/dev/trigger-selection/rule-inputs.md`.
 - hep-ml hands a cut on a trained score under a trigger-rate or bandwidth budget to hep-measurement.
+- **AMS-02: the heavy-nuclei paper PRL 136, 241002 (2026; doi 10.1103/d2vf-fw3v) is recorded in full.** Ten new dataset records with values from the
+  official AMS tables: the P, Cl, Ar, K and Ca fluxes, the F and S fluxes updated to 13.5 years, and the P/S, Cl/Ar and K/Ca ratios (the Si flux was
+  there already). Every number was compared with the tables of the PDF. The Supplemental Material is now read; new claims C258-C264 hold the flux
+  definition, the systematic errors, the selection, the primary and secondary components, the fits and the four classes of elements. Two points for users
+  are noted in the records: the header of the official P/S file says "P/Si", and the Cl/Ar ratio at 441-660 GV (0.2878) is not the quotient of the two
+  published fluxes (0.394); the paper's figures show the same difference. The latest-result list was checked again on 2026-12-29.
+  Profile `experiment:ams-02` 2.5.0 (from 2.4.0).
 
 ## 0.94.0 (2026-12-29)
 
