@@ -1477,16 +1477,24 @@ class _Grid:
 
 CELL_ITERATIONS = 8        # linearizations of the prediction in a cell when its lowest chi2 is estimated
 CELL_STEPS = (1.0, 0.5, 0.2, 0.05, 0.01)     # parts of a step that are tried
-CELL_SYSTEMS = 10 ** 6     # small linear systems per iteration at most: above it only the cells with the lowest nodes are looked at
+CELL_SYSTEMS = 10 ** 6     # small linear systems per iteration at most: above it only the cells with the lowest nodes are looked at, with a warning
+NUISANCE_PARTS = 16        # parts of the range of the normalization nuisance in the bound that rules cells out
 CELL_STARTS = 8            # points below the fit from which the search goes on
 
 
-def _points_below(axes, y, tables, chi2, theta, plane=None):
+def _cell_starts(k):
+    """Where the search in a cell begins, in units of the cell: the centre and each corner."""
+    return [(0.5,) * k] + list(itertools.product((0.0, 1.0), repeat=k))
+
+
+def _points_below(axes, y, tables, chi2, theta, plane=None, skipped=None):
     """Points with -2 ln L below chi2, the lowest first. A narrow valley can pass between the nodes, so that its lowest nodes
     say little: in every cell the prediction is linearized, the least-squares problem in the box is solved exactly (every
-    parameter free or on one side of the cell), and again from there. Only a point whose own -2 ln L is lower counts.
-    y, tables: the whitened data and predictions at the nodes, with a normalization nuisance (theta at the fit) also the
-    predictions times its relative uncertainty. plane: (d, c) keeps d . x = c for the grid parameters x."""
+    parameter free or on one side of the cell), and again from there. A cell can have several minima, so this is done from its
+    centre and from each corner. Only a point whose own -2 ln L is lower counts. y, tables: the whitened data and
+    predictions at the nodes, with a normalization nuisance (theta at the fit) also the predictions times its relative
+    uncertainty. plane: (d, c) keeps d . x = c for the grid parameters x. skipped: a list that gets (cells that were not looked
+    at, cells that can be lower) when they are more than CELL_SYSTEMS allows."""
     k, nz = len(axes), len(tables) - 1
     shape = [len(a) - 1 for a in axes]
     cells = np.stack(np.unravel_index(np.arange(math.prod(shape)), shape), axis=1)
@@ -1499,23 +1507,41 @@ def _points_below(axes, y, tables, chi2, theta, plane=None):
         ends = np.minimum(across, 0.0).sum(axis=1), np.maximum(across, 0.0).sum(axis=1)
         crossed = (offset >= ends[0] - 1e-12 * scale) & (offset <= ends[1] + 1e-12 * scale) & (scale > 0)
         cells = cells[crossed]
-        if not len(cells):
-            return []
     corners = list(itertools.product((0, 1), repeat=k))
 
     def corner_values(table, c):
         return np.stack([table[tuple((c + b).T)] for b in corners], axis=1).reshape([len(c)] + [2] * k + [-1])
-    most = CELL_SYSTEMS // 3 ** k
-    if len(cells) > most:
+    # inside a cell every residual is between its values at the corners, also in the nuisance, which is within +- sqrt(chi2):
+    # -2 ln L is not below the sum of the smallest squares, so most cells need no search
+    reach = np.linspace(-1.0, 1.0, NUISANCE_PARTS + 1) * math.sqrt(max(chi2, 0.0)) if nz else [0.0]
+    can, before = np.zeros(len(cells), dtype=bool), None
+    for t in reach:
+        least, most = np.inf, -np.inf
+        for b in corners:
+            at = tuple((cells + b).T)
+            v = tables[0][at] + (t * tables[1][at] if nz else 0.0) - y
+            least, most = np.minimum(least, v), np.maximum(most, v)
+        here = (least, most, t)
+        if before is not None or not nz:
+            other = before or here
+            gap = np.maximum(np.maximum(np.minimum(least, other[0]), -np.maximum(most, other[1])), 0.0)
+            nearest = 0.0 if other[2] * t <= 0 else min(abs(other[2]), abs(t))
+            can |= ~(np.sum(gap * gap, axis=1) + nearest ** 2 > chi2 * (1.0 + 1e-9))
+        before = here
+    cells = cells[can]
+    if not len(cells):
+        return []
+    top = max(1, CELL_SYSTEMS // 3 ** k)
+    if len(cells) > top:
+        if skipped is not None:
+            skipped.append((len(cells) - top, len(cells)))
         rise = np.sum((y - tables[0]) ** 2, axis=-1)[..., None]
-        cells = cells[np.argsort(np.min(corner_values(rise, cells).reshape(len(cells), -1), axis=1))[:most]]
+        cells = cells[np.argsort(np.min(corner_values(rise, cells).reshape(len(cells), -1), axis=1))[:top]]
     values = [corner_values(t, cells) for t in tables]
-    count, w, t = len(cells), np.full((len(cells), k), 0.5), np.full(len(cells), theta)
-    if plane is not None:       # the start is on the line from the lowest to the highest corner of the cell
+    count = len(cells)
+    if plane is not None:
         across, offset, scale = crossing(cells)
         across, offset = across / scale[:, None], offset / scale
-        part = np.clip(offset - np.minimum(across, 0.0).sum(axis=1), 0.0, 1.0)[:, None]
-        w = np.where(across > 0, part, np.where(across < 0, 1.0 - part, 0.5))
 
     def interpolated(v, w, skip=None):
         for j in range(k):
@@ -1528,9 +1554,20 @@ def _points_below(axes, y, tables, chi2, theta, plane=None):
         res = y - f[0] - (t[:, None] * f[1] if nz else 0.0)
         now = np.sum(res * res, axis=1) + t * t * nz
         return np.where(np.isfinite(now), now, np.inf), res, f[1:]
-    with np.errstate(all="ignore"):
+
+    def descend(start):
+        """(-2 ln L, point, nuisance) per cell from the same place in every cell, moved to the plane."""
+        w, t = np.tile(np.array(start, dtype=float), (count, 1)), np.full(count, theta)
+        if plane is not None:   # towards the corner where across . w is lowest or highest
+            here = np.sum(across * w, axis=1)
+            low = np.where(across > 0, 0.0, np.where(across < 0, 1.0, w))
+            corner = np.where((here > offset)[:, None], low, np.where(across == 0, w, 1.0 - low))
+            there = np.sum(across * corner, axis=1)
+            part = np.where(there != here, (offset - here) / np.where(there != here, there - here, 1.0), 0.0)
+            w += np.clip(part, 0.0, 1.0)[:, None] * (corner - w)
         best = chi2_at(w, t)[0]
         for _ in range(CELL_ITERATIONS):
+            before = best.copy()
             _, res, scale = chi2_at(w, t)
             jac = [interpolated(values[0], w, j) + (t[:, None] * interpolated(values[1], w, j) if nz else 0.0) for j in range(k)] + scale
             jac = np.stack(jac, axis=1)
@@ -1570,6 +1607,13 @@ def _points_below(axes, y, tables, chi2, theta, plane=None):
                 now = chi2_at(w1, t1)[0]
                 lower = now < best
                 best[lower], w[lower], t[lower] = now[lower], w1[lower], t1[lower]
+            if np.all((best >= before - 1e-9 * (1.0 + before)) | ~np.isfinite(before)):
+                break
+        return best, w, t
+    with np.errstate(all="ignore"):
+        ends = [descend(start) for start in _cell_starts(k)]
+    pick = np.argmin([e[0] for e in ends], axis=0)
+    best, w, t = [np.stack([e[i] for e in ends])[pick, np.arange(count)] for i in range(3)]
     found = [i for i in np.argsort(best)[:CELL_STARTS] if best[i] < chi2 - 1e-9 * (1.0 + abs(chi2))]
     low = np.stack([x[cells[:, j]] for j, x in enumerate(axes)], axis=1)
     width = np.stack([np.diff(x)[cells[:, j]] for j, x in enumerate(axes)], axis=1)
@@ -1599,6 +1643,8 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
     white_y = solve_triangular(chol, y, lower=True)
     tables = [solve_triangular(chol, (grid.V.reshape(-1, n) * f).T, lower=True).T.reshape(grid.V.shape) for f in ([1.0, u] if nz else [1.0])]
 
+    skipped: list = []
+
     def below(value, p, fixed=(), plane=None):
         """_points_below as whole fit vectors, with the coordinates fixed held at p, or on the plane d . p = c."""
         cut = tables
@@ -1611,7 +1657,7 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         if not left:
             return []
         found = _points_below([grid.axes[j] for j in left], white_y, cut, value, float(p[k]) if nz else 0.0,
-                              None if plane is None else (plane[0][:k], plane[1]))
+                              None if plane is None else (plane[0][:k], plane[1]), skipped)
         out = [np.array(p, dtype=float) for _ in found]
         for q, z in zip(out, found):
             q[left + [k] * nz] = z
@@ -1806,6 +1852,10 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         level2, out["profile_scans"], scan_warn = _deg.profile_scan(m2ll, p, bounds, names, scales, scan, chi2, degenerate, nodes, below)
         out["degeneracies"] = _deg.screen_objects(degenerate, names, scales) + level2
         warnings += scan_warn
+    if skipped:
+        left, cells = max(skipped)
+        warnings.append(f"the grid has too many cells to look for a lower chi2 in all of them: {left} of {cells} that can hold one were "
+                        "not looked at; a lower minimum there would be missed: compare with a coarser grid or a smaller range")
     return out
 
 
