@@ -27,7 +27,7 @@ VARIANTS = {
     "spectra that hardly overlap accepted": ("if 2 * min((keep[inside] & generated).sum(), (keep[inside] & ~generated).sum()) < needed:", "if False:"),
     "too few rows for the fit accepted": ("            if smaller < needed:\n", "            if False:\n"),
     "a bin that was not compared gives findings": ('entry["comparable"] = entry["tested"] = not refused', 'entry["comparable"], entry["tested"] = not refused, True'),
-    "groups in one sample accepted": ("    one_grouped = (reference", "    one_grouped = False and (reference"),
+    "a value that the groups may miss ignored": ("if is_grouped and result[\"p\"] <= level else None", "if False else None"),
     "missing tail test without a reason": ("    if untested:\n        trouble[", "    if untested:\n        dict()["),
     "bins without power not named": ("        if (X_r[:, j] == X_r[0, j]).all() and", "        if False and"),
     "quantile of the floor from full simulation alone": ("        if dealt is not None:\n            both, (block",

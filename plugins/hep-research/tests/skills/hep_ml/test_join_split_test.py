@@ -127,9 +127,9 @@ class CorrectionTests(InFolder):
                         names = table["run"] if groups else np.arange(rows)
                         judged = ~correct_inputs.halves({"g": names}, correct_inputs.random_numbers(config["seed"], "halves", number))
                         samples += [np.column_stack([features[c] for c in columns])[judged], table["w"][judged], names[judged] if groups else None]
-                    expected = split_test(*samples, alpha=1 - config["confidence_level"], seed=config["seed"], classifier=classifier, same_group_kind=False)
+                    expected = split_test(*samples, alpha=1 - config["confidence_level"], seed=config["seed"], classifier=classifier, same_group_kind=True)
                     self.assertEqual(expected["status"], "ok", expected)
-                    self.assertEqual(found, json.loads(json.dumps(expected)))
+                    self.assertEqual(found, {**json.loads(json.dumps(expected)), "same_group_kind": True if groups else None})
 
 
 @unittest.skipUnless(HAS_XGBOOST, "xgboost not installed")

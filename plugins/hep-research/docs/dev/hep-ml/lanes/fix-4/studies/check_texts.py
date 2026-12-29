@@ -16,9 +16,9 @@ TEXTS = {"changelog": "CHANGELOG.md", "readme": "skills/hep-ml/README.md", "matr
          "map": "docs/capability-map.json", "validation": "VALIDATION.md", "follow_ups": "docs/dev/hep-ml/follow-ups.md"}
 STALE = re.compile(r"in preparation|registered only|not-implemented|headings only|stays under 8 KiB|no `bdt` job", re.I)
 PARKED = re.compile(r"omnifold_train|weak_supervision_tests|compare_quantized_scores")
-MARK = re.compile(r"OPEN-(?:JN-6|FIX-2|Q3)")
+MARK = re.compile(r"OPEN-(?:JN-6|FIX-2|FIX-5|Q3)")
 PRIVATE = re.compile(r"/(?:ceph|home|scratch)/|\b\w+-wn\d+|" + re.escape(getpass.getuser()), re.I)  # shared paths, nodes, the user
-P0_SHA256 = "c337d6c16a8bc52b59935d2bd7c841b61596b39ab835310855fbb7c8acc983a7"  # the P0 entries as on the base 3528b915f
+P0_SHA256 = "b93721d3271e65c13c275cae9a6d13687bebbc84a2f85f086ea9aeaec78a3056"  # the P0 entries as on the release branch, ae6ebad46
 
 
 def between(text, name):

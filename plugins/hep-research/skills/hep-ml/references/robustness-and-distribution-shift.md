@@ -53,12 +53,19 @@ The result depends on the split, so fix `--seed` before looking.
 of its rows without a group column. Weighted simulation with a few dominating events fails this: 3,000 events with one
 that holds 60% of the weight count as 2.8. Then there is no p-value, only the distances; the same holds for a period.
 
+**Without a group column** rows count as independent, and nothing in the output can warn you. If rows belong together, equal
+samples are called shifted: with a flag shared by whole runs, beside 5,000 single rows, in 83 of 120 comparisons for 2% of 40
+runs, 93 for 5% of 40 and 80 for 1% of 100. That is more than in release 0.93.0 (28, 61 and 21). Give the group column of every sample that has runs or
+events with several rows. The group is the smallest independent unit: a file or job number is one only when its rows depend on each other.
+
 **Grouped data.** Rows of one run or event move together, so many rows are little evidence. With a group column the
 p-values of the distances come from a bootstrap of whole groups within each sample, not from the number of rows.
 - `--group-column` names the column in both samples; `--reference-group-column` and `--target-group-column` when the
   names differ or only one sample is grouped (simulation without runs). Rows without a group column count as one group
-  each. Two different names mean different kinds of group: equal labels are then unrelated.
-- Choose the largest unit that varies as a whole (run, period, simulation seed), not the event, when runs differ.
+  each. Two different names mean different kinds of group: equal labels are then unrelated, and a shift must also be larger than what
+  missed groups could explain (next section). Groups of one kind, such as runs in both samples, take one name.
+- Choose the largest unit that varies as a whole (run, period, simulation seed), not the event, when runs differ. When files only divide a
+  simulation, its unit is the event (or the row): files beside runs under one column name give the false alarms described below.
 - What counts is the effective number of groups, 1 / sum of the squared weight shares: 20 equal runs count as 20, but 20
   runs of which one holds half of the rows count as 4.
 - One large run can take the power away even above 8. A test also counts as not run when its critical value
@@ -76,11 +83,12 @@ p-values of the distances come from a bootstrap of whole groups within each samp
   rows: the distance is compared with draws from the pooled fractions of the values, at the effective numbers of rows,
   and `ks.p` and `ks.critical_d` are the larger ones of the two tests. That does not cover two cases, in which the
   difference looks significant; look at the distance first.
-  - A rare condition shared by whole runs: a few percent of the runs have it, none of the runs taken does, and the other
-    sample has no runs.
+  - Similar numbers of groups that are not of the same kind, but have one column name: a flag in 2% of the rows of each of 40 simulation files beside a flag shared by 2% of
+    40 runs is `true` for equal samples in 48% of 240 comparisons (100 beside 100: 13%). Give the events as groups, no group column for the simulation, or at least two different names: then
+    the condition of the next section applies.
   - A value with large weights that a weighted sample does not contain, beside an unweighted sample that does, for example
-    weighted simulation beside data in runs. Nothing in the data shows these weights, and the report says `true` each time
-    such a flag is missing: the false alarms are as frequent as that, up to 83% in the table below. `remark`, also in the
+    weighted simulation beside data in runs. Nothing in the data shows these weights, and the report says `true` when
+    such a flag is missing and the other sample has enough rows, or groups, with it: up to 81% false alarms in the table below. `remark`, also in the
     `domain_shift` block, then names the values: the distance rests on values that a sample with unequal weights lacks. A
     real loss looks the same. Check whether that sample can hold these values and with which weights, in its rows before the
     selection or in a larger sample, before you call it a shift. The remark looks at the distances only: a shift that comes
@@ -88,6 +96,36 @@ p-values of the distances come from a bootstrap of whole groups within each samp
 - The two samples are resampled independently. When they share runs and the fluctuations of these runs, the test is
   conservative.
 - `--seed` drives the split and the resampling. The default number of resamples is max(2000, 40 F / alpha).
+
+**Groups in one sample only, clearly more groups in one, or groups of different kinds** (simulation without runs, or with events as groups, beside data in runs). Whole runs can share a value, for example a flag of a dead
+module in 2% of the runs. Then 40 runs hold none of it in 45% of the cases, and the single rows of the simulation cannot show that
+the value comes in runs. So a rejection of either test also needs a test that allows for groups the sample has missed: the
+fractions of the groups are compared with the fraction of the single rows by a likelihood ratio over all laws they could
+follow. A value of the fraction h that no group has gets the probability (1 - h)^groups, however many rows there are.
+- If only this test does not reject, there is no verdict: `shift_detected: null`, reason `too-few-groups`, and `not_run.detail` says
+  which share of missed groups would explain the difference. `ks.p_hidden_groups` is the p-value. More groups settle it, or a group column for
+  the other sample if it has groups (its smallest independent unit); more rows do not.
+- With groups in **both** samples the condition applies when one has at least 1.5 times the effective number of groups of the other (`groups.*.effective`; for a
+  period, its own groups against the reference). Both samples then have a free law of their group fractions, and groups count by weight. `not_run.detail`
+  names both numbers. Without it, a value that many groups show and few groups miss was a false shift ever more often as the ratio
+  grows: up to 5%, 9%, 37% and 35% of 240 comparisons at the ratios 1.6, 3, 12 and 60 for one flag, now at most 0.4%. From about 1.5 on, missed groups alone would exceed
+  the level of a single test. Below it nothing is added for groups of one kind (one column name).
+- With **two different names** of the group columns the condition applies at every ratio, because the spread between groups of one kind says nothing about the values that
+  groups of the other kind have missed. 16 cases of files beside runs, or runs beside runs, gave no false shift in 240 comparisons each, with no decision in 3% to 52%; under one name the 40 files beside 40
+  runs at 2% gave 39%. The price: table "one name, two names" below. So give runs of both samples one name, and never give one name to files and runs.
+- So weak shifts are harder to find from this ratio on: 0.3 width between runs with offsets 0.3 is found in 97% of the cases with 56 beside 40 runs and in 58% with 64
+  beside 40 (table below). With 20 runs the step is larger: 20 runs of 100 rows without offsets, shifted by 0.2, 0.3 and 0.5 width, are `true` in 97%, 100% and 100%
+  of the cases beside 28 runs, and in 0%, 3% and 100% beside 40, the others without a decision; with offsets of 0.3 the shift of 0.5 is
+  `true` in 100% and 62%. Similar numbers of runs in both samples avoid this. For groups of one kind this loss is
+  avoidable in principle: the larger sample shows how often a value is shared, which the condition does not use; a permutation of whole groups between the samples would. Do not merge or drop groups to get below the ratio: that hides that groups share values.
+- What a sample in groups holds **less** of than the single rows is decided only if the share that is missing is large: about 22% with 20
+  groups, 12% with 40, 5% with 100 and 2.5% with 200 for one flag among two features at `--alpha 0.05`; for a feature with many values 30%,
+  17%, 7% and 4%, in the part of its range where the samples differ most. What it holds more of, and a shifted continuous feature, is found much as before (table below).
+- `critical_d`, `critical_auc` and `few_values.change_of_fraction_found` do not contain this condition; `few_values.loss_not_found` does.
+- It takes the content of a group as independent of its size. Groups that hold the value and are much larger than the others bring false shifts
+  back: with 5% of 40 groups, 3 to 10 times larger, 12% to 14% of 120 comparisons beside single rows and 7% to 23% beside 2,500 groups.
+  Groups that the sample has missed do not show it, so the output cannot warn.
+- A column in which every row is its own group counts as no groups.
 
 **Features with few distinct values** (flags, counts, many zeros, codes). The usual p-value of the distance is made for
 continuous features and is far too large here. With a group column the draws above are right for ties. Without one
@@ -134,19 +172,28 @@ the distances do not run, so `true` is the only possible decision and its share 
 | the same, unit weights and one row with 20%, 30%, 60% of the weight | 1.2% to 2.3%, 0%, 0%; no decision in 37% to 47%, 91% to 98%, all |
 | a value in 1% or 5% of the rows; 80 or 100 target rows, single or in 8 runs, beside larger samples or 8 such runs | 0.9% to 4.2% of 1,000 in 6 cases |
 | features with few distinct values or many zeros (below); 80 cases with and without runs and weights, also weights that depend on the feature | 0.4% to 6.4% of 500 |
-| a flag with 5% of the weight whose rows weigh 20 times the others; 20,000 rows beside 800 rows, single or in 20 runs, both samples weighted alike | 7.4%, 5.8% of 500 |
-| the same, weighing 5, 50, 100 times: above the nominal rate from about 50 on, mostly from the classifier test, and without a `remark` | 5.0%, 12.5%, 13.0% (single), 2.0%, 10.5%, 11.8% (runs) of 400 |
+| a flag with 5% of the weight whose rows weigh 20 times the others; 20,000 rows beside 800 single rows, both samples weighted alike | 7.4% of 500 |
+| the same, weighing 5, 50, 100 times: above the nominal rate from about 50 on, mostly from the classifier test, and without a `remark` | 5.0%, 12.5%, 13.0% of 400 |
+| the same beside 20 runs of 40 rows, weighing 5, 20, 50, 100 times | none of 400; no decision in 2%, 7%, 11%, 24% |
+| groups in one sample only, a flag shared by whole groups: 0.5% to 30% of 20 to 200 groups, either sample; 28 cases | 0% to 0.8% of 400; no decision in 3% to 84% |
+| the same as a rare value, spike or category of another feature, several flags, unequal groups, few single rows, weights, BDT; 22 cases | 0% to 0.5% of 400; no decision in 2.5% to 51% |
+| groups in both samples, 10 to 100 beside 1.6 to 62.5 times as many; the same kinds of shared value, offsets, weights that depend on the feature; 61 cases | 0% to 1.2% of 240; no decision in 0.8% to 82% |
+| groups in both samples, 1 to 1.4 times as many; one, two and five flags; 7 cases | 1.2% to 5.0% of 240 |
+
+The other rows with groups in one sample were measured before the test for missed groups; it can only lower their rates and
+raise the part without a decision.
 
 | Not covered: a flag with large weights in one sample only; weight of its rows | 5 | 20 | 50 | 100 | 200 |
 |---|---|---|---|---|---|
-| 5% of the weight; 20,000 unit rows beside 20 weighted runs of 40 rows | 4% | 16% | 42% | 67% | 83% |
+| 5% of the weight; 20,000 unit rows beside 20 weighted runs of 40 rows | 0% | 0% | 0% | 0% | 0% |
+| the same, no decision | 4% | 16% | 42% | 82% | 100% |
 | 5% of the weight; 20,000 unit rows beside 800 single weighted rows | 3% | 20% | 50% | 67% | 81% |
-| 2% of the weight; 5,000 weighted rows (simulation) beside 20 unit runs of 100 rows (data) | 4% | 4% | 12% | 37% | 62% |
+| 2% of the weight; 5,000 weighted rows (simulation) beside 20 unit runs of 100 rows (data) | 0% | 0.2% | 11% | 36% | 61% |
 
-These are false alarms among 400 comparisons each. Whenever the flag was missing in the weighted sample the verdict was
-`true`, and the `remark` was there each time. This holds for a flag. When the heavy rows are a tail of a continuous feature
-(5% of the weight, rows 100 times heavier, 20 weighted runs of 40 beside 20,000 unit rows), 15 of 60 comparisons were `true`, 8
-of them by the classifier test alone, and only 6 had a `remark`. In five kinds of real shift between weighted samples it appeared in 0% to
+These are false alarms among 400 comparisons each. Every false alarm of the last two rows in which the flag was really missing had the `remark`;
+in the row with 800 single weighted rows 30 of 883 had none, all 11 at weight 5 among them. This holds for a flag. When the heavy rows
+are a tail of a continuous feature (5% of the weight, rows 100 times heavier, 20 weighted runs of 40 beside 20,000 unit rows), 15 of 60
+comparisons were `true` before the test for missed groups, 8 of them by the classifier test alone, and only 6 had a `remark`. In five kinds of real shift between weighted samples it appeared in 0% to
 2.5%.
 
 | Real change, 2 features, runs of 100 rows, offsets 0.3 | `true` | `false` | `null` |
@@ -160,13 +207,48 @@ of them by the classifier test alone, and only 6 had a `remark`. In five kinds o
 | 8 equal runs, shift of 0.5; 1 width | 51%; 99% | 49%; 0.6% | 0%; 0% |
 | 8 equal runs, correlation 0 against 0.8; 0.95 | 90%; 88% | 10%; 12% | 0%; 0% |
 
+| Real change, 2 features, groups in one sample only (200 comparisons each) | `true` | `null` |
+|---|---|---|
+| flag in 1% of the single rows, 4% of the rows in 40 groups of 50, in either sample | 100% | 0% |
+| flag in 4% of the single rows, 1% of the rows in 40 groups | 0.5% | 99.5% |
+| a flag of 30% that 40 groups have lost; of 10%, 100 groups | 100%; 100% | 0%; 0% |
+| a flag of 5% that 40, 100, 200 groups have lost | 0%, 47%, 100% | 100%, 53%, 0% |
+| shift of 0.3 width, 40 groups of 50 without offsets, in either sample; with offsets 0.3 | 100%; 90% | 0%; 10% |
+| shift of 0.2 width, 40 groups of 50; 0.1 width, 100 groups of 200 | 86%; 99.5% | 14%; 0.5% |
+| shift of 0.5 width, offsets 0.3, 20 runs of 100, equal; unequal (log-normal, width 0.5) | 99.5%; 96% | 0.5%; 2% |
+| 8 runs of 100, offsets 0.3, shift of 0.5; 1 width | 16%; 99.5% | 62%; 0.5% |
+| correlation 0 against 0.3; 0.5, 40 groups of 50 | 82%; 100% | 18%; 0% |
+| correlation 0 against 0.1, 100 groups of 200 beside 20,000 rows | 58% | 42% |
+
+| Real change, 2 features, groups in both samples, 40 groups of 50 rows beside more (100 comparisons each) | `true` | `null` |
+|---|---|---|
+| shift of 0.5 width, offsets 0.3; flag in 1% against 4% in the 40; beside 2,500 groups, 40 as target or as reference | 100% | 0% |
+| a flag of 30% that the 40 groups have lost; correlation 0 against 0.5; beside 2,500 groups | 100% | 0% |
+| shift of 0.5 width, offsets 0.3; correlation 0 against 0.5; beside 64 groups | 100%; 97% | 0%; 3% |
+| shift of 0.3 width, offsets 0.3; beside 56, 64, 80, 120, 2,500 groups | 97%, 58%, 68%, 80%, 91% | 0%, 37%, 30%, 18%, 9% |
+| flag in 4% against 1% in the 40; beside 2,500 groups | 0% | 100% |
+
+| Real change, 2 features, runs of 50 rows in both samples (100 to 200 comparisons each) | `true`, one name | `true`, two names |
+|---|---|---|
+| 40 beside 40, shift of 0.5 width, offsets 0.3; a flag of 30% lost; correlation 0 against 0.8 | 100% each | 99%, 100%, 100% |
+| 40 beside 40, shift of 0.3 width without offsets; with offsets 0.3 | 100%; 94% | 80%; 33% |
+| 40 beside 40, correlation 0 against 0.5 | 100% | 64% |
+| 40 beside 40 or 100 beside 100, flag in 1% against 4%; 40 beside 40, 4% against 1% | 100% each | 0% each |
+| 20 beside 20, offsets 0.3, shift of 0.5; 1 width | 99%; 100% | 23%; 100% |
+| 100 beside 100, offsets 0.3, shift of 0.3 width | 100% | 99% |
+
+With two names nearly all others have no decision.
+
+Before the test for missed groups all changes in groups of one sample only but the unequal runs (96%) and the 8 runs with a shift of 0.5 width (78%) were `true` each time. The price
+is paid for weak changes in few groups, where a few missed groups would explain the difference.
+
 | `true` for a real change of a feature with few distinct values (300 comparisons each) | 20 runs of 100 rows in both | 8 runs of 100 in both | 5,000 rows beside 8 runs of 10 | 2,000 single rows in both | 5,000 beside 100 single rows |
 |---|---|---|---|---|---|
-| flag in 1% against 4% | 100% | 71% | 2% | 100% | 52% |
-| flag in 10% against 16% | 99% | 69% | 8% | 100% | 32% |
-| count of mean 0.5 against 0.65 | 99% | 60% | 8% | 100% | 28% |
-| zeros in 70% against 62%, exponential tail | 99% | 44% | 4% | 100% | 27% |
-| code in 2% against 5%, beside a count of mean 3 | 18% | 4% | 1% | 32% | 6% |
+| flag in 1% against 4% | 100% | 71% | 1% | 100% | 52% |
+| flag in 10% against 16% | 99% | 69% | 6% | 100% | 32% |
+| count of mean 0.5 against 0.65 | 99% | 60% | 0.3% | 100% | 28% |
+| zeros in 70% against 62%, exponential tail | 99% | 44% | 0% | 100% | 27% |
+| code in 2% against 5%, beside a count of mean 3 | 18% | 4% | 0% | 32% | 6% |
 
 A rare code beside other values is hard to see, because a change of 3% must beat the spread of all the other values: use a
 separate flag for it (the first row).

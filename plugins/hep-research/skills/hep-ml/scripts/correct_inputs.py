@@ -26,6 +26,9 @@ refused. The data of both samples must come from control regions; never give a b
 Optional, with the default:
   weight_column, group_column   null, a name, or {"events": , "target": }. Group: rows that fluctuate together (event,
                  run); a group is never split. Without it every row counts as independent
+  same_group_kind  null, true or false, of the split test only: are the groups of both tables the same kind of thing (runs
+                 and runs, not files and runs)? null: true if both name the same column, else false. False needs more groups
+                 for a decision; a wrong true gives false differences. The value used is in every "split_test"
   id_column      null; name or list of names that identify a row; needed in --apply for spike and integer features. In the
                  control and validation tables it is optional: equal ids are then reported
   negative_weights  "refuse", or "average": train on the regression of the signed weight. Closure uses signed weights
@@ -106,7 +109,7 @@ INSTALL = "pip install 'xgboost>=3.4,<4' 'numpy>=2.4,<3' 'scipy>=1.17,<2'"
 CLOSES, OPEN, UNDECIDED = "closes", "does-not-close", "inconclusive"
 KINDS = ("continuous", "spike", "integer")
 TRAINING = {"rounds": 50, "max_depth": 3, "eta": 0.1, "min_child_weight": 100}
-DEFAULTS = {"weight_column": None, "group_column": None, "id_column": None, "negative_weights": "refuse",
+DEFAULTS = {"weight_column": None, "group_column": None, "same_group_kind": None, "id_column": None, "negative_weights": "refuse",
             "target_background_fraction": None, "chained": True, "match_conditions": True, "condition_bins": {}, "cuts": [], "replicas": 10,
             "confidence_level": 0.95, "quantile_levels": 21, "seed": 0, "classifier": "logistic", "training": TRAINING}
 REQUIRED = ("features", "conditioning", "tolerances", "validation")
@@ -295,6 +298,8 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
     for key, low, high in (("replicas", 0, 1000), ("quantile_levels", 5, 199), ("seed", 0, 2 ** 31 - 1)):
         if not is_whole(config[key], low, high):
             raise InputError(f"{key}: need a whole number from {low} to {high}")
+    if config["same_group_kind"] is not None and not isinstance(config["same_group_kind"], bool):
+        raise InputError("same_group_kind: need null, true or false")
     if config["replicas"] == 1:
         raise InputError("replicas: one refit gives no spread; use 0 or at least 2")
     check_keys(config["training"], (), TRAINING, "training")
@@ -452,7 +457,7 @@ def read_ids(path, columns):
 
 
 def take(sample: dict, chosen) -> dict:
-    return {**sample, **{k: sample[k][chosen] for k in ("C", "Y", "w", "g")}}
+    return {**sample, **{k: sample[k][chosen] for k in ("C", "Y", "w", "g", "labels") if sample[k] is not None}}
 
 
 def halves(sample: dict, rng):
@@ -1019,12 +1024,27 @@ def matching_weights(trees: Trees, train: tuple, judged: dict):
 def split_test_record(events: dict, target: dict, config: dict) -> dict:
     """The split test of domain_shift_report.py on conditions and features; reported, never part of the verdict."""
     import numpy as np
-    from domain_shift_report import split_test
+    from domain_shift_report import _group_codes, split_test
     if (events["w"] < 0).any() or (target["w"] < 0).any():
         return {"status": "not-run", "reason": "negative-weights"}
-    return split_test(np.column_stack([events["C"], events["Y"]]), events["w"], events["g"] if events["grouped"] else None,
-                      np.column_stack([target["C"], target["Y"]]), target["w"], target["g"] if target["grouped"] else None,
-                      alpha=1 - config["confidence_level"], seed=config["seed"], classifier=config["classifier"], same_group_kind=False)
+    group, same_kind = config["group_column"], config["same_group_kind"]
+    grouped = events["grouped"] and target["grouped"]
+    if same_kind is None:
+        same_kind = group["events"] == group["target"]
+    if grouped and same_kind:
+        try:
+            for sample in (events, target):
+                _group_codes(sample["labels"], f"{sample['path']}: group_column")
+        except ValueError as exc:  # an empty or nan label cannot be compared between the samples
+            if config["same_group_kind"]:
+                raise InputError(f"same_group_kind: {exc}") from None
+            same_kind = False
+    # a label in both samples means one group only for groups of one kind; the codes of two samples never do
+    labels = [s["labels" if grouped and same_kind else "g"] if s["grouped"] else None for s in (events, target)]
+    result = split_test(np.column_stack([events["C"], events["Y"]]), events["w"], labels[0],
+                        np.column_stack([target["C"], target["Y"]]), target["w"], labels[1],
+                        alpha=1 - config["confidence_level"], seed=config["seed"], classifier=config["classifier"], same_group_kind=same_kind)
+    return {**result, "same_group_kind": same_kind if grouped else None}
 
 
 def judge(trees: Trees, chain: Chain, replicas: list, domain: Domain, events: dict, target: dict, train, background: float, number: int) -> dict:

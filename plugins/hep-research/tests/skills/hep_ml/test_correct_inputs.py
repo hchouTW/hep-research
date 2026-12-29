@@ -22,6 +22,7 @@ HAS_XGBOOST = HAS_NUMPY and importlib.util.find_spec("xgboost") is not None
 if HAS_NUMPY:
     import numpy as np
 import correct_inputs as tool  # noqa: E402
+import domain_shift_report  # noqa: E402
 
 THREADS = 2
 PAIR = {"features": ["width", "depth"], "conditioning": ["energy", "angle"], "tolerances": {"ks": 0.03, "correlation": 0.04},
@@ -811,6 +812,49 @@ class RunTests(unittest.TestCase):
             first = tool.halves(sample, np.random.default_rng(0))
             self.assertFalse(set(sample["g"][first]) & set(sample["g"][~first]))
 
+    def test_kind_of_the_groups_in_the_split_test(self):
+        """One name for the groups of both tables says one kind, two names two kinds; the user's word goes first, and the report says what was used."""
+        labels = {"events": np.repeat(np.arange(100, 140), 10), "target": np.repeat(np.arange(120.0, 160.0), 10)}
+        def record(columns, given=None, labels=labels):
+            seen = {}
+            def spy(Xr, wr, gr, Xt, wt, gt, **options):
+                seen.update(options, groups=(gr, gt))
+                return original(Xr, wr, gr, Xt, wt, gt, **options)
+            rng, sides = np.random.default_rng(12), []
+            for side, column in zip(("events", "target"), columns):
+                kept = labels[side] if column else None
+                sides.append({"path": side, "C": rng.normal(size=(400, 1)), "Y": rng.normal(size=(400, 1)), "w": np.ones(400), "labels": kept, "grouped": column is not None,
+                              "g": np.arange(400) if kept is None else np.unique(kept, return_inverse=True)[1]})
+            config = {"group_column": dict(zip(("events", "target"), columns)), "same_group_kind": given, "confidence_level": 0.95, "seed": 0, "classifier": "logistic"}
+            original = domain_shift_report.split_test
+            with unittest.mock.patch.object(domain_shift_report, "split_test", spy):
+                return tool.split_test_record(*sides, config), seen
+        for columns, given, used, shown in ((("run", "run"), None, True, True), (("run", "file"), None, False, False), (("run", "file"), True, True, True),
+                                            (("run", "run"), False, False, False), (("run", None), None, False, None), ((None, None), None, True, None)):
+            with self.subTest(columns=columns, given=given):
+                result, seen = record(columns, given)
+                self.assertEqual((seen["same_group_kind"], result["same_group_kind"]), (used, shown))
+                self.assertEqual(result["status"], "ok")
+                if shown:  # 20 runs are in both files: they are recognised by their labels, not by their place in a list
+                    self.assertEqual(set(seen["groups"][0].tolist()) & set(seen["groups"][1].tolist()), set(range(120, 140)))
+        unnamed = {**labels, "events": np.where(labels["events"] == 100, np.nan, labels["events"])}
+        self.assertEqual(record(("run", "run"), None, unnamed)[0]["same_group_kind"], False)
+        with self.assertRaisesRegex(tool.InputError, "same_group_kind: events: group_column: a group label is not finite"):
+            record(("run", "run"), True, unnamed)
+
+    def test_groups_of_both_samples_in_a_whole_run(self):
+        with workspace(rows=3000, group_column="run") as work:
+            for table in work.tables.values():
+                table["run"] = np.arange(len(table["energy"])) % 60
+            code, answer = work.save().fit()
+            self.assertIn(code, (0, 1, 3), answer)
+            for sample in ("control", "validation"):
+                for part in (work.report()[sample], work.report()[sample]["before_correction"]):
+                    self.assertIs(part["split_test"]["same_group_kind"], True)
+        for bad in (1, 0, "true", []):
+            with self.assertRaisesRegex(tool.InputError, "same_group_kind: need null, true or false"):
+                tool.check_config({**work.config, "same_group_kind": bad})
+
     def test_judged_rows_entered_no_fit(self):
         """Neither the correction, nor the domain, nor the matching of the conditions has seen a row it is judged on."""
         def seen(*samples):
@@ -895,7 +939,7 @@ class RunTests(unittest.TestCase):
             "tolerances": {"tolerances": {"ks": 0.9, "correlation": 0.04}}, "lower": {"features": [{"name": "width", "lower": -60}, "depth"]},
             "upper": {"features": ["width", {"name": "depth", "upper": 60}]},
             **{f"training.{k}": {"training": {k: v}} for k, v in (("rounds", 20), ("max_depth", 2), ("eta", 0.3), ("min_child_weight", 5))}}
-        self.assertEqual({k.split(".")[0] for k in changes} | {"negative_weights", "classifier"},
+        self.assertEqual({k.split(".")[0] for k in changes} | {"negative_weights", "classifier", "same_group_kind"},
                          {*tool.DEFAULTS, "tolerances", "lower", "upper"})
 
         def outcome(work, changed):

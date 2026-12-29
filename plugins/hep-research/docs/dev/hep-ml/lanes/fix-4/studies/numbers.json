@@ -58,5 +58,9 @@
  {"text": "among 100,000 new events of 3 rows each 0 of 40 (before 36)", "record": "jn-6/state.yaml", "record_text": "0 of 40 among (base 36 of 40)"},
  {"text": "time 0.99 to 1.01, memory 0.99 to 1.00", "record": "jn-6/state.yaml", "record_text": "time 0.99 to 1.01 and memory 0.99 to 1.00 of the base"},
  {"text": "30 numbers and 15 phrases", "record": "q3/state.yaml", "record_text": "numbers: 30, phrases: 15, problems: 0"},
- {"text": "20263228 to 20263237", "record": "q3/state.yaml", "record_text": "features: 20263228-20263237"}
+ {"text": "20263228 to 20263237", "record": "q3/state.yaml", "record_text": "features: 20263228-20263237"},
+ {"text": "seed 20261901", "record": "n1/one-sided/port-results.json", "record_text": "\"seed\": 20261901"},
+ {"text": "0 to 2 false alarms in each case (limit 22 of 240, 33 of 400)", "record": "n1/one-sided/port-card.md", "record_text": "0 (5,000 rows), 1 (64 groups), 2 (2,500 groups), 1 (two kinds) of 240"},
+ {"text": "100 of 100 found in both cases", "record": "n1/one-sided/port-card.md", "record_text": "100 and 100 of 100"},
+ {"text": "found in 49 of 100 beside single rows", "record": "n1/one-sided/port-card.md", "record_text": "49 of 100 beside 5,000 rows"}
 ]

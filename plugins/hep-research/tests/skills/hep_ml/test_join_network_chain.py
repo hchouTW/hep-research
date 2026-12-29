@@ -291,21 +291,24 @@ class NetworkChain(base.Workdir):
 
     def test_check_with_the_real_split_test(self):
         """The checks split and source with split_test of domain_shift_report.py: silent for runs that are alike, a finding for a
-        validation part, or a source file, with another scale of one feature."""
+        source file with another scale of one feature or a validation part far off. The 10 validation runs beside 50 others are too few
+        for the other scale: runs missed by chance could explain it, so the check does not decide."""
         table = {name: v for name, v in self.tables[2].items() if name not in PARTICLES}
         table["met"] = np.random.default_rng(23).normal(50.0 + 12 * table["label"], 15.0)
         table.update(file=table["run"] // 2 % 2, process=table["label"])
-        for name, moved_rows, checks_found in (("alike", np.zeros(len(table["id"]), dtype=bool), []),
-                                               ("validation", self.parts[2] == "val", ["split"]), ("source", table["file"] == 1, ["source"])):
+        validation = self.parts[2] == "val"
+        for name, moved_rows, scale, move, checks_found, undecided in (
+                ("alike", np.zeros(len(table["id"]), dtype=bool), 1, 0, [], []), ("validation", validation, 1, 60, ["split"], []),
+                ("few validation runs", validation, 1.3, 0, [], ["split"]), ("source", table["file"] == 1, 1.3, 0, ["source"], [])):
             with self.subTest(name=name):
-                path = self.plain(f"{name}.csv", {**table, "met": np.where(moved_rows, table["met"] * 1.3, table["met"])})
+                path = self.plain(f"{name}.csv", {**table, "met": np.where(moved_rows, table["met"] * scale + move, table["met"])})
                 report = call(SCRIPTS / "check_training_inputs.py", "--events", path, "--label-column", "label", "--features", ",".join(EVENT),
                               "--group-column", "run", "--event-column", "id", "--split-manifest", self.shared / "splits2.json", "--source-column",
-                              "file", "--process-column", "process", "--skip", "permuted", code=(int(bool(checks_found)),))
+                              "file", "--process-column", "process", "--skip", "permuted", code=(1 if checks_found else 3 if undecided else 0,))
                 self.assertEqual(sorted({f["check"] for f in report["findings"]}), checks_found)
                 self.assertEqual({k: report["checks"][k]["status"] for k in ("split", "source")},
-                                 {k: "found" if k in checks_found else "ok" for k in ("split", "source")})
-                self.assertEqual(report["not_run"], [])
+                                 {k: "found" if k in checks_found else "incomplete" if k in undecided else "ok" for k in ("split", "source")})
+                self.assertEqual([(entry["check"], entry["reason"]) for entry in report["not_run"]], [(k, "too-few-groups") for k in undecided])
 
     def follow(self, model, suffix):
         """Train on one format, score the test part in the same format, compare ids, kept cells and scores. Returns scores and hash."""

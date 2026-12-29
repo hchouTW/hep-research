@@ -1,13 +1,11 @@
 unit: FIX-4
-status: draft          # only OPEN-FIX-2 is open
+status: draft          # only OPEN-FIX-5 is open
 branch: task/hep-ml-fix-4
 base: 3528b915f        # head of FIX-3 before train 27
-taken_in: 536935084    # task/hep-ml-fix-3 with trains 26 (Q3) and 27 (JN-6); plain merge, only the two generated reference inventories collided and were written again
+taken_in: 27e173696    # train 29: FIX-3, FIX-2, trains 26 and 27; plain merges, only the two generated reference inventories collided and were written again
+p0_texts: ae6ebad46    # sci-fix/hep-ml-p0: the P0 block of CHANGELOG.md, the page robustness-and-distribution-shift.md, ledger, advisory 138 and the P0 sections of VALIDATION.md are word for word the same
 open_marks:            # python3 studies/check_texts.py --refuse-open-marks refuses them
-  OPEN-FIX-2: [CHANGELOG.md, docs/capability-matrix.md, VALIDATION.md, follow-ups.md]
-after_the_port_of_FIX-2:
-  - groups in one sample only, texts at the four marks
-  - the P0 block of CHANGELOG.md comes with the port; set P0_SHA256 in studies/check_texts.py to its new hash
+  OPEN-FIX-5: [CHANGELOG.md (entry of check_training_inputs.py, for both tools), follow-ups.md]
 found_in_lane_texts:   # the points on q2 (empty cells), o2 and d1, d2 and jn-7 were repaired in FIX-3; wrong, outdated or without a record; the shared files have the corrected statement
   - "q2: an id column without one id per event is refused: only in JSON samples; empty cells of a CSV file count as one repeated id"
   - "c1: events of unknown groups get the hash of the event key: only when the manifest alone knows the folds; a hash manifest gives them the rule of the group"
@@ -23,7 +21,7 @@ found_in_lane_texts:   # the points on q2 (empty cells), o2 and d1, d2 and jn-7 
   - "capability matrix: no bdt job in CI; README: SKILL.md under 8 KiB: both were wrong before this task's end"
 ci:
   torch-backend: pyarrow, uproot and awkward pinned and required, time limit 60 minutes (its modules took 19 to 40 minutes in trains 22 to 26)
-  bdt-backend: time limit 60 minutes (20 to 51 minutes in the same trains)
+  bdt-backend: time limit 60 minutes (20 to 51 minutes in trains 22 to 26)
   not_shown: no run on a GitHub runner; permissions, secrets and module lists unchanged
 broken_variants: {of_the_checker: 9, found: 9, undamaged_copy: accepted}
 local_checks:         # login node, on the draft
