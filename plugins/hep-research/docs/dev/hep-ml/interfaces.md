@@ -1,4 +1,7 @@
-# Interfaces, version 4
+# Interfaces, version 5
+
+Version 5 (after JN-6): the parts for the parked lanes H, K and L are out (`score_pair_problems`, the file of another tool, their page sections); every other part is built,
+no script is a stub. One function for sentinels, `table_reader.sentinel_forms`.
 
 Additions after the joins JN-1, JN-3 and JN-7, all optional: `nulls_allowed` (I1), case rule and `ids_without_group` (I4), standard output of `apply_bdt.py` and `training_events` (I3), `decorrelation` keys (I2), forms of a sentinel (I7).
 Version 4: the reader accepts what the tools read before (unnamed columns, other suffixes, I1; O1), a sentinel also matches in single
@@ -105,7 +108,7 @@ variant of it, and on the real producer as soon as that is merged.
 - Hashes are written `sha256:<64 hex digits>`, except the present field `split_manifest_sha256` of `train_bdt.py`, which has no prefix.
 - Text files are UTF-8. A CSV file has a header row, `,` as separator, and numbers written with `repr`, so that a float64 survives.
 - Exit codes and run statuses of every script: `core/status.py`. 0 `ok`; 1 `failed` or `refused`; 2 `rejected`; 3 `incomplete`,
-  `not-run` or `missing-dependency`. The stubs return `incomplete` with `reason: not-implemented`, exit 3.
+  `not-run` or `missing-dependency`. No script is a stub any more.
 - An error of a function is an exception (below); the script turns it into the exit code.
 
 ## I1: `assets/table_reader.py` (lane O1)
@@ -119,7 +122,7 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
 
 | Argument | Meaning |
 | --- | --- |
-| `path` | The format follows the suffix: `.csv` and `.npz` now; `.parquet` and `.root` with lane O1. Until then they raise `TableError`. Every other suffix (`.txt`, `.dat`, none) is read as CSV, as the tools did before; a file that is no text is refused with that hint |
+| `path` | The format follows the suffix: `.csv`, `.npz`, `.parquet` and `.root`. Every other suffix (`.txt`, `.dat`, none) is read as CSV, as the tools did before; a file that is no text is refused with that hint |
 | `columns` | The wanted columns, also the order of the result; null: all |
 | `as_stored` | Columns that come back as stored: ids, event numbers, groups, class names |
 | `dtype` | Float or integer type of all other columns, for example `"float32"`; any other type is refused. An integer type is read exactly (2^53 + 1 keeps its last digit); 1.7, `nan` or a number outside the type is refused |
@@ -150,7 +153,7 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
 
 ## I2, rest: additions to `run_summary.json` by lanes B2 and C2
 
-All of them are optional: a run of an older version, or of a lane that is not merged, lacks them. The last column says what a
+All of them are optional: a run of an older version lacks them. The last column says what a
 consumer does then.
 
 | Field | Type | Meaning | Absent |
@@ -189,7 +192,6 @@ Entry of `domain_models`:
 | `rows` | integer | Training-table rows with this pattern |
 | `events` | integer ≤ `rows` | Rows of the subsample on which the model was fitted |
 | `seed` | integer | Seed of the subsample |
-
 | `held_out_events` | integer, optional (C2) | Rows of the subsample that set the thresholds and were not used in the fit; absent: unknown |
 | `flagged_fraction` | object, optional (C2) | `{"expected_at_most": number or null, "limit_95": number or null, "reason": string or null}`: fraction of new events of the same population that the model flags, bound on the expectation and 95% upper limit of this training; both null, with a reason, when several rows share a group; absent: unknown |
 | `dropped_directions` | integer ≥ 0, optional (C2) | Directions that are not whitened, because their spread is at most 100 times the float32 rounding along them; checked only through the residual; absent: unknown |
@@ -205,11 +207,11 @@ Further optional fields of the summary, written by C2:
   was looked at; `domain_models` is then absent. Absent: older run.
 - `rounded_sentinels`: object, feature to `{"declared": number, "stored": number, "rows": integer}`: rows that hold the declared sentinel in
   another precision. With `"single_precision": true` in the step "missing-value sentinels to NaN" of `preprocessing` (written since JN-7) they were trained as
-  missing values, by the forms of `bdt_inputs.sentinel_forms`; without that key as numbers. Absent: none found, or older run.
+  missing values, by the forms of `table_reader.sentinel_forms`; without that key as numbers. Absent: none found, or older run.
 
 A pattern without an entry is `domain: not-checked`. The scikit-learn backend writes the same fields; its models are not saved.
 
-## I3: scored sample (lanes C1 and D2; read by E and L)
+## I3: scored sample (lanes C1 and D2; read by E)
 
 One CSV file, one row per event, and a sidecar JSON file whose name is the CSV name with `.json` added (`scores.csv.json`).
 
@@ -257,13 +259,6 @@ two null if the run lacks them.
 | Use | Must be equal | May differ | Check |
 | --- | --- | --- | --- |
 | One template set (E) | `model_hash`, `calibration`, `fold_rule` | The events | `template_set_problems(paths)` |
-| A model and its quantized version, event by event (L) | The ids, as sets of text; with two sidecars also `score_kind`, `score_columns` and `fold_rule` | `model_hash` and `calibration`, which L reports; the order of the rows | `score_pair_problems(first, second)` |
-
-L also takes a file of another tool, without a sidecar. That file needs the columns `id` (unique) and `score`; an empty score is a missing
-one, other columns are ignored unless the user names them. L then compares `score` only, reports the hash of the file with
-`model_hash: null` and `calibration: null`, and names the file as "without a sidecar". What the sidecar would have said (score kind, fold
-rule) is not assumed to be equal: L reports it as not checked. A sidecar that exists must fit its file, otherwise exit 2. A calibrated
-score is compared only when both files have one. Fixture without a sidecar: `scored_sample_other_tool.csv`.
 
 ## I4: split manifest with `assignment` (lane O2)
 
@@ -304,7 +299,7 @@ status `ok`, one `not-run`. Shared input for a call: `split_test_inputs()`.
 ## I7: trainer modules (S1, then lane D1)
 
 The modules are in `assets/`: `training_data.py` (NumPy only), `training_models.py` and `training_loop.py` (PyTorch). No function takes a
-command-line namespace. H, P2 and other users with their own arrays need only the last two.
+command-line namespace. P2 and other users with their own arrays need only the last two.
 
 ```python
 # training_data
@@ -395,7 +390,7 @@ fraction of training rows with the sentinel; written by D1); D2 reports the rate
   features [N, E] float32)`, where the event features have passed the steps `missing-values` (indicators appended) and `standardize`.
 - **Model types** of `build_model`: `PFN` (`n_feat`, `hidden`, `latent`, `pool`, `n_out`) and `ParTLite` (`n_feat`, `dim`, `heads`, `depth`,
   `ff`, `dropout`, `n_out`), wrapped so that the output is `[N, C]`. `n_feat` is F, `n_out` is C. For event features D1 adds the keyword
-  `n_event` (default 0), the number of columns of the third input; until then a configuration with it is refused.
+  `n_event` (default 0), the number of columns of the third input.
 - **Closed list of summary features** for `domain_features`; the raw particle values before the cut and before any preprocessing are used (event features: see "Values of the domain check"), so
   that an event with too many particles is seen:
 
@@ -464,13 +459,10 @@ Each lane edits only its own heading (level 2) in a shared page. The headings ar
 | | Applying a cross-trained BDT to other samples | C1 |
 | `ml-analysis-decorrelation-and-systematics.md` | Systematic variations as templates | E |
 | | Correcting simulated inputs to data | Q1 |
-| | Training labels from data | Q3 |
 | `ml-analysis-training-and-data.md` | Input checks before training | O1 |
-| | Running a hyperparameter search | G |
-| | Null and injection tests | K |
-| | ML unfolding (training side); OmniFold training tool | H |
+| `hyperparameter-search.md` | Running a hyperparameter search | G |
+| `data-strategy.md` | Training labels from data | Q3 |
 | `fast-simulation-validation.md` | Validation report | I |
 | `sbi-training.md` | Diagnostics from files | J |
-| `ml-analysis-validation-and-deployment.md` | Comparing a quantized model | L |
 
-`references/detector-signal-ml.md` has the links that WP-I (heading "Learned digitization") and WP-L (heading "Deployment") need.
+`references/detector-signal-ml.md` has the links that WP-I (heading "Learned digitization") needs.

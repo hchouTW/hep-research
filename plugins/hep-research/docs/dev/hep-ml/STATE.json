@@ -29752,14 +29752,14 @@
    "command": "<work_root>/bin/gates.sh units",
    "out": "<work_root>/runs/0870-T2-p0r2-units",
    "again": false,
-   "charged": 0.0,
-   "result": null,
+   "charged": 6.804444444444444,
+   "result": "pass",
    "late": 0,
    "states": {
     "0": "COMPLETED",
     "1": "COMPLETED",
     "2": "COMPLETED",
-    "3": "RUNNING",
+    "3": "COMPLETED",
     "4": "COMPLETED",
     "5": "COMPLETED",
     "6": "COMPLETED",
@@ -29767,7 +29767,8 @@
    },
    "since": 1798507913.880609,
    "tree": "",
-   "sbatch": "sbatch --parsable --job-name=hepml-870-T2-p0r2-units --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=12G --time=90 --output=<work_root>/runs/0870-T2-p0r2-units/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23"
+   "sbatch": "sbatch --parsable --job-name=hepml-870-T2-p0r2-units --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=12G --time=90 --output=<work_root>/runs/0870-T2-p0r2-units/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
   },
   {
    "k": 871,
@@ -29851,16 +29852,20 @@
    "command": "bash <work_root>/bin/gates.sh backends",
    "out": "<work_root>/runs/0873-FIX-2-port-g3",
    "again": false,
-   "charged": 0.0,
-   "result": null,
+   "charged": 1.048888888888889,
+   "result": "cancelled",
    "late": 0,
    "states": {
     "0": "CANCELLED",
-    "1": "RUNNING"
+    "1": "COMPLETED"
    },
    "since": 1798508571.05985,
    "tree": "",
-   "sbatch": "sbatch --parsable --job-name=hepml-873-FIX-2-port-g3 --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=8G --time=24 --output=<work_root>/runs/0873-FIX-2-port-g3/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23"
+   "sbatch": "sbatch --parsable --job-name=hepml-873-FIX-2-port-g3 --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=8G --time=24 --output=<work_root>/runs/0873-FIX-2-port-g3/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0,
+    1
+   ]
   },
   {
    "k": 874,
@@ -29882,21 +29887,183 @@
    "command": "bash <work_root>/bin/gates.sh modules lane tests/examples/test_ml_classifier_to_inference.py tests/examples/test_ml_domain_shift_fit_oracle.py tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
    "out": "<work_root>/runs/0874-FIX-2-port-g2",
    "again": false,
+   "charged": 1.9683333333333333,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED"
+   },
+   "since": 1798509273.948521,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-874-FIX-2-port-g2 --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=8G --time=20 --output=<work_root>/runs/0874-FIX-2-port-g2/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 875,
+   "id": "9284178",
+   "owner": "T2",
+   "name": "p0r2-steps",
+   "commit": "485bf820594111971bac5744ede3014ddcbb68bf",
+   "cpus": 1,
+   "mem_gb": 6,
+   "hours": 1.0,
+   "ntasks": 4,
+   "tasks": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "parallel": 48,
+   "command": "bash <work_root>/lanes/t2/release-test/job.sh <top> <work_root>/lanes/t2/release-test/frozen",
+   "out": "<work_root>/runs/0875-T2-p0r2-steps",
+   "again": false,
+   "charged": 0.9230555555555555,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED"
+   },
+   "since": 1798509786.9254382,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-875-T2-p0r2-steps --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=6G --time=60 --output=<work_root>/runs/0875-T2-p0r2-steps/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 876,
+   "id": "9284233",
+   "owner": "TRAIN-27",
+   "name": "gates",
+   "commit": "0031933c39f2e94c30ff09bd98890bab2baa9172",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.0,
+   "ntasks": 12,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh train 66ba4e005505596c746d3c32bc6699420166a8e7 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0876-TRAIN-27-gates",
+   "again": false,
+   "charged": 5.633333333333334,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED",
+    "8": "COMPLETED",
+    "9": "COMPLETED",
+    "10": "COMPLETED",
+    "11": "COMPLETED"
+   },
+   "since": 1798510009.473461,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-876-TRAIN-27-gates --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=60 --output=<work_root>/runs/0876-TRAIN-27-gates/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7,8,9,10,11%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 877,
+   "id": "9284361",
+   "owner": "FIX-3",
+   "name": "static",
+   "commit": "cdaa1b30caf60882bf6b331ae94f679540f8956f",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.3,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh train 0031933c39f2e94c30ff09bd98890bab2baa9172 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0877-FIX-3-static",
+   "again": false,
+   "charged": 0.3933333333333333,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798510586.8700287,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-877-FIX-3-static --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=18 --output=<work_root>/runs/0877-FIX-3-static/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 878,
+   "id": "9284362",
+   "owner": "FIX-3",
+   "name": "tests",
+   "commit": "cdaa1b30caf60882bf6b331ae94f679540f8956f",
+   "cpus": 1,
+   "mem_gb": 8,
+   "hours": 0.43,
+   "ntasks": 11,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "parallel": 48,
+   "command": "export HEPML_TASK=$((HEPML_TASK+1)) && bash <work_root>/bin/gates.sh train 0031933c39f2e94c30ff09bd98890bab2baa9172 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0878-FIX-3-tests",
+   "again": false,
    "charged": 0.0,
    "result": null,
    "late": 0,
    "states": {
-    "0": "RUNNING",
-    "1": "RUNNING",
-    "2": "RUNNING",
-    "3": "RUNNING"
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "RUNNING",
+    "4": "RUNNING",
+    "5": "RUNNING",
+    "6": "COMPLETED",
+    "7": "COMPLETED",
+    "8": "COMPLETED",
+    "9": "RUNNING",
+    "10": "RUNNING"
    },
-   "since": 1798509273.948521,
+   "since": 1798510587.0599346,
    "tree": "",
-   "sbatch": "sbatch --parsable --job-name=hepml-874-FIX-2-port-g2 --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=8G --time=20 --output=<work_root>/runs/0874-FIX-2-port-g2/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23"
+   "sbatch": "sbatch --parsable --job-name=hepml-878-FIX-3-tests --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=8G --time=26 --output=<work_root>/runs/0878-FIX-3-tests/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7,8,9,10%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23"
   }
  ],
- "next_job": 875,
+ "next_job": 879,
  "trains": [
   {
    "n": 1,
@@ -30309,6 +30476,21 @@
    "conflicts": {},
    "result": "pass",
    "head": "9d63e5f01b852e36f0223338dffcc29715ab8871"
+  },
+  {
+   "n": 27,
+   "branch": "task/hep-ml-train-27",
+   "path": "<integration_worktree>-train-27",
+   "base": "66ba4e005505596c746d3c32bc6699420166a8e7",
+   "lanes": [
+    "JN-6"
+   ],
+   "merges": {
+    "JN-6": "2cee76870e71bc46a9463f4ec32ace2883aaa996"
+   },
+   "conflicts": {},
+   "result": "pass",
+   "head": "0031933c39f2e94c30ff09bd98890bab2baa9172"
   }
  ],
  "log": [
@@ -31588,11 +31770,16 @@
   "2026-12-29 01:57 JN-6 G8 pass at dd6595a0 test_cli_robustness, test_apply_bdt, test_join_split_test in G2 on dd6595a06",
   "2026-12-29 01:57 JN-6 G9 na at dd6595a0 no new statement from a publication",
   "2026-12-29 01:57 JN-6 ACC pass at dd6595a0 R3, S1, R4 run 861 and the test rows on dd6595a06; M1-M3, W2 run 830 (59cff042a), T4 run 840 (7138c8099), code of these rows unchanged since",
-  "2026-12-29 02:00 JN-6: building -> review "
+  "2026-12-29 02:00 JN-6: building -> review ",
+  "2026-12-29 02:01 JN-6 REVIEW pass at f023b2cf ",
+  "2026-12-29 02:01 JN-6: ready at f023b2cf",
+  "2026-12-29 02:06 train 27: ['JN-6'] open",
+  "2026-12-29 02:25 train 27: ['JN-6'] pass",
+  "2026-12-29 02:26 FIX-4: waiting -> building "
  ],
  "session": {
   "id": "orch-1",
-  "time": 1798509616.4558613
+  "time": 1798511200.5038157
  },
  "units": {
   "T0": {
@@ -31862,7 +32049,7 @@
    "rows_not_run": []
   },
   "N1": {
-   "status": "merged",
+   "status": "done",
    "gates": {
     "G1": {
      "result": "pass",
@@ -31936,7 +32123,8 @@
    "head": "5ba00e9fd21ec27b4e4eb785d81383de6c10b2c2",
    "branch": "task/hep-ml-n1-port",
    "merge": "8ca7196496dc188452a3fcdf3360e4679e8be75a",
-   "merge_commit": "5112e3b8970c973b0bc2a79e10e50d7bc5abb2c6"
+   "merge_commit": "5112e3b8970c973b0bc2a79e10e50d7bc5abb2c6",
+   "rows_not_run": []
   },
   "N3": {
    "status": "done",
@@ -32811,7 +32999,7 @@
    "why": "budget: not started, the hours left for lanes do not cover it"
   },
   "I": {
-   "status": "merged",
+   "status": "done",
    "gates": {
     "G1": {
      "result": "pass",
@@ -32884,7 +33072,8 @@
    "why": "",
    "head": "af45d3afd746bc95cb336e68c21d6c50f7853078",
    "merge": "34221e5deb640ced6f214d2544c8000233bdb5ce",
-   "merge_commit": "cd9d2a97fcdae9d82b92e82f5775cb85938d5d36"
+   "merge_commit": "cd9d2a97fcdae9d82b92e82f5775cb85938d5d36",
+   "rows_not_run": []
   },
   "J": {
    "status": "done",
@@ -33035,7 +33224,7 @@
    "why": "budget rule 3.9: declared 4 core-hours, limit 6, used 7.6; review 1 has 1 critical and 2 major open (lanes/l/review-1); branch task/hep-ml-l is kept"
   },
   "O1": {
-   "status": "merged",
+   "status": "done",
    "gates": {
     "G1": {
      "result": "pass",
@@ -33111,7 +33300,8 @@
    ],
    "head": "3b1acf769dc147bca229a6ad80ea682e863b79dd",
    "merge": "96871434d33023510f98a8c61e80ea691a120234",
-   "merge_commit": "ffbba7387702b43d4bfb2679e1af329e42f09135"
+   "merge_commit": "ffbba7387702b43d4bfb2679e1af329e42f09135",
+   "rows_not_run": []
   },
   "O2": {
    "status": "done",
@@ -33352,7 +33542,7 @@
    "rows_not_run": []
   },
   "Q1": {
-   "status": "merged",
+   "status": "done",
    "gates": {
     "G1": {
      "result": "pass",
@@ -33425,7 +33615,8 @@
    "why": "",
    "head": "d451cc9ba230c071f91c9b6194172549c354eaf7",
    "merge": "b46b83caf6dc42b1e4394160ea9228e9dbd1617b",
-   "merge_commit": "9b234f284fe21857bac3172930c575ab53a2d961"
+   "merge_commit": "9b234f284fe21857bac3172930c575ab53a2d961",
+   "rows_not_run": []
   },
   "Q2": {
    "status": "done",
@@ -34112,7 +34303,7 @@
    "merge_commit": "bbb242b396a7fec6e1aafff2c052aea0411e56c6"
   },
   "JN-6": {
-   "status": "review",
+   "status": "done",
    "gates": {
     "G1": {
      "result": "pass",
@@ -34173,10 +34364,20 @@
      "commit": "dd6595a06fcf76bd055acf9331ec586cb1d410b2",
      "evidence": "<work_root>/lanes/jn-6/evidence/gates-where.yaml",
      "why": "R3, S1, R4 run 861 and the test rows on dd6595a06; M1-M3, W2 run 830 (59cff042a), T4 run 840 (7138c8099), code of these rows unchanged since"
+    },
+    "REVIEW": {
+     "result": "pass",
+     "commit": "f023b2cf77af5361c8063bd986f74b2ce89da730",
+     "evidence": "<work_root>/lanes/jn-6/review-3/review.json",
+     "why": "",
+     "own": "ac433ba0aea9e06bb86d59c6a4ff0f112fb461dce08f7790c9281ee1ef867111"
     }
    },
    "why": "",
-   "without": []
+   "without": [],
+   "head": "f023b2cf77af5361c8063bd986f74b2ce89da730",
+   "merge": "0031933c39f2e94c30ff09bd98890bab2baa9172",
+   "merge_commit": "2cee76870e71bc46a9463f4ec32ace2883aaa996"
   },
   "JN-7": {
    "status": "done",
@@ -34347,9 +34548,9 @@
    "why": ""
   },
   "FIX-4": {
-   "status": "waiting",
+   "status": "building",
    "gates": {},
-   "why": "T9 step 1: CHANGELOG, README, capability texts, VALIDATION section, CI points (t9-todo.md)"
+   "why": ""
   }
  }
 }
