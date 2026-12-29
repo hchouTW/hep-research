@@ -2117,8 +2117,9 @@ The expected count is signal_norm u P + background_norm b.
   period [LO, LO + 360) in deg, or [LO, LO + 2 pi) in rad, with no duplicated endpoint, and any other range is refused (`periodic-grid-one-period`). The
   accepted set is reported as arcs on the circle (`accepted_set.arcs`; an arc with `wraps: true` passes through LO,
   and `to_unwrapped` gives its end beyond the period). A free mass splitting, in which -ln L has a minimum per
-  oscillation period, is scanned in steps of 0.1 in the phase dm2 L / E (at most 200 points) for the data and the Asimov data set, and near the
-  lowest minima for the toys. A free `theta23` is fitted from both octants, and the
+  oscillation period, is scanned over its bounds in steps of 0.2 in the phase dm2 L / E, for the data, the Asimov data set and the
+  toys; at the lowest minima of the scan the other parameters are fitted before the full fits start. Above 4,000 points
+  (about 250 periods) the steps are longer and the warning `splitting-scan-coarse` asks for bounds. A free `theta23` is fitted from both octants, and the
   `octant` block gives the two minima (fitted from several starts per octant). When they differ by less than 0.5 in
   -ln L `[Proposal]`, the octant is not resolved and the run warns (`octant-resolved`). An unresolved octant can give
   an accepted set of two runs, one in each octant. `minimum_at_octant_boundary` names an octant whose minimum lies on

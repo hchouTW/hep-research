@@ -543,7 +543,7 @@ class MassOrderingToys(unittest.TestCase):
         doc, mu_no, mu_io = ordering_input()
         real = O._fit_hyp
 
-        def flaky(model, exp, dataset, look=False):
+        def flaky(model, exp, dataset, look=None):
             if dataset is not None and isinstance(dataset["observed"][0], int) and dataset["observed"][0] % 7 == 0:
                 return iv.Fit(model.init(), math.inf, False, ["injected"])
             return real(model, exp, dataset, look)

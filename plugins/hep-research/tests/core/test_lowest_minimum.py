@@ -1,5 +1,5 @@
 """Limits, fits and toys where the search for the lowest minimum of -ln L is hard: limits that must solve their own equation, fits that end
-on a bound or on a kink. The expected numbers come from a second likelihood (test_several_minima.Second) or from scipy fits with many
+on a bound or on a kink, and fast oscillations. The expected numbers come from a second likelihood (test_several_minima.Second) or from scipy fits with many
 starts."""
 import json
 import math
@@ -158,7 +158,28 @@ class ShapeFits(unittest.TestCase):
 
 
 @unittest.skipIf(optimize is None, "needs SciPy")
-class Descents(unittest.TestCase):
+class Oscillations(unittest.TestCase):
+    def test_fast_oscillations(self):
+        """Oracle: a grid with 40 points per oscillation, refined. The scan was cut at 200 points: 3.042 instead of 3.762."""
+        import oscillation_stats as osc
+        exp = osc.parse_experiment(CARDS["fast_oscillation"])
+        problem = osc.OscProblem(osc.build_model(exp), exp)
+        fit = problem.fit(None)
+        self.assertAlmostEqual(fit.x[exp.names.index("dm2")], 3.7618, delta=1e-3)
+        self.assertFalse(any("coarse" in w for w in problem.minima_warnings()))
+        with mock.patch.object(osc, "SPLITTING_POINTS", 20):
+            cut = osc.OscProblem(osc.build_model(exp), exp)
+            cut.fit(None)
+        self.assertTrue(any(w.startswith("splitting-scan-coarse") for w in cut.minima_warnings()))
+
+    def test_the_gaussian_tail_does_not_end_at_zero(self):
+        """Oracle: erfc."""
+        import oscillation_stats as osc
+        for z in (1.0, 8.0, 12.0, 30.0):
+            t0 = 25.0
+            got = osc.gaussian_tail(-t0 + 2.0 * math.sqrt(t0) * z, t0, True, -1.0)
+            self.assertAlmostEqual(got / (0.5 * math.erfc(z / math.sqrt(2.0))), 1.0, delta=1e-9)
+
     def test_a_singular_curvature_ends_a_descent(self):
         """A division by zero before."""
         expand = iv.minima.Differences(lambda x: 0.0, [[1.0, 0.0], [0.0, 1.0]], [0, 1])
