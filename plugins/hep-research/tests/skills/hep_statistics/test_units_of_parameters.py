@@ -1334,6 +1334,38 @@ class CovarianceFitUnits(unittest.TestCase):
         self.assertEqual((code, out["theta"], out["at_bound"]), (0, [0.0], [0]))
 
 
+class StartOnAHill(unittest.TestCase):
+    """COVARIANCE-FIT-PARAMETER-UNIT: a start where chi2 curves downwards. The size of the parameter there is the distance
+    over which chi2 changes, not the distance to a valley far away: sin(a x) on x = 0.5, 1, ..., 10 repeats every 4 pi in
+    a, so a search with steps of 1e7 ends at a value with no meaning that fits as well as the true one, 1.3."""
+    STARTS = (0.3, 0.9, 1.8, 2.4, 2.9, 3.5, 3.6, 4.2, 4.3, 4.9)
+
+    def ends(self, change=0):
+        x = 0.5 * np.arange(1, 21)
+        noise = np.random.default_rng(2).normal(size=20)
+        y = (np.sin(1.3 * x) + 0.1 * noise) * (1 + change * np.finfo(float).eps * np.sign(noise))
+        out = []
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "wave.py").write_text("import numpy as np\n\ndef f(t, x):\n    return np.sin(t[0] * np.asarray(x))\n")
+            for start in self.STARTS:
+                doc = {"model": "plugin", "model_options": {"plugin": {"path": "wave.py", "function": "f", "n_params": 1}},
+                       "start": [start], "x": x.tolist(), "y": y.tolist(), "cov": np.diag([0.01] * 20).tolist()}
+                out.append(cf.fit_datasets(doc, allow_plugin=True, base_dir=Path(d))["theta"][0])
+        return np.array(out)
+
+    def test_the_fit_stays_where_the_parameter_is_unique(self):
+        ends = self.ends()          # sin(a x) and -sin((4 pi - a) x) are the same on these x: unique from 0 to 2 pi
+        self.assertTrue(np.all((ends > 0) & (ends < 2 * np.pi)), ends)
+        for change in (1, 3):       # the last digit of the data does not choose the minimum
+            np.testing.assert_allclose(self.ends(change), ends, atol=1e-5)
+
+    def test_negative_control_with_the_distance_to_an_upward_curve(self):
+        search = cf._conditional_error
+        with mock.patch.object(cf, "_conditional_error", lambda *a, concave=False: search(*a)), \
+                mock.patch.object(cf, "_verdict", lambda fun, x: (np.eye(1), 0.0, np.eye(1))):
+            self.assertGreater(np.abs(self.ends() - self.STARTS).max(), 20.0)
+
+
 class BoxNarrowerThanError(unittest.TestCase):
     """COVARIANCE-FIT-PARAMETER-UNIT, second part: a box that is narrower than the error of the parameter in it. The minimum of a weighted mean in a box is the mean, or the end nearest to it."""
     VALUES, ERROR = (1.1, 0.7, 1.3, 0.98), 3.0

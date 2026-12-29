@@ -353,10 +353,11 @@ def model_fn(name, x, options=None, allow_plugin=False, base_dir=None):
 
 
 
-def _conditional_error(fun, x, i, lo=None, hi=None):
+def _conditional_error(fun, x, i, lo=None, hi=None, concave=False):
     """Error of coordinate i of -2 ln L = fun near x with the others held, within a factor 3: the distance over which the
     second difference is about 2, searched outwards from 1e-6 |x|; one-sided next to a bound. None when there is none
-    (flat, concave or undefined)."""
+    (flat, concave or undefined). With concave=True the second difference counts by its size: the distance over which a
+    function that curves downwards at x changes, not the distance to some valley far away."""
     def value(d):
         z = np.array(x, dtype=float)
         z[i] += d
@@ -384,7 +385,7 @@ def _conditional_error(fun, x, i, lo=None, hi=None):
     s = 1e-6 * (abs(float(x[i])) or (hi - lo if lo is not None and hi is not None else 1.0))
     inside, outside = 0.0, math.inf         # distances with a second difference below and above the range
     for _ in range(700):
-        d = second(s)
+        d = abs(second(s)) if concave else second(s)
         if least <= d <= 100 * least:
             return s
         if d < least:                      # rounding, a flat or a concave part: further out
@@ -405,7 +406,7 @@ def _parameter_units(fun, x, bounds=None):
     units = np.ones(len(x))
     for i in range(len(x)):
         lo, hi = (bounds[i] if bounds is not None and bounds[i] is not None else (None, None))
-        e = _conditional_error(fun, x, i, lo, hi)
+        e = _conditional_error(fun, x, i, lo, hi, concave=True)
         if e is None:
             e = hi - lo if lo is not None and hi is not None else abs(float(x[i])) or 1.0
         units[i] = e
