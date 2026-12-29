@@ -12063,3 +12063,83 @@ Open, not fixed:
 - `wald` is refused when the best fit is not unique; some split models are refused because a fit along the undetermined combination is not confirmed.
 - The toys of `shape-limit` and `shape-significance` look for no other minima.
 - Some cards with more than about 1e9 events are refused. Synthetic inputs only.
+
+## HEPSTATS-FAR-FIT-STEPS (2026-12-29, login node E6 and Slurm): fit steps far out with simulated-event errors, a bound that hides a lower minimum
+
+Base `d3710168c`. Commits `4c591dfdc`, `0cdf1e8bd`, `4401087e5` (LIKELIHOOD-LIMITS-OTHER-MINIMUM, follow-up, SFA-2026-206), `1a132d06b`, `68d377358`,
+`a21785bff` (INTERVALS-OTHER-MINIMUM, follow-up, SFA-2026-194) and `285d45bcc` (tests of both). The thirteenth independent review found no wrong number, but a
+traceback in 38 of 415 `shape-limit` inputs with `mc_stat` and same-side systematics.
+
+### Change
+
+- A fit step far out in an exponential factor makes a background of 1e-165 or 1e155. The profiled background (`_b_hat`) and its penalty (`_ll1`) squared such
+  sizes: ZeroDivisionError or OverflowError. Both are now right for all sizes, checked against 700-digit arithmetic; a point where ln L cannot be given is
+  outside the domain. Every tool with `mc_stat` uses the two functions. A nuisance whose own square overflows is outside the domain, in shape models and in
+  cards.
+- `shape-*`: a refused fit no longer refuses the result when the search ends lower in an accepted one. A template fit that ends 2e-5 widths beside several kinks
+  is decided on the kinks.
+- `mu_hat_range` of `profile` is known to 1e-5 of its length, not to 5e-4.
+- A normalization of 0 hides the nuisances of its factor, and every start with one displaced nuisance fell back to 0. The search now also moves an unconstrained
+  parameter off its bound, to where -ln L rises by 0.5, 1, 2 ... 128, refits the others there, also with one of them displaced by 3 widths (at most 15 such
+  starts), and goes on from these points.
+- `multi_era_fit.py` gives the warnings about other minima with a refused fit, too.
+
+### Judging runs (criteria and seeds written before; no correction round was needed)
+
+The reference is the reviewer's second likelihood with 50 starts, 600 for a flagged result. The 58 inputs of the review: no traceback, 53 right, 5 refused, none
+wrong; all 16 that 0.93.0 had right are right.
+
+| New inputs with `mc_stat` of 1 to 5 % in every bin and one to three same-side systematics | Right | Wrong | Refused by the fit | Outside the limits of the tool | Traceback |
+|---|---|---|---|---|---|
+| shape-limit, 400 | 351 | 0 | 38 | 11 | 0 |
+| shape-significance, 400 | 385 | 0 | 4 | 11 | 0 |
+| template fit, 400 | 385 | 0 | 4 | 11 | 0 |
+| shape-gof, 400 | 372 | 0 | 2 | 26 | 0 |
+| contour, 55 | 46 | 0 | 2 | 7 | 0 |
+
+- None of the 50 refused results was right in 0.93.0 or `d3710168c`. Zero wrong in 351, 385, 385, 372 and 46 results are upper limits of 0.85, 0.78, 0.78, 0.80
+  and 6.3 % at 95 % CL.
+- Toys: `shape-limit`, `shape-significance` and `shape-gof` with 100 toys on 40 small inputs, no traceback; 49 of 120 are incomplete or failed, with their
+  failed toy fits counted.
+- Without `mc_stat`: 198 shape inputs have output identical to `d3710168c`. So have 120 cards, but for two expected limits that moved by 6e-12 and 8e-16,
+  relative, and a memory address that `cls` prints in `detail.q_asimov_fn` (as 0.93.0 does).
+- `multi_era_fit.py`: the format has no one-sided factors (each is 1 + width up, 1 - width down). Several minima need a fixed background, an era with a deficit,
+  one with an excess, and wide nuisances. Of 160 inputs built so, 54 have two minima that a polish leaves in place:
+
+| `multi_era_fit.py`, 54 inputs with two minima | Best fit and interval ends right | Printed best fit in the higher minimum |
+|---|---|---|
+| now | 54 | 0 |
+| `d3710168c` | 53 | 1 |
+| 0.93.0 | 23 | 31 |
+
+- Of the 54, 41 have the second minimum within 8 of the lowest -ln L, and 25 of these have the warning `several-minima`. The others have none. In the input
+  looked at, the descent had reached the second minimum but was cut short before it converged.
+
+### Tests and mutants
+
+`tests/core/test_far_fit_steps.py`, on the base of each entry (`de022638f` or `dc622ded0`) and on `d3710168c`:
+
+| Test | On the base of the entry | On `d3710168c` |
+|---|---|---|
+| test_one_bin_against_exact_arithmetic | fail (assertion) | fail (assertion) |
+| test_the_likelihood_is_finite_near_the_edge_and_infinite_beyond | fail (assertion) | fail (assertion) |
+| test_the_tools_end_with_the_right_numbers | fail (assertion) | fail (assertion) |
+| test_a_card_far_out_is_outside_the_domain | fail (assertion) | fail (assertion) |
+| test_an_accepted_lower_fit_replaces_a_refused_one | fail (assertion) | fail (assertion) |
+| test_a_refused_fit_without_a_lower_accepted_one_still_refuses | error (a new name or key is missing) | pass |
+| test_only_the_replaced_failure_is_taken_back | error (a new name or key is missing) | error (a new name or key is missing) |
+| test_a_minimum_on_several_kinks_beside_an_accepted_point | fail (assertion) | fail (assertion) |
+| test_the_end_of_a_long_level_range | fail (assertion) | fail (assertion) |
+| test_the_lower_minimum_away_from_the_bound | fail (assertion) | fail (assertion) |
+| test_a_second_minimum_is_reported_with_a_fit_on_the_bound | fail (assertion) | fail (assertion) |
+| test_the_format_has_no_factor_on_one_side | pass | pass |
+| test_the_points_off_a_bound | error (a new name or key is missing) | error (a new name or key is missing) |
+
+At `a21785bff` 176 of the 177 test modules that use these files passed (Slurm 9294015). `test_exact_background` failed: its negative control expected the
+program stop of the old formulas. It puts them back now (`285d45bcc`, which changes tests only), and passes, as does `test_far_fit_steps` with 13 tests. Sixteen
+mutants, one at a time, are killed; five of them survived the first version of the tests, which were made sharper.
+
+Open, not fixed:
+- A minimum that no start reaches is not found; no local search can exclude one. The toys of `shape-limit` and `shape-significance` look for no other minima.
+- `shape-limit` refuses about 10 % of the inputs of the first table; 0.93.0 refuses the same ones.
+- Not all second minima that the search sees are reported (above).

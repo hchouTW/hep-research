@@ -40,21 +40,24 @@ Software checks establish contract consistency only, not physical validity.
   on the same side, also for one of 1 to 3 %. Each constrained nuisance is displaced by 0.75, 1.5, 3, 6, 12 ... widths, as far as a pull can go; a free
   oscillation mass splitting is scanned in steps that follow the oscillation; each limit is checked in the full search. **Changed results**, all with exit 0 in
   0.93.0: upper end printed 1.5878, right 2.2105; lower end printed 1.210, right 1.1155 (CL 0.95, one 2 % same-side systematic); `lrt` t printed 16.2, right
-  11.6; median expected `cls` limit printed 0.285, right 0.794; template fit printed 1.832, right 1.791; oscillation dm2 printed 2.355, right 2.700. Affected:
-  `intervals.py`, `uncertainty_breakdown.py`, `syst_templates.py`, `multi_era_fit.py`, `oscillation_stats.py`. New output: `several_minima`, warnings
-  `several-minima`, `several-minima-possible` and `several-minima-not-searched`. An asymptotic CLs+b limit where the other parameters take up the whole signal
-  in the Asimov data is no longer set by rounding and has the warning `clsb-limit-without-width`. Limit: a minimum that no start reaches is not found (random
-  models of the tests: fewer than 0.6 % of the accepted `cls` results at 95 % CL; other inputs can be worse).
+  11.6; median expected `cls` limit printed 0.285, right 0.794; template fit printed 1.832, right 1.791; oscillation dm2 printed 2.355, right 2.700;
+  `multi_era_fit.py` normalization printed 0, right 1.22 (-ln L 4.38 lower; exit 1). Affected: `intervals.py`, `uncertainty_breakdown.py`, `syst_templates.py`,
+  `multi_era_fit.py`, `oscillation_stats.py`. A parameter on its bound, such as a normalization of 0, is also tried off it with the others refitted. New output:
+  `several_minima`, warnings `several-minima`, `several-minima-possible` and `several-minima-not-searched`. An asymptotic CLs+b limit where the other parameters
+  take up the whole signal in the Asimov data is no longer set by rounding and has the warning `clsb-limit-without-width`. Limit: a minimum that no start
+  reaches is not found (random models of the tests: fewer than 0.6 % of the accepted `cls` results at 95 % CL; other inputs can be worse).
 - robust-fix INTERVALS-OTHER-MINIMUM: `cls`, `pcl`, `lrt`, `neyman` and `profile` give a result when the best fit is not unique (two contributions of the same
   shape; warning `best-fit-not-unique`), also in one-bin models; `profile` then prints `mu_hat` null and `mu_hat_range` when the POI itself is not determined.
   `wald` is refused. Refusals say why in plain words. Many cards with more than 1e8 events that were refused give limits. Median CPU time of asymptotic `cls`
   0.7 s (0.93.0: 0.2 to 0.3 s), longest 186 s.
 - sci-fix LIKELIHOOD-LIMITS-OTHER-MINIMUM (S1, advisory SFA-2026-206; affected since 0.3.0): `shape-limit`, `shape-significance`, `shape-gof` and `contour` took
   one start per fit and now use the same search and warnings. **Changed results**, status ok in 0.93.0: observed limit printed 2.075, right 2.037; q0 printed
-  183.2, right 167.5, and printed 13.39, right 1.956; goodness of fit printed 12.35, right 10.67. Fits that end on the kink of a piecewise interpolation are
-  accepted when -ln L rises on both sides. `shape-limit` fails when its two results for the same median expected limit differ. The toys of `shape-limit` and
-  `shape-significance` look for no other minima.
-- robust-fix MULTI-ERA-MINIMA-WARNINGS: `multi_era_fit.py` reports several minima for every POI, not for the last one only.
+  183.2, right 167.5, and printed 13.39, right 1.956; goodness of fit printed 12.35, right 10.67. An input with simulated-event errors (`mc_stat`) and same-side
+  systematics no longer ends with a traceback (ZeroDivisionError, OverflowError), and an accepted fit takes the place of a refused one that ended higher. Fits
+  that end on the kink of a piecewise interpolation are accepted when -ln L rises on both sides. `shape-limit` fails when its two results for the same median
+  expected limit differ. The toys of `shape-limit` and `shape-significance` look for no other minima.
+- robust-fix MULTI-ERA-MINIMA-WARNINGS: `multi_era_fit.py` reports several minima for every POI, not for the last one only, and also when the fit is refused or
+  on a bound.
 - sci-fix TWO-SAMPLE-DISTANCE-OFFSET (S1, advisory SFA-2026-195; affected since 0.81.0): the energy and MMD tests of `two_sample.py` are right for
   data far from zero with `--scale none`. **Changed results**: 120 times in unix seconds gave p 0.752 instead of 0.014 and a negative energy distance.
   Repeat a result whose largest |coordinate| is above 100 times its pooled standard deviation (with `--scale pooled-std`: 1e4 times; there only missed

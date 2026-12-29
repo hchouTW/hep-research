@@ -1997,7 +1997,7 @@
     "skills/hep-detector/scripts/beam_test_checks.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "97f40f212 2026-12-25"
+   "last_commit": "eadcd460d 2026-12-26"
   },
   {
    "path": "skills/hep-detector/references/calibration-and-alignment.md",
@@ -2340,7 +2340,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "e7aebe621 2026-12-24"
+   "last_commit": "eadcd460d 2026-12-26"
   },
   {
    "path": "skills/hep-detector/references/detector-measurement-framework.md",
@@ -3186,7 +3186,7 @@
     "tests/skills/hep_detector/test_operating_condition_relations.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "117ee4bc0 2026-12-24"
+   "last_commit": "eadcd460d 2026-12-26"
   },
   {
    "path": "skills/hep-detector/references/particle-identification.md",
@@ -3998,7 +3998,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "untracked"
+   "last_commit": "316e49429 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/triggers-luminosity-pileup.md",
@@ -4033,7 +4033,7 @@
    "cited_by_other_skills": [
     "hep-measurement"
    ],
-   "last_commit": "a1267715b 2026-10-25"
+   "last_commit": "eadcd460d 2026-12-26"
   },
   {
    "path": "skills/hep-measurement/references/analysis-design.md",
@@ -4077,7 +4077,7 @@
     "hep-review",
     "hep-statistics"
    ],
-   "last_commit": "e129325cb 2026-12-11"
+   "last_commit": "72dd0429b 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/analysis-validation.md",
@@ -4271,7 +4271,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "792e7d572 2026-12-25"
+   "last_commit": "72dd0429b 2026-12-27"
   },
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
@@ -4485,7 +4485,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "untracked"
+   "last_commit": "f16bcae45 2026-12-28"
   },
   {
    "path": "skills/hep-measurement/references/weights-normalization.md",
@@ -5871,7 +5871,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "56208230f 2026-12-29"
+   "last_commit": "311de92c7 2026-12-29"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",

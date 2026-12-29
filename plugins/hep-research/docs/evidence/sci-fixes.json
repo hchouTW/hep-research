@@ -34461,7 +34461,13 @@
     "tests/core/test_lowest_minimum.py::NotUnique::test_one_bin_and_two_undetermined_combinations",
     "tests/core/test_lowest_minimum.py::NotUnique::test_the_level_part_is_that_of_the_last_best_fit",
     "tests/core/test_lowest_minimum.py::NotUnique::test_a_limit_where_the_asimov_data_do_not_constrain_the_signal",
-    "tests/core/test_lowest_minimum.py::NotUnique::test_the_cls_limit_where_the_asimov_data_do_not_constrain_the_signal"
+    "tests/core/test_lowest_minimum.py::NotUnique::test_the_cls_limit_where_the_asimov_data_do_not_constrain_the_signal",
+    "tests/core/test_far_fit_steps.py::FarOut::test_a_card_far_out_is_outside_the_domain",
+    "tests/core/test_far_fit_steps.py::RefusedOrShort::test_the_end_of_a_long_level_range",
+    "tests/core/test_far_fit_steps.py::Eras::test_the_lower_minimum_away_from_the_bound",
+    "tests/core/test_far_fit_steps.py::Eras::test_a_second_minimum_is_reported_with_a_fit_on_the_bound",
+    "tests/core/test_far_fit_steps.py::Eras::test_the_format_has_no_factor_on_one_side",
+    "tests/core/test_far_fit_steps.py::Eras::test_the_points_off_a_bound"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -34606,7 +34612,11 @@
      "83d57b67fb4b6ab88d3f360bdb2b4bf74e0757f9",
      "2e5d41d8b87e3260695b6c5dfaa9668d434ee70b",
      "a383455b8bda67d1327cd1058f3aa2c8b16a12ee",
-     "56208230faae85cf39f63ff1f6b73c7a0a4a151a"
+     "56208230faae85cf39f63ff1f6b73c7a0a4a151a",
+     "1a132d06be9b75b2cf1f42fc11b4492eb8c6f380",
+     "68d3773587016b825a171255f72cb063df65b1d8",
+     "a21785bff86d598e628e3121f9fa0de11aa5e27f",
+     "285d45bcc8067818674555257cb23099bed59977"
     ]
    },
    "parent_records": [
@@ -35698,6 +35708,102 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::FarOut::test_a_card_far_out_is_outside_the_domain",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::RefusedOrShort::test_the_end_of_a_long_level_range",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::Eras::test_the_lower_minimum_away_from_the_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::Eras::test_a_second_minimum_is_reported_with_a_fit_on_the_bound",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::Eras::test_the_format_has_no_factor_on_one_side",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::Eras::test_the_points_off_a_bound",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -36004,6 +36110,62 @@
      "killed_by": [
       "tests/core/test_lowest_minimum.py::NotUnique::test_a_profile_interval_around_a_level_poi"
      ]
+    },
+    {
+     "function": "core/stats/model_spec.py::_Card.constraint_terms",
+     "mutation": "other",
+     "detail": "the square raises an error",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::FarOut::test_a_card_far_out_is_outside_the_domain"
+     ]
+    },
+    {
+     "function": "core/stats/model_spec.py::_builtin_binned_poisson",
+     "mutation": "other",
+     "detail": "the square raises an error",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::FarOut::test_a_card_far_out_is_outside_the_domain"
+     ]
+    },
+    {
+     "function": "core/stats/minima.py::level",
+     "mutation": "other",
+     "detail": "twelve halvings only",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::RefusedOrShort::test_the_end_of_a_long_level_range"
+     ]
+    },
+    {
+     "function": "core/stats/minima.py::followed",
+     "mutation": "other",
+     "detail": "no start off the bound",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::Eras::test_the_lower_minimum_away_from_the_bound"
+     ]
+    },
+    {
+     "function": "core/stats/minima.py::followed",
+     "mutation": "other",
+     "detail": "no displaced nuisance off the bound",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::Eras::test_the_lower_minimum_away_from_the_bound"
+     ]
+    },
+    {
+     "function": "core/stats/minima.py::off_bound",
+     "mutation": "other",
+     "detail": "two distances only",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::Eras::test_the_lower_minimum_away_from_the_bound"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/multi_era_fit.py::joint_fit",
+     "mutation": "other",
+     "detail": "no warning with a refused fit",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::Eras::test_a_second_minimum_is_reported_with_a_fit_on_the_bound"
+     ]
     }
    ],
    "gaps": [
@@ -36011,9 +36173,10 @@
     "a minimum that no start reaches is not found: in the four judging runs of the twelfth review's corrections 2 of 1,157 accepted asymptotic cls results of random models and 0 of 1,190 of models with one steep valley, 1 of 208 best and 0 of 746 conditional oscillation fits; the three misses had a warning",
     "a best fit that is not unique: wald is refused; some cards are refused because a fit along the undetermined combination is not confirmed",
     "models without constraint information (matrix_element) and with a likelihood of their own (resonance_search) get no search",
-    "older results of this kind cannot be recognized from their numbers alone"
+    "older results of this kind cannot be recognized from their numbers alone",
+    "a second minimum that the search saw only with a descent that was cut short is not reported (16 of 41 multi_era_fit.py inputs of the class below); the best fits were right"
    ],
-   "note": "S1: printed numbers (exit 0) were wrong with no message. Found by the fourth independent review; already in 0.93.0. The eighth review found that the first repair took wrong branches (same-side factors, correlated nuisances) and that uncertainty_breakdown.py went from right to wrong (0.273 instead of 0.0100). The tenth review found that expected limits, far fits, template and oscillation fits still took higher minima; one expected limit went from right to wrong. VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN, HEPSTATS-SEVERAL-MINIMA, HEPSTATS-EXPECTED-LIMIT-MINIMA and HEPSTATS-LOWEST-MINIMUM. The eleventh review found limits that did not solve their own equation, searches that were skipped without a word, and toys without a search. The twelfth review found a CLs+b limit set by rounding, refusals of profile and of one-bin models that 0.93.0 had right, and a level part kept from an earlier best fit (VALIDATION HEPSTATS-STEEP-VALLEYS). Advisory SFA-2026-194."
+   "note": "S1: printed numbers (exit 0) were wrong with no message. Found by the fourth independent review; already in 0.93.0. The eighth review found that the first repair took wrong branches (same-side factors, correlated nuisances) and that uncertainty_breakdown.py went from right to wrong (0.273 instead of 0.0100). The tenth review found that expected limits, far fits, template and oscillation fits still took higher minima; one expected limit went from right to wrong. VALIDATION HEPSTATS-INTERVAL-FITTER-DESIGN, HEPSTATS-SEVERAL-MINIMA, HEPSTATS-EXPECTED-LIMIT-MINIMA and HEPSTATS-LOWEST-MINIMUM. The eleventh review found limits that did not solve their own equation, searches that were skipped without a word, and toys without a search. The twelfth review found a CLs+b limit set by rounding, refusals of profile and of one-bin models that 0.93.0 had right, and a level part kept from an earlier best fit (VALIDATION HEPSTATS-STEEP-VALLEYS). The thirteenth review asked for multi_era_fit.py inputs with several minima: a best fit of 0 hid a lower minimum (VALIDATION HEPSTATS-FAR-FIT-STEPS). Advisory SFA-2026-194."
   },
   {
    "id": "LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR",
@@ -38723,7 +38886,14 @@
     "tests/core/test_lowest_minimum.py::SteepValleys::test_a_descent_stays_on_its_side_of_a_kink",
     "tests/core/test_lowest_minimum.py::SteepValleys::test_a_step_during_a_descent_does_not_cross_a_kink",
     "tests/core/test_lowest_minimum.py::SteepValleys::test_a_descent_goes_on_beyond_a_kink_when_it_falls_there",
-    "tests/core/test_lowest_minimum.py::SteepValleys::test_the_curvature_where_a_descent_starts"
+    "tests/core/test_lowest_minimum.py::SteepValleys::test_the_curvature_where_a_descent_starts",
+    "tests/core/test_far_fit_steps.py::FarOut::test_one_bin_against_exact_arithmetic",
+    "tests/core/test_far_fit_steps.py::FarOut::test_the_likelihood_is_finite_near_the_edge_and_infinite_beyond",
+    "tests/core/test_far_fit_steps.py::FarOut::test_the_tools_end_with_the_right_numbers",
+    "tests/core/test_far_fit_steps.py::RefusedOrShort::test_an_accepted_lower_fit_replaces_a_refused_one",
+    "tests/core/test_far_fit_steps.py::RefusedOrShort::test_a_refused_fit_without_a_lower_accepted_one_still_refuses",
+    "tests/core/test_far_fit_steps.py::RefusedOrShort::test_only_the_replaced_failure_is_taken_back",
+    "tests/core/test_far_fit_steps.py::RefusedOrShort::test_a_minimum_on_several_kinks_beside_an_accepted_point"
    ],
    "oracle_kinds": [
     "independent-implementation",
@@ -38816,6 +38986,20 @@
       "backend": []
      },
      "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/core/test_far_fit_steps.py::FarOut::test_the_tools_end_with_the_right_numbers",
+     "basis": "third-party",
+     "detail": "-ln L written out in the test, with a golden section for each background, minimized by scipy.optimize from 25 starts, against the printed best fit, q0, goodness of fit and template fit",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
     }
    ],
    "commits": {
@@ -38825,7 +39009,11 @@
      "ebee4ad264060368880851e6a1880bb0c998afdc",
      "b706659b41bb1519e1425c7fa45bb1739adf5429",
      "158e68c27f8ad2de91876b79801c9655f510aa5a",
-     "514c8c0fc47fdf816ea60c4e3bf422e90ff7952f"
+     "514c8c0fc47fdf816ea60c4e3bf422e90ff7952f",
+     "4c591dfdc74a1b9bea366c1006ccdea6fdd2efa4",
+     "0cdf1e8bd486e327caa9762295d182c1f661e9d2",
+     "4401087e518ea38a43a4297b50ffc6b046314a03",
+     "285d45bcc8067818674555257cb23099bed59977"
     ]
    },
    "parent_records": [
@@ -39237,6 +39425,118 @@
       ],
       "backend": []
      }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::FarOut::test_one_bin_against_exact_arithmetic",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::FarOut::test_the_likelihood_is_finite_near_the_edge_and_infinite_beyond",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::FarOut::test_the_tools_end_with_the_right_numbers",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::RefusedOrShort::test_an_accepted_lower_fit_replaces_a_refused_one",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::RefusedOrShort::test_a_refused_fit_without_a_lower_accepted_one_still_refuses",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::RefusedOrShort::test_only_the_replaced_failure_is_taken_back",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/core/test_far_fit_steps.py::RefusedOrShort::test_a_minimum_on_several_kinks_beside_an_accepted_point",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-FAR-FIT-STEPS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
     }
    ],
    "mutants": [
@@ -39345,6 +39645,78 @@
      "killed_by": [
       "tests/core/test_lowest_minimum.py::SteepValleys::test_two_different_medians_are_no_result"
      ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_b_hat",
+     "mutation": "other",
+     "detail": "the old formula at all sizes",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::FarOut::test_one_bin_against_exact_arithmetic"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_b_hat",
+     "mutation": "other",
+     "detail": "the old formula for a wide error",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::FarOut::test_one_bin_against_exact_arithmetic"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_far_b_hat",
+     "mutation": "other",
+     "detail": "the root as a difference of two large numbers",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::FarOut::test_one_bin_against_exact_arithmetic"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_ll1",
+     "mutation": "other",
+     "detail": "the old formula at all sizes",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::FarOut::test_one_bin_against_exact_arithmetic"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_ll1",
+     "mutation": "other",
+     "detail": "every far point is outside the domain",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::FarOut::test_the_likelihood_is_finite_near_the_edge_and_infinite_beyond"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_ShapeModel.constraint",
+     "mutation": "other",
+     "detail": "no check of the size of a nuisance",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::FarOut::test_the_likelihood_is_finite_near_the_edge_and_infinite_beyond"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_ShapeModel.glob",
+     "mutation": "other",
+     "detail": "the refused fit always counts",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::RefusedOrShort::test_an_accepted_lower_fit_replaces_a_refused_one"
+     ]
+    },
+    {
+     "function": "core/stats/likelihood_limits.py::_ShapeModel.glob",
+     "mutation": "other",
+     "detail": "a refused lower fit replaces it too",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::RefusedOrShort::test_a_refused_fit_without_a_lower_accepted_one_still_refuses"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/syst_templates.py::fit_set",
+     "mutation": "other",
+     "detail": "the point beside the kinks is kept",
+     "killed_by": [
+      "tests/core/test_far_fit_steps.py::RefusedOrShort::test_a_minimum_on_several_kinks_beside_an_accepted_point"
+     ]
     }
    ],
    "gaps": [
@@ -39352,9 +39724,10 @@
     "toys of shape-limit and shape-significance look for no other minima",
     "a minimum that no start reaches is not found: none was missed in 1,109 shape-limit, 1,195 shape-significance, 321 shape-gof, 1,189 template-fit and 130 contour results of models with one steep valley, which is an upper limit of 0.3 to 2.3 % at 95 % CL and not a rate of zero; the version before missed 25, 12, 1 and 16 in the same models",
     "one shape-limit input that 0.93.0 had right is refused (no_certificate)",
-    "0.7.0 and 0.93.0 were run, the versions between them were not"
+    "0.7.0 and 0.93.0 were run, the versions between them were not",
+    "shape models with simulated-event errors of 1 to 5 % and one to three same-side systematics: no crash and no wrong result in 351 shape-limit, 385 shape-significance, 372 shape-gof, 385 template-fit and 46 contour results, an upper limit of 0.8 to 6.3 % at 95 % CL; about 10 % of shape-limit inputs are refused, all of them in 0.93.0 too"
    ],
-   "note": "S1: printed numbers (status ok) were wrong with no message. Found while repairing the findings of the tenth independent review. The eleventh review found skipped searches and limits off their equation in the first repair. VALIDATION HEPSTATS-EXPECTED-LIMIT-MINIMA and HEPSTATS-LOWEST-MINIMUM. The twelfth review found that a descent could jump over the kink out of a much steeper valley: about 2 % of the results with one same-side systematic of different sizes were still wrong (VALIDATION HEPSTATS-STEEP-VALLEYS). Advisory SFA-2026-206."
+   "note": "S1: printed numbers (status ok) were wrong with no message. Found while repairing the findings of the tenth independent review. The eleventh review found skipped searches and limits off their equation in the first repair. VALIDATION HEPSTATS-EXPECTED-LIMIT-MINIMA and HEPSTATS-LOWEST-MINIMUM. The twelfth review found that a descent could jump over the kink out of a much steeper valley: about 2 % of the results with one same-side systematic of different sizes were still wrong (VALIDATION HEPSTATS-STEEP-VALLEYS). The thirteenth review found tracebacks with simulated-event errors and same-side systematics (VALIDATION HEPSTATS-FAR-FIT-STEPS). Advisory SFA-2026-206."
   }
  ],
  "documentation_fixes": [
