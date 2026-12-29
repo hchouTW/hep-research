@@ -338,13 +338,13 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `learned-density-ratio-reweighting.md` | hep-ml | 11.6 | no | 3 | - | 53f6129bb 2026-12-05 |
 | `mixed-precision.md` | hep-ml | 4.0 | no | 6 | - | 9257d7b5d 2026-10-15 |
 | `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 29.8 | no | 10 | - | 7676093c1 2026-12-29 |
-| `ml-analysis-training-and-data.md` | hep-ml | 17.5 | no | 8 | - | bac8365c9 2026-12-29 |
+| `ml-analysis-training-and-data.md` | hep-ml | 17.5 | no | 8 | - | 765bd36ee 2026-12-29 |
 | `ml-analysis-validation-and-deployment.md` | hep-ml | 3.1 | no | 4 | - | 16d25efa7 2026-12-28 |
 | `ml-analysis-weights.md` | hep-ml | 7.0 | no | 14 | - | 083c616bf 2026-12-28 |
-| `ml-analysis.md` | hep-ml | 8.0 | yes | 28 | hep-detector, hep-measurement | dbd133fef 2026-12-28 |
+| `ml-analysis.md` | hep-ml | 8.0 | yes | 28 | hep-detector, hep-measurement | 765bd36ee 2026-12-29 |
 | `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | 9257d7b5d 2026-10-15 |
 | `multivariate-analysis-bdt-nn.md` | hep-ml | 37.1 | yes | 15 | hep-detector | 985d8c493 2026-12-28 |
-| `omnifold-training.md` | hep-ml | 8.8 | no | 3 | - | untracked |
+| `omnifold-training.md` | hep-ml | 9.1 | no | 3 | - | 765bd36ee 2026-12-29 |
 | `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | 9257d7b5d 2026-10-15 |
 | `parallelism-strategy.md` | hep-ml | 3.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `particle-and-jet-architectures.md` | hep-ml | 8.5 | yes | 8 | - | 9257d7b5d 2026-10-15 |

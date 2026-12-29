@@ -193,7 +193,7 @@ def judge(parts: dict) -> dict:
     found = {}
 
     def add(row, passed, **numbers):
-        found[row] = {"toys": len(parts[row.split(":")[0]]), "passed": passed, **numbers}
+        found[row] = {"toys": len(parts[row]), "passed": bool(passed), **numbers}
     sizes = [t["largest_change"] for t in parts["A1"]]
     add("A1", max(sizes) <= 1e-5, largest_change=max(sizes), limit=1e-5)
     for row, allowance in (("A2", 0.005), ("A2-torch", 0.01)):
@@ -225,7 +225,7 @@ def judge(parts: dict) -> dict:
             good = good and abs(last[0]) >= 0.08
         elif inefficiency == "learned":
             good = good and abs(last[0]) <= 0.02 and abs(last[1]) <= 0.03
-        entries[name] = {"passed": good, "bias_of_yield_and_mean_at_5": last.tolist(), "difference_and_error": numbers}
+        entries[name] = {"passed": bool(good), "bias_of_yield_and_mean_at_5": last.tolist(), "difference_and_error": numbers}
         ok = ok and good
     add("D1", ok, cases=entries)
     ok, entries = True, {}

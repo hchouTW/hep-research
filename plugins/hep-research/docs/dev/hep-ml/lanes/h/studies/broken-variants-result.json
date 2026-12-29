@@ -1,0 +1,196 @@
+{
+ "first_run": {
+  "commit": "765bd36ee",
+  "variants": 45,
+  "caught": 41,
+  "missed": [
+   "ratio without the class sums",
+   "bootstrap leaves the data alone",
+   "closure without a second half",
+   "network without the class weights"
+  ]
+ },
+ "after_new_tests": {
+  "commit": "fdbeb58f9",
+  "variants": 4,
+  "caught": 4,
+  "missed": []
+ },
+ "caught_by": {
+  "a missing declaration gets a default": [
+   "test_a_missing_declaration_is_named"
+  ],
+  "fakes dropped without a word": [
+   "test_a_declaration_that_the_table_contradicts"
+  ],
+  "negative weights accepted under none": [
+   "test_a_declaration_that_the_table_contradicts"
+  ],
+  "signed weights trained as absolute ones": [
+   "test_background_and_signed_weights"
+  ],
+  "ratio without the class sums": [
+   "test_yield_without_scaling"
+  ],
+  "ratio upside down": [
+   "test_a_gap_inside_the_range_is_seen",
+   "test_background_and_signed_weights",
+   "test_binned_limit_is_the_iterative_bayesian_unfolding",
+   "test_closure_run_and_artifact",
+   "test_network_backend",
+   "test_shifted_gaussian_follows_the_closed_form",
+   "test_unmatched_events"
+  ],
+  "step 1 ignores the push weights": [
+   "test_a_probability_near_one_stays_finite",
+   "test_background_and_signed_weights",
+   "test_binned_limit_is_the_iterative_bayesian_unfolding",
+   "test_closure_run_and_artifact",
+   "test_learned_fakes_and_prior_inefficiency_in_bins",
+   "test_members_replicas_and_priors",
+   "test_shifted_gaussian_follows_the_closed_form",
+   "test_unmatched_events"
+  ],
+  "omega without the push weights": [
+   "test_a_probability_near_one_stays_finite",
+   "test_background_and_signed_weights",
+   "test_binned_limit_is_the_iterative_bayesian_unfolding",
+   "test_closure_run_and_artifact",
+   "test_learned_fakes_and_prior_inefficiency_in_bins",
+   "test_members_replicas_and_priors",
+   "test_network_backend",
+   "test_shifted_gaussian_follows_the_closed_form",
+   "test_unmatched_events"
+  ],
+  "step 2 left out": [
+   "test_a_probability_near_one_stays_finite",
+   "test_background_and_signed_weights",
+   "test_binned_limit_is_the_iterative_bayesian_unfolding",
+   "test_learned_fakes_and_prior_inefficiency_in_bins",
+   "test_nothing_is_overwritten_and_nothing_half_written",
+   "test_shifted_gaussian_follows_the_closed_form"
+  ],
+  "incremental step used as full": [
+   "test_shifted_gaussian_follows_the_closed_form"
+  ],
+  "no scaling": [
+   "test_a_probability_near_one_stays_finite",
+   "test_closure_run_and_artifact",
+   "test_network_backend"
+  ],
+  "lost events keep the weight 1": [
+   "test_learned_fakes_and_prior_inefficiency_in_bins"
+  ],
+  "learned inefficiency is the prior one": [
+   "test_binned_limit_is_the_iterative_bayesian_unfolding",
+   "test_learned_fakes_and_prior_inefficiency_in_bins",
+   "test_unmatched_events"
+  ],
+  "learned fakes are the prior ones": [
+   "test_learned_fakes_and_prior_inefficiency_in_bins"
+  ],
+  "prior fakes are learned": [
+   "test_learned_fakes_and_prior_inefficiency_in_bins",
+   "test_unmatched_events"
+  ],
+  "background added with the wrong sign": [
+   "test_background_and_signed_weights"
+  ],
+  "background ignored": [
+   "test_background_and_signed_weights"
+  ],
+  "events scored by their own model": [
+   "test_a_probability_near_one_stays_finite",
+   "test_no_event_is_scored_by_a_model_that_saw_its_group",
+   "test_one_event_with_most_of_the_weight_is_inconclusive"
+  ],
+  "no cross-fitting": [
+   "test_a_probability_near_one_stays_finite",
+   "test_no_event_is_scored_by_a_model_that_saw_its_group",
+   "test_one_event_with_most_of_the_weight_is_inconclusive"
+  ],
+  "folds by row": [
+   "test_folds_are_those_of_make_grouped_splits",
+   "test_no_event_is_scored_by_a_model_that_saw_its_group"
+  ],
+  "another salt": [
+   "test_folds_are_those_of_make_grouped_splits"
+  ],
+  "Poisson number per row": [
+   "test_poisson_numbers_go_by_group_and_not_by_row"
+  ],
+  "one Poisson stream for all samples": [
+   "test_poisson_numbers_go_by_group_and_not_by_row"
+  ],
+  "bootstrap resamples the simulation always": [
+   "test_sources_of_the_bootstrap"
+  ],
+  "bootstrap leaves the data alone": [
+   "test_sources_of_the_bootstrap"
+  ],
+  "replica histograms without the Poisson weights": [
+   "test_members_replicas_and_priors"
+  ],
+  "members with one seed": [
+   "test_members_replicas_and_priors"
+  ],
+  "prior weights not used": [
+   "test_members_replicas_and_priors"
+  ],
+  "prior dependence without the prior in the filling": [
+   "test_members_replicas_and_priors"
+  ],
+  "effective number of rows": [
+   "test_the_effective_number_counts_groups"
+  ],
+  "dominance ignored": [
+   "test_a_gap_inside_the_range_is_seen",
+   "test_one_event_with_most_of_the_weight_is_inconclusive",
+   "test_the_effective_number_counts_groups"
+  ],
+  "events outside the range ignored": [
+   "test_a_probability_near_one_stays_finite"
+  ],
+  "events in a gap ignored": [
+   "test_a_gap_inside_the_range_is_seen"
+  ],
+  "a ratio without a bound accepted": [
+   "test_a_probability_near_one_stays_finite"
+  ],
+  "covariance about zero": [
+   "test_members_replicas_and_priors"
+  ],
+  "upper edges in the next bin": [
+   "test_binned_limit_is_the_iterative_bayesian_unfolding",
+   "test_members_replicas_and_priors"
+  ],
+  "closure without a second half": [
+   "test_the_halves_of_the_closure_share_no_group"
+  ],
+  "same events in other folds not reported": [
+   "test_same_events_in_two_folds_are_reported"
+  ],
+  "events without particle level get a weight": [
+   "test_learned_fakes_and_prior_inefficiency_in_bins",
+   "test_unmatched_events"
+  ],
+  "output not cleaned after a signal": [
+   "test_nothing_is_overwritten_and_nothing_half_written"
+  ],
+  "existing folder replaced": [
+   "test_nothing_is_overwritten_and_nothing_half_written"
+  ],
+  "missing backend not caught": [
+   "test_a_missing_backend_is_named"
+  ],
+  "network without the class weights": [
+   "test_network_backend"
+  ],
+  "network output as a probability": [
+   "test_network_backend"
+  ],
+  "ids kept in single precision": [
+   "test_damaged_tables"
+  ]
+ }
+}

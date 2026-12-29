@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 46,
-   "bytes": 373805,
+   "bytes": 374115,
    "uncited": 0
   },
   "hep-review": {
@@ -4913,7 +4913,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "bac8365c9 2026-12-29"
+   "last_commit": "765bd36ee 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -4995,7 +4995,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "dbd133fef 2026-12-28"
+   "last_commit": "765bd36ee 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/monitoring-and-lifecycle.md",
@@ -5042,8 +5042,8 @@
   {
    "path": "skills/hep-ml/references/omnifold-training.md",
    "owner": "hep-ml",
-   "bytes": 8788,
-   "lines": 98,
+   "bytes": 9098,
+   "lines": 100,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/ml-analysis-training-and-data.md",
@@ -5051,7 +5051,7 @@
     "skills/hep-ml/scripts/omnifold_train.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "765bd36ee 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",

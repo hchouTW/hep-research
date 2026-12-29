@@ -74,7 +74,7 @@ The tool refuses a configuration that lacks one of these, and one that the table
 - **`--prior-weights`** starts from another particle-level distribution. The factor must be a function of the particle-level features; anything else changes the
   response as well. ATLAS estimated this uncertainty from a prior reweighted to describe the data with a method other than OmniFold ([G], Section III.F.1).
 - **Cost:** iterations x steps (2 to 4) x folds x (members + replicas x members per replica + priors x members + members for closure) trainings. `trainings` in the
-  output has the number.
+  output has the number. With 1,000,000 events per sample, 4 features and 4 threads, 50 XGBoost trainings took 4.3 minutes and 1.2 GB.
 
 ## Iterations
 
@@ -91,5 +91,9 @@ hep-statistics.
 | `reweighting_validation.unmatched_events` | Numbers and treatment of fakes and lost events |
 | `histograms.json` | Contents, covariance over the replicas for all bins together: input for the coverage study of hep-statistics, which must repeat the whole training in each toy |
 | `weights.npz` | One row per simulated event; every observable of the particle level can be filled later with these weights. Only features that entered step 2 are unfolded |
+
+In a study of one shifted Gaussian (200 toys, 5,000 events per sample, 25 replicas, 6 bins) the replica error was 1.03 to 1.30 times the true scatter.
+One such error covered the truth in 0 to 35% of the toys after 1 iteration, where the bias dominates, in 60 to 76% after 3 and in 64 to 76% after 5. This
+is one example, not a statement about coverage.
 
 `write_ml_artifact.py --run-summary <out-dir>/run_summary.json` makes the `ml-artifact` with the task `reweighting`. The models are not kept, only their hash.
