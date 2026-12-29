@@ -180,7 +180,8 @@ Software checks establish contract consistency only, not physical validity.
   - `assets/calibration.py`, other results: with a class fraction below 1% (weighted, evaluation sample) `calibration.outcome` rests on a test of the log-loss and no longer on the ECE, which vanishes with the
     prior; `biased` and `inconclusive` are new outcomes. With 1,000 signal events a common error of the odds by 1.25 is called `improved` in about half of the cases, one by 1.5 nearly always.
     `--outcome-basis ece` gives the former outcome. Two-class calls without a new option keep their exit codes.
-  - `assets/calibration.py`, **refused now**: an empty id. Empty cells of a CSV file counted as one repeated id before. In a JSON sample also an id list with a null or of another length than the scores.
+  - `assets/calibration.py`, **refused now**: an empty or blank id, in a CSV file (such cells counted as one repeated id before) and as a string in a JSON sample (it was taken as an ordinary id).
+    In a JSON sample also an id list with a null or of another length than the scores.
   - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls are byte-identical.
   - `assets/training_data.py`: particle masks of the integers 0 and 1 are taken, other values are refused; `--negative-weights resample` of the network trainer warns when events keep a negative weight.
 <!-- HEP-ML-STRENGTHENING end -->

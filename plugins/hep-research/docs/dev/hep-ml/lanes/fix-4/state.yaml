@@ -2,7 +2,7 @@ unit: FIX-4
 status: draft          # only OPEN-FIX-2 is open
 branch: task/hep-ml-fix-4
 base: 3528b915f        # head of FIX-3 before train 27
-taken_in: cdaa1b30c    # task/hep-ml-fix-3 with trains 26 (Q3) and 27 (JN-6); plain merge, only the two generated reference inventories collided and were written again
+taken_in: 536935084    # task/hep-ml-fix-3 with trains 26 (Q3) and 27 (JN-6); plain merge, only the two generated reference inventories collided and were written again
 open_marks:            # python3 studies/check_texts.py --refuse-open-marks refuses them
   OPEN-FIX-2: [CHANGELOG.md, docs/capability-matrix.md, VALIDATION.md, follow-ups.md]
 after_the_port_of_FIX-2:
