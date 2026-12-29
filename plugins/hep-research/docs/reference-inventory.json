@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 354058,
+   "bytes": 364504,
    "uncited": 0
   },
   "hep-review": {
@@ -4767,8 +4767,8 @@
   {
    "path": "skills/hep-ml/references/fast-simulation-validation.md",
    "owner": "hep-ml",
-   "bytes": 13712,
-   "lines": 180,
+   "bytes": 14482,
+   "lines": 186,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calorimeter-cluster-reconstruction.md",
@@ -4783,7 +4783,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "dbd133fef 2026-12-28"
+   "last_commit": "bac8365c9 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/generative-models.md",
@@ -4878,8 +4878,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
    "owner": "hep-ml",
-   "bytes": 29554,
-   "lines": 327,
+   "bytes": 29840,
+   "lines": 329,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
@@ -4894,13 +4894,13 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ef6355e9c 2026-12-28"
+   "last_commit": "7676093c1 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 16580,
-   "lines": 175,
+   "bytes": 17099,
+   "lines": 179,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
@@ -4913,7 +4913,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "dbd133fef 2026-12-28"
+   "last_commit": "bac8365c9 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -5125,8 +5125,8 @@
   {
    "path": "skills/hep-ml/references/robustness-and-distribution-shift.md",
    "owner": "hep-ml",
-   "bytes": 17903,
-   "lines": 202,
+   "bytes": 26774,
+   "lines": 283,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5148,7 +5148,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "e5e642504 2026-12-28"
+   "last_commit": "6b68a7bdb 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",
