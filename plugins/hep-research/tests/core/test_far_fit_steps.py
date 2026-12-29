@@ -171,6 +171,22 @@ class FarOut(unittest.TestCase):
                 else:
                     self.assertAlmostEqual(out["best_fit_mu"], best.x[0], delta=2e-2)
 
+    def test_a_card_far_out_is_outside_the_domain(self):
+        """The square of a nuisance of 1e160 left the range of a double: OverflowError out of the fits of intervals.py."""
+        doc = {"schema_version": "1.0", "name": "card", "poi": "mu", "channels": [{"name": "a", "role": "signal-region", "observed": [12]}],
+               "samples": [{"name": "s", "channel": "a", "yields": [5.0], "modifiers": [{"type": "poi", "parameter": "mu"}]},
+                           {"name": "b", "channel": "a", "yields": [10.0], "modifiers": [{"type": "constrained-normalization", "parameter": "t", "hi": 1.1, "lo": 1.05}]}],
+               "constraints": [{"parameter": "t", "form": "gaussian", "aux_id": "a0", "width": 0.1}],
+               "parameters": [{"name": "mu", "role": "poi", "init": 1.0}, {"name": "t", "role": "nuisance", "constraint": "a0", "init": 0.0}]}
+        f = iv.Problem(ms.from_document(doc)).nll_fn()
+        for t in (1e160, -1e160):
+            try:
+                got = f([1.0, t])
+            except ArithmeticError as error:
+                got = repr(error)
+            self.assertEqual(got, math.inf)
+        self.assertLess(f([1.0, 1.0]), math.inf)
+
 
 if __name__ == "__main__":
     unittest.main()
