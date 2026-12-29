@@ -125,6 +125,12 @@ class ClosedForms(ComparisonCase):
         self.assertGreaterEqual(total + up, 2.0 * -math.log(0.05))
         self.assertLess(total + up, 2.0 * chi2.ppf(0.95, 4) / 2)
 
+    def test_size_of_the_next_entry_in_a_layer(self):
+        """One entry of 1.0 in a layer of units of 1.9: the next one may be 1.9, so 3.0 of these are the least upper limit."""
+        layers = self.tool.Layers(np.append(np.full(999, 1.9), 1.0))
+        total, _, up = self.tool.scaled_limits(np.array([1.0]), None, layers, 0.95)
+        self.assertGreaterEqual(total + up, 1.9 * -math.log(0.05))
+
     def test_layers_that_differ_little_change_little(self):
         """Weights 1.0 and 0.49 lie in two layers, 1.0 and 0.51 in one: nearly the same limits, near the normal ones."""
         found = []
