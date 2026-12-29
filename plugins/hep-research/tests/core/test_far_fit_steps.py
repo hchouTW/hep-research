@@ -1,0 +1,176 @@
+"""Fits whose steps go far out, and minima that a search from the usual starts does not reach: background errors from simulated events in an
+exponential factor, a refused fit with a lower accepted one, a minimum on several kinks, the end of a level range, and a normalization of 0
+that hides the nuisances of its factor (multi_era_fit.py). The expected numbers come from 60-digit arithmetic, from exact algebra, or from
+the formulas written out here."""
+import contextlib
+import decimal
+import io
+import json
+import math
+import random
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[2]
+for folder in (ROOT, ROOT / "skills" / "hep-statistics" / "scripts"):
+    if str(folder) not in sys.path:
+        sys.path.insert(0, str(folder))
+from core.stats import fit_diagnostics, intervals as iv, likelihood_limits as ll, minima, model_spec as ms  # noqa: E402
+
+CARDS = json.loads((Path(__file__).parent / "fixtures" / "far_fit_steps.json").read_text(encoding="utf-8"))
+try:
+    from scipy import optimize
+except ImportError:
+    optimize = None
+
+
+def run(main, args, doc, flag="--input"):
+    """(exit code or the exception, output) of a script."""
+    printed = io.StringIO()
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "input.json"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                code = main([*args, flag, str(path)])
+            except SystemExit as end:
+                code = end.code
+            except ArithmeticError as error:
+                code = repr(error)
+    try:
+        return code, json.loads(printed.getvalue())
+    except ValueError:
+        return code, {}
+
+
+def exact(n, s, b0, sig):
+    """ln L of one bin at the profiled background, in 700 digits; None where the yield is not positive."""
+    with decimal.localcontext() as c:
+        c.prec, c.Emax, c.Emin = 700, 10 ** 7, -10 ** 7
+        n, s, b0, var = (decimal.Decimal(v) for v in (n, s, b0, sig))
+        var *= var
+        p = s + b0 + var
+        b = max(b0 + ((max(p * p + 4 * var * (n - s - b0), decimal.Decimal(0))).sqrt() - p) / 2, decimal.Decimal(0), -s)
+        nu = s + b
+        if nu < 0 or nu == 0 and n > 0:
+            return None
+        c.prec = 60
+        return (n * nu.ln() if n > 0 else 0) - nu - (b - b0) ** 2 / (2 * var)
+
+
+def shape_value(doc, mu, theta):
+    """-ln L above the saturated model of a shape card with normalizations and templates of any code, mc_stat profiled by golden section."""
+    def factor(d, t, hi, lo):
+        code, up, down = d["interpolation"], hi - 1.0, lo - 1.0
+        if code == "code0":
+            return 1.0 + (up * t if t > 0 else -down * t)
+        return hi ** t if t > 0 else lo ** -t        # code1, and code4 outside of -1 to 1
+    total = sum(t * t / 2.0 for t in theta)
+    for i, row in enumerate(doc["bins"]):
+        s, b = mu * row["s"], row["b"]
+        for d, t in zip(doc["nuisances"], theta):
+            shape = d["kind"].endswith("shape")
+            nominal = row["b" if d["kind"].startswith("background") else "s"]
+            f = factor(d, t, d["up"][i] / nominal, d["down"][i] / nominal) if shape else factor(d, t, d["hi"], d["lo"])
+            s, b = (s, b * f) if d["kind"].startswith("background") else (s * f, b)
+        sig, n = row["mc_stat"] / row["b"] * b, row["n"]
+
+        def term(x, s=s, b=b, sig=sig, n=n):
+            return s + x - n + n * math.log(n / (s + x)) + (x - b) ** 2 / (2 * sig * sig)
+        low, up = max(b - 8 * sig, 1e-9), b + 8 * sig
+        for _ in range(90):
+            one, two = up - 0.618034 * (up - low), low + 0.618034 * (up - low)
+            low, up = (low, two) if term(one) < term(two) else (one, up)
+        total += term(0.5 * (low + up))
+    return total
+
+
+def lowest(f, starts, lower=None):
+    """The lowest Nelder-Mead end of f from the starts, the first parameter at least lower."""
+    def inside(z):
+        try:
+            return f(z) if lower is None or z[0] >= lower else 1e12
+        except (ValueError, OverflowError, ZeroDivisionError, TypeError):
+            return 1e12
+    ends = [optimize.minimize(inside, s, method="Nelder-Mead", options={"maxiter": 3000, "xatol": 1e-7, "fatol": 1e-9}) for s in starts]
+    return min(ends, key=lambda e: e.fun)
+
+
+class FarOut(unittest.TestCase):
+    """0.93.0 to d3710168c: ZeroDivisionError in _ll1 or OverflowError in _b_hat."""
+
+    def test_one_bin_against_exact_arithmetic(self):
+        rng, checked = random.Random(8), 0
+        cases = [(1000.5, 40.0, 1e-165, 1e-167), (3, 0.0, 1e-250, 1e-252), (3, 7.0, 1e150, 1e148), (0, 5.0, 1e160, 1e158),
+                 (1000000.0, 0.0, 1e70, 1e63), (12, 1e200, 1e-200, 1e-202), (0, -524.1, 7223.6, 7223.6)]
+        for _ in range(400):
+            b0 = 10 ** rng.choice((rng.uniform(-300, 300), rng.uniform(-165, -135), rng.uniform(60, 165), rng.uniform(0, 20)))
+            cases.append((rng.choice((0, 3, 1000.5, 1e6)), rng.choice((0.0, 10 ** rng.uniform(-300, 300), 10 ** rng.uniform(-2, 4), b0 * rng.random())),
+                          b0, b0 * rng.choice((0.01, 0.05, 1e-7, 1.0))))
+        bad = []
+        for n, s, b0, sig in cases:
+            true = exact(n, s, b0, sig)
+            try:
+                got = ll._ll1(n, s, ll._b_hat(n, s, b0, sig), b0, sig)
+            except ArithmeticError as error:
+                got = repr(error)
+            if true is None or true < -4e299:
+                right = got <= ll.NEG / 2 if isinstance(got, float) else False
+            else:
+                checked += 1
+                right = isinstance(got, float) and abs(got - float(true)) <= 1e-8 * max(1.0, abs(float(true)))
+            if not right:
+                bad.append((n, s, b0, sig, got, true and float(true)))
+        self.assertEqual(bad, [])
+        self.assertGreater(checked, 350)
+
+    def test_the_likelihood_is_finite_near_the_edge_and_infinite_beyond(self):
+        doc = {"bins": [{"n": 10, "b": 5.0, "s": 8.0, "mc_stat": 0.1}], "nuisances": [
+            {"name": "x", "kind": "background_norm", "interpolation": "code1", "hi": 0.1, "lo": 0.5}]}
+        model = ll._ShapeModel(*ll._load_shape(doc, asymptotic=True))
+        values = []
+        for t in (150.0, 160.0, 170.0, 300.0, 1e160):
+            try:
+                values.append(model.nll(1.0, [t], model.n, model.aux_obs()))
+            except ArithmeticError as error:
+                values.append(repr(error))
+        for t, got in zip((150.0, 160.0, 170.0, 300.0), values):          # the background is 0 there
+            self.assertAlmostEqual(got, 8.0 - 10 * math.log(8.0) + 0.5 * t * t, delta=1e-6)
+        doc["nuisances"][0].update(interpolation="code0", hi=1.1, lo=0.9)          # this factor stays finite, the square of t does not
+        model = ll._ShapeModel(*ll._load_shape(doc, asymptotic=True))
+        try:
+            values.append(model.nll(1.0, [1e160], model.n, model.aux_obs()))
+        except ArithmeticError as error:
+            values.append(repr(error))
+        self.assertEqual(values[-2:], [math.inf, math.inf])
+
+    @unittest.skipIf(optimize is None, "needs SciPy")
+    def test_the_tools_end_with_the_right_numbers(self):
+        """Oracle: the formulas of shape_value, 25 starts. The four inputs ended with a traceback."""
+        import syst_templates as st
+        rng = random.Random(6)
+        for key, args in (("significance", ["shape-significance", "--seed", "1", "--toys", "0"]), ("goodness_of_fit", ["shape-gof", "--seed", "1", "--toys", "0"]),
+                          ("limit", ["shape-limit", "--seed", "1", "--toys", "0"]), ("template_fit", ["fit", "--compare-on", "observed"])):
+            with self.subTest(key):
+                doc = CARDS[key]
+                code, out = run(st.main if key == "template_fit" else ll.main, args, doc)
+                self.assertEqual(code, 0, out)
+                k, wide = len(doc["nuisances"]), sum(b["n"] - b["b"] for b in doc["bins"]) / sum(b["s"] for b in doc["bins"])
+                starts = [[max(rng.uniform(0, 2) * wide, 0.1), *(rng.gauss(0, 1.5) for _ in range(k))] for _ in range(25)]
+                best = lowest(lambda z, doc=doc: shape_value(doc, z[0], z[1:]), starts, 0.0)
+                if key == "goodness_of_fit":
+                    self.assertAlmostEqual(out["statistic"], 2 * best.fun, delta=1e-3)
+                elif key == "significance":
+                    none = lowest(lambda z, doc=doc: shape_value(doc, 0.0, z), [s[1:] for s in starts])
+                    self.assertAlmostEqual(out["q0_observed"], 2 * (none.fun - best.fun), delta=1e-3)
+                elif key == "template_fit":
+                    self.assertAlmostEqual(shape_value(doc, out["result"]["mu_hat"], list(out["result"]["theta"].values())), best.fun, delta=1e-3)
+                else:
+                    self.assertAlmostEqual(out["best_fit_mu"], best.x[0], delta=2e-2)
+
+
+if __name__ == "__main__":
+    unittest.main()
