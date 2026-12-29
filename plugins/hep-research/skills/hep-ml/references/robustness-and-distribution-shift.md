@@ -190,7 +190,8 @@ raise the part without a decision.
 | 5% of the weight; 20,000 unit rows beside 800 single weighted rows | 3% | 20% | 50% | 67% | 81% |
 | 2% of the weight; 5,000 weighted rows (simulation) beside 20 unit runs of 100 rows (data) | 0% | 0.2% | 11% | 36% | 61% |
 
-These are false alarms among 400 comparisons each, and each of them in the last two rows had the `remark`. This holds for a flag. When the heavy rows
+These are false alarms among 400 comparisons each. Every false alarm of the last two rows in which the flag was really missing had the `remark`;
+in the row with 800 single weighted rows 30 of 883 had none, all 11 at weight 5 among them. This holds for a flag. When the heavy rows
 are a tail of a continuous feature (5% of the weight, rows 100 times heavier, 20 weighted runs of 40 beside 20,000 unit rows), 15 of 60
 comparisons were `true` before the test for missed groups, 8 of them by the classifier test alone, and only 6 had a `remark`. In five kinds of real shift between weighted samples it appeared in 0% to
 2.5%.
