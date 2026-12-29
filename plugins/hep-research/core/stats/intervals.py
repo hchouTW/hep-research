@@ -179,7 +179,7 @@ SEVERAL_NOTE = ("-ln L has several minima; the lowest one found is used. The sea
 POSSIBLE_NOTE = ("the up and down variations of {} do not lie on different sides, which easily gives -ln L several minima. One was found, but "
                  "a lower one cannot be excluded{}")
 FIT_RATE = ": in random cards the search missed the lowest one in none of 1,160 accepted best fits"
-CLS_RATE = ": in random cards the search missed the lowest one in 2 of 1,209 accepted asymptotic CLs results"
+CLS_RATE = ": in random cards the search missed the lowest one in 2 of 1,212 accepted asymptotic CLs results"
 TEMPLATE_RATE = ": in random template sets the search missed the lowest one in none of {} accepted results"
 FREE_NOTE = "nothing constrains {}, in which -ln L can have several minima. One was found, but a lower one cannot be excluded"
 FAR_NOTE = ("fits lie {:.0f} standard deviations or more from the best fit. Nuisances are pulled far there, and a lower minimum cannot be "

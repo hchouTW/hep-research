@@ -1179,7 +1179,7 @@ wrong, or the interval was empty, with status ok, when one signal event was a sm
   of a systematic do not lie on different sides (also when one of the factors is exactly 1), when a free nuisance can
   have several minima, or when a fit of the data lies more than 8 standard deviations above the best one.
   A minimum that no start reaches cannot be excluded. In random models with an independent reference this happened in
-  none of 1,160 accepted best fits and in 2 of 1,209 accepted asymptotic `cls` results; in none of 451 `shape-limit`,
+  none of 1,160 accepted best fits and in 2 of 1,212 accepted asymptotic `cls` results; in none of 451 `shape-limit`,
   477 `shape-significance`, 461 `shape-gof` and 611 `syst_templates.py fit` results; and in `oscillation_stats.py` with
   a free mass splitting in 1 of 370 best and 1 of 1,379 conditional fits. All four misses had a warning. Before the last
   correction another set of random models gave up to 1.6 % (`syst_templates.py` 7 of 445). Toys get the same search. A

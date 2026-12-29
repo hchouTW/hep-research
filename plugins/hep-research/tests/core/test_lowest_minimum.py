@@ -211,9 +211,9 @@ class Safeguards(unittest.TestCase):
             return real(prob, found, expand, points, held)
         with mock.patch.object(iv.Problem, "_descents", look):
             self.assertEqual(run("cls", CARDS["equation"], "--cl", "0.99")[0], 0)
-        data = seen[0][0]
-        self.assertIsNotNone(data.asimov)
-        self.assertTrue([1 for prob, held, scan in seen if prob is data.asimov and not held and not scan])
+        first = seen[0][0]
+        self.assertIsNotNone(first.asimov)
+        self.assertTrue([1 for prob, held, scan in seen if prob is first.asimov and not held and not scan])
 
     def test_a_limit_beside_a_refused_fit_is_searched_again(self):
         """A root search takes the side of a refused fit from its -ln L; a root within 2 % of such a fit is not taken from it."""
@@ -229,15 +229,15 @@ class Safeguards(unittest.TestCase):
 
                     def fit_record(self, _dataset, _glob):
                         return self
-                data, asimov = One(), One()
+                measured, asimov = One(), One()
 
                 def statistic(mu, prob):
                     fits.append(prob.scan)
-                    if prob.scan and prob is data:
+                    if prob.scan and prob is measured:
                         prob.side_only.append(2.0 * (1.0 + distance))
                     return mu * mu
                 chosen = mock.Mock(statistic=statistic)
-                values, *_ = iv._searched_limits(data, asimov, (None, None), chosen,
+                values, *_ = iv._searched_limits(measured, asimov, (None, None), chosen,
                                                  [(lambda q, _a: lambda mu: 4.0 - q(mu), iv.MEASURED, 100.0)], (0.0, 1.0))
                 self.assertAlmostEqual(values[0], 2.0, places=6)
                 self.assertEqual(fits.count(False) > 3, again, fits)
