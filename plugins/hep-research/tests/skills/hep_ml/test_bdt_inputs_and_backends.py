@@ -131,19 +131,16 @@ class Reading(InFolder):
             self.assertEqual(state["rounded_sentinels"], {"f1": {"declared": declared, "stored": stored, "rows": 1}})
         self.assertEqual(self.read(table, missing_values={"f1": -5})["rounded_sentinels"], {})
 
-    def test_the_forms_of_a_sentinel_follow_the_rule_of_the_network_tools(self):
-        """The same values are missing as with training_data.is_sentinel, but for numbers that single precision cannot hold: there 0 is a value."""
+    def test_the_forms_of_a_sentinel_are_those_of_the_network_tools(self):
+        """One function for both sides. Numbers that single precision cannot hold have one form: there 0 is a value."""
         import training_data
+        self.assertIs(training_data.is_sentinel, bdt_inputs.table_reader.is_sentinel)
         for value in (-999, -999.0, 0, 0.1, 1e-3, 99999999, 2 ** 30, -999.9, "-7", 1e300, 1e-50):
-            forms = bdt_inputs.sentinel_forms(np, value)
+            forms = bdt_inputs.table_reader.sentinel_forms(value)
             with self.subTest(value), np.errstate(over="ignore"):
                 self.assertEqual(forms[0], float(value))
-                if value in (1e300, 1e-50):
-                    self.assertEqual(forms, [value])
-                else:
-                    self.assertTrue(training_data.is_sentinel(np.array(forms), [value]).all())
-                    self.assertEqual(set(forms), {float(value), float(np.float32(float(value)))})
-        self.assertEqual(bdt_inputs.sentinel_forms(np, float(np.float32(-999.1))), [float(np.float32(-999.1)), -999.1])
+                self.assertEqual(set(forms), {float(value)} if value in (1e300, 1e-50) else {float(value), float(np.float32(float(value)))})
+        self.assertEqual(bdt_inputs.table_reader.sentinel_forms(float(np.float32(-999.1))), [float(np.float32(-999.1)), -999.1])
 
     def test_numbers_as_text(self):
         table = events(50)
@@ -341,20 +338,31 @@ class Reading(InFolder):
     @unittest.skipUnless(HAS_ROOT, "uproot not installed")
     def test_fields_that_an_rntuple_got_later(self):
         """uproot cannot write such a file; a stand-in has the records of the format: field 3 inside field 2, both late."""
+        import table_reader
         import uproot
         field, column = (lambda name, parent: types.SimpleNamespace(field_name=name, parent_field_id=parent)), types.SimpleNamespace
         source = unittest.mock.MagicMock(classname="ROOT::RNTuple", field_records=[field("a", 0), field("b", 1), field("v", 2), field("_0", 2)],
                                          column_records=[column(field_id=0, first_element_index=0), column(field_id=1, first_element_index=9),
                                                          column(field_id=3, first_element_index=4)])
-        source.__enter__.return_value = source
-        with unittest.mock.patch.object(uproot, "open", return_value={"t": source}):
-            self.assertEqual(bdt_inputs.late_fields(self.folder / "x.root", "t", ["a", "v", "b"]), ["v", "b"])
+        with unittest.mock.patch.object(table_reader, "_root_tree", return_value=contextlib.nullcontext((source, []))):
+            self.assertEqual(table_reader.late_fields(self.folder / "x.root", "t", ["a", "v", "b"]), ["v", "b"])
         with uproot.recreate(self.folder / "events.root") as out:
             out.mkrntuple("events", events(50))
         with unittest.mock.patch(f"{__name__}.write_table"):
             self.assertEqual(self.read(None, ".root")["warnings"], [])
-            with unittest.mock.patch.object(bdt_inputs, "late_fields", return_value=["f1"]):
+            with unittest.mock.patch.object(table_reader, "late_fields", return_value=["f1"]):
                 self.assertRegex(self.read(None, ".root")["warnings"][0], r"\['f1'\] were added to the RNTuple")
+
+    def test_a_feature_that_chance_leaves_out_of_a_class_is_not_announced(self):
+        """Filled in k of 2,000 events, whatever the class: the class without one should hold at least 5, else nothing is said."""
+        y = np.arange(2000) % 4 == 0  # a quarter is signal
+        for filled, count, warned in ((~y, 19, False), (~y, 20, True), (y, 6, False), (y, 7, True)):
+            x = np.full((2000, 1), np.nan)
+            x[np.flatnonzero(filled)[:count]] = 1.0
+            found = bdt_inputs.missing_in_one_class(np, x, y.astype(float), ["rare"])
+            with self.subTest(count=count):
+                self.assertEqual(len(found), int(warned))
+                self.assertIn(f"one in {count} events" if warned else "", "".join(found))
 
     def test_a_feature_that_one_class_never_has_is_announced(self):
         table = events(50)
@@ -460,6 +468,14 @@ class Reading(InFolder):
                 bdt_inputs.keep_inputs(types.SimpleNamespace(data=str(folder), config="bdt.json", out_dir=str(place)), {})
 
     @unittest.skipUnless(HAS_XGB, "xgboost not installed")
+    def test_a_folder_with_the_name_of_a_result_is_refused(self):
+        (self.folder / "out/scores.csv").mkdir(parents=True)
+        code, answer, folder = self.train(events(50))
+        self.assertEqual((code, [p.name for p in folder.iterdir()]), (2, ["scores.csv"]))
+        self.assertIn("is a folder", answer["error"])
+        (folder / "scores.csv").rename(folder / "old scores")
+        self.assertNotIn("is a folder", self.train(events(50))[1].get("error", ""))
+
     def test_inputs_beside_the_results_and_a_second_run_are_fine(self):
         """Files of an earlier run are replaced as before; the inputs may lie in the output folder under other names."""
         for _ in range(2):

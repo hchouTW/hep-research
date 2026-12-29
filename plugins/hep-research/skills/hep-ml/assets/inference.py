@@ -643,6 +643,8 @@ def calibration_warnings(path: str, doc: dict) -> list[str]:
     block = doc["calibration"]
     words = dict.fromkeys(w for w in (block.get("outcome"), doc.get("verdict")) if isinstance(w, str) and w in JUDGED)
     judged = [JUDGED[w] for w in words]
+    if not judged and doc.get("inconclusive_tests"):  # two classes: the verdict rests on the ECE, the test of the log-odds is undecided
+        judged.append(JUDGED["inconclusive"])
     check = block.get("sample_check")
     if isinstance(check, dict) and check.get("disjoint") is False:
         judged.append("the map was judged on its own fit sample, which says nothing about other events")
