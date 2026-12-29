@@ -75,7 +75,7 @@
   "variant": "failed fits dropped in silence",
   "failed": true,
   "by": [
-   "test_every_outcome"
+   "test_trees_without_a_split"
   ],
   "as_wanted": true
  },

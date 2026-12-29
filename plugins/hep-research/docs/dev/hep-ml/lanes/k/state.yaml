@@ -1,11 +1,16 @@
 unit: K
-status: gates-running
+status: built, waits for the review
 branch: task/hep-ml-k
 base: 27e173696ccfc0bae0f86921f6f4e8c708d0df51   # head of train 29
-head: see the gates entry   # the commit of the gates is in STATE.json; later commits change only this folder
+code_head: 614b7bf2e8a45824b77f441785a5970f81559a04   # last commit that changes a script, a test or a page; later commits change only this folder
 card_sha256: 5467e9c85029952f0f9dd6ff573facf315f485941e717551cc6aa725c57479b7   # fixed before the first counted run, unchanged since
 studies:
   counted: {commit: 1527a14aef0d9b7b312f26db99972be36cd268c5, rows: 10, not_met: [], result: studies/rows-result.json}
-  broken_variants: {variants: 40, caught: 40, unchanged_script: passes, result: studies/variants-result.json}
-  largest_input: {events: 5000000, columns: 6, runs: 100, processes: 4, seconds: 214, peak_memory_of_one_process_gb: 0.89}
-  after_the_studies: "the script changed in one place: the report names the problems of runs without a result. No number depends on it"
+  broken_variants: {commit: 614b7bf2e8a45824b77f441785a5970f81559a04, variants: 40, caught: 40, unchanged_script: passes, result: studies/variants-result.json}
+  largest_input: {events: 5000000, columns: 6, runs: 100, processes: 4, seconds: 214, peak_memory_of_one_process_gb: 0.89, result: studies/largest-input-result.json}
+  after_the_counted_runs: >-
+    The script changed in the report of failed runs and in some names. Row S was repeated at the code head: every number of the report is the same
+    (only the time and the checksum of the configuration, which holds a temporary path, differ). The other rows were not repeated.
+runs_not_used:
+  - "gates at 4bb6f1553: naming, one missing time limit in a test and an example file name failed; fixed"
+  - "gates and broken variants at db46dfebc: a wrong edit broke one test, so every variant failed for that reason, the unchanged script too; fixed and repeated"
