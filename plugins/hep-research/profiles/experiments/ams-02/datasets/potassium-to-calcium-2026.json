@@ -1,0 +1,179 @@
+{
+ "contract_version": "3.28.0",
+ "artifact_id": "ams02-dataset-potassium-to-calcium-2026",
+ "artifact_type": "dataset-record",
+ "objective": "Values of a published AMS-02 result transcribed from the official data table: Potassium-to-calcium flux ratio (PRL 136, 241002, 2026)",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.94.0",
+  "contracts": "3.28.0",
+  "profiles": {
+   "experiment:ams-02": "2.5.0"
+  }
+ },
+ "provenance": {
+  "producer_skill": "hep-theory",
+  "created": "2026-12-29",
+  "tool": "CSV transcription script (Python csv module; not shipped), values compared with the PDF tables",
+  "evidence_ids": [
+   "ams02:S15",
+   "ams02:C274",
+   "ams02:C258"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "observed",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [
+  "[N2, E1] absolute rigidity-scale width for this table: the paper gives only the misalignment part, 1/34 TV^-1 (C259), not the magnetic-field part as a number; the per-bin rigidity-scale column gives the effect on the ratio",
+  "[H2] bin-to-bin correlations of every systematic component (P22)"
+ ],
+ "extension": {
+  "dataset_id": "ams02:potassium-to-calcium-2026",
+  "source_evidence_ids": [
+   "ams02:S15"
+  ],
+  "covariance": {
+   "status": "absent",
+   "note": "the table gives no bin-to-bin or component correlations; every component is marked correlation 'unknown' until H2 models them (P22)"
+  },
+  "period": {
+   "start": "2011-05-19",
+   "end": "2024-11-26",
+   "evidence": "claim C30"
+  },
+  "status": "published",
+  "experiment_profile": "experiment:ams-02",
+  "ams02:method_module": {
+   "module": "modules/species/nuclei-and-isotopes.md",
+   "claims": [
+    "ams02:C30",
+    "ams02:C258",
+    "ams02:C259",
+    "ams02:C260"
+   ]
+  },
+  "ams02:transcription": {
+   "claim": "ams02:C274",
+   "source_url": "https://ams02.space/sites/default/files/publication/202601/table-s11.csv",
+   "accessed": "2026-12-29",
+   "sha256": "ed4f1abf807219acde12d4a9e465783ef1e9dbaf4011389cfcfba96a58fdd4be",
+   "file": "table-s11.csv",
+   "table": "Supplemental Table SXI (PRL 136, 241002)",
+   "data_page": "https://ams02.space/publications/202601",
+   "source_order": "official AMS data table (first in the D4 source order)",
+   "method": "CSV read with the Python csv module; numbers parsed with float(); no rounding, unit change or recomputation"
+  },
+  "ams02:roles": [
+   "latest potassium-to-calcium flux ratio (13.5 years)"
+  ],
+  "observable": {
+   "quantity": "ratio",
+   "process": "cosmic rays at the detector location",
+   "species": [
+    {
+     "name": "potassium"
+    },
+    {
+     "name": "calcium"
+    }
+   ],
+   "variables": [
+    {
+     "name": "rigidity",
+     "unit": "GV",
+     "edges": [2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 33.5, 38.9, 45.1, 52.2, 60.3, 69.7, 80.5, 93.0, 108.0, 125.0, 147.0, 175.0, 211.0, 259.0, 330.0, 441.0, 660.0, 1200.0]
+    }
+   ],
+   "phase_space": {
+    "definition": "as defined in the source paper; top of the AMS instrument",
+    "fiducial": true
+   },
+   "level": "crflux:top-of-instrument",
+   "frame": "detector location",
+   "normalization": {
+    "kind": "exposure",
+    "value": "not-applicable",
+    "convention": "ratio of exposure-normalized quantities; normalization enters through the numerator and denominator"
+   },
+   "bin_semantics": "bin-averaged",
+   "unit": "1",
+   "conventions": {
+    "energy_variable": "rigidity",
+    "ams02:rigidity_definition": "R = pc/(Ze) in GV; p = |Z|R/c; rigidity is not momentum"
+   },
+   "validity_range": {
+    "variable": "rigidity",
+    "min": 2.15,
+    "max": 1200.0,
+    "unit": "GV"
+   },
+   "ams02:bin_semantics_evidence": "ams02:C258"
+  },
+  "data": {
+   "edges": [2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 33.5, 38.9, 45.1, 52.2, 60.3, 69.7, 80.5, 93.0, 108.0, 125.0, 147.0, 175.0, 211.0, 259.0, 330.0, 441.0, 660.0, 1200.0],
+   "values": [0.512, 0.5125, 0.5247, 0.5203, 0.5276, 0.518, 0.5064, 0.501, 0.5, 0.4962, 0.4852, 0.4975, 0.4865, 0.4862, 0.4681, 0.4713, 0.4727, 0.4549, 0.4579, 0.4401, 0.4415, 0.4343, 0.4206, 0.4135, 0.4074, 0.4047, 0.3964, 0.3857, 0.3735, 0.3795, 0.3666, 0.3446, 0.3445, 0.3425, 0.3082, 0.3452, 0.3162, 0.2758, 0.2547, 0.2955, 0.2616, 0.2679, 0.281, 0.2147, 0.1877, 0.2536, 0.2154],
+   "unit": "1",
+   "uncertainties": [
+    {
+     "name": "statistical",
+     "kind": "statistical",
+     "values": [0.0217, 0.0113, 0.0101, 0.00912, 0.00872, 0.00829, 0.00798, 0.00741, 0.0073, 0.0073, 0.00714, 0.00728, 0.00711, 0.00718, 0.0072, 0.00757, 0.00799, 0.008, 0.00879, 0.00868, 0.00908, 0.00935, 0.00945, 0.0096, 0.00974, 0.0101, 0.00997, 0.0103, 0.0106, 0.00823, 0.00923, 0.0101, 0.0116, 0.0132, 0.0139, 0.0177, 0.0186, 0.0189, 0.0204, 0.0253, 0.0257, 0.0312, 0.0353, 0.0346, 0.0368, 0.0523, 0.0629],
+     "correlation": "unknown",
+     "ams02:source_column": "K/Ca_flux_ratio_statistical_error",
+     "ams02:time_class": "statistical (per period)"
+    },
+    {
+     "name": "acceptance",
+     "kind": "systematic",
+     "values": [0.0273, 0.0258, 0.0254, 0.0244, 0.0243, 0.0235, 0.0228, 0.0225, 0.0224, 0.0222, 0.0218, 0.0224, 0.022, 0.0221, 0.0214, 0.0216, 0.0218, 0.0211, 0.0213, 0.0205, 0.0206, 0.0204, 0.0198, 0.0195, 0.0192, 0.0191, 0.0188, 0.0183, 0.0177, 0.0181, 0.0175, 0.0165, 0.0166, 0.0166, 0.0151, 0.017, 0.0158, 0.0139, 0.0131, 0.0155, 0.0142, 0.0151, 0.0168, 0.0138, 0.0135, 0.0215, 0.024],
+     "correlation": "unknown",
+     "ams02:source_column": "K/Ca_flux_ratio_error_acceptance",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "unfolding",
+     "kind": "systematic",
+     "values": [0.208, 0.107, 0.0495, 0.018, 0.00625, 0.00422, 0.00461, 0.00495, 0.00514, 0.0051, 0.00484, 0.0047, 0.00425, 0.00386, 0.00332, 0.00296, 0.00263, 0.00223, 0.00199, 0.00171, 0.00153, 0.00135, 0.00118, 0.00105, 0.000935, 0.000848, 0.000758, 0.000674, 0.000598, 0.000542, 0.000484, 0.000495, 0.000623, 0.000819, 0.000967, 0.00139, 0.00158, 0.00169, 0.00188, 0.00262, 0.00282, 0.00356, 0.00466, 0.00458, 0.00536, 0.0105, 0.0151],
+     "correlation": "unknown",
+     "ams02:source_column": "K/Ca_flux_ratio_error_unfolding",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    },
+    {
+     "name": "rigidity_scale",
+     "kind": "systematic",
+     "values": [1.21e-05, 9.51e-06, 2.09e-05, 1.91e-05, 8.46e-06, 5.32e-06, 1.69e-05, 2.37e-05, 2.54e-05, 1.9e-05, 2.11e-06, 1.05e-05, 1.66e-05, 1.7e-05, 1.94e-05, 2.44e-05, 3.06e-05, 3.63e-05, 4.4e-05, 4.95e-05, 5.7e-05, 6.3e-05, 6.69e-05, 6.96e-05, 7.08e-05, 7.31e-05, 7.54e-05, 7.82e-05, 8.14e-05, 9.38e-05, 0.000108, 0.000122, 0.000147, 0.000182, 0.000203, 0.00028, 0.000312, 0.000323, 0.000342, 0.000445, 0.000442, 0.000516, 0.000646, 0.000619, 0.000703, 0.00123, 0.00129],
+     "correlation": "unknown",
+     "ams02:source_column": "K/Ca_flux_ratio_error_rigidity_scale",
+     "ams02:time_class": "not-applicable: time-integrated table (one period)"
+    }
+   ]
+  },
+  "ams02:systematic_total": {
+   "source_column": "K/Ca_flux_ratio_error_systematic_total",
+   "values": [0.209, 0.11, 0.0556, 0.0304, 0.0251, 0.0239, 0.0233, 0.023, 0.023, 0.0228, 0.0223, 0.0229, 0.0224, 0.0225, 0.0217, 0.0218, 0.022, 0.0212, 0.0214, 0.0206, 0.0207, 0.0204, 0.0198, 0.0195, 0.0192, 0.0191, 0.0188, 0.0183, 0.0178, 0.0181, 0.0175, 0.0165, 0.0166, 0.0166, 0.0151, 0.0171, 0.0159, 0.014, 0.0132, 0.0158, 0.0145, 0.0156, 0.0174, 0.0146, 0.0145, 0.0239, 0.0283],
+   "note": "total systematic error as tabulated; the per-source components above combine to it in quadrature within the rounding shown in max_relative_difference",
+   "max_relative_difference": 0.005
+  },
+  "ams02:systematics": {
+   "per_source": [
+    "acceptance",
+    "unfolding",
+    "rigidity_scale"
+   ],
+   "total_column": "K/Ca_flux_ratio_error_systematic_total"
+  },
+  "ams02:representative_abscissa": {
+   "tabulated": false,
+   "definition": "the table gives bin edges only; the paper plots points at R~ calculated for a flux proportional to R^-2.7; plotting only, fits use bin integrals (P19)",
+   "claim": "ams02:C258"
+  },
+  "ams02:quotient_check": "the tabulated ratio is not everywhere the quotient of the tabulated fluxes: the median difference is 0.02%, but in 441-660 GV the table gives 0.2536 and the quotient is 0.2758 (PDF and CSV agree on all three numbers); the paper gives no reason. The figures repeat the difference: Fig. S9(c) shows the tabulated ratio, Fig. 3(c) the flux of Table SIV (marker positions read 2026-12-29). Use the tabulated ratio with its errors; the systematic errors of the two fluxes are correlated"
+ }
+}

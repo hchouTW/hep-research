@@ -1,0 +1,551 @@
+{
+ "problem_id": "trigger-space-spectrometer-binned",
+ "status": [
+  "synthetic",
+  "optimization-biased"
+ ],
+ "optimization_label": "optimization-biased",
+ "figure_of_merit": "yield",
+ "front": [
+  {
+   "design": {
+    "threshold": 3.75,
+    "planes": 4,
+    "offline_cut": 4.25
+   },
+   "sample_role": "optimization",
+   "figure_of_merit": 139691.53565371165,
+   "optimization_label": "optimization-biased",
+   "use": 0.07365560862633681,
+   "within_constraints": true,
+   "yields": {
+    "negative": 139691.53565371165
+   },
+   "columns": [
+    {
+     "column": "low_cutoff",
+     "rate_hz": 2356.979476042778,
+     "bandwidth_Bps": 4193219.30855615,
+     "condition_bins": [
+      {
+       "id": "cutoff_01",
+       "rate_hz": 2356.979476042778,
+       "bandwidth_Bps": 4193219.30855615,
+       "input_rate_hz": 2356.979476042778,
+       "live_fraction": 0.5857908774085131
+      },
+      {
+       "id": "cutoff_02",
+       "rate_hz": 2317.06285775401,
+       "bandwidth_Bps": 4161771.7764705867,
+       "input_rate_hz": 2317.06285775401,
+       "live_fraction": 0.589929134277552
+      },
+      {
+       "id": "cutoff_03",
+       "rate_hz": 1605.1234117860945,
+       "bandwidth_Bps": 2854283.327807486,
+       "input_rate_hz": 1605.1234117860945,
+       "live_fraction": 0.6749746946002101
+      }
+     ]
+    },
+    {
+     "column": "middle_cutoff",
+     "rate_hz": 877.6049056179774,
+     "bandwidth_Bps": 1647684.3134831453,
+     "condition_bins": [
+      {
+       "id": "cutoff_04",
+       "rate_hz": 877.6049056179774,
+       "bandwidth_Bps": 1647684.3134831453,
+       "input_rate_hz": 877.6049056179774,
+       "live_fraction": 0.7915892241068501
+      },
+      {
+       "id": "cutoff_05",
+       "rate_hz": 350.15931573033714,
+       "bandwidth_Bps": 657514.7719101124,
+       "input_rate_hz": 350.15931573033714,
+       "live_fraction": 0.9049382341459685
+      },
+      {
+       "id": "cutoff_06",
+       "rate_hz": 134.46565997191007,
+       "bandwidth_Bps": 254015.2560393258,
+       "input_rate_hz": 134.46565997191007,
+       "live_fraction": 0.9612244942017969
+      }
+     ]
+    },
+    {
+     "column": "high_cutoff",
+     "rate_hz": 80.2748125757577,
+     "bandwidth_Bps": 156368.496969697,
+     "condition_bins": [
+      {
+       "id": "cutoff_07",
+       "rate_hz": 80.2748125757577,
+       "bandwidth_Bps": 156368.496969697,
+       "input_rate_hz": 80.2748125757577,
+       "live_fraction": 0.9764838818210695
+      },
+      {
+       "id": "cutoff_08",
+       "rate_hz": 38.0961509090909,
+       "bandwidth_Bps": 74031.67272727273,
+       "input_rate_hz": 38.0961509090909,
+       "live_fraction": 0.9887002972812727
+      },
+      {
+       "id": "cutoff_09",
+       "rate_hz": 25.34592242424242,
+       "bandwidth_Bps": 49300.1696969697,
+       "input_rate_hz": 25.34592242424242,
+       "live_fraction": 0.9924536043801165
+      },
+      {
+       "id": "cutoff_10",
+       "rate_hz": 16.031095454545465,
+       "bandwidth_Bps": 31182.787878787898,
+       "input_rate_hz": 16.031095454545465,
+       "live_fraction": 0.9952136902999392
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "design": {
+    "threshold": 3.75,
+    "planes": 3,
+    "offline_cut": 4.25
+   },
+   "sample_role": "optimization",
+   "figure_of_merit": 152613.62077341301,
+   "optimization_label": "optimization-biased",
+   "use": 0.0817982628689839,
+   "within_constraints": true,
+   "yields": {
+    "negative": 152613.62077341301
+   },
+   "columns": [
+    {
+     "column": "low_cutoff",
+     "rate_hz": 2617.5444118074847,
+     "bandwidth_Bps": 4724013.3085561525,
+     "condition_bins": [
+      {
+       "id": "cutoff_01",
+       "rate_hz": 2617.5444118074847,
+       "bandwidth_Bps": 4724013.3085561525,
+       "input_rate_hz": 2617.5444118074847,
+       "live_fraction": 0.5601414574606515
+      },
+      {
+       "id": "cutoff_02",
+       "rate_hz": 2572.078933133689,
+       "bandwidth_Bps": 4681486.776470587,
+       "input_rate_hz": 2572.078933133689,
+       "live_fraction": 0.5644539589998069
+      },
+      {
+       "id": "cutoff_03",
+       "rate_hz": 1814.307178331549,
+       "bandwidth_Bps": 3280748.3278074865,
+       "input_rate_hz": 1814.307178331549,
+       "live_fraction": 0.6475458660681116
+      }
+     ]
+    },
+    {
+     "column": "middle_cutoff",
+     "rate_hz": 967.2755460674155,
+     "bandwidth_Bps": 1829081.1134831454,
+     "condition_bins": [
+      {
+       "id": "cutoff_04",
+       "rate_hz": 967.2755460674155,
+       "bandwidth_Bps": 1829081.1134831454,
+       "input_rate_hz": 967.2755460674155,
+       "live_fraction": 0.7750840466566221
+      },
+      {
+       "id": "cutoff_05",
+       "rate_hz": 376.19255842696657,
+       "bandwidth_Bps": 710289.1719101124,
+       "input_rate_hz": 376.19255842696657,
+       "live_fraction": 0.8985874288510627
+      },
+      {
+       "id": "cutoff_06",
+       "rate_hz": 147.73368075842689,
+       "bandwidth_Bps": 280861.65603932575,
+       "input_rate_hz": 147.73368075842689,
+       "live_fraction": 0.9575608053047
+      }
+     ]
+    },
+    {
+     "column": "high_cutoff",
+     "rate_hz": 87.73174712121222,
+     "bandwidth_Bps": 171364.49696969707,
+     "condition_bins": [
+      {
+       "id": "cutoff_07",
+       "rate_hz": 87.73174712121222,
+       "bandwidth_Bps": 171364.49696969707,
+       "input_rate_hz": 87.73174712121222,
+       "live_fraction": 0.9743554287749605
+      },
+      {
+       "id": "cutoff_08",
+       "rate_hz": 41.420247272727266,
+       "bandwidth_Bps": 80763.67272727274,
+       "input_rate_hz": 41.420247272727266,
+       "live_fraction": 0.9877264380099455
+      },
+      {
+       "id": "cutoff_09",
+       "rate_hz": 27.764172121212113,
+       "bandwidth_Bps": 54164.1696969697,
+       "input_rate_hz": 27.764172121212113,
+       "live_fraction": 0.9917395517160229
+      },
+      {
+       "id": "cutoff_10",
+       "rate_hz": 17.774296969696987,
+       "bandwidth_Bps": 34697.787878787894,
+       "input_rate_hz": 17.774296969696987,
+       "live_fraction": 0.9946959934055923
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "design": {
+    "threshold": 2.5,
+    "planes": 4,
+    "offline_cut": 3.0
+   },
+   "sample_role": "optimization",
+   "figure_of_merit": 280176.9368718708,
+   "optimization_label": "optimization-biased",
+   "use": 0.1036775802085561,
+   "within_constraints": true,
+   "yields": {
+    "negative": 280176.9368718708
+   },
+   "columns": [
+    {
+     "column": "low_cutoff",
+     "rate_hz": 3317.682566673795,
+     "bandwidth_Bps": 6201641.176470585,
+     "condition_bins": [
+      {
+       "id": "cutoff_01",
+       "rate_hz": 3217.3104422887654,
+       "bandwidth_Bps": 5946727.708556149,
+       "input_rate_hz": 3217.3104422887654,
+       "live_fraction": 0.5088558388319284
+      },
+      {
+       "id": "cutoff_02",
+       "rate_hz": 3317.682566673795,
+       "bandwidth_Bps": 6201641.176470585,
+       "input_rate_hz": 3317.682566673795,
+       "live_fraction": 0.5011765696319808
+      },
+      {
+       "id": "cutoff_03",
+       "rate_hz": 2374.012124278074,
+       "bandwidth_Bps": 4421050.127807486,
+       "input_rate_hz": 2374.012124278074,
+       "live_fraction": 0.5840426794014977
+      }
+     ]
+    },
+    {
+     "column": "middle_cutoff",
+     "rate_hz": 1231.1119921348306,
+     "bandwidth_Bps": 2363162.713483145,
+     "condition_bins": [
+      {
+       "id": "cutoff_04",
+       "rate_hz": 1231.1119921348306,
+       "bandwidth_Bps": 2363162.713483145,
+       "input_rate_hz": 1231.1119921348306,
+       "live_fraction": 0.7302822348937746
+      },
+      {
+       "id": "cutoff_05",
+       "rate_hz": 518.0753786516857,
+       "bandwidth_Bps": 997770.7719101127,
+       "input_rate_hz": 518.0753786516857,
+       "live_fraction": 0.865484185815047
+      },
+      {
+       "id": "cutoff_06",
+       "rate_hz": 194.04090603932573,
+       "bandwidth_Bps": 374692.45603932574,
+       "input_rate_hz": 194.04090603932573,
+       "live_fraction": 0.9449899860713856
+      }
+     ]
+    },
+    {
+     "column": "high_cutoff",
+     "rate_hz": 111.22957515151526,
+     "bandwidth_Bps": 218859.49696969707,
+     "condition_bins": [
+      {
+       "id": "cutoff_07",
+       "rate_hz": 111.22957515151526,
+       "bandwidth_Bps": 218859.49696969707,
+       "input_rate_hz": 111.22957515151526,
+       "live_fraction": 0.9677086532873218
+      },
+      {
+       "id": "cutoff_08",
+       "rate_hz": 51.689234545454575,
+       "bandwidth_Bps": 101391.67272727274,
+       "input_rate_hz": 51.689234545454575,
+       "live_fraction": 0.984730017744654
+      },
+      {
+       "id": "cutoff_09",
+       "rate_hz": 34.264015757575756,
+       "bandwidth_Bps": 67236.16969696971,
+       "input_rate_hz": 34.264015757575756,
+       "live_fraction": 0.9898253822515851
+      },
+      {
+       "id": "cutoff_10",
+       "rate_hz": 22.03584393939396,
+       "bandwidth_Bps": 43342.787878787894,
+       "input_rate_hz": 22.03584393939396,
+       "live_fraction": 0.9934326618696232
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "design": {
+    "threshold": 2.5,
+    "planes": 3,
+    "offline_cut": 3.0
+   },
+   "sample_role": "optimization",
+   "figure_of_merit": 307626.8076411286,
+   "optimization_label": "optimization-biased",
+   "use": 0.11603376495053473,
+   "within_constraints": true,
+   "yields": {
+    "negative": 307626.8076411286
+   },
+   "columns": [
+    {
+     "column": "low_cutoff",
+     "rate_hz": 3713.0804784171114,
+     "bandwidth_Bps": 7007319.176470584,
+     "condition_bins": [
+      {
+       "id": "cutoff_01",
+       "rate_hz": 3590.480355978605,
+       "bandwidth_Bps": 6707147.80855615,
+       "input_rate_hz": 3590.480355978605,
+       "live_fraction": 0.4814302468130951
+      },
+      {
+       "id": "cutoff_02",
+       "rate_hz": 3713.0804784171114,
+       "bandwidth_Bps": 7007319.176470584,
+       "input_rate_hz": 3713.0804784171114,
+       "live_fraction": 0.4730538714281498
+      },
+      {
+       "id": "cutoff_03",
+       "rate_hz": 2675.6937810481277,
+       "bandwidth_Bps": 5036107.427807488,
+       "input_rate_hz": 2675.6937810481277,
+       "live_fraction": 0.5547209672853091
+      }
+     ]
+    },
+    {
+     "column": "middle_cutoff",
+     "rate_hz": 1361.5964393258428,
+     "bandwidth_Bps": 2627114.713483147,
+     "condition_bins": [
+      {
+       "id": "cutoff_04",
+       "rate_hz": 1361.5964393258428,
+       "bandwidth_Bps": 2627114.713483147,
+       "input_rate_hz": 1361.5964393258428,
+       "live_fraction": 0.7099857707659291
+      },
+      {
+       "id": "cutoff_05",
+       "rate_hz": 565.7364505617982,
+       "bandwidth_Bps": 1094292.371910113,
+       "input_rate_hz": 565.7364505617982,
+       "live_fraction": 0.8549047639776703
+      },
+      {
+       "id": "cutoff_06",
+       "rate_hz": 217.3140386235954,
+       "bandwidth_Bps": 421805.2560393256,
+       "input_rate_hz": 217.3140386235954,
+       "live_fraction": 0.9387959389209007
+      }
+     ]
+    },
+    {
+     "column": "high_cutoff",
+     "rate_hz": 122.58580772727284,
+     "bandwidth_Bps": 241721.49696969707,
+     "condition_bins": [
+      {
+       "id": "cutoff_07",
+       "rate_hz": 122.58580772727284,
+       "bandwidth_Bps": 241721.49696969707,
+       "input_rate_hz": 122.58580772727284,
+       "live_fraction": 0.9645287396134935
+      },
+      {
+       "id": "cutoff_08",
+       "rate_hz": 56.70678363636369,
+       "bandwidth_Bps": 111543.67272727276,
+       "input_rate_hz": 56.70678363636369,
+       "live_fraction": 0.9832725331619223
+      },
+      {
+       "id": "cutoff_09",
+       "rate_hz": 37.96277333333333,
+       "bandwidth_Bps": 74684.1696969697,
+       "input_rate_hz": 37.96277333333333,
+       "live_fraction": 0.9887394129343126
+      },
+      {
+       "id": "cutoff_10",
+       "rate_hz": 24.385203030303057,
+       "bandwidth_Bps": 48092.787878787894,
+       "input_rate_hz": 24.385203030303057,
+       "live_fraction": 0.9927375678556095
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "design": {
+    "threshold": 1.25,
+    "planes": 3,
+    "offline_cut": 1.75
+   },
+   "sample_role": "optimization",
+   "figure_of_merit": 328508.58003315434,
+   "optimization_label": "optimization-biased",
+   "use": 0.24661792190574877,
+   "within_constraints": true,
+   "yields": {
+    "negative": 328508.58003315434
+   },
+   "columns": [
+    {
+     "column": "low_cutoff",
+     "rate_hz": 7891.773500983961,
+     "bandwidth_Bps": 15474689.808556141,
+     "condition_bins": [
+      {
+       "id": "cutoff_01",
+       "rate_hz": 7891.773500983961,
+       "bandwidth_Bps": 15474689.808556141,
+       "input_rate_hz": 7891.773500983961,
+       "live_fraction": 0.2969533726968813
+      },
+      {
+       "id": "cutoff_02",
+       "rate_hz": 7622.5219401925115,
+       "bandwidth_Bps": 14976154.776470592,
+       "input_rate_hz": 7622.5219401925115,
+       "live_fraction": 0.3042513112954431
+      },
+      {
+       "id": "cutoff_03",
+       "rate_hz": 5750.578356449205,
+       "bandwidth_Bps": 11303174.627807487,
+       "input_rate_hz": 5750.578356449205,
+       "live_fraction": 0.36694911258138074
+      }
+     ]
+    },
+    {
+     "column": "middle_cutoff",
+     "rate_hz": 3005.308734269666,
+     "bandwidth_Bps": 5956841.11348315,
+     "condition_bins": [
+      {
+       "id": "cutoff_04",
+       "rate_hz": 3005.308734269666,
+       "bandwidth_Bps": 5956841.11348315,
+       "input_rate_hz": 3005.308734269666,
+       "live_fraction": 0.5258749899083442
+      },
+      {
+       "id": "cutoff_05",
+       "rate_hz": 1196.9236191011223,
+       "bandwidth_Bps": 2372682.771910111,
+       "input_rate_hz": 1196.9236191011223,
+       "live_fraction": 0.7357934369577154
+      },
+      {
+       "id": "cutoff_06",
+       "rate_hz": 470.6298066011238,
+       "bandwidth_Bps": 934913.6560393259,
+       "input_rate_hz": 470.6298066011238,
+       "live_fraction": 0.8762790833432648
+      }
+     ]
+    },
+    {
+     "column": "high_cutoff",
+     "rate_hz": 232.7682068181819,
+     "bandwidth_Bps": 464154.49696969666,
+     "condition_bins": [
+      {
+       "id": "cutoff_07",
+       "rate_hz": 232.7682068181819,
+       "bandwidth_Bps": 464154.49696969666,
+       "input_rate_hz": 232.7682068181819,
+       "live_fraction": 0.934727543734413
+      },
+      {
+       "id": "cutoff_08",
+       "rate_hz": 118.95537818181839,
+       "bandwidth_Bps": 236943.67272727258,
+       "input_rate_hz": 118.95537818181839,
+       "live_fraction": 0.9655430388005959
+      },
+      {
+       "id": "cutoff_09",
+       "rate_hz": 75.80973696969701,
+       "bandwidth_Bps": 150836.16969696977,
+       "input_rate_hz": 75.80973696969701,
+       "live_fraction": 0.9777628173982857
+      },
+      {
+       "id": "cutoff_10",
+       "rate_hz": 49.749109090909116,
+       "bandwidth_Bps": 99202.78787878777,
+       "input_rate_hz": 49.749109090909116,
+       "live_fraction": 0.9852947393575013
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

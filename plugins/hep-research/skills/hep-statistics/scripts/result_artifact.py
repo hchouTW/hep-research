@@ -88,7 +88,7 @@ CLI_STATUS_ALIASES = {"combined": "ok"}  # success status of combine_measurement
 PARADIGMS = ("frequentist", "bayesian", "likelihood-only")
 DIAGNOSE_STATUS = {"converged": "ok", "not-converged": "failed", "incomplete": "incomplete"}  # bayes_diagnostics.py
 LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied", "optimization-biased",
-          "component-unclosed")  # the last two are sticky (contracts 3.32.0): the gate needs evidence to clear them
+          "component-unclosed", "illustrative")  # the last three are sticky; the gate needs evidence to clear the first two, nothing clears the third
 ENTRY = "skills/hep-statistics/scripts/result_artifact.py"  # key of the declaration in the applicability table
 PATH_RE = re.compile(r"^(?!/)(?!.*\.\./).+\.py$")  # the envelope schema's provenance.code_paths pattern
 

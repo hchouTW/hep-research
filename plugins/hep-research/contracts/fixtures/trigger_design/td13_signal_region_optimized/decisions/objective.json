@@ -1,0 +1,17 @@
+{
+ "record_version": "1.0.0",
+ "decision_id": "objective",
+ "analysis": "synthetic-trigger",
+ "decision": "SYNTHETIC: maximize the yield summed over condition bins",
+ "category": "selection",
+ "actor": {
+  "kind": "human",
+  "id": "synthetic actor"
+ },
+ "time": "2026-11-10T00:00:00Z",
+ "seen": {
+  "through_seq": 2,
+  "entries_sha256": "846e6f14b55c2adb15dcba4cc961d36beaaa31d85a797e4c0291b1bbcefe0125"
+ },
+ "artifacts": []
+}

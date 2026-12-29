@@ -6,6 +6,7 @@ Measurement design and verdict-first measurement review for particle and astropa
 
 - Estimand and observable definition: one-sentence estimand, variables with units and binning, phase space or fiducial definition, result level, frame, normalization kind, bin semantics.
 - Event and candidate selection with cutflows; every selection names its conditional denominator and its validation (metric, threshold, action).
+- Joint trigger and selection design, or the trigger settings alone (a cut on a trained score included), under rate, bandwidth, computing and live-time budgets, delivered as a `trigger-design` artifact with the plan that measures its efficiency.
 - Background estimation: control regions, ABCD, sidebands, fake rates, transfer factors, coupled species, antiparticle backgrounds; each background with an estimator, a control region or constraint, and a closure test.
 - Correction chains: efficiency factors and their denominators, acceptance from generation records, exposure, live and collection time, luminosity, protons on target, data/MC ratios; each correction exactly once.
 - Physical sources of systematic uncertainties, their correlation evidence and evaluation plan (normalization, shape, migration or mixed; `applied_via`; scaling class).
@@ -20,7 +21,7 @@ Measurement design and verdict-first measurement review for particle and astropa
 
 Use when:
 
-- the deliverable is the design or review of an experimental measurement: estimand, observable, selection, cutflow, backgrounds, correction chain, systematics plan, blinding policy;
+- the deliverable is the design or review of an experimental measurement: estimand, observable, selection, cutflow, joint trigger and selection design, backgrounds, correction chain, systematics plan, blinding policy;
 - the measurement is collider, fixed-target, neutrino or cosmic-ray, with or without a profile;
 - the question concerns a named experiment's beams or run conditions for a measurement (load it first even for a quick question).
 
@@ -28,10 +29,10 @@ Not for:
 
 | Need | Hand to |
 |---|---|
-| Response matrix, efficiency or resolution evidence; detector data/MC validation | hep-detector |
+| Response matrix, efficiency or resolution evidence; trigger rates, reference sizing and the optimizer run; detector data/MC validation | hep-detector |
 | Likelihood, intervals, unfolding, combinations, covariance assembly | hep-statistics |
 | Prediction to compare against; theory or model-vs-data comparison | hep-theory |
-| Classifier or BDT training, working point | hep-ml |
+| Classifier or BDT training; working point from the ROC curve alone (a cut on a trained score under a trigger rate or bandwidth budget stays here) | hep-ml |
 | Pipeline code, partition and merge, run manifests | hep-computing |
 | Write-up | hep-authoring |
 
@@ -49,13 +50,14 @@ hep-measurement/
 | Path | Content |
 |---|---|
 | `SKILL.md` | entry point: invariants, workflow, context resolution, resources, handoffs; its front matter carries the routing description and it stays under 12 KiB (12,288 bytes) |
-| `references/` | fourteen method references, routed from `hep-measurement-guide.md` (the code-level pipeline material is hep-computing's analysis-data-pipelines.md) |
+| `references/` | fifteen method references, routed from `hep-measurement-guide.md` (the code-level pipeline material is hep-computing's analysis-data-pipelines.md) |
 | `scripts/` | twenty-one command-line helpers (acceptance from generation records, anisotropy in right ascension, comparison of two analyses of the same data, systematic variations, yield and systematics tables, counting reference, ratio of two yields, blinded-bin masking, analysis-change and spec review, collection time, cosmic-ray helpers, the solar modulation model library (force field, energy-dependent force field, charge-sign-dependent Cholis 2016), spectral-variable transformation, isotope fractions, the naming extractor for samples, regions and variations) |
 | `assets/` | the `measurement-spec` template and its field guide, a synthetic cosmic-ray worked spec, the systematics ledger (CSV), the report template, the measurement-review template and a synthetic review example, a synthetic cosmic-ray spectrum example, an isotope-fraction example |
 
 References, starting from `references/hep-measurement-guide.md` (one reference per question):
 
 - analysis design (triggers, optimization, look-elsewhere at the design stage, blinding), review and deliverables, weights and normalization, histograms and efficiencies, backgrounds, systematics, measurement definitions (unfolding and combination methods belong to hep-statistics), analysis validation (cross-checks, null tests, injection and closure), correction chain.
+- `references/trigger-and-selection-design.md`: a trigger and an offline selection designed together under rate, bandwidth, computing and live-time budgets, in nine steps from the registered objective to the closure test; the result is a `trigger-design` artifact; how trigger systems behave belongs to hep-detector; status `documented`.
 - `references/cosmic-ray-measurements.md`: indexes the cosmic-ray measurement types by linking existing sections and adds the anisotropy measurement design; the statistics of amplitude limits belong to hep-statistics; time-bin covariance and binned-series inference link to hep-statistics' time-series-inference reference; status `documented`.
 - `references/dis-measurements.md`: DIS measurements and beam-polarization asymmetries; status `documented`.
 - `references/rare-event-and-neutrino-measurements.md`: rare-event searches and neutrino measurements; status `documented`.
@@ -71,7 +73,7 @@ Inputs:
 
 Outputs:
 
-- Artifacts written: `measurement-spec` (selection, background and systematics ledgers inside it) in the project's `artifacts_dir` (default `./hep-research-artifacts/`), validated with `python3 "<plugin root>/contracts/validate.py" <artifacts_dir> [--profiles-from <hep-research.project.json>]`.
+- Artifacts written: `measurement-spec` (selection, background and systematics ledgers inside it) and `trigger-design` in the project's `artifacts_dir` (default `./hep-research-artifacts/`), validated with `python3 "<plugin root>/contracts/validate.py" <artifacts_dir> [--profiles-from <hep-research.project.json>]`.
 - Handoff artifacts: `response` (from hep-detector), `measurement-spec` plus inputs (to hep-statistics), `prediction` (hep-theory), `ml-artifact` (hep-ml), `computational-run` (hep-computing), `communication` (hep-authoring).
 - Naming inventories: a working file under `<project>/naming/`, refused inside `artifacts_dir`.
 

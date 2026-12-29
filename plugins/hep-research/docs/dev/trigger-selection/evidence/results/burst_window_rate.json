@@ -1,0 +1,27 @@
+{
+ "seed": 61,
+ "fast": false,
+ "numpy": "2.4.6",
+ "mean_per_window": 2.0,
+ "threshold": 10,
+ "windows_simulated": 199989622.3097711,
+ "probability_per_fixed_bin": 4.649807501726386e-05,
+ "sliding_over_fixed": {
+  "up_crossing": {
+   "ratio": 8.205066474895332,
+   "error": 0.029704335055131495
+  },
+  "reset": {
+   "ratio": 6.586313320942522,
+   "error": 0.026613376405610595
+  },
+  "holdoff": {
+   "ratio": 6.586313320942522,
+   "error": 0.026613376405610595
+  }
+ },
+ "exact_up_crossing_ratio": 8.213211113492434,
+ "declumped_scan_statistic_ratio": 6.570568890793949,
+ "wall_seconds": 1.9,
+ "peak_process_memory_MB": 100
+}

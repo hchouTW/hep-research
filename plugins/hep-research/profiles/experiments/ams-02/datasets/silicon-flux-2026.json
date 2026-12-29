@@ -20,7 +20,8 @@
   "tool": "cr-flux-fits H1 transcription (CSV reader; run log in the campaign outputs, not shipped)",
   "evidence_ids": [
    "ams02:S15",
-   "ams02:C229"
+   "ams02:C229",
+   "ams02:C258"
   ]
  },
  "inputs": [],
@@ -30,7 +31,6 @@
   "unvalidated"
  ],
  "unresolved_inputs": [
-  "[H1 recheck] bin semantics 'bin-averaged' is inferred from the AMS flux definition of the sibling papers; the formula of this paper is not in the ledger",
   "[N2, E1] absolute rigidity- or energy-scale width for this table: not in the ledger; the per-bin rigidity-scale column (where tabulated) gives its effect on the flux",
   "[H2] bin-to-bin correlations of every systematic component (P22)"
  ],
@@ -109,7 +109,7 @@
     "max": 3000.0,
     "unit": "GV"
    },
-   "ams02:bin_semantics_evidence": "[I] AMS flux definition N/(A T dR) per bin (C49, C95, C120); not read for this paper in the ledger"
+   "ams02:bin_semantics_evidence": "ams02:C258"
   },
   "data": {
    "edges": [2.15, 2.4, 2.67, 2.97, 3.29, 3.64, 4.02, 4.43, 4.88, 5.37, 5.9, 6.47, 7.09, 7.76, 8.48, 9.26, 10.1, 11.0, 12.0, 13.0, 14.1, 15.3, 16.6, 18.0, 19.5, 21.1, 22.8, 24.7, 26.7, 28.8, 33.5, 38.9, 45.1, 52.2, 60.3, 69.7, 80.5, 93.0, 108.0, 125.0, 147.0, 175.0, 211.0, 259.0, 330.0, 441.0, 660.0, 1200.0, 3000.0],

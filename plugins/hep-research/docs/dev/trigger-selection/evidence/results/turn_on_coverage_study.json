@@ -1,0 +1,965 @@
+{
+ "seed": 31,
+ "fast": false,
+ "numpy": "2.4.6",
+ "coverage_scan": [
+  {
+   "design": {
+    "low": 0.0,
+    "high": 60.0,
+    "mu": 30.0,
+    "sigma": 5.0
+   },
+   "events_per_bin": 50,
+   "seed": 31,
+   "not_converged": 0,
+   "profile": {
+    "value": 0.68,
+    "error": 0.0014751293095531662,
+    "successes": 68000,
+    "trials": 100000
+   },
+   "hessian": {
+    "value": 0.67596,
+    "error": 0.0014799956000919178,
+    "successes": 67596,
+    "trials": 100000
+   },
+   "threshold_doubled": {
+    "value": 0.84049,
+    "error": 0.0011578811620111212,
+    "successes": 84049,
+    "trials": 100000
+   },
+   "threshold_halved": {
+    "value": 0.51631,
+    "error": 0.0015802974062506152,
+    "successes": 51631,
+    "trials": 100000
+   }
+  },
+  {
+   "design": {
+    "low": 0.0,
+    "high": 60.0,
+    "mu": 30.0,
+    "sigma": 5.0
+   },
+   "events_per_bin": 200,
+   "seed": 32,
+   "not_converged": 0,
+   "profile": {
+    "value": 0.68113,
+    "error": 0.0014737454978784351,
+    "successes": 68113,
+    "trials": 100000
+   },
+   "hessian": {
+    "value": 0.68033,
+    "error": 0.0014747262168566153,
+    "successes": 68033,
+    "trials": 100000
+   },
+   "threshold_doubled": {
+    "value": 0.84018,
+    "error": 0.001158791965858979,
+    "successes": 84018,
+    "trials": 100000
+   },
+   "threshold_halved": {
+    "value": 0.5184,
+    "error": 0.0015800678680711739,
+    "successes": 51840,
+    "trials": 100000
+   }
+  },
+  {
+   "design": {
+    "low": 0.0,
+    "high": 60.0,
+    "mu": 30.0,
+    "sigma": 5.0
+   },
+   "events_per_bin": 500,
+   "seed": 33,
+   "not_converged": 0,
+   "profile": {
+    "value": 0.68086,
+    "error": 0.0014740770488579592,
+    "successes": 68086,
+    "trials": 100000
+   },
+   "hessian": {
+    "value": 0.68023,
+    "error": 0.0014748484557652467,
+    "successes": 68023,
+    "trials": 100000
+   },
+   "threshold_doubled": {
+    "value": 0.8413,
+    "error": 0.0011554940055182232,
+    "successes": 84130,
+    "trials": 100000
+   },
+   "threshold_halved": {
+    "value": 0.51961,
+    "error": 0.001579922325910127,
+    "successes": 51961,
+    "trials": 100000
+   }
+  },
+  {
+   "design": {
+    "low": 0.0,
+    "high": 60.0,
+    "mu": 20.0,
+    "sigma": 5.0
+   },
+   "events_per_bin": 500,
+   "seed": 34,
+   "not_converged": 0,
+   "profile": {
+    "value": 0.68516,
+    "error": 0.0014687289064841981,
+    "successes": 68516,
+    "trials": 100000
+   },
+   "hessian": {
+    "value": 0.68507,
+    "error": 0.0014688423336349714,
+    "successes": 68507,
+    "trials": 100000
+   },
+   "threshold_doubled": {
+    "value": 0.84504,
+    "error": 0.001144332903556988,
+    "successes": 84504,
+    "trials": 100000
+   },
+   "threshold_halved": {
+    "value": 0.52247,
+    "error": 0.0015795414182536226,
+    "successes": 52247,
+    "trials": 100000
+   }
+  },
+  {
+   "design": {
+    "low": 10.0,
+    "high": 50.0,
+    "mu": 20.0,
+    "sigma": 4.0
+   },
+   "events_per_bin": 500,
+   "seed": 35,
+   "not_converged": 0,
+   "profile": {
+    "value": 0.68185,
+    "error": 0.0014728585773200675,
+    "successes": 68185,
+    "trials": 100000
+   },
+   "hessian": {
+    "value": 0.68177,
+    "error": 0.0014729573242180034,
+    "successes": 68177,
+    "trials": 100000
+   },
+   "threshold_doubled": {
+    "value": 0.84278,
+    "error": 0.0011511047803189726,
+    "successes": 84278,
+    "trials": 100000
+   },
+   "threshold_halved": {
+    "value": 0.51941,
+    "error": 0.0015799470226398383,
+    "successes": 51941,
+    "trials": 100000
+   }
+  },
+  {
+   "design": {
+    "low": 0.0,
+    "high": 100.0,
+    "mu": 40.0,
+    "sigma": 8.0
+   },
+   "events_per_bin": 500,
+   "seed": 36,
+   "not_converged": 0,
+   "profile": {
+    "value": 0.68009,
+    "error": 0.0014750194593239523,
+    "successes": 68009,
+    "trials": 100000
+   },
+   "hessian": {
+    "value": 0.67981,
+    "error": 0.0014753610084417394,
+    "successes": 67981,
+    "trials": 100000
+   },
+   "threshold_doubled": {
+    "value": 0.84196,
+    "error": 0.0011535410573436538,
+    "successes": 84196,
+    "trials": 100000
+   },
+   "threshold_halved": {
+    "value": 0.51968,
+    "error": 0.0015799136221513244,
+    "successes": 51968,
+    "trials": 100000
+   }
+  },
+  {
+   "design": {
+    "low": 0.0,
+    "high": 60.0,
+    "mu": 20.0,
+    "sigma": 5.0
+   },
+   "events_per_bin": 50,
+   "seed": 37,
+   "not_converged": 0,
+   "profile": {
+    "value": 0.68013,
+    "error": 0.0014749706167466663,
+    "successes": 68013,
+    "trials": 100000
+   },
+   "hessian": {
+    "value": 0.67803,
+    "error": 0.0014775180302930646,
+    "successes": 67803,
+    "trials": 100000
+   },
+   "threshold_doubled": {
+    "value": 0.84042,
+    "error": 0.001158086962541081,
+    "successes": 84042,
+    "trials": 100000
+   },
+   "threshold_halved": {
+    "value": 0.51704,
+    "error": 0.0015802203776914944,
+    "successes": 51704,
+    "trials": 100000
+   }
+  },
+  {
+   "design": {
+    "low": 10.0,
+    "high": 50.0,
+    "mu": 20.0,
+    "sigma": 4.0
+   },
+   "events_per_bin": 50,
+   "seed": 38,
+   "not_converged": 0,
+   "profile": {
+    "value": 0.67847,
+    "error": 0.00147698712290007,
+    "successes": 67847,
+    "trials": 100000
+   },
+   "hessian": {
+    "value": 0.67653,
+    "error": 0.0014793166745070822,
+    "successes": 67653,
+    "trials": 100000
+   },
+   "threshold_doubled": {
+    "value": 0.84018,
+    "error": 0.001158791965858979,
+    "successes": 84018,
+    "trials": 100000
+   },
+   "threshold_halved": {
+    "value": 0.51766,
+    "error": 0.0015801523048029845,
+    "successes": 51766,
+    "trials": 100000
+   }
+  },
+  {
+   "design": {
+    "low": 0.0,
+    "high": 100.0,
+    "mu": 40.0,
+    "sigma": 8.0
+   },
+   "events_per_bin": 50,
+   "seed": 39,
+   "not_converged": 0,
+   "profile": {
+    "value": 0.67723,
+    "error": 0.0014784794733104514,
+    "successes": 67723,
+    "trials": 100000
+   },
+   "hessian": {
+    "value": 0.67412,
+    "error": 0.0014821701385009508,
+    "successes": 67412,
+    "trials": 100000
+   },
+   "threshold_doubled": {
+    "value": 0.83792,
+    "error": 0.0011653855901128667,
+    "successes": 83792,
+    "trials": 100000
+   },
+   "threshold_halved": {
+    "value": 0.51756,
+    "error": 0.0015801634490361417,
+    "successes": 51756,
+    "trials": 100000
+   }
+  }
+ ],
+ "registered_reference": {
+  "design": {
+   "low": 0.0,
+   "high": 60.0,
+   "mu": 30.0,
+   "sigma": 5.0
+  },
+  "events_per_bin": 500,
+  "seed": 403,
+  "not_converged": 0,
+  "profile": {
+   "value": 0.67175,
+   "error": 0.007424902036427927,
+   "successes": 2687,
+   "trials": 4000
+  },
+  "hessian": {
+   "value": 0.6725,
+   "error": 0.007420556288910594,
+   "successes": 2690,
+   "trials": 4000
+  },
+  "threshold_doubled": {
+   "value": 0.8445,
+   "error": 0.005731035418662764,
+   "successes": 3378,
+   "trials": 4000
+  },
+  "threshold_halved": {
+   "value": 0.51325,
+   "error": 0.00790291916395997,
+   "successes": 2053,
+   "trials": 4000
+  },
+  "interval": {
+   "value": 0.67175,
+   "error": 0.007424902036427927,
+   "successes": 2687,
+   "trials": 4000
+  },
+  "interval_root_failures": 0
+ },
+ "registered_gate": {
+  "c_ref": 0.67175,
+  "half_width": 0.04230899746236388,
+  "false_fail": 0.0010018738275714444,
+  "upper_99_bound": 0.6909056068604925,
+  "stop_for_undercoverage": false,
+  "power_against_coverage_0.843": 1.0,
+  "power_against_coverage_0.520": 1.0
+ },
+ "deterministic_clause": [
+  {
+   "design": {
+    "low": 0.0,
+    "high": 60.0,
+    "mu": 30.0,
+    "sigma": 5.0
+   },
+   "truth": "erf",
+   "toys": 200,
+   "seed": 6101,
+   "tolerance": 0.001,
+   "reference_failures": {
+    "interval": 0,
+    "erf fit": 0,
+    "logistic fit": 0,
+    "gompertz fit": 0
+   },
+   "toys_with_amplitude_at_its_bound": {
+    "erf": 0,
+    "logistic": 0,
+    "gompertz": 0
+   },
+   "mean_threshold_error": 0.314183788930361,
+   "endpoints": {
+    "second_optimizer": {
+     "smallest": 8.756396437915329e-13,
+     "median": 4.371258496317746e-11,
+     "largest": 1.0095029177185261e-09,
+     "toys_rejected": 0
+    },
+    "hessian_interval": {
+     "smallest": 0.006911219105568965,
+     "median": 0.021075784772013627,
+     "largest": 0.05942272450852808,
+     "toys_rejected": 200
+    },
+    "asymptote_as_plateau": {
+     "smallest": 7.415198849358664e-08,
+     "median": 1.2710667013244113e-06,
+     "largest": 1.69658830466668e-05,
+     "toys_rejected": 0
+    },
+    "asymptote_failures": 0
+   },
+   "mean_signed_shift_of_profile_endpoints": [
+    0.005068562763393216,
+    0.010547169100650518
+   ],
+   "toys_with_hessian_miss_above_1e-3_turn_on_widths": 128,
+   "wrong_implementations": {
+    "endpoints": {
+     "nuisance parameters fixed at the best fit": {
+      "smallest": 0.6095597860373796,
+      "median": 0.6534816737494182,
+      "largest": 0.6993546270238369,
+      "toys_rejected": 200
+     },
+     "Delta(2 NLL) = 2": {
+      "smallest": 0.4046829511873945,
+      "median": 0.4226716431548237,
+      "largest": 0.4435909272253133,
+      "toys_rejected": 200
+     },
+     "Delta(2 NLL) = 0.5": {
+      "smallest": 0.28451160445450197,
+      "median": 0.2972480528012976,
+      "largest": 0.3119708273273614,
+      "toys_rejected": 200
+     },
+     "plateau at the last bin centre": {
+      "smallest": 2.080583175973419e-07,
+      "median": 2.819716709933719e-06,
+      "largest": 2.942926443730636e-05,
+      "toys_rejected": 0
+     }
+    },
+    "central_threshold": {
+     "efficiency averaged over the bin": {
+      "smallest": 0.22117896156845418,
+      "median": 0.24878778126666184,
+      "largest": 0.27392014972000517,
+      "toys_rejected": 200
+     },
+     "chi-square fit": {
+      "smallest": 0.0020545317851961608,
+      "median": 0.1764928042117558,
+      "largest": 2.273685925210416,
+      "toys_rejected": 200
+     },
+     "amplitude without its bound": {
+      "smallest": 0.0,
+      "median": 0.0,
+      "largest": 0.0,
+      "toys_rejected": 0
+     }
+    },
+    "shape_spread": {
+     "amplitude without its bound": {
+      "smallest": 8.875746537442808e-08,
+      "median": 8.6642490217216e-06,
+      "largest": 1.7097285214595925e-05,
+      "toys_rejected": 0
+     }
+    },
+    "combined_interval": {
+     "linear sum of the two parts": {
+      "smallest": 0.94648228634056,
+      "median": 0.9886977488345187,
+      "largest": 1.0362936095573902,
+      "toys_rejected": 200
+     },
+     "spread left out": {
+      "smallest": 21.07714790907691,
+      "median": 23.38542710610475,
+      "largest": 26.685761002642472,
+      "toys_rejected": 200
+     }
+    }
+   },
+   "shape_spread": {
+    "mean_in_threshold_errors": 24.36158827560689,
+    "second_optimizer": {
+     "smallest": 6.116253604200577e-08,
+     "median": 5.581765206980172e-06,
+     "largest": 1.5330075645933776e-05,
+     "toys_rejected": 0
+    },
+    "logistic only": {
+     "smallest": 17.973860564749568,
+     "median": 20.22673535283449,
+     "largest": 23.530482756449036,
+     "toys_rejected": 200
+    },
+    "half range": {
+     "smallest": 11.043223745988813,
+     "median": 12.18449041266028,
+     "largest": 13.834095573101683,
+     "toys_rejected": 200
+    },
+    "standard deviation": {
+     "smallest": 10.340638326925383,
+     "median": 11.321179104708689,
+     "largest": 12.744311786973768,
+     "toys_rejected": 200
+    }
+   }
+  },
+  {
+   "design": {
+    "low": 0.0,
+    "high": 60.0,
+    "mu": 45.0,
+    "sigma": 6.0
+   },
+   "truth": "erf",
+   "toys": 200,
+   "seed": 6102,
+   "tolerance": 0.001,
+   "reference_failures": {
+    "interval": 0,
+    "erf fit": 0,
+    "logistic fit": 0,
+    "gompertz fit": 0
+   },
+   "toys_with_amplitude_at_its_bound": {
+    "erf": 0,
+    "logistic": 0,
+    "gompertz": 200
+   },
+   "mean_threshold_error": 0.23166074006921755,
+   "endpoints": {
+    "second_optimizer": {
+     "smallest": 1.7102857657821018e-12,
+     "median": 1.7608068848291883e-10,
+     "largest": 1.6802010887034016e-09,
+     "toys_rejected": 0
+    },
+    "hessian_interval": {
+     "smallest": 0.041359295720211964,
+     "median": 0.06420168366006275,
+     "largest": 0.1450148780574289,
+     "toys_rejected": 200
+    },
+    "asymptote_as_plateau": {
+     "smallest": 2.1147828447751302,
+     "median": 6.006537219878684,
+     "largest": 11.646592301335808,
+     "toys_rejected": 200
+    },
+    "asymptote_failures": 0
+   },
+   "mean_signed_shift_of_profile_endpoints": [
+    -0.04753283668198605,
+    -0.04847077048465475
+   ],
+   "toys_with_hessian_miss_above_1e-3_turn_on_widths": 200,
+   "wrong_implementations": {
+    "endpoints": {
+     "nuisance parameters fixed at the best fit": {
+      "smallest": 0.6820453832899626,
+      "median": 0.7375075064102774,
+      "largest": 0.8292540136883826,
+      "toys_rejected": 200
+     },
+     "Delta(2 NLL) = 2": {
+      "smallest": 0.42749368907066704,
+      "median": 0.4605146543240773,
+      "largest": 0.5095206570257266,
+      "toys_rejected": 200
+     },
+     "Delta(2 NLL) = 0.5": {
+      "smallest": 0.29486639463624287,
+      "median": 0.316075279072821,
+      "largest": 0.34782441215506144,
+      "toys_rejected": 200
+     },
+     "plateau at the last bin centre": {
+      "smallest": 1.17461301555316,
+      "median": 2.337489802711918,
+      "largest": 3.55634660762383,
+      "toys_rejected": 200
+     }
+    },
+    "central_threshold": {
+     "efficiency averaged over the bin": {
+      "smallest": 0.10867494656270772,
+      "median": 0.1288655468497481,
+      "largest": 0.1538232148312426,
+      "toys_rejected": 200
+     },
+     "chi-square fit": {
+      "smallest": 0.004230754799765127,
+      "median": 0.2681778220959137,
+      "largest": 2.037256277520929,
+      "toys_rejected": 200
+     },
+     "amplitude without its bound": {
+      "smallest": 0.0,
+      "median": 0.0,
+      "largest": 5.794401293506417e-06,
+      "toys_rejected": 0
+     }
+    },
+    "shape_spread": {
+     "amplitude without its bound": {
+      "smallest": 0.6220978129812544,
+      "median": 1.3553133431418014,
+      "largest": 2.151418711079596,
+      "toys_rejected": 200
+     }
+    },
+    "combined_interval": {
+     "linear sum of the two parts": {
+      "smallest": 0.8760944643055272,
+      "median": 0.9304708676170068,
+      "largest": 0.9936634819991365,
+      "toys_rejected": 200
+     },
+     "spread left out": {
+      "smallest": 2.9093181718503742,
+      "median": 3.8954819036945385,
+      "largest": 5.256269285327548,
+      "toys_rejected": 200
+     }
+    }
+   },
+   "shape_spread": {
+    "mean_in_threshold_errors": 4.763218956690491,
+    "second_optimizer": {
+     "smallest": 1.4728755843350358e-08,
+     "median": 1.8019507766798613e-06,
+     "largest": 8.855671340483809e-06,
+     "toys_rejected": 0
+    },
+    "logistic only": {
+     "smallest": 3.524903886459323,
+     "median": 4.426358857094341,
+     "largest": 5.350476304950887,
+     "toys_rejected": 200
+    },
+    "half range": {
+     "smallest": 1.7624519432296615,
+     "median": 2.3805753673372845,
+     "largest": 3.0859139395471895,
+     "toys_rejected": 200
+    },
+    "standard deviation": {
+     "smallest": 1.5178335830683047,
+     "median": 2.086578789878498,
+     "largest": 2.8203686330505624,
+     "toys_rejected": 200
+    }
+   }
+  },
+  {
+   "design": {
+    "low": 0.0,
+    "high": 60.0,
+    "mu": 28.0,
+    "sigma": 4.0
+   },
+   "truth": "gompertz",
+   "toys": 200,
+   "seed": 6103,
+   "tolerance": 0.001,
+   "reference_failures": {
+    "interval": 0,
+    "erf fit": 0,
+    "logistic fit": 0,
+    "gompertz fit": 0
+   },
+   "toys_with_amplitude_at_its_bound": {
+    "erf": 0,
+    "logistic": 0,
+    "gompertz": 0
+   },
+   "mean_threshold_error": 0.30274331599593396,
+   "endpoints": {
+    "second_optimizer": {
+     "smallest": 1.1209354236669383e-12,
+     "median": 2.225466868146955e-11,
+     "largest": 1.08690356431759e-09,
+     "toys_rejected": 0
+    },
+    "hessian_interval": {
+     "smallest": 0.07397151253038119,
+     "median": 0.1553193967761654,
+     "largest": 0.25096246477633133,
+     "toys_rejected": 200
+    },
+    "asymptote_as_plateau": {
+     "smallest": 3.928605688735696e-11,
+     "median": 6.907371602441772e-09,
+     "largest": 2.775576759063747e-07,
+     "toys_rejected": 0
+    },
+    "asymptote_failures": 0
+   },
+   "mean_signed_shift_of_profile_endpoints": [
+    -0.14434580117116858,
+    0.15994940530499327
+   ],
+   "toys_with_hessian_miss_above_1e-3_turn_on_widths": 200,
+   "wrong_implementations": {
+    "endpoints": {
+     "nuisance parameters fixed at the best fit": {
+      "smallest": 0.7207275952414073,
+      "median": 0.7981136194870049,
+      "largest": 0.8950807344719643,
+      "toys_rejected": 200
+     },
+     "Delta(2 NLL) = 2": {
+      "smallest": 0.45027271459190443,
+      "median": 0.4836058724822287,
+      "largest": 0.5252425955221864,
+      "toys_rejected": 200
+     },
+     "Delta(2 NLL) = 0.5": {
+      "smallest": 0.3164531709209293,
+      "median": 0.34009003847894054,
+      "largest": 0.36890933037258633,
+      "toys_rejected": 200
+     },
+     "plateau at the last bin centre": {
+      "smallest": 1.9723402893603016e-10,
+      "median": 2.390247936389082e-08,
+      "largest": 7.128488015234022e-07,
+      "toys_rejected": 0
+     }
+    },
+    "central_threshold": {
+     "efficiency averaged over the bin": {
+      "smallest": 0.2613500083530448,
+      "median": 0.29417756152479824,
+      "largest": 0.3370613509958535,
+      "toys_rejected": 200
+     },
+     "chi-square fit": {
+      "smallest": 0.5672777686163737,
+      "median": 2.087342691252705,
+      "largest": 4.415496838798948,
+      "toys_rejected": 200
+     },
+     "amplitude without its bound": {
+      "smallest": 0.0,
+      "median": 0.0,
+      "largest": 0.0,
+      "toys_rejected": 0
+     }
+    },
+    "shape_spread": {
+     "amplitude without its bound": {
+      "smallest": 9.819900834369948e-09,
+      "median": 4.206459086876704e-06,
+      "largest": 2.179539922841551e-05,
+      "toys_rejected": 0
+     }
+    },
+    "combined_interval": {
+     "linear sum of the two parts": {
+      "smallest": 1.046530822962251,
+      "median": 1.1216862694858187,
+      "largest": 1.2147019994436339,
+      "toys_rejected": 200
+     },
+     "spread left out": {
+      "smallest": 17.250303079678375,
+      "median": 19.153539524253432,
+      "largest": 20.873029880022653,
+      "toys_rejected": 200
+     }
+    }
+   },
+   "shape_spread": {
+    "mean_in_threshold_errors": 20.27073619491032,
+    "second_optimizer": {
+     "smallest": 2.2208259022306036e-08,
+     "median": 5.3539790091890445e-06,
+     "largest": 2.7425558544851455e-05,
+     "toys_rejected": 0
+    },
+    "logistic only": {
+     "smallest": 14.48324079315937,
+     "median": 16.24458527246977,
+     "largest": 18.03212293606277,
+     "toys_rejected": 200
+    },
+    "half range": {
+     "smallest": 9.163350939795802,
+     "median": 10.13420821398714,
+     "largest": 11.004796927272995,
+     "toys_rejected": 200
+    },
+    "standard deviation": {
+     "smallest": 8.662295890094361,
+     "median": 9.539667183879793,
+     "largest": 10.297846692444281,
+     "toys_rejected": 200
+    }
+   }
+  }
+ ],
+ "deterministic_clause_falling_edge": {
+  "design": {
+   "low": 0.0,
+   "high": 60.0,
+   "mu": 15.0,
+   "sigma": 4.0,
+   "mu_high": 48.0,
+   "sigma_high": 4.0
+  },
+  "truth": "erf with a falling edge",
+  "toys": 200,
+  "seed": 6104,
+  "tolerance": 0.001,
+  "true_threshold": 24.299892169780584,
+  "reference_failures": {
+   "interval": 0,
+   "fit": 0
+  },
+  "toys_with_amplitude_at_its_bound": 0,
+  "mean_threshold_error": 0.2801847812544056,
+  "endpoints": {
+   "second_optimizer": {
+    "smallest": 2.50694718813423e-13,
+    "median": 1.836348728491922e-11,
+    "largest": 1.0015545807170922e-09,
+    "toys_rejected": 0
+   },
+   "hessian_interval": {
+    "smallest": 0.008035997033212821,
+    "median": 0.023240848043200292,
+    "largest": 0.05636194556164724,
+    "toys_rejected": 200
+   }
+  },
+  "falling_edge_position": {
+   "second_optimizer": {
+    "smallest": 1.643314067913972e-08,
+    "median": 7.656649213439894e-07,
+    "largest": 5.826495908780417e-06,
+    "toys_rejected": 0
+   }
+  },
+  "falling_edge_width": {
+   "second_optimizer": {
+    "smallest": 7.909773180699317e-09,
+    "median": 9.718805021042212e-07,
+    "largest": 8.390477656085948e-06,
+    "toys_rejected": 0
+   }
+  },
+  "central_threshold": {
+   "plateau = value at the upper end of the range": {
+    "smallest": 72.3335873388698,
+    "median": 76.17124298253715,
+    "largest": 81.4178743066907,
+    "toys_rejected": 200
+   },
+   "plateau = value at the last bin centre": {
+    "smallest": 69.00802020968496,
+    "median": 72.62580560032485,
+    "largest": 77.51156708930962,
+    "toys_rejected": 200
+   },
+   "plateau = asymptote A": {
+    "smallest": 0.006511734930942204,
+    "median": 0.019552045182621953,
+    "largest": 0.0477485699996794,
+    "toys_rejected": 200
+   },
+   "crossing on the falling side": {
+    "smallest": 47.26485435496178,
+    "median": 51.313266022184465,
+    "largest": 56.788819088494186,
+    "toys_rejected": 200
+   },
+   "falling edge left out of the fit": {
+    "smallest": 14.315615178888054,
+    "median": 15.912453274222752,
+    "largest": 3200029.912679796,
+    "toys_rejected": 200,
+    "toys_without_result": 44
+   }
+  }
+ },
+ "out_of_family": {
+  "truth": {
+   "low": 0.0,
+   "high": 60.0,
+   "mu": 28.0,
+   "sigma": 4.0
+  },
+  "fit": "erf",
+  "seed": 405,
+  "failures": 0,
+  "mean_bias": -6.131818254056686,
+  "mean_statistical_error": 0.302614032163473,
+  "statistical_only": {
+   "value": 0.0,
+   "error": 3.535401329763863e-05,
+   "successes": 0,
+   "trials": 20000,
+   "gate_lower_limit": 0.0
+  },
+  "largest_deviation_all_shapes": {
+   "value": 0.50275,
+   "error": 0.003535480435925175,
+   "successes": 10055,
+   "trials": 20000,
+   "gate_lower_limit": 0.4692094876492622
+  },
+  "deviation_of_logistic_only": {
+   "value": 0.0,
+   "error": 3.535401329763863e-05,
+   "successes": 0,
+   "trials": 20000,
+   "gate_lower_limit": 0.0
+  },
+  "false_fail_including_reference_error": 0.002115616449879074
+ },
+ "falling_edge": {
+  "truth": {
+   "low": 0.0,
+   "high": 60.0,
+   "mu": 15.0,
+   "sigma": 4.0,
+   "mu_high": 48.0,
+   "sigma_high": 4.0
+  },
+  "not_converged": 0,
+  "sigma_true": 0.10541169037288695,
+  "intrinsic_mean_pull": -0.012086145125644104,
+  "error_of_intrinsic_mean_pull": 0.005,
+  "false_fail": 6.739479152580576e-06,
+  "power_against_edge_bias_in_sigma": {
+   "0.15": 0.892699054366386,
+   "0.2": 0.9997338369971748,
+   "0.25": 0.9999999935305098
+  }
+ },
+ "arithmetic": {
+  "coverage_for_doubled_threshold": 0.842700792949715,
+  "coverage_for_halved_threshold": 0.5204998778130467,
+  "spurious_stop_if_point_estimate_rule_and_true_0.66": 0.09091940864893816,
+  "fail_of_2.58_sigma_band_around_0.6827_if_true_0.662": 0.28045591539175074,
+  "false_fail_of_out_of_family_clause_with_4000_reference_toys": 0.007152939217714809,
+  "band_half_width_at_0.67": 0.042366335485854806
+ },
+ "wall_seconds": 685.4,
+ "peak_process_memory_MB": 334
+}

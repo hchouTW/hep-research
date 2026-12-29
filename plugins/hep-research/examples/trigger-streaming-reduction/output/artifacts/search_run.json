@@ -1,0 +1,89 @@
+{
+ "contract_version": "3.40.0",
+ "artifact_id": "synthetic-streaming-reduction-search",
+ "artifact_type": "computational-run",
+ "objective": "SYNTHETIC: grid search over the energy threshold and the stored content, and the study of the chosen design",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.93.0",
+  "contracts": "3.40.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-computing",
+  "created": "2026-12-27T13:00:00Z",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "synthetic",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [],
+ "extension": {
+  "input_manifest": [
+   {
+    "path": "optimization_sample.json",
+    "sha256": "da5efa22a4a42210b99ad773d77fa97164e66497cf523c7b0e820003dbd1f5c5"
+   },
+   {
+    "path": "evaluation_sample.json",
+    "sha256": "1e7fae171013f970a0769b0628854357c5690321480523b987255b51df024357"
+   },
+   {
+    "path": "reference_samples.json",
+    "sha256": "39101cef31d0ee3d3fd7b0482fe08ea4423bab384e89a047a8738449f1fd50ea"
+   },
+   {
+    "path": "quiet_stream.json",
+    "sha256": "efa6a207e4fb714219371c8a656248c6dbe7e6bac5ddb7d90374281f715756aa"
+   }
+  ],
+  "tools": [
+   {
+    "name": "reference_sizing.py",
+    "version": "3.40.0"
+   },
+   {
+    "name": "trigger_selection_optimize.py",
+    "version": "3.40.0"
+   },
+   {
+    "name": "trigger_rate.py",
+    "version": "3.40.0"
+   },
+   {
+    "name": "trigger_emulation_check.py",
+    "version": "3.40.0"
+   },
+   {
+    "name": "coincidence_logic.py",
+    "version": "3.40.0"
+   }
+  ],
+  "commands": [
+   "python3 examples/trigger-streaming-reduction/run.py"
+  ],
+  "environment": {
+   "python": "3",
+   "platform": "reproducible run (not recorded)"
+  },
+  "seeds": {
+   "optimization": 11,
+   "evaluation": 12,
+   "recorded": 13,
+   "references": 14,
+   "front_end": 15,
+   "burst": 16
+  },
+  "tolerances": {},
+  "exit_status": 0,
+  "output_hashes": {
+   "summary.json": "ad09564e8e6331bea9b7e043fabbc1d60e0978faa78fe15ecdbe90d9e698147a"
+  }
+ }
+}

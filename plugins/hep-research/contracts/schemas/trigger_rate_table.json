@@ -1,0 +1,33 @@
+{
+ "$comment": "trigger-rate-table/1 (contracts 3.40.0; owner hep-detector): the exclusive bit-pattern rate tables of a trigger menu, one entry per prescale column and stage. A standalone document read through contracts/trigger_design.py (read_rate_table, rate-table FILE), not an artifact type; a trigger-design names it as {ref, sha256} (TD3).",
+ "type": "object",
+ "required": ["schema", "table_id", "status", "source_class", "paths", "entries"],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {"const": "trigger-rate-table/1"},
+  "table_id": {"type": "string", "minLength": 1},
+  "status": {"type": "array", "minItems": 1, "items": {"type": "string", "x-vocab": "artifact_statuses"}},
+  "source_class": {"$ref": "ext_trigger_design.json#/$defs/source_class"},
+  "samples": {"type": "array", "items": {"type": "string", "minLength": 1}},
+  "producer": {"type": "object", "additionalProperties": false, "properties": {"tool": {"type": "string"}, "version": {"type": "string"}, "code_ref": {"type": "string"}}},
+  "paths": {
+   "$comment": "path id -> the output streams it writes to",
+   "type": "object",
+   "additionalProperties": {"type": "array", "items": {"$ref": "ext_trigger_design.json#/$defs/id"}}},
+  "entries": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "required": ["column", "stage", "prescales", "table", "or_rate_hz", "bandwidth_Bps"],
+    "additionalProperties": false,
+    "properties": {
+     "column": {"$ref": "ext_trigger_design.json#/$defs/id"},
+     "stage": {"$ref": "ext_trigger_design.json#/$defs/id"},
+     "prescales": {"$comment": "path id -> prescale, for every path of the table", "type": "object", "additionalProperties": {"$ref": "ext_trigger_design.json#/$defs/prescale"}},
+     "table": {"$ref": "ext_trigger_design.json#/$defs/pattern_table"},
+     "or_rate_hz": {"$ref": "ext_trigger_design.json#/$defs/nonnegative"},
+     "or_rate_uncertainty_hz": {"$ref": "ext_trigger_design.json#/$defs/nonnegative"},
+     "bandwidth_Bps": {"$ref": "ext_trigger_design.json#/$defs/nonnegative"},
+     "bandwidth_uncertainty_Bps": {"$ref": "ext_trigger_design.json#/$defs/nonnegative"}}}},
+  "notes": {"type": "string"}}}

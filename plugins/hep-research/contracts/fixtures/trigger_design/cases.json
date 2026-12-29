@@ -1,0 +1,120 @@
+{
+ "note": "SYNTHETIC structural fixture; values are placeholders, not physics",
+ "cases": {
+  "valid": {
+   "status": "ok",
+   "codes": []
+  },
+  "valid_bound_profile": {
+   "status": "ok",
+   "codes": []
+  },
+  "valid_validated_in_scope": {
+   "status": "ok",
+   "codes": []
+  },
+  "td3_file_hash": {
+   "status": "error",
+   "codes": [
+    "trigger_design.file_hash_mismatch"
+   ]
+  },
+  "td3_total_differs_from_file": {
+   "status": "error",
+   "codes": [
+    "trigger_design.td3_or_rate_mismatch"
+   ]
+  },
+  "td3_other_prescale": {
+   "status": "error",
+   "codes": [
+    "trigger_design.td3_table_other_menu"
+   ]
+  },
+  "td3_entry_missing": {
+   "status": "error",
+   "codes": [
+    "trigger_design.td3_table_entry_missing"
+   ]
+  },
+  "td6_registered_after_search": {
+   "status": "error",
+   "codes": [
+    "trigger_design.td6_registered_after_search"
+   ]
+  },
+  "td6_run_date_only": {
+   "status": "unresolved",
+   "codes": [
+    "trigger_design.td6_order_not_established"
+   ]
+  },
+  "td6_other_category": {
+   "status": "error",
+   "codes": [
+    "trigger_design.td6_decision_category"
+   ]
+  },
+  "td9_unresolved_evidence": {
+   "status": "error",
+   "codes": [
+    "trigger_design.td9_evidence_unresolved"
+   ]
+  },
+  "td13_sample_not_in_record": {
+   "status": "error",
+   "codes": [
+    "trigger_design.td13_sample_not_in_exposure_record"
+   ]
+  },
+  "td13_blinded_interval_read": {
+   "status": "error",
+   "codes": [
+    "trigger_design.td13_blinded_data_read"
+   ]
+  },
+  "td13_signal_region_optimized": {
+   "status": "error",
+   "codes": [
+    "trigger_design.td13_signal_region_optimized",
+    "trigger_design.td13_blinded_data_read"
+   ]
+  },
+  "td13_signal_region_read_unblinded": {
+   "status": "error",
+   "codes": [
+    "trigger_design.td13_signal_region_optimized"
+   ]
+  },
+  "td13_signal_region_read_by_evaluation": {
+   "status": "ok",
+   "codes": []
+  },
+  "td13_reads_not_declared": {
+   "status": "unresolved",
+   "codes": [
+    "trigger_design.td13_reads_not_declared"
+   ]
+  },
+  "spec_plan_not_in_design": {
+   "status": "error",
+   "codes": [
+    "trigger_design.plan_ref_unresolved"
+   ]
+  },
+  "validated_label_unsupported": {
+   "status": "error",
+   "codes": [
+    "trigger_design.validated_label_unsupported",
+    "trigger_design.td13_sample_not_in_exposure_record"
+   ]
+  },
+  "validated_label_with_open_order": {
+   "status": "error",
+   "codes": [
+    "trigger_design.validated_label_unsupported",
+    "trigger_design.td6_order_not_established"
+   ]
+  }
+ }
+}

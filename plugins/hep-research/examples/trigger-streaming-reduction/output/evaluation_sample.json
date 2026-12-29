@@ -1,0 +1,11 @@
+{
+ "sample": "evaluation-sample",
+ "status": [
+  "synthetic"
+ ],
+ "made_by": "write_samples in run.py",
+ "seed": 12,
+ "slices_per_intensity": 200000,
+ "live_time_s_per_intensity": 2.0,
+ "signal_clusters_per_intensity": 30000
+}
