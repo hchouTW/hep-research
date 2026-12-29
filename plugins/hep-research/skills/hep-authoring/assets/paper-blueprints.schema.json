@@ -202,7 +202,8 @@
       "literature-record",
       "design-spec",
       "design-candidate",
-      "design-evaluation"
+      "design-evaluation",
+      "trigger-design"
      ],
      "$comment": "an envelope artifact_type (contracts/schemas/envelope.json) of an artifact in artifacts_dir"
     },

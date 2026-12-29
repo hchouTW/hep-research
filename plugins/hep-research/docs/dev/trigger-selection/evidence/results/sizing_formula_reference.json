@@ -1,0 +1,1028 @@
+{
+ "seed": 47,
+ "fast": false,
+ "numpy": "2.4.6",
+ "formula_tolerance": 1e-12,
+ "edge_margin": 1e-12,
+ "points": {
+  "a: known, all in the pass category": {
+   "eps": 0.5,
+   "columns": [
+    {
+     "signal": 10000,
+     "pass": 3000,
+     "fail": 0,
+     "prescale": 1
+    }
+   ],
+   "target": null,
+   "kish": 1.0,
+   "ratio": null,
+   "fitted": 0.0,
+   "sigma": 0.00570087712549569,
+   "toys_without_fitted_term": {
+    "simulated_over_predicted": 1.0005028437227643,
+    "error": 0.0007074623453927913
+   }
+  },
+  "b: known, both categories, prescale 4": {
+   "eps": 0.6,
+   "columns": [
+    {
+     "signal": 40000,
+     "pass": 12000,
+     "fail": 4000,
+     "prescale": 4
+    }
+   ],
+   "target": null,
+   "kish": 1.0,
+   "ratio": null,
+   "fitted": 0.0,
+   "sigma": 0.005692099788303083,
+   "toys_without_fitted_term": {
+    "simulated_over_predicted": 0.999465596903222,
+    "error": 0.0007067289011329287
+   }
+  },
+  "c: sideband r = 0.5, weights 2, prescale 10": {
+   "eps": 0.7,
+   "columns": [
+    {
+     "signal": 200000,
+     "pass": 60000,
+     "fail": 30000,
+     "prescale": 10
+    }
+   ],
+   "target": null,
+   "kish": 2.0,
+   "ratio": 0.5,
+   "fitted": 0.0,
+   "sigma": 0.0071519228183754896,
+   "toys_without_fitted_term": {
+    "simulated_over_predicted": 0.9998197735746159,
+    "error": 0.0007069793418590095
+   }
+  },
+  "d: sideband r = 3, weights 1.5, near the plateau": {
+   "eps": 0.95,
+   "columns": [
+    {
+     "signal": 30000,
+     "pass": 9000,
+     "fail": 1500,
+     "prescale": 3
+    }
+   ],
+   "target": null,
+   "kish": 1.5,
+   "ratio": 3.0,
+   "fitted": 0.0,
+   "sigma": 0.004037325847637271,
+   "toys_without_fitted_term": {
+    "simulated_over_predicted": 0.99877498486965,
+    "error": 0.0007062405646808209
+   }
+  },
+  "e: fitted, weights 1.5, prescale 5": {
+   "eps": 0.7,
+   "columns": [
+    {
+     "signal": 50000,
+     "pass": 10000,
+     "fail": 5000,
+     "prescale": 5
+    }
+   ],
+   "target": null,
+   "kish": 1.5,
+   "ratio": null,
+   "fitted": 4e-06,
+   "sigma": 0.007845380806563822,
+   "toys_without_fitted_term": {
+    "simulated_over_predicted": 0.9988861274510719,
+    "error": 0.0007063191543538229
+   }
+  },
+  "f: two columns, prescales 3 and 20": {
+   "eps": 0.6,
+   "columns": [
+    {
+     "signal": 9000,
+     "pass": 1800,
+     "fail": 900,
+     "prescale": 3
+    },
+    {
+     "signal": 100000,
+     "pass": 50000,
+     "fail": 10000,
+     "prescale": 20
+    }
+   ],
+   "target": null,
+   "kish": 1.0,
+   "ratio": null,
+   "fitted": 0.0,
+   "sigma": 0.0065,
+   "toys_without_fitted_term": {
+    "simulated_over_predicted": 0.9996843498193135,
+    "error": 0.0007068835828033013
+   }
+  },
+  "g: two columns, sideband r = 0.5, weights 2": {
+   "eps": 0.8,
+   "columns": [
+    {
+     "signal": 20000,
+     "pass": 4000,
+     "fail": 1000,
+     "prescale": 2
+    },
+    {
+     "signal": 60000,
+     "pass": 24000,
+     "fail": 9000,
+     "prescale": 15
+    }
+   ],
+   "target": null,
+   "kish": 2.0,
+   "ratio": 0.5,
+   "fitted": 0.0,
+   "sigma": 0.006986868148935705,
+   "toys_without_fitted_term": {
+    "simulated_over_predicted": 1.0009638363879922,
+    "error": 0.0007077883164324512
+   }
+  }
+ },
+ "wrong_formulas": {
+  "pass background dropped": {
+   "relative_difference": {
+    "a: known, all in the pass category": -0.1229419806929708,
+    "b: known, both categories, prescale 4": -0.07704179300910285,
+    "c: sideband r = 0.5, weights 2, prescale 10": -0.0825893892378382,
+    "d: sideband r = 3, weights 1.5, near the plateau": -0.004611861627701774,
+    "e: fitted, weights 1.5, prescale 5": -0.02217934925656806,
+    "f: two columns, prescales 3 and 20": -0.09635845196378989,
+    "g: two columns, sideband r = 0.5, weights 2": -0.046218580252520125
+   },
+   "rejected_at": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "largest": -0.1229419806929708,
+   "largest_at": "a",
+   "smallest_rejected": -0.004611861627701774,
+   "smallest_rejected_at": "d"
+  },
+  "fail background dropped": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": -0.057190958417936644,
+    "c: sideband r = 0.5, weights 2, prescale 10": -0.24573548670792544,
+    "d: sideband r = 3, weights 1.5, near the plateau": -0.33192888222517203,
+    "e: fitted, weights 1.5, prescale 5": -0.06160515222372287,
+    "f: two columns, prescales 3 and 20": -0.05475340558119168,
+    "g: two columns, sideband r = 0.5, weights 2": -0.252652404771618
+   },
+   "rejected_at": [
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "largest": -0.33192888222517203,
+   "largest_at": "d",
+   "smallest_rejected": -0.05475340558119168,
+   "smallest_rejected_at": "f"
+  },
+  "eps and 1 - eps exchanged in the background term": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.05993244601882841,
+    "c: sideband r = 0.5, weights 2, prescale 10": 0.16271499446673143,
+    "d: sideband r = 3, weights 1.5, near the plateau": 0.939261765806519,
+    "e: fitted, weights 1.5, prescale 5": 0.04760761842260952,
+    "f: two columns, prescales 3 and 20": 0.08172008541732567,
+    "g: two columns, sideband r = 0.5, weights 2": 0.393066922837886
+   },
+   "rejected_at": [
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "largest": 0.939261765806519,
+   "largest_at": "d",
+   "smallest_rejected": 0.04760761842260952,
+   "smallest_rejected_at": "e"
+  },
+  "(S + B)/S": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.01835015443463095,
+    "c: sideband r = 0.5, weights 2, prescale 10": -0.2284380012671936,
+    "d: sideband r = 3, weights 1.5, near the plateau": -0.2318155417068174,
+    "e: fitted, weights 1.5, prescale 5": -0.004886022717854321,
+    "f: two columns, prescales 3 and 20": 0.02772224737595308,
+    "g: two columns, sideband r = 0.5, weights 2": -0.20916622467128487
+   },
+   "rejected_at": [
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "largest": -0.2318155417068174,
+   "largest_at": "d",
+   "smallest_rejected": -0.004886022717854321,
+   "smallest_rejected_at": "e"
+  },
+  "sideband factor left out": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": -0.22087348705928678,
+    "d: sideband r = 3, weights 1.5, near the plateau": -0.07302689299834897,
+    "e: fitted, weights 1.5, prescale 5": 0.0,
+    "f: two columns, prescales 3 and 20": 0.0,
+    "g: two columns, sideband r = 0.5, weights 2": -0.19657921993965344
+   },
+   "rejected_at": [
+    "c",
+    "d",
+    "g"
+   ],
+   "largest": -0.22087348705928678,
+   "largest_at": "c",
+   "smallest_rejected": -0.07302689299834897,
+   "smallest_rejected_at": "d"
+  },
+  "sideband factor 1 + r": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": -0.16019133585359668,
+    "d: sideband r = 3, weights 1.5, near the plateau": 0.4580009846243738,
+    "e: fitted, weights 1.5, prescale 5": 0.0,
+    "f: two columns, prescales 3 and 20": 0.0,
+    "g: two columns, sideband r = 0.5, weights 2": -0.143195639381672
+   },
+   "rejected_at": [
+    "c",
+    "d",
+    "g"
+   ],
+   "largest": 0.4580009846243738,
+   "largest_at": "d",
+   "smallest_rejected": -0.143195639381672,
+   "smallest_rejected_at": "g"
+  },
+  "sideband ratio fixed at 2": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": -0.16019133585359668,
+    "d: sideband r = 3, weights 1.5, near the plateau": 0.03458224875930127,
+    "e: fitted, weights 1.5, prescale 5": 0.0,
+    "f: two columns, prescales 3 and 20": 0.0,
+    "g: two columns, sideband r = 0.5, weights 2": -0.143195639381672
+   },
+   "rejected_at": [
+    "c",
+    "d",
+    "g"
+   ],
+   "largest": -0.16019133585359668,
+   "largest_at": "c",
+   "smallest_rejected": 0.03458224875930127,
+   "smallest_rejected_at": "d"
+  },
+  "Kish factor left out": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": -0.29289321881345254,
+    "d: sideband r = 3, weights 1.5, near the plateau": -0.18350341907227397,
+    "e: fitted, weights 1.5, prescale 5": -0.11967069155464338,
+    "f: two columns, prescales 3 and 20": 0.0,
+    "g: two columns, sideband r = 0.5, weights 2": -0.29289321881345254
+   },
+   "rejected_at": [
+    "c",
+    "d",
+    "e",
+    "g"
+   ],
+   "largest": -0.29289321881345254,
+   "largest_at": "c",
+   "smallest_rejected": -0.11967069155464338,
+   "smallest_rejected_at": "e"
+  },
+  "Kish factor inverted, N_eff/N": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": -0.5,
+    "d: sideband r = 3, weights 1.5, near the plateau": -0.33333333333333337,
+    "e: fitted, weights 1.5, prescale 5": -0.20945199248888147,
+    "f: two columns, prescales 3 and 20": 0.0,
+    "g: two columns, sideband r = 0.5, weights 2": -0.5
+   },
+   "rejected_at": [
+    "c",
+    "d",
+    "e",
+    "g"
+   ],
+   "largest": -0.5,
+   "largest_at": "c",
+   "smallest_rejected": -0.20945199248888147,
+   "smallest_rejected_at": "e"
+  },
+  "Kish factor on the signal term only": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": -0.16019133585359668,
+    "d: sideband r = 3, weights 1.5, near the plateau": -0.09868308118672309,
+    "e: fitted, weights 1.5, prescale 5": -0.0275943721276648,
+    "f: two columns, prescales 3 and 20": 0.0,
+    "g: two columns, sideband r = 0.5, weights 2": -0.143195639381672
+   },
+   "rejected_at": [
+    "c",
+    "d",
+    "e",
+    "g"
+   ],
+   "largest": -0.16019133585359668,
+   "largest_at": "c",
+   "smallest_rejected": -0.0275943721276648,
+   "smallest_rejected_at": "e"
+  },
+  "Kish factor on sigma instead of the variance": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": 0.4142135623730949,
+    "d: sideband r = 3, weights 1.5, near the plateau": 0.22474487139158894,
+    "e: fitted, weights 1.5, prescale 5": 0.1565165208669439,
+    "f: two columns, prescales 3 and 20": 0.0,
+    "g: two columns, sideband r = 0.5, weights 2": 0.41421356237309515
+   },
+   "rejected_at": [
+    "c",
+    "d",
+    "e",
+    "g"
+   ],
+   "largest": 0.41421356237309515,
+   "largest_at": "g",
+   "smallest_rejected": 0.1565165208669439,
+   "smallest_rejected_at": "e"
+  },
+  "fitted variance left out": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": 0.0,
+    "d: sideband r = 3, weights 1.5, near the plateau": 0.0,
+    "e: fitted, weights 1.5, prescale 5": -0.1783790861496034,
+    "f: two columns, prescales 3 and 20": 0.0,
+    "g: two columns, sideband r = 0.5, weights 2": 0.0
+   },
+   "rejected_at": [
+    "e"
+   ],
+   "largest": -0.1783790861496034,
+   "largest_at": "e",
+   "smallest_rejected": -0.1783790861496034,
+   "smallest_rejected_at": "e"
+  },
+  "fitted variance not scaled with the prescale": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": 0.0,
+    "d: sideband r = 3, weights 1.5, near the plateau": 0.0,
+    "e: fitted, weights 1.5, prescale 5": -0.13973914371215945,
+    "f: two columns, prescales 3 and 20": 0.0,
+    "g: two columns, sideband r = 0.5, weights 2": 0.0
+   },
+   "rejected_at": [
+    "e"
+   ],
+   "largest": -0.13973914371215945,
+   "largest_at": "e",
+   "smallest_rejected": -0.13973914371215945,
+   "smallest_rejected_at": "e"
+  },
+  "fitted term added to sigma": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": 0.0,
+    "d: sideband r = 3, weights 1.5, near the plateau": 0.0,
+    "e: fitted, weights 1.5, prescale 5": 0.39165518819154466,
+    "f: two columns, prescales 3 and 20": 0.0,
+    "g: two columns, sideband r = 0.5, weights 2": 0.0
+   },
+   "rejected_at": [
+    "e"
+   ],
+   "largest": 0.39165518819154466,
+   "largest_at": "e",
+   "smallest_rejected": 0.39165518819154466,
+   "smallest_rejected_at": "e"
+  },
+  "fitted variance multiplied by the Kish factor": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": 0.0,
+    "d: sideband r = 3, weights 1.5, near the plateau": 0.0,
+    "e: fitted, weights 1.5, prescale 5": 0.0781788056541548,
+    "f: two columns, prescales 3 and 20": 0.0,
+    "g: two columns, sideband r = 0.5, weights 2": 0.0
+   },
+   "rejected_at": [
+    "e"
+   ],
+   "largest": 0.0781788056541548,
+   "largest_at": "e",
+   "smallest_rejected": 0.0781788056541548,
+   "smallest_rejected_at": "e"
+  },
+  "background fluctuation left out with a fit": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": 0.0,
+    "d: sideband r = 3, weights 1.5, near the plateau": 0.0,
+    "e: fitted, weights 1.5, prescale 5": -0.08527702808261606,
+    "f: two columns, prescales 3 and 20": 0.0,
+    "g: two columns, sideband r = 0.5, weights 2": 0.0
+   },
+   "rejected_at": [
+    "e"
+   ],
+   "largest": -0.08527702808261606,
+   "largest_at": "e",
+   "smallest_rejected": -0.08527702808261606,
+   "smallest_rejected_at": "e"
+  },
+  "prescales ignored": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": -0.5,
+    "c: sideband r = 0.5, weights 2, prescale 10": -0.683772233983162,
+    "d: sideband r = 3, weights 1.5, near the plateau": -0.42264973081037427,
+    "e: fitted, weights 1.5, prescale 5": -0.5527864045000421,
+    "f: two columns, prescales 3 and 20": -0.7235176810959393,
+    "g: two columns, sideband r = 0.5, weights 2": -0.524228315625894
+   },
+   "rejected_at": [
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "largest": -0.7235176810959393,
+   "largest_at": "f",
+   "smallest_rejected": -0.42264973081037427,
+   "smallest_rejected_at": "d"
+  },
+  "background not prescaled": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.33333333333333326,
+    "c: sideband r = 0.5, weights 2, prescale 10": 1.510972986163611,
+    "d: sideband r = 3, weights 1.5, near the plateau": 0.4580009846243738,
+    "e: fitted, weights 1.5, prescale 5": 0.2857400742710461,
+    "f: two columns, prescales 3 and 20": 1.2861170925713203,
+    "g: two columns, sideband r = 0.5, weights 2": 1.2768281639803902
+   },
+   "rejected_at": [
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g"
+   ],
+   "largest": 1.510972986163611,
+   "largest_at": "c",
+   "smallest_rejected": 0.2857400742710461,
+   "smallest_rejected_at": "e"
+  },
+  "mean prescale for all columns": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": 0.0,
+    "d: sideband r = 3, weights 1.5, near the plateau": 0.0,
+    "e: fitted, weights 1.5, prescale 5": 0.0,
+    "f: two columns, prescales 3 and 20": -0.06240283934649349,
+    "g: two columns, sideband r = 0.5, weights 2": 0.3871009022574665
+   },
+   "rejected_at": [
+    "f",
+    "g"
+   ],
+   "largest": 0.3871009022574665,
+   "largest_at": "g",
+   "smallest_rejected": -0.06240283934649349,
+   "smallest_rejected_at": "f"
+  },
+  "first column only": {
+   "relative_difference": {
+    "a: known, all in the pass category": 0.0,
+    "b: known, both categories, prescale 4": 0.0,
+    "c: sideband r = 0.5, weights 2, prescale 10": 0.0,
+    "d: sideband r = 3, weights 1.5, near the plateau": 0.0,
+    "e: fitted, weights 1.5, prescale 5": 0.0,
+    "f: two columns, prescales 3 and 20": 0.558839400366222,
+    "g: two columns, sideband r = 0.5, weights 2": 0.07105424262053672
+   },
+   "rejected_at": [
+    "f",
+    "g"
+   ],
+   "largest": 0.558839400366222,
+   "largest_at": "f",
+   "smallest_rejected": 0.07105424262053672,
+   "smallest_rejected_at": "g"
+  }
+ },
+ "edges": {
+  "h: known, pass and fail": {
+   "largest_prescale": 177,
+   "smallest_fraction": 0.005625,
+   "sigma_over_target_at_d": 0.9978101021737553,
+   "sigma_over_target_at_d_plus_1": 1.000624804809475,
+   "returned_by_wrong_choices": {
+    "one less than allowed": 176,
+    "rounded up": 178,
+    "rounded to nearest": 178,
+    "power of two": 128,
+    "floor of target^2/sigma(1)^2 without a margin": 177,
+    "sigma(d) <= target without a margin": 177,
+    "margin of 1e-3": 178,
+    "sigma(d) < target, strictly": 177,
+    "first bin only": 177,
+    "loosest bin": 177,
+    "1 when no prescale is allowed": 177
+   },
+   "wrong_choices_rejected": [
+    "one less than allowed",
+    "rounded up",
+    "rounded to nearest",
+    "power of two",
+    "margin of 1e-3"
+   ]
+  },
+  "i: sideband r = 0.5, weights 2": {
+   "largest_prescale": 19,
+   "smallest_fraction": 0.05115000000000001,
+   "sigma_over_target_at_d": 0.9858245279967424,
+   "sigma_over_target_at_d_plus_1": 1.0114346246792227,
+   "returned_by_wrong_choices": {
+    "one less than allowed": 18,
+    "rounded up": 20,
+    "rounded to nearest": 20,
+    "power of two": 16,
+    "floor of target^2/sigma(1)^2 without a margin": 19,
+    "sigma(d) <= target without a margin": 19,
+    "margin of 1e-3": 19,
+    "sigma(d) < target, strictly": 19,
+    "first bin only": 19,
+    "loosest bin": 19,
+    "1 when no prescale is allowed": 19
+   },
+   "wrong_choices_rejected": [
+    "one less than allowed",
+    "rounded up",
+    "rounded to nearest",
+    "power of two"
+   ]
+  },
+  "j: fitted, weights 1.5": {
+   "largest_prescale": 20,
+   "smallest_fraction": 0.048310000000000006,
+   "sigma_over_target_at_d": 0.9829547293746543,
+   "sigma_over_target_at_d_plus_1": 1.0072288717069224,
+   "returned_by_wrong_choices": {
+    "one less than allowed": 19,
+    "rounded up": 21,
+    "rounded to nearest": 21,
+    "power of two": 16,
+    "floor of target^2/sigma(1)^2 without a margin": 20,
+    "sigma(d) <= target without a margin": 20,
+    "margin of 1e-3": 20,
+    "sigma(d) < target, strictly": 20,
+    "first bin only": 20,
+    "loosest bin": 20,
+    "1 when no prescale is allowed": 20
+   },
+   "wrong_choices_rejected": [
+    "one less than allowed",
+    "rounded up",
+    "rounded to nearest",
+    "power of two"
+   ]
+  },
+  "k: second of two columns, the first fixed at 3": {
+   "largest_prescale": 47,
+   "smallest_fraction": null,
+   "sigma_over_target_at_d": 0.9996141496605823,
+   "sigma_over_target_at_d_plus_1": 1.0035880268853379,
+   "returned_by_wrong_choices": {
+    "one less than allowed": 46,
+    "rounded up": 48,
+    "rounded to nearest": 47,
+    "power of two": 32,
+    "floor of target^2/sigma(1)^2 without a margin": 18,
+    "sigma(d) <= target without a margin": 47,
+    "margin of 1e-3": 47,
+    "sigma(d) < target, strictly": 47,
+    "first bin only": 47,
+    "loosest bin": 47,
+    "1 when no prescale is allowed": 47
+   },
+   "wrong_choices_rejected": [
+    "one less than allowed",
+    "rounded up",
+    "power of two",
+    "floor of target^2/sigma(1)^2 without a margin"
+   ]
+  },
+  "l: three bins, the middle one decides": {
+   "largest_prescale": 57,
+   "smallest_fraction": 0.017481481481481487,
+   "sigma_over_target_at_d": 0.9982206391597223,
+   "sigma_over_target_at_d_plus_1": 1.006938888873563,
+   "returned_by_wrong_choices": {
+    "one less than allowed": 56,
+    "rounded up": 58,
+    "rounded to nearest": 57,
+    "power of two": 32,
+    "floor of target^2/sigma(1)^2 without a margin": 57,
+    "sigma(d) <= target without a margin": 57,
+    "margin of 1e-3": 57,
+    "sigma(d) < target, strictly": 57,
+    "first bin only": 400,
+    "loosest bin": 400,
+    "1 when no prescale is allowed": 57
+   },
+   "wrong_choices_rejected": [
+    "one less than allowed",
+    "rounded up",
+    "power of two",
+    "first bin only",
+    "loosest bin"
+   ]
+  },
+  "m: target equal to sigma(25)": {
+   "largest_prescale": 25,
+   "smallest_fraction": 0.039999999999999994,
+   "sigma_over_target_at_d": 1.0,
+   "sigma_over_target_at_d_plus_1": 1.0198039027185568,
+   "returned_by_wrong_choices": {
+    "one less than allowed": 24,
+    "rounded up": 26,
+    "rounded to nearest": 25,
+    "power of two": 16,
+    "floor of target^2/sigma(1)^2 without a margin": 25,
+    "sigma(d) <= target without a margin": 25,
+    "margin of 1e-3": 25,
+    "sigma(d) < target, strictly": 24,
+    "first bin only": 25,
+    "loosest bin": 25,
+    "1 when no prescale is allowed": 25
+   },
+   "wrong_choices_rejected": [
+    "one less than allowed",
+    "rounded up",
+    "power of two",
+    "sigma(d) < target, strictly"
+   ]
+  },
+  "n: target equal to sigma(33), but above it by rounding": {
+   "largest_prescale": 33,
+   "smallest_fraction": 0.03030303030303031,
+   "sigma_over_target_at_d": 1.0000000000000002,
+   "sigma_over_target_at_d_plus_1": 1.0150384378451047,
+   "returned_by_wrong_choices": {
+    "one less than allowed": 32,
+    "rounded up": 33,
+    "rounded to nearest": 33,
+    "power of two": 32,
+    "floor of target^2/sigma(1)^2 without a margin": 32,
+    "sigma(d) <= target without a margin": 32,
+    "margin of 1e-3": 33,
+    "sigma(d) < target, strictly": 32,
+    "first bin only": 33,
+    "loosest bin": 33,
+    "1 when no prescale is allowed": 33
+   },
+   "wrong_choices_rejected": [
+    "one less than allowed",
+    "power of two",
+    "floor of target^2/sigma(1)^2 without a margin",
+    "sigma(d) <= target without a margin",
+    "sigma(d) < target, strictly"
+   ]
+  },
+  "o: target not reached without prescale": {
+   "largest_prescale": null,
+   "smallest_fraction": 3.2399999999999993,
+   "sigma_over_target_at_d": 1.7999999999999998,
+   "sigma_over_target_at_d_plus_1": 2.545584412271571,
+   "returned_by_wrong_choices": {
+    "one less than allowed": 1,
+    "rounded up": 1,
+    "rounded to nearest": 0,
+    "power of two": 1,
+    "floor of target^2/sigma(1)^2 without a margin": 0,
+    "sigma(d) <= target without a margin": null,
+    "margin of 1e-3": null,
+    "sigma(d) < target, strictly": 1,
+    "first bin only": null,
+    "loosest bin": 0,
+    "1 when no prescale is allowed": 1
+   },
+   "wrong_choices_rejected": [
+    "one less than allowed",
+    "rounded up",
+    "rounded to nearest",
+    "power of two",
+    "floor of target^2/sigma(1)^2 without a margin",
+    "sigma(d) < target, strictly",
+    "loosest bin",
+    "1 when no prescale is allowed"
+   ]
+  },
+  "p: large prescale": {
+   "largest_prescale": 133333,
+   "smallest_fraction": 7.499999999999999e-06,
+   "sigma_over_target_at_d": 0.9999987499992188,
+   "sigma_over_target_at_d_plus_1": 1.000002499996875,
+   "returned_by_wrong_choices": {
+    "one less than allowed": 133332,
+    "rounded up": 133334,
+    "rounded to nearest": 133333,
+    "power of two": 131072,
+    "floor of target^2/sigma(1)^2 without a margin": 133333,
+    "sigma(d) <= target without a margin": 133333,
+    "margin of 1e-3": 133600,
+    "sigma(d) < target, strictly": 133333,
+    "first bin only": 133333,
+    "loosest bin": 133333,
+    "1 when no prescale is allowed": 133333
+   },
+   "wrong_choices_rejected": [
+    "one less than allowed",
+    "rounded up",
+    "power of two",
+    "margin of 1e-3"
+   ]
+  }
+ },
+ "edge_inputs": {
+  "h: known, pass and fail": {
+   "bins": [
+    {
+     "eps": 0.6,
+     "columns": [
+      {
+       "signal": 400000,
+       "pass": 120000,
+       "fail": 40000,
+       "prescale": 1
+      }
+     ],
+     "target": 0.012,
+     "kish": 1.0,
+     "ratio": null,
+     "fitted": 0.0
+    }
+   ],
+   "searched_column": 0
+  },
+  "i: sideband r = 0.5, weights 2": {
+   "bins": [
+    {
+     "eps": 0.7,
+     "columns": [
+      {
+       "signal": 200000,
+       "pass": 60000,
+       "fail": 30000,
+       "prescale": 1
+      }
+     ],
+     "target": 0.01,
+     "kish": 2.0,
+     "ratio": 0.5,
+     "fitted": 0.0
+    }
+   ],
+   "searched_column": 0
+  },
+  "j: fitted, weights 1.5": {
+   "bins": [
+    {
+     "eps": 0.7,
+     "columns": [
+      {
+       "signal": 500000,
+       "pass": 100000,
+       "fail": 50000,
+       "prescale": 1
+      }
+     ],
+     "target": 0.01,
+     "kish": 1.5,
+     "ratio": null,
+     "fitted": 4e-06
+    }
+   ],
+   "searched_column": 0
+  },
+  "k: second of two columns, the first fixed at 3": {
+   "bins": [
+    {
+     "eps": 0.6,
+     "columns": [
+      {
+       "signal": 9000,
+       "pass": 1800,
+       "fail": 900,
+       "prescale": 3
+      },
+      {
+       "signal": 100000,
+       "pass": 50000,
+       "fail": 10000,
+       "prescale": 1
+      }
+     ],
+     "target": 0.008,
+     "kish": 1.0,
+     "ratio": null,
+     "fitted": 0.0
+    }
+   ],
+   "searched_column": 1
+  },
+  "l: three bins, the middle one decides": {
+   "bins": [
+    {
+     "eps": 0.5,
+     "columns": [
+      {
+       "signal": 300000,
+       "pass": 30000,
+       "fail": 30000,
+       "prescale": 1
+      }
+     ],
+     "target": 0.02,
+     "kish": 1.0,
+     "ratio": null,
+     "fitted": 0.0
+    },
+    {
+     "eps": 0.8,
+     "columns": [
+      {
+       "signal": 60000,
+       "pass": 18000,
+       "fail": 6000,
+       "prescale": 1
+      }
+     ],
+     "target": 0.015,
+     "kish": 1.0,
+     "ratio": null,
+     "fitted": 0.0
+    },
+    {
+     "eps": 0.95,
+     "columns": [
+      {
+       "signal": 200000,
+       "pass": 20000,
+       "fail": 20000,
+       "prescale": 1
+      }
+     ],
+     "target": 0.01,
+     "kish": 1.0,
+     "ratio": null,
+     "fitted": 0.0
+    }
+   ],
+   "searched_column": 0
+  },
+  "m: target equal to sigma(25)": {
+   "bins": [
+    {
+     "eps": 0.5,
+     "columns": [
+      {
+       "signal": 10000,
+       "pass": 0,
+       "fail": 0,
+       "prescale": 1
+      }
+     ],
+     "target": 0.025,
+     "kish": 1.0,
+     "ratio": null,
+     "fitted": 0.0
+    }
+   ],
+   "searched_column": 0
+  },
+  "n: target equal to sigma(33), but above it by rounding": {
+   "bins": [
+    {
+     "eps": 0.7,
+     "columns": [
+      {
+       "signal": 7700,
+       "pass": 0,
+       "fail": 0,
+       "prescale": 1
+      }
+     ],
+     "target": 0.03,
+     "kish": 1.0,
+     "ratio": null,
+     "fitted": 0.0
+    }
+   ],
+   "searched_column": 0
+  },
+  "o: target not reached without prescale": {
+   "bins": [
+    {
+     "eps": 0.6,
+     "columns": [
+      {
+       "signal": 1000,
+       "pass": 300,
+       "fail": 100,
+       "prescale": 1
+      }
+     ],
+     "target": 0.01,
+     "kish": 1.0,
+     "ratio": null,
+     "fitted": 0.0
+    }
+   ],
+   "searched_column": 0
+  },
+  "p: large prescale": {
+   "bins": [
+    {
+     "eps": 0.6,
+     "columns": [
+      {
+       "signal": 300000000,
+       "pass": 90000000,
+       "fail": 30000000,
+       "prescale": 1
+      }
+     ],
+     "target": 0.012,
+     "kish": 1.0,
+     "ratio": null,
+     "fitted": 0.0
+    }
+   ],
+   "searched_column": 0
+  }
+ },
+ "wall_seconds": 2.2,
+ "peak_process_memory_MB": 86
+}

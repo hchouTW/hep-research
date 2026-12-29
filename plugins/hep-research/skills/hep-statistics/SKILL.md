@@ -54,7 +54,7 @@ A handed-over artifact, even for one number: first `contracts/validate.py <file>
 |---|---|
 | Which core/stats tool, conventions, caps, exit codes | [core/stats guide](references/core-stats-guide.md); per module: [command reference](references/core-stats-commands.md) |
 | Hypotheses, p-values, intervals, what a result means | [inference recipes](references/inference-recipes.md), [inference reasoning](references/statistical-inference-for-physics.md) |
-| Likelihood construction, template and weighted fits | [likelihood fitting](references/likelihood-fitting.md); `covariance_fit.py`, `sweighted_fit.py` |
+| Likelihood construction, template and weighted fits; trigger turn-on | [likelihood fitting](references/likelihood-fitting.md); `covariance_fit.py`, `sweighted_fit.py`, `efficiency.py turn-on` |
 | Systematics in the likelihood: constraints, interpolation | [nuisance modeling](references/nuisance-modeling.md) |
 | pyhf, HistFactory, Combine | [statistical tools](references/statistical-tools.md); `<plugin root>/adapters/pyhf-combine/` |
 | Unfolding, regularization, coverage | [unfolding](references/unfolding.md); `<plugin root>/adapters/unfolding/` |

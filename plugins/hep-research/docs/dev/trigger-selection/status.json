@@ -1,0 +1,992 @@
+{
+ "schema": "trigsel-status/1",
+ "updated": "2026-12-29T00:17:33Z",
+ "phases": {
+  "T0": {
+   "state": "closed",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T0",
+   "branch": "trigsel/T0",
+   "task_card": "tasks/T0.md",
+   "gate_record": "gates/T0.md",
+   "blocked_on": []
+  },
+  "T1": {
+   "state": "closed",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T1",
+   "branch": "trigsel/T1",
+   "task_card": "tasks/T1.md",
+   "gate_record": "gates/T1.md",
+   "blocked_on": []
+  },
+  "T2": {
+   "state": "closed",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T2",
+   "branch": "trigsel/T2",
+   "task_card": "tasks/T2.md",
+   "gate_record": "gates/T2.md",
+   "blocked_on": []
+  },
+  "T3": {
+   "state": "closed",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T3",
+   "branch": "trigsel/T3",
+   "task_card": "tasks/T3.md",
+   "gate_record": "gates/T3.md",
+   "blocked_on": []
+  },
+  "T4": {
+   "state": "closed",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T4",
+   "branch": "trigsel/T4",
+   "task_card": "tasks/T4.md",
+   "gate_record": "gates/T4.md",
+   "blocked_on": []
+  },
+  "T5": {
+   "state": "closed",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T5",
+   "branch": "trigsel/T5",
+   "task_card": "tasks/T5.md",
+   "gate_record": "gates/T5.md",
+   "blocked_on": []
+  },
+  "T6": {
+   "state": "closed",
+   "worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-T6",
+   "branch": "trigsel/T6",
+   "task_card": "tasks/T6.md",
+   "gate_record": "gates/T6.md",
+   "blocked_on": []
+  }
+ },
+ "clone": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research",
+ "integration_worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-integration",
+ "baseline_worktree": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-baseline",
+ "work_root": "/dicos_ui_home/hsinyichou/hep-trigger-selection/hep-research-trigsel-integration/.trigsel-work",
+ "merged_origin_main": [
+  "0f172843eaefd67e2a446636d8410dada9c26566",
+  "eaffbe616d3c7b69ac210596a53a346841856873",
+  "422d0a05d",
+  "2009eae38",
+  "4966fafb2",
+  "406bb7707",
+  "c4c5798f6",
+  "33407bfa9",
+  "ce382dc5a"
+ ],
+ "upload_entries": {
+  "E0": 3940,
+  "limit_for_task": 4040,
+  "max_upload_entries": 5000,
+  "T0_end": 3943,
+  "T1_start": 3946,
+  "T1_end": 3958,
+  "T2_start": 3958,
+  "T2_end": 3964,
+  "T3_start": 3964,
+  "T3_end": 3964,
+  "T4_start": 3964,
+  "T4_end": 4013,
+  "T5_start": 4013,
+  "T5_end": 4015,
+  "T6_start": 4015,
+  "T6_end": 4015
+ },
+ "interpreter": "/dicos_ui_home/hsinyichou/software/hep-practice-env/py313/bin/python3",
+ "slurm": {
+  "partition": "edr1-al9_short_serial",
+  "account": "ams",
+  "qos": null,
+  "units": {
+   "N": 4,
+   "cpus": 8,
+   "mem": "16000M",
+   "time": "02:00:00"
+  },
+  "slow": {
+   "cpus": 1,
+   "mem": "4000M",
+   "time": "00:20:00"
+  },
+  "excluded_nodes": 5,
+  "tmpdir": "node-local, removed at exit"
+ },
+ "jobs": [
+  {
+   "id": "9017963",
+   "phase": "baseline",
+   "kind": "units array 1-4",
+   "commit": "0f172843e",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id, static part passed"
+  },
+  {
+   "id": "9020821",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "ef930d674",
+   "state": "COMPLETED, 4 of 4",
+   "result": "three failing tests, all from this phase, fixed in round 1"
+  },
+  {
+   "id": "9031128",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "a1311d993",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9036704",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "07ac3037c",
+   "state": "COMPLETED, 4 of 4",
+   "result": "everything passes except the load-dependent timing test of g4sim_digi, repaired on main (#521)"
+  },
+  {
+   "id": "9036815",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "07ac3037c",
+   "state": "COMPLETED, 4 of 4",
+   "result": "everything passes except the load-dependent timing test of g4sim_digi, repaired on main (#521)"
+  },
+  {
+   "id": "9040381",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "a4b31b5ec",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9047548",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "548751ef4",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9079958",
+   "phase": "T0",
+   "kind": "units array 1-4",
+   "commit": "b9886c3af",
+   "state": "COMPLETED, 4 of 4",
+   "result": "everything passes except the load-dependent timing test of g4sim_digi, repaired on main (#521)"
+  },
+  {
+   "id": "9087691",
+   "phase": "baseline",
+   "kind": "units array 1-4",
+   "commit": "eaffbe616",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id, static part passed"
+  },
+  {
+   "id": "9096766",
+   "phase": "T1",
+   "kind": "units array 1-4",
+   "commit": "e79f545ea",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9096767",
+   "phase": "T1",
+   "kind": "slow tier 1-15",
+   "commit": "e79f545ea",
+   "state": "COMPLETED, 15 of 15",
+   "result": "15 of 15 pass"
+  },
+  {
+   "id": "9107809",
+   "phase": "T1",
+   "kind": "units array 1-4",
+   "commit": "6fcb7c04d",
+   "state": "COMPLETED, 4 of 4",
+   "result": "two generated lists were stale, regenerated"
+  },
+  {
+   "id": "9107810",
+   "phase": "T1",
+   "kind": "slow tier 1-15",
+   "commit": "6fcb7c04d",
+   "state": "COMPLETED, 15 of 15",
+   "result": "15 of 15 pass"
+  },
+  {
+   "id": "9108477",
+   "phase": "T1",
+   "kind": "units array 1-4",
+   "commit": "a46833a7e",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9110109",
+   "phase": "T1",
+   "kind": "units array 1-4",
+   "commit": "532c19a00",
+   "state": "COMPLETED, 4 of 4",
+   "result": "units pass; static part: one variable name, renamed"
+  },
+  {
+   "id": "9110110",
+   "phase": "T1",
+   "kind": "slow tier 1-15",
+   "commit": "532c19a00",
+   "state": "COMPLETED, 15 of 15",
+   "result": "15 of 15 pass"
+  },
+  {
+   "id": "9110149",
+   "phase": "T1",
+   "kind": "units array 1-4",
+   "commit": "6717340c6",
+   "state": "COMPLETED, 4 of 4",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9110171",
+   "phase": "T2",
+   "kind": "P1 kernel timing, array 1-3",
+   "commit": "53046a1e2",
+   "state": "COMPLETED, 3 of 3",
+   "result": "median 19.9 to 22.7 ms per evaluation, peak 173 MB, AMD EPYC 9654"
+  },
+  {
+   "id": "9115723",
+   "phase": "T2",
+   "kind": "units array 1-4",
+   "commit": "b8757cd7a",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9115724",
+   "phase": "T2",
+   "kind": "slow tier 1-19",
+   "commit": "b8757cd7a",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9115725",
+   "phase": "T2",
+   "kind": "P1",
+   "commit": "b8757cd7a",
+   "state": "COMPLETED",
+   "result": "pass"
+  },
+  {
+   "id": "9128995",
+   "phase": "T2",
+   "kind": "units array 1-4",
+   "commit": "3766fdefc",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9128996",
+   "phase": "T2",
+   "kind": "slow tier 1-19",
+   "commit": "3766fdefc",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9128997",
+   "phase": "T2",
+   "kind": "P1",
+   "commit": "3766fdefc",
+   "state": "COMPLETED",
+   "result": "pass"
+  },
+  {
+   "id": "9133853",
+   "phase": "T2",
+   "kind": "units array 1-4",
+   "commit": "63dd817fd",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9133854",
+   "phase": "T2",
+   "kind": "slow tier 1-19",
+   "commit": "63dd817fd",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9133855",
+   "phase": "T2",
+   "kind": "P1",
+   "commit": "63dd817fd",
+   "state": "COMPLETED",
+   "result": "pass"
+  },
+  {
+   "id": "9149346",
+   "phase": "T2",
+   "kind": "units array 1-4",
+   "commit": "a3664ecf4",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9149347",
+   "phase": "T2",
+   "kind": "slow tier 1-19",
+   "commit": "a3664ecf4",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9149348",
+   "phase": "T2",
+   "kind": "P1",
+   "commit": "a3664ecf4",
+   "state": "COMPLETED",
+   "result": "pass"
+  },
+  {
+   "id": "9149471",
+   "phase": "T3",
+   "kind": "units array 1-4, baseline",
+   "commit": "4966fafb2",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9149472",
+   "phase": "T3",
+   "kind": "units array 1-4, merge",
+   "commit": "afdd475ba",
+   "state": "COMPLETED",
+   "result": "one failure: resource table of hep-detector over its limit; fixed"
+  },
+  {
+   "id": "9149473",
+   "phase": "T3",
+   "kind": "slow tier 1-19",
+   "commit": "afdd475ba",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9149562",
+   "phase": "T3",
+   "kind": "units array 1-4",
+   "commit": "395a25016",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9149563",
+   "phase": "T3",
+   "kind": "slow tier 1-19",
+   "commit": "395a25016",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9150791",
+   "phase": "T3",
+   "kind": "units array 1-4",
+   "commit": "da1b7ce29",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9150792",
+   "phase": "T3",
+   "kind": "slow tier 1-19",
+   "commit": "da1b7ce29",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9150883",
+   "phase": "T3",
+   "kind": "units array 1-4",
+   "commit": "813a9ea55",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9150884",
+   "phase": "T3",
+   "kind": "slow tier 1-19",
+   "commit": "813a9ea55",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9151032",
+   "phase": "T3",
+   "kind": "units array 1-4",
+   "commit": "8632ad950",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9151033",
+   "phase": "T3",
+   "kind": "slow tier 1-19",
+   "commit": "8632ad950",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9151124",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "406bb7707",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9151202",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "02adb140b",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9151282",
+   "phase": "T4",
+   "kind": "slow tier 1-19",
+   "commit": "02adb140b",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9151203",
+   "phase": "T4",
+   "kind": "slow tier 1-19",
+   "commit": "02adb140b",
+   "state": "FAILED",
+   "result": "stopped at the start: the list of slow modules was missing; repeated as 9151282"
+  },
+  {
+   "id": "9152422",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "ef9c73854",
+   "state": "COMPLETED",
+   "result": "four tests failed (streaming and collider examples, subprocess timeouts), corrected afterwards"
+  },
+  {
+   "id": "9152423",
+   "phase": "T4",
+   "kind": "slow tier 1-19",
+   "commit": "ef9c73854",
+   "state": "COMPLETED",
+   "result": "19 of 19 pass"
+  },
+  {
+   "id": "9153480",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "644f8f3fd",
+   "state": "COMPLETED",
+   "result": "one test failed (verdict snapshot), corrected afterwards"
+  },
+  {
+   "id": "9153481",
+   "phase": "T4",
+   "kind": "slow tier 1-22",
+   "commit": "644f8f3fd",
+   "state": "COMPLETED",
+   "result": "22 of 22 pass"
+  },
+  {
+   "id": "9165058",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "53cc771a3",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9165059",
+   "phase": "T4",
+   "kind": "slow tier 1-22",
+   "commit": "53cc771a3",
+   "state": "COMPLETED",
+   "result": "22 of 22 pass"
+  },
+  {
+   "id": "9172241",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "78ba6d522",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9172242",
+   "phase": "T4",
+   "kind": "slow tier 1-23",
+   "commit": "78ba6d522",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9174726",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "537a739dc",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9174727",
+   "phase": "T4",
+   "kind": "slow tier 1-23",
+   "commit": "537a739dc",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9201015",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "3966b97d7",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9201016",
+   "phase": "T4",
+   "kind": "slow tier 1-23",
+   "commit": "3966b97d7",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9223412",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "8c4cfcab4",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9223413",
+   "phase": "T4",
+   "kind": "slow tier 1-23",
+   "commit": "8c4cfcab4",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9224917",
+   "phase": "T4",
+   "kind": "units array 1-4",
+   "commit": "630607a5c",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9224918",
+   "phase": "T4",
+   "kind": "slow tier 1-23",
+   "commit": "630607a5c",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9280395",
+   "phase": "T5",
+   "kind": "units array 1-4",
+   "commit": "ef7be560e",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9280396",
+   "phase": "T5",
+   "kind": "slow tier 1-23",
+   "commit": "ef7be560e",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9281061",
+   "phase": "T5",
+   "kind": "units array 1-4",
+   "commit": "636354b2c",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9281062",
+   "phase": "T5",
+   "kind": "slow tier 1-23",
+   "commit": "636354b2c",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9280520",
+   "phase": "T6",
+   "kind": "units array 1-4",
+   "commit": "275c03cea",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9280521",
+   "phase": "T6",
+   "kind": "slow tier 1-23",
+   "commit": "275c03cea",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9281578",
+   "phase": "T6",
+   "kind": "units array 1-4",
+   "commit": "7b463d225",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9281579",
+   "phase": "T6",
+   "kind": "slow tier 1-23",
+   "commit": "7b463d225",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9282032",
+   "phase": "T6",
+   "kind": "units array 1-4",
+   "commit": "b83c40ee7",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9282036",
+   "phase": "T6",
+   "kind": "slow tier 1-23",
+   "commit": "b83c40ee7",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9282529",
+   "phase": "T6",
+   "kind": "units array 1-4",
+   "commit": "dc9175271",
+   "state": "COMPLETED",
+   "result": "reconcile ok, no failing test id"
+  },
+  {
+   "id": "9282533",
+   "phase": "T6",
+   "kind": "slow tier 1-23",
+   "commit": "dc9175271",
+   "state": "COMPLETED",
+   "result": "23 of 23 pass"
+  },
+  {
+   "id": "9281612",
+   "phase": "T6",
+   "kind": "speed gate P1",
+   "commit": "7b463d225",
+   "state": "COMPLETED",
+   "result": "pass"
+  },
+  {
+   "id": "9282534",
+   "phase": "T6",
+   "kind": "speed gate P1",
+   "commit": "dc9175271",
+   "state": "COMPLETED",
+   "result": "pass"
+  }
+ ],
+ "decisions": [
+  {
+   "date": "2026-12-25",
+   "by": "user",
+   "topic": "lost package files",
+   "decision": "evidence scripts are rewritten independently from the task text and compared with the quoted numbers; numbers that cannot be reproduced are recorded; thresholds stay; disagreements go to the user"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "user",
+   "topic": "Open Question 10",
+   "decision": "site settings as in the hep-detector practice task"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "user",
+   "topic": "phase go-ahead",
+   "decision": "a phase merges into the integration branch without asking when all its gates pass and its R2 review has no critical or major finding left; otherwise stop and ask"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "user",
+   "topic": "publishing",
+   "decision": "no push, pull request, merge into main or release; asked once at the end"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "task default",
+   "topic": "Open Question 11",
+   "decision": "extend efficiency.py turn-on"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "registrations",
+   "decision": "registrations.md; stricter values where the task's own false-fail or power is not reached; no threshold changed"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "coherent prescales",
+   "decision": "one shared random number per event: a raw pattern is kept with probability max(1/d)"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "theory predictions",
+   "decision": "not regenerated by the contracts bump (docs/maintenance.md, precedent 3.37.0)"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "TD3 declared rounding",
+   "decision": "at most 1 % relative"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "TD7 veto losses",
+   "decision": "required for coincidence-veto only; k-of-n has no veto"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "TD5 turn-on model",
+   "decision": "tabulated fitted curve plus the fit file; T1 may add shapes, T4 is the only schema revision"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "fixtures after rules",
+   "decision": "the rules were written before the fixtures; that each fixture fails without its rule is shown by 37 planted faults"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "label lists",
+   "decision": "gate.py, build_response.py, result_artifact.py and write_ml_artifact.py gain illustrative only; the two labels of contracts 3.32.0 they miss are a released fault with its own correction record outside this task"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "seed prescales",
+   "decision": "kept share of a reference: at most 1/d times min(1, sum of the seed shares), at least 1/d times the smallest seed share; between them unresolved until kept_shares is stated"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "omissions",
+   "decision": "what a design leaves out is unresolved, a warning under illustrative; what does not apply is stated as such"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "review round 1",
+   "decision": "R2 review of ef930d674: no critical, 11 major findings, all fixed; submissions and export in the work root under T0/review"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "empty seed list",
+   "decision": "seeds [] stand for every path of the direct upstream stages"
+  },
+  {
+   "date": "2026-12-25",
+   "by": "executor",
+   "topic": "signal region",
+   "decision": "an optimization data sample that reads a signal region is an error without exemption"
+  },
+  {
+   "date": "2026-12-26",
+   "by": "user",
+   "topic": "review round 3",
+   "decision": "a third and last regular fix round and a fourth review"
+  },
+  {
+   "date": "2026-12-26",
+   "by": "user",
+   "topic": "review round 4",
+   "decision": "one more fix round for TD1 (bootstrap) and TD8, reviewed for these rules only"
+  },
+  {
+   "date": "2026-12-26",
+   "by": "user",
+   "topic": "review round 5",
+   "decision": "one more fix of the three major findings and two crashes; other silent misses are recorded as known limits"
+  },
+  {
+   "date": "2026-12-26",
+   "by": "user",
+   "topic": "review round 6",
+   "decision": "four repairs, checked by the executor, no further review in T0 (T6 covers it); T0 closes and T1 starts"
+  },
+  {
+   "date": "2026-12-26",
+   "by": "user",
+   "topic": "T1 review round 1",
+   "decision": "fix all eight major findings and the minor points, then a new review"
+  },
+  {
+   "date": "2026-12-26",
+   "by": "user",
+   "topic": "T1 review round 2",
+   "decision": "fix the three major findings and their minor points"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "executor",
+   "topic": "T1 review round 3",
+   "decision": "no critical or major finding; the 18 minor points are repaired and checked by the executor; T1 closes under the phase go-ahead of 2026-12-25, T6 covers the repairs"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "executor",
+   "topic": "P1 time limit",
+   "decision": "at 2 times the kernel 1e4 evaluations take 6.6 to 7.6 minutes on a compute node, inside the 10 minutes: no decision of the user needed"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T2 review round 1",
+   "decision": "fix all major findings and the minor points"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T2 review round 2",
+   "decision": "fix all major findings and the minor points"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "executor",
+   "topic": "T2 shared events",
+   "decision": "refusal only on a probability valid for any distribution; a few equal events without a key give a warning"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T2 review round 3",
+   "decision": "fix all three major findings and the minor points"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T2 cross-fitting",
+   "decision": "the uncertainties of a cross-fitted figure and of its optimism are always unknown; reason in gates/T2.md"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T2 review round 4",
+   "decision": "fix the major finding and the minor points"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "executor",
+   "topic": "T2 front rule",
+   "decision": "the front has the hypervolume of all evaluated designs at both reference points, also for the method knapsack (stricter)"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "executor",
+   "topic": "T2 review round 5",
+   "decision": "no critical or major finding; the 15 minor points are repaired and checked by the executor; T2 closes under the phase go-ahead of 2026-12-25, T6 covers the repairs"
+  },
+  {
+   "date": "2026-12-28",
+   "by": "executor",
+   "topic": "contracts version",
+   "decision": "main uses contracts 3.39.0 for blinding.mode (PR #536, 0.93.0); this task's provisional number is 3.40.0 from the merge in T4; the gate record of T3 names 3.39.0"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "executor",
+   "topic": "contracts version",
+   "decision": "main released contracts 3.38.0 (0.92.0); this task's provisional number is 3.39.0 from the merge at the start of T3; the gate records of T0 to T2 name 3.38.0"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T3 review round 1",
+   "decision": "fix the five major findings and the minor points"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T3 review round 2",
+   "decision": "fix the three major findings and add a test for each refused design"
+  },
+  {
+   "date": "2026-12-27",
+   "by": "user",
+   "topic": "T3 review round 3",
+   "decision": "one list of designs refused in their direct form, add the missing cases with tests, then close T3 without a fourth review; the review of T4 covers the list and its tests"
+  },
+  {
+   "date": "2026-12-28",
+   "by": "user",
+   "topic": "T4 review round 1",
+   "decision": "fix the four major findings and the minor points; the registered collider study stays, its explanation is corrected"
+  },
+  {
+   "date": "2026-12-28",
+   "by": "user",
+   "topic": "T4 review round 2",
+   "decision": "fix the six major and the 22 minor findings"
+  },
+  {
+   "date": "2026-12-28",
+   "by": "user",
+   "topic": "T4 review round 3",
+   "decision": "one correction round beyond the three of the plan, for the six major findings, without a new rule"
+  },
+  {
+   "date": "2026-12-28",
+   "by": "user",
+   "topic": "T5 review round 1",
+   "decision": "fix the major and the minor findings, with those of the early T6 review of the tools"
+  },
+  {
+   "date": "2026-12-28",
+   "by": "user",
+   "topic": "T5 review round 2, audit",
+   "decision": "refuse only a missing rule or one with a clear marker, list every other rule as an open item; fix the nine minor findings"
+  }
+ ],
+ "fact_check": {
+  "commit": "0f172843e",
+  "changed_since_task_text": [
+   "CONTRACTS_VERSION is 3.37.0 and CORE_VERSION 2.6.0; provisional numbers of this task: 3.38.0 and 2.7.0",
+   "upload entries on main 3940 (3909 at a68f200)",
+   "hep-measurement quick load 25567 of 25600 bytes: 33 left, not 264; T2 shortens the guide before adding a row",
+   "hep-detector quick load unchanged (24880, 720 left)"
+  ]
+ },
+ "stops": []
+}

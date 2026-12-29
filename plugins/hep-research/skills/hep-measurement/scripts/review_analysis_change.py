@@ -94,7 +94,7 @@ EXPOSURE_STATES = ("unexposed", "exposed", "unknown", "incomplete")
 RANK = {"unexposed": 0, "unknown": 1, "incomplete": 1, "exposed": 2}
 STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
             'validated-in-scope', 'projection', 'outside-validated-range',
-            'optimization-biased', 'component-unclosed')  # contracts/vocab/core.json artifact_statuses
+            'optimization-biased', 'component-unclosed', 'illustrative', 'provisional')  # contracts/vocab/core.json artifact_statuses
 
 
 def unreadable_text(text: str) -> bool:

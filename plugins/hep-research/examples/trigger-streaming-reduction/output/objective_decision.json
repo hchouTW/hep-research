@@ -1,0 +1,17 @@
+{
+ "record_version": "1.0.0",
+ "decision_id": "objective",
+ "analysis": "synthetic-streaming-reduction",
+ "category": "selection",
+ "decision": "largest share of the signal clusters kept and identified, with every budget held in every intensity",
+ "actor": {
+  "kind": "agent",
+  "id": "example script"
+ },
+ "time": "2026-12-27T08:00:00Z",
+ "seen": {
+  "through_seq": 1,
+  "entries_sha256": "0f5b493632cbb4eea08a5a2c24c3417e34da36ba147ac915b0da4a43242870a9"
+ },
+ "artifacts": []
+}

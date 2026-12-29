@@ -1,0 +1,2653 @@
+{
+ "seed": null,
+ "fast": false,
+ "numpy": "2.4.6",
+ "gate_seeds": [
+  7301,
+  7302,
+  7303,
+  7304,
+  7305
+ ],
+ "evaluation_budget": {
+  "continuous": 6000,
+  "categorical": 12000
+ },
+ "data_seeds": {
+  "continuous": [
+   7310,
+   7311
+  ],
+  "categorical": [
+   7324,
+   7325
+  ],
+  "knapsack": [
+   7350,
+   7351
+  ]
+ },
+ "hypervolume_minus_library": 0.0,
+ "continuous": {
+  "selections": 7592913,
+  "optimum": 4.606891597325582,
+  "optimum_use_of_each_budget": {
+   "rate, column 1": 0.4511854383680556,
+   "rate, column 2": 0.7518986002604167
+  },
+  "optimum_design": {
+   "threshold_a": 3.4375,
+   "threshold_b": 3.625,
+   "threshold_c": 3.8125,
+   "offline_cut": 2.75
+  },
+  "share_of_selections_that_are_feasible": 0.06648739423196341,
+  "share_of_selections_within_1_percent": 2.001866740735736e-05,
+  "front_points": 114,
+  "front_smallest_use": 0.029978000217013887,
+  "hypervolume": 2.015761026082549,
+  "hypervolume_floor": 2.303445798662791,
+  "scan_minus_reference": 9.63967135905407e-16,
+  "hypervolume_share_of_10_front_points": 0.9381045160267402,
+  "reference_evaluation_ms": 2.524710143916309,
+  "sha256": {
+   "optimization": "aa0b86242d1031a027b2bc18d3f470c0e9f18f89228382dc5d959e6b28a855f0",
+   "evaluation": "d6f347bd42d13ac9c4a258f5246fc078e3bd468c1a3bec6240a80e5105365b22"
+  },
+  "grid": {
+   "designs": 10368,
+   "trigger_step": 0.3125,
+   "offline_step": 0.5,
+   "optimum": 4.5149391133479035,
+   "design": {
+    "threshold_a": 3.5,
+    "threshold_b": 3.8125,
+    "threshold_c": 3.8125,
+    "offline_cut": 3.0
+   },
+   "share_of_the_continuous_optimum": 0.9800402327610532,
+   "hypervolume": 1.9354854482015558
+  },
+  "candidates": [
+   {
+    "label": "optimum",
+    "design": {
+     "threshold_a": 3.4375,
+     "threshold_b": 3.625,
+     "threshold_c": 3.8125,
+     "offline_cut": 2.75
+    },
+    "optimization": {
+     "rate_hz": [
+      406.06689453125,
+      1353.41748046875
+     ],
+     "live_fraction": [
+      0.7112037157616009,
+      0.4249139850022791
+     ],
+     "bandwidth": [],
+     "use": 0.7518986002604167,
+     "figure": 4.606891597325582,
+     "signal": 41.127879123843215,
+     "background": 67.09458334224394
+    },
+    "evaluation": {
+     "rate_hz": [
+      398.0791015625,
+      1321.602294921875
+     ],
+     "live_fraction": [
+      0.7152671110542995,
+      0.43073699667998105
+     ],
+     "bandwidth": [],
+     "use": 0.7342234971788194,
+     "figure": 4.462651002342289,
+     "signal": 40.65085081350496,
+     "background": 70.46532373459752
+    }
+   },
+   {
+    "label": "choice of: live fraction dropped",
+    "design": {
+     "threshold_a": 3.375,
+     "threshold_b": 3.5,
+     "threshold_c": 3.1875,
+     "offline_cut": 3.0
+    },
+    "optimization": {
+     "rate_hz": [
+      667.193359375,
+      1793.985546875
+     ],
+     "live_fraction": [
+      0.5998104505255956,
+      0.3579116581753524
+     ],
+     "bandwidth": [],
+     "use": 0.9966586371527778,
+     "figure": 4.427391500364975,
+     "signal": 37.99298761705856,
+     "background": 61.99503404334202
+    },
+    "evaluation": {
+     "rate_hz": [
+      664.85205078125,
+      1751.4103515625002
+     ],
+     "live_fraction": [
+      0.6006539737454383,
+      0.3634499664625124
+     ],
+     "bandwidth": [],
+     "use": 0.9730057508680556,
+     "figure": 4.245786560043568,
+     "signal": 37.676811637176755,
+     "background": 67.12987076472031
+    }
+   },
+   {
+    "label": "choice of: live fraction at the mean input rate",
+    "design": {
+     "threshold_a": 3.75,
+     "threshold_b": 3.75,
+     "threshold_c": 3.8125,
+     "offline_cut": 3.0
+    },
+    "optimization": {
+     "rate_hz": [
+      224.88525390625,
+      628.5327636718749
+     ],
+     "live_fraction": [
+      0.8164030033106576,
+      0.6140496662439179
+     ],
+     "bandwidth": [],
+     "use": 0.3491848687065972,
+     "figure": 4.497176723745698,
+     "signal": 30.69698973717001,
+     "background": 37.39399663318908
+    },
+    "evaluation": {
+     "rate_hz": [
+      216.24169921875,
+      626.44404296875
+     ],
+     "live_fraction": [
+      0.82220499481505,
+      0.6148382444038462
+     ],
+     "bandwidth": [],
+     "use": 0.3480244683159722,
+     "figure": 4.235693321306669,
+     "signal": 30.379475645821437,
+     "background": 42.23979879712112
+    }
+   },
+   {
+    "label": "choice of: live-time exposure (live fraction twice)",
+    "design": {
+     "threshold_a": 3.75,
+     "threshold_b": 3.875,
+     "threshold_c": 4.125,
+     "offline_cut": 3.0
+    },
+    "optimization": {
+     "rate_hz": [
+      172.3681640625,
+      541.2682128906249
+     ],
+     "live_fraction": [
+      0.852974373284576,
+      0.6488163394510781
+     ],
+     "bandwidth": [],
+     "use": 0.30070456271701385,
+     "figure": 4.4556605308332315,
+     "signal": 28.12144630994925,
+     "background": 31.46955354680259
+    },
+    "evaluation": {
+     "rate_hz": [
+      170.59326171875,
+      548.824755859375
+     ],
+     "live_fraction": [
+      0.854267688617759,
+      0.6456508370084412
+     ],
+     "bandwidth": [],
+     "use": 0.30490264214409724,
+     "figure": 4.222412282594725,
+     "signal": 28.134091333763212,
+     "background": 35.93254419421789
+    }
+   },
+   {
+    "label": "choice of: sum of the path rates instead of the OR",
+    "design": {
+     "threshold_a": 3.4375,
+     "threshold_b": 3.75,
+     "threshold_c": 3.8125,
+     "offline_cut": 2.75
+    },
+    "optimization": {
+     "rate_hz": [
+      372.1572265625,
+      1270.785009765625
+     ],
+     "live_fraction": [
+      0.7287794580983838,
+      0.44037634373111056
+     ],
+     "bandwidth": [],
+     "use": 0.705991672092014,
+     "figure": 4.588052412126471,
+     "signal": 40.081131041967666,
+     "background": 64.05091186499958
+    },
+    "evaluation": {
+     "rate_hz": [
+      363.41455078125,
+      1256.530908203125
+     ],
+     "live_fraction": [
+      0.7334526387641895,
+      0.4431581222152635
+     ],
+     "bandwidth": [],
+     "use": 0.6980727267795138,
+     "figure": 4.447640453407437,
+     "signal": 39.65506058101761,
+     "background": 67.30761788991704
+    }
+   },
+   {
+    "label": "choice of: product of efficiencies",
+    "design": {
+     "threshold_a": 3.4375,
+     "threshold_b": 3.75,
+     "threshold_c": 3.9375,
+     "offline_cut": 2.75
+    },
+    "optimization": {
+     "rate_hz": [
+      362.7802734375,
+      1263.27783203125
+     ],
+     "live_fraction": [
+      0.7337940088298923,
+      0.4418370497193968
+     ],
+     "bandwidth": [],
+     "use": 0.7018210177951388,
+     "figure": 4.569030926157644,
+     "signal": 39.67236418433299,
+     "background": 63.253115570965704
+    },
+    "evaluation": {
+     "rate_hz": [
+      354.86279296875,
+      1248.461181640625
+     ],
+     "live_fraction": [
+      0.738082118122691,
+      0.44474861659400955
+     ],
+     "bandwidth": [],
+     "use": 0.6935895453559028,
+     "figure": 4.439856870258248,
+     "signal": 39.278094945013095,
+     "background": 66.19879241873838
+    }
+   },
+   {
+    "label": "choice of: prescales ignored",
+    "design": {
+     "threshold_a": 3.4375,
+     "threshold_b": 3.625,
+     "threshold_c": 3.75,
+     "offline_cut": 3.0
+    },
+    "optimization": {
+     "rate_hz": [
+      410.5673828125,
+      1357.28251953125
+     ],
+     "live_fraction": [
+      0.708934583476701,
+      0.4242172890667563
+     ],
+     "bandwidth": [],
+     "use": 0.7540458441840278,
+     "figure": 4.599702136802613,
+     "signal": 37.15382879702213,
+     "background": 53.95410620276587
+    },
+    "evaluation": {
+     "rate_hz": [
+      404.35205078125,
+      1326.859423828125
+     ],
+     "live_fraction": [
+      0.7120721612815629,
+      0.4297638223261508
+     ],
+     "bandwidth": [],
+     "use": 0.7371441243489584,
+     "figure": 4.419428286735275,
+     "signal": 36.57889130684825,
+     "background": 57.32702183618025
+    }
+   },
+   {
+    "label": "choice of: event weights ignored",
+    "design": {
+     "threshold_a": 4.3125,
+     "threshold_b": 4.25,
+     "threshold_c": 4.5,
+     "offline_cut": 3.0
+    },
+    "optimization": {
+     "rate_hz": [
+      39.013671875,
+      105.5830078125
+     ],
+     "live_fraction": [
+      0.9624512430095399,
+      0.9045001532527115
+     ],
+     "bandwidth": [],
+     "use": 0.0586572265625,
+     "figure": 3.385674787112491,
+     "signal": 11.768163074439485,
+     "background": 8.724047349912254
+    },
+    "evaluation": {
+     "rate_hz": [
+      36.0517578125,
+      102.4287109375
+     ],
+     "live_fraction": [
+      0.9652027444182721,
+      0.9070881319388034
+     ],
+     "bandwidth": [],
+     "use": 0.05690483940972222,
+     "figure": 3.3288457597347447,
+     "signal": 12.35706022503014,
+     "background": 10.211925190189454
+    }
+   }
+  ],
+  "wrong_implementations": {
+   "live fraction dropped": {
+    "chosen_share_of_optimum": 0.9610366136974416,
+    "chosen_use": 0.9966586371527778,
+    "fails_optimum_clause": true,
+    "figure_error_at_optimum": 0.2005141127842065,
+    "use_error_at_optimum": 0.0,
+    "index": [
+     0,
+     38,
+     40,
+     35,
+     32
+    ]
+   },
+   "live fraction at the mean input rate": {
+    "chosen_share_of_optimum": 0.9761846200931716,
+    "chosen_use": 0.34918486870659726,
+    "fails_optimum_clause": true,
+    "figure_error_at_optimum": -0.15898414046117892,
+    "use_error_at_optimum": 0.0,
+    "index": [
+     0,
+     44,
+     44,
+     45,
+     32
+    ]
+   },
+   "live-time exposure (live fraction twice)": {
+    "chosen_share_of_optimum": 0.9671728619401112,
+    "chosen_use": 0.3007045627170139,
+    "fails_optimum_clause": true,
+    "figure_error_at_optimum": -0.16081188432122062,
+    "use_error_at_optimum": 0.0,
+    "index": [
+     0,
+     44,
+     46,
+     50,
+     32
+    ]
+   },
+   "live fraction 1 - rate*dead time": {
+    "chosen_share_of_optimum": 0.9671728619401112,
+    "chosen_use": 0.3007045627170139,
+    "fails_optimum_clause": true,
+    "figure_error_at_optimum": -0.09219587342146551,
+    "use_error_at_optimum": 0.0,
+    "index": [
+     0,
+     44,
+     46,
+     50,
+     32
+    ]
+   },
+   "sum of the path rates instead of the OR": {
+    "chosen_share_of_optimum": 0.9959106515095671,
+    "chosen_use": 0.7059916720920139,
+    "fails_optimum_clause": false,
+    "figure_error_at_optimum": -0.03825927295928144,
+    "use_error_at_optimum": 0.1344724491205893,
+    "index": [
+     0,
+     39,
+     44,
+     45,
+     28
+    ]
+   },
+   "product of efficiencies": {
+    "chosen_share_of_optimum": 0.9917817317017146,
+    "chosen_use": 0.7018210177951388,
+    "fails_optimum_clause": false,
+    "figure_error_at_optimum": 0.01072672091234983,
+    "use_error_at_optimum": 0.13230304230777157,
+    "index": [
+     0,
+     39,
+     44,
+     47,
+     28
+    ]
+   },
+   "prescales ignored": {
+    "chosen_share_of_optimum": 0.9984394118309312,
+    "chosen_use": 0.7540458441840278,
+    "fails_optimum_clause": false,
+    "figure_error_at_optimum": 0.0715406925848161,
+    "use_error_at_optimum": 0.24607015155139322,
+    "index": [
+     0,
+     39,
+     42,
+     44,
+     32
+    ]
+   },
+   "coherent instead of independent prescales": {
+    "chosen_share_of_optimum": 1.0,
+    "chosen_use": 0.7518986002604167,
+    "fails_optimum_clause": false,
+    "figure_error_at_optimum": 3.286835044957748e-05,
+    "use_error_at_optimum": -0.001928494815100379,
+    "index": [
+     0,
+     39,
+     42,
+     45,
+     28
+    ]
+   },
+   "event weights ignored": {
+    "chosen_share_of_optimum": 0.7349152276728113,
+    "chosen_use": 0.0586572265625,
+    "fails_optimum_clause": true,
+    "figure_error_at_optimum": -0.475497603897166,
+    "use_error_at_optimum": 7.234409908462579,
+    "index": [
+     0,
+     53,
+     52,
+     56,
+     32
+    ]
+   },
+   "trigger first, offline cut second": {
+    "chosen_share_of_optimum": 0.9727438852867886,
+    "chosen_use": 0.9989188368055557,
+    "fails_optimum_clause": true
+   }
+  },
+  "evaluation_minus_optimization": -0.031309743660351885
+ },
+ "categorical": {
+  "selections": 4795524,
+  "optimum": 0.030733006319141845,
+  "optimum_use_of_each_budget": {
+   "rate, column 1": 0.2315469144570707,
+   "rate, column 2": 0.9654329087999132,
+   "bandwidth, column 1": 0.8724898796657986,
+   "bandwidth, column 2": 0.3716064618450126
+  },
+  "optimum_design": {
+   "event_content": 1,
+   "path_set": 0,
+   "multiplicity": 3,
+   "layer_threshold": 3.375,
+   "energy_threshold": 3.4375,
+   "offline_cut": 3.0625
+  },
+  "share_of_selections_that_are_feasible": 0.25139359119045174,
+  "share_of_selections_within_1_percent": 2.2938056404263643e-06,
+  "front_points": 116,
+  "front_smallest_use": 0.0,
+  "hypervolume": 0.008906488809007131,
+  "hypervolume_floor": 0.015366503159570923,
+  "scan_minus_reference": 0.0,
+  "hypervolume_share_of_10_front_points": 0.9288696116875904,
+  "reference_evaluation_ms": 1.7755726352334023,
+  "sha256": {
+   "optimization": "c5760e43d1bd5148075a38c9fcce207d7c7f48ff59a29f941dd31221e9e757a3",
+   "evaluation": "c82b83892b502a52738fd2cc04ca3a6ffd028acbe6bf007ff2e1346147cfcbba"
+  },
+  "grid": {
+   "designs": 13824,
+   "trigger_step": 0.5,
+   "offline_step": 0.5,
+   "optimum": 0.028058189321493385,
+   "design": {
+    "event_content": 1,
+    "path_set": 0,
+    "multiplicity": 3,
+    "layer_threshold": 3.5,
+    "energy_threshold": 3.5,
+    "offline_cut": 3.0
+   },
+   "share_of_the_continuous_optimum": 0.9129659828956443,
+   "hypervolume": 0.008148516133209029
+  },
+  "candidates": [
+   {
+    "label": "optimum",
+    "design": {
+     "event_content": 1,
+     "path_set": 0,
+     "multiplicity": 3,
+     "layer_threshold": 3.375,
+     "energy_threshold": 3.4375,
+     "offline_cut": 3.0625
+    },
+    "optimization": {
+     "rate_hz": [
+      229.2314453125,
+      556.08935546875
+     ],
+     "live_fraction": [
+      0.9356555011472287,
+      0.8570252194317246
+     ],
+     "bandwidth": [
+      7852408.9169921875,
+      18394519.861328125
+     ],
+     "use": 0.9654329087999132,
+     "figure": 0.030733006319141845,
+     "signal": 100.43350775503093,
+     "background": 15.575340121133824
+    },
+    "evaluation": {
+     "rate_hz": [
+      289.8671875,
+      538.14892578125
+     ],
+     "live_fraction": [
+      0.9199969237602862,
+      0.860996670070154
+     ],
+     "bandwidth": [
+      9228203.28515625,
+      17318663.38232422
+     ],
+     "use": 1.0253559205729166,
+     "figure": 0.030499271269454478,
+     "signal": 97.96075790448745,
+     "background": 14.846955903620165
+    }
+   },
+   {
+    "label": "choice of: budgets checked at column 1 only",
+    "design": {
+     "event_content": 1,
+     "path_set": 0,
+     "multiplicity": 3,
+     "layer_threshold": 3.25,
+     "energy_threshold": 3.625,
+     "offline_cut": 3.0625
+    },
+    "optimization": {
+     "rate_hz": [
+      279.7734375,
+      696.228515625
+     ],
+     "live_fraction": [
+      0.9225670717072464,
+      0.8272197966622651
+     ],
+     "bandwidth": [
+      8978035.140625,
+      21864753.17236328
+     ],
+     "use": 1.2087300618489583,
+     "figure": 0.03274782295234379,
+     "signal": 106.84739807819457,
+     "background": 15.506962703401339
+    },
+    "evaluation": {
+     "rate_hz": [
+      315.7080078125,
+      646.68603515625
+     ],
+     "live_fraction": [
+      0.913481931746664,
+      0.8375168622856056
+     ],
+     "bandwidth": [
+      9231679.58984375,
+      19920947.466796875
+     ],
+     "use": 1.1227188110351562,
+     "figure": 0.03244688109864268,
+     "signal": 104.4351909819739,
+     "background": 14.933730915718108
+    }
+   },
+   {
+    "label": "choice of: budgets checked at column 2 only",
+    "design": {
+     "event_content": 0,
+     "path_set": 0,
+     "multiplicity": 3,
+     "layer_threshold": 3.4375,
+     "energy_threshold": 3.625,
+     "offline_cut": 3.125
+    },
+    "optimization": {
+     "rate_hz": [
+      190.9638671875,
+      445.693359375
+     ],
+     "live_fraction": [
+      0.9458150501157284,
+      0.8820613359955967
+     ],
+     "bandwidth": [
+      21119139.765625,
+      48019372.775878906
+     ],
+     "use": 2.3465710850694443,
+     "figure": 0.031224249710714403,
+     "signal": 87.35122055462836,
+     "background": 10.001872830827875
+    },
+    "evaluation": {
+     "rate_hz": [
+      201.453125,
+      434.60595703125
+     ],
+     "live_fraction": [
+      0.9430084030889418,
+      0.8846568578897678
+     ],
+     "bandwidth": [
+      20534138.672851562,
+      44708633.65527344
+     ],
+     "use": 2.2815709636501738,
+     "figure": 0.030802056547322147,
+     "signal": 85.0407720836998,
+     "background": 9.61909219634734
+    }
+   },
+   {
+    "label": "choice of: budgets checked for the mean of the columns",
+    "design": {
+     "event_content": 1,
+     "path_set": 0,
+     "multiplicity": 3,
+     "layer_threshold": 3.125,
+     "energy_threshold": 3.5625,
+     "offline_cut": 3.0625
+    },
+    "optimization": {
+     "rate_hz": [
+      396.923828125,
+      909.072265625
+     ],
+     "live_fraction": [
+      0.8935934411637658,
+      0.7857177385754416
+     ],
+     "bandwidth": [
+      12429347.896484375,
+      28111887.34423828
+     ],
+     "use": 1.5782504611545138,
+     "figure": 0.03464547509804768,
+     "signal": 119.55255207624549,
+     "background": 18.07299521760627
+    },
+    "evaluation": {
+     "rate_hz": [
+      375.62890625,
+      826.52294921875
+     ],
+     "live_fraction": [
+      0.8987239874698216,
+      0.8013097345008092
+     ],
+     "bandwidth": [
+      11221969.854492188,
+      25506537.96875
+     ],
+     "use": 1.4349356757269964,
+     "figure": 0.035065861623387186,
+     "signal": 119.50475267513764,
+     "background": 17.472517719422743
+    }
+   },
+   {
+    "label": "choice of: rate budget only",
+    "design": {
+     "event_content": 0,
+     "path_set": 0,
+     "multiplicity": 3,
+     "layer_threshold": 3.375,
+     "energy_threshold": 3.5,
+     "offline_cut": 3.1875
+    },
+    "optimization": {
+     "rate_hz": [
+      220.6005859375,
+      542.11669921875
+     ],
+     "live_fraction": [
+      0.9379277749816011,
+      0.8601151621965947
+     ],
+     "bandwidth": [
+      24758685.643554688,
+      59023204.08300781
+     ],
+     "use": 2.7509650715060765,
+     "figure": 0.03305995284408215,
+     "signal": 92.21746956895169,
+     "background": 9.916212781201134
+    },
+    "evaluation": {
+     "rate_hz": [
+      278.01171875,
+      520.84716796875
+     ],
+     "live_fraction": [
+      0.9230171266548959,
+      0.8648617604202012
+     ],
+     "bandwidth": [
+      28816150.91796875,
+      54888744.1484375
+     ],
+     "use": 3.201794546440972,
+     "figure": 0.03256744317727408,
+     "signal": 89.23900799046459,
+     "background": 9.405767076248159
+    }
+   },
+   {
+    "label": "choice of: headroom ignored",
+    "design": {
+     "event_content": 1,
+     "path_set": 0,
+     "multiplicity": 3,
+     "layer_threshold": 3.3125,
+     "energy_threshold": 3.5,
+     "offline_cut": 3.0625
+    },
+    "optimization": {
+     "rate_hz": [
+      249.5068359375,
+      637.24658203125
+     ],
+     "live_fraction": [
+      0.9303606010456562,
+      0.8395079319357467
+     ],
+     "bandwidth": [
+      8313348.34375,
+      20433434.091308594
+     ],
+     "use": 1.1063308715820312,
+     "figure": 0.03175332815919589,
+     "signal": 103.90488590181853,
+     "background": 15.632163065955073
+    },
+    "evaluation": {
+     "rate_hz": [
+      307.17578125,
+      597.90576171875
+     ],
+     "live_fraction": [
+      0.9156228506558328,
+      0.847909082286223
+     ],
+     "bandwidth": [
+      9487458.83984375,
+      18697813.69091797
+     ],
+     "use": 1.0541620933159723,
+     "figure": 0.03159048837634734,
+     "signal": 101.97153182083257,
+     "background": 15.053350032102774
+    }
+   },
+   {
+    "label": "choice of: live fraction dropped",
+    "design": {
+     "event_content": 1,
+     "path_set": 0,
+     "multiplicity": 3,
+     "layer_threshold": 3.375,
+     "energy_threshold": 3.5,
+     "offline_cut": 3.3125
+    },
+    "optimization": {
+     "rate_hz": [
+      220.6005859375,
+      542.11669921875
+     ],
+     "live_fraction": [
+      0.9379277749816011,
+      0.8601151621965947
+     ],
+     "bandwidth": [
+      7427613.310546875,
+      17706980.606933594
+     ],
+     "use": 0.9411748250325521,
+     "figure": 0.030682835190730267,
+     "signal": 81.44383854810584,
+     "background": 8.549560253299918
+    },
+    "evaluation": {
+     "rate_hz": [
+      278.01171875,
+      520.84716796875
+     ],
+     "live_fraction": [
+      0.9230171266548959,
+      0.8648617604202012
+     ],
+     "bandwidth": [
+      8644834.297851562,
+      16466615.460449219
+     ],
+     "use": 0.9605371442057292,
+     "figure": 0.030305132927239433,
+     "signal": 79.46451283398301,
+     "background": 8.23830618456274
+    }
+   }
+  ],
+  "wrong_implementations": {
+   "budgets checked at column 1 only": {
+    "chosen_share_of_optimum": 1.0655587225108867,
+    "chosen_use": 1.2087300618489583,
+    "fails_optimum_clause": true,
+    "figure_error_at_optimum": 0.0,
+    "use_error_at_optimum": -0.09627083175530848,
+    "index": [
+     1,
+     0,
+     1,
+     36,
+     42,
+     33
+    ]
+   },
+   "budgets checked at column 2 only": {
+    "chosen_share_of_optimum": 1.0159842283723017,
+    "chosen_use": 2.3465710850694443,
+    "fails_optimum_clause": true,
+    "figure_error_at_optimum": 0.0,
+    "use_error_at_optimum": 0.0,
+    "index": [
+     0,
+     0,
+     1,
+     39,
+     42,
+     34
+    ]
+   },
+   "budgets checked for the mean of the columns": {
+    "chosen_share_of_optimum": 1.1273051109376495,
+    "chosen_use": 1.5782504611545138,
+    "fails_optimum_clause": true,
+    "figure_error_at_optimum": 0.0,
+    "use_error_at_optimum": -0.3556795453257895,
+    "index": [
+     1,
+     0,
+     1,
+     34,
+     41,
+     33
+    ]
+   },
+   "rate budget only": {
+    "chosen_share_of_optimum": 1.0757149008065305,
+    "chosen_use": 2.7509650715060765,
+    "fails_optimum_clause": true,
+    "figure_error_at_optimum": 0.0,
+    "use_error_at_optimum": 0.0,
+    "index": [
+     0,
+     0,
+     1,
+     38,
+     40,
+     35
+    ]
+   },
+   "bandwidth budget only": {
+    "chosen_share_of_optimum": 1.0655587225108867,
+    "chosen_use": 1.2087300618489583,
+    "fails_optimum_clause": true,
+    "figure_error_at_optimum": 0.0,
+    "use_error_at_optimum": -0.09627083175530848,
+    "index": [
+     1,
+     0,
+     1,
+     36,
+     42,
+     33
+    ]
+   },
+   "headroom ignored": {
+    "chosen_share_of_optimum": 1.033199545448261,
+    "chosen_use": 1.1063308715820312,
+    "fails_optimum_clause": true,
+    "figure_error_at_optimum": 0.0,
+    "use_error_at_optimum": -0.09999999999999998,
+    "index": [
+     1,
+     0,
+     1,
+     37,
+     40,
+     33
+    ]
+   },
+   "budgets compared with the recorded rate": {
+    "chosen_share_of_optimum": 1.0655587225108867,
+    "chosen_use": 1.2087300618489583,
+    "fails_optimum_clause": true,
+    "figure_error_at_optimum": 0.0,
+    "use_error_at_optimum": -0.1429747805682755,
+    "index": [
+     1,
+     0,
+     1,
+     36,
+     42,
+     33
+    ]
+   },
+   "bandwidth = rate times mean size": {
+    "chosen_share_of_optimum": 1.0,
+    "chosen_use": 0.9654329087999132,
+    "fails_optimum_clause": false,
+    "figure_error_at_optimum": 0.0,
+    "use_error_at_optimum": 0.0,
+    "index": [
+     1,
+     0,
+     1,
+     38,
+     39,
+     33
+    ],
+    "bandwidth_error_at_optimum": [
+     -0.20210331859932296,
+     -0.174878549241401
+    ]
+   },
+   "live fraction dropped": {
+    "chosen_share_of_optimum": 0.998367516412466,
+    "chosen_use": 0.9411748250325521,
+    "fails_optimum_clause": false,
+    "figure_error_at_optimum": 0.06952102170192331,
+    "use_error_at_optimum": 0.0,
+    "index": [
+     1,
+     0,
+     1,
+     38,
+     40,
+     37
+    ]
+   }
+  },
+  "evaluation_minus_optimization": -0.007605342844113072,
+  "best_share_by_content_path_set_multiplicity": [
+   [
+    [
+     0.7233,
+     0.8075,
+     0.7116
+    ],
+    [
+     0.5385,
+     0.5894,
+     0.52
+    ],
+    [
+     0.5743,
+     0.5743,
+     0.5743
+    ],
+    [
+     0.7233,
+     0.6129,
+     0.5771
+    ]
+   ],
+   [
+    [
+     0.916,
+     1.0,
+     0.9465
+    ],
+    [
+     0.7675,
+     0.7811,
+     0.6827
+    ],
+    [
+     0.7574,
+     0.7574,
+     0.7574
+    ],
+    [
+     0.916,
+     0.879,
+     0.7791
+    ]
+   ],
+   [
+    [
+     0.7773,
+     0.8626,
+     0.8061
+    ],
+    [
+     0.6383,
+     0.6761,
+     0.5745
+    ],
+    [
+     0.6684,
+     0.6684,
+     0.6684
+    ],
+    [
+     0.7773,
+     0.7972,
+     0.7064
+    ]
+   ]
+  ]
+ },
+ "knapsack": {
+  "selections": 16777216,
+  "optimum": 4.507413333333334,
+  "optimum_paths": [
+   0,
+   1,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   11,
+   12,
+   13,
+   17,
+   18,
+   20,
+   21,
+   22
+  ],
+  "optimum_use_by_column": [
+   0.8684070979817711,
+   0.9822309213890774
+  ],
+  "front_points": 136,
+  "hypervolume": 0.9376960235915908,
+  "hypervolume_floor": 2.253706666666667,
+  "one_column_relaxation": 4.669017802094886,
+  "second_best_share": 0.9918652530941621,
+  "sha256": {
+   "optimization": "1a16bb4c79af56057be24297cecce694fcb9be00afb3c058d3e855aa73a17cb8",
+   "evaluation": "006d8ec8fd147f8a70a5f8deae20a40127e6bde154c37016aba7d604fae6514d"
+  },
+  "menu": {
+   "threshold": [
+    3.625,
+    4.0625,
+    3.0625,
+    3.8125,
+    3.25,
+    3.5625,
+    4.0625,
+    3.375,
+    4.125,
+    3.5625,
+    3.5625,
+    3.6875,
+    3.5,
+    3.6875,
+    3.1875,
+    2.875,
+    2.9375,
+    4.125,
+    4.0625,
+    2.75,
+    3.9375,
+    4.1875,
+    3.875,
+    3.25
+   ],
+   "size": [
+    103.0,
+    46.0,
+    22.0,
+    28.0,
+    43.0,
+    55.0,
+    85.0,
+    43.0,
+    69.0,
+    120.0,
+    26.0,
+    84.0,
+    52.0,
+    51.0,
+    79.0,
+    48.0,
+    52.0,
+    118.0,
+    42.0,
+    104.0,
+    112.0,
+    96.0,
+    23.0,
+    40.0
+   ],
+   "importance": [
+    0.69,
+    0.34,
+    0.46,
+    0.52,
+    0.91,
+    0.75,
+    0.64,
+    0.54,
+    0.6,
+    1.24,
+    0.54,
+    0.8,
+    0.64,
+    0.59,
+    1.25,
+    0.68,
+    0.92,
+    0.85,
+    0.31,
+    1.68,
+    0.89,
+    0.74,
+    0.34,
+    0.51
+   ],
+   "prescale": [
+    [
+     1,
+     1,
+     1,
+     2,
+     1,
+     2,
+     2,
+     1,
+     2,
+     2,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     2,
+     1,
+     1,
+     1,
+     1,
+     2,
+     1
+    ],
+    [
+     1,
+     2,
+     4,
+     2,
+     4,
+     2,
+     1,
+     4,
+     2,
+     1,
+     2,
+     2,
+     1,
+     2,
+     1,
+     1,
+     1,
+     2,
+     2,
+     4,
+     4,
+     4,
+     4,
+     4
+    ]
+   ],
+   "signal_offset": [
+    0.23946244511992643,
+    -0.0806693762601326,
+    0.577845008710788,
+    0.7223649482504295,
+    0.005090151584368763,
+    0.5654849735182532,
+    -0.234677136242674,
+    0.7916170794063846,
+    0.004399279066791939,
+    0.4434671501764743,
+    -0.3727208480924794,
+    0.5929255350925535,
+    0.11649148441583435,
+    0.2321855958240483,
+    -0.2370821716749107,
+    0.33356043924379,
+    0.046472416754316015,
+    -0.23885925750676973,
+    0.5753525590766888,
+    1.1076447207098246,
+    -0.3107975217145572,
+    0.6365296025529312,
+    1.0405817729371514,
+    0.4038911607693184
+   ]
+  },
+  "bandwidth_bytes_per_second": [
+   [
+    13791325.8203125,
+    1288492.34375,
+    16207176.77734375,
+    934266.7578125,
+    18851623.28125,
+    3892526.4404296875,
+    979611.3037109375,
+    12234897.080078125,
+    781102.5732421875,
+    8877731.25,
+    4080449.39453125,
+    7722391.5234375,
+    10893779.609375,
+    5010948.22265625,
+    39040564.08203125,
+    58159571.71875,
+    26943200.52734375,
+    942763.53515625,
+    904863.75,
+    169018480.3125,
+    4692891.875,
+    1453845.0,
+    534906.2158203125,
+    17585946.484375
+   ],
+   [
+    37704036.162109375,
+    1412698.408203125,
+    12602524.6875,
+    2786267.1484375,
+    13829759.626464844,
+    12648817.822265625,
+    5174509.47265625,
+    9851226.408691406,
+    2019624.2724609375,
+    55879270.3125,
+    6158573.53515625,
+    13443994.51171875,
+    30083590.46875,
+    7616791.9775390625,
+    119811206.35742188,
+    178231593.28125,
+    155703171.40625,
+    4281228.984375,
+    1467854.267578125,
+    133069395.21484375,
+    3485118.1640625,
+    780604.6875,
+    856408.0322265625,
+    13175722.75390625
+   ]
+  ],
+  "value": [
+   0.42641999999999997,
+   0.10698666666666667,
+   0.1794,
+   0.21788,
+   0.22932,
+   0.27975,
+   0.20800000000000002,
+   0.23166,
+   0.1518,
+   0.7274666666666667,
+   0.12024000000000003,
+   0.4170666666666667,
+   0.36991999999999997,
+   0.25094666666666665,
+   0.49,
+   0.4420000000000001,
+   0.3787333333333333,
+   0.1666,
+   0.14962666666666666,
+   0.76272,
+   0.17177,
+   0.29748,
+   0.10472000000000001,
+   0.18156
+  ],
+  "programs": {
+   "200": {
+    "share_of_optimum": 0.9844079087488463,
+    "bound_over_optimum": 1.0402803085879262,
+    "gap": 0.053708985335809256,
+    "hypervolume_share": 0.9973118491656965
+   },
+   "500": {
+    "share_of_optimum": 1.0,
+    "bound_over_optimum": 1.026676053671581,
+    "gap": 0.0259829315938388,
+    "hypervolume_share": 0.999940849981121
+   },
+   "1000": {
+    "share_of_optimum": 1.0,
+    "bound_over_optimum": 1.0160801760655038,
+    "gap": 0.015825696086080532,
+    "hypervolume_share": 0.9999086418323619
+   },
+   "2000": {
+    "share_of_optimum": 1.0,
+    "bound_over_optimum": 1.0,
+    "gap": 0.0,
+    "hypervolume_share": 0.9999319828861017
+   }
+  },
+  "library_nsga2_20000_evaluations": {
+   "runs": 10,
+   "optimum_reached": {
+    "value": 1.0,
+    "error": 0.06586989430086106,
+    "successes": 10,
+    "trials": 10
+   },
+   "hypervolume_reached": {
+    "value": 1.0,
+    "error": 0.06586989430086106,
+    "successes": 10,
+    "trials": 10
+   },
+   "both_reached": {
+    "value": 1.0,
+    "error": 0.06586989430086106,
+    "successes": 10,
+    "trials": 10
+   },
+   "gate_passes_with_5_seeds": 1.0,
+   "smallest_share": [
+    1.0,
+    0.999763172217258,
+    0.0
+   ],
+   "median_share": [
+    1.0,
+    0.9999833364609899,
+    0.0
+   ]
+  },
+  "wrong_implementations": {
+   "greedy by value per cost in the fuller column": {
+    "chosen_share_of_optimum": 0.9757998674775775,
+    "chosen_use": 0.9451720513827557,
+    "fails_optimum_clause": true,
+    "paths": [
+     1,
+     1,
+     0,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "greedy by value per sum of both costs": {
+    "chosen_share_of_optimum": 0.9757998674775775,
+    "chosen_use": 0.9451720513827557,
+    "fails_optimum_clause": true,
+    "paths": [
+     1,
+     1,
+     0,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "greedy by value per cost in column 1": {
+    "chosen_share_of_optimum": 0.9757998674775775,
+    "chosen_use": 0.9451720513827557,
+    "fails_optimum_clause": true,
+    "paths": [
+     1,
+     1,
+     0,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "greedy by value per cost in column 2": {
+    "chosen_share_of_optimum": 0.9300840689116595,
+    "chosen_use": 0.9905225352647571,
+    "fails_optimum_clause": true,
+    "paths": [
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "greedy by value": {
+    "chosen_share_of_optimum": 0.5722284177769364,
+    "chosen_use": 0.9991208459295743,
+    "fails_optimum_clause": true,
+    "paths": [
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ]
+   },
+   "budgets checked at column 1 only": {
+    "chosen_share_of_optimum": 1.0598244077904253,
+    "chosen_use": 1.6973612852293745,
+    "fails_optimum_clause": true,
+    "paths": [
+     1,
+     1,
+     0,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "budgets checked at column 2 only": {
+    "chosen_share_of_optimum": 1.0246882173367726,
+    "chosen_use": 1.118219996563947,
+    "fails_optimum_clause": true,
+    "paths": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "prescales ignored in the bandwidth": {
+    "chosen_share_of_optimum": 0.8031243344297986,
+    "chosen_use": 0.6856849204361034,
+    "fails_optimum_clause": true,
+    "paths": [
+     0,
+     1,
+     0,
+     1,
+     0,
+     1,
+     1,
+     0,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "an event of several streams counted once": {
+    "bandwidth_error_at_optimum": [
+     -0.15912506922464786,
+     -0.11626822954425042
+    ]
+   }
+  },
+  "candidates": [
+   {
+    "label": "optimum",
+    "design": {
+     "paths": [
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0
+     ]
+    },
+    "optimization": {
+     "figure": 4.507413333333334,
+     "bandwidth": [
+      93787966.58203125,
+      203321800.72753906
+     ],
+     "use": 0.9822309213890776
+    },
+    "evaluation": {
+     "figure": 4.47451,
+     "bandwidth": [
+      95396961.6015625,
+      208087022.2998047
+     ],
+     "use": 1.0052513154579936
+    }
+   },
+   {
+    "label": "choice of: greedy by value per cost in the fuller column",
+    "design": {
+     "paths": [
+      1,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0
+     ]
+    },
+    "optimization": {
+     "figure": 4.398333333333333,
+     "bandwidth": [
+      79016792.6953125,
+      195650614.63623047
+     ],
+     "use": 0.9451720513827558
+    },
+    "evaluation": {
+     "figure": 4.348140000000001,
+     "bandwidth": [
+      80642666.38671875,
+      200644328.69628906
+     ],
+     "use": 0.9692962738951162
+    }
+   },
+   {
+    "label": "choice of: greedy by value per cost in column 2",
+    "design": {
+     "paths": [
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "optimization": {
+     "figure": 4.1922733333333335,
+     "bandwidth": [
+      106976433.80859375,
+      167470995.0732422
+     ],
+     "use": 0.990522535264757
+    },
+    "evaluation": {
+     "figure": 4.16627,
+     "bandwidth": [
+      110819118.15429688,
+      169225542.5341797
+     ],
+     "use": 1.0261029458731192
+    }
+   },
+   {
+    "label": "choice of: greedy by value",
+    "design": {
+     "paths": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    "optimization": {
+     "figure": 2.5792700000000006,
+     "bandwidth": [
+      62826188.80371094,
+      206818015.10742188
+     ],
+     "use": 0.9991208459295743
+    },
+    "evaluation": {
+     "figure": 2.5913633333333332,
+     "bandwidth": [
+      65719069.638671875,
+      219664994.4140625
+     ],
+     "use": 1.0611835478940217
+    }
+   },
+   {
+    "label": "choice of: budgets checked at column 1 only",
+    "design": {
+     "paths": [
+      1,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0
+     ]
+    },
+    "optimization": {
+     "figure": 4.777066666666667,
+     "bandwidth": [
+      105959993.22265625,
+      351353786.04248047
+     ],
+     "use": 1.6973612852293742
+    },
+    "evaluation": {
+     "figure": 4.763673333333334,
+     "bandwidth": [
+      107867215.3515625,
+      363867759.39941406
+     ],
+     "use": 1.7578152627991017
+    }
+   },
+   {
+    "label": "choice of: budgets checked at column 2 only",
+    "design": {
+     "paths": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "optimization": {
+     "figure": 4.618693333333334,
+     "bandwidth": [
+      120767759.62890625,
+      205175031.23535156
+     ],
+     "use": 1.1182199965639468
+    },
+    "evaluation": {
+     "figure": 4.585790000000001,
+     "bandwidth": [
+      124297383.3203125,
+      211674504.03808594
+     ],
+     "use": 1.150901697410301
+    }
+   },
+   {
+    "label": "choice of: prescales ignored in the bandwidth",
+    "design": {
+     "paths": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0
+     ]
+    },
+    "optimization": {
+     "figure": 3.6200133333333335,
+     "bandwidth": [
+      48910120.400390625,
+      141936778.53027344
+     ],
+     "use": 0.6856849204361035
+    },
+    "evaluation": {
+     "figure": 3.5859,
+     "bandwidth": [
+      50108842.16796875,
+      141970569.26513672
+     ],
+     "use": 0.6858481607011435
+    }
+   }
+  ],
+  "evaluation_minus_optimization": -0.00729982606432078
+ },
+ "optimism_categorical": {
+  "replicas": 20,
+  "mean": 0.016893152991083942,
+  "error": 0.006440145027953732,
+  "spread": 0.028801204134923656
+ },
+ "performance": {
+  "kernel_median_ms": 46.68679786846042,
+  "kernel_before_ms": 45.99142982624471,
+  "kernel_after_ms": 47.14773781597614,
+  "library_search_with_kernel_per_evaluation_over_kernel": 1.063918995012275,
+  "library_search_overhead_ms_per_evaluation": 0.21861388225277717,
+  "distinct_candidates": {
+   "calls": 11000,
+   "distinct": 10503
+  },
+  "other_evaluations_over_kernel": {
+   "whole_samples_without_blocks": 1.0235215225026628,
+   "copies_of_the_selected_events": 1.4981746900170243,
+   "python_loop_over_events": 59.08425800801094
+  },
+  "measured_child": {
+   "wall_seconds": 0.1228287648409605,
+   "cpu_seconds": 0.114582,
+   "peak_memory_bytes": 309100544,
+   "exit_code": 0
+  },
+  "check_values": [
+   {
+    "genome": [
+     0.75,
+     1.0,
+     1.0,
+     1.25,
+     0.75,
+     1.5,
+     0,
+     1
+    ],
+    "use": 2.2390573595549847,
+    "figure": 3.998728571103777,
+    "sums": [
+     {
+      "or": 335858.60393324774,
+      "paths": [
+       226431.7704344519,
+       24849.70547707138,
+       106303.77048241378,
+       14874.855172191166
+      ],
+      "selected": 16447.047358694228,
+      "selected_w2": 32749.09471420412
+     },
+     {
+      "or": 336788.7701914575,
+      "paths": [
+       226957.6989720987,
+       25550.952396543606,
+       106057.17265745167,
+       15213.523976536224
+      ],
+      "selected": 16499.87941708682,
+      "selected_w2": 33047.36568054754
+     },
+     {
+      "or": 335388.41189580486,
+      "paths": [
+       225796.67237371742,
+       25384.81408334456,
+       105317.15889383895,
+       15187.286244259614
+      ],
+      "selected": 16484.972667616094,
+      "selected_w2": 32591.647833438743
+     }
+    ]
+   },
+   {
+    "genome": [
+     1.5,
+     1.25,
+     1.0,
+     1.75,
+     1.0,
+     1.5,
+     2,
+     0
+    ],
+    "use": 0.8534685590493946,
+    "figure": 1.5695706637467166,
+    "sums": [
+     {
+      "or": 128020.28385740919,
+      "paths": [
+       66504.58349137881,
+       16610.134274444208,
+       40174.89030255509,
+       10419.76547507556
+      ],
+      "selected": 2661.8801919198886,
+      "selected_w2": 5364.108648016704
+     },
+     {
+      "or": 129210.7632445684,
+      "paths": [
+       66768.54606361492,
+       17005.64094504558,
+       40467.763010476294,
+       10642.178981900179
+      ],
+      "selected": 2615.2821411879295,
+      "selected_w2": 5342.688112034436
+     },
+     {
+      "or": 128636.9288900816,
+      "paths": [
+       66566.9177017879,
+       17099.908927445984,
+       40004.691595278004,
+       10604.850898876113
+      ],
+      "selected": 2690.5329057829204,
+      "selected_w2": 5395.266457998369
+     }
+    ]
+   },
+   {
+    "genome": [
+     2.0,
+     1.5,
+     1.5,
+     2.0,
+     1.5,
+     1.5,
+     1,
+     1
+    ],
+    "use": 0.3577398168360308,
+    "figure": 1.1698040707140602,
+    "sums": [
+     {
+      "or": 53660.97252540462,
+      "paths": [
+       22922.453381484378,
+       4439.23608272668,
+       22927.880647916718,
+       4378.041755609324
+      ],
+      "selected": 1298.6988453947763,
+      "selected_w2": 2513.571937353296
+     },
+     {
+      "or": 53783.81527490681,
+      "paths": [
+       22754.68202516868,
+       4555.779437987043,
+       22854.344411663245,
+       4500.625932638926
+      ],
+      "selected": 1402.9325620541695,
+      "selected_w2": 2875.4514485625614
+     },
+     {
+      "or": 53497.28645519862,
+      "paths": [
+       22941.596207407092,
+       4423.784125868482,
+       22648.39383373651,
+       4487.139602512484
+      ],
+      "selected": 1392.2789877458042,
+      "selected_w2": 2765.1592074676546
+     }
+    ]
+   }
+  ]
+ },
+ "search_study": {
+  "continuous": {
+   "library NSGA-II, population 100": {
+    "runs": 200,
+    "optimum_reached": {
+     "value": 1.0,
+     "error": 0.0035223388702752293,
+     "successes": 200,
+     "trials": 200
+    },
+    "hypervolume_reached": {
+     "value": 1.0,
+     "error": 0.0035223388702752293,
+     "successes": 200,
+     "trials": 200
+    },
+    "both_reached": {
+     "value": 1.0,
+     "error": 0.0035223388702752293,
+     "successes": 200,
+     "trials": 200
+    },
+    "gate_passes_with_5_seeds": 1.0,
+    "smallest_share": [
+     0.9955065790075434,
+     0.9973396370277116,
+     0.9971683060029924
+    ],
+    "median_share": [
+     1.0,
+     0.9998389656013942,
+     0.9995756393099917
+    ]
+   },
+   "library NSGA-II, population 50": {
+    "runs": 100,
+    "optimum_reached": {
+     "value": 1.0,
+     "error": 0.007018538058791005,
+     "successes": 100,
+     "trials": 100
+    },
+    "hypervolume_reached": {
+     "value": 1.0,
+     "error": 0.007018538058791005,
+     "successes": 100,
+     "trials": 100
+    },
+    "both_reached": {
+     "value": 1.0,
+     "error": 0.007018538058791005,
+     "successes": 100,
+     "trials": 100
+    },
+    "gate_passes_with_5_seeds": 1.0,
+    "smallest_share": [
+     0.998282986988327,
+     0.9989122562664621,
+     0.9956838762599894
+    ],
+    "median_share": [
+     1.0,
+     0.9998819040602099,
+     0.997172108995005
+    ]
+   },
+   "library NSGA-II, population 200": {
+    "runs": 50,
+    "optimum_reached": {
+     "value": 0.98,
+     "error": 0.023894230601870476,
+     "successes": 49,
+     "trials": 50
+    },
+    "hypervolume_reached": {
+     "value": 1.0,
+     "error": 0.013933990591717519,
+     "successes": 50,
+     "trials": 50
+    },
+    "both_reached": {
+     "value": 0.98,
+     "error": 0.023894230601870476,
+     "successes": 49,
+     "trials": 50
+    },
+    "gate_passes_with_5_seeds": 0.9039207967999999,
+    "smallest_share": [
+     0.989993686817275,
+     0.9921837395936781,
+     0.9921837395936781
+    ],
+    "median_share": [
+     0.9992190645007697,
+     0.9990523930088515,
+     0.9990523930088515
+    ]
+   },
+   "library NSGA-II, a tenth of the budget": {
+    "runs": 100,
+    "optimum_reached": {
+     "value": 0.13,
+     "error": 0.03402902743779089,
+     "successes": 13,
+     "trials": 100
+    },
+    "hypervolume_reached": {
+     "value": 0.0,
+     "error": 0.007018538058791003,
+     "successes": 0,
+     "trials": 100
+    },
+    "both_reached": {
+     "value": 0.0,
+     "error": 0.007018538058791003,
+     "successes": 0,
+     "trials": 100
+    },
+    "gate_passes_with_5_seeds": 0.0,
+    "smallest_share": [
+     0.9292498397157726,
+     0.8618789449771024,
+     0.8618789449771024
+    ],
+    "median_share": [
+     0.979481272447351,
+     0.9271184736253466,
+     0.9271184736253466
+    ]
+   },
+   "library NSGA-II without mutation": {
+    "runs": 50,
+    "optimum_reached": {
+     "value": 0.58,
+     "error": 0.06983530909218873,
+     "successes": 29,
+     "trials": 50
+    },
+    "hypervolume_reached": {
+     "value": 0.36,
+     "error": 0.06799427797803805,
+     "successes": 18,
+     "trials": 50
+    },
+    "both_reached": {
+     "value": 0.36,
+     "error": 0.06799427797803805,
+     "successes": 18,
+     "trials": 50
+    },
+    "gate_passes_with_5_seeds": 0.006046617599999999,
+    "smallest_share": [
+     0.9655891132789097,
+     0.9456457683971831,
+     0.9456457683971831
+    ],
+    "median_share": [
+     0.994420399341851,
+     0.9869635580760703,
+     0.9868351574682963
+    ]
+   },
+   "random search": {
+    "runs": 200,
+    "optimum_reached": {
+     "value": 0.12,
+     "error": 0.023133659649031083,
+     "successes": 24,
+     "trials": 200
+    },
+    "hypervolume_reached": {
+     "value": 0.0,
+     "error": 0.003522338870275198,
+     "successes": 0,
+     "trials": 200
+    },
+    "both_reached": {
+     "value": 0.0,
+     "error": 0.003522338870275198,
+     "successes": 0,
+     "trials": 200
+    },
+    "gate_passes_with_5_seeds": 0.0,
+    "smallest_share": [
+     0.960484793440095,
+     0.9039490493926243,
+     0.0
+    ],
+    "median_share": [
+     0.9823766339781652,
+     0.9280105406138762,
+     0.0
+    ]
+   },
+   "library NSGA-II, population 100, gate seeds": [
+    {
+     "seed": 7301,
+     "optimum": 0.9989408670736887,
+     "hypervolume": 0.9993112371725179
+    },
+    {
+     "seed": 7302,
+     "optimum": 1.0,
+     "hypervolume": 0.9999521742062677
+    },
+    {
+     "seed": 7303,
+     "optimum": 1.0,
+     "hypervolume": 0.9999167804011273
+    },
+    {
+     "seed": 7304,
+     "optimum": 1.0,
+     "hypervolume": 0.9998136171368441
+    },
+    {
+     "seed": 7305,
+     "optimum": 0.9984394118309312,
+     "hypervolume": 0.9990252432735519
+    }
+   ]
+  },
+  "categorical": {
+   "library NSGA-II, population 100": {
+    "runs": 200,
+    "optimum_reached": {
+     "value": 1.0,
+     "error": 0.0035223388702752293,
+     "successes": 200,
+     "trials": 200
+    },
+    "hypervolume_reached": {
+     "value": 1.0,
+     "error": 0.0035223388702752293,
+     "successes": 200,
+     "trials": 200
+    },
+    "both_reached": {
+     "value": 1.0,
+     "error": 0.0035223388702752293,
+     "successes": 200,
+     "trials": 200
+    },
+    "gate_passes_with_5_seeds": 1.0,
+    "smallest_share": [
+     1.0,
+     0.9986730591145647,
+     0.9974127599137389
+    ],
+    "median_share": [
+     1.0,
+     0.9993747367742012,
+     0.9985597643346515
+    ]
+   },
+   "library NSGA-II, population 50": {
+    "runs": 100,
+    "optimum_reached": {
+     "value": 0.97,
+     "error": 0.01829005267515958,
+     "successes": 97,
+     "trials": 100
+    },
+    "hypervolume_reached": {
+     "value": 0.96,
+     "error": 0.020632342558588826,
+     "successes": 96,
+     "trials": 100
+    },
+    "both_reached": {
+     "value": 0.96,
+     "error": 0.020632342558588826,
+     "successes": 96,
+     "trials": 100
+    },
+    "gate_passes_with_5_seeds": 0.8153726975999999,
+    "smallest_share": [
+     0.8626454873820448,
+     0.6739054445615552,
+     0.6618757434265095
+    ],
+    "median_share": [
+     1.0,
+     0.9993404839200213,
+     0.9840427089437409
+    ]
+   },
+   "library NSGA-II, population 200": {
+    "runs": 50,
+    "optimum_reached": {
+     "value": 1.0,
+     "error": 0.013933990591717519,
+     "successes": 50,
+     "trials": 50
+    },
+    "hypervolume_reached": {
+     "value": 1.0,
+     "error": 0.013933990591717519,
+     "successes": 50,
+     "trials": 50
+    },
+    "both_reached": {
+     "value": 1.0,
+     "error": 0.013933990591717519,
+     "successes": 50,
+     "trials": 50
+    },
+    "gate_passes_with_5_seeds": 1.0,
+    "smallest_share": [
+     1.0,
+     0.9987332934193303,
+     0.9987332934193303
+    ],
+    "median_share": [
+     1.0,
+     0.9998722207609645,
+     0.9998722207609645
+    ]
+   },
+   "library NSGA-II, a tenth of the budget": {
+    "runs": 100,
+    "optimum_reached": {
+     "value": 0.1,
+     "error": 0.030520916122372975,
+     "successes": 10,
+     "trials": 100
+    },
+    "hypervolume_reached": {
+     "value": 0.0,
+     "error": 0.007018538058791003,
+     "successes": 0,
+     "trials": 100
+    },
+    "both_reached": {
+     "value": 0.0,
+     "error": 0.007018538058791003,
+     "successes": 0,
+     "trials": 100
+    },
+    "gate_passes_with_5_seeds": 0.0,
+    "smallest_share": [
+     0.7477326630362134,
+     0.5175504231317171,
+     0.5175504231317171
+    ],
+    "median_share": [
+     0.9320045849254601,
+     0.8210729380153301,
+     0.8210729380153301
+    ]
+   },
+   "library NSGA-II without mutation": {
+    "runs": 50,
+    "optimum_reached": {
+     "value": 0.86,
+     "error": 0.050086430488018835,
+     "successes": 43,
+     "trials": 50
+    },
+    "hypervolume_reached": {
+     "value": 0.88,
+     "error": 0.04716083714041448,
+     "successes": 44,
+     "trials": 50
+    },
+    "both_reached": {
+     "value": 0.84,
+     "error": 0.05270462766947299,
+     "successes": 42,
+     "trials": 50
+    },
+    "gate_passes_with_5_seeds": 0.4182119423999999,
+    "smallest_share": [
+     0.9007305559058637,
+     0.7403619989927674,
+     0.7396141652611308
+    ],
+    "median_share": [
+     1.0,
+     0.998096708013312,
+     0.9969986095357188
+    ]
+   },
+   "random search": {
+    "runs": 200,
+    "optimum_reached": {
+     "value": 0.02,
+     "error": 0.010461078931997153,
+     "successes": 4,
+     "trials": 200
+    },
+    "hypervolume_reached": {
+     "value": 0.0,
+     "error": 0.003522338870275198,
+     "successes": 0,
+     "trials": 200
+    },
+    "both_reached": {
+     "value": 0.0,
+     "error": 0.003522338870275198,
+     "successes": 0,
+     "trials": 200
+    },
+    "gate_passes_with_5_seeds": 0.0,
+    "smallest_share": [
+     0.8531587622865734,
+     0.7127451159141523,
+     0.0
+    ],
+    "median_share": [
+     0.9289244779120599,
+     0.7956013064364791,
+     0.0
+    ]
+   },
+   "library NSGA-II, population 100, gate seeds": [
+    {
+     "seed": 7301,
+     "optimum": 1.0,
+     "hypervolume": 0.9998893486689835
+    },
+    {
+     "seed": 7302,
+     "optimum": 1.0,
+     "hypervolume": 1.0
+    },
+    {
+     "seed": 7303,
+     "optimum": 1.0,
+     "hypervolume": 0.9994511352510377
+    },
+    {
+     "seed": 7304,
+     "optimum": 1.0,
+     "hypervolume": 1.0000000000000002
+    },
+    {
+     "seed": 7305,
+     "optimum": 1.0,
+     "hypervolume": 1.0
+    }
+   ]
+  }
+ },
+ "wall_seconds": 1023.4,
+ "peak_process_memory_MB": 2112
+}

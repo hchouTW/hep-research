@@ -71,7 +71,7 @@ def cases(d: Path) -> dict:
         "dip-mod-map": ["harmonic", "--events", dip, "--exposure-map", mod, "--time-column", "t_s", "--cl", "0.9"],
         "anti-fails": ["harmonic", "--events", anti, "--time-column", "t_s", "--spurious-alpha", "0.05"],
         "ra-only-cl50": ["harmonic", "--events", ra_only, "--cl", "0.5"],
-        "ra-only-status": ["harmonic", "--events", ra_only, "--status", "illustrative"],
+        "ra-only-status": ["harmonic", "--events", ra_only, "--status", "no-such-status"],
         "cl-too-low": ["harmonic", "--events", ra_only, "--cl", "0.4"],
         "cl-one": ["harmonic", "--events", ra_only, "--cl", "1"],
         "alpha-bad": ["harmonic", "--events", ra_only, "--spurious-alpha", "0"],

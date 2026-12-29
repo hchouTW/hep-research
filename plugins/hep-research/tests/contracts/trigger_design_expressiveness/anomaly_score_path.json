@@ -1,0 +1,583 @@
+{
+ "contract_version": "3.40.0",
+ "artifact_id": "illustrative-anomaly-score-path",
+ "artifact_type": "trigger-design",
+ "objective": "Structure-only encoding of a published anomaly-score trigger tested beside an existing hardware menu; it is not a design and not a result.",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.92.0",
+  "contracts": "3.40.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-measurement",
+  "created": "2026-12-27",
+  "evidence_ids": [
+   "arxiv:2006.10165",
+   "arxiv:2312.10009"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "illustrative"
+ ],
+ "unresolved_inputs": [
+  "conditions.variables[0].low: the source gives no luminosity range",
+  "conditions.variables[0].high: the source gives no luminosity range",
+  "prescale_columns[0].intervals.instantaneous_luminosity.low: the source gives no luminosity range",
+  "prescale_columns[0].intervals.instantaneous_luminosity.high: the source gives no luminosity range",
+  "graph.stages[0].dead_time.model: not stated in the sources read",
+  "graph.stages[1].budget.headroom: no headroom is stated",
+  "graph.stages[1].budget.rate_hz: not stated in the sources read",
+  "graph.stages[1].budget.bandwidth_Bps: not stated in the sources read",
+  "graph.stages[1].budget.latency_s: not stated in the sources read",
+  "graph.stages[1].dead_time.model: not stated in the sources read",
+  "graph.stages[2].budget.headroom: no headroom is stated",
+  "graph.stages[2].budget.rate_hz: not stated in the sources read",
+  "graph.stages[2].dead_time.model: not stated in the sources read",
+  "graph.streams[0].event_size_bytes: not stated in the sources read",
+  "graph.streams[1].event_size_bytes: not stated in the sources read",
+  "paths[1].prescale: the source gives no prescale value",
+  "paths[2].prescale: the source gives no prescale value",
+  "paths[3].prescale: the source gives no prescale value",
+  "paths[4].prescale: the source gives no prescale value",
+  "paths[5].prescale: the source gives no prescale value",
+  "samples[0].file: no file is published with the source",
+  "samples[1].file: no file is published with the source",
+  "samples[2].file: no file is published with the source",
+  "samples[3].file: no file is published with the source",
+  "samples[4].file: no file is published with the source",
+  "rate_estimate.columns[0].stages[0].or_rate_hz: shown in a figure only",
+  "rate_estimate.columns[0].stages[0].bandwidth_Bps: not stated in the sources read",
+  "rate_estimate.columns[0].stages[0].paths[0].rate_hz: shown in a figure only",
+  "rate_estimate.columns[0].stages[1].or_rate_hz: not stated in the sources read",
+  "rate_estimate.columns[0].stages[1].bandwidth_Bps: not stated in the sources read",
+  "rate_estimate.columns[0].stages[1].bandwidth_taken_from_existing_Bps: the source does not state what the new paths take from the menu",
+  "rate_estimate.columns[0].stages[1].paths[0].rate_hz: shown in a figure only",
+  "rate_estimate.columns[0].stages[1].paths[0].unique_rate_hz: the source gives no unique rate",
+  "rate_estimate.columns[0].stages[1].paths[1].rate_hz: shown in a figure only",
+  "rate_estimate.columns[0].stages[1].paths[1].unique_rate_hz: the source gives no unique rate",
+  "rate_estimate.columns[0].stages[1].paths[2].rate_hz: shown in a figure only",
+  "rate_estimate.columns[0].stages[1].paths[2].unique_rate_hz: the source gives no unique rate",
+  "rate_estimate.columns[0].stages[1].paths[3].rate_hz: shown in a figure only",
+  "rate_estimate.columns[0].stages[1].paths[3].unique_rate_hz: the source gives no unique rate",
+  "objective.aggregation: not stated in the sources read",
+  "objective.live_fraction.included: not stated in the sources read",
+  "online_inputs.emulator_agreement[0].agreeing_events: the source gives fired events and mismatches, not the events compared",
+  "online_inputs.emulator_agreement[0].events: the source gives fired events and mismatches, not the events compared",
+  "online_inputs.emulator_agreement[1].agreeing_events: the source gives fired events and mismatches, not the events compared",
+  "online_inputs.emulator_agreement[1].events: the source gives fired events and mismatches, not the events compared",
+  "online_inputs.emulator_agreement[2].agreeing_events: the source gives fired events and mismatches, not the events compared",
+  "online_inputs.emulator_agreement[2].events: the source gives fired events and mismatches, not the events compared",
+  "online_inputs.emulator_agreement[3].agreeing_events: the source gives fired events and mismatches, not the events compared",
+  "online_inputs.emulator_agreement[3].events: the source gives fired events and mismatches, not the events compared"
+ ],
+ "extension": {
+  "schema": "trigger-design/1",
+  "mode": "incremental",
+  "existing_menu": {
+   "name": "hardware trigger menu of 2023",
+   "paths": [
+    "hw_single_muon",
+    "hw_zero_bias"
+   ],
+   "evidence_ids": [
+    "arxiv:2312.10009"
+   ],
+   "notes": "Only the paths that the source names; the rest of the menu enters it as one overall rate."
+  },
+  "conditions": {
+   "variables": [
+    {
+     "name": "instantaneous_luminosity",
+     "unit": "1e34 cm^-2 s^-1",
+     "low": "unknown",
+     "high": "unknown"
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2312.10009"
+   ],
+   "notes": "The rates are shown over a part of one fill with luminosity levelling."
+  },
+  "prescale_columns": [
+   {
+    "id": "monitored_fill",
+    "intervals": {
+     "instantaneous_luminosity": {
+      "low": "unknown",
+      "high": "unknown"
+     }
+    },
+    "evidence_ids": [
+     "arxiv:2312.10009"
+    ]
+   }
+  ],
+  "graph": {
+   "stages": [
+    {
+     "id": "object_reconstruction",
+     "kind": "hardware",
+     "streaming": false,
+     "after": [],
+     "dead_time": {
+      "model": "unknown"
+     },
+     "evidence_ids": [
+      "arxiv:2312.10009",
+      "arxiv:2006.10165"
+     ],
+     "notes": "Calorimeter and muon triggers that build the objects."
+    },
+    {
+     "id": "global_trigger",
+     "kind": "hardware",
+     "streaming": false,
+     "after": [
+      "object_reconstruction"
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "rate_hz": "unknown",
+      "bandwidth_Bps": "unknown",
+      "latency_s": "unknown"
+     },
+     "dead_time": {
+      "model": "unknown"
+     },
+     "evidence_ids": [
+      "arxiv:2312.10009"
+     ]
+    },
+    {
+     "id": "global_trigger_test_crate",
+     "kind": "hardware",
+     "streaming": false,
+     "after": [
+      "object_reconstruction"
+     ],
+     "inputs": [
+      {
+       "name": "hardware_missing_pt",
+       "kind": "object"
+      },
+      {
+       "name": "hardware_electromagnetic_objects",
+       "kind": "object"
+      },
+      {
+       "name": "hardware_muons",
+       "kind": "object"
+      },
+      {
+       "name": "hardware_jets",
+       "kind": "object"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "rate_hz": "unknown",
+      "latency_s": 5e-08,
+      "evidence_ids": [
+       "arxiv:2312.10009"
+      ],
+      "notes": "Requirement on the score algorithm inside the global trigger, not on the whole hardware trigger. Source unit ns."
+     },
+     "dead_time": {
+      "model": "unknown"
+     },
+     "evidence_ids": [
+      "arxiv:2312.10009"
+     ],
+     "notes": "Copy of the global trigger that reads the same inputs and does not trigger the readout."
+    }
+   ],
+   "streams": [
+    {
+     "id": "main",
+     "event_content": "events read out by the existing menu; for particular runs with the trigger bits of the test crate",
+     "event_size_bytes": "unknown",
+     "evidence_ids": [
+      "arxiv:2312.10009"
+     ]
+    },
+    {
+     "id": "unbiased",
+     "event_content": "unbiased events used for training, thresholds and the comparison with the emulation",
+     "event_size_bytes": "unknown",
+     "evidence_ids": [
+      "arxiv:2312.10009"
+     ]
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2312.10009"
+   ]
+  },
+  "paths": [
+   {
+    "id": "hw_single_muon",
+    "stage": "global_trigger",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_pt",
+       "comparison": ">=",
+       "value": 22,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_station_count",
+       "comparison": ">=",
+       "value": 3,
+       "notes": "Tight quality, required of each muon of the path."
+      }
+     ]
+    },
+    "prescale": 1,
+    "streams": [
+     "main"
+    ],
+    "evidence_ids": [
+     "arxiv:2312.10009",
+     "arxiv:2006.10165"
+    ],
+    "notes": "The only algorithm of the existing menu that the source names besides the unbiased trigger; used there as the reference rate. Threshold and quality are the definition of Run 2, applied here to the menu of 2023; both cuts apply to the same muon candidate."
+   },
+   {
+    "id": "hw_zero_bias",
+    "stage": "global_trigger",
+    "class": "external",
+    "role": "unbiased",
+    "prescale": "unknown",
+    "streams": [
+     "unbiased"
+    ],
+    "logic": {
+     "op": "external",
+     "signal": "crossing of proton bunches",
+     "cut_variables": []
+    },
+    "evidence_ids": [
+     "arxiv:2312.10009",
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "hw_anomaly_score_1250",
+    "stage": "global_trigger_test_crate",
+    "class": "score",
+    "role": "monitoring",
+    "logic": {
+     "op": "score",
+     "variable": "anomaly_score",
+     "comparison": ">=",
+     "value": 1250,
+     "cut_variables": [
+      "hardware_missing_pt",
+      "hardware_electromagnetic_objects",
+      "hardware_muons",
+      "hardware_jets"
+     ]
+    },
+    "prescale": "unknown",
+    "score": {
+     "model": "variational autoencoder, encoder only; score: sum of the squared latent means",
+     "working_point": 1250,
+     "rate_stability_check": "rate against time over a part of a fill with luminosity levelling, beside the rates of the menu and of the single-muon path",
+     "evidence_ids": [
+      "arxiv:2312.10009"
+     ],
+     "notes": "The firmware compares an integer, 20000; the source gives a factor of 16 between it and the score."
+    },
+    "evidence_ids": [
+     "arxiv:2312.10009"
+    ],
+    "notes": "Decision is computed and recorded; it starts no readout."
+   },
+   {
+    "id": "hw_anomaly_score_250",
+    "stage": "global_trigger_test_crate",
+    "class": "score",
+    "role": "monitoring",
+    "logic": {
+     "op": "score",
+     "variable": "anomaly_score",
+     "comparison": ">=",
+     "value": 250,
+     "cut_variables": [
+      "hardware_missing_pt",
+      "hardware_electromagnetic_objects",
+      "hardware_muons",
+      "hardware_jets"
+     ]
+    },
+    "prescale": "unknown",
+    "score": {
+     "model": "variational autoencoder, encoder only; score: sum of the squared latent means",
+     "working_point": 250,
+     "rate_stability_check": "rate against time over a part of a fill with luminosity levelling, beside the rates of the menu and of the single-muon path",
+     "evidence_ids": [
+      "arxiv:2312.10009"
+     ],
+     "notes": "The firmware compares an integer, 4000; the source gives a factor of 16 between it and the score."
+    },
+    "evidence_ids": [
+     "arxiv:2312.10009"
+    ],
+    "notes": "Decision is computed and recorded; it starts no readout."
+   },
+   {
+    "id": "hw_anomaly_score_25",
+    "stage": "global_trigger_test_crate",
+    "class": "score",
+    "role": "monitoring",
+    "logic": {
+     "op": "score",
+     "variable": "anomaly_score",
+     "comparison": ">=",
+     "value": 25,
+     "cut_variables": [
+      "hardware_missing_pt",
+      "hardware_electromagnetic_objects",
+      "hardware_muons",
+      "hardware_jets"
+     ]
+    },
+    "prescale": "unknown",
+    "score": {
+     "model": "variational autoencoder, encoder only; score: sum of the squared latent means",
+     "working_point": 25,
+     "rate_stability_check": "rate against time over a part of a fill with luminosity levelling, beside the rates of the menu and of the single-muon path",
+     "evidence_ids": [
+      "arxiv:2312.10009"
+     ],
+     "notes": "The firmware compares an integer, 400; the source gives a factor of 16 between it and the score."
+    },
+    "evidence_ids": [
+     "arxiv:2312.10009"
+    ],
+    "notes": "Decision is computed and recorded; it starts no readout."
+   },
+   {
+    "id": "hw_anomaly_score_5",
+    "stage": "global_trigger_test_crate",
+    "class": "score",
+    "role": "monitoring",
+    "logic": {
+     "op": "score",
+     "variable": "anomaly_score",
+     "comparison": ">=",
+     "value": 5,
+     "cut_variables": [
+      "hardware_missing_pt",
+      "hardware_electromagnetic_objects",
+      "hardware_muons",
+      "hardware_jets"
+     ]
+    },
+    "prescale": "unknown",
+    "score": {
+     "model": "variational autoencoder, encoder only; score: sum of the squared latent means",
+     "working_point": 5,
+     "rate_stability_check": "rate against time over a part of a fill with luminosity levelling, beside the rates of the menu and of the single-muon path",
+     "evidence_ids": [
+      "arxiv:2312.10009"
+     ],
+     "notes": "The firmware compares an integer, 80; the source gives a factor of 16 between it and the score."
+    },
+    "evidence_ids": [
+     "arxiv:2312.10009"
+    ],
+    "notes": "Decision is computed and recorded; it starts no readout."
+   }
+  ],
+  "samples": [
+   {
+    "id": "unbiased_training",
+    "origin": "data",
+    "roles": [
+     "optimization"
+    ],
+    "file": "unknown",
+    "evidence_ids": [
+     "arxiv:2312.10009"
+    ],
+    "notes": "Half of the unbiased 2023 events, used to train the score."
+   },
+   {
+    "id": "unbiased_thresholds",
+    "origin": "data",
+    "roles": [
+     "rate"
+    ],
+    "file": "unknown",
+    "evidence_ids": [
+     "arxiv:2312.10009"
+    ],
+    "notes": "The other half, used to set the thresholds and to estimate the rates."
+   },
+   {
+    "id": "signal_two_pseudoscalars",
+    "origin": "simulation",
+    "roles": [
+     "evaluation"
+    ],
+    "file": "unknown",
+    "evidence_ids": [
+     "arxiv:2312.10009"
+    ],
+    "notes": "Simulated signal for the efficiency gain."
+   },
+   {
+    "id": "firmware_validation",
+    "origin": "data",
+    "roles": [
+     "online-input"
+    ],
+    "file": "unknown",
+    "release_id": "Run 368566",
+    "evidence_ids": [
+     "arxiv:2312.10009"
+    ],
+    "notes": "Events of the firmware simulation compared with the emulator."
+   },
+   {
+    "id": "unbiased_test_crate",
+    "origin": "data",
+    "roles": [
+     "online-input"
+    ],
+    "file": "unknown",
+    "evidence_ids": [
+     "arxiv:2312.10009"
+    ],
+    "notes": "Unbiased 2023 events with the recorded bits of the test crate."
+   }
+  ],
+  "rate_estimate": {
+   "source_class": "online-monitoring",
+   "columns": [
+    {
+     "column": "monitored_fill",
+     "stages": [
+      {
+       "stage": "global_trigger",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "paths": [
+        {
+         "path": "hw_single_muon",
+         "rate_hz": "unknown"
+        }
+       ],
+       "evidence_ids": [
+        "arxiv:2312.10009"
+       ],
+       "notes": "Overall rate of the existing menu and rate of its single-muon path, shown in a figure only."
+      },
+      {
+       "stage": "global_trigger_test_crate",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "bandwidth_taken_from_existing_Bps": "unknown",
+       "paths": [
+        {
+         "path": "hw_anomaly_score_1250",
+         "rate_hz": "unknown",
+         "unique_rate_hz": "unknown"
+        },
+        {
+         "path": "hw_anomaly_score_250",
+         "rate_hz": "unknown",
+         "unique_rate_hz": "unknown"
+        },
+        {
+         "path": "hw_anomaly_score_25",
+         "rate_hz": "unknown",
+         "unique_rate_hz": "unknown"
+        },
+        {
+         "path": "hw_anomaly_score_5",
+         "rate_hz": "unknown",
+         "unique_rate_hz": "unknown"
+        }
+       ],
+       "usage": {
+        "latency_s": 5e-08,
+        "evidence_ids": [
+         "arxiv:2312.10009"
+        ],
+        "notes": "Latency of the score algorithm alone. Source unit ns."
+       }
+      }
+     ],
+     "evidence_ids": [
+      "arxiv:2312.10009"
+     ]
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2312.10009"
+   ],
+   "notes": "Time-averaged rates read online from the monitoring of the test crate, with a score model trained on 2018 data. The source shows them in a figure only, and gives no unique rate. No sample is named, because the rates come from no recorded sample."
+  },
+  "objective": {
+   "family": "signal-family-coverage-per-bandwidth",
+   "figure_of_merit": "efficiency-at-budget",
+   "aggregation": "unknown",
+   "signals": [
+    {
+     "id": "higgs_to_two_pseudoscalars_to_four_b",
+     "notes": "The only signal with a stated gain; the pseudoscalar mass is given in the source."
+    }
+   ],
+   "live_fraction": {
+    "included": "unknown"
+   },
+   "evidence_ids": [
+    "arxiv:2312.10009"
+   ],
+   "notes": "The source aims at many signatures without a signal model, and quotes the gain in efficiency over the existing menu at three rates of the anomaly trigger."
+  },
+  "online_inputs": {
+   "emulator_agreement": [
+    {
+     "path": "hw_anomaly_score_1250",
+     "agreeing_events": "unknown",
+     "events": "unknown"
+    },
+    {
+     "path": "hw_anomaly_score_250",
+     "agreeing_events": "unknown",
+     "events": "unknown"
+    },
+    {
+     "path": "hw_anomaly_score_25",
+     "agreeing_events": "unknown",
+     "events": "unknown"
+    },
+    {
+     "path": "hw_anomaly_score_5",
+     "agreeing_events": "unknown",
+     "events": "unknown"
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2312.10009"
+   ],
+   "notes": "The source gives the events that fire in hardware, those that fire in the emulation and the mismatches, not the number of events compared."
+  },
+  "notes": "The source tests the paths in a copy of the global trigger, before their use in the menu."
+ }
+}

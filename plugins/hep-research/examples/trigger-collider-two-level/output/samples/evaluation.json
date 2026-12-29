@@ -1,0 +1,18 @@
+{
+ "status": [
+  "synthetic"
+ ],
+ "made_by": "design_samples in run.py",
+ "role": "evaluation",
+ "seed": 20261227,
+ "events": {
+  "rate": {
+   "jets": 16000,
+   "soft_lepton": 8000,
+   "electroweak": 4000
+  },
+  "electroweak": 80000,
+  "light": 12000,
+  "heavy": 12000
+ }
+}

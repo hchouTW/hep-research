@@ -1,0 +1,41 @@
+{
+ "cutoff_01": {
+  "observed_hz": 552.06875,
+  "observed_error_hz": 1.2937580515047369,
+  "from_delayed_planes_hz": 569.9062499999999,
+  "from_delayed_planes_error_hz": 2.269828715086965,
+  "expected_hz": {
+   "side_pair_and_random_hit": 475.36992211193666,
+   "two_side_pairs": 17.929426895625582,
+   "three_random_hits": 67.81045558357502,
+   "sum": 561.1098045911373
+  },
+  "rate_in_the_event_samples_hz": 517.5399341704481
+ },
+ "cutoff_04": {
+  "observed_hz": 61.8625,
+  "observed_error_hz": 0.3737680380881923,
+  "from_delayed_planes_hz": 64.00833333333334,
+  "from_delayed_planes_error_hz": 0.3820449362749535,
+  "expected_hz": {
+   "side_pair_and_random_hit": 56.94190419530093,
+   "two_side_pairs": 2.0505887562636973,
+   "three_random_hits": 3.013209147740333,
+   "sum": 62.00570209930496
+  },
+  "rate_in_the_event_samples_hz": 61.76488895003313
+ },
+ "cutoff_10": {
+  "observed_hz": 0.06791666666666667,
+  "observed_error_hz": 0.002143573513413386,
+  "from_delayed_planes_hz": 0.070625,
+  "from_delayed_planes_error_hz": 0.002910211109817242,
+  "expected_hz": {
+   "side_pair_and_random_hit": 0.06499488185256401,
+   "two_side_pairs": 0.0004035138727806471,
+   "three_random_hits": 0.0016233080649014286,
+   "sum": 0.06702170379024609
+  },
+  "rate_in_the_event_samples_hz": 0.06594394648134409
+ }
+}

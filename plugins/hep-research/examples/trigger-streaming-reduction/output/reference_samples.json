@@ -1,0 +1,19 @@
+{
+ "sample": "reference-samples",
+ "status": [
+  "synthetic"
+ ],
+ "parts": [
+  {
+   "made_by": "compare_online_energy in run.py",
+   "seed": 13,
+   "unreduced_clusters": 11515
+  },
+  {
+   "made_by": "measure_efficiency in run.py",
+   "seed": 14,
+   "unreduced_clusters": 11632,
+   "injected_waveforms": 12000
+  }
+ ]
+}

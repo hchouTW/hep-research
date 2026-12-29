@@ -1,0 +1,96 @@
+{
+ "schema": "trigsel-task-registry/1",
+ "entries": [
+  {
+   "card": "tasks/T0.md",
+   "sha256": "1e7d020f4ce7fffee199781830a68d11cbd3ec49588e972a8bb8481ea2afdeea",
+   "registered_at": "2026-12-25T08:44:24Z",
+   "card_commit": "73c7091f42484f709875e96f36ec50b1a9783e11",
+   "reason": "first registration, before any gate run"
+  },
+  {
+   "card": "tasks/T0.md",
+   "sha256": "71e0e2a63991baa94e5cdeee5777d17f26e782ad78dc1483a1e8256f1d537198",
+   "registered_at": "2026-12-26T11:59:59Z",
+   "card_commit": "6b58d80917a85188b4ae5683b7d6b135f63a8054",
+   "reason": "scope checklist and execution log at the end of the phase; no threshold changed"
+  },
+  {
+   "card": "tasks/T1.md",
+   "sha256": "97e5df4194a31c0933084d6eae989c19dc84f5a983454e48ced46cede0c6487f",
+   "registered_at": "2026-12-26T12:13:26Z",
+   "card_commit": "de81c3edc2207c330c52a3e576bdc65b9e41866d",
+   "reason": "first registration, before any gate run"
+  },
+  {
+   "card": "tasks/T1.md",
+   "sha256": "6b9b8d705694354312db029318bcbce103da1c216d2f2b694a63bf041f1a0858",
+   "registered_at": "2026-12-27T01:06:35Z",
+   "card_commit": "6d4e3097114791072e72c965433529972dd10031",
+   "reason": "scope checklist and execution log at the end of the phase; no threshold changed"
+  },
+  {
+   "card": "tasks/T2.md",
+   "sha256": "a0fadbfd160b7bb29aa75fc13c228ec27c435f973e3f025415a30ca2f535fbb7",
+   "registered_at": "2026-12-27T01:11:05Z",
+   "card_commit": "dca7b8bbbfa8dc32c0544f4402cd253a17d7d79e",
+   "reason": "first registration, before any gate run"
+  },
+  {
+   "card": "tasks/T2.md",
+   "sha256": "fca7654b28e402380e54f77051f12ac4f584b8484a73035c5aca04f486801f36",
+   "registered_at": "2026-12-27T18:07:55Z",
+   "card_commit": "dd276b910ea9da86dcf635f5c897ea666658229d",
+   "reason": "scope checklist and execution log at the end of the phase; no threshold changed"
+  },
+  {
+   "card": "tasks/T3.md",
+   "sha256": "b13e1255bacbcf015ea660d68f081bb84de8ce9d4a22382747fe3efed4d874e0",
+   "registered_at": "2026-12-27T18:25:15Z",
+   "card_commit": "af62bb02f58272c9a3aab7fd143b791bbeab45f7",
+   "reason": "first registration, before any encoding exists"
+  },
+  {
+   "card": "tasks/T3.md",
+   "sha256": "f220b4e35234cd842e060152a9cc2a49e89bcd2ea1485bb18856f5b9e6266c85",
+   "registered_at": "2026-12-27T23:06:43Z",
+   "card_commit": "8632ad950ae4d219a33ec2bc5c63695479169393",
+   "reason": "scope checklist, sources and execution log at the end of the phase; no threshold changed"
+  },
+  {
+   "card": "tasks/T4.md",
+   "sha256": "15b1a9d39e3c042c6a68ba32ae86247efd5db0c2e7751843f006e591d45c2cc1",
+   "registered_at": "2026-12-27T23:28:40Z",
+   "card_commit": "2243bfaa0cd435fdc664f01a6057322868fa6f94",
+   "reason": "first registration, before the revision and any gate run"
+  },
+  {
+   "card": "tasks/T5.md",
+   "sha256": "e984f43a5f0d9cebae872e05c1c8502f12c32cc0fd30cd5ae16f420ec6651a11",
+   "registered_at": "2026-12-28T02:08:58Z",
+   "card_commit": "5c738b148948c95be06df766e32b802e82c2104c",
+   "reason": "first registration, before any gate run"
+  },
+  {
+   "card": "tasks/T4.md",
+   "sha256": "1d37d6fb0100b24432118e4657171d6cf6df918ac1715b08db8c0350b8fec6db",
+   "registered_at": "2026-12-28T16:40:36Z",
+   "card_commit": "8967b1ef35e6aecfca9691219c12842b4f51cf54",
+   "reason": "scope checklist and execution log at the end of the phase; one checklist item relaxed in 0d5a8ad71 (rates-from-monitoring gets a warning, not an error); no threshold changed"
+  },
+  {
+   "card": "tasks/T5.md",
+   "sha256": "b24d1b0f2cb31ac2bf9237895f8d6be7faeb3178ead1639fea9ab14bb030e0a4",
+   "registered_at": "2026-12-28T22:17:57Z",
+   "card_commit": "5541ca1e535a92fb50b06832b71d9a39d2e297d7",
+   "reason": "scope checklist and execution log at the end of the phase; no threshold changed"
+  },
+  {
+   "card": "tasks/T6.md",
+   "sha256": "6f4661e72432acb0838a3df090bf4a0c0653249d70e4f4305022c9347167ab1b",
+   "registered_at": "2026-12-28T22:22:18Z",
+   "card_commit": "ebdde8366d5698daf42bed15e20be89ea3064347",
+   "reason": "first registration, before any gate run of this phase"
+  }
+ ]
+}
