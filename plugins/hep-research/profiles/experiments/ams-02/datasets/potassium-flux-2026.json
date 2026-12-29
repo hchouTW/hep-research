@@ -8,10 +8,10 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.93.0",
+  "plugin": "0.94.0",
   "contracts": "3.28.0",
   "profiles": {
-   "experiment:ams-02": "2.4.0"
+   "experiment:ams-02": "2.5.0"
   }
  },
  "provenance": {
