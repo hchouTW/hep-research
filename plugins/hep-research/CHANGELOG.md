@@ -35,14 +35,23 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix INTERVALS-WIDE-PARAMETER (S1, advisory SFA-2026-193; affected since 0.81.0): a parameter much wider than its unit (a signal strength
   with 1e-5 events per unit) is fitted. **Changed results**: it was held at its start value or on its bound with exit 0. Example: `lrt` p 0.5
   instead of 6.3 standard deviations, `cls` limit 5.0e6 instead of 2.5e6. Affected: `intervals.py` and the tools that use its fits.
-- sci-fix INTERVALS-OTHER-MINIMUM (S1, advisory SFA-2026-194; affected since 0.81.0): the fits of the data look for other minima of -ln L and use
-  the lowest one found. Several minima are ordinary when the up and down factors of a systematic lie on the same side, also for one of 1 to 3 %.
-  Each constrained nuisance is displaced by 0.75, 1.5 and 3 widths, alone and in pairs; the scan goes on when an end is not on the lowest branch; a fit
-  never ends above its start; it is refused when a refused start ended lower. **Changed results**, all with exit 0 before: upper end 1.5878
-  instead of 2.2105; lower end 1.210 instead of 1.1155 (CL 0.95, one 2 % same-side systematic); `lrt` t 16.2 instead of 11.6. Affected:
-  `intervals.py`, `uncertainty_breakdown.py`, `syst_templates.py`, `multi_era_fit.py`, `oscillation_stats.py`. New output: `several_minima`,
-  warnings `several-minima` and `several-minima-possible`. Limit: a minimum that no start reaches is not found (2 of 579 accepted fits of random
-  same-side cards, both above 5e9 events); toys take fewer starts.
+- sci-fix INTERVALS-OTHER-MINIMUM (S1, advisory SFA-2026-194; affected since 0.81.0): the fits of the data, of the Asimov data set of asymptotic `cls`
+  and `pcl`, and of toys look for other minima of -ln L and use the lowest one found. Several minima are ordinary when the up and down factors of a
+  systematic lie on the same side, also for one of 1 to 3 %. Each constrained nuisance is displaced by 0.75, 1.5, 3, 6, 12 ... widths, as far as a pull
+  can go; a free oscillation mass splitting is scanned in steps that follow the oscillation; each limit must solve its own equation in the full search.
+  **Changed results**, all with exit 0 in 0.93.0: upper end printed 1.5878, right 2.2105; lower end printed 1.210, right 1.1155 (CL 0.95, one 2 %
+  same-side systematic); `lrt` t printed 16.2, right 11.6; median expected `cls` limit printed 0.285, right 0.794; template fit printed 1.832, right
+  1.791; oscillation dm2 printed 2.355, right 2.700. Affected: `intervals.py`, `uncertainty_breakdown.py`, `syst_templates.py`, `multi_era_fit.py`,
+  `oscillation_stats.py`. New output: `several_minima`, warnings `several-minima`, `several-minima-possible` and `several-minima-not-searched`. Limit:
+  a minimum that no start reaches is not found (random models: 0 of 1,160 accepted best fits, 2 of 1,212 accepted `cls` results, all with a warning).
+- robust-fix INTERVALS-OTHER-MINIMUM: `cls`, `pcl`, `lrt` and `neyman` give a result when the best fit is not unique (two contributions of the same
+  shape; warning `best-fit-not-unique`); `wald` and best-fit values stay refused. Refusals say why in plain words. Many cards with more than 1e8 events
+  that were refused give limits. Median CPU time of asymptotic `cls` 0.7 s (0.93.0: 0.2 to 0.3 s), longest 105 s.
+- sci-fix LIKELIHOOD-LIMITS-OTHER-MINIMUM (S1, advisory SFA-2026-206; affected since 0.3.0): `shape-limit`, `shape-significance`, `shape-gof` and
+  `contour` took one start per fit and now use the same search and warnings. **Changed results**, status ok in 0.93.0: observed limit printed 2.075,
+  right 2.037; q0 printed 183.2, right 167.5; goodness of fit printed 12.35, right 10.67. Fits that end on the kink of a piecewise interpolation are
+  accepted when -ln L rises on both sides. The toys of `shape-limit` and `shape-significance` look for no other minima.
+- robust-fix MULTI-ERA-MINIMA-WARNINGS: `multi_era_fit.py` reports several minima for every POI, not for the last one only.
 - sci-fix TWO-SAMPLE-DISTANCE-OFFSET (S1, advisory SFA-2026-195; affected since 0.81.0): the energy and MMD tests of `two_sample.py` are right for
   data far from zero with `--scale none`. **Changed results**: 120 times in unix seconds gave p 0.752 instead of 0.014 and a negative energy distance.
   Repeat a result whose largest |coordinate| is above 100 times its pooled standard deviation (with `--scale pooled-std`: 1e4 times; there only missed

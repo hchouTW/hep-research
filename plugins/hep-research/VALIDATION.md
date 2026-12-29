@@ -11545,3 +11545,222 @@ Open, not fixed:
 - A minimum that no start reaches is not found; no local search can exclude one.
 - A parameter without a constraint (an oscillation dm2) gets no displaced start.
 - Synthetic inputs only.
+
+## HEPSTATS-EXPECTED-LIMIT-MINIMA (2026-12-28, login node E6 and Slurm): expected limits, far fits, template, shape and oscillation fits with several minima
+
+Base `de022638f`. Commits `dc622ded0`, `b96bd6aa8`, `d67cf508c`, `b08d53ef4` (INTERVALS-OTHER-MINIMUM, follow-up, SFA-2026-194), `ae2839c86`
+(LIKELIHOOD-LIMITS-OTHER-MINIMUM, SFA-2026-206), `5dcc8c085` (MULTI-ERA-MINIMA-WARNINGS). A tenth independent review found that the search of
+HEPSTATS-SEVERAL-MINIMA covered the data only, and one expected limit that 0.93.0 had right had become wrong.
+
+### Correction to HEPSTATS-SEVERAL-MINIMA
+
+The rate "2 of 579" holds for best fits only. For asymptotic `cls` the base was wrong in 143 of 918 accepted cards below. "A parameter without a constraint gets
+no displaced start" is no longer true for an oscillation mass splitting.
+
+### Change
+
+- One search (`minima.explore`) for `intervals.py` and the tools on it, and for `shape-limit`, `shape-significance` and `shape-gof`. Displacements go on from 3
+  widths to 6, 12, 24 ... up to the largest pull that a lower minimum can have.
+- The Asimov data set of `cls` and `pcl` is fitted as data, with its nuisances around their Asimov values. Root searches follow the known minima; each limit is
+  then checked by the full search on the data sets that it uses, and searched again when that finds a lower minimum.
+- A refused fit inside a root search only says on which side the limit lies; a limit within 2 % of one does not stand.
+- A free mass splitting is scanned in steps of 0.1 in the phase dm2 L / E, for data, Asimov data and toys. Toys of the other tools also start from the minima of
+  the data.
+- Warnings have one text and one rule for every tool: several minima seen (also on the Asimov data), a factor of exactly 1 or both variations on one side, a
+  free mass splitting, a fit more than 8 standard deviations above the best one.
+
+### Acceptance
+
+Criteria and seeds were written down before the runs (Slurm 9280070 and 9280721, 7.3 and 9.3 core-hours). One correction round lay between the two: the rule for
+refused fits and the starts of the toys; only what it touches was run again, with new seeds. The first `cls` cards with the final code: the same results, and 6
+more that were refused before, all right. Reference: many-start fits by other code. An expected limit is wrong when sqrt(q) of the reference there is off by
+more than 0.01, an observed one when CLs is off by more than 1 %, a fit when it lies more than 1e-3 above the reference. The first judge mixed up limits below
+1e-3 (a rounded key); those cards were judged again with it corrected. Wrong of accepted results:
+
+| Sample | now | base | 0.93.0 |
+|---|---|---|---|
+| `cls`, first 1,040 cards (same side, one factor 1, tight bounds, correlated, two sided) | 2 of 912 | 131 of 896 | 34 of 128 |
+| `cls`, second 1,040 cards | 0 of 936 | 143 of 918 | 32 of 125 |
+| of both, two-sided cards | 0 of 357 | 3 of 350 | 2 of 74 |
+| `syst_templates.py`, 520 sets, observed and Asimov counts | 0 of 978 | 13 of 978 | 39 of 951 |
+| `shape-limit` and `shape-significance`, 240 sets | 0 of 207 | 19 of 161 | 19 of 159 |
+| oscillation, best and conditional fits | 2 of 942 | 101 of 942 | not run |
+| `wald`, `profile`, `lrt`, 720 cards: best fits | 0 of 695 | 0 of 695 | 57 of 677 |
+
+- 0.93.0 was compared in the `cls` rows on a quarter of the cards and wherever the new result was refused or wrong.
+- The two wrong `cls` cards have a warning: same10123-1 (1.3e8 events, sqrt(q) at the +1 and +2 sigma limits 0.09 and 0.83 too small; the base has the same) and
+  edge10525-2 (3,143 events, all expected limits, 0.19 to 0.89; the fit at mu 0 is 5.1 too high; the base refused it).
+- The two wrong oscillation fits (15.9 and 4.5 too high) have a warning. So has the one wrong `lrt` of 486 (sqrt(t) 1.371 instead of 1.447), as on the base.
+- The reviewer's cards: `cls` median 2.93668 (base 2.01253), -1 sigma 0.756846 (0.5584), 0.0601022 (0.0993); `lrt` t 409.62 (694.5); template fits 1.7909 and
+  1.2698; dm2 2.70028.
+
+Refused now, right in the base (listed, not changed again): `cls` same20139-5 (a number out of range), corr20311-3, corr20322-0, corr20325-1, corr10338-1 (a fit
+of the search has no certificate), all with more than 1e8 events. 17 `cls` cards, 48 template and 3 `shape-limit` results (both samples) and 3 `shape-gof`
+results that 0.93.0 had right are refused, and were by the base (no certificate, or a sigma that depends on the step, mostly at a kink of a template).
+
+Toys: 40 cards with several minima, 100 toys, two POI values, two statistics. Off by more than 0.05: 203 of 16,000 (base 1,019). p-values off by more than 0.01:
+3 of 160 (base 31), all of two cards; the largest is 0.34 instead of 0.04, on a card whose toys have a minimum that the data do not have. The base has the same.
+
+`shape-gof` was not part of the plan. On 364 fits of development inputs with the base as comparison the statistic became lower by more than 1e-3 in 38, 21 of
+them with status ok before, and higher in none.
+
+Run time, CPU of `cls`: median 1.5 s (base 2.6, 0.93.0 0.2), 99 % below 52 s (113), longest 483 s (five nuisances, 1.9e10 events; no limit is set).
+`shape-limit` with `shape-significance`: median 2.0 s, longest 19 s (0.4 and 5).
+
+### Tests and mutants
+
+`tests/core/test_several_minima.py` and `tests/core/test_minima_search.py`, on the base (for LIKELIHOOD-LIMITS on the commit before its fix):
+
+| Test | On the base |
+|---|---|
+| test_expected_limits_take_the_lowest_minimum_of_the_asimov_data | fail (assertion) |
+| test_a_test_far_from_the_best_fit_takes_the_lowest_conditional_fit | fail (assertion) |
+| test_template_fits_use_the_same_search | fail (assertion) |
+| test_toys_start_from_the_minima_of_the_data | fail (assertion) |
+| test_a_refused_fit_far_from_the_limit_does_not_refuse_the_limits | pass |
+| test_a_free_mass_splitting_is_scanned | fail (assertion) |
+| test_minima_of_the_asimov_data_alone_are_reported | error (a new name or key is missing) |
+| test_a_systematic_with_no_effect_downwards_is_on_one_side | fail (assertion) |
+| test_the_documented_starts_are_all_there | pass |
+| test_a_poor_fit_is_searched_as_far_as_a_pull_can_go | fail (assertion) |
+| test_the_step_of_a_line_is_exact_and_the_bounds_hold | pass |
+| test_a_parameter_leaves_its_bound_when_the_others_have_moved | pass |
+| test_a_curved_valley_is_followed_within_the_steps_of_a_look | pass |
+| test_differences_give_the_gradient_and_learn_the_curvature | pass |
+| test_the_start_carried_to_other_held_values_is_the_minimum_there | pass |
+| test_an_end_that_is_known_is_not_found_twice | pass |
+| test_ends_come_lowest_first_and_a_near_minimum_counts | pass |
+| test_the_search_goes_on_around_a_lower_minimum | error (a new name or key is missing) |
+| test_shape_limits_and_significances_take_the_lowest_minimum (LIKELIHOOD-LIMITS) | fail (assertion) |
+| test_the_goodness_of_fit_takes_the_lowest_minimum (LIKELIHOOD-LIMITS) | fail (assertion) |
+| test_one_bin_with_a_kinked_template_against_the_exact_minima (LIKELIHOOD-LIMITS) | fail (assertion) |
+| test_shape_results_do_not_depend_on_the_order_of_the_nuisances (LIKELIHOOD-LIMITS) | pass |
+| test_negative_control_one_start_gives_the_higher_minimum (LIKELIHOOD-LIMITS) | error (a new name or key is missing) |
+
+All pass at the last commit. Mutants, one at a time: 23 of the 25 of `minima.py` are killed (the two others, freed parameters in a step and the repeated far
+displacement, changed no result in the trials), and 12 of the 16 of its callers. The four others are second lines of defence: the first Asimov fit without a
+search and the limits of `shape-limit` without the last check are caught by the next step; the centres at the Asimov values changed nothing in 90 cards, the 2 %
+margin nothing in the tests.
+
+Open, not fixed:
+- A minimum that no start reaches is not found; no local search can exclude one.
+- `contour` takes one start per fit. Toys look for no minima that the data do not have.
+- Synthetic inputs only.
+
+## HEPSTATS-LOWEST-MINIMUM (2026-12-29, login node E6 and Slurm): limits that solve their equation, toys and contours with the full search, best fits that are not unique
+
+Base `2c2c1c07f`. Commits `f6a6371c5`, `1fd641de9`, `30ae3e512`, `234ac102f`, `262c8bec7` (INTERVALS-OTHER-MINIMUM, follow-up, SFA-2026-194), `ebee4ad26`,
+`b706659b4`, `158e68c27` (LIKELIHOOD-LIMITS-OTHER-MINIMUM, follow-up, SFA-2026-206). The eleventh independent review found limits that did not solve their own
+equation (1.90212 instead of 1.92821), searches that were skipped without a word in template and shape fits, and rates that were too good for its inputs.
+
+### Corrections to HEPSTATS-EXPECTED-LIMIT-MINIMA
+
+- The median 2.013 and the -1 sigma limit 0.558 were printed by the unreleased base only. 0.93.0 refuses the first card and gives the right 0.757 for the
+  second. Numbers that 0.93.0 printed: median 0.285, right 0.794 (corr30329-0, CL 0.90); observed limit 0.1518, right 0.1693 (edge30525-0, CL 0.95).
+- "Toys look for no minima that the data do not have" and "`contour` takes one start per fit" are no longer true. The toys of `shape-limit` and
+  `shape-significance` still look for none.
+- The rates there are replaced by those below. The eleventh review measured, before the corrections here: `syst_templates.py` 7 of 445, `shape-limit` and
+  `shape-significance` 5 of 1,090, `shape-gof` 6 of 555 wrong.
+
+### Change
+
+- A limit stands only when it solves its equation in the full search, checked also with the minima seen at the limits on both sides of it. A limit at which q
+  jumps over the value is refused.
+- A search that cannot start is reported (`several-minima-not-searched`); fits on a bound and on a kink are searched too; a minimum on or very near a kink is
+  accepted when -ln L rises on both sides.
+- Toys get the search of the data. A displaced nuisance takes the other parameters along.
+- Where the minimum value of -ln L is certified but the best fit is not unique, `cls`, `pcl`, `lrt` and `neyman` give a result with the warning
+  `best-fit-not-unique`. A best-fit value, `wald`, and a limit where -ln L still falls or has no end stay refused.
+- The scan of a mass splitting has steps of 0.2 in the phase dm2 L / E, at most 4,000 points, and says when they are too coarse.
+
+### Judging
+
+Criteria and seeds were written down before each run (Slurm 9283156, 9283982, 9284315; 1.6, 4.5 and 5.1 core-hours). The second run was followed by the one
+correction round (`234ac102f`), the third is its judgement with new seeds. After the third run only messages changed, and descents that left the range of a
+double and crashed (`262c8bec7`). Reference and limits for "wrong": as in HEPSTATS-EXPECTED-LIMIT-MINIMA. Wrong of accepted results, and refused:
+
+| Sample | second run | third run | base, both runs | 0.93.0, both runs |
+|---|---|---|---|---|
+| `cls`, 600 cards a run | 1 of 580, 13 refused | 0 of 577, 8 refused | 1 of 1,046, 132 refused | 64 of 197, 287 refused |
+| `cls`, 58 more two-sided cards | 1 of 30, 2 refused | 0 of 25, 1 refused | not run | not judged |
+| the same with the background split into two parts of the same or nearly the same shape, four variants each | 0 of 96, 32 refused | 0 of 88, 16 refused | not run | 114 of 116 cards of the exact and 1e-9 variants refused |
+| best fits of the 600 cards (final code) | 0 of 583 | 0 of 577 | not judged | not judged |
+| toy statistics, off by more than 0.05 | 0 of 15,600 | 0 of 16,000 | not run | not run |
+| `syst_templates.py`, observed and Asimov counts | 0 of 150, 7 refused | 0 of 155, 2 refused | 3 of 271, 43 refused | 19 of 281, 33 refused |
+| `shape-limit` | 0 of 107, 13 refused | 0 of 114, 6 refused | 1 of 200, 40 refused | 8 of 166, 74 refused |
+| `shape-significance` | 0 of 118, 2 refused | 0 of 120, 0 refused | 0 of 234, 6 refused | 6 of 210, 30 refused |
+| `shape-gof` | 0 of 115, 5 refused | 0 of 115, 5 refused | 2 of 221, 19 refused | 10 of 212, 28 refused |
+| oscillation, best fits | 0 of 102, 18 refused | 1 of 99, 21 refused | 13 of 201, 39 refused | not run |
+| oscillation, conditional fits | 0 of 381, 99 refused | 0 of 371, 109 refused | 36 of 752, 208 refused | not run |
+
+- 22 of the 1,200 `cls` cards are not in the table: a bin with events has no expected counts without a signal, and the tool refuses them for this reason.
+- 0.93.0 was judged on a quarter of the `cls` cards and wherever the new result was wrong or refused; the share is not that of ordinary models.
+- First run, with the code after `ebee4ad26` and `f6a6371c5`: `cls` 0 of 240, template fits 0 of 306, `shape-limit` 0 of 230, `shape-significance` 0 of 239,
+  `shape-gof` 0 of 231; oscillation 0 of 169 best and 1 of 627 conditional fits (seed 1159, 0.13 too high). The shape results were run again with `b706659b4`.
+- Every wrong result has a warning. same30129-0 (-2 and -1 sigma limits, 0.000359 and 0.000518, right 0.000385 and 0.000563) is cured by the correction round.
+  **Still wrong:** card q-0 of task 20 (9.0e5 events), +1 and +2 sigma limits with sqrt(q) 0.012 and 0.014 off. Oscillation seed 2302 is 0.001 too high in -ln
+  L.
+- The correction round lost none of the cards of the second run: 582 given as before, one of them changed (same30129-0), and three that were refused are given.
+- Right before and refused now, third run: bound31408-1 (right in the base) and the template fit sys-same-505 (right in 0.93.0). Second run: seven (two `cls`,
+  two `shape-limit`, two `shape-significance`, one template fit), all cured.
+- The split models: of the 55 whose unsplit card has a result, 45 have one too, 4 are refused because two combinations of the parameters are not determined, and
+  6 with one such combination because a fit along it is not confirmed. 0.93.0 refuses 57 of all 58.
+- The check of a limit with the minima seen at the others changed none of 1,160 cards; a constructed test shows its effect.
+
+CPU time of asymptotic `cls` on the batch nodes: median 0.69 and 0.68 s, 99 % below 42 and 54 s, longest 105 and 85 s (base: median 1.4 and 1.3 s, longest 254
+and more than 300 s; 0.93.0: 0.3 and 0.2 s, longest 13 s).
+
+### Tests and mutants
+
+`tests/core/test_lowest_minimum.py`, on the base of each entry (`de022638f` or `dc622ded0`) and on `30ae3e512`, the commit before the correction round:
+
+| Test | On the base of the entry | Before the correction round |
+|---|---|---|
+| test_a_limit_solves_its_own_equation | pass | pass |
+| test_limits_between_two_minima_close_together | fail (assertion) | fail (assertion) |
+| test_a_limit_beyond_a_flat_best_fit | fail (assertion) | fail (assertion) |
+| test_a_shape_limit_solves_its_own_equation | error (a new name or key is missing, or a crash) | pass |
+| test_solves_tells_a_step_from_a_root | error (a new name or key is missing, or a crash) | pass |
+| test_a_step_that_stays_refuses_the_limit | fail (assertion) | pass |
+| test_a_root_search_keeps_the_nearest_minima_on_both_sides | fail (assertion) | pass |
+| test_very_many_events | fail (assertion) | pass |
+| test_limits_are_those_of_the_card_with_one_normalization | fail (assertion) | pass |
+| test_a_test_of_one_value_is_that_of_the_card_with_one_normalization | fail (assertion) | pass |
+| test_errors_and_best_fits_stay_refused_in_plain_words | fail (assertion) | pass |
+| test_a_signal_like_a_free_background_has_no_limit | pass | pass |
+| test_the_number_of_undetermined_combinations_is_counted | error (a new name or key is missing, or a crash) | error (a new name or key is missing, or a crash) |
+| test_a_falling_likelihood_is_no_level_one | error (a new name or key is missing, or a crash) | pass |
+| test_no_background_only_hypothesis_is_said_so | fail (assertion) | pass |
+| test_an_asimov_data_set_is_searched_around_its_own_auxiliary_values | error (a new name or key is missing, or a crash) | pass |
+| test_the_best_fit_of_the_asimov_data_gets_the_full_search | error (a new name or key is missing, or a crash) | pass |
+| test_a_limit_beside_a_refused_fit_is_searched_again | error (a new name or key is missing, or a crash) | pass |
+| test_a_minimum_seen_at_one_limit_is_tried_at_the_others | error (a new name or key is missing, or a crash) | fail (assertion) |
+| test_a_shape_limit_above_a_lower_fit_is_searched_again | error (a new name or key is missing, or a crash) | pass |
+| test_a_fit_on_a_bound_is_searched_too | fail (assertion) | pass |
+| test_a_fit_beside_a_kink_does_not_leave_the_domain | fail (assertion) | pass |
+| test_a_minimum_very_near_a_kink_is_accepted | fail (assertion) | fail (assertion) |
+| test_a_descent_out_of_the_range_of_a_double_ends | error (a new name or key is missing, or a crash) | error (a new name or key is missing, or a crash) |
+| test_a_descent_of_a_card_out_of_the_range_of_a_double_ends | pass | error (a new name or key is missing, or a crash) |
+| test_goodness_of_fit_on_kinks_and_beside_them | fail (assertion) | pass |
+| test_a_search_that_cannot_start_is_reported | error (a new name or key is missing, or a crash) | pass |
+| test_a_shape_fit_above_a_point_of_the_search_is_refused | error (a new name or key is missing, or a crash) | pass |
+| test_a_kink_without_a_slope_is_decided_from_its_sides | error (a new name or key is missing, or a crash) | pass |
+| test_template_fit_on_a_kink_gives_the_value | pass | pass |
+| test_toys_look_for_minima_that_the_data_do_not_show | fail (assertion) | pass |
+| test_a_minimum_that_two_parameters_reach_together | fail (assertion) | pass |
+| test_a_contour_follows_the_lowest_minimum | error (a new name or key is missing, or a crash) | pass |
+| test_fast_oscillations | fail (assertion) | pass |
+| test_the_gaussian_tail_does_not_end_at_zero | fail (assertion) | pass |
+| test_a_singular_curvature_ends_a_descent | error (a new name or key is missing, or a crash) | pass |
+
+All pass at the last commit, with the 176 other test modules that use these files (Slurm 9284940). Mutants, one at a time: the four that survived the tenth and
+eleventh review are killed now (first Asimov fit without a search, centres at the Asimov values, 2 % margin, last check of the limits of `shape-limit`), and so
+are six more: no search on a bound, equation not checked, limits not checked, minima at the other limits not tried, rounding of q kept at a level best fit, kink
+not confirmed first.
+
+Open, not fixed:
+- A minimum that no start reaches is not found; no local search can exclude one.
+- Models with two undetermined combinations of parameters are refused, and some with one.
+- The toys of `shape-limit` and `shape-significance` look for no other minima.
+- Some cards with more than about 1e9 events are refused.
+- Synthetic inputs only.

@@ -1,0 +1,82 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-206",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "LIKELIHOOD-LIMITS-OTHER-MINIMUM"
+ ],
+ "summary": "shape-limit, shape-significance, shape-gof and contour of likelihood_limits.py fitted the nuisances from one start. When -ln L has several minima, which is ordinary when the up and down templates of a systematic lie on the same side of the nominal one, a fit could stop in a higher one, and the limit, q0 or goodness of fit was wrong with status ok. The fixed version searches for other minima, uses the lowest one it finds, and warns. It cannot exclude a minimum that no start reaches.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/likelihood_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "shape-limit with one start per fit is in the file from the first release; 0.7.0 was run (observed limit 2.075 instead of 2.037, q0 183.2 instead of 167.5), as was 0.93.0",
+    "fixed_commit": "234ac102f087257620861ba7d870f6673b3d6a51"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/expected_bands.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "00060f43262257a1d6c73acb2697ba2ed9ed816c",
+    "introduced_basis": "the tool, whose shape limits are those of likelihood_limits.py, was added in this commit; it was not run",
+    "fixed_commit": "234ac102f087257620861ba7d870f6673b3d6a51"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "observed and expected limits of shape-limit",
+   "q0 and significance of shape-significance",
+   "saturated goodness of fit of shape-gof and its p-value",
+   "expected bands of shape models",
+   "two-parameter contours"
+  ],
+  "bias": "limits in either direction, q0 in either direction, the goodness-of-fit statistic mostly too large. Printed by 0.93.0 and right value: observed limit printed 2.075, right 2.037; q0 printed 183.2, right 167.5; goodness of fit printed 2.106, right 1.573, and printed 12.35, right 10.67",
+  "trigger": "a systematic whose up and down templates (or factors) lie on the same side of the nominal one in some bin. In the 240 random sets of the last two judging runs 0.93.0 gave 24 wrong results of shape-limit, shape-significance and shape-gof with status ok, 564 right ones, and refused 132"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/likelihood_limits.py",
+    "skills/hep-statistics/scripts/expected_bands.py"
+   ],
+   "how_to_recognize": "not from the numbers alone: run again when a systematic has both variations on one side in some bin. Signs are a best fit that changes with the order of the nuisances, and a fit from other starts with a lower -ln L"
+  }
+ },
+ "remedy": "Run again with the fixed version; the warning several-minima or several-minima-possible says when others were seen or are likely. The toys of shape-limit and shape-significance look for no other minima. With an older version, minimize -ln L again from several starts at the best fit and at the printed limits, for the expected limits on the Asimov counts.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/ae2839c86af66590871d6ac484622adf4a39062a",
+  "https://github.com/hchouTW/hep-research/commit/ebee4ad264060368880851e6a1880bb0c998afdc",
+  "https://github.com/hchouTW/hep-research/commit/b706659b41bb1519e1425c7fa45bb1739adf5429",
+  "https://github.com/hchouTW/hep-research/commit/158e68c27f8ad2de91876b79801c9655f510aa5a",
+  "https://github.com/hchouTW/hep-research/commit/234ac102f087257620861ba7d870f6673b3d6a51"
+ ]
+}
