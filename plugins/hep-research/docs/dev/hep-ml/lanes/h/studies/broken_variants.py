@@ -1,4 +1,5 @@
-"""Runs the tests of lane H against deliberately broken copies of the script. Usage: broken_variants.py OUT.json [PARALLEL]
+"""Runs the tests of lane H against deliberately broken copies of the script. Usage: broken_variants.py OUT.json [PARALLEL [NAME ...]]
+With names only these variants and the control run.
 Each variant replaces one piece of text; a variant that no test catches, or text that is not there, is a failure of this study."""
 import json
 import os
@@ -78,8 +79,9 @@ def run_variant(item, scratch: Path) -> tuple[str, dict]:
 
 
 def main() -> int:
+    chosen = {name: change for name, change in VARIANTS.items() if len(sys.argv) < 4 or name in sys.argv[3:] or not change[0]}
     with tempfile.TemporaryDirectory() as scratch, ThreadPoolExecutor(int(sys.argv[2]) if len(sys.argv) > 2 else 2) as pool:
-        found = dict(pool.map(lambda item: run_variant(item, Path(scratch)), VARIANTS.items()))
+        found = dict(pool.map(lambda item: run_variant(item, Path(scratch)), chosen.items()))
     control = found.pop("no defect (control)")
     missed = [name for name, entry in found.items() if not entry["caught"]]
     result = {"variants": len(found), "caught": len(found) - len(missed), "missed": missed, "control": control, "results": found}

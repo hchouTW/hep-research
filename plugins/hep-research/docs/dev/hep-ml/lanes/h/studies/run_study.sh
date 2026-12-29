@@ -1,5 +1,5 @@
 #!/bin/bash
-# run_study.sh TASK OUT_FOLDER : one of the five parts of the study, 4 processes; afterwards: omnifold_study.py judge OUT_FOLDER --out result.json
+# run_study.sh TASK OUT_FOLDER : one of the parts 0 to 4 of the study, 4 processes; afterwards: omnifold_study.py judge OUT_FOLDER --out result.json
 set -e
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 study="${PY:-python3} -B $(dirname "$0")/omnifold_study.py run"
@@ -9,6 +9,7 @@ case $1 in
   2) $study E1 --toys 0 100 --processes 4 --out "$2/part-E1-0.json"; exit ;;
   3) $study E1 --toys 100 200 --processes 4 --out "$2/part-E1-1.json"; exit ;;
   4) $study F1 --out "$2/part-F1.json"; exit ;;
+  5) rows="C1 D4" ;;  # repeated after a fault in the reference of C1, which had also stopped D4
 esac
 for row in $rows; do
   SECONDS=0

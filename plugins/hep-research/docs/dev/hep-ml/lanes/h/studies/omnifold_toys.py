@@ -129,10 +129,10 @@ def density_iterations(prior, truth, iterations: int, fakes: str, inefficiency: 
 
 def matrix_iterations(simulation: dict, measured: dict, edges_t, edges_r, iterations: int) -> np.ndarray:
     """D'Agostini iterations of core/stats on the same histograms; contents per iteration."""
-    counts = np.histogram2d(simulation["r"], simulation["t"], (edges_r, edges_t))[0]
+    migrations = np.histogram2d(simulation["r"], simulation["t"], (edges_r, edges_t))[0]
     generated = np.histogram(simulation["t"], edges_t)[0]
     counts = np.histogram(measured["r"], edges_r)[0]
-    response = counts / generated
+    response = migrations / generated
     return np.array(_unfold(counts.tolist(), response.tolist(), response.sum(axis=0).tolist(), generated.astype(float).tolist(), iterations))
 
 

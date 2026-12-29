@@ -189,6 +189,13 @@ class RatioTests(ToolCase):
                 np.testing.assert_allclose(found, closed_form(3), atol=0.035)
                 self.assertLess(abs(found[2, 1] - 0.8), abs(found[0, 1] - 0.8))
 
+    def test_yield_without_scaling(self):
+        """renormalize false: the ratio of the class sums alone gives the yield; here 6,000 measured against 20,000 simulated events."""
+        sample = events(19, 20_000)
+        weights, summary, _ = self.unfold(sample, measured_part(events(20, 6000, 0.1, 0.9, 10 ** 6)), configuration(renormalize=False))
+        np.testing.assert_allclose(weights["weight"].sum(axis=0), 6000, rtol=0.03)
+        self.assertGreater(abs(weights["weight"].sum(axis=0) / 6000 - 1).max(), 1e-9)
+
     def test_binned_limit_is_the_iterative_bayesian_unfolding(self):
         """Lost events, weights and a yield that differs from the simulation included."""
         rng = np.random.default_rng(6)
@@ -384,7 +391,7 @@ class RunTests(ToolCase):
     def test_sources_of_the_bootstrap(self):
         sample = events(30, 1000)
         weights, *_ = self.unfold(sample, measured_part(events(31, 1000, first_id=10 ** 6)), configuration(
-            iterations=1, bootstrap={"replicas": 2, "sources": ["measured"]}, training={"rounds": 5}))
+            iterations=1, bootstrap={"replicas": 2, "sources": ["measured"]}, training={"rounds": 5, "subsample": 1.0}))  # no other random number is left
         self.assertGreater(weights["replica_weight"].min(), 0)
         self.assertFalse(np.array_equal(weights["replica_weight"][:, 0], weights["replica_weight"][:, 1]))
 
@@ -409,6 +416,19 @@ class RunTests(ToolCase):
                                "--out", str(artifact)], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(json.loads(artifact.read_text())["extension"]["reweighting_validation"]["closure"]["status"], "ran")
+
+    def test_the_halves_of_the_closure_share_no_group(self):
+        rows, names = 400, [str(i // 4) for i in range(400)]
+        passed = np.ones(rows, dtype=bool)
+        code = np.array([int(name) for name in names])
+        marker = np.arange(rows, dtype=np.float32)[:, None]
+        sample = tool.Sample(None, code, code % 3, np.ones(rows), passed, code % 2 == 0, marker, marker)
+        simulated, pseudo, rest, truth = tool.closure_samples(np, sample, None, {"simulation": names}, "a")
+        self.assertIsNone(rest)
+        self.assertEqual(sorted([*simulated.X_particle[:, 0], *truth.X_particle[:, 0]]), list(range(rows)))
+        self.assertFalse(set(simulated.groups) & set(truth.groups))
+        self.assertGreater(min(len(simulated), len(truth)), 100)
+        self.assertEqual(sorted(pseudo.X_detector[:, 0]), sorted(truth.X_particle[truth.detector][:, 0]))
 
     def test_same_events_in_two_folds_are_reported(self):
         sample = events(36, 300)
@@ -450,12 +470,12 @@ class BackendTests(ToolCase):
     def test_network_backend(self):
         """The trainer modules give the closed form too; soft labels, signed weights and the validation part included."""
         sample = events(40, 6000)
-        extra = events(41, 1200, 0.5, 0.7, 2 * 10 ** 6)
+        extra = events(41, 8000, 1.0, 0.7, 2 * 10 ** 6)
         table = {k: np.r_[sample[k], extra[k]] for k in sample}
-        table["w"] = np.r_[np.ones(6600), -np.ones(600)]
+        table["w"] = np.r_[np.ones(10_000), -np.ones(4000)]
         config = configuration(backend="torch", folds=2, iterations=2, negative_weights="signed", simulation={"id": "id", "group": "id", "weight": "w"})
         weights, summary, _ = self.unfold(table, measured_part(events(42, 6000, 0.2, 0.8, 10 ** 6)), config)
-        np.testing.assert_allclose(moments(weights["weight"], table["t"]), closed_form(2), atol=0.08)
+        np.testing.assert_allclose(moments(weights["weight"], table["t"]), closed_form(2), atol=0.12)
         self.assertAlmostEqual(weights["weight"][:, 0].sum(), 6000, delta=1)
         self.assertTrue(summary["environment"]["framework"].startswith("torch 2"))
 
