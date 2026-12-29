@@ -36,3 +36,4 @@ interfaces: {version: 4, changes: ["4: reader accepts unnamed columns and other 
 - 2026-12-28 23:37 UTC train 26 landed: Q3
 - 2026-12-29 02:00 UTC author allowed FIX-2 up to 22 core-hours; FIX-2 passed review 3; FIX-4 opened (closing texts)
 - 2026-12-29 02:26 UTC train 27 landed: JN-6; interfaces version 5
+- 2026-12-29 02:53 UTC train 28 landed: FIX-3; FIX-2 went 0.9 core-hours beyond the 22 allowed by the author (recorded)
