@@ -105,7 +105,7 @@ INSTALL = "pip install 'numpy>=2.4,<3' 'scipy>=1.17,<2'"
 MIN_RUNS = 10            # [Proposal] below this a mean and a width say nothing
 MAX_FAILED = 0.02        # [Proposal] share of the runs of a series without a result
 STANDARD_ERRORS = 3.0    # steps a and b
-UNMOVED_ROWS = 0.01      # [Proposal] rows that keep their features in the reference, because no other event has as many copies
+UNMOVED_ROWS = 0.05      # [Proposal] rows that keep their features in the reference, because no other event has as many copies
 REQUIRED = ("features", "resonant_variable", "range", "signal_region", "background_function", "background_sample", "selected_fraction", "classifier")
 DEFAULTS = {"events_per_run": None, "runs": None, "generator": None, "event_column": None, "identical_rows": "refuse", "sideband_bins": [8, 8],
             "bin_edges": None, "sqrt_s": None, "blinded_region": None, "error_rate": 0.01, "sculpting": 0.5, "min_power": 0.8, "max_control_mean": 0.2,
@@ -526,7 +526,10 @@ class Chain:
         for k in [None] if fold is None else np.unique(fold):
             rows = np.arange(len(score)) if k is None else np.flatnonzero(fold == k)
             order = rows[np.lexsort((ties[rows], score[rows]))]
-            keep[order[len(order) - round(self.cfg["selected_fraction"] * len(order)):]] = True
+            wanted = round(self.cfg["selected_fraction"] * len(order))
+            if not wanted:
+                raise InputError(f"a fold with {len(order)} events keeps none at selected_fraction = {self.cfg['selected_fraction']:g}; use fewer folds or more events per run")
+            keep[order[len(order) - wanted:]] = True
         return keep
 
     def local_z(self, mass) -> tuple[float, float]:
@@ -863,7 +866,7 @@ def carry_out(args, cfg: dict, folder: Path) -> tuple[str, dict, list]:
             effective = independent_runs([r["hashes"] for r in results])
     report = judge({name: [r["z"] for r in rows if r["series"] == name] for name in ("control", "reference", "null")}, effective, cfg)
     notes = []
-    folds = {r.get("folds") for r in results}
+    folds = {r["folds"] for r in results if "folds" in r}
     if None in folds:
         notes.append("the classifier gives no fold per event: one cut was made on the scores of all folds together, which an offset between folds distorts")
     if 1 in folds:

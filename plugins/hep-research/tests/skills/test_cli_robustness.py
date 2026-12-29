@@ -251,6 +251,7 @@ MISSING_FILE_ARGS = {
     "skills/hep-ml/scripts/sbi_diagnostics.py": ["--estimates", M, "--kind", "posterior"],
     "skills/hep-ml/scripts/score_systematics.py": ["--nominal", M, "--config", M, "--out-dir", OUT],
     "skills/hep-ml/scripts/search_hyperparameters.py": [["plan", "--config", M, "--out-dir", OUT], ["collect", "--manifest", M]],
+    "skills/hep-ml/scripts/weak_supervision_tests.py": ["--background", M, "--signal", M, "--config", M, "--out-dir", OUT],
     "skills/hep-ml/scripts/train_emulator.py": [["train", "--training-set", M, "--out-dir", OUT],
                                                 ["predict", "--model", M, "--points", M]],
     "skills/hep-authoring/scripts/audit_claims.py": [M, "--project-root", "/tmp"],

@@ -1308,6 +1308,13 @@
    ]
   },
   {
+   "path": "skills/hep-ml/scripts/weak_supervision_tests.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
    "path": "skills/hep-ml/scripts/write_ml_artifact.py",
    "depth": 3,
    "skills": [
@@ -2797,7 +2804,7 @@
   }
  ],
  "counts": {
-  "scripts": 286,
+  "scripts": 287,
   "unresolved": 109,
   "named_without_main": 51
  }

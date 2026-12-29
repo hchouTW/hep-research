@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Row B: every broken variant of weak_supervision_tests.py must fail the test module; the unchanged script must pass.
+Usage: broken_variants.py --out FILE [--part K --parts N]. Works on a copy of the plugin folders that the tests need."""
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[6]
+SCRIPT = "skills/hep-ml/scripts/weak_supervision_tests.py"
+MODULE = "tests.skills.hep_ml.test_weak_supervision_tests"
+VARIANTS = [  # name, text of the script, its replacement
+    ("one cut for all folds", "for k in [None] if fold is None else np.unique(fold):", "for k in [None]:"),
+    ("ties by row order", "order = rows[np.lexsort((ties[rows], score[rows]))]", 'order = rows[np.argsort(score[rows], kind="stable")]'),
+    ("sign of z lost", 'math.copysign(math.sqrt(max(0.0, 2.0 * (without["nll"] - free["nll"]))), free["mu"])', 'math.sqrt(max(0.0, 2.0 * (without["nll"] - free["nll"])))'),
+    ("z without the factor 2", '2.0 * (without["nll"] - free["nll"])', '(without["nll"] - free["nll"])'),
+    ("width of the chain itself", 'width, freedom = reference["spread"]', 'width, freedom = series["null"]["spread"]'),
+    ("no width", 'width, freedom = reference["spread"]', "width, freedom = 1.0"),
+    ("mean of the chain subtracted", "    count = independent * len(z)\n    p = ", "    count = independent * len(z)\n    z = z - z.mean()\n    p = "),
+    ("no fit control", 'if abs(control["mean_z"]) > max(', 'if False and abs(control["mean_z"]) > max('),
+    ("limit of the control not tightened", 'limit = min(cfg["max_control_mean"], noticed)', 'limit = cfg["max_control_mean"]'),
+    ("control one-sided", 'if abs(control["mean_z"]) >', 'if control["mean_z"] >'),
+    ("no test for k-folding", 'if reference["mean_z"] > STANDARD_ERRORS', 'if False and reference["mean_z"] > STANDARD_ERRORS'),
+    ("fold offset ignored", 'if reference["mean_z"] < -max(', 'if False and reference["mean_z"] < -max('),
+    ("fold offset without the limit", '-max(cfg["max_offset"], STANDARD_ERRORS * reference["standard_error"])', '-STANDARD_ERRORS * reference["standard_error"]'),
+    ("fold offset called failed", 'return end("inconclusive", "fold-offset"', 'return end("failed", "fold-offset"'),
+    ("only the mean decides", 'if min(tests["p_uniform"], tests["p_mean_above_zero"]) < level:', 'if tests["p_mean_above_zero"] < level:'),
+    ("each test at the full rate", 'level = cfg["error_rate"] / 2\n    series', 'level = 2 * cfg["error_rate"]\n    series'),
+    ("power not asked", 'if power["power"] < cfg["min_power"]:', "if False:"),
+    ("power of a normal test at the wrong level", "return float(stats.nct.sf(stats.t.isf(level, freedom), freedom, shift * math.sqrt(count)))", "return float(stats.norm.sf(1.645 - shift * math.sqrt(count)))"),
+    ("failed fits dropped in silence", "if s[\"without_result\"] > MAX_FAILED * s[\"runs\"]]:", "if False]:"),
+    ("shared events ignored", 'effective = independent_runs([r["hashes"] for r in results])', "pass"),
+    ("copies accepted", "        if copies:\n            raise InputError", "        if False:\n            raise InputError"),
+    ("split copies of a user command accepted", "if len(np.unique(np.column_stack([sample[\"event\"], fold]), axis=0)) > events_seen:", "if False:"),
+    ("copies without a fold accepted", "            if fold is None:\n                raise InputError(f\"{name}: the sample holds copies", "            if False:\n                raise InputError(f\"{name}: the sample holds copies"),
+    ("features permuted one by one", 'x[places] = sample["x"][places[rng.permutation(len(places))]]', 'x[places] = np.stack([sample["x"][places[rng.permutation(len(places))], j] for j in range(x.shape[1])], axis=-1)'),
+    ("reference not permuted", 'x[places] = sample["x"][places[rng.permutation(len(places))]]', 'x[places] = sample["x"][places]'),
+    ("permuted rows, copies torn apart", "for size in np.unique(sizes):\n            places = order[starts[sizes == size][:, None] + np.arange(size)]", "for size in [1]:\n            places = order[:, None]"),
+    ("injected rows at the end", "order = rng.permutation(len(sample[\"mass\"]))", "order = np.arange(len(sample[\"mass\"]))"),
+    ("event numbers show the injection", "rng.permutation(len(names))[index.reshape(-1)][order]", "index.reshape(-1)[order]"),
+    ("command sees the injection", '"in_signal_region": region_of(cfg, sample["mass"]).astype(np.int64)}', '"in_signal_region": region_of(cfg, sample["mass"]).astype(np.int64), "injected": sample["injected"]}'),
+    ("subsets overlap", "return [rows[order[bounds[i]:bounds[i + 1]]] for i in range(count)]", "return [rows[order[max(0, bounds[i] - 5):bounds[i + 1]]] for i in range(count)]"),
+    ("subsets as blocks of the file", 'random_of(cfg, "subsets").permutation(len(names))', "np.arange(len(names))"),
+    ("result depends on the processes", 'return np.random.default_rng([cfg["seed"], STREAMS[stream], *where])', "return np.random.default_rng()"),
+    ("blinded region not checked", 'if cfg["blinded_region"] is not None and ((mass', 'if False and ((mass'),
+    ("injection after a failed null test", 'usable = effective / runs, report["verdict"] == "passed" or', 'usable = effective / runs, True or'),
+    ("any useful fraction", 'if not good or point["z_after"]["median"] < part["target_z"] or', "if not good or"),
+    ("missing rows of a command accepted", 'or not np.array_equal(np.sort(given["row"]), columns["row"]):', "or False:"),
+    ("scores in the order of the command's table", 'score[order], fold[order] = scored["score"]', 'score[::-1], fold[order] = scored["score"]'),
+    ("written before the end", '    with tempfile.TemporaryDirectory(prefix="weak-supervision-") as folder:', '    write_results(out_dir, "{}", [])\n    with tempfile.TemporaryDirectory(prefix="weak-supervision-") as folder:'),
+    ("workers not stopped", "process.terminate()  # its handler ends the command it runs", "process.kill()"),
+    ("exit code of a command ignored", "        if done.returncode:\n", "        if False:\n"),
+]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--part", type=int, default=0)
+    parser.add_argument("--parts", type=int, default=1)
+    args = parser.parse_args()
+    original = (ROOT / SCRIPT).read_text()
+    results = []
+    chosen = [("unchanged", "", ""), *VARIANTS][args.part::args.parts]
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / "plugin"
+        shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns("docs", "examples", "profiles", "release-manifests"))
+        for name, old, changed in chosen:
+            if name != "unchanged" and original.count(old) != 1:
+                sys.exit(f"{name}: the text is {original.count(old)} times in the script")
+            (copy / SCRIPT).write_text(original.replace(old, changed) if old else original)
+            done = subprocess.run([sys.executable, "-B", "-m", "unittest", "-f", MODULE] if old else [sys.executable, "-B", "-m", "unittest", MODULE],
+                                  cwd=copy, capture_output=True, text=True)
+            tests = re.findall(r"^(?:FAIL|ERROR): (\w+)", done.stderr, re.M)
+            results.append({"variant": name, "failed": done.returncode != 0, "by": tests, "as_wanted": (done.returncode != 0) == bool(old)})
+            print(results[-1], flush=True)
+    args.out.write_text(json.dumps(results, indent=1) + "\n")
+    return 0 if all(r["as_wanted"] for r in results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

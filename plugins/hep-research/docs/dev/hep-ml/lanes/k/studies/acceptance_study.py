@@ -29,7 +29,7 @@ def configuration(args, seed):
            "background_function": {"family": "expo-poly", "order": 1}, "background_sample": "simulation", "selected_fraction": args.fraction, "runs": args.runs,
            "generator": f"{call}/toy_samples.py {sample} {{seed}} {args.events} {{out}} {args.amount}", "classifier": classifier, "table_format": "npz", "seed": seed}
     if args.case == "sensitivity":
-        cfg["injection"] = {"fractions": args.fractions, "runs": 100}
+        cfg["injection"] = {"fractions": args.fractions, "runs": 200}
     if args.case == "stress":
         cfg["correlation_stress"] = {"feature": "x0", "amounts": args.fractions, "runs": 100}
     return cfg

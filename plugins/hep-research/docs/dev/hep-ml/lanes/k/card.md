@@ -1,0 +1,67 @@
+# Null and injection tests for weakly supervised searches (lane K, WP-K, with the rows of JN-5)
+
+## Background
+The weak-supervision page asks for injection tests and "no false bump", and no tool does them. Unit FIX-3 had taken the stub and the places of this lane out.
+
+## Objective
+`weak_supervision_tests.py` repeats a selection on samples without signal and says whether it makes a bump, whether the test itself is able to say so, and which injected signal the search finds.
+
+## Scope
+
+### In Scope
+- `skills/hep-ml/scripts/weak_supervision_tests.py`; section "Null and injection tests" in `skills/hep-ml/references/ml-analysis-training-and-data.md`; row "Anomaly detection and weak supervision" of `skills/hep-ml/references/ml-analysis.md`; new test module `tests/skills/hep_ml/test_weak_supervision_tests.py`; this folder.
+- Registration of lane K only: list `bdt-backend` in `.github/workflows/tests.yml`, `tests/skills/test_cli_robustness.py`, inventories; by order of the coordinator the count of scripts in `skills/hep-ml/README.md` and one line in `CHANGELOG.md`.
+
+### Out of Scope
+- Global significance and the choice of the background function (hep-statistics); data of a signal region; event weights; methods that build a background template (CATHODE and others) except through a user command.
+- Other words for README, CHANGELOG, capability matrix, VALIDATION and `interfaces.md`: `texts-for-other-files.md`.
+
+## Repository Context
+- Used unchanged: `core/stats/background_families.py` (`Model`, `fit`), `core/stats/distribution_tests.py` (`gof_statistic`, `kolmogorov_p`), `skills/hep-ml/scripts/train_bdt.py`, `skills/hep-ml/scripts/search_hyperparameters.py` (start and end of a user command without a shell), `skills/hep-ml/assets/table_reader.py`, `core/status.py`.
+- Provided: `anomaly_validation` with `background_only` and `signal_injection`. No contract change.
+
+## Technical Approach
+1. **Fit.** Sideband bins and the signal region as one bin with a free yield. The yield saturates this bin, so this is the sideband fit, and the likelihood ratio with and without the yield contains the error of the interpolation. z = sign(yield) sqrt(2 (nll without - nll with)). For a flat background this is the formula of Li and Ma.
+2. **Series** on every background sample: random scores ("control"), features permuted among events ("reference"), the chain ("null"). Cut: the same fraction in each fold, ties at random.
+3. **Verdict** in the order of the task file. Choices made here:
+   - Limit of the control: min(0.2, the mean that the test of the chain would reject). Tighter than the task file: with 500 runs a mean of 0.15 from the fit alone would otherwise be called sculpting.
+   - Calibrated z and mean test use Student's t with (reference runs - 1) degrees of freedom, because the width is estimated from as many runs as are judged. For 500 runs this is the normal distribution.
+   - KS and mean test have half of the error rate (0.01) each. Power: non-central t of the mean test alone, a lower limit, for a declared shift of the mean calibrated z (0.5 [Proposal]).
+   - Fewer than 10 independent runs, or more than 2% of the runs of a series without a result: `inconclusive` [Proposal].
+4. **Samples.** Disjoint subsets of whole events or a generator. Equal rows of different events are refused. Runs of a generator that share events count as R / (1 + (R - 1) r) runs, r the shared part of a pair.
+5. **Injection** after passed null runs (also after `too-little-power`): Poisson number of signal events with mean fraction x background events in the signal region. **Correlation stress:** x + a sd(x) (m - mean) / sd(m).
+6. **Pilots with seeds 9001 to 9108 (not counted).** 1.2 to 2.5 s per chain with 4 processes on a node. Depth 1 with one cut: mean z of the reference -0.43 +- 0.08 (10,000 events) and -0.32 +- 0.07 (5,000). Turn-on: +1.8. Dependence 0.2: not seen in 100 runs; 0.5: mean +1.0. Fractions 0.005 and 0 cannot be told apart with 60 runs, so the grid starts at 0.01.
+
+## Deliverables
+- Script, page section, tests, `studies/` with results, `state.yaml`, `texts-for-other-files.md`.
+
+## Acceptance Criteria
+Fixed before the first counted run. Toys: `studies/toy_samples.py`, falling mass on 100 to 200, signal region 140 to 160, 10,000 events per run, 5% kept, five features, exponential fit; trees with learning rate 0.1, 50 rounds, 5 folds, depth 3 unless said otherwise. Generator as a command.
+
+| Id | Row | Seed, runs | Condition |
+| --- | --- | --- | --- |
+| V1 | Valid method, built-in chain | 30101, 500 | KS p of the 500 calibrated null p-values at least 0.01, width from the 500 reference runs; verdict `passed`; uncalibrated spread reported |
+| V2 | Same chain as a user command, depth 1, one cut on all scores | 30102, 500 | `inconclusive`, reason `fold-offset`; not `failed` |
+| V3 | Control of V2: the same command with the fold | 30103, 500 | KS p at least 0.01, `passed` |
+| V4 | Error rate of the verdict with the real trainer | 31000 to 31039, 100 each | at most 3 of 40 `failed` (3 or fewer has probability 0.999 at 1%) |
+| V5 | Error rate with real fits and random scores in all series | 32000, 400 tests of 100 runs | at most 11 `failed` (probability 0.999 at 1%) |
+| F | Fit control: spectrum with a turn-on, exponential | 30104, 200 | `inconclusive`, reason `background-model` |
+| D | Duplicates | test module | bootstrap input: exit 2, nothing written; user folds that split copies: exit 2 |
+| S | Sculpting: x0 = N(0, 1) + 0.5 (m - mean) / sd | 30105, 100 | `failed`, reason `sculpting`; 99% lower limit of the share of p-values below 0.05 above 0.05 |
+| N | Sensitivity: fractions 0.01, 0.02, 0.04, 0.08 | 30106, 200 | medians after the cut rise strictly from 0 to 0.08; `smallest_useful_fraction` is one of them; above it the median after the cut is larger than before |
+| K | No k-folding: one model on all events, with fold labels | 30107, 100 | `failed`, reason `no-k-folding` |
+| T | Correlation stress, amounts 0.2, 0.5, 1 | 30108, 100 | found at 0.5 and 1; mean shift rises from 0.2 to 1 |
+| B | Broken variants of `studies/broken_variants.py` | - | each is caught by the test module, the unchanged script passes |
+| G | Largest input | - | time and peak memory are stated; no condition |
+
+- Gates G1 to G9 for the final head. At most three fix rounds, then stop and report.
+- Core-hours: 22 in all, gates and pilots included; limit 33. 4 or 8 cores per task.
+
+## Validation
+- `python3 -m unittest tests.skills.hep_ml.test_weak_supervision_tests`; `studies/acceptance_study.py`, `studies/decision_study.py`, `studies/check_rows.py`, `studies/broken_variants.py`.
+
+## Open Questions
+- None that blocks.
+
+## References
+- Task file: WP-K, JN-5, Sections 3.5 to 3.9 and 4; `docs/dev/hep-ml/lanes/fix-3/follow-ups.md`.
