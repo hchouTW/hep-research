@@ -13,7 +13,7 @@
   "scratch": "",
   "exclude": "hpa-wn[06-09],hpa-wn23",
   "environment": "<environment>",
-  "budget_core_hours": 1000,
+  "budget_core_hours": 1100,
   "max_cores": 128,
   "max_hours": 4,
   "max_mem_gb": 64,
@@ -30281,18 +30281,69 @@
    "command": "HEPML_TASK=1 bash <work_root>/lanes/t2/release-test/job.sh <top> <work_root>/lanes/t2/release-test/frozen",
    "out": "<work_root>/runs/0885-T2-p0r3-steps-2",
    "again": false,
-   "charged": 0.0,
-   "result": null,
+   "charged": 0.16027777777777777,
+   "result": "pass",
    "late": 0,
    "states": {
-    "0": "RUNNING"
+    "0": "COMPLETED"
    },
    "since": 1798512291.6599417,
    "tree": "",
-   "sbatch": "sbatch --parsable --job-name=hepml-885-T2-p0r3-steps-2 --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=6G --time=60 --output=<work_root>/runs/0885-T2-p0r3-steps-2/slurm-%A_%a.log --export=ALL --no-requeue --array=0%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23"
+   "sbatch": "sbatch --parsable --job-name=hepml-885-T2-p0r3-steps-2 --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=6G --time=60 --output=<work_root>/runs/0885-T2-p0r3-steps-2/slurm-%A_%a.log --export=ALL --no-requeue --array=0%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 886,
+   "id": "9285087",
+   "owner": "TRAIN-29",
+   "name": "gates",
+   "commit": "27e173696ccfc0bae0f86921f6f4e8c708d0df51",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.0,
+   "ntasks": 12,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh train 2a2cee4c09785a561ba9d17b9cacad619d5f7435 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0886-TRAIN-29-gates",
+   "again": false,
+   "charged": 5.151111111111111,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED",
+    "8": "COMPLETED",
+    "9": "COMPLETED",
+    "10": "COMPLETED",
+    "11": "COMPLETED"
+   },
+   "since": 1798513564.213537,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-886-TRAIN-29-gates --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=60 --output=<work_root>/runs/0886-TRAIN-29-gates/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7,8,9,10,11%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
   }
  ],
- "next_job": 886,
+ "next_job": 887,
  "trains": [
   {
    "n": 1,
@@ -30735,6 +30786,21 @@
    "conflicts": {},
    "result": "pass",
    "head": "08125514168d618b7cb484035b5713b852277341"
+  },
+  {
+   "n": 29,
+   "branch": "task/hep-ml-train-29",
+   "path": "<integration_worktree>-train-29",
+   "base": "2a2cee4c09785a561ba9d17b9cacad619d5f7435",
+   "lanes": [
+    "FIX-2"
+   ],
+   "merges": {
+    "FIX-2": "bac8365c97e13c39d98a2a1b866fff7ef47e60f6"
+   },
+   "conflicts": {},
+   "result": "pass",
+   "head": "27e173696ccfc0bae0f86921f6f4e8c708d0df51"
   }
  ],
  "log": [
@@ -32044,11 +32110,21 @@
   "2026-12-29 02:51 FIX-2 G8 pass at 7676093c by hand",
   "2026-12-29 02:51 FIX-2 G9 pass at 7676093c no quoted publication",
   "2026-12-29 02:51 FIX-2 ACC pass at 7676093c all rows of port-card.md with a limit met",
-  "2026-12-29 02:53 train 28: ['FIX-3'] pass"
+  "2026-12-29 02:53 train 28: ['FIX-3'] pass",
+  "2026-12-29 03:03 FIX-2 REVIEW pass at 7676093c G2 complete only at 4e9f9e5c0, full bdt set not run on the unit: rest on train 29",
+  "2026-12-29 03:03 FIX-2: ready at 7676093c",
+  "2026-12-29 03:03 FIX-5: follow-up of FIX-2: whole-group permutation in check_training_inputs.py, default kind of groups in generative_report.py",
+  "2026-12-29 03:06 train 29: ['FIX-2'] open",
+  "2026-12-29 03:13 L: parked -> building author, 2026-12-29: do the three packages L, K, H",
+  "2026-12-29 03:13 H: parked -> building author, 2026-12-29: do the three packages L, K, H",
+  "2026-12-29 03:13 K: parked -> building author, 2026-12-29: do the three packages L, K, H",
+  "2026-12-29 03:13 FIX-6: bring back the places of lanes H, K, L that FIX-3 removed (author, 2026-12-29: do L, K, H)",
+  "2026-12-29 03:13 FIX-6: waiting -> dropped not needed: each lane brings its own places back",
+  "2026-12-29 03:21 train 29: ['FIX-2'] pass"
  ],
  "session": {
   "id": "orch-1",
-  "time": 1798512825.5825946
+  "time": 1798514480.8153522
  },
  "units": {
   "T0": {
@@ -33263,9 +33339,9 @@
    "rows_not_run": []
   },
   "H": {
-   "status": "parked",
+   "status": "building",
    "gates": {},
-   "why": "budget: not started, the hours left for lanes do not cover it"
+   "why": "author, 2026-12-29: do the three packages L, K, H"
   },
   "I": {
    "status": "done",
@@ -33422,12 +33498,12 @@
    "rows_not_run": []
   },
   "K": {
-   "status": "parked",
+   "status": "building",
    "gates": {},
-   "why": "budget: not started, the hours left for lanes do not cover it"
+   "why": "author, 2026-12-29: do the three packages L, K, H"
   },
   "L": {
-   "status": "parked",
+   "status": "building",
    "gates": {
     "G4": {
      "result": "pass",
@@ -33490,7 +33566,7 @@
      "why": ""
     }
    },
-   "why": "budget rule 3.9: declared 4 core-hours, limit 6, used 7.6; review 1 has 1 critical and 2 major open (lanes/l/review-1); branch task/hep-ml-l is kept"
+   "why": "author, 2026-12-29: do the three packages L, K, H"
   },
   "O1": {
    "status": "done",
@@ -34739,7 +34815,7 @@
    "merge_commit": "b0db74a3cd174df7a8c2600379ede6f13ae6dd9a"
   },
   "FIX-2": {
-   "status": "review",
+   "status": "done",
    "gates": {
     "G1": {
      "result": "pass",
@@ -34803,13 +34879,16 @@
     },
     "REVIEW": {
      "result": "pass",
-     "commit": "6b68a7bdb886e5c9e2d46a49532cc22b1d5162cc",
-     "evidence": "<work_root>/lanes/n1/fix-2/review-3/review.json",
-     "why": "",
-     "own": "54bcda85ae047f58aa9a6f7a2c869e7b39b52a317badf4b17ff2b5cc6bc84f72"
+     "commit": "7676093c1a50c4536837f11820427a05845c8f5f",
+     "evidence": "<work_root>/lanes/n1/fix-2/review-port/review.json",
+     "why": "G2 complete only at 4e9f9e5c0, full bdt set not run on the unit: rest on train 29",
+     "own": "d8c3eb0ab912ad7a9ad1e6eaa136521ea13598250d041270457a3689add1e1ce"
     }
    },
-   "why": ""
+   "why": "",
+   "head": "7676093c1a50c4536837f11820427a05845c8f5f",
+   "merge": "27e173696ccfc0bae0f86921f6f4e8c708d0df51",
+   "merge_commit": "bac8365c97e13c39d98a2a1b866fff7ef47e60f6"
   },
   "FIX-3": {
    "status": "done",
@@ -34891,6 +34970,16 @@
    "status": "building",
    "gates": {},
    "why": ""
+  },
+  "FIX-5": {
+   "status": "waiting",
+   "gates": {},
+   "why": "follow-up of FIX-2: whole-group permutation in check_training_inputs.py, default kind of groups in generative_report.py"
+  },
+  "FIX-6": {
+   "status": "dropped",
+   "gates": {},
+   "why": "not needed: each lane brings its own places back"
   }
  }
 }
