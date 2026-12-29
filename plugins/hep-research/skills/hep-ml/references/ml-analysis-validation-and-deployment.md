@@ -131,7 +131,7 @@ efficiency may be lost, by how much the rate may rise. Declare them before you l
 - **The largest difference** is a statement on these events only. `largest_difference` with the limit 0 tests bit-exactness on them.
 - **Declared cut or target.** With the same cut on both models, a shift of the scores changes the rate. A target gives each model its
   own cut, which is how a trigger is tuned to a rate. Its interval covers every pair of cuts that these events do not exclude; it is conservative, often two
-  or more times as wide as needed. The rarer side of the target must hold at least 10 times the largest weight of an event or group of that class:
+  or more times as wide as needed, and far wider still when the two models hardly differ. The rarer side of the target must hold at least 10 times the largest weight of an event or group of that class:
   a target of 1% needs 1,000 background events of equal weight, better many more. Compare at a declared cut when that is enough.
 - **Discrete scores.** A quantized score has few values and many ties, so not every efficiency can be set. A chosen cut lies between two
   distinct scores; `tighter_cut` and `looser_cut` show the neighbours, `reachable_efficiencies` all of them. If the

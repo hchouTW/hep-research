@@ -470,7 +470,7 @@ class Thresholds(ComparisonCase):
 
     def test_interval_is_the_hull_over_all_pairs(self):
         """Few levels: every pair of cuts tried here one by one, with 0.4 of the error for the six tests and 0.6 for the limits."""
-        rng, n, inner, test = np.random.default_rng(47), 3000, 1 - 0.05 * 0.6, 1 - 0.05 * 0.4 / 6
+        rng, n, inner, choice = np.random.default_rng(47), 3000, 1 - 0.05 * 0.6, 1 - 0.05 * 0.4 / 6
         scores = rng.random(n)
         reference, quantized = np.round(scores * 60) / 60, np.round((scores + rng.normal(0, 0.03, n)) * 40) / 40
         for reach, a, b in (("at-most", 1, 0), ("at-least", 0, 1)):
@@ -481,9 +481,9 @@ class Thresholds(ComparisonCase):
             def change(i, j):
                 return self.tool.Cell(members, ranks[0] <= i, ranks[1] <= j)
             hull, dropped = [], 0
-            for i in first.compatible(np.ones(n), None, 0.25, reach, threshold.passing["reference"][0], test):
-                for j in second.compatible(np.ones(n), None, 0.25, reach, threshold.passing["quantized"][0], test):
-                    if change(i + a, j - b).limits("efficiency_change", test)[0] > 0 or change(i - b, j + a).limits("efficiency_change", test)[1] < 0:
+            for i in first.compatible(np.ones(n), None, 0.25, reach, threshold.passing["reference"][0], choice):
+                for j in second.compatible(np.ones(n), None, 0.25, reach, threshold.passing["quantized"][0], choice):
+                    if change(i + a, j - b).limits("efficiency_change", choice)[0] > 0 or change(i - b, j + a).limits("efficiency_change", choice)[1] < 0:
                         dropped += 1
                     else:
                         hull.append(change(i, j).limits("efficiency_change", inner))
