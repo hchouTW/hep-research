@@ -77,6 +77,7 @@ new decision record (`supersedes` the old one), not an edit. Example: `assets/pr
   - k-folding so no event is selected by a model trained on it;
   - background-only closure with the full selection;
   - look-elsewhere treatment, handed to hep-statistics.
+  `weak_supervision_tests.py` runs the first three: "Null and injection tests" below.
 - **Density-based anomaly detection:** ANODE learns the data density in the sidebands and interpolates it into the
   signal region to form a data-to-background likelihood ratio; its authors report robustness against systematic
   differences between signal region and sidebands (Nachman & Shih, PRD 101 (2020) 075042, arXiv:2001.04990, abstract
@@ -89,6 +90,57 @@ new decision record (`supersedes` the old one), not an edit. Example: `assets/pr
 - **Autoencoder anomaly scores** reward low complexity: they flag events that are hard to reconstruct, not events
   that are rare, so a simple signal can score as "normal". Define what "anomalous" means against a background model
   before trusting a reconstruction-error cut.
+
+## Null and injection tests
+
+`scripts/weak_supervision_tests.py` repeats a selection that was trained on data-like samples (CWoLa hunting) many times and answers two questions:
+does it make a bump without signal, and which signal does it find? It runs on simulation or on recorded sidebands with a window inside them,
+never on data of a signal region.
+
+```bash
+python3 <plugin root>/skills/hep-ml/scripts/weak_supervision_tests.py --background background.npz --signal signal.npz \
+  --config search.json --out-dir null-tests --jobs 8 --status synthetic
+```
+
+```json
+{"features": ["tau21", "tau32"], "resonant_variable": "mjj", "range": [2500, 4500], "signal_region": [3300, 3700],
+ "background_function": {"family": "expo-poly", "order": 2}, "background_sample": "simulation",
+ "events_per_run": 20000, "selected_fraction": 0.01,
+ "classifier": {"train_bdt": {"folds": 5, "backend": "xgboost", "objective": "auc",
+   "hyperparameters": {"max_depth": [3], "learning_rate": [0.1], "n_estimators": [50]}}},
+ "injection": {"fractions": [0.005, 0.01, 0.02, 0.05], "runs": 50}}
+```
+
+**Your own selection** goes in as `"classifier": {"command": "python3 my_search.py {events} {scores}"}`. It reads a table with `row`, `event`, the features, the
+resonant variable and `in_signal_region`, and writes `row`, `score` and `fold`. Make the folds from `event`. The command runs without a shell.
+
+**What one run does.** Train signal region against sidebands, score each event by a model that has not seen it, keep the same fraction of events in
+each fold, fit the sidebands and compare the signal region with them. The local z is the signed root of the likelihood ratio.
+
+**How to read the verdict:**
+
+| `reason` | Meaning | What to do |
+| --- | --- | --- |
+| `background-model` | The fit alone makes a bump or a hole: random events show it too | Another `background_function` or `range`. Nothing is known about the selection yet |
+| `no-k-folding` | Features that know nothing of the mass still give a bump | Score each event by a model that has not seen it; keep the mass and the region out of the score |
+| `fold-offset` | Such features give a hole: one cut on all scores favors some folds | Same fraction in each fold: write the column `fold` |
+| `sculpting` | The selection makes a bump, or a hole, without signal | Decorrelate or drop the feature that follows the mass ([decorrelation](ml-analysis-decorrelation-and-systematics.md)) |
+| `too-little-power` | Nothing was found, but the test was too weak to say so | More runs; the output says how many |
+| `no-bump-found` | Passed: a mean shift of `smallest_shift_found` would have been found | Then read the injections |
+
+- **Number of runs.** With the defaults a shift of the mean z by 0.5 needs about 50 runs, by 0.25 about 190. A sample of simulation cut into
+  disjoint subsets often gives fewer; a generator (`"generator": "make_toys {seed} {out}"`) gives as many as you like.
+- **No bootstrap.** A classifier recognizes the copy of an event that it was trained on, and that makes a bump. Equal rows are refused. If you
+  cannot avoid resampling, name the original event in `event_column`: its copies then stay in one fold. Smeared or rounded copies are not noticed.
+- **The spread of z is not 1.** Scores of different folds are correlated: in the toys below it was SPREAD instead of 1. The tool takes the width from runs with
+  permuted features. Never calibrate on the null runs of your own chain: that hides the bump they are there to show.
+- **Injection.** `smallest_useful_fraction` is the smallest fraction of your list from which on the median z reaches `target_z` and is higher than without
+  the cut. It holds for this signal, these features and this number of events only. Injected events are drawn from one signal file, so the runs share some.
+- **`correlation_stress`** adds a declared dependence on the mass to one feature and shows the false bump that it would make. It is linear only.
+- **Local significance only.** Trials over mass windows, cuts and models belong to hep-statistics.
+- **Not covered:** event weights; sidebands for the training that are narrower than those of the fit (use a command); a background estimate from a template
+  instead of a fit. The null runs test the selection as configured: a search tuned afterwards needs new ones.
+- **What the toys gave** (RESULTS)
 
 ## ML unfolding (training side)
 
