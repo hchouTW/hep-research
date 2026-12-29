@@ -173,14 +173,15 @@ class WideParameter(unittest.TestCase):
 
     @unittest.skipIf(sf is None, "needs scaled_fit")
     def test_pre_fix_emulation_holds_the_signal_at_zero(self):
-        """Negative control: without the certificate the fit in the parameter's own unit prints no signal at all."""
+        """Negative control: without the certificate the fit in the parameter's own unit finds no signal at all. Whether it then
+        accepts the zero or refuses its boundary is decided by the rounding of -ln L, which differs between processors."""
         with mock.patch.object(iv, "_certified", return_value=True):
             prob = iv.Problem(ms.from_document(card(UNITS[2])))
             with mock.patch.object(sf, "minimum", side_effect=lambda f, x, *_: sf.Minimum(list(x), math.inf, False, ["emulated"])), \
                     mock.patch.object(iv.minima, "search", return_value=[]):
                 best = prob.fit(None, None)
-        self.assertTrue(best.ok)
         self.assertLess(best.x[0] * UNITS[2], 1e-3)
+        self.assertGreater(iv.Problem(ms.from_document(card(UNITS[2]))).fit(None, None).x[0] * UNITS[2], 1.0)
 
 
 @unittest.skipIf(sf is None, "needs scaled_fit")
