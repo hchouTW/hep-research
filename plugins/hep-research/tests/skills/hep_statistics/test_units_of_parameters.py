@@ -377,6 +377,98 @@ class GridKinks(unittest.TestCase):
             self.assertGreater(self.fit(*case)["chi2"] - self.lowest(*case), 1e-3)
 
 
+class GridCellMinima(unittest.TestCase):
+    """GRID-FIT-KINK: in a wide cell with a strongly curved prediction chi2 has several minima; the search starts from every corner."""
+    SEEDS = (12, 40, 130)
+
+    @staticmethod
+    def value(corners, w):
+        for x in w:
+            corners = corners[0] * (1 - x) + corners[1] * x
+        return corners
+
+    def lowest(self, residuals, scale=None):
+        """Lowest chi2 over all cells: SciPy least squares from the centre, the corners and ten more points of each. scale: the
+        table times the relative uncertainty of the normalization, whose nuisance is the last coordinate."""
+        k, best, more = residuals.ndim - 1, math.inf, np.random.default_rng(1).uniform(0, 1, (10, residuals.ndim - 1))
+        nz = scale is not None
+        for cell in itertools.product(*[range(m - 1) for m in residuals.shape[:-1]]):
+            at = tuple(slice(i, i + 2) for i in cell)
+
+            def f(z, at=at):
+                r = self.value(residuals[at], z[:k])
+                return np.append(r + z[k] * self.value(scale[at], z[:k]), z[k]) if nz else r
+            for w in [np.full(k, 0.5), *(np.clip(b, 0.01, 0.99) for b in itertools.product((0.0, 1.0), repeat=k)), *more]:
+                r = optimize.least_squares(f, np.append(w, [0.0] * nz), bounds=([0.0] * k + [-np.inf] * nz, [1.0] * k + [np.inf] * nz),
+                                           x_scale="jac", xtol=1e-13, ftol=1e-13)
+                best = min(best, 2 * r.cost)
+        return best
+
+    @staticmethod
+    def curved(seed):
+        """(axes, residuals) in errors of the data: three nodes per axis, three parameters with strong, similar effects."""
+        rng = np.random.default_rng([93, seed])
+        axes, x = [np.array([0.0, rng.uniform(0.3, 0.7), 1.0]) for _ in range(3)], np.linspace(0, 1, 6)
+        shape = rng.normal(size=3) + 0.5 * rng.normal(size=(3, 3))
+        shape = 3.0 * rng.choice([-1, 1], 3)[:, None] * (shape @ np.array([np.ones(6), x, np.sin(3 * x)]))
+        table = np.array([np.exp(np.array(p) @ shape) for p in itertools.product(*axes)]).reshape(3, 3, 3, 6)
+        data = np.exp(rng.uniform(0.1, 0.9, 3) @ shape)
+        return axes, (table - data) / (0.05 * data), table / data
+
+    def estimate(self, axes, residuals, limit=1e300, scale=None, **k):
+        """chi2 at the lowest point of _points_below."""
+        tables = [residuals] if scale is None else [residuals, scale]
+        found = cf._points_below(axes, np.zeros(residuals.shape[-1]), tables, limit, 0.0, **k)
+        if not found:
+            return math.inf
+        q, dim = found[0], len(axes)
+        cell = [min(int(np.searchsorted(a, v, side="right")) - 1, len(a) - 2) for a, v in zip(axes, q)]
+        w = [(v - a[i]) / (a[i + 1] - a[i]) for a, v, i in zip(axes, q, cell)]
+        at = tuple(slice(i, i + 2) for i in cell)
+        r = self.value(residuals[at], w)
+        return float(np.sum(r ** 2)) if scale is None else float(np.sum((r + q[dim] * self.value(scale[at], w)) ** 2) + q[dim] ** 2)
+
+    def stored(self):
+        """A table of the eleventh review (synthetic, 3 x 3 x 5 x 3 nodes, in errors of the data, which are at 0)."""
+        doc = json.loads((Path(__file__).parent / "fixtures" / "grid_fit_two_minima.json").read_text())
+        return [np.array(a) for a in doc["axes"]], np.array(doc["residuals"])
+
+    def test_the_lowest_of_two_minima_in_a_cell(self):
+        # the lowest chi2 is on the grid edge; the fit was accepted at the other minimum, 17,333 above
+        axes, residuals = self.stored()
+        grid = cf._Grid(axes, residuals)
+        with self.assertRaisesRegex(cf.CovFitError, "lower grid edge of p0"):
+            cf._grid_one(grid, [f"p{i}" for i in range(4)], ["linear"] * 4, np.zeros(10), np.eye(10), None, None, {}, {})
+
+    def test_every_cell_against_scipy(self):
+        for seed in self.SEEDS:
+            axes, residuals, table = self.curved(seed)
+            for scale in (None, 0.1 * table / 0.05):
+                with self.subTest(seed=seed, nuisance=scale is not None):
+                    want = self.lowest(residuals, scale)
+                    self.assertLess(abs(self.estimate(axes, residuals, scale=scale) - want), 1e-3 * (1 + want))
+                    # a fit just above the minimum: the bound must not rule out the cell that holds it
+                    self.assertLess(self.estimate(axes, residuals, limit=want + 0.1, scale=scale), want + 0.1)
+
+    def test_negative_control_the_centre_only(self):
+        with mock.patch.object(cf, "_cell_starts", lambda k: [(0.5,) * k]):
+            missed = [self.estimate(axes, r) - self.lowest(r) for axes, r, _ in map(self.curved, self.SEEDS)]
+        self.assertGreater(min(missed), 1e-2)
+
+    def test_a_grid_with_too_many_cells_is_announced(self):
+        axes, residuals, _ = self.curved(self.SEEDS[0])
+        for limit, told in ((10 ** 6, False), (27, True)):
+            with self.subTest(limit=limit), mock.patch.object(cf, "CELL_SYSTEMS", limit):
+                skipped = []
+                self.estimate(axes, residuals, skipped=skipped)
+                self.assertEqual(bool(skipped), told)
+                self.assertEqual(skipped, [(7, 8)] if told else [])
+        case = GridKinks().curved(GridKinks.SEEDS[0])
+        for limit, told in ((10 ** 6, False), (0, True)):
+            with self.subTest(output=limit), mock.patch.object(cf, "CELL_SYSTEMS", limit):
+                self.assertEqual(any("too many cells" in w for w in GridKinks().fit(*case)["warnings"]), told)
+
+
 class GridNodeErrors(unittest.TestCase):
     """GRID-FIT-NODE-ERROR: a best fit on a node between cells of unequal width. The tool took the width of one of the two cells for
     both sides. Data equal to a tabulated prediction put the best fit exactly on its node, with chi2 = 0."""
