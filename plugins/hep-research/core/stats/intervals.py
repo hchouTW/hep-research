@@ -306,6 +306,7 @@ class _Lowest:
     def __init__(self, f, free, lower, upper, kinks=()) -> None:
         self.f, self.free, self.lower, self.upper = f, free, lower, upper
         self.kinks = kinks              # parameters whose interpolation changes its slope at 0 (at_kinks)
+        self.plain = None               # f without what a caller records at each point of a fit, for searches that only confirm one
         self.best: Fit | None = None
         self.tried: list = []
         self.ends: list = []            # -ln L of each fit, inf for a refused one
@@ -320,9 +321,11 @@ class _Lowest:
         if x0 in self.tried:
             return False
         self.tried.append(x0)
-        r = _bounded_fit(self.f, x0, self.free, self.lower, self.upper)
+        def settle(r):
+            return at_kinks(self.plain or self.f, r.x, self.kinks, self.free, self.lower, self.upper)
+        r = _bounded_fit(self.f, x0, self.free, self.lower, self.upper, *((settle, self.plain) if self.kinks else ()))
         if not r.ok and self.kinks and math.isfinite(r.nll):
-            on = at_kinks(self.f, r.x, self.kinks, self.free, self.lower, self.upper)
+            on = settle(r)
             r = on if on is not None and on.nll <= r.nll + DNLL_TOL else r
         if self.best is None or r.ok and (not self.best.ok or r.nll < self.best.nll - SAME_MINIMUM):
             self.best = r
@@ -717,18 +720,25 @@ class _Verdict:
         self.warnings: list[str] = []
 
 
-def _bounded_fit(f, x0, free, lower, upper) -> Fit:
+def _bounded_fit(f, x0, free, lower, upper, settle=None, plain=None) -> Fit:
     """The fit within bounds. The search of _active_set_fit is kept when scaled_fit's certificate confirms its end, in steps of
     one standard deviation and, on a bound, by a probe of f from the bound inwards. Any other fit is repeated by scaled_fit.minimum,
     whose steps and tolerances do not depend on the units, from the end of the first search and then from x0; without a
     certificate the fit fails. An accepted end is never above the start, or above the end of an earlier search. Every caller
-    (wald, profile, lrt, cls, neyman, toys) therefore refuses the same fits."""
+    (wald, profile, lrt, cls, neyman, toys) therefore refuses the same fits. settle(r) can confirm the end of the first search in another
+    way (at_kinks): then the repeated search only looks for an end with errors, and evaluates plain, the f without a caller's record of
+    the points of the fit."""
     first = f(x0)
     r = _active_set_fit(f, x0, free, lower, upper)
     if not (math.isfinite(r.nll) and r.nll <= first + DNLL_TOL):
         r = Fit(x0, first, False, r.reasons or ["search_ended_higher"])      # an end above the start is no minimum of this search
     if r.ok and _certified(f, r, free, lower, upper):
         return r
+    on = settle(r) if settle is not None and math.isfinite(r.nll) else None
+    if on is not None and on.nll > r.nll + DNLL_TOL:
+        on = None
+    if on is not None and plain is not None:
+        f = plain
     if "invalid_domain_nearby" in r.reasons and all(w >= max(1.0, abs(r.x[i])) for w, i in zip(conditional_units(f, r.x, free), free)):
         return r        # the edge of the domain is within a step that suits every parameter: f falls up to the edge
     failed, low, where = None, r.nll if math.isfinite(r.nll) else math.inf, r
@@ -750,6 +760,8 @@ def _bounded_fit(f, x0, free, lower, upper) -> Fit:
         elif math.isfinite(out.nll) and out.nll < low:
             low, where = out.nll, out
         failed = failed or out
+    if on is not None and on.nll <= low + DNLL_TOL:
+        return on
     assert failed is not None
     if not r.ok and r.reasons:
         failed = Fit(r.x, r.nll, False, r.reasons, r.at_bound, r.boundary)

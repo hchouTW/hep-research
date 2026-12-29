@@ -103,6 +103,21 @@ class ShapeFits(unittest.TestCase):
         self.assertAlmostEqual(fit["nll"], value, delta=1e-4)
         self.assertAlmostEqual(next(iter(fit["theta"].values())), 0.970, delta=2e-3)
 
+    def test_a_fit_beside_a_kink_does_not_leave_the_domain(self):
+        """The repeated search from an end on a kink made trial steps to theta = -1111, where the yields are negative, and the guard of the
+        positive yields failed a correct fit. Oracle: scipy; and no point that the fit itself visits has a negative yield."""
+        import syst_templates as st
+        doc = CARDS["steps_from_a_kink"]
+        ts = st.TemplateSet(doc)
+        out = st.Run("fit", compare_on="observed")
+        fit = out.fit(ts)
+        self.assertEqual([g.non_positive for g in out.guards], [0] * len(out.guards))
+        self.assertTrue(out.guards and out.guards[0].evaluated)
+        counts, rng = [b["n"] for b in doc["bins"]], random.Random(4)
+        starts = [[rng.uniform(0, 1), rng.gauss(0, 1.5), rng.gauss(0, 1.5)] for _ in range(30)]
+        value, _ = least(lambda z: ts.model.nll(z[0], z[1:], counts, [0.0] * ts.k), starts, 0.0)
+        self.assertAlmostEqual(fit["nll"], value, delta=1e-4)
+
     def test_goodness_of_fit_on_kinks_and_beside_them(self):
         """12.347 and 3.8157 before: the lower end of the search lay on a kink, where no fit was certified, and the second minimum lay on
         the other side of a kink, 0.05 widths away."""
