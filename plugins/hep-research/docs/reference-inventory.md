@@ -13,7 +13,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 87 | 1506 | 0 |
 | hep-measurement | 14 | 218 | 0 |
-| hep-ml | 45 | 365 | 0 |
+| hep-ml | 45 | 366 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 630 | 0 |
 | hep-theory | 31 | 257 | 0 |
@@ -330,7 +330,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `evaluation-metrics.md` | hep-ml | 2.0 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `evaluation-strategy.md` | hep-ml | 2.9 | no | 4 | hep-authoring | 9257d7b5d 2026-10-15 |
 | `export-and-deployment.md` | hep-ml | 7.9 | no | 4 | - | 485e96cb0 2026-10-17 |
-| `fast-simulation-validation.md` | hep-ml | 14.5 | yes | 8 | hep-detector | bac8365c9 2026-12-29 |
+| `fast-simulation-validation.md` | hep-ml | 14.6 | yes | 8 | hep-detector | 2028d45c2 2026-12-29 |
 | `generative-models.md` | hep-ml | 4.8 | yes | 5 | - | 9257d7b5d 2026-10-15 |
 | `geometric-and-equivariant-learning.md` | hep-ml | 2.5 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `hyperparameter-search.md` | hep-ml | 9.2 | no | 3 | - | dbd133fef 2026-12-28 |
@@ -338,7 +338,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `learned-density-ratio-reweighting.md` | hep-ml | 11.6 | no | 3 | - | 53f6129bb 2026-12-05 |
 | `mixed-precision.md` | hep-ml | 4.0 | no | 6 | - | 9257d7b5d 2026-10-15 |
 | `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 29.8 | no | 10 | - | 7676093c1 2026-12-29 |
-| `ml-analysis-training-and-data.md` | hep-ml | 17.1 | no | 8 | - | bac8365c9 2026-12-29 |
+| `ml-analysis-training-and-data.md` | hep-ml | 18.4 | no | 8 | - | 87f450642 2026-12-29 |
 | `ml-analysis-validation-and-deployment.md` | hep-ml | 3.1 | no | 4 | - | 16d25efa7 2026-12-28 |
 | `ml-analysis-weights.md` | hep-ml | 7.0 | no | 13 | - | 083c616bf 2026-12-28 |
 | `ml-analysis.md` | hep-ml | 7.9 | yes | 27 | hep-detector, hep-measurement | dbd133fef 2026-12-28 |
@@ -349,7 +349,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `particle-and-jet-architectures.md` | hep-ml | 8.5 | yes | 8 | - | 9257d7b5d 2026-10-15 |
 | `performance-memory.md` | hep-ml | 3.4 | no | 6 | - | 9257d7b5d 2026-10-15 |
 | `reproducibility.md` | hep-ml | 6.3 | no | 8 | hep-computing | 16214af17 2026-10-26 |
-| `robustness-and-distribution-shift.md` | hep-ml | 26.8 | yes | 15 | hep-statistics | 6b68a7bdb 2026-12-29 |
+| `robustness-and-distribution-shift.md` | hep-ml | 27.1 | yes | 15 | hep-statistics | 2028d45c2 2026-12-29 |
 | `sbi-training.md` | hep-ml | 10.8 | yes | 7 | hep-statistics | dbd133fef 2026-12-28 |
 | `scientific-machine-learning.md` | hep-ml | 3.5 | yes | 7 | hep-statistics | fc8606a17 2026-10-29 |
 | `sequence-models.md` | hep-ml | 2.2 | no | 5 | - | 9257d7b5d 2026-10-15 |

@@ -27,7 +27,7 @@ from tests.skills.hep_ml import interface_checks as checks  # noqa: E402
 SCRIPT = ROOT / "skills" / "hep-ml" / "scripts" / "check_training_inputs.py"
 
 
-def linear_split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pairs="all", same_group_kind=True):
+def linear_split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pairs="all", same_group_kind=True, one_population=False):
     rng = np.random.default_rng(seed)
     gr = np.arange(len(Xr)).astype(str) if gr is None else gr
     gt = np.char.add("t", np.arange(len(Xt)).astype(str)) if gt is None else gt
@@ -72,6 +72,7 @@ class ToolCase(unittest.TestCase):
         self.addCleanup(patched.stop)
 
     def checked_split_test(self, *arguments, **options):
+        self.assertEqual((options["same_group_kind"], options["one_population"]), (True, True))  # the parts are of one table
         result = linear_split_test(*arguments, **options)
         self.assertEqual(checks.split_test_problems(result), [])
         return result
