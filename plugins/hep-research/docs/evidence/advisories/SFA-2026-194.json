@@ -156,6 +156,7 @@
   },
   {
    "paths": [
+    "core/stats/intervals.py",
     "skills/hep-statistics/scripts/point_source.py"
    ],
    "ranges": [

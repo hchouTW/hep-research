@@ -9198,7 +9198,7 @@ Release branch `release/0.96.0`, based on `ce292b8d`, the merge of PR #542. Mino
 - contracts 3.40.0, `CORE_VERSION` 2.7.0 and the profiles unchanged; adapter `geant4` 0.22.1.
 
 What changed on the release branch: version 0.96.0 in the same 15 files as 0.95.0; a CHANGELOG `0.96.0` section made from the former `Unreleased` entries; the 81 entries and their advisories name
-the release; the manifest window of the plugin's `.gitattributes` moves to 0.73.0..0.96.0 (0.72.0 dropped). No committed output is regenerated.
+the release; SFA-2026-146, 193 and 194 also name `core/stats/intervals.py` for `point_source.py`, whose own file did not change; the manifest window of the plugin's `.gitattributes` moves to 0.73.0..0.96.0 (0.72.0 dropped). No committed output is regenerated.
 
 | Check | Result |
 |---|---|
