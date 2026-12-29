@@ -51,6 +51,8 @@ except ImportError:  # pragma: no cover - exercised by the test that hides pyhf
 
 TOLERANCE = 1e-10
 EDM_MAX = 1e-3      # largest accepted expected decrease of -ln L below the fitted point (0.045 standard errors)
+EDM_AT_MINIMUM = 1e-12  # the errors are taken here: with large counts and a strong correlation the curvature changes by
+                        # tens of per cent within the 0.045 standard errors above
 
 
 def _components(model):
@@ -202,12 +204,12 @@ def _distance_to_minimum(observed, model, p, free, cov):
     return _step_to_minimum(observed, model, p, free, cov)[0]
 
 
-def _continue_fit(observed, model, p, fixed_idx=()):
+def _continue_fit(observed, model, p, fixed_idx=(), steps=100):
     """Newton steps within the bounds from a point where the minimizer stopped short of the minimum. Returns the point
     with -ln L; the caller tests its distance to the minimum (a kink of -ln L can stop these steps too)."""
     lo, hi = np.array(model.config.suggested_bounds(), float).T
     p = np.array(p, float)
-    for _ in range(100):
+    for _ in range(steps):
         cov, free, _, _ = _covariance(observed, model, p, fixed_idx)
         convex = cov is not None
         if not convex:      # far from the minimum: the size of each curvature gives a step that lowers -ln L
@@ -218,7 +220,7 @@ def _continue_fit(observed, model, p, fixed_idx=()):
             w, u = np.linalg.eigh(H * np.outer(unit, unit))
             cov = (u / np.maximum(np.abs(w), 1e-6 * np.abs(w).max())) @ u.T * np.outer(unit, unit)
         decrease, shift = _step_to_minimum(observed, model, p, free, cov)
-        if convex and not decrease > 1e-3 * EDM_MAX or not np.any(shift):
+        if convex and not decrease > EDM_AT_MINIMUM or not np.any(shift):
             break
         nll = _nll_from(observed, model, p)
         for halving in range(30):
@@ -230,6 +232,15 @@ def _continue_fit(observed, model, p, fixed_idx=()):
             break
         p = q
     return p, -float(model.logpdf(p, observed)[0])
+
+
+def _covariance_at_minimum(observed, model, p, fixed_idx=()):
+    """(p, _covariance there) for an accepted fit, after Newton steps from it down to the rounding of -ln L."""
+    result = _covariance(observed, model, p, fixed_idx)
+    if result[0] is not None and _distance_to_minimum(observed, model, p, result[1], result[0]) > EDM_AT_MINIMUM:
+        p = _continue_fit(observed, model, p, fixed_idx, steps=10)[0]
+        result = _covariance(observed, model, p, fixed_idx)
+    return p, result
 
 
 def _held_at_bounds(observed, model, p, free):
@@ -324,6 +335,12 @@ def diagnostics(spec, measurement=None, groups=None, corr_threshold=0.5):
         out.update(status="failed", failures=[{"fit": "nominal", "error": f"the minimizer stopped before the minimum (expected "
                    f"decrease of -ln L {edm:.3g} > {EDM_MAX:g}): rescale the nominal yields so that the parameters are of order 1"}])
         return out, 1
+    if edm > EDM_AT_MINIMUM:
+        p_hat, (cov, free, at_bound, min_eig) = _covariance_at_minimum(data, model, p_hat)
+        nll_hat = -float(model.logpdf(p_hat, data)[0])
+        if cov is None:
+            out.update(status="failed", failures=[{"fit": "nominal Hessian", "error": f"not positive definite (min eigenvalue {min_eig:.3g})"}])
+            return out, 1
     if at_bound:
         out["warnings"].append(f"parameters within one Hessian step of a bound: {at_bound}; errors there are unreliable")
     sig_post = {i: math.sqrt(cov[k, k]) for k, i in enumerate(free)}
@@ -403,7 +420,7 @@ def _sigma_frozen(data, model, p_hat, idx, out, label, cov_hat):
     except Exception as exc:
         out["failures"].append({"fit": f"breakdown {label}", "status": "failed", "error": str(exc)})
         return None
-    cov, free, _, min_eig = _covariance(data, model, p, idx)
+    p, (cov, free, _, min_eig) = _covariance_at_minimum(data, model, p, idx)
     if cov is None:
         out["failures"].append({"fit": f"breakdown {label} Hessian", "status": "failed", "error": f"min eigenvalue {min_eig:.3g}"})
         return None

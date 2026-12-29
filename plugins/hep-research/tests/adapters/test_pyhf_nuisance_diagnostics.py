@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -187,18 +188,37 @@ class ScaleOfTheSignalYield(unittest.TestCase):
                     self.assertAlmostEqual((s - (n - b)) / math.sqrt(n), 0.0, delta=0.05)
                     self.assertAlmostEqual(err / math.sqrt(n), 1.0, delta=2e-3)
 
+    @staticmethod
+    def slope(w):       # d ln / d alpha at 0 of the interpolation code 4 (polynomial of degree 6 that joins at +-1)
+        up, down = 1 + w, 1 - w
+        lu, ld = math.log(up), math.log(down)
+        return 15 / 16 * (up - down) - 7 / 16 * (up * lu - down * ld) + 1 / 16 * (up * lu ** 2 - down * ld ** 2)
+
+    def test_the_error_does_not_depend_on_where_the_minimizer_stops(self):
+        # closed form as below; the minimizer's end is moved along (alpha) and across (in sqrt(b)) the narrow valley of -ln L
+        fit = diag._fit
+        for b, w in ((1e4, 0.2), (5e5, 0.05), (5e5, 0.2), (3e6, 0.2)):
+            signal, want = math.sqrt(b) * 1e2, math.sqrt(b + (self.slope(w) * b) ** 2)
+            for alpha, across in ((0.0, -0.04), (0.0, 0.001), (0.0, 0.04), (0.04, 0.0), (0.06, 0.0)):
+                def ends_there(data, model, fixed=None, init=None, _alpha=alpha, _across=across, _b=b, _signal=signal):
+                    p, value = fit(data, model, fixed=fixed, init=init)
+                    if fixed is None:
+                        p[1 - model.config.poi_index], p[model.config.poi_index] = _alpha, 0.0
+                        p[model.config.poi_index] = (_b - model.expected_actualdata(p)[0] + _across * math.sqrt(_b)) / _signal
+                    return p, value
+                with self.subTest(background=b, width=w, alpha=alpha, across=across), mock.patch.object(diag, "_fit", ends_there):
+                    events, err = self.events(signal, b, b, w)
+                    self.assertAlmostEqual(err / want, 1.0, delta=1e-3)
+                    self.assertAlmostEqual(events / want, 0.0, delta=1e-3)
+
     def test_large_counts_closed_form(self):
         # at the expected counts sigma_mu^2 = (1 + (w' b)^2 / b) b / s^2, w' the slope of the normsys: b = 5e5 to 3e6
-        def slope(w):       # d ln / d alpha at 0 of the interpolation code 4 (polynomial of degree 6 that joins at +-1)
-            up, down = 1 + w, 1 - w
-            lu, ld = math.log(up), math.log(down)
-            return 15 / 16 * (up - down) - 7 / 16 * (up * lu - down * ld) + 1 / 16 * (up * lu ** 2 - down * ld ** 2)
         for b in (5e5, 1.5e6, 3e6):
             for w in (0.05, 0.2):
                 with self.subTest(background=b, width=w):
                     signal = math.sqrt(b) * 1e2
                     _, err = self.events(signal, b, b, w)
-                    self.assertAlmostEqual(err / math.sqrt(b + (slope(w) * b) ** 2), 1.0, delta=5e-3)
+                    self.assertAlmostEqual(err / math.sqrt(b + (self.slope(w) * b) ** 2), 1.0, delta=1e-3)
 
     def test_background_uncertainty_propagation(self):
         # sigma^2 = n + (0.05 b)^2 up to the interpolation of the normsys (d ln(1 + 0.05 a) / da at 0: 0.050042)
