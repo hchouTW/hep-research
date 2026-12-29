@@ -3,7 +3,10 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
-## Unreleased
+## 0.95.0 (2026-12-29)
+
+Minor release (PR #540): the AMS-02 paper on heavy cosmic nuclei, PRL 136, 241002. Profile `experiment:ams-02` 2.5.0; contracts 3.40.0, `CORE_VERSION` 2.7.0, the other
+profiles and the adapter versions unchanged. No tool changes and no earlier result changes. The release regenerates no committed output.
 
 - **AMS-02: the heavy-nuclei paper PRL 136, 241002 (2026; doi 10.1103/d2vf-fw3v) is recorded in full.** Ten new dataset records with values from the
   official AMS tables: the P, Cl, Ar, K and Ca fluxes, the F and S fluxes updated to 13.5 years, and the P/S, Cl/Ar and K/Ca ratios (the Si flux was
