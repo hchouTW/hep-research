@@ -1,16 +1,12 @@
 unit: K
-status: built, waits for the review
+status: paused by the author on 2026-12-29 in fix round 1; NOT GATED, results of the round not judged yet
 branch: task/hep-ml-k
-base: 27e173696ccfc0bae0f86921f6f4e8c708d0df51   # head of train 29
-code_head: 614b7bf2e8a45824b77f441785a5970f81559a04   # last commit that changes a script, a test or a page; later commits change only this folder
-card_sha256: 5467e9c85029952f0f9dd6ff573facf315f485941e717551cc6aa725c57479b7   # fixed before the first counted run, unchanged since
+base: acd3a7a1d   # task/hep-ml with lane L, taken in at 9ab7fcd29
+card_sha256: c10bf1707b0a7d3dc5d675978b70022408b03f82cdb18fc4de900c2f4e336e0d   # first round: 5467e9c85029952f0f9dd6ff573facf315f485941e717551cc6aa725c57479b7
+review_1: {commit: cd4d5aa055d32dbbce4b956316b8f32dbfcecf67, critical: 0, major: 1, minor: 6}
 studies:
-  counted: {commit: 1527a14aef0d9b7b312f26db99972be36cd268c5, rows: 10, not_met: [], result: studies/rows-result.json}
-  broken_variants: {commit: 614b7bf2e8a45824b77f441785a5970f81559a04, variants: 40, caught: 40, unchanged_script: passes, result: studies/variants-result.json}
+  counted_first_round: {commit: 1527a14aef0d9b7b312f26db99972be36cd268c5, rows: 10, result: studies/rows-result.json, note: "V2 was met with one seed and did not hold in the review; V2b, V2c and S2 replace it"}
+  one_cut: {commit: cd6605d5f50690197e4e6d63f8b66fec4329af7c, rows: "V2b, V2c, S2, R of card.md", judged: false, tool: studies/one_cut_rows.py}
+  broken_variants: {commit: cd6605d5f50690197e4e6d63f8b66fec4329af7c, variants: 55, judged: false, note: "studies/variants-result.json is still the one of the first round (40 variants)"}
   largest_input: {events: 5000000, columns: 6, runs: 100, processes: 4, seconds: 214, peak_memory_of_one_process_gb: 0.89, result: studies/largest-input-result.json}
-  after_the_counted_runs: >-
-    The script changed in the report of failed runs and in some names. Row S was repeated at the code head: every number of the report is the same
-    (only the time and the checksum of the configuration, which holds a temporary path, differ). The other rows were not repeated.
-runs_not_used:
-  - "gates at 4bb6f1553: naming, one missing time limit in a test and an example file name failed; fixed"
-  - "gates and broken variants at db46dfebc: a wrong edit broke one test, so every variant failed for that reason, the unchanged script too; fixed and repeated"
+core_hours: {declared: 22, first_round: 31.3, limit_of_the_author: 60, fix_round_1_limit: 12, used_when_paused: 35.9 and the jobs that were still running}

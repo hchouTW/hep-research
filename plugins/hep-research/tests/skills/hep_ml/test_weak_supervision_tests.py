@@ -216,7 +216,8 @@ class JudgementTests(Case):
         self.assertEqual(tool.judge(self.series(10, 2000), 2000, cfg, one_cut=True)["verdict"], "passed")
 
     def test_a_hole_with_folds(self):
-        """With a cut per fold a hole belongs to the selection; one that passes is named."""
+        """With a cut per fold a hole belongs to the selection; one that passes is named. An offset of the reference inside the limit of -0.2 is no reason, however many runs show it."""
+        self.assertEqual(tool.judge(self.series(7, 5000, reference=-0.1), 5000, self.config())["verdict"], "passed")
         self.assertEqual(tool.judge(self.series(11, 500, reference=-0.1, null=-0.5), 500, self.config())["reason"], "sculpting")
         series = self.series(12, 100)
         series["null"] = list(1.15 * (np.array(series["null"]) - np.mean(series["null"])) / np.std(series["null"], ddof=1) - 0.36)  # 3.1 standard errors
