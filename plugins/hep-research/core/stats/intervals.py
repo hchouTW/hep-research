@@ -44,7 +44,7 @@ names one, else it stays not-checked (the publication gate holds it).
 Several minima: systematics whose up and down templates lie on the same side, and nuisances that can take up the same
 excess, give -ln L of the data several minima. The fits of the data, and those of the Asimov data set of asymptotic cls
 and pcl, look for them (core/stats/minima.py) and use the lowest; several_minima and a warning say when more than one
-was seen. A minimum that no start reaches cannot be excluded. Toys start from the minima of the data only (Problem.fit).
+was seen. A minimum that no start reaches cannot be excluded. Toys get the same search (Problem._toy).
 Boundary route: a POI or nuisance at a valid boundary minimum routes wald and profile to the Feldman-Cousins
 neyman construction (for --sides unified and upper; with --sides upper the FC interval's upper end at the
 requested CL is the one-sided result, conservative at the boundary: it over-covers a one-sided statement), run
@@ -178,9 +178,9 @@ SEVERAL_NOTE = ("-ln L has several minima; the lowest one found is used. The sea
                 "shape-limit and shape-significance look for no others")
 POSSIBLE_NOTE = ("the up and down variations of {} do not lie on different sides, which easily gives -ln L several minima. One was found, but "
                  "a lower one cannot be excluded{}")
-FIT_RATE = (": in 600 random cards of this kind the search missed the lowest one in 2 of 579 accepted best fits, both with more than 5e9 "
-            "events")
-CLS_RATE = ": in 1,360 random cards of this kind the search missed the lowest one in 2 of 1,218 accepted asymptotic CLs results"
+FIT_RATE = ": in random cards the search missed the lowest one in none of 1,160 accepted best fits"
+CLS_RATE = ": in random cards the search missed the lowest one in 2 of 1,209 accepted asymptotic CLs results"
+TEMPLATE_RATE = ": in random template sets the search missed the lowest one in none of {} accepted results"
 FREE_NOTE = "nothing constrains {}, in which -ln L can have several minima. One was found, but a lower one cannot be excluded"
 FAR_NOTE = ("fits lie {:.0f} standard deviations or more from the best fit. Nuisances are pulled far there, and a lower minimum cannot be "
             "excluded")
@@ -608,6 +608,13 @@ class Problem:
             if flat and ends and self.p in free:
                 self.level = out.level
             return out
+        if not why and expansion is not None:
+            rows = minima.Analytic(expansion, free)(fit.x)[1]
+            count = minima.undetermined(rows) if rows else 0
+            if count:
+                why = (f"the data do not determine {count} combinations of the parameters" if count > 1 else
+                       "the data do not determine one combination of the parameters, and with one of them held the fit of the others is not "
+                       "confirmed as a minimum either")
         if why:
             fit.reasons = [*fit.reasons, "undetermined: " + why]
         return fit

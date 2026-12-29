@@ -159,6 +159,19 @@ class NotUnique(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertNotIn("upper_limit", out)
 
+    def test_the_number_of_undetermined_combinations_is_counted(self):
+        """The message of a refused fit said "more than one combination" for any fit without a certificate, also with a determined model."""
+        self.assertEqual(iv.minima.undetermined([[1.0, 2.0], [3.0, 4.0]]), 0)
+        self.assertEqual(iv.minima.undetermined([[1.0, 1.0], [1.0, 1.0001]]), 0)
+        self.assertEqual(iv.minima.undetermined([[1.0, 2.0, 3.0], [2.0, 4.0, 6.0]]), 2)
+        self.assertEqual(iv.minima.undetermined([[1e-9, 0.0], [0.0, 1.0]]), 0)        # a small unit is no lack of information
+        determined = iv.Problem(ms.from_document(two_bins([("b", (30.0, 40.0))])))
+        with mock.patch.object(iv, "_certified", return_value=False), mock.patch.object(
+                iv.scaled_fit, "minimum", side_effect=lambda f, x, *_: iv.scaled_fit.Minimum(list(x), f(x), False, ["no_certificate"])):
+            fit = determined.fit(None, None)
+        self.assertFalse(fit.ok)
+        self.assertFalse([r for r in fit.reasons if r.startswith("undetermined")], fit.reasons)
+
     def test_a_falling_likelihood_is_no_level_one(self):
         """Negative control of minima.level: a value that still falls along the direction, by little, does not stand."""
         def conditional(value, _start):
@@ -228,6 +241,29 @@ class Safeguards(unittest.TestCase):
                                                  [(lambda q, _a: lambda mu: 4.0 - q(mu), iv.MEASURED, 100.0)], (0.0, 1.0))
                 self.assertAlmostEqual(values[0], 2.0, places=6)
                 self.assertEqual(fits.count(False) > 3, again, fits)
+
+    def test_a_minimum_seen_at_one_limit_is_tried_at_the_others(self):
+        """The full search at the upper limit finds a second minimum, which is higher there and lower at the lower limit, where no search
+        finds it. Exact: the lower limit solves mu^2 + 0.75 mu - 2.5 = 4."""
+        branches = {0.0: lambda mu: mu * mu, 1.0: lambda mu: mu * mu + 0.75 * mu - 2.5}
+
+        class One:
+            poi, scan, side_only, level = "mu", False, None, None
+
+            def __init__(self):
+                self.pool = [[0.0]]
+
+            def fit_record(self, _dataset, _glob):
+                return self
+
+        def statistic(mu, prob):
+            points = {x[0] for x in prob.pool} | ({1.0} if mu > 3.0 and not prob.scan else set())
+            prob.pool = sorted(([x] for x in points), key=lambda x: branches[x[0]](mu))
+            return branches[prob.pool[0][0]](mu)
+        equations = [(lambda q, _a, _h=height: lambda mu: _h - q(mu), iv.MEASURED, 100.0) for height in (4.0, 16.0)]
+        (low, high), *_ = iv._searched_limits(One(), One(), (None, None), mock.Mock(statistic=statistic), equations, (0.0, 1.0))
+        self.assertAlmostEqual(low, 0.5 * (-0.75 + math.sqrt(0.75 ** 2 + 26.0)), places=6)
+        self.assertAlmostEqual(high, 4.0, places=6)
 
     def test_a_shape_limit_above_a_lower_fit_is_searched_again(self):
         """The followed fits give -ln L 1 at the root and the full search 0: the root search must run again."""
@@ -304,6 +340,15 @@ class ShapeFits(unittest.TestCase):
         self.assertAlmostEqual(out["asymptotic_observed_cls_upper_limit"], 7.162088, delta=1e-4)
         far = iv.minima._distance([1e200, 0.0], [0.0, 0.0], [0, 1], [[1.0, 0.0]])
         self.assertEqual(far, math.inf)
+
+    def test_a_descent_of_a_card_out_of_the_range_of_a_double_ends(self):
+        """cls ended with "intermediate overflow in fsum". Oracle: sqrt(q) of the second likelihood at the median limit is Phi^-1(cl_s)."""
+        doc = CARDS["far_card"]
+        code, out = run("cls", doc, "--cl", "0.9")
+        self.assertEqual(code, 0)
+        second, at = Second(doc), list(out["detail"]["asimov_at"])
+        asimov = second.on(second.counts(at), {n: at[second.names.index(n)] for n in second.width})
+        self.assertAlmostEqual(math.sqrt(2.0 * asimov.lowest(out["expected"]["median"], [at])), NORMAL.inv_cdf(0.95), delta=3e-3)
 
     def test_goodness_of_fit_on_kinks_and_beside_them(self):
         """12.347 and 3.8157 before: the lower end of the search lay on a kink, where no fit was certified, and the second minimum lay on

@@ -36,6 +36,7 @@ MAX_LOOKS = 25              # the same for a descent from a displaced nuisance
 PART = 0.1                  # part of a step at which its curvature is measured
 STEP_EDM = 1e-7             # a descent ends when the expected decrease of -ln L is below this
 NEAR = 1.0                  # and how much higher a passing descent may be to be compared with it
+UNDETERMINED = 1e-6         # rest of a column of the residuals, relative to its size, below which the others make it up (undetermined)
 LEVEL_STEP = 0.05           # first step along an undetermined combination, in units that raise -ln L by 1/2 with the others fixed (level)
 LEVEL_FLAT = 0.1            # a level part longer than this part of the distance at which -ln L has risen by 1/2 is flat
 LEVEL_REACH = 1e6           # and the step after which it has no end
@@ -112,7 +113,10 @@ class Analytic:
         self.expansion, self.free = expansion, list(free)
 
     def __call__(self, x):
-        fx, rows, res = self.expansion(x)
+        try:
+            fx, rows, res = self.expansion(x)
+        except (OverflowError, ZeroDivisionError):      # as in Numeric
+            return math.inf, None, None
         return fx, rows and [[r[i] for i in self.free] for r in rows], res
 
 
@@ -335,16 +339,34 @@ def distinct(ends, free) -> list:
     return out
 
 
+def undetermined(rows) -> int:
+    """How many combinations of the parameters the residuals do not depend on: columns of rows that the others make up to UNDETERMINED
+    of their size (Gram-Schmidt, the largest rest first)."""
+    left = []
+    for column in zip(*rows):
+        size = math.hypot(*column)
+        left.append([v / size for v in column] if size > 0.0 else [0.0] * len(column))
+    while left:
+        left.sort(key=lambda c: math.hypot(*c))
+        lead = left.pop()
+        size = math.hypot(*lead)
+        if not size > UNDETERMINED:
+            return 1 + len(left)
+        lead = [v / size for v in lead]
+        left = [[v - dot * w for v, w in zip(c, lead)] for c in left for dot in [math.fsum(map(mul, c, lead))]]
+    return 0
+
+
 def level(conditional, f, at: int, x, height: float, lower, upper, ends: bool = True):
     """Is height the certified minimum value of -ln L = f although x is not a unique point? The parameter `at` is held at a series of
     values, and conditional(value, start) fits the others: (accepted, -ln L, point). The value stands when the fit at x[at] is accepted
     and no fit on either side ends below it, up to where -ln L rises or a bound stops the parameter. The result is (from, to, point at
     `from`, flat); an end is None where -ln L stays level without a bound, and flat is False when the level part is no longer than
-    that of any narrow minimum. A string says in plain words why the value does not stand."""
+    that of any narrow minimum. A string says in plain words why the value does not stand (empty: not known)."""
     falls = "-ln L still falls along a combination of parameters that the data hardly determine"
     ok, here, point = conditional(x[at], x)
     if not ok:
-        return "more than one combination of parameters is not determined, or -ln L has a kink at its lowest point"
+        return ""                                       # the cause is not known here: undetermined() counts
     if abs(here - height) > DNLL_TOL:
         return falls if here < height else "the fits disagree on the minimum"
     base = f(point)
