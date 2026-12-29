@@ -1,5 +1,6 @@
 """Lane K: weak_supervision_tests.py. Expected values come from closed forms (Li and Ma, normal and Student distributions), from toys of known
 truth, or from the conditions of the package; the BDT parts need xgboost."""
+import csv
 import importlib.util
 import json
 import math
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -48,6 +50,8 @@ for k in range(4):
     score[fold == k] = x[fold == k] @ (x[train & y].mean(0) - x[train & ~y].mean(0))
 if mode == "mass":
     score = -abs(rows["mass"] - 150)
+if mode == "constant":
+    score[:] = 0
 if mode == "gap":
     rows, score, fold = rows[1:], score[1:], fold[1:]
 if mode == "nan":
@@ -55,7 +59,9 @@ if mode == "nan":
 with open(out, "w", newline="") as handle:
     writer = csv.writer(handle)
     writer.writerow(["row", "score"] + ["fold"] * (mode != "pooled"))
-    writer.writerows([int(r), repr(float(s))] + [f"part {k}"] * (mode != "pooled") for r, s, k in zip(rows["row"], score, fold))
+    if mode == "nofold":
+        fold = np.where(rows["row"] < 200, np.nan, fold)
+    writer.writerows([int(r), repr(float(s))] + [k if mode == "nofold" else f"part {k}"] * (mode != "pooled") for r, s, k in zip(rows["row"], score, fold))
 """
 
 
@@ -189,10 +195,46 @@ class JudgementTests(Case):
         gaps["null"][:3] = [None] * 3
         self.assertEqual(tool.judge(gaps, 100, cfg)["reason"], "fits-failed")
 
-    def test_a_small_fold_offset_is_no_reason(self):
-        """-0.1 is far from zero with 5,000 runs but above the limit of -0.2."""
-        report = tool.judge(self.series(7, 5000, reference=-0.1), 5000, self.config())
-        self.assertEqual(report["verdict"], "passed")
+    def test_one_cut_on_all_folds(self):
+        """An offset between folds lowers both series alike. It is never called sculpting, and one beyond the limit of -0.2 does not pass; a bump on top of it is found."""
+        cfg = self.config()
+        for runs in (100, 200, 500):
+            for offset in (-0.15, -0.25):
+                reasons = [tool.judge(self.series([7, runs, i], runs, reference=offset, null=offset / 1.15), runs, cfg, one_cut=True)["reason"] for i in range(100)]
+                self.assertLessEqual(set(reasons), {"fold-offset"} if offset < -0.2 else {"fold-offset", "no-bump-found"}, (runs, offset))
+                self.assertGreaterEqual(reasons.count("fold-offset"), 96)  # inside the limit, a pass is right but needs a lucky reference
+        found = [tool.judge(self.series([8, i], 200, reference=-0.25, null=0.4), 200, cfg, one_cut=True) for i in range(50)]
+        self.assertGreaterEqual(sum((r["verdict"], r["reason"]) == ("failed", "sculpting") for r in found), 45)
+        # a hole of the chain alone: with one cut nobody can say where it comes from
+        self.assertEqual(tool.judge(self.series([8, 1], 500, reference=0.1, null=-1.0), 500, cfg, one_cut=True)["reason"], "fold-offset")
+        # the power that the output states: 0.8 for a shift of smallest_shift_found on top of the offset
+        report = tool.judge(self.series(9, 200, reference=-0.25, null=-0.2), 200, cfg, one_cut=True)
+        self.assertAlmostEqual(report["power"]["offset"], report["series"]["reference"]["mean_z"] / report["tests"]["width"])
+        self.assertAlmostEqual(tool.power_of(report["power"]["smallest_shift_found"] + report["power"]["offset"], 200, 0.005, 199), 0.8, places=6)
+        self.assertIn(f"{report['power']['smallest_shift_found']:.2f} is found here with a power of 0.8", report["detail"])
+        # without an offset, enough runs exclude one
+        self.assertEqual(tool.judge(self.series(10, 2000), 2000, cfg, one_cut=True)["verdict"], "passed")
+
+    def test_a_hole_with_folds(self):
+        """With a cut per fold a hole belongs to the selection; one that passes is named."""
+        self.assertEqual(tool.judge(self.series(11, 500, reference=-0.1, null=-0.5), 500, self.config())["reason"], "sculpting")
+        series = self.series(12, 100)
+        series["null"] = list(1.15 * (np.array(series["null"]) - np.mean(series["null"])) / np.std(series["null"], ddof=1) - 0.36)  # 3.1 standard errors
+        report = tool.judge(series, 100, self.config(error_rate=1e-4, sculpting=1.0))
+        self.assertEqual(report["verdict"], "passed", report["detail"])
+        self.assertIn("a hole, for which no power is declared", report["detail"])
+        self.assertIn("upward", report["detail"])
+        self.assertNotIn("hole", tool.judge(self.series(13, 100), 100, self.config())["detail"])
+
+    def test_equal_scores(self):
+        fold = np.repeat([0, 1], 50)
+        score = np.concatenate([np.arange(50.0), np.zeros(50)])
+        keep = np.zeros(100, dtype=bool)
+        keep[45:55] = True  # the five best of fold 0, and five of the fifty equal ones of fold 1
+        self.assertEqual(tool.share_by_chance(score, keep, fold), 0.5)
+        self.assertEqual(tool.share_by_chance(np.arange(100.0), np.arange(100) >= 90, None), 0.0)
+        self.assertEqual(tool.judge(self.series(13, 100), 100, self.config(), by_chance=0.6)["reason"], "random-cut")
+        self.assertEqual(tool.judge(self.series(13, 100, null=1.0), 100, self.config(), by_chance=0.6)["reason"], "sculpting")
 
     def test_the_fit_is_blamed_before_the_chain(self):
         """A mean of 0.17 from the fit alone is below 0.2, but 2,000 runs would see it in the chain and call it sculpting."""
@@ -290,6 +332,11 @@ class SampleTests(Case):
         self.assertEqual((code, report["reason"]), (3, "too-few-runs"))
         self.assertAlmostEqual(report["independent_runs"], 1.0)
         self.assertTrue(any("share events" in n for n in report["notes"]))
+        code, report, _ = self.call("--jobs", "2", generator=f"{sys.executable} copy.py {{seed}} {{out}}", table_format="npz", events_per_run=None, runs=12, identical_rows="expected",
+                                    classifier={"command": f"{sys.executable} -c \"import sys,numpy as n; d=n.load(sys.argv[1]); n.savez(sys.argv[2],row=d['row'],score=d['x0'],fold=d['event']%3)\""
+                                                           " {events} {scores}"})
+        self.assertEqual((code, report["reason"], report["independent_runs"]), (3, "too-few-runs", 1.0))
+        self.assertTrue(any("were not looked for" in n for n in report["anomaly_validation"]["background_only"]["notes"]))
 
     def test_blinded_region_and_status(self):
         table = toys(18, 3000)
@@ -356,6 +403,11 @@ class ChainTests(Case):
         self.assertTrue(medians[0] < medians[1] < medians[2], medians)
         self.assertGreater(medians[2], points[2]["z_before"]["median"] + 2)
         self.assertEqual(report["injection"]["smallest_useful_fraction"], 0.3)
+        rows = list(csv.DictReader((self.folder / "out" / "runs.csv").read_text().splitlines()))
+        after = [float(row["z"]) for row in rows if row["series"] == "injection" and row["amount"] == "0.3"]
+        self.assertAlmostEqual(medians[2], float(np.median(after)) / report["tests"]["width"], places=9)
+        before = [float(row["z"]) for row in rows if row["series"] == "injection, no cut" and row["amount"] == "0.3"]
+        self.assertAlmostEqual(points[2]["z_before"]["median"], float(np.median(before)), places=9)
         lines = (self.folder / "out" / "runs.csv").read_text().splitlines()
         self.assertEqual(len(lines), 1 + 26 * 4 + 2 * 2 * 10)
         self.assertEqual(json.loads((self.folder / "out" / "report.json").read_text()), report)
@@ -377,12 +429,28 @@ class ChainTests(Case):
         self.assertIn("uses the resonant variable", report["detail"])
 
     def test_pooled_cut_is_named(self):
-        report = self.call("--jobs", "2", background=toys(25, 12_000), classifier=self.user_chain("pooled"))[1]
+        code, report, _ = self.call("--jobs", "2", background=toys(25, 12_000), classifier=self.user_chain("pooled"))
         self.assertTrue(any("no fold per event" in n for n in report["notes"]), report)
+        self.assertEqual((code, report["reason"]), (3, "fold-offset"))
+
+    def test_constant_scores_are_named(self):
+        code, report, _ = self.call("--jobs", "2", background=toys(35, 12_000), classifier=self.user_chain("constant"))
+        self.assertEqual((code, report["reason"]), (3, "random-cut"))
+        self.assertTrue(any("100% of the events" in n for n in report["notes"]), report["notes"])
+
+    def test_correlation_stress(self):
+        """x0 that follows the mass with 1 sd per sd makes a bump (the mean mass in the region is above the one of the sidebands); 0.0001 sd per sd makes none."""
+        code, report, _ = self.call("--jobs", "2", background=toys(36, 40_000), classifier=self.user_chain("folds"), sculpting=1.0,
+                                    correlation_stress={"feature": "x0", "amounts": [0.0001, 1.0], "runs": 20})
+        self.assertEqual(code, 0, report.get("detail"))
+        weak, strong = report["correlation_stress"]["points"]
+        self.assertEqual((weak["runs"], weak["found"], strong["found"]), (20, False, True), (weak, strong))
+        self.assertGreater(strong["mean_calibrated_z"], 0.5)
+        self.assertLess(abs(weak["mean_calibrated_z"]), 0.5)
 
     def test_faults_of_the_command(self):
         table = toys(26, 12_000)
-        for mode, code, words in (("break", 3, "no licence"), ("gap", 2, "exactly once"), ("nan", 2, "no finite number")):
+        for mode, code, words in (("break", 3, "no licence"), ("gap", 2, "exactly once"), ("nan", 2, "no finite number"), ("nofold", 2, "has no fold")):
             with self.subTest(mode=mode):
                 found, report, _ = self.call(background=table, classifier=self.user_chain(mode))
                 self.assertEqual(found, code)
@@ -465,6 +533,20 @@ class BuiltInTests(Case):
         self.assertTrue(np.array_equal(fold, sample["event"] % 5))
         near = (sample["mass"] >= 140) & (sample["mass"] < 160)
         self.assertGreater(stats.mannwhitneyu(score[near], score[~near]).statistic / (near.sum() * (~near).sum()), 0.75)
+
+    def test_each_run_has_its_own_training_seed(self):
+        chain = self.chain()
+        table, seeds = toys(33, 500), []
+        sample = {"x": np.column_stack([table["x0"], table["x1"]]), "mass": table["mass"], "event": np.arange(500)}
+
+        def trainer(options):
+            seeds.append(json.loads(Path(options.config).read_text())["seed"])
+            raise tool.train_bdt.Stop("failed", detail="only the seed is wanted")
+        with unittest.mock.patch.object(tool.train_bdt, "run", trainer):
+            for run in (0, 1, 2, 0):
+                with self.assertRaises(tool.NoResult):
+                    chain.scores(sample, run, "null")
+        self.assertEqual((len(set(seeds)), seeds[0]), (3, seeds[3]))
 
     def test_sculpting_is_found_and_the_reference_is_clean(self):
         code, report, _ = self.call("--jobs", "2", background=toys(32, 24_000, bump=1.5), events_per_run=2000)

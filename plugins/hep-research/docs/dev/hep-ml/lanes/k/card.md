@@ -54,6 +54,17 @@ Fixed before the first counted run. Toys: `studies/toy_samples.py`, falling mass
 | B | Broken variants of `studies/broken_variants.py` | - | each is caught by the test module, the unchanged script passes |
 | G | Largest input | - | time and peak memory are stated; no condition |
 
+**Fix round 1, conditions fixed on 2026-12-29 before its runs.** Row V2 was met with one seed and did not hold in the review: one of five other seeds gave `failed`, reason `sculpting`. Now a hole of a chain with
+one cut on all folds is never `failed`, and such a chain passes only when the reference excludes an offset down to -0.2 by 3 standard errors. A pilot (seed 9201, 40 runs) is not counted.
+
+| Id | Row | Seed, runs | Condition |
+| --- | --- | --- | --- |
+| V2b | V2 again | 30201 to 30206, 200 each | 0 of 6 `failed`, 0 of 6 `passed` |
+| V2c | V2 with many tests: the 1,200 runs of V2b drawn again, with replacement | 30210, 1,000 tests each of 100, 200 and 500 runs | for each size at most 1% `failed` and at most 1% `passed` |
+| S2 | Sculpting stays visible with one cut: V2 with the feature of row S | 30207, 200 | `failed`, reason `sculpting`; the share of `failed` in 1,000 redrawn tests of 50 runs is stated, no condition |
+| R | Counted runs of the first round | - | the new judgement of their stored z gives the same verdict and reason for all 48 |
+
+- Core-hours of this round: at most 12.
 - Gates G1 to G9 for the final head. At most three fix rounds, then stop and report.
 - Core-hours: 22 in all, gates and pilots included; limit 33. 4 or 8 cores per task.
 
