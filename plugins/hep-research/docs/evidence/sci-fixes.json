@@ -31970,11 +31970,11 @@
     "synthetic inputs only",
     "one start: a fit may end in a local minimum near its start; the warning at p < 1e-3 is the only sign of it"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-173. Not signed off. Follow-up 2b0aea6af (2026-12-29): the first version of this correction, never released, could send a fit started where chi2 curves downwards millions of units away. The sign-off of 2026-12-29 was given before this follow-up; its renewal is open.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-173. Follow-up 2b0aea6af (2026-12-29): the first version of this correction, never released, could send a fit started where chi2 curves downwards millions of units away.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
-    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps; renewed after the follow-up 2b0aea6af (a start where chi2 curves downwards)"
    }
   },
   {
@@ -40290,7 +40290,12 @@
     "more fits have no error of mu now, and the operations that need one refuse such a template set: 790 of 1,370 random fits with a nuisance on its kink have none, 629 of 1,428 before; code4 or code4p have no kink",
     "the limit of 2 % outside the errors of the sides is a choice"
    ],
-   "note": "S1: a printed error was wrong with exit 0. Found by CI on macOS, where a test ended beside the kinks. VALIDATION HEPSTATS-TEMPLATE-KINK-SIGMA. Advisory SFA-2026-212. Not signed off."
+   "note": "S1: a printed error was wrong with exit 0. Found by CI on macOS, where a test ended beside the kinks. VALIDATION HEPSTATS-TEMPLATE-KINK-SIGMA. Advisory SFA-2026-212.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-29",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
   }
  ],
  "documentation_fixes": [
