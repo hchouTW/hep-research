@@ -110,6 +110,8 @@ follow. A value of the fraction h that no group has gets the probability (1 - h)
   names both numbers. Without it, a value that many groups show and few groups miss was a false shift ever more often as the ratio
   grows: up to 5%, 9%, 37% and 35% of 240 comparisons at the ratios 1.6, 3, 12 and 60 for one flag, now at most 0.4%. From about 1.5 on, missed groups alone would exceed
   the level of a single test. Below it nothing is added for groups of one kind (one column name).
+- Two parts of one table are another case: their groups come from one population for certain. There `check_training_inputs.py` asks `split_test` for
+  `one_population=True`, which deals the whole groups out again at random and finds far smaller differences. Do not use it for simulation beside data.
 - With **two different names** of the group columns the condition applies at every ratio, because the spread between groups of one kind says nothing about the values that
   groups of the other kind have missed. 16 cases of files beside runs, or runs beside runs, gave no false shift in 240 comparisons each, with no decision in 3% to 52%; under one name the 40 files beside 40
   runs at 2% gave 39%. The price: table "one name, two names" below. So give runs of both samples one name, and never give one name to files and runs.

@@ -1,0 +1,38 @@
+{
+ "synthetic": true,
+ "seconds": 258,
+ "rows": [
+  {
+   "case": "12 runs of 120 rows beside 60 of 30",
+   "toys": 2000,
+   "ok": 2000,
+   "note": 2000,
+   "none: rejects": 269,
+   "rejects": 190
+  },
+  {
+   "case": "12 runs of 200 rows beside 60 of 15",
+   "toys": 2000,
+   "ok": 2000,
+   "note": 2000,
+   "none: rejects": 259,
+   "rejects": 256
+  },
+  {
+   "case": "12 runs of 30 rows beside 60 of 120",
+   "toys": 2000,
+   "ok": 2000,
+   "note": 2000,
+   "none: rejects": 243,
+   "rejects": 66
+  },
+  {
+   "case": "12 runs of 60 rows beside 60 of 30",
+   "toys": 2000,
+   "ok": 2000,
+   "note": 2000,
+   "none: rejects": 263,
+   "rejects": 93
+  }
+ ]
+}

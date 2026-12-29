@@ -511,14 +511,25 @@ class WholeReportTests(unittest.TestCase):
         finally:
             report.hidden_groups_p = original
 
-    def test_two_names_of_groups_are_noted(self):
+    def test_names_of_the_groups_decide_their_kind(self):
+        """One name: one kind; two names: two kinds, with a note; the word of the user goes first. The report states the value and the tests use it."""
         rng = np.random.default_rng(39)
         pair = [sample(rng.normal(size=(400, 3)), None, np.repeat(np.arange(40), 10)) for _ in range(2)]
-        for group, option, noted in ((("run", "file"), {}, True), (("run", "file"), {"same_group_kind": True}, False), (("run", "file"), {"same_group_kind": False}, False),
-                                     (("run", "run"), {}, False), (("run", None), {}, False)):
+        for group, option, value in ((("run", "file"), {}, False), (("run", "file"), {"same_group_kind": None}, False), (("run", "file"), {"same_group_kind": True}, True),
+                                    (("run", "file"), {"same_group_kind": False}, False), (("run", "run"), {}, True), (("run", "run"), {"same_group_kind": False}, False),
+                                    (("run", None), {}, None), ((None, None), {}, None)):
             config = configuration(conditions=[], group_column=dict(zip(("reference", "generated"), group)), **option)
             samples = [p if g else {**p, "groups": None, "labels": None} for p, g in zip(pair, group)]
-            self.assertEqual(any("count as of one kind" in n for n in quick(config, samples)["notes"]), noted, (group, option))
+            with self.subTest(group=group, option=option), mock.patch.object(report, "hidden_groups_p", wraps=report.hidden_groups_p) as seen, \
+                    mock.patch.object(report.shift_report, "split_test", wraps=report.shift_report.split_test) as split:
+                out = quick(config, samples)
+                self.assertEqual(out["same_group_kind"], value)
+                self.assertEqual(config["same_group_kind"], value is not False)  # groups in one file only: as before, one kind
+                self.assertEqual(any("count as of different kinds" in n for n in out["notes"]), group == ("run", "file") and option.get("same_group_kind") is None)
+                if value is not None:
+                    self.assertEqual({call.args[4] for call in seen.call_args_list} | {call.kwargs["same_group_kind"] for call in split.call_args_list}, {value})
+        with self.assertRaisesRegex(report.InputError, "same_group_kind: null, true or false"):
+            configuration(same_group_kind=1)
 
     def test_tail_without_a_test_is_a_reason(self):
         """150 groups of 30 rows and 2% negative energies: 3 expected groups, so nothing is said, and this is a reason."""

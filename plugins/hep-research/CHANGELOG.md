@@ -80,6 +80,7 @@ Software checks establish contract consistency only, not physical validity.
     `assets/waveform_regressor.py`.
 - hep-ml: `scripts/weak_supervision_tests.py` runs null and injection tests of a weakly supervised search.
 - hep-ml: new page `references/hyperparameter-search.md`, how to run `search_hyperparameters.py` and read its verdict.
+- hep-ml: new `scripts/compare_quantized_scores.py` compares the scores of a model and of its quantized version, event by event.
 - hep-ml: `assets/calibration.py` calibrates more than two classes and judges rare signals on the log-odds.
   - Files with columns `score_<class>`: `--method temperature` or `vector`, reliability of each class against the rest, prior
     changes (`--class-prior-change CLASS=R`) and cuts on p_i / (p_i + p_j) (`--working-point I/J=EFF`: cut from the fit sample,
