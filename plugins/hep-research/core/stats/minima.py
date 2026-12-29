@@ -9,7 +9,8 @@ is the one search of every tool: a tool gives -ln L, the nuisances to displace a
   0.75 widths from the lowest point itself, for minima close to each other. The search is repeated around a new lowest point.
 - Descent. Damped Gauss-Newton steps (Levenberg-Marquardt) within the bounds, from the gradient and a positive curvature matrix.
   The built-in binned model computes both (`ModelSpec.expansion`); for any other -ln L the gradient comes from differences and the matrix from
-  the known minimum's Hessian with BFGS updates.
+  the known minimum's Hessian, corrected where the descent starts, with BFGS updates. There a descent also keeps to one side of 0 of each nuisance
+  until it ends on 0 (`_within`): up and down variations are two different functions, and their valleys can differ in width by a factor of 10.
 - A descent stops when it runs into a minimum that is known already.
 
 The points are only starts: every number that a tool prints comes from a certified fit (intervals._bounded_fit) from the lowest of them.
@@ -41,33 +42,93 @@ LEVEL_STEP = 0.05           # first step along an undetermined combination, in u
 LEVEL_FLAT = 0.1            # a level part longer than this part of the distance at which -ln L has risen by 1/2 is flat
 LEVEL_REACH = 1e6           # and the step after which it has no end
 LEVEL_HALVES = 12           # halvings between the last level point and the first higher one
+LOCAL_STEP = 0.05           # step of the measured curvature, in units of the known minimum's (Differences._local)
+LOCAL_LEAST = 0.1           # and its least value, in units of the known one: a flatter valley is found with short steps too
+LOCAL_SAME = 1.5            # ratio of the two curvatures up to which the mixed elements of the known Hessian are kept
+LOCAL_REST = 1e-6           # least part of a parameter's curvature that is left with the others free
+MAX_SIDES = 8               # sides of 0 that one descent visits, at most (_within)
 SAME = 1e-2                 # squared distance, in standard deviations, within which two ends are the same minimum
 
 
 class Differences:
-    """(f, rows, residuals) of any f, as `descend` needs them: a forward-difference gradient, and a curvature matrix that starts
-    as the Hessian hess and takes BFGS updates."""
+    """(f, rows, residuals) of any f, as `descend` needs them: a gradient from differences, and a curvature matrix that takes BFGS updates.
+    It starts as the Hessian hess of the known minimum x0, but with the curvature measured where the descent starts (_local): another
+    valley can be many times steeper, and a step of the known valley's length leaves it. sides: the parameters whose effect on -ln L can
+    differ on the two sides of 0; a descent keeps to one side of each (self.side, set by _within) and so do its differences."""
 
-    def __init__(self, f, hess, free) -> None:
+    def __init__(self, f, hess, free, x0=None, sides=()) -> None:
         def value(x):
             try:
                 return f(x)
             except (OverflowError, ZeroDivisionError):  # out of the range of a double, far out along a descent: as outside the domain
                 return math.inf
-        self.f, self.free, self.first = value, list(free), [list(r) for r in hess]
+        self.f, self.free, self.first, self.x0, self.sides = value, list(free), [list(r) for r in hess], x0, tuple(sides)
+        self.side: dict = {}
         self.restart()
 
     def restart(self) -> None:
         self.h, self.last = [list(r) for r in self.first], None
 
+    def _steps(self, i, v, h) -> tuple:
+        """h and -h, or only the one away from 0 where the other would leave the side of parameter i, now at v."""
+        side = self.side.get(i, 0.0)
+        return (side * h,) if side and abs(v) < h else (h, -h)
+
+    def _local(self, x, fx) -> list:
+        """The Hessian at x: the known one with the curvature of each parameter as measured at x, and, for a parameter whose curvature or
+        whose side of 0 is another one there, the elements that it shares with the others."""
+        def at(*moves):
+            z = list(x)
+            for i, t in moves:
+                z[i] += t
+            return self.f(z)
+        out, k = [list(r) for r in self.first], len(self.free)
+        moves, heights, other = [], [], []
+        for a, i in enumerate(self.free):
+            known = self.first[a][a]
+            t = LOCAL_STEP / math.sqrt(known)
+            steps = self._steps(i, x[i], t)
+            near = at((i, steps[0]))
+            far = at((i, steps[1])) if len(steps) > 1 else at((i, 2.0 * steps[0]))
+            measured = (near + far - 2.0 * fx if len(steps) > 1 else far - 2.0 * near + fx) / t ** 2
+            moves.append(steps[0])
+            heights.append(near)
+            if math.isfinite(measured) and measured > 0.0:
+                out[a][a] = max(measured, LOCAL_LEAST * known)
+            if not known <= LOCAL_SAME * out[a][a] or not out[a][a] <= LOCAL_SAME * known or i in self.side and self.x0 is not None and (
+                    self.x0[i] * self.side[i] <= 0.0):
+                other.append(a)
+        ratio = [math.sqrt(out[a][a] / self.first[a][a]) for a in range(k)]
+        for a in range(k):
+            for b in range(k):
+                if a != b:                              # the correlations of the known minimum
+                    out[a][b] = ratio[a] * ratio[b] * self.first[a][b]
+        if not other:
+            return out
+        for a in other:
+            for b in range(k):
+                if b != a and (b > a or b not in other):
+                    both = (at((self.free[a], moves[a]), (self.free[b], moves[b])) - heights[a] - heights[b] + fx) / (moves[a] * moves[b])
+                    out[a][b] = out[b][a] = both if math.isfinite(both) else 0.0
+        for part in (1.0, 0.5):        # a curvature matrix is positive
+            tried = [[v if a == b else part * v for b, v in enumerate(r)] for a, r in enumerate(out)]
+            try:
+                low, _ = cholesky(tried, "curvature", semidefinite=True)
+            except (LinAlgError, OverflowError):
+                continue
+            if all(low[a][a] ** 2 > LOCAL_REST * tried[a][a] for a in range(k)):
+                return tried
+        return [[v if a == b else 0.0 for b, v in enumerate(r)] for a, r in enumerate(out)]
+
     def __call__(self, x):
         fx = self.f(x)
         if not math.isfinite(fx):
             return math.inf, None, None
+        if self.last is None:
+            self.h = self._local(x, fx)
         g = []
         for a, i in enumerate(self.free):
-            h = 1e-3 / math.sqrt(self.first[a][a])
-            for t in (h, -h):
+            for t in self._steps(i, x[i], 1e-3 / math.sqrt(self.first[a][a])):
                 z = list(x)
                 z[i] += t
                 v = self.f(z)
@@ -297,6 +358,33 @@ def followed(expand, x, spread, lower, upper) -> list:
     return starts
 
 
+def _within(expand, x, free, lower, upper, known, steps):
+    """descend, for an expand with sides: the parameters of expand.sides stay on their side of 0, as at a bound, until the descent on it
+    ends. When -ln L still falls beyond 0, it goes on there. The slope or the curvature changes at 0, so a step that was computed on one
+    side says nothing about the other, and could jump over a minimum."""
+    def probe(z, i, side):
+        a = free.index(i)
+        return expand.f([v + side * 1e-3 / math.sqrt(expand.first[a][a]) if j == i else v for j, v in enumerate(z)])
+    sides = [i for i in expand.sides if i in free and (lower[i] is None or lower[i] < 0.0) and (upper[i] is None or upper[i] > 0.0)]
+    side = {i: math.copysign(1.0, x[i]) if x[i] else 1.0 if probe(x, i, 1.0) <= probe(x, i, -1.0) else -1.0 for i in sides}
+    end = None
+    for _ in range(MAX_SIDES):
+        low, up = list(lower), list(upper)
+        for i, s in side.items():
+            low[i], up[i] = (0.0, up[i]) if s > 0 else (low[i], 0.0)
+        expand.restart()
+        expand.side = dict(side)
+        end = descend(expand, x if end is None else end[1], free, low, up, known, steps)
+        if end is None or not end[3]:
+            break
+        beyond = [i for i, s in side.items() if end[1][i] == 0.0 and probe(end[1], i, -s) < end[0]]
+        if not beyond:
+            break
+        side[beyond[0]] *= -1.0
+    expand.side = {}
+    return end
+
+
 def search(expand, starts, free, lower, upper, known=(), steps: int = MAX_STEPS) -> list:
     """The ends (descend) that descents from the starts reach besides the known ones, lowest first."""
     found: list = []
@@ -307,7 +395,7 @@ def search(expand, starts, free, lower, upper, known=(), steps: int = MAX_STEPS)
             z[i] = z[i] if upper[i] is None else min(z[i], upper[i])
         if hasattr(expand, "restart"):
             expand.restart()
-        end = descend(expand, z, free, lower, upper, [*known, *found], steps)
+        end = (_within if getattr(expand, "sides", ()) else descend)(expand, z, free, lower, upper, [*known, *found], steps)
         if end is not None:
             found.append(end)
     return sorted(found, key=lambda q: q[0])

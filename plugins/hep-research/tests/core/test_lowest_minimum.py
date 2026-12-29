@@ -281,6 +281,145 @@ class Safeguards(unittest.TestCase):
 
 
 @unittest.skipIf(optimize is None, "needs SciPy")
+class SteepValleys(unittest.TestCase):
+    """One systematic with both variations on one side and of different sizes: the valley on the other side of 0 can be many times steeper than
+    the known one. Descents took the known valley's length for their first step, jumped over 0 and lost the minimum that they started in."""
+
+    @staticmethod
+    def shape(doc, at_least=0.0, mu=None, counts=None):
+        """The lowest -ln L of the template model: scipy from starts on both sides of every nuisance."""
+        from core.stats import likelihood_limits as ll
+        doc = {k: v for k, v in doc.items() if k != "cl"}
+        model, rng = ll._ShapeModel(*ll._load_shape(doc, asymptotic=True)), random.Random(7)
+        counts = model.n if counts is None else counts(model)
+        size = 3.0 * math.sqrt(sum(model.b)) / sum(model.s)
+        starts = [[size * rng.uniform(0.0, 1.0), *(side * rng.choice((0.1, 0.5, 1.0, 2.0)) for _ in range(model.k))]
+                  for side in (1.0, -1.0) for _ in range(12)]
+        if mu is None:
+            return least(lambda z: model.nll(z[0], z[1:], counts, model.aux_obs()), starts, at_least)[0]
+        return least(lambda z: model.nll(mu, z, counts, model.aux_obs()), [s[1:] for s in starts])[0]
+
+    def test_a_significance(self):
+        """13.390 (3.66 sigma) before; the reviewer's independent fit gives 1.9557."""
+        from core.stats import likelihood_limits as ll
+        doc = CARDS["steep_code1"]
+        out = ll.shape_significance({k: v for k, v in doc.items() if k != "cl"}, 0, 1)
+        self.assertAlmostEqual(out["q0_observed"], 2.0 * (self.shape(doc, mu=0.0) - self.shape(doc)), delta=1e-3)
+        self.assertAlmostEqual(out["q0_observed"], 1.9557, delta=1e-3)
+
+    def test_limits(self):
+        """Observed 3.6255 and 12.391, median 3.634 and 4.076 before. Oracle: q at the limit is Phi^-1(cl)^2."""
+        from core.stats import likelihood_limits as ll
+        for key, observed, median in (("steep_one_bin", 9.0291, 9.0378), ("steep_limit", 9.8448, 13.8721), ("steep_median", None, 16.7291)):
+            with self.subTest(key):
+                doc = CARDS[key]
+                out = ll.shape_limit(doc, 0.95, 0, 1)
+                self.assertEqual(out["status"], "ok", out["fit_diagnostics"])
+                target = NORMAL.inv_cdf(doc["cl"])
+                limit, expected = out["asymptotic_observed_upper_limit"], out["asymptotic_asimov_median_expected_limit"]
+                self.assertAlmostEqual(math.sqrt(2.0 * (self.shape(doc, mu=limit) - self.shape(doc))), target, delta=3e-3)
+                rise = self.shape(doc, mu=expected, counts=lambda m: m.b) - self.shape(doc, mu=0.0, counts=lambda m: m.b)
+                self.assertAlmostEqual(math.sqrt(2.0 * rise), target, delta=3e-3)
+                self.assertAlmostEqual(expected, median, delta=1e-3 * median)
+                self.assertAlmostEqual(out["asymptotic_expected_limits"]["clsb"]["median"], expected, delta=1e-4 * expected)
+                if observed is not None:
+                    self.assertAlmostEqual(limit, observed, delta=1e-3 * observed)
+
+    def test_a_template_fit(self):
+        """mu -0.153, 1.03 above the minimum, before."""
+        import syst_templates as st
+        doc = CARDS["steep_shape"]
+        fit = st.Run("fit", compare_on="observed", poi_lower=-50.0).fit(st.TemplateSet({k: v for k, v in doc.items() if k != "cl"}))
+        self.assertAlmostEqual(fit["nll"], self.shape(doc, -50.0), delta=1e-4)
+        self.assertAlmostEqual(fit["mu_hat"], 2.609, delta=2e-3)
+
+    def test_a_kink_with_a_weak_slope_beside_a_smooth_one(self):
+        """Refused with no_certificate, right in 0.93.0: a second nuisance on its kink, without a slope, was tested with the first one free,
+        whose own kink then failed the test."""
+        import syst_templates as st
+        doc = CARDS["weak_kink"]
+        fit = st.Run("fit", compare_on="observed", poi_lower=-50.0).fit(st.TemplateSet({k: v for k, v in doc.items() if k != "cl"}))
+        self.assertTrue(fit["ok"], fit["reasons"])
+        self.assertAlmostEqual(fit["nll"], self.shape(doc, -50.0), delta=1e-4)
+
+    def test_two_different_medians_are_no_result(self):
+        """asymptotic_asimov_median_expected_limit and clsb.median are one quantity: a difference is searched again, then it fails."""
+        from core.stats import likelihood_limits as ll
+        real, calls = ll._asymptotic_cls_results, []
+
+        def shifted(wrong):
+            def results(*args):
+                out = real(*args)
+                calls.append(1)
+                if wrong(len(calls)):
+                    out["asymptotic_expected_limits"]["clsb"]["median"] *= 1.01
+                return out
+            return results
+        doc = CARDS["steep_one_bin"]
+        with mock.patch.object(ll._ShapeModel, "searched", lambda self, limits, *_: limits()):
+            for wrong, status in ((lambda _n: False, "ok"), (lambda n: n == 1, "ok"), (lambda _n: True, "failed")):
+                calls.clear()
+                with mock.patch.object(ll, "_asymptotic_cls_results", shifted(wrong)):
+                    out = ll.shape_limit(doc, 0.95, 0, 1)
+                self.assertEqual(out["status"], status)
+        self.assertIn("median_expected_limits_disagree", out["fit_diagnostics"]["observed"]["reasons"])
+
+    @staticmethod
+    def ends(f, curvature, start, sides=(0,)):
+        expand = iv.minima.Differences(f, [[curvature]], [0], [-2.0], sides)
+        return [e[1][0] for e in iv.minima.search(expand, [[start]], [0], [None], [None]) if e[3]]
+
+    def test_a_descent_stays_on_its_side_of_a_kink(self):
+        """Minima at -2 (the known one, curvature 1) and at 0.1 (curvature 400), with a kink between them, and lower at -2."""
+        def f(x):
+            return 0.5 * (x[0] + 2.0) ** 2 if x[0] < 0.0 else 200.0 * (x[0] - 0.1) ** 2
+        for start in (0.05, 0.5, 1.5, 3.0):
+            self.assertAlmostEqual(self.ends(f, 1.0, start)[0], 0.1, places=4)
+        self.assertAlmostEqual(self.ends(f, 1.0, -1.0)[0], -2.0, places=3)
+        self.assertAlmostEqual(self.ends(f, 1.0, 0.5, ())[0], 0.1, places=4)     # the measured curvature alone is enough here
+
+    def test_a_step_during_a_descent_does_not_cross_a_kink(self):
+        """Far out the right valley is as flat as the known one, so that the measured curvature is right at the start and the step leads over 0."""
+        def f(x):
+            return 0.5 * (x[0] + 2.0) ** 2 - 1.0 if x[0] < 0.0 else 40.0 * (math.sqrt(1.0 + (x[0] - 0.4) ** 2) - 1.0)
+        self.assertAlmostEqual(self.ends(f, 1.0, 6.0)[0], 0.4, places=3)
+        self.assertLess(self.ends(f, 1.0, 6.0, ())[0], 0.0)              # negative control: the same descent without sides
+        found = iv._Lowest(f, [0], [None], [None])
+        self.assertTrue(found.attempt([-1.5]))
+        ends = iv.other_minima(found, {0: (0.0, 1.0)})
+        self.assertTrue([e for e in ends if abs(e[1][0] - 0.4) < 1e-3], ends)
+
+    def test_a_descent_goes_on_beyond_a_kink_when_it_falls_there(self):
+        """And from a start on the kink itself it takes the side that falls."""
+        def f(x):
+            return 0.5 * (x[0] + 2.0) ** 2 if x[0] < 0.0 else 2.0 + 30.0 * x[0]
+        for start in (3.0, 0.0):
+            self.assertAlmostEqual(self.ends(f, 1.0, start)[0], -2.0, places=3)
+
+        def falls_to_both(x):
+            return 0.5 * (x[0] + 2.0) ** 2 if x[0] < 0.0 else 2.0 + 0.5 * (x[0] - 1.0) ** 2 - 0.5
+        self.assertAlmostEqual(self.ends(falls_to_both, 1.0, 0.0)[0], -2.0, places=3)
+
+        def lowest_at_the_kink(x):
+            return 5.0 * abs(x[0]) + 0.5 * x[0] ** 2
+        for start in (3.0, 0.0, -2.0):
+            self.assertAlmostEqual(self.ends(lowest_at_the_kink, 1.0, start)[0], 0.0, places=6)
+
+    def test_the_curvature_where_a_descent_starts(self):
+        """Oracle: the Hessian of a quadratic form with the correlation of the other side."""
+        def f(x):
+            c = 3.0 if x[1] < 0.0 else -6.0
+            return 0.5 * (2.0 * x[0] ** 2 + 2.0 * c * x[0] * x[1] + 40.0 * x[1] ** 2)
+        expand = iv.minima.Differences(f, [[2.0, 3.0], [3.0, 40.0]], [0, 1], [0.0, -1.0], (1,))
+        for side, c in ((1.0, -6.0), (-1.0, 3.0)):
+            expand.side = {1: side}
+            x = [0.3, side]
+            got = expand._local(x, f(x))
+            for a, b, v in ((0, 0, 2.0), (0, 1, c), (1, 0, c), (1, 1, 40.0)):
+                self.assertAlmostEqual(got[a][b], v, delta=1e-4)
+
+
+@unittest.skipIf(optimize is None, "needs SciPy")
 class ShapeFits(unittest.TestCase):
     def shape(self, key, mu=None):
         """(lowest -ln L of scipy from 30 starts, the saturated value, model) of a shape card."""
@@ -482,6 +621,7 @@ class ToysContoursOscillations(unittest.TestCase):
     def test_a_singular_curvature_ends_a_descent(self):
         """A division by zero before."""
         expand = iv.minima.Differences(lambda x: 0.0, [[1.0, 0.0], [0.0, 1.0]], [0, 1])
+        expand([0.0, 0.0])
         expand.h = [[1.0, 0.0], [0.0, 0.0]]
         self.assertIsNone(expand([0.0, 0.0])[1])
 

@@ -1000,6 +1000,7 @@ def _factor_edge(d: dict):
 
 
 SAME_MINIMUM = 1e-9         # a fit from another start replaces the first only when it ends lower than this
+SAME_LIMIT = 1e-3           # relative difference of the two median expected CLs+b limits of shape-limit above which one of them is wrong
 CONTOUR_TOL = 1e-3          # change of q at a contour point, by the search for other minima, above which the contour is traced again
 KNOWN_STARTS = 3            # known minima from which a conditional fit of the data starts, those nearest in mu
 FOLLOWED = 3                # root searches along the known minima before every fit looks for others (_ShapeModel.searched)
@@ -1718,8 +1719,20 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
         p = _cls_asymptotic(model.q(m, model.n, aux0, g_obs), model.q(m, asimov_ns, aux0, g_a))
         return math.log(p / (1.0 - cl)) if p > 0.0 else -math.inf
     targets = [cls_band_targets(cl, k)[kind] for kind in (0, 1) for _, k in BANDS]
-    model.searched(cls_limits, [[model.n, asimov_ns], *[[asimov_ns]] * (2 * len(BANDS))],
-                   [observed_cls, *(lambda m, t=t: root_q(m) - t for t in targets)])
+    def medians_agree() -> bool:            # one quantity from two root searches; a minimum that only one of them met sets them apart
+        return abs(found["asymptotic_expected_limits"]["clsb"]["median"] - asimov) <= SAME_LIMIT * asimov
+    for again in (True, False):
+        model.searched(cls_limits, [[model.n, asimov_ns], *[[asimov_ns]] * (2 * len(BANDS))],
+                       [observed_cls, *(lambda m, t=t: root_q(m) - t for t in targets)])
+        if medians_agree():
+            break
+        if again:                           # both once more, from the minima that are known now
+            obs, g_obs = limit(model.n)
+            asimov, g_a = limit(asimov_ns)
+            out.update(asymptotic_observed_upper_limit=obs, asymptotic_asimov_median_expected_limit=asimov, best_fit_mu=g_obs[0],
+                       best_fit_nuisances=dict(zip([d["name"] for d in nuis], g_obs[1])))
+        else:
+            model.log.fail("median_expected_limits_disagree")
     out.update(found)
     toy_fails = 0
     if toys:

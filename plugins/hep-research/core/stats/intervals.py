@@ -424,7 +424,7 @@ def other_minima(found: _Lowest, spread: dict, pull=None) -> list:
         return d if 1e-200 < d < 1e200 else spread[i][1] if i in spread else abs(fit.x[i]) or 1.0
     hess = [[fit.matrix[inside.index(i)][inside.index(j)] if fit.matrix is not None and i in inside and j in inside else
              size(i) ** -2 if i == j else 0.0 for j in free] for i in free]
-    expand = minima.Differences(found.f, hess, free)
+    expand = minima.Differences(found.f, hess, free, fit.x, [i for i, (centre, _) in spread.items() if centre == 0.0])
     here = expand(fit.x)
     if here[1] is None:
         found.unsearched = True
