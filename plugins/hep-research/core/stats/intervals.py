@@ -912,9 +912,11 @@ def _along_axes(f, x, rows, free, lower, upper) -> Fit | None:
 def at_kinks(f, x, kinks, free, lower, upper) -> Fit | None:
     """The certified fit with parameters at a kink of -ln L, or None. kinks: the parameters whose effect changes its slope at 0 (code0
     and code1 interpolation). A kink holds a parameter as a bound does, but from both sides: with those near 0 put on it and the
-    others fitted, -ln L must rise to both sides of each. A parameter with a lower point on one side is released. at_bound names
+    others fitted, -ln L must rise to both sides of each. A parameter with a lower point on one side is released to that side only: its
+    minimum can lie so near the kink that the steps of a certificate would cross it. at_bound names
     them "kink"."""
     on = [i for i in kinks if i in free and abs(x[i]) < KINK_NEAR]
+    lower, upper = list(lower), list(upper)
     while on:
         start = [0.0 if i in on else v for i, v in enumerate(x)]
         rest = [i for i in free if i not in on]
@@ -927,6 +929,7 @@ def at_kinks(f, x, kinks, free, lower, upper) -> Fit | None:
                 low, width = scaled_fit.descent_from_bound(f, r.x, r.nll, i, sign)
                 if low is not None:
                     released = i
+                    lower[i], upper[i] = (0.0, upper[i]) if sign > 0 else (lower[i], 0.0)
                     break
                 near = f([v + sign * KINK_STEP * width if j == i else v for j, v in enumerate(r.x)]) - r.nll
                 far = f([v + sign * width if j == i else v for j, v in enumerate(r.x)]) - r.nll
@@ -1910,8 +1913,8 @@ def _searched_limits(prob: Problem, expected: Problem, globs: tuple, sel, equati
     puts a false step into q, on which a root search can end. Else the searches are repeated with the minima found, and at last, or when
     one of them fails, with the full search in every fit; a limit that does not solve its equation then is refused. A refused fit during a
     root search only says on which side the root lies; a limit within SIDE_MARGIN of one does not stand."""
-    kept: dict = {prob: [], expected: []}      # (POI, points of the lowest minima) at the limits
-    passed: dict = {prob: [], expected: []}    # (POI, the lowest point) of the fits of the root searches
+    kept: dict = {prob: {}, expected: {}}      # {POI: points of the lowest minima} at the limits
+    passed: dict = {prob: {}, expected: {}}    # {POI: the lowest point} of the fits of the root searches
     lo, first = span
 
     def statistics():
@@ -1920,14 +1923,19 @@ def _searched_limits(prob: Problem, expected: Problem, globs: tuple, sel, equati
 
             def q(mu):
                 if float(mu) not in cache:
-                    if problem.scan:
-                        near = sorted(kept[problem], key=lambda at: abs(at[0] - mu))[:2] + [
-                            min(side, key=lambda at: abs(at[0] - mu)) for side in ([at for at in passed[problem] if at[0] < mu],
-                                                                                   [at for at in passed[problem] if at[0] > mu]) if side]
-                        points = [*problem.pool[:MAX_FOLLOWED], *(x for _, points in near for x in points)]
-                        problem.pool = [x for k, x in enumerate(points) if x not in points[:k]]
-                    cache[float(mu)] = sel.statistic(mu, problem.fit_record(None, glob))
-                    (passed if problem.scan else kept)[problem].append((float(mu), problem.pool[:1 if problem.scan else 2]))
+                    # also with the full search: it must not forget a minimum that a root search has seen
+                    near = sorted(kept[problem], key=lambda at: abs(at - mu))[:2]
+                    around = [kept[problem][at] for at in near] + [
+                        seen[min(side, key=lambda at: abs(at - mu))] for seen in (kept[problem], passed[problem])
+                        for side in ([at for at in seen if at < mu], [at for at in seen if at > mu]) if side]
+                    points = [*problem.pool[:MAX_FOLLOWED], *(x for points in around for x in points)]
+                    problem.pool = [x for k, x in enumerate(points) if x not in points[:k]]
+                    value = sel.statistic(mu, problem.fit_record(None, glob))
+                    # every POI value of a level best fit has q = 0; the rounding of the fits, 1e-9 on the data and 1e-21 on the Asimov
+                    # data, would give any p-value in the asymptotic formulas, which divide by the root of the second
+                    flat = problem.level if problem.level is not None and problem.level["parameter"] == problem.poi else None
+                    cache[float(mu)] = 0.0 if flat is not None and flat["to"] is not None and flat["from"] <= mu <= flat["to"] else value
+                    (passed if problem.scan else kept)[problem][float(mu)] = problem.pool[:1 if problem.scan else 2]
                 return cache[float(mu)]
             q.cache = cache
             return q
@@ -1953,7 +1961,19 @@ def _searched_limits(prob: Problem, expected: Problem, globs: tuple, sel, equati
             break
         q = statistics()
         lower = [mu for (k, mu), v in followed.items() if v - q[k](mu) > 2.0 * DNLL_TOL]
-        if not lower and all(solves(f(*q), mu, lo, first - lo, hi) for mu, (f, _, hi) in zip(values, equations)):
+        prob.scan = expected.scan = True        # and once from the minima at the limits on both sides, which a search at one of them can miss
+        try:
+            prob.side_only, expected.side_only = [], []
+            beside = statistics()
+            wrong = [(k, mu) for k, mu in followed if q[k](mu) - beside[k](mu) > 2.0 * DNLL_TOL]
+        except Exception:  # noqa: BLE001 - as above
+            break
+        finally:
+            prob.scan = expected.scan = False
+            prob.side_only = expected.side_only = None
+        for k, mu in wrong:
+            kept[(prob, expected)[k]].pop(mu, None)
+        if not lower and not wrong and all(solves(f(*q), mu, lo, first - lo, hi) for mu, (f, _, hi) in zip(values, equations)):
             return values, *q
     q = statistics()
     values = roots(q)

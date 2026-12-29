@@ -48,7 +48,12 @@ class Differences:
     as the Hessian hess and takes BFGS updates."""
 
     def __init__(self, f, hess, free) -> None:
-        self.f, self.free, self.first = f, list(free), [list(r) for r in hess]
+        def value(x):
+            try:
+                return f(x)
+            except (OverflowError, ZeroDivisionError):  # out of the range of a double, far out along a descent: as outside the domain
+                return math.inf
+        self.f, self.free, self.first = value, list(free), [list(r) for r in hess]
         self.restart()
 
     def restart(self) -> None:
@@ -146,14 +151,15 @@ def least_squares(rows, res, act) -> list:
 
 def _distance(x, known, free, rows) -> float:
     d = [x[i] - known[i] for i in free]
-    return sum([sum(map(mul, r, d)) ** 2 for r in rows])
+    return sum([v * v for v in [sum(map(mul, r, d)) for r in rows]])     # v * v is inf where v ** 2 raises an error
 
 
 def _beside(x, known, free, rows) -> bool:
     """_distance below SAME; most points are far away, which the first rows tell."""
     d, left = [x[i] - known[i] for i in free], SAME
     for r in rows:
-        left -= sum(map(mul, r, d)) ** 2
+        v = sum(map(mul, r, d))
+        left -= v * v
         if left <= 0.0:
             return False
     return True
@@ -200,7 +206,7 @@ def _held(v, low, up, slope) -> bool:
 
 def descend(expand, x, free, lower, upper, known=(), steps: int = MAX_STEPS):
     """(f, x, rows, converged) at the end of a descent from x, or None when it runs into one of the known ends, or starts outside
-    the domain. After so many steps the last point is returned, as not converged."""
+    the domain. A point below a known end is not part of it, however near: two minima can lie 0.2 widths apart. After so many steps the last point is returned, as not converged."""
     x = list(x)
     fx, rows, res = expand(x)
     if rows is None:
@@ -208,7 +214,7 @@ def descend(expand, x, free, lower, upper, known=(), steps: int = MAX_STEPS):
     damping, bent = 1e-3, False
     for _ in range(steps):
         for f0, z, m, *_ in known:
-            if fx < f0 + NEAR and _beside(x, z, free, m):
+            if f0 - DNLL_TOL <= fx < f0 + NEAR and _beside(x, z, free, m):
                 return None
         g = [sum(map(mul, column, res)) for column in zip(*rows)]
         act = [a for a, i in enumerate(free) if not _held(x[i], lower[i], upper[i], g[a])]

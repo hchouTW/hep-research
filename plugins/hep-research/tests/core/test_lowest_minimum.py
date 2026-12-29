@@ -49,6 +49,31 @@ class Limits(unittest.TestCase):
         self.assertAlmostEqual(math.sqrt(2.0 * asimov.lowest(limit, [at])), NORMAL.inv_cdf(0.99) + 1.0, delta=3e-3)
         self.assertAlmostEqual(limit, 1.92821, delta=2e-5)
 
+    def test_limits_between_two_minima_close_together(self):
+        """The Asimov data have two minima 0.19 widths apart. The search at the -2 and -1 sigma limits found the higher one only, although the
+        fits at larger mu had seen the other: 0.000359 and 0.000518. Oracle: sqrt(q) of the second likelihood is Phi^-1(cl_s) + k."""
+        doc = CARDS["close_minima"]
+        code, out = run("cls", doc, "--cl", "0.68")
+        self.assertEqual(code, 0)
+        second, at = Second(doc), list(out["detail"]["asimov_at"])
+        asimov = second.on(second.counts(at), {n: at[second.names.index(n)] for n in second.width})
+        for name, k in (("-2sigma", -2.0), ("-1sigma", -1.0), ("median", 0.0)):
+            mu = out["expected"][name]
+            low = asimov.lowest(mu, [[mu, v] for v in (-0.6, -0.4, -0.3, -0.1, 0.1)]) - asimov.lowest(None, [at])
+            self.assertAlmostEqual(math.sqrt(2.0 * low), NORMAL.inv_cdf(1.0 - 0.32 * NORMAL.cdf(k)) + k, delta=3e-3)
+        self.assertAlmostEqual(out["expected"]["-1sigma"], 0.00056309, delta=1e-7)
+
+    def test_a_limit_beyond_a_flat_best_fit(self):
+        """Up to mu = 17.39 the background takes up the signal: q is the rounding of the fits, 1e-9 on the data and 1e-21 on the Asimov
+        data, and the CLs+b formula gave p = 0 for it. Oracle: q rises only beyond (0.93.0: the same CLs limits)."""
+        code, out = run("cls", CARDS["flat_up_to_the_limit"], "--cl", "0.8")
+        self.assertEqual(code, 0)
+        self.assertAlmostEqual(out["upper_limit"], 17.578589, delta=2e-6)
+        second = Second(CARDS["flat_up_to_the_limit"])
+        starts = [[out["clsb_upper_limit"], k, n0, n1] for k in (0.0, 0.05) for n0 in (-0.2, 0.0) for n1 in (-0.3, 0.0)]
+        rise = second.lowest(out["clsb_upper_limit"], starts) - second.lowest(None, [[5.0, 0.8, 0.0, 0.0], [10.0, 0.5, 0.0, 0.0]])
+        self.assertAlmostEqual(math.sqrt(2.0 * rise), NORMAL.inv_cdf(0.8), delta=3e-3)
+
     def test_a_shape_limit_solves_its_own_equation(self):
         """The two forms of the expected CLs+b median agree; the followed fits gave 1.7720 for the first."""
         from core.stats import likelihood_limits as ll
@@ -184,7 +209,7 @@ class Safeguards(unittest.TestCase):
                 fits = []
 
                 class One:
-                    poi, scan, side_only = "mu", False, None
+                    poi, scan, side_only, level = "mu", False, None, None
 
                     def __init__(self):
                         self.pool = [[0.0]]
@@ -256,6 +281,29 @@ class ShapeFits(unittest.TestCase):
         starts = [[rng.uniform(0, 1), rng.gauss(0, 1.5), rng.gauss(0, 1.5)] for _ in range(30)]
         value, _ = least(lambda z: ts.model.nll(z[0], z[1:], counts, [0.0] * ts.k), starts, 0.0)
         self.assertAlmostEqual(fit["nll"], value, delta=1e-4)
+
+    def test_a_minimum_very_near_a_kink_is_accepted(self):
+        """The minimum lies 0.0032 widths beside the kink of n1, less than a step of the certificate, and was refused (no_certificate).
+        Oracle: scipy from 30 starts."""
+        import syst_templates as st
+        doc = CARDS["near_a_kink"]
+        ts = st.TemplateSet(doc)
+        fit = st.Run("fit", compare_on="observed", poi_lower=-50.0).fit(ts)
+        self.assertTrue(fit["ok"], fit["reasons"])
+        counts, rng = [b["n"] for b in doc["bins"]], random.Random(5)
+        starts = [[rng.uniform(0, 3), *(rng.gauss(0, 1) for _ in range(ts.k))] for _ in range(30)]
+        value, _ = least(lambda z: ts.model.nll(z[0], z[1:], counts, [0.0] * ts.k), starts, -50.0)
+        self.assertAlmostEqual(fit["nll"], value, delta=1e-4)
+        self.assertAlmostEqual(fit["theta"]["n1"], 0.0032, delta=1e-4)
+
+    def test_a_descent_out_of_the_range_of_a_double_ends(self):
+        """A descent went to a normalization of 1e-170: ZeroDivisionError, and no output at all. The limit is that of 0.93.0."""
+        from core.stats import likelihood_limits as ll
+        out = ll.shape_limit(CARDS["far_descent"], 0.95, 0, 1)
+        self.assertEqual(out["status"], "ok", out["fit_diagnostics"])
+        self.assertAlmostEqual(out["asymptotic_observed_cls_upper_limit"], 7.162088, delta=1e-4)
+        far = iv.minima._distance([1e200, 0.0], [0.0, 0.0], [0, 1], [[1.0, 0.0]])
+        self.assertEqual(far, math.inf)
 
     def test_goodness_of_fit_on_kinks_and_beside_them(self):
         """12.347 and 3.8157 before: the lower end of the search lay on a kink, where no fit was certified, and the second minimum lay on
