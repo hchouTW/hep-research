@@ -118,7 +118,8 @@ class ExactBackground(unittest.TestCase):
               mock.patch.object(ll, "SMALL_ERROR", 0.0, create=True)):
             self.assertLess(multibin("independent", 1e-18)[OBSERVED], 0.2 * exact)
             self.assertGreater(ll.profile_cls(3, 2.3, 1e-30, 0.95, 100, 100, 1)["observed_upper_limit"], 10.0)
-            self.assertRaises(ZeroDivisionError, multibin, "independent", 1e-170)
+            with mock.patch.object(ll, "SQUARES", (0.0, float("inf")), create=True):        # _b_hat and _ll1 as they were at such sizes
+                self.assertRaises(ZeroDivisionError, multibin, "independent", 1e-170)
 
 
 if __name__ == "__main__":

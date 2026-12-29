@@ -138,6 +138,7 @@ class FarOut(unittest.TestCase):
             except ArithmeticError as error:
                 values.append(repr(error))
         for t, got in zip((150.0, 160.0, 170.0, 300.0), values):          # the background is 0 there
+            self.assertIsInstance(got, float)
             self.assertAlmostEqual(got, 8.0 - 10 * math.log(8.0) + 0.5 * t * t, delta=1e-6)
         doc["nuisances"][0].update(interpolation="code0", hi=1.1, lo=0.9)          # this factor stays finite, the square of t does not
         model = ll._ShapeModel(*ll._load_shape(doc, asymptotic=True))
@@ -172,20 +173,21 @@ class FarOut(unittest.TestCase):
                     self.assertAlmostEqual(out["best_fit_mu"], best.x[0], delta=2e-2)
 
     def test_a_card_far_out_is_outside_the_domain(self):
-        """The square of a nuisance of 1e160 left the range of a double: OverflowError out of the fits of intervals.py."""
+        """The square of a nuisance of 1e160 left the range of a double, where its factor stays 1: OverflowError out of the fits of intervals.py."""
         doc = {"schema_version": "1.0", "name": "card", "poi": "mu", "channels": [{"name": "a", "role": "signal-region", "observed": [12]}],
                "samples": [{"name": "s", "channel": "a", "yields": [5.0], "modifiers": [{"type": "poi", "parameter": "mu"}]},
-                           {"name": "b", "channel": "a", "yields": [10.0], "modifiers": [{"type": "constrained-normalization", "parameter": "t", "hi": 1.1, "lo": 1.05}]}],
+                           {"name": "b", "channel": "a", "yields": [10.0], "modifiers": [{"type": "constrained-normalization", "parameter": "t", "hi": 1.0, "lo": 1.05}]}],
                "constraints": [{"parameter": "t", "form": "gaussian", "aux_id": "a0", "width": 0.1}],
                "parameters": [{"name": "mu", "role": "poi", "init": 1.0}, {"name": "t", "role": "nuisance", "constraint": "a0", "init": 0.0}]}
-        f = iv.Problem(ms.from_document(doc)).nll_fn()
-        for t in (1e160, -1e160):
-            try:
-                got = f([1.0, t])
-            except ArithmeticError as error:
-                got = repr(error)
-            self.assertEqual(got, math.inf)
-        self.assertLess(f([1.0, 1.0]), math.inf)
+        model = ms.from_document(doc)
+        for f in (model.nll, model.objective):
+            for t in (1e160, -1e160):
+                try:
+                    got = f([1.0, t])
+                except (ArithmeticError, ms.ModelEvaluationError) as error:
+                    got = repr(error)
+                self.assertEqual(got, math.inf)
+            self.assertLess(f([1.0, 1e100]), math.inf)
 
 
 class RefusedOrShort(unittest.TestCase):
@@ -208,7 +210,7 @@ class RefusedOrShort(unittest.TestCase):
         def refused(model, *args):
             calls.append(1)
             got = real(model, *args)
-            if len(calls) > 1:
+            if len(calls) == 2:          # the one that ends lower; no later failure may hide that this one counts
                 model.log.fail("refused_by_the_test")
             return got
         with mock.patch.object(ll._ShapeModel, "_glob_from", refused):
@@ -252,6 +254,7 @@ class RefusedOrShort(unittest.TestCase):
         for fa in (1.3, -1000.0):
             left = [n[i] - fa * a[i] for i in (0, 1)]
             ends.append((b[0] * left[1] - b[1] * left[0]) / (b[0] * s[1] - b[1] * s[0]))
+        self.assertIn("mu_hat_range", out)
         got = out["mu_hat_range"]
         self.assertAlmostEqual(got["from"], ends[0], delta=1.0)          # -ln L may rise by the tolerance of a fit, 0.5 here
         self.assertAlmostEqual(got["to"], ends[1], delta=1.0)
@@ -271,17 +274,20 @@ class Eras(unittest.TestCase):
             return code, out, json.loads(path.read_text(encoding="utf-8"))
 
     def test_the_lower_minimum_away_from_the_bound(self):
-        """Oracle: the value of -ln L at a point given here. The fit stopped at a normalization of 0, 4.38 above the minimum."""
-        code, out, card = self.fit("eras")
-        self.assertEqual(code, 0, out)
-        model = ms.from_document(card.get("payload", card))
-        f = iv.Problem(model, "norm").nll_fn()
-        point = {"norm": 1.2238, "n0": 3.4591, "n1#0": -1.1802, "n1#1": 3.6210, "n1#2": -0.4036, "n2": 1.1889}
-        theta = out["joint_fit"]["theta"]
-        self.assertLess(f([theta[n] for n in model.names]), f([point[n] for n in model.names]) + 1e-6)
-        self.assertGreater(f([0.0] * len(point)), f([theta[n] for n in model.names]) + 4.3)
-        self.assertAlmostEqual(theta["norm"], 1.224, delta=2e-3)
-        self.assertTrue(any(w.startswith("several-minima:") for w in out["warnings"]), out["warnings"])
+        """Oracle: the value of -ln L at a point given here. The fit stopped at a normalization of 0, 4.38 and 3.55 above the minimum. In the
+        second input the minimum is reached only with one nuisance displaced as well."""
+        for key, rise, point in (("eras", 4.3, {"norm": 1.2238, "n0": 3.4591, "n1#0": -1.1802, "n1#1": 3.6210, "n1#2": -0.4036, "n2": 1.1889}),
+                                 ("eras_one_nuisance_far", 3.5, {"norm": 0.71477, "n0#0": 1.0110, "n0#1": 7.5635, "n0#2": -0.1579, "n1": 2.7795})):
+            with self.subTest(key):
+                code, out, card = self.fit(key)
+                self.assertEqual(code, 0, out)
+                model = ms.from_document(card.get("payload", card))
+                f = iv.Problem(model, "norm").nll_fn()
+                theta = out["joint_fit"]["theta"]
+                self.assertLess(f([theta[n] for n in model.names]), f([point[n] for n in model.names]) + 1e-6)
+                self.assertGreater(f([0.0] * len(point)), f([theta[n] for n in model.names]) + rise)
+                self.assertAlmostEqual(theta["norm"], point["norm"], delta=2e-3)
+                self.assertTrue(any(w.startswith("several-minima:") for w in out["warnings"]), out["warnings"])
 
     def test_a_second_minimum_is_reported_with_a_fit_on_the_bound(self):
         """The minimum is at 0, so that no interval is given; the warning was lost with it."""
