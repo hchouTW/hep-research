@@ -4,7 +4,7 @@ Work root: `<work root>`; configuration in `config.json`, driver in `bin/`. The 
 
 ```yaml
 task_file_sha256: d18aad6e502df0dd18aad8ef89cf4db76a64477ebd7027a71441bf5b51621f86
-driver_sha256: 67843b41e24d1c9744b96e3bf373ba4d76516fa5e1456ef0e02c92742828e691  # with the local changes listed in follow-ups.md
+driver_sha256: 17861b6a0c8db29795d14ce5e31170f99163bb19a8c0b27f3bf66fe215a65756  # with the local changes listed in follow-ups.md
 base: {commit: 33407bfa9, plugin: 0.92.1 with the unreleased 0.93.0 content, contracts: 3.39.0, core: 2.6.0}
 main_checkout_t0: {head: 33407bfa9, porcelain_lines: 0}
 preconditions:
@@ -38,3 +38,4 @@ interfaces: {version: 4, changes: ["4: reader accepts unnamed columns and other 
 - 2026-12-29 02:26 UTC train 27 landed: JN-6; interfaces version 5
 - 2026-12-29 02:53 UTC train 28 landed: FIX-3; FIX-2 went 0.9 core-hours beyond the 22 allowed by the author (recorded)
 - 2026-12-29 03:21 UTC train 29 landed: FIX-2; author: do L, K, H, total budget 1,100 core-hours; FIX-5 opened
+- 2026-12-29 05:33 UTC train 30 landed: FIX-5 (whole-group permutation in the split check)
