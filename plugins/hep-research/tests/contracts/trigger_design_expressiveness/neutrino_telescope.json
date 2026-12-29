@@ -1,5 +1,5 @@
 {
- "contract_version": "3.40.0",
+ "contract_version": "3.41.0",
  "artifact_id": "expressiveness-neutrino-telescope",
  "artifact_type": "trigger-design",
  "objective": "Structure-only encoding of the published trigger and online-filter architecture of a neutrino telescope; not a design and not a result.",
@@ -9,7 +9,7 @@
  },
  "versions": {
   "plugin": "0.92.0",
-  "contracts": "3.40.0",
+  "contracts": "3.41.0",
   "profiles": {}
  },
  "provenance": {
