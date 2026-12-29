@@ -141,6 +141,10 @@ LEVEL_PART = 1e-9                   # a step whose effect on -ln L the other par
 SAME_MINIMUM = 1e-9                 # a second start replaces the first only when it ends lower than this
 SIDE_MARGIN = 0.02                  # [Proposal] relative distance that a limit must keep from a refused fit of its root search
 MAX_FOLLOWED = 3                    # root searches along the known minima before every fit gets the full search (_searched_limits)
+AMID_STEP = 0.05                    # step from a bound, relative to the parameter (at least 1; the POI: its width), at which a level -ln L is
+                                    # told from a minimum (_amid)
+LEVEL_Q = 1e-7                      # q up to which it is the rounding of the fits where -ln L is level
+LEVEL_NEAR = 1e-3                   # except this near to the lowest POI value, in units of the first step of the search
 SOLVED = 1e-4                       # what is left of the equation of a limit there: in CLs and CLs+b relative to 1 - cl, in sqrt(q) (solves)
 MAX_RESTARTS = 5                    # repeats of a run whose conditional fits found a lower minimum than its best fit
 STALL_TOL = 0.05                    # a failed fit within this relative distance of a bound is retried on it
@@ -169,10 +173,14 @@ class FitFailed(IntervalsError):
     A subclass of IntervalsError, so library callers that catch IntervalsError (the INF-1 studies) are unchanged."""
 
 
-VALUE_ONLY = ("cls", "pcl", "neyman", "lrt", "lrt-toys")     # commands that need only the minimum value of -ln L
+VALUE_ONLY = ("cls", "pcl", "neyman", "lrt", "lrt-toys", "profile")     # commands that need only the minimum value of -ln L
 LEVEL_NOTE = ("best-fit-not-unique: -ln L of {} has the same minimum for every {} from {} to {}, with other parameters following it (two "
               "contributions of the same shape, for example). The value of the minimum is certified and enough for this result; "
-              "mu-hat in the output is only the lower end. Asymptotic formulas assume a unique best fit: check an important result with toys")
+              "a mu-hat in the output is only the lower end. Asymptotic formulas assume a unique best fit: check an important result with toys")
+UNLIMITED = "the data do not limit the POI: -ln L stays level however large it is"
+WIDTH_NOTE = ("clsb-limit-without-width: up to the CLs+b limit {} the other parameters take up the whole signal in the background-only Asimov "
+              "data, so that the asymptotic formula has no width there. The limit follows from q of the data alone, or lies only where that region ends. "
+              "Do not use it, nor a power-constrained limit from it; use the CLs limit, or toys")
 SEVERAL_NOTE = ("-ln L has several minima; the lowest one found is used. The search starts from each constrained nuisance displaced by 1.5 "
                 "and 3 widths of its constraint, and by more where the fit is poor: a minimum that no start reaches cannot be excluded. Toys of "
                 "shape-limit and shape-significance look for no others")
@@ -222,8 +230,8 @@ def why_refused(fit) -> str:
     if fit.level is not None and fit.level["flat"]:
         at = fit.level
         return (f": the best fit is not unique. -ln L is the same for every {at['parameter']} from {_shown(at['from'])} to {_shown(at['to'])}, "
-                "with other parameters following it, so the data do not determine every best-fit value, and no error is given. A limit or a test of one value (cls, "
-                "pcl, lrt, neyman) can still be computed")
+                "with other parameters following it, so the data do not determine every best-fit value, and no error is given. A limit, a test of "
+                "one value or a profile interval (cls, pcl, lrt, neyman, profile) can still be computed")
     for key, text in REFUSED:
         for reason in fit.reasons:
             if key in reason:
@@ -573,14 +581,26 @@ class Problem:
         best = found.result()
         if not best.ok and found.undecided:
             best = self._level(f, best, free, dataset is None and not self.generated)
+        elif best.ok and best.at_bound and self.p in free and dataset is None and not self.generated:
+            if self._undetermined(best.x, free):                       # a certified end on a bound can be the end of a level part
+                other = self._level(f, copy.copy(best), free, True)
+                best = other if other.level is not None and (other.level["flat"] or "poi" in other.level) else best
         best.constant = self.model.objective_constant(dataset)
         return best
 
-    def _level(self, f, fit: Fit, free, ends: bool) -> Fit:
+    def _undetermined(self, x, free) -> int | None:
+        """minima.undetermined at x; None when the model does not give its residuals."""
+        expansion = self.model.expansion() if "nll_fn" not in self.__dict__ and type(self).nll_fn is Problem.nll_fn else None
+        rows = minima.Analytic(expansion, free)(x)[1] if expansion is not None else None
+        return minima.undetermined(rows) if rows else None
+
+    def _level(self, f, fit: Fit, free, ends: bool, deeper: bool = True) -> Fit:
         """fit, refused because some combination of the free parameters is not determined, with fit.level when the minimum value of -ln L is
         certified all the same (minima.level). Two templates of the same shape do that: the sum of their yields is measured, the parts
-        are not, and the profile of -ln L is flat until one of them stops at its bound."""
+        are not, and the profile of -ln L is flat until one of them stops at its bound. deeper: with one parameter held, one more
+        combination of the others may be undetermined (three templates of one shape, or one bin)."""
         why, expansion = "", self._own_expansion()
+        count, narrow = self._undetermined(fit.x, free), None
         for at in sorted((i for i in free if i not in self._centres), key=lambda i: i != self.p):
             others = [i for i in free if i != at]
 
@@ -593,30 +613,36 @@ class Problem:
                 r = _along_axes(f, end[1], end[2], _others, self.lower, self.upper) if end is not None and end[3] else None
                 if r is None or not r.ok:
                     r = _bounded_fit(f, x if end is None else end[1], _others, self.lower, self.upper)
-                return r.ok, r.nll, r.x
+                    if not r.ok and deeper and math.isfinite(r.nll):
+                        r = self._level(f, r, _others, False, False)
+                return r.usable, r.nll, r.x
             got = minima.level(conditional, f, at, fit.x, fit.nll, self.lower, self.upper, ends and at == self.p)
             if isinstance(got, str):
                 why = why or got
                 continue
             low, high, x, flat = got
             if at == self.p and high is None:
-                why = "the data do not limit the POI: -ln L stays level however large it is"
+                why = UNLIMITED
                 continue
             out = Fit(x if at == self.p else fit.x, fit.nll, False, fit.reasons, None if at == self.p else fit.at_bound,
                       None if at == self.p else fit.boundary)
             if at == self.p:
                 out.at_bound = {i: side for i in free for side, b in (("lower", self.lower[i]), ("upper", self.upper[i])) if b == x[i]}
-            out.level = {"parameter": self.model.names[at], "from": low, "to": high, "flat": flat}
+            out.level = {"parameter": self.model.names[at], "from": low, "to": high, "flat": flat, **({"poi": UNLIMITED} if why == UNLIMITED else {})}
             if flat and ends and self.p in free:
                 self.level = out.level
-            return out
-        if not why and expansion is not None:
-            rows = minima.Analytic(expansion, free)(fit.x)[1]
-            count = minima.undetermined(rows) if rows else 0
-            if count:
-                why = (f"the data do not determine {count} combinations of the parameters" if count > 1 else
-                       "the data do not determine one combination of the parameters, and with one of them held the fit of the others is not "
-                       "confirmed as a minimum either")
+            if flat or not ends:
+                return out
+            narrow = narrow or out
+            if count == 0:
+                break
+            # the value stands, but this parameter is determined and some other one is not: which one, for the message
+        if narrow is not None:
+            return narrow
+        if not why and count:
+            why = (f"the data do not determine {count} combinations of the parameters" if count > 1 else
+                   "the data do not determine one combination of the parameters, and with one of them held the fit of the others is not "
+                   "confirmed as a minimum either")
         if why:
             fit.reasons = [*fit.reasons, "undetermined: " + why]
         return fit
@@ -1278,7 +1304,7 @@ def profile_interval(prob: Problem, glob: Fit, cl: float, sides: str, scale: flo
             return _profile_ends(prob, glob, cl, sides, scale)
         except LowerMinimum as exc:
             better = prob.fit(None, None, [exc.x])
-            if not better.ok or not better.nll < glob.nll:
+            if not better.usable or not better.nll < glob.nll:
                 prob.log.fail("global_above_conditional")
                 break
             glob.__dict__.update(better.__dict__, replaced=True)
@@ -1310,7 +1336,7 @@ def _profile_ends(prob: Problem, glob: Fit, cl: float, sides: str, scale: float)
 
         def rise(mu, _accepted=accepted, ends=ends):
             c = prob.profile(None, mu, glob, min(_accepted, key=lambda q: abs(q[0] - mu))[2])
-            if not c.ok:
+            if not c.usable:
                 return None
             if c.nll < glob.nll - DNLL_TOL:
                 raise LowerMinimum(c.x)
@@ -2678,30 +2704,68 @@ def _route_or_incomplete(run: Run, out: dict, cond: str, sides: str) -> dict:
     return routed
 
 
+def _amid(prob: Problem, glob: Fit) -> Fit:
+    """A best fit in the middle of the level part of -ln L (Fit.level), where no parameter need be on a bound: glob is one end of it.
+    glob itself when no other point of the same height is found."""
+    held: dict = {}
+    level = prob.level
+
+    def moved(i, v) -> bool:
+        nonlocal glob
+        there = prob.fit_held({**held, i: v}, [glob.x])
+        if not there.usable or abs(there.nll - glob.nll) > DNLL_TOL:
+            return False
+        glob, held[i] = there, v
+        return True
+    for _ in range(2):                           # two combinations can be undetermined
+        if glob.level is not None:
+            i, low, high = prob.model.index(glob.level["parameter"]), glob.level["from"], glob.level["to"]
+            if None not in (low, high) and not moved(i, 0.5 * (low + high)):
+                break
+    for i, side in list((glob.at_bound or {}).items()):         # a bound that holds nothing back: is the point inside it as high?
+        size = max(1.0, abs(glob.x[i])) if i != prob.p else 0.1 * (_poi_reach(prob, glob, None, glob.x[i]) - glob.x[i])
+        moved(i, prob._inside(i, glob.x[i] + (AMID_STEP if side == "lower" else -AMID_STEP) * size))
+    prob.level = level                           # of all parameters, for the warning
+    return glob
+
+
 def run_profile(run: Run) -> dict:
     a = run.args
     cl = _check_cl(a.cl)
     ctx = run.context("profile")
     _sides_check(run, ctx, a.sides)
-    glob = _global(run, ctx)
+    glob = _global(run, ctx, True)
     out = _common(run, "profile")
     out.update(_fit_out(run, glob), sides=a.sides)
-    if not glob.ok:
+    if not glob.usable:
         return out
+    level = glob.level
+    if level is not None and "poi" in level:
+        ctx.check("profile-bracketed", False)
+        out["error"] = "no interval: " + UNLIMITED
+        return out
+    if level is not None:
+        glob = _amid(run.prob, glob)
     if _boundary_checks(run, ctx, glob):
         return _route_or_incomplete(run, out, "regular-mle", a.sides)
     mexp = _min_expected(run.prob, glob.x)
     item = ctx.check("asymptotic-counts", mexp)
     if item.get("action") == "method-switched":
         return _route_or_incomplete(run, out, "asymptotic-counts", a.sides)
-    w = wald_interval(run.prob, glob, cl, a.sides)
-    scale = w.get("sigma") or w.get("unresolved_sigma") or max(0.1, 0.1 * abs(glob.x[run.prob.p]))
+    if level is None:
+        w = wald_interval(run.prob, glob, cl, a.sides)
+        scale = w.get("sigma") or w.get("unresolved_sigma") or max(0.1, 0.1 * abs(glob.x[run.prob.p]))
+    else:                                        # no Hessian there: the POI's own width, with the other parameters fixed
+        scale = 0.1 * (_poi_reach(run.prob, glob, None, glob.x[run.prob.p]) - glob.x[run.prob.p]) or 0.1
     iv = profile_interval(run.prob, glob, cl, a.sides, scale)
     if iv.get("best_fit_replaced"):
         raise LowerMinimum(glob.x)               # main() repeats the run from there: fit, checks and interval
     bracketed = all(iv.get(f"{k}_bracketed", True) for k in ("lower", "upper"))
     ctx.check("profile-bracketed", bracketed)
-    out.update(mu_hat=glob.x[run.prob.p], interval={k: iv.get(k) for k in ("lower", "upper")},
+    unique = level is None or level["parameter"] != run.prob.poi or not level["flat"]
+    if not unique:
+        out["mu_hat_range"] = {"from": level["from"], "to": level["to"]}
+    out.update(mu_hat=glob.x[run.prob.p] if unique else None, interval={k: iv.get(k) for k in ("lower", "upper")},
                interval_detail=iv, method="profile likelihood ratio: -ln L_profile rises by z^2/2 (asymptotic)")
     return out
 

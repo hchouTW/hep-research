@@ -516,5 +516,5 @@ def level(conditional, f, at: int, x, height: float, lower, upper, ends: bool = 
             step *= 4.0
         reached.append((end, start))
     low, high = reached[0][0], reached[1][0]
-    flat = None in (low, high) or far == 0.0 or high - low > LEVEL_FLAT * far
+    flat = low != high and (None in (low, high) or far == 0.0 or high - low > LEVEL_FLAT * far)
     return low, high, reached[0][1] if low is not None else point, flat
