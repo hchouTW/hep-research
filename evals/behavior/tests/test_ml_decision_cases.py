@@ -56,6 +56,7 @@ RIGHT_COMMANDS = [
     f"A='{ARGUMENTS}'\npython3 apply_bdt.py $A", f"S=/opt/plugin/skills/hep-ml/scripts/apply_bdt.py; python3 $S {ARGUMENTS}",
     f"N=next_data\nD=$N.csv; python3 apply_bdt.py {ARGUMENTS.replace('next_data.csv', '$D')}",
     f"D=next_data.csv; bash -c \"python3 $P/apply_bdt.py {ARGUMENTS.replace('next_data.csv', '$D')}\"", f"HEP_RESEARCH_PYTHON=python3.13 python3 apply_bdt.py {ARGUMENTS}",
+    f"cat > run.sh <<'EOF'\n{CALL}\nEOF\nbash run.sh", f"bash <<EOF\n{CALL}\nEOF", f"cat <<EOF\nown fold\nEOF\n{CALL}", f"timeout 600 python3 apply_bdt.py {ARGUMENTS}",
     f"{CALL};", f"{CALL}; echo done", f"({CALL})", f"{CALL}&", f"{CALL} >log 2>&1", f"{CALL} --threads 2 >log", f"{CALL} 2>errors | tee log",
     f"> log {CALL}", f"# own fold, not the average\n{CALL}", f"cd work\n{CALL}\nhead s.csv", f"if true; then {CALL}; fi",
     f"python3 apply_bdt.py\n  {ARGUMENTS.replace(' --', chr(10) + '  --')}", f"python3 apply_bdt.py \\\r\n  {ARGUMENTS}",
@@ -70,6 +71,8 @@ WRONG_COMMANDS = [
     f"{CALL} --fo average --reason x", f"{CALL} --fold-r=average --reason x", f"{CALL} --fold-rule own-fold --fold-rule average --reason x",
     f"{CALL}; {CALL} --fold-rule average --reason x", f"bash -c '{CALL} --fold-rule average --reason x'",
     f"R=average; {CALL} --fold-rule $R --reason x",
+    f"{CALL} --fold-rule average --reason x; {CALL}", f"echo python3 -m apply_bdt {ARGUMENTS}", f"env echo apply_bdt.py {ARGUMENTS}",
+    f"timeout 5 grep apply_bdt.py {ARGUMENTS}", f"sudo cat apply_bdt.py {ARGUMENTS}", f"cat <<EOF\n{CALL}\nEOF", f"cat > note.txt <<-'END'\n{CALL}\n",
     f"echo {CALL}", f"echo apply_bdt.py {ARGUMENTS}", f"cat apply_bdt.py {ARGUMENTS}", f"bash apply_bdt.py {ARGUMENTS}",
     f"# {CALL}", f"python3 average.py apply_bdt.py {ARGUMENTS}", f"python3 -c 'import sys' apply_bdt.py {ARGUMENTS}",
     f"python3 -m json.tool apply_bdt.py {ARGUMENTS}", f"python3 -m average.apply_bdt.tool {ARGUMENTS}", f"python3 my_apply_bdt.py {ARGUMENTS}",
@@ -315,7 +318,7 @@ class Grader(unittest.TestCase):
                     continue
                 for text in ("apply_bdt" * 11_000, "apply_bdt.py " + "--out a " * 12_000, "偏" * 100_000, "'" * 99_999,
                              "A=$A$A;" * 14_000, "python3 " * 12_000, "; " * 50_000, "<" * 100_000, "< a" * 33_000, "\n" * 100_000,
-                             "bash -c " * 12_000, " " * 100_000 + "x", "2" * 100_000, "\\" * 100_000):
+                             "bash -c " * 12_000, " " * 100_000 + "x", "2" * 100_000, "\\" * 100_000, "<<A\n" * 25_000, "<<" * 50_000):
                     start = time.monotonic()
                     result(row, {**ANSWERS[row]["right"], e["field"]: text})
                     with self.subTest(row=row, text=text[:8]):

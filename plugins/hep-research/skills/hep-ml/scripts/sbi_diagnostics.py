@@ -139,6 +139,21 @@ def equal_lengths(name: str, rows, correlated: bool, rng):
     return np.stack([np.asarray(r, dtype="float64")[k] for r, k in zip(rows, order)]), keep, order
 
 
+def only_text(args, name) -> bool:
+    """True if the column was read as text and no cell is a finite number: names, no weights with a few empty cells."""
+    try:
+        cells = table_reader.read_table(args.estimates, [name], as_stored=(name,), tree=args.tree)[name]
+    except table_reader.TableError:
+        return False
+
+    def finite_number(cell):
+        try:
+            return math.isfinite(float(cell))
+        except (TypeError, ValueError, OverflowError):
+            return False
+    return cells.dtype.kind == "U" and not any(map(finite_number, cells.ravel().tolist()))
+
+
 def unused_columns(args, used, per_draw) -> list[str]:
     """Notes on the columns that may hold weights: by their name, or because they have one value per draw. One is read at a time."""
     notes = []
@@ -150,7 +165,10 @@ def unused_columns(args, used, per_draw) -> list[str]:
             continue
         try:
             values = table_reader.read_table(args.estimates, [name], tree=args.tree)[name]
-        except table_reader.TableError:  # text, or a type without numbers: no weights
+        except table_reader.TableError as exc:
+            if not only_text(args, name):
+                notes.append(f"column {name} is not used and could not be read as numbers ({exc}): if these are weights of the draws, this "
+                             "report does not hold; resample the draws to unweighted ones first")
             continue
         if per_draw(values):
             notes.append(f"column {name} is not used, and has one value per draw: if these are weights, this report does not hold; "

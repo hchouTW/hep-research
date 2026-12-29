@@ -516,6 +516,9 @@ _SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
 _PYTHON = re.compile(r"(python[\d.]*|pypy[\d.]*|py)(\.exe)?|\$.*")
 _LAUNCHERS = re.compile(r"env|uv|poetry|pipenv|conda|mamba|micromamba|pixi|hatch|nice|timeout|srun|sudo|stdbuf|docker|podman|"
                         r"apptainer|singularity|" + _PYTHON.pattern)
+_NO_RUN = {"echo", "printf", "cat", "tee", "head", "tail", "less", "more", "grep", "rg", "sed", "awk", "ls", "cp", "mv", "rm", "chmod", "wc",
+           "stat", "file", "which", "diff", "vim", "nano"}
+_HERE = re.compile(r"(?<!<)<<(?!<)-?\s*[\"']?(\w+)")
 _ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)=(.*)", re.DOTALL)
 
 
@@ -531,10 +534,23 @@ def _expanded(word: str, known: dict[str, str]) -> list[str]:
     return [re.sub(r"\$(?:(\w+)|\{(\w+)\})", lambda m: known.get(m[1] or m[2], m[0]), word)]
 
 
+def _without_printed_text(text: str) -> str:
+    """The text without the here-documents, except where the line that opens one names a shell (`bash <<EOF`, `cat > run.sh <<EOF`)."""
+    kept, end = [], None
+    for line in text.split("\n"):
+        if end is not None:
+            end = None if line.strip() == end else end
+            continue
+        kept.append(line)
+        if (m := _HERE.search(line)) and not re.search(r"\b(ba|z|da|k)?sh\b", line):
+            end = m[1]
+    return "\n".join(kept)
+
+
 def _shell_words(text: str) -> list[str]:
     """The words of a shell text, comments left out; operators are words of their own and a line end is a `;`. ValueError for
     open quotes."""
-    text = re.sub(r"\\\r?\n", " ", text)
+    text = _without_printed_text(re.sub(r"\\\r?\n", " ", text))
     text = re.sub(r"<([\w -]+)>(?=/)", lambda m: m[1].replace(" ", "_"), text)   # a placeholder such as <plugin root>/
     text = "\n".join(f"; {x}" if x.strip() and not x.lstrip().startswith("-") else x for x in text.split("\n"))  # options go on
     text = re.sub(r"(?<=\s)[12](?=>)", "", text)                               # 2>file, not --threads 2 >file
@@ -592,6 +608,8 @@ def _arguments_of(command: list[str], script: str) -> list[str] | None:
             return None
         if python and (word == "-c" or word.endswith(".py") and _base(word) != script):
             return None
+        if _base(word) in _NO_RUN:   # env echo, timeout 5 grep
+            return None
         if _base(word) == script:
             return command[k + 1:] if not before or _LAUNCHERS.fullmatch(_base(before[0])) else None
     return None
@@ -619,7 +637,8 @@ def _calls(v, spec: dict) -> bool:
     """The command line (shell text or list of words) runs `script`, with every option of `options`, whose value matches the
     pattern. An option in `only` may be left out, but no call may give it another value than those listed; `other` names the
     further options of the script. A call with an option that the script does not have, or without a value, is no call.
-    Not followed: functions, aliases, `eval`, files of commands, and variables that the text does not set."""
+    Limits. Refused although right: the loop variable of `for`, arrays, `eval`, functions, `time -v`, a negative value after a space.
+    Accepted although nothing runs: a program behind a launcher that is not in _NO_RUN, a branch that is never taken."""
     if not isinstance(v, str) and not (isinstance(v, list) and all(isinstance(x, str) for x in v)):
         return False
     try:

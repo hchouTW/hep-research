@@ -276,30 +276,38 @@ class InterfaceTests(unittest.TestCase):
 
 
 class ShippedFiles(unittest.TestCase):
-    """What is registered or named on a page exists, and no script only pretends to be a tool."""
+    """What is registered or named exists, and no script only pretends to be a tool. Limits: a name without `.py`, a script of another
+    skill named with the folder of this one, and a stub that gives another reason than "not-implemented" are not seen."""
+    # file names of the reader's own project in the examples of the PyTorch pages
+    EXAMPLES = {"train.py", "train_ddp.py", "data.py", "infer.py", "losses.py", "evaluate.py"}
+    WAITING = {"compare_quantized_scores.py": "inference.py"}  # its help belongs to join JN-6: delete this line with that name
 
     def test_no_script_is_a_stub(self):
-        scripts = sorted(SCRIPTS.glob("*.py"))
+        scripts = sorted([*SCRIPTS.glob("*.py"), *(checks.ML / "assets").glob("*.py")])
         self.assertGreater(len(scripts), 20)
-        self.assertEqual([s.name for s in scripts if "not-implemented" in s.read_text(encoding="utf-8")], [])
+        stub = re.compile(r"""\b(reason|status)["']?\s*[:=]\s*["']not-implemented""")
+        self.assertTrue(stub.search('return "incomplete", {"reason": "not-implemented"}'))
+        self.assertEqual([s.name for s in scripts if stub.search(s.read_text(encoding="utf-8"))], [])
 
-    def test_every_script_named_by_the_skill_exists(self):
-        """Scripts and assets that a page, the README or a script of hep-ml names with their folder."""
-        named = {}
-        for path in sorted([*checks.ML.rglob("*.md"), *checks.ML.rglob("*.py")]):
-            for name in re.findall(r"skills/hep-ml/((?:scripts|assets)/\w+\.py)", path.read_text(encoding="utf-8")):
-                named.setdefault(name, path.name)
-        self.assertGreater(len(named), 20)
-        self.assertEqual({n: p for n, p in named.items() if not (checks.ML / n).is_file()}, {})
+    def test_every_named_script_exists(self):
+        """Python files that a page, a script or an example of hep-ml names, with or without a folder."""
+        files = [p.relative_to(ROOT) for top in ("skills", "adapters", "contracts", "core", "examples", "tests", "tools")
+                 for p in (ROOT / top).rglob("*.py")]
+        known = {p.name for p in files}
+        in_folder = {p.as_posix() for p in files} | {"/".join(p.parts[-2:]) for p in files if p.parts[0] == "skills"}
+        named, missing = 0, set()
+        for path in sorted(p for kind in ("*.md", "*.py", "*.json") for p in checks.ML.rglob(kind)):
+            text = path.read_text(encoding="utf-8")
+            for name in re.findall(r"skills/[\w-]+/(?:scripts|assets)/\w+\.py|(?<![\w/-])(?:scripts|assets)/\w+\.py", text):
+                named += 1
+                missing |= set() if name in in_folder else {(path.name, name)}
+            for name in re.findall(r"(?<![\w.*<{-])[A-Za-z]\w*\.py\b", text):
+                named += 1
+                if name not in known | self.EXAMPLES and self.WAITING.get(name) != path.name:
+                    missing.add((path.name, name))
+        self.assertGreater(named, 200)
+        self.assertEqual(missing, set())
 
-    def test_every_script_of_a_route_exists(self):
-        """Bare script names in the entry pages: `name.py` belongs to the scripts or assets of some skill."""
-        known = {p.name for p in (ROOT / "skills").glob("*/*/**/*.py")}
-        for page in ("SKILL.md", "README.md", "references/ml-analysis.md"):
-            names = set(re.findall(r"`(?:scripts/|assets/)?(\w+\.py)`", (checks.ML / page).read_text(encoding="utf-8")))
-            with self.subTest(page=page):
-                self.assertTrue(names)
-                self.assertEqual({n for n in names if n not in known and not n.startswith("test_")}, set())
 
 if __name__ == "__main__":
     unittest.main()

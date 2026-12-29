@@ -299,7 +299,12 @@ class PosteriorReport(unittest.TestCase):
             rows = [f"s{i},{float(d['truth'][i])!r},{float(d['draws'][i, k])!r},{float(spread[i, k])!r},{i % 3},text" for k in range(length) for i in range(count)]
             path.write_text("id,truth,draws,w,period,name\n" + "\n".join(rows) + "\n")
             notes = call_file(path, *AVERAGE, "--simulation-column", "id")[1]["notes"]
-        self.assertEqual([n.split()[1] for n in notes if n.startswith("column")], ["w"])
+            self.assertEqual([n.split()[1] for n in notes if n.startswith("column")], ["w"])
+            holes = [r if k % 7 else r.replace(r.split(",")[3], "") for k, r in enumerate(rows)]
+            path.write_text("id,truth,draws,w,period,name\n" + "\n".join(holes) + "\n")
+            notes = [n for n in call_file(path, *AVERAGE, "--simulation-column", "id")[1]["notes"] if n.startswith("column")]
+        self.assertEqual([n.split()[1] for n in notes], ["w"])  # an empty cell: said, not left out in silence
+        self.assertIn("could not be read as numbers", notes[0])
         lists = {name: np.empty(count, dtype=object) for name in ("draws", "w", "tracks")}
         for i in range(count):
             size = 15 + i % 6
