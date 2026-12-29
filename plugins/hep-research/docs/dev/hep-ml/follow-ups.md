@@ -28,5 +28,8 @@ FIX-2 (2026-12-29): 22.9 core-hours charged; the author had allowed 22. Two gate
 
 ## Parked for the budget (2026-12-28)
 
-- WP-L: built, branch `task/hep-ml-l`; review 1: 1 critical (upper limit of the migrated fraction too low with a few heavy weights), 2 major (interval for a target efficiency, clipped fraction with wrapped scores). Not merged.
-- WP-H, WP-K: not started.
+The author then decided to do all three (2026-12-29).
+
+- WP-L: merged locally with train 31 after two reviews. Four minor points of review 2 are left for the closing package: weights above 1e150 end in an unhelpful message or a crash (at 1e306 with exit 1, the code of `fail`); the page says that a cut that lets nothing pass is inconclusive, but a declared cut that only the quantized model cannot reach passes with a warning; the page should say which sample sizes let a target pass; the upper limit of the relative efficiency change misses in 8% of the toys at changes of about +160%.
+- WP-L edits ten files of other lanes, on record with `allow`: one-line references to its tool and shared tests that were put back.
+- WP-K, WP-H: built, in repair after review 1.
