@@ -7618,7 +7618,7 @@
       "data_period": "2011-05-19 to 2024-11-26",
       "analysis": "transcription of the official table"
     },
-    "limitations": "the header of the value column reads \"P/Si_flux_ratio\", a misprint of the file: the values are P/S, as in the PDF table and as the error columns say; compared number by number with Supplemental Table SIX of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table; the tabulated ratio is not everywhere the quotient of the tabulated fluxes: the median difference is 0.02%, but in 441-660 GV the table gives 0.06945 and the quotient is 0.07171 (PDF and CSV agree on all three numbers); the paper gives no reason. Use the tabulated ratio with its errors; the systematic errors of the two fluxes are correlated",
+    "limitations": "the header of the value column reads \"P/Si_flux_ratio\", a misprint of the file: the values are P/S, as in the PDF table and as the error columns say; compared number by number with Supplemental Table SIX of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table; the tabulated ratio is not everywhere the quotient of the tabulated fluxes: the median difference is 0.02%, but in 441-660 GV the table gives 0.06945 and the quotient is 0.07171 (PDF and CSV agree on all three numbers); the paper gives no reason. The figures repeat the difference: Fig. S9(a) shows the tabulated ratio, Fig. 3(a) the flux of Table SI (marker positions read 2026-12-29). Use the tabulated ratio with its errors; the systematic errors of the two fluxes are correlated",
     "verification_strength": "full-text",
     "numeric_quotation_allowed": true,
     "last_reviewed": "2026-12-29",
@@ -7646,7 +7646,7 @@
       "data_period": "2011-05-19 to 2024-11-26",
       "analysis": "transcription of the official table"
     },
-    "limitations": "compared number by number with Supplemental Table SX of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table; the tabulated ratio is not everywhere the quotient of the tabulated fluxes: the median difference is 0.03%, but in 441-660 GV the table gives 0.2878 and the quotient is 0.3938 (PDF and CSV agree on all three numbers); the paper gives no reason. Use the tabulated ratio with its errors; the systematic errors of the two fluxes are correlated",
+    "limitations": "compared number by number with Supplemental Table SX of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table; the tabulated ratio is not everywhere the quotient of the tabulated fluxes: the median difference is 0.03%, but in 441-660 GV the table gives 0.2878 and the quotient is 0.3938 (PDF and CSV agree on all three numbers); the paper gives no reason. The figures repeat the difference: Fig. S9(b) shows the tabulated ratio (0.288 in this bin), Figs. 3(b), 4(b) and 4(e) the tabulated fluxes (Fig. 4: about 0.39; marker positions read 2026-12-29). Use the tabulated ratio with its errors; the systematic errors of the two fluxes are correlated",
     "verification_strength": "full-text",
     "numeric_quotation_allowed": true,
     "last_reviewed": "2026-12-29",
@@ -7674,7 +7674,7 @@
       "data_period": "2011-05-19 to 2024-11-26",
       "analysis": "transcription of the official table"
     },
-    "limitations": "compared number by number with Supplemental Table SXI of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table; the tabulated ratio is not everywhere the quotient of the tabulated fluxes: the median difference is 0.02%, but in 441-660 GV the table gives 0.2536 and the quotient is 0.2758 (PDF and CSV agree on all three numbers); the paper gives no reason. Use the tabulated ratio with its errors; the systematic errors of the two fluxes are correlated",
+    "limitations": "compared number by number with Supplemental Table SXI of the PDF on 2026-12-29: equal within the rounding of the last printed digit; correlations between bins and between uncertainty components are not given by the table; the tabulated ratio is not everywhere the quotient of the tabulated fluxes: the median difference is 0.02%, but in 441-660 GV the table gives 0.2536 and the quotient is 0.2758 (PDF and CSV agree on all three numbers); the paper gives no reason. The figures repeat the difference: Fig. S9(c) shows the tabulated ratio, Fig. 3(c) the flux of Table SIV (marker positions read 2026-12-29). Use the tabulated ratio with its errors; the systematic errors of the two fluxes are correlated",
     "verification_strength": "full-text",
     "numeric_quotation_allowed": true,
     "last_reviewed": "2026-12-29",

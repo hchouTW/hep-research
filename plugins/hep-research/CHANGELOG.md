@@ -10,7 +10,7 @@ Software checks establish contract consistency only, not physical validity.
   there already). Every number was compared with the tables of the PDF. The Supplemental Material is now read; new claims C258-C264 hold the flux
   definition, the systematic errors, the selection, the primary and secondary components, the fits and the four classes of elements. Two points for users
   are noted in the records: the header of the official P/S file says "P/Si", and the Cl/Ar ratio at 441-660 GV (0.2878) is not the quotient of the two
-  published fluxes (0.394). The latest-result list was checked again on 2026-12-29.
+  published fluxes (0.394); the paper's figures show the same difference. The latest-result list was checked again on 2026-12-29.
 - trigger-selection, corrections of the tools (phase T6). `trigger_emulation_check.py online-inputs` recognises single precision written with 7, 8 or 9
   digits, and whole numbers above 2^24, so the same digitized numbers are no longer flagged as different. `trigger_rate.py` stops early on menus with
   too many kept patterns, where it needed half a minute and 0.9 GB, and its help says which copies of events are noticed. The warning of

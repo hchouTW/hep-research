@@ -174,6 +174,6 @@
    "definition": "the table gives bin edges only; the paper plots points at R~ calculated for a flux proportional to R^-2.7; plotting only, fits use bin integrals (P19)",
    "claim": "ams02:C258"
   },
-  "ams02:quotient_check": "the tabulated ratio is not everywhere the quotient of the tabulated fluxes: the median difference is 0.02%, but in 441-660 GV the table gives 0.2536 and the quotient is 0.2758 (PDF and CSV agree on all three numbers); the paper gives no reason. Use the tabulated ratio with its errors; the systematic errors of the two fluxes are correlated"
+  "ams02:quotient_check": "the tabulated ratio is not everywhere the quotient of the tabulated fluxes: the median difference is 0.02%, but in 441-660 GV the table gives 0.2536 and the quotient is 0.2758 (PDF and CSV agree on all three numbers); the paper gives no reason. The figures repeat the difference: Fig. S9(c) shows the tabulated ratio, Fig. 3(c) the flux of Table SIV (marker positions read 2026-12-29). Use the tabulated ratio with its errors; the systematic errors of the two fluxes are correlated"
  }
 }
