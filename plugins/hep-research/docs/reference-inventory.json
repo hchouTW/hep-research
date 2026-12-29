@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 43,
-   "bytes": 231431,
+   "bytes": 233293,
    "uncited": 0
   },
   "hep-review": {
@@ -5014,8 +5014,8 @@
   {
    "path": "skills/hep-ml/references/robustness-and-distribution-shift.md",
    "owner": "hep-ml",
-   "bytes": 24912,
-   "lines": 266,
+   "bytes": 26774,
+   "lines": 283,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5035,7 +5035,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "bf901ad4a 2026-12-28"
+   "last_commit": "74ff85c29 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",

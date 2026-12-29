@@ -55,15 +55,17 @@ that holds 60% of the weight count as 2.8. Then there is no p-value, only the di
 
 **Without a group column** rows count as independent, and nothing in the output can warn you. If rows belong together, equal
 samples are called shifted: with a flag shared by whole runs, beside 5,000 single rows, in 83 of 120 comparisons for 2% of 40
-runs, 93 for 5% of 40 and 80 for 1% of 100. Give the column of every sample that has runs, events with several rows, or files.
+runs, 93 for 5% of 40 and 80 for 1% of 100. Give the group column of every sample that has runs or
+events with several rows. The group is the smallest independent unit: a file or job number is one only when its rows depend on each other.
 
 **Grouped data.** Rows of one run or event move together, so many rows are little evidence. With a group column the
 p-values of the distances come from a bootstrap of whole groups within each sample, not from the number of rows.
 - `--group-column` names the column in both samples; `--reference-group-column` and `--target-group-column` when the
   names differ or only one sample is grouped (simulation without runs). Rows without a group column count as one group
-  each. Two different names mean different kinds of group: equal labels are then unrelated.
+  each. Two different names mean different kinds of group: equal labels are then unrelated, and a shift must also be larger than what
+  missed groups could explain (next section). Groups of one kind, such as runs in both samples, take one name.
 - Choose the largest unit that varies as a whole (run, period, simulation seed), not the event, when runs differ. When files only divide a
-  simulation, its unit is the event (or the row): with files as groups the false alarms described below come back.
+  simulation, its unit is the event (or the row): files beside runs under one column name give the false alarms described below.
 - What counts is the effective number of groups, 1 / sum of the squared weight shares: 20 equal runs count as 20, but 20
   runs of which one holds half of the rows count as 4.
 - One large run can take the power away even above 8. A test also counts as not run when its critical value
@@ -81,8 +83,8 @@ p-values of the distances come from a bootstrap of whole groups within each samp
   rows: the distance is compared with draws from the pooled fractions of the values, at the effective numbers of rows,
   and `ks.p` and `ks.critical_d` are the larger ones of the two tests. That does not cover two cases, in which the
   difference looks significant; look at the distance first.
-  - Similar numbers of groups that are not of the same kind: a flag in 2% of the rows of each of 40 simulation files beside a flag shared by 2% of
-    40 runs is `true` for equal samples in 48% of 240 comparisons (100 beside 100: 13%). Give the events as groups, or no group column for the simulation: then
+  - Similar numbers of groups that are not of the same kind, but have one column name: a flag in 2% of the rows of each of 40 simulation files beside a flag shared by 2% of
+    40 runs is `true` for equal samples in 48% of 240 comparisons (100 beside 100: 13%). Give the events as groups, no group column for the simulation, or at least two different names: then
     the condition of the next section applies.
   - A value with large weights that a weighted sample does not contain, beside an unweighted sample that does, for example
     weighted simulation beside data in runs. Nothing in the data shows these weights, and the report says `true` when
@@ -95,7 +97,7 @@ p-values of the distances come from a bootstrap of whole groups within each samp
   conservative.
 - `--seed` drives the split and the resampling. The default number of resamples is max(2000, 40 F / alpha).
 
-**Groups in one sample only, or clearly more groups in one** (simulation without runs, or with events as groups, beside data in runs). Whole runs can share a value, for example a flag of a dead
+**Groups in one sample only, clearly more groups in one, or groups of different kinds** (simulation without runs, or with events as groups, beside data in runs). Whole runs can share a value, for example a flag of a dead
 module in 2% of the runs. Then 40 runs hold none of it in 45% of the cases, and the single rows of the simulation cannot show that
 the value comes in runs. So a rejection of either test also needs a test that allows for groups the sample has missed: the
 fractions of the groups are compared with the fraction of the single rows by a likelihood ratio over all laws they could
@@ -107,11 +109,15 @@ follow. A value of the fraction h that no group has gets the probability (1 - h)
   period, its own groups against the reference). Both samples then have a free law of their group fractions, and groups count by weight. `not_run.detail`
   names both numbers. Without it, a value that many groups show and few groups miss was a false shift ever more often as the ratio
   grows: up to 5%, 9%, 37% and 35% of 240 comparisons at the ratios 1.6, 3, 12 and 60 for one flag, now at most 0.4%. From about 1.5 on, missed groups alone would exceed
-  the level of a single test. Below it nothing is added.
+  the level of a single test. Below it nothing is added for groups of one kind (one column name).
+- With **two different names** of the group columns the condition applies at every ratio, because the spread between groups of one kind says nothing about the values that
+  groups of the other kind have missed. 16 cases of files beside runs, or runs beside runs, gave no false shift in 240 comparisons each, with no decision in 3% to 52%; under one name the 40 files beside 40
+  runs at 2% gave 39%. The price: table "one name, two names" below. So give runs of both samples one name, and never give one name to files and runs.
 - So weak shifts are harder to find from this ratio on: 0.3 width between runs with offsets 0.3 is found in 97% of the cases with 56 beside 40 runs and in 58% with 64
   beside 40 (table below). With 20 runs the step is larger: 20 runs of 100 rows without offsets, shifted by 0.2, 0.3 and 0.5 width, are `true` in 97%, 100% and 100%
   of the cases beside 28 runs, and in 0%, 3% and 100% beside 40, the others without a decision; with offsets of 0.3 the shift of 0.5 is
-  `true` in 100% and 62%. Similar numbers of runs in both samples avoid this. Do not merge or drop groups to get below the ratio: that hides that groups share values.
+  `true` in 100% and 62%. Similar numbers of runs in both samples avoid this. For groups of one kind this loss is
+  avoidable in principle: the larger sample shows how often a value is shared, which the condition does not use; a permutation of whole groups between the samples would. Do not merge or drop groups to get below the ratio: that hides that groups share values.
 - What a sample in groups holds **less** of than the single rows is decided only if the share that is missing is large: about 22% with 20
   groups, 12% with 40, 5% with 100 and 2.5% with 200 for one flag among two features at `--alpha 0.05`; for a feature with many values 30%,
   17%, 7% and 4%, in the part of its range where the samples differ most. What it holds more of, and a shifted continuous feature, is found much as before (table below).
@@ -220,6 +226,17 @@ comparisons were `true` before the test for missed groups, 8 of them by the clas
 | shift of 0.5 width, offsets 0.3; correlation 0 against 0.5; beside 64 groups | 100%; 97% | 0%; 3% |
 | shift of 0.3 width, offsets 0.3; beside 56, 64, 80, 120, 2,500 groups | 97%, 58%, 68%, 80%, 91% | 0%, 37%, 30%, 18%, 9% |
 | flag in 4% against 1% in the 40; beside 2,500 groups | 0% | 100% |
+
+| Real change, 2 features, runs of 50 rows in both samples (100 to 200 comparisons each) | `true`, one name | `true`, two names |
+|---|---|---|
+| 40 beside 40, shift of 0.5 width, offsets 0.3; a flag of 30% lost; correlation 0 against 0.8 | 100% each | 99%, 100%, 100% |
+| 40 beside 40, shift of 0.3 width without offsets; with offsets 0.3 | 100%; 94% | 80%; 33% |
+| 40 beside 40, correlation 0 against 0.5 | 100% | 64% |
+| 40 beside 40 or 100 beside 100, flag in 1% against 4%; 40 beside 40, 4% against 1% | 100% each | 0% each |
+| 20 beside 20, offsets 0.3, shift of 0.5; 1 width | 99%; 100% | 23%; 100% |
+| 100 beside 100, offsets 0.3, shift of 0.3 width | 100% | 99% |
+
+With two names nearly all others have no decision.
 
 Before the test for missed groups all changes in groups of one sample only but the unequal runs (96%) and the 8 runs with a shift of 0.5 width (78%) were `true` each time. The price
 is paid for weak changes in few groups, where a few missed groups would explain the difference.

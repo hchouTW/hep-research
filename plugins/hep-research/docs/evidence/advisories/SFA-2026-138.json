@@ -25,7 +25,7 @@
    ],
    "database_specific": {
     "introduced_commit": "1a844ba0dba7c5f7b4507fcebc856ab958c9f7f4",
-    "fixed_commit": "adb390a9aa959a3c4f57e470ec5c397e6f7e8248",
+    "fixed_commit": "e787e9495ff3c8f6e6379731e7b1fa77aa180431",
     "introduced_basis": "the commit that added the script; first release that contains it"
    }
   }
@@ -35,7 +35,7 @@
    "shift_detected, drivers, ks.p, binned_chi2.p and the per-period ks_p"
   ],
   "bias": "p-values too small: with 20 runs of 100 rows per sample and a run-to-run offset of 0.3 sigma, 25 of 60 comparisons of equal populations were called shifted at 5% nominal. For features with ties p-values too large: a flag in 1% against 4% of 2,000 rows per sample was found in 29 of 100 comparisons. With groups in one sample only and a flag shared by whole groups, 11 (2% of 40 groups), 44 (5% of 40) and 2 (1% of 100) of 120 comparisons of equal populations were called shifted; with 2,500 groups of two rows in the other sample 26 (2% of 40) and 93 (5% of 40) of 300",
-  "trigger": "rows of one run, event or file that move together; the larger the offset between groups and the more rows per group, the stronger; without groups too, a feature with few distinct values (flags, counts, many zeros)"
+  "trigger": "rows of one run or event that move together; the larger the offset between groups and the more rows per group, the stronger; without groups too, a feature with few distinct values (flags, counts, many zeros)"
  },
  "applies_to": {
   "artifact_types": [
@@ -59,8 +59,8 @@
    "how_to_recognize": "JSON on stdout or the --domain-shift-out file; the method text names a grouped K-fold logistic two-sample test"
   }
  },
- "remedy": "Run domain_shift_report.py again on the same samples with the same options and the fixed version, also when there are no groups; add --group-column (or --reference-group-column, --target-group-column) where rows belong to runs, events or files. A shift reported before may disappear, and one in a feature with few distinct values may appear. With few or unequal groups the fixed version may give no decision (exit 3) or miss a shift; read critical_d and critical_auc. With groups in one sample only, or 1.5 times as many effective groups in one sample or more, it gives none when groups that the sample has missed could explain the difference; not_run says how large their share would be. Still wrong: similar numbers of groups of different kinds, for example 40 simulation files that all hold a value beside 40 runs of which 2% share it, 48% false shifts of 240; give the events of the simulation as groups.",
+ "remedy": "Run domain_shift_report.py again on the same samples with the same options and the fixed version, also when there are no groups; add --group-column (or --reference-group-column, --target-group-column) where rows belong to runs or to events with several rows; the group is the smallest independent unit, and a file or job number is none when its rows are independent. Give groups of one kind one column name in both samples and groups of different kinds two. A shift reported before may disappear, and one in a feature with few distinct values may appear. With few or unequal groups the fixed version may give no decision (exit 3) or miss a shift; read critical_d and critical_auc. With groups in one sample only, 1.5 times as many effective groups in one sample or more, or two different names of the group columns, it gives none when groups that the sample has missed could explain the difference; not_run says how large their share would be. Still wrong: similar numbers of groups of different kinds under one column name, for example 40 simulation files that all hold a value beside 40 runs of which 2% share it, 48% false shifts of 240; give the events of the simulation as groups.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/adb390a9aa959a3c4f57e470ec5c397e6f7e8248"
+  "https://github.com/hchouTW/hep-research/commit/e787e9495ff3c8f6e6379731e7b1fa77aa180431"
  ]
 }
