@@ -1536,7 +1536,7 @@ class NarrowPeak(unittest.TestCase):
                     for got, e in zip(out["theta_errors"], want):
                         self.assertAlmostEqual(got / e, 1.0, delta=0.05)
                 else:
-                    self.assertEqual(out["status"], "failed")
+                    self.assertEqual((code, out["status"]), (1, "refused"))
 
     def test_negative_control_with_a_step_of_the_parameter(self):
         w, x, y, want = self.points(5e-5)

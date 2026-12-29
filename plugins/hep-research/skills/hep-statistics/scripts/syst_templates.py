@@ -92,6 +92,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 
 import argparse
 import copy
+import itertools
 import json
 import math
 import sys
@@ -275,8 +276,46 @@ def asimov(ts: TemplateSet, mu: float) -> tuple[list, list]:
     return ts.model.expected(mu, [0.0] * ts.k), ts.model.aux_obs()
 
 
+SIDE_TOL = 0.02     # an error of mu may lie this far outside the errors of the sides of a kink
 KINK_NOTE = ("no-error: the best fit lies at 0 of {}, where its piecewise interpolation (code0 or code1) changes its slope. mu_hat is certified, "
              "but -ln L has no second derivative there and so no Hessian error; use code4p or code4, or a profile interval")
+
+
+def _one_side(d: dict, sign: int, bins: list) -> dict:
+    """The nuisance d with the variation of one side of theta = 0 continued to the other: smooth, and equal to d on that side."""
+    given, other = (("up", "down") if sign > 0 else ("down", "up")) if d["kind"].endswith("_shape") else (("hi", "lo") if sign > 0 else ("lo", "hi"))
+    if d["kind"].endswith("_shape"):
+        nominal = [x["b" if d["kind"] == "background_shape" else "s"] for x in bins]
+        return {**d, other: [2.0 * v - u for u, v in zip(d[given], nominal)]}
+    return {**d, other: 1.0 / d[given] if d["interpolation"] == "code1" else 2.0 - d[given]}
+
+
+def _errors_of_the_sides(ts: TemplateSet, counts: list, aux: list, x: list, idx: list, sides: dict) -> list | None:
+    """sigma_mu at x on each combination of the sides (sides: position in x -> signs) of the kinked nuisances, each from the Hessian of the
+    smooth -ln L of that combination; None when one of them has none, or falls from x, so that the kink itself holds the fit."""
+    out = []
+    for signs in itertools.product(*sides.values()):
+        nuis = list(ts.nuis)
+        for i, sign in zip(sides, signs):
+            nuis[i - 1] = _one_side(nuis[i - 1], sign, ts.bins)
+        model = ll._ShapeModel(ts.bins, nuis, ts.chol)
+
+        def smooth(v, model=model):
+            return model.nll(v[0], list(v[1:]), counts, aux)
+        hess, _ = iv.checked_hessian(smooth, x, idx, [0])
+        if hess is None:
+            return None
+        try:
+            size = [math.sqrt(1.0 / hess[a][a]) for a in range(len(idx))]
+            slope = [(smooth([v + 1e-2 * s * (j == i) for j, v in enumerate(x)]) - smooth([v - 1e-2 * s * (j == i) for j, v in enumerate(x)]))
+                     / (2e-2 * s) for i, s in zip(idx, size)]
+            step = solve(hess, [[g, 1.0 if a == 0 else 0.0] for a, g in enumerate(slope)], error=TemplateError, what="Hessian")
+        except (TemplateError, LinAlgError, ValueError, ZeroDivisionError):
+            return None
+        if not (step[0][1] > 0 and 0.5 * sum(g * v[0] for g, v in zip(slope, step)) < iv.DNLL_TOL):
+            return None
+        out.append(math.sqrt(step[0][1]))
+    return out
 
 
 def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: float = 0.0,
@@ -338,7 +377,17 @@ def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: f
                 out["sigma_mu"] = math.sqrt(col[0][0]) if col[0][0] > 0 else None
             except (TemplateError, LinAlgError):
                 out["sigma_mu"] = None
-            on = iv.at_kinks(found.plain, r.x, kinks, free, lower, upper) if out["sigma_mu"] is None and kinked and hess is not None else None
+            on = iv.at_kinks(found.plain, r.x, kinks, free, lower, upper) if kinked and hess is not None else None
+            if out["sigma_mu"] is not None and any(i in idx for i in kinks):
+                held = [i for i in kinks if on is not None and on.at_bound.get(i) == "kink"]
+                errors = _errors_of_the_sides(ts, counts, aux, on.x if held else r.x, idx,
+                                              {i: (1, -1) if i in held else (1,) if r.x[i] > 0 else (-1,) for i in kinks if i in idx})
+                if errors is None and held:
+                    out["sigma_mu"] = None
+                elif errors and not (1 - SIDE_TOL) * min(errors) <= out["sigma_mu"] <= (1 + SIDE_TOL) * max(errors):
+                    out["sigma_mu"] = None if held else errors[0]      # differences taken across a kink mix the two sides
+                if out["sigma_mu"] is not None:
+                    on = None
             if on is not None and on.nll <= r.nll + iv.DNLL_TOL:       # the minimum is on the kink itself: the Hessian beside it has no meaning
                 r, hess, out["mu_hat"], out["theta"], out["nll"] = on, None, on.x[0], dict(zip(ts.names, on.x[1:])), on.nll
                 out["at_bound"] = {("mu" if i == 0 else ts.names[i - 1]): s for i, s in on.at_bound.items()}
