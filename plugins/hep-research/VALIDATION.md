@@ -9207,5 +9207,18 @@ the stated logic proves it; `docs/dev/trigger-selection/rule-inputs.md` lists wh
 The two runs on main after 0.94.0 failed in the job `optional-selection`, which pull requests skip: `tests.skills.hep_detector.test_trigger_rate` has a test that
 needs uproot and was not in `tools/optional_modules.json`. No test failed. It is listed now for `columnar` and `root-uproot`.
 
+Live routing, claude-sonnet-5-5, isolation `setting-sources`, records `evals/routing/results/trigsel-*.json` (USD 7.21 before and USD 5.85 after the change of the two
+descriptions; the runs after it were made on the uncommitted text that this branch then committed):
+
+| Cases | Before | After |
+|---|---|---|
+| 32 trigger cases, first try, strict | 23 | 29 |
+| `ts-score-1`, `ts-score-nat-1`, `ts-stream-nb-1`, `ts-burst-nat-1`, three tries each | 0 of 12 | 12 of 12 |
+| `ts-live-nb-1` (live fraction with dead time), three tries | 0 of 3 | 0 of 3, answered without a skill |
+| neighbours from hep-detector, hep-measurement, hep-ml | 27 of 27 | 22 of 22 (the first 22 of them; the budget ended there) |
+
+After the change two more cases missed, one try each: `ts-turnon-nb-1` (before: 1 of 3 right) and `ts-size-1`, which had passed before and now went to hep-measurement. One try
+does not tell chance from a side effect; it is open. The four repaired cases also chose the wording, so their result is no independent test.
+
 A first version also compared path and reference where a condition of the path holds. The oracle refuted it, since such a condition can depend on the measured
 variable, so it was taken out: these designs are unresolved, not errors. Passing checks show software consistency, not physical validity.

@@ -11,6 +11,9 @@ Software checks establish contract consistency only, not physical validity.
   asks for more channels than its reference in the same window is no longer unresolved. **Existing files:** a design of contracts 3.40 keeps its
   result; a path that never fires is then a warning. What the rules still cannot prove is in `docs/dev/trigger-selection/rule-inputs.md`.
 - hep-ml hands a cut on a trained score under a trigger-rate or bandwidth budget to hep-measurement.
+- The descriptions of hep-measurement and hep-detector name more trigger topics: thresholds, score cuts and what to discard within a rate or bandwidth
+  limit (hep-measurement), accidentals and dead time (hep-detector). In live runs, 29 of 32 trigger questions reach the right skill at the first try,
+  before 23. A short dead-time question is still answered without a skill.
 - **AMS-02: the heavy-nuclei paper PRL 136, 241002 (2026; doi 10.1103/d2vf-fw3v) is recorded in full.** Ten new dataset records with values from the
   official AMS tables: the P, Cl, Ar, K and Ca fluxes, the F and S fluxes updated to 13.5 years, and the P/S, Cl/Ar and K/Ca ratios (the Si flux was
   there already). Every number was compared with the tables of the PDF. The Supplemental Material is now read; new claims C258-C264 hold the flux
