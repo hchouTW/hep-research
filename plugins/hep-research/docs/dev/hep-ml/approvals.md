@@ -19,3 +19,5 @@ Date 2026-12-28. Origin: `author` (answers of that day), `discovered` (driver `f
 | Q1: up to 5 more core-hours, beyond 1.5 times its card and from the 30% reserve, for its final checks (2026-12-28) | yes; Q1 only | author |
 | Q3: up to 3 more core-hours, beyond 1.5 times its card; I: up to 6 more, within its own limit; both from the 30% reserve (2026-12-28) | yes; these two only | author |
 | FIX-2: up to 4 more core-hours, beyond 1.5 times its card (22 in all), from the 30% reserve (2026-12-29) | yes; FIX-2 only | author |
+| Packages L, K and H, parked for the budget, are done after all (2026-12-29: "do three package L, K, H", after options with estimates). Limits from those estimates: L 17.6 core-hours in all, K 60, H 70, also from the 30% reserve | yes; these three only | author |
+| Total budget raised from 1,000 to 1,100 core-hours, for the packages L, K and H (2026-12-29: "allow use more core-hour", answer to exactly this question). Report at 80% of it (880) | yes | author |

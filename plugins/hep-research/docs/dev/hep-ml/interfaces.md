@@ -42,7 +42,9 @@ split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pairs=
 - `alpha`: error rate of this test alone. The caller does the halving. `seed`: integer; the same inputs and seed give the same result.
 - `classifier`: `"logistic"` or `"bdt"` (needs the extra `bdt`). `pairs`: `"all"`, or a list of pairs of feature indices.
 - `same_group_kind`: a label that occurs in both samples goes to the same side in both. False when the two group columns
-  name different kinds of group.
+  name different kinds of group. False also asks for the test for missed groups (below) at every ratio of the numbers of groups; pass true when
+  both samples have groups of one kind. `correct_inputs.py` takes it from the user, default: true if both tables name the same group column; its
+  record states the value used.
 - The reference is class 0, the target class 1; AUC = P(score of target > score of reference), ties count half.
 
 | Returned key | Type | Meaning |
@@ -63,6 +65,9 @@ of test groups (1 / sum of the squared weight shares) and the training rows of e
 needed and what helps. `too-few-groups` also covers too few effective groups or degrees of freedom, and a critical AUC of 1 or more: such a test
 could not reject. `auc`, `auc_se`, `dof` and `critical_auc` may then have values, while `rejects`, `t` and `p` are null. So a consumer reads
 `status` first and never takes a test that did not run as "no shift".
+Test for missed groups (FIX-2): `too-few-groups` also when one sample has at least 1.5 times the effective groups of the other, or is the only one
+without groups, or the groups are of different kinds, and groups that the smaller sample missed could explain the difference. `p` is then the larger of
+both p-values at every level.
 
 A test that cannot run is returned as `"not-run"`; it is no exception. Bad input (shapes, non-finite values, negative
 weights, unknown option) raises `ValueError`. Every key is always present. No value is NaN or infinite.
