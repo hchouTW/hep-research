@@ -1,0 +1,87 @@
+{
+ "unseen": {
+  "rows": [
+   {
+    "case": "U1, null",
+    "result": "15 of 400",
+    "condition": "at most 33",
+    "met": true
+   },
+   {
+    "case": "U2, factor",
+    "result": "stated 1.000, found 0.993",
+    "condition": "difference at most 0.10",
+    "met": true
+   },
+   {
+    "case": "U2, shift",
+    "result": "stated 0.998, found 0.983",
+    "condition": "difference at most 0.10",
+    "met": true
+   },
+   {
+    "case": "U2, decorrelate",
+    "result": "stated 1.000, found 0.998",
+    "condition": "difference at most 0.10",
+    "met": true
+   },
+   {
+    "case": "U3, only-correlation",
+    "result": "stated 0.998",
+    "condition": "at least 0.95",
+    "met": true
+   },
+   {
+    "case": "U3, only-tail",
+    "result": "stated 0.963",
+    "condition": "at least 0.95",
+    "met": true
+   },
+   {
+    "case": "U3, only-width",
+    "result": "stated 0.992",
+    "condition": "at least 0.95",
+    "met": true
+   },
+   {
+    "case": "U3, only-zeros",
+    "result": "stated 1.000",
+    "condition": "at least 0.95",
+    "met": true
+   }
+  ],
+  "not_met": []
+ },
+ "weak": {
+  "rows": [
+   {
+    "case": "U4, factor",
+    "result": "stated 0.533, found 0.505",
+    "condition": "difference at most 0.10",
+    "met": true
+   },
+   {
+    "case": "U4, shift",
+    "result": "stated 0.580, found 0.542",
+    "condition": "difference at most 0.10",
+    "met": true
+   },
+   {
+    "case": "U4, decorrelate",
+    "result": "stated 0.626, found 0.615",
+    "condition": "difference at most 0.10",
+    "met": true
+   }
+  ],
+  "not_met": []
+ },
+ "largest": {
+  "rows_per_sample": 200000,
+  "features": 10,
+  "bins": 10,
+  "status": "ok",
+  "verdict": "no-difference-found",
+  "seconds": 111.0,
+  "peak_memory_gb": 0.4
+ }
+}

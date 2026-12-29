@@ -11,7 +11,8 @@ the selection and the metrics use the signed weights. Keys of the configuration:
   resample_missing  {feature: {"fill": number, "indicator_distance": positive number}} for features with missing values: in the
                     distance the value is replaced by fill, and an event that has the feature is further away by
                     indicator_distance (in units of the scale) from one that lacks it. Without it missing values are refused.
-A negative weight that is left ends the run as incomplete. Where the weights of a cell sum to zero, rounding can leave a tiny negative
+A negative weight that is left ends the run as incomplete; in the validation part only with early stopping, since nothing else reads
+these weights ("n_negative_after" of the part then still counts it). Where the weights of a cell sum to zero, rounding can leave a tiny negative
 number: one below 1e-12 of the event's own weight becomes zero, and "rounded_to_zero" counts these events.
 """
 from __future__ import annotations
@@ -173,7 +174,8 @@ def resampling_distance(state: dict, train) -> tuple:
 
 
 def resampled_weights(state: dict, signed, train, validation):
-    """The signed weights after cell resampling in the training and in the validation rows of one fold, class by class."""
+    """The signed weights after cell resampling in the training and in the validation rows of one fold, class by class. A
+    negative weight that is left ends the run, in the validation rows only if early stopping reads them."""
     from hep_metrics import cell_resample  # here, not at the top: it imports NumPy, and --help must work without it
     np, y, changed, cells = state["np"], state["y"], signed.copy(), []
     points, scale = resampling_distance(state, train)
@@ -190,12 +192,15 @@ def resampled_weights(state: dict, signed, train, validation):
                 report = {**{key: found[key] for key in report}, "n_negative_after": int((changed[rows] < 0).sum())}
             cells.append({"part": part, "class": name, "rows": len(rows), "n_negative_before": negative, **report, "rounded_to_zero": rounded})
     state["resampling"]["folds"].append({"scale": scale, "cells": cells})
-    left = [c for c in cells if c["n_negative_after"]]
+    stops = int(state["cfg"]["early_stopping_rounds"]) > 0
+    left = [c for c in cells if c["n_negative_after"] and (stops or c["part"] == "training")]
     if left:
         state["weights"]["resampling"] = state["resampling"]
         raise Stop("incomplete", weights=state["weights"], reason=(
             f"negative weights remain after the resampling for test fold {len(state['resampling']['folds']) - 1}: "
             + ", ".join(f"{c['n_negative_after']} {c['class']} event(s) of the {c['part']} part" for c in left)
+            + (" (used for early stopping; a larger validation_fraction or early_stopping_rounds 0 can help)"
+               if {c["part"] for c in left} == {"validation"} else "")
             + ". Either the weights of the class sum to less than zero there, or an event with a negative weight has a copy at the same "
             "point (cell_resample then can leave it negative): use more events per fold, or remove or merge the copies"))
     return changed

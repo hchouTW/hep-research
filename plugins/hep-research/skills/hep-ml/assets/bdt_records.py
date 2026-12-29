@@ -18,6 +18,7 @@ import csv
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -31,6 +32,8 @@ from bdt_weights import weights_record  # noqa: E402
 
 DEFAULTS = {"domain_events": 10_000, "domain_max_patterns": 20}
 RESULT_FILES = ("scores.csv", "model_fold*", "domain_model_*.json")  # patterns of the files that only a finished training writes
+# every file that a run writes into --out-dir
+RUN_FILE = re.compile(r"(fold_manifest|split_report|run_summary)\.json|scores\.csv|model_fold\d+\.(json|ubj)|domain_model_\d+\.json")
 SAMPLE_KINDS = ("simulation", "data", "mixed")
 HELD_OUT = 200  # the 99.5% rank of n held-out values, ceil(0.995 (n + 1)), exists for n >= 199 only
 MINIMUM_ROWS = 2 * HELD_OUT  # as many rows for the fit
@@ -250,24 +253,13 @@ def write_domain_models(state: dict) -> dict:
 # ---------------------------------------------------------------- what a new sample is compared with
 
 def rounded_sentinels(state: dict) -> dict:
-    """Features that hold their declared sentinel rounded to single precision: the trainer compares exactly and took these
-    values for numbers."""
-    np, cfg, found = state["np"], state["cfg"], {}
-    for j, name in enumerate(cfg["features"]):
-        if name not in cfg["missing_values"]:
-            continue
-        declared = float(cfg["missing_values"][name])
-        with np.errstate(over="ignore"):
-            stored = float(np.float32(declared))
-        if stored != declared and math.isfinite(stored) and (rows := int((state["x"][:, j] == stored).sum())):
-            found[name] = {"declared": declared, "stored": stored, "rows": rows}
-    for name, value in found.items():
-        text = (f"feature {name!r}: {value['rows']} rows hold {value['stored']!r}, the sentinel {value['declared']!r} rounded to single "
-                "precision. They were trained as ordinary values, not as missing ones. Store the column as float64, or declare the "
-                "rounded value in missing_values")
+    """Features with numbers that equal their sentinel only in single precision: missing values as declared, but the user should know."""
+    for name, value in state["rounded_sentinels"].items():
+        text = (f"feature {name!r}: {value['rows']} rows hold {value['stored']!r}, which equals the sentinel {value['declared']!r} in single "
+                "precision. They were taken as missing values")
         state["warnings"].append(text)
         print(f"WARNING: {text}", file=sys.stderr)
-    return found
+    return state["rounded_sentinels"]
 
 
 def add_sample_records(state: dict) -> None:
@@ -288,8 +280,18 @@ def add_sample_records(state: dict) -> None:
 
 # ---------------------------------------------------------------- stages
 
+def keep_manifest(path: Path, out_dir: Path) -> None:
+    """Refuses a manifest of the user that this run would replace or remove, also through a link."""
+    for written in sorted(out_dir.iterdir()) if out_dir.is_dir() else ():
+        if RUN_FILE.fullmatch(written.name) and written.exists() and written.samefile(path):
+            raise InputError(f"fold_manifest {path} is {written}, a file that this run writes: it would be lost. Copy the manifest to another "
+                             "folder, or choose another --out-dir")
+
+
 def open_output(args, state: dict) -> None:
     out_dir = Path(args.out_dir)
+    if (manifest := state["cfg"].get("fold_manifest")) is not None:
+        keep_manifest(manifest.path, out_dir)
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "run_summary.json").unlink(missing_ok=True)  # it would name files of an earlier run
@@ -339,7 +341,8 @@ def write_summary(args, state: dict) -> None:
         "split_manifest": str(state["split_manifest"].resolve()), "split_manifest_sha256": state["split_manifest_sha256"],
         "split_check": {"tool": "check_split_integrity.py", "result": "pass", "report": str(state["split_report"].resolve())},
         "training_domain": domain,
-        "preprocessing": ([{"step": "missing-value sentinels to NaN", "features": cfg["missing_values"]}]
+        "preprocessing": ([{"step": "missing-value sentinels to NaN", "features": cfg["missing_values"],
+                            "single_precision": True}]
                           if cfg["missing_values"] else []),
         "weights": weights_record(args, state),
         "model_hash": state["model_hash"], "models": state["model_files"],

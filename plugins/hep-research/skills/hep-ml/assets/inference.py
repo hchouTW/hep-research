@@ -30,8 +30,23 @@ read with the old per-feature range and pinv-Mahalanobis check, and the summary 
 "prior_shift" when present) to a classifier. Two classes: temperature, Platt or isotonic. More classes: temperature or
 vector scaling of the log-probabilities; its "classes" must equal the labels of the model, in order. A calibration
 whose model_hash names another model is refused (exit 2); one without a model_hash is applied with a warning (F-08).
+Every warning in the calibration file is passed on, and a map that is biased, worse than none, undecided or judged on its own
+fit sample gives a warning of its own ("calibration" has outcome, verdict and the texts). So does a map whose log-odds are still
+biased, though its outcome, which compares the ECE before and after, does not say so: significantly, and by a factor of 1.25 for
+all odds, by 2 in a bin, or with an ECE above twice its floor. "bias_after" has the offset of every class, also a small one. The
+map is applied all the same.
 --split-manifest FILE compares a manifest with the split_manifest_sha256 recorded at training and reports a
 difference (split_manifest_check, warnings). The summary carries the checkpoint's model_hash.
+
+Training events. A model scores the events it was trained on better than new ones. "training_events" counts the rows whose
+id is in the training, validation or test part of the split, or in none (unlisted): of the --split-manifest that has the recorded hash (or of any that is
+given, when no hash is recorded), else of the file that the checkpoint names, if it is still there unchanged. Rows of the
+training part give a warning, and so does a table without a single listed id, because ids in another spelling look like new
+events. Rows of the validation part give only the number, and so do rows that you declare to be data
+(--sample-kind data or --status observed): data often have the event numbers of a simulation. Look at the number yourself
+for a model trained on data. Without such a file or an id column the status is "not-checked", with the reason and no
+warning. Equal ids mean the same event here: another production that numbers its events alike needs a prefix. The numbers
+also stand in the sidecar of a scored sample; score_systematics.py reads them there.
 
 External scores (ML3 extensions): --external-scores SCORES.csv (columns id, score) from another tool (TMVA, LightGBM)
 go through the same checks without a checkpoint and without PyTorch: --model-file (the external model; its sha256 is
@@ -46,7 +61,7 @@ The checkpoint is loaded with weights_only=True (tensors and plain containers on
 full unpickle, which can execute arbitrary code: only for files you trust.
 Output: per-row CSV (--output) or, without an output file, the rows inside the JSON summary on stdout. The column is
 score, or score_<class> with more than two classes; with --calibration it holds the calibrated score.
---scored-sample FILE writes the scored sample that score_systematics.py and compare_quantized_scores.py read: the
+--scored-sample FILE writes the scored sample that score_systematics.py reads: the
 columns id, fold (empty), score, calibrated_score (only with --calibration; score is then the model output),
 out_of_domain, ood_reasons and the --keep-columns with their cells unchanged, and the sidecar FILE.json with the
 hashes, the calibration and the fold rule. It needs an id column without repeated values.
@@ -121,7 +136,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--calibration", help="calibration.py output whose map is applied to the class probabilities; "
                         "refused when its model_hash names another model")
     parser.add_argument("--split-manifest", help="split manifest to compare with the one the model was trained on "
-                        "(split_manifest_sha256 in the checkpoint); a difference is reported")
+                        "(split_manifest_sha256 in the checkpoint); a difference is reported. It also tells which rows "
+                        "are training events, if the file named in the checkpoint is gone")
     parser.add_argument("--device", default="auto")
     parser.add_argument("--batch-size", type=int, default=4096, help="rows per call of the model (memory only)")
     parser.add_argument("--unsafe-full-unpickle", action="store_true",
@@ -137,14 +153,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from check_surrogate_domain import DomainModel  # noqa: E402  (one domain method; PML-WP0.7)
 from table_reader import MissingDependency, iter_table, table_columns  # noqa: E402
-from training_data import (InputError, apply_particle_preprocessing, apply_preprocessing, first_particles,  # noqa: E402
-                           summary_features)
-try:
-    from training_data import is_sentinel
-except ImportError:  # JN-3 removes this copy of the rule in I7: training_data has the function from lane D1 on
-    def is_sentinel(values: np.ndarray, sentinels) -> np.ndarray:
-        """Equal to a sentinel, also when the table stored it in single precision."""
-        return np.isin(values, [v for s in sentinels for v in (float(s), float(np.float32(s)))])
+from training_data import (InputError, apply_particle_preprocessing, apply_preprocessing, canonical_key,  # noqa: E402
+                           first_particles, is_sentinel, summary_features)
 
 _EXTERNAL = __name__ == "__main__" and "--external-scores" in sys.argv[1:]
 try:
@@ -498,7 +508,149 @@ def legacy_domain_flags(x: np.ndarray, features: list[str], domain: dict) -> lis
     return reasons
 
 
+# ---------------------------------------------------------------- events of the training
+
+def training_manifest(given: str | None, meta: dict) -> tuple[dict | None, str | None]:
+    """The split that the model was trained on, or None and the reason. The hash in the checkpoint decides; without one, the
+    given file is taken at its word."""
+    recorded, named = meta.get("split_manifest_sha256"), meta.get("split_manifest")
+    for path in (given, named if recorded and isinstance(named, str) else None):
+        if not path or not Path(path).is_file():
+            continue
+        content = Path(path).read_bytes()
+        if recorded and "sha256:" + hashlib.sha256(content).hexdigest() != recorded:
+            continue
+        try:
+            return json.loads(content), None
+        except ValueError as exc:
+            return None, f"{path} is no JSON file: {exc}"
+    return None, ("no split manifest with the hash in the checkpoint: give the one of the training with --split-manifest" if recorded
+                  else "the checkpoint records no hash of its split manifest; give the manifest with --split-manifest")
+
+
+def training_events(ids: list | None, exact: bool, given: str | None, meta: dict) -> dict:
+    """How many rows have an id of the training, validation and test part of the split, and of none ("unlisted"). ids: the stored
+    cells, None without an id column. exact: False when a floating-point column cannot hold these numbers one by one."""
+    def unknown(reason):
+        return {"status": "not-checked", "train": None, "val": None, "test": None, "unlisted": None, "reason": reason}
+    if ids is None:
+        return unknown("the table has no id column")
+    if not exact:
+        return unknown("the ids are floating-point numbers too large for single steps; store them as integers or text")
+    manifest, reason = training_manifest(given, meta)
+    if reason:
+        return unknown(reason)
+    if not isinstance(manifest, dict) or "train" not in manifest:
+        return unknown("the split manifest has no part 'train'")
+    parts = {"train": manifest["train"], "val": manifest.get("val", manifest.get("validation", [])),
+             "test": manifest.get("test", [])}
+    if not all(isinstance(part, list) for part in parts.values()):
+        return unknown("the parts of the split manifest are no lists")
+    try:
+        keys, listed = [canonical_key(i) for i in ids], {name: set(map(canonical_key, part)) for name, part in parts.items()}
+    except ValueError as exc:
+        return unknown(f"an id cannot be compared: {exc}")
+    return {"status": "checked", **{name: sum(k in part for k in keys) for name, part in listed.items()},
+            "unlisted": sum(not any(k in part for part in listed.values()) for k in keys), "reason": None}
+
+
+def training_event_warnings(record: dict, ids: list) -> list[str]:
+    rows = len(ids)
+    if rows and record["unlisted"] == rows:
+        return [f"none of the {rows} ids (the first is {ids[0]!r}) stands in the split manifest of the training. That is right for an "
+                "independent sample. If the rows come from the sample of the training, their ids are spelled in another way and events "
+                "that the model was trained on were not found"]
+    if not record["train"]:
+        return []
+    return [f"{record['train']} of {rows} rows have the id of an event in the training part of the split. The model scores its "
+            "training events better than new ones: efficiencies, templates and calibrations made from them are wrong. Score the test "
+            "part or an independent sample. If these are other events that are numbered alike, give their ids a prefix"]
+
+
 # ---------------------------------------------------------------- calibration
+
+JUDGED = {"biased": "the map is biased on its evaluation sample",
+          "worse": "the scores are worse after the map than before it",
+          "inconclusive": "the evaluation sample does not decide whether the scores are calibrated after the map"}
+
+
+# [Proposal] a bias after the map is worth a warning from these sizes on; the first two are the limits of "compatible" in calibration.py
+COMMON_FACTOR, BIN_FACTOR, ECE_OVER_FLOOR, SIGNIFICANT = 1.25, 2.0, 2.0, 3.0
+
+
+def log_odds_after(doc: dict) -> list[tuple[str | None, dict, dict]]:
+    """(class, None for two; its table of the log-odds after the map; the block with its ECE) of every class in the file."""
+    tables = doc["log_odds"].get("after") if isinstance(doc.get("log_odds"), dict) else None
+    if not isinstance(tables, dict):
+        return []
+    if not doc["calibration"].get("classes"):
+        return [(None, tables, doc["metrics"] if isinstance(doc.get("metrics"), dict) else {})]
+    per_class = doc["per_class"] if isinstance(doc.get("per_class"), list) else []
+    ece = {r["class"]: r for r in per_class if isinstance(r, dict) and isinstance(r.get("class"), str)}
+    names = [c for c in doc["calibration"]["classes"] if isinstance(tables.get(c), dict)]
+    return [(c, tables[c], ece.get(c, {})) for c in names]
+
+
+def bias_left(table: dict, ece: dict) -> str | None:
+    """The size of a significant bias of the log-odds after the map, None if there is none or it is too small to matter."""
+    if table.get("verdict") != "biased":
+        return None
+
+    def size(row, value, error, limit):
+        """(factor, text) when the bias is significant and its factor above the limit."""
+        found = row.get(value), row.get(error)
+        if not is_numbers(list(found)) or abs(found[0]) < max(SIGNIFICANT * found[1], math.log(limit)):
+            return None
+        return abs(found[0]), f"too {'high' if found[0] > 0 else 'low'} by a factor of {math.exp(min(abs(found[0]), 700)):.3g}"
+    parts, offset = [], size(table, "offset", "offset_uncertainty", COMMON_FACTOR)
+    if offset:
+        parts.append(f"all odds {offset[1]}")
+    rows = [r for r in table["bins"] if isinstance(r, dict)] if isinstance(table.get("bins"), list) else []
+    bins = [(*found, r) for r in rows if (found := size(r, "bias", "uncertainty", BIN_FACTOR))]
+    if bins:
+        _, text, row = max(bins, key=lambda b: b[0])
+        limits = [f"{word} {row[end]:.3g}" for word, end in (("from", "lo"), ("up to", "hi")) if is_number(row.get(end))]
+        parts.append(f"the odds {text} for log-odds {' '.join(limits) or 'of any size'}")
+    left, floor = ece.get("ece_after"), ece.get("ece_floor_after")
+    if is_numbers([left, floor]) and left > ECE_OVER_FLOOR * floor:
+        parts.append(f"ECE {left:.2g}, where {floor:.2g} is expected from the number of events")
+    if parts and is_numbers([table.get("offset"), table.get("offset_uncertainty")]):
+        parts.append(f"offset {table['offset']:+.3g} +- {table['offset_uncertainty']:.2g}")
+    return ", ".join(parts) or None
+
+
+def bias_warnings(doc: dict, texts: list[str]) -> list[str]:
+    """One text with the classes whose log-odds are still biased after the map. calibration.py says it itself only when its outcome
+    rests on the log-odds; then the texts of the file are enough."""
+    if any("the calibrated log-odds are biased" in text for text in texts):
+        return []
+    found = [(name, bias_left(table, ece)) for name, table, ece in log_odds_after(doc)]
+    said = "; ".join(size if name is None else f"class {name!r}: {size}" for name, size in found if size)
+    return [f"the log-odds are still biased after the map on its evaluation sample ({said}). Its class fractions or its shapes are not "
+            "those of the fit sample, or the map cannot describe the error"] if said else []
+
+
+def calibration_texts(doc: dict) -> list[str]:
+    """The warnings in the output of calibration.py, each once. Files of older versions may lack every one of these lists."""
+    found = []
+    for texts in (doc.get("warnings"), doc["calibration"].get("warnings"), doc.get("map_warnings")):
+        found += [texts] if isinstance(texts, str) else [t for t in texts if isinstance(t, str)] if isinstance(texts, list) else []
+    return list(dict.fromkeys(found))
+
+
+def calibration_warnings(path: str, doc: dict) -> list[str]:
+    """What a user of the map must know: how it was judged, and every warning of the file."""
+    block = doc["calibration"]
+    words = dict.fromkeys(w for w in (block.get("outcome"), doc.get("verdict")) if isinstance(w, str) and w in JUDGED)
+    judged = [JUDGED[w] for w in words]
+    if not judged and doc.get("inconclusive_tests"):  # two classes: the verdict rests on the ECE, the test of the log-odds is undecided
+        judged.append(JUDGED["inconclusive"])
+    check = block.get("sample_check")
+    if isinstance(check, dict) and check.get("disjoint") is False:
+        judged.append("the map was judged on its own fit sample, which says nothing about other events")
+    texts = calibration_texts(doc)
+    return [f"{path}: {text}" for text in [*judged, *bias_warnings(doc, texts), *texts]]
+
 
 def read_calibration(path: str, model_hash: str, labels: list[str] | None, warnings: list) -> dict:
     """The output of calibration.py, checked against the model. labels: the class names of a model with more than two
@@ -542,13 +694,17 @@ def read_calibration(path: str, model_hash: str, labels: list[str] | None, warni
     if made_for is None:
         warnings.append(f"{path} does not name the model it was made for (no model_hash): it cannot be checked "
                         "against this checkpoint; rerun calibration.py with --model-hash or --run-summary")
+    warnings += calibration_warnings(path, doc)
     return doc
 
 
 def calibration_record(path: str, doc: dict) -> dict:
     record = {"file": path, "method": doc["calibration"]["method"],
               "prior_ratio_change": (doc.get("prior_shift") or {}).get("prior_ratio_change"),
-              "model_hash": doc.get("model_hash")}
+              "model_hash": doc.get("model_hash"), "outcome": doc["calibration"].get("outcome"),
+              "verdict": doc.get("verdict"), "warnings": calibration_texts(doc),
+              "bias_after": [{"class": name, **{k: table.get(k) for k in ("verdict", "offset", "offset_uncertainty")}}
+                             for name, table, _ in log_odds_after(doc)]}
     if "ratio_working_points" in doc:
         record["ratio_working_points"] = doc["ratio_working_points"]
     return record
@@ -649,7 +805,7 @@ def score_table(model, device, meta: dict, args, stored: list[str]) -> dict:
     kind = "raw" if meta.get("task") == "regression" else "probability"
     checked, domain = domain_features(meta), meta["training_domain"]
     out = {"ids": [], "values": [], "usable": [], "reasons": [], "cells": {c: [] for c in stored}, "truncated": 0,
-           "sentinels": {}, "model_flags": 0, "range_failures": 0}
+           "sentinels": {}, "model_flags": 0, "range_failures": 0, "exact_ids": True}
     for first, rows, numbers, cells in table_chunks(args.input, numeric, as_stored, args.tree):
         part = model_inputs(numbers, cells, rows, meta)
         usable = part["usable"]
@@ -666,6 +822,9 @@ def score_table(model, device, meta: dict, args, stored: list[str]) -> dict:
                        else [["outside:non-finite"]] * rows)
         out["reasons"] += [next(found) if ok else next(without) for ok in usable]
         out["ids"] += row_ids(cells, args.id_col, first, rows)
+        if args.id_col in cells and cells[args.id_col].dtype.kind == "f":  # from 2^53 on (2^24 in float32) numbers are left out
+            limit = 2 ** (np.finfo(cells[args.id_col].dtype).nmant + 1)
+            out["exact_ids"] &= not (np.abs(cells[args.id_col]) >= limit).any()
         out["values"].append(values)
         out["usable"].append(usable)
         for name in stored:
@@ -755,6 +914,10 @@ def run(args) -> int:
                                  "training_fraction": inputs["truncated_fraction"]}
     if scored["sentinels"]:
         summary["missing_values"] = missing_value_report(meta, scored["sentinels"], len(ids), summary["warnings"])
+    trained = training_events(scored["cells"].get(args.id_col), scored["exact_ids"], args.split_manifest, meta)
+    summary["training_events"] = trained
+    if not (args.sample_kind == "data" or args.status == "observed"):  # data often have the numbers of simulated events
+        summary["warnings"] += training_event_warnings(trained, ids)
     if n_ood and args.on_out_of_domain == "reject":
         summary["out_of_domain_ids"] = [ids[i] for i, r in enumerate(reasons) if r][:50]
         summary["status"] = "refused"
@@ -804,6 +967,7 @@ def run(args) -> int:
                             "method": calibration["calibration"]["method"]} if calibration else None,
             "fold_rule": {"rule": "single-model", "k": None, "method": None, "salt": None, "reason": None, "fallback": None},
             **declared, "domain": {"checked": len(ids), "out_of_domain": n_ood, "not_checked": 0, **both},
+            "training_events": trained,
             "status_label": args.status})
         summary["scored_sample"] = {"file": args.scored_sample, "sidecar": f"{args.scored_sample}.json"}
     summary["status"] = "ok"

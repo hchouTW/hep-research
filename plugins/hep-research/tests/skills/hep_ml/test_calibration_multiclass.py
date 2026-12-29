@@ -946,7 +946,7 @@ class CommandLine(unittest.TestCase):
             files.append(self.write(f"{name}.csv", table))
             rows = {n: np.repeat(v, 10) for n, v in table.items()}
             copies.append(self.write(f"{name}10.csv", {**rows, "object": rows["id"], "row": [f"{name}{i}" for i in range(10 * y.size)],
-                                                       "same": ["x"] * (10 * y.size), "blank": ["", *rows["id"][1:]]}))
+                                                       "same": ["x"] * (10 * y.size), "gaps": ["7", "", *rows["id"][2:-1], " "], "blank": ["", *rows["id"][1:]]}))
         options = ("--method", "platt")
         single, repeated = self.run_tool(*files, *options), self.run_tool(*copies, *options)
         self.assertIn("events are independent", single["log_odds"]["assumption"])
@@ -956,6 +956,7 @@ class CommandLine(unittest.TestCase):
         self.assertIn("'object'", named["log_odds"]["assumption"])
         for out in (repeated, named):
             self.assertAlmostEqual(out["log_odds"]["before"]["offset_uncertainty"], single["log_odds"]["before"]["offset_uncertainty"], places=6)
+        self.assertIn("'gaps' is empty for 2 event(s), first event 2", self.run_tool(*copies, "--id-col", "gaps", code=2)["error"])
         self.assertIn("1 groups", self.run_tool(*copies, "--no-id-check", "--group-col", "same", code=2)["error"])
         self.assertIn("one group name per event", self.run_tool(*copies, "--no-id-check", "--group-col", "blank", code=2)["error"])
         self.assertIn("one group name per event", self.run_tool(*copies, "--no-id-check", "--group-col", "none", code=2)["error"])

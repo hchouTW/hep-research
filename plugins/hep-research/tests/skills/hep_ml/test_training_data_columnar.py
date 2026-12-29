@@ -9,6 +9,7 @@ import json
 import sys
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -176,6 +177,38 @@ class PreprocessingTests(unittest.TestCase):
     def test_sentinel_in_single_precision(self):
         values = np.array([-999.9, float(np.float32(-999.9)), -999.8, np.nan])
         self.assertEqual(training_data.is_sentinel(values, [-999.9]).tolist(), [True, True, False, False])
+        far = np.array([1e39, np.inf, -np.inf, 1.7976931348623157e308, 3.4028234663852886e38])   # beyond float32 there is one spelling
+        with warnings.catch_warnings(record=True) as seen:
+            warnings.simplefilter("always")
+            for sentinel, found in ((1e39, 0), (1.7976931348623157e308, 3), (3.4028234663852886e38, 4), (3.4028235e38, 4)):
+                self.assertEqual(np.flatnonzero(training_data.is_sentinel(far, [sentinel])).tolist(), [found])
+        self.assertEqual(seen, [])
+
+    def test_forms_of_a_sentinel(self):
+        """The cases of the one rule (table_reader.sentinel_forms): declared value, table, rows that match."""
+        single = float(np.float32(-999.9))
+        tiny, smallest = 2.2250738585072014e-308, float(np.finfo(np.float32).smallest_subnormal)
+        cases = (
+            (-999.9, np.array([-999.9, single, -999.8]), [0, 1]), (-999.9, np.array([-999.9, 0], np.float32), [0]),
+            (single, np.array([-999.9, single, -999.8]), [0, 1]), (single, np.array([-999.9, 0], np.float32), [0]),
+            (single, np.array([float("-999.9")]), [0]),                                                # as a CSV file stores it
+            (tiny, np.array([0.0, -0.0, 1.0, tiny]), [3]), (tiny, np.array([0, 1], np.float32), []),   # underflow is not zero
+            (1e-50, np.array([0.0, 1e-50]), [1]), (1e-50, np.array([0, 1], np.float32), []),
+            (1e-40, np.array([0.0, 1e-40, float(np.float32(1e-40))]), [1]),                            # denormal: too coarse for a second form
+            (smallest, np.array([0.0, smallest]), [1]), (smallest, np.array([0, smallest], np.float32), [1]),
+            (1e39, np.array([1e39, np.inf]), [0]), (1e39, np.array([np.inf, 1], np.float32), []), (-1e39, np.array([-np.inf, -1e39]), [1]),
+            (3.4028235677973366e38, np.array([np.inf, 3.4028235677973366e38]), [1]),
+            (3.4028235e38, np.array([3.4028234663852886e38, np.inf], np.float32), [0]),
+            (0, np.array([0.0, -0.0, tiny, 1e-50]), [0, 1]), (0.0, np.array([0, smallest], np.float32), [0]),
+            (-999, np.array([-999, 0, 999]), [0]), (-999, np.array([-999, 0], np.float32), [0]),
+            (16777217, np.array([16777216, 16777217, 16777218]), [0, 1]), (0.5, np.array([0.5, 0.25]), [0]))
+        with warnings.catch_warnings(record=True) as seen:
+            warnings.simplefilter("always")
+            for declared, values, rows in cases:
+                with self.subTest(declared=declared, kind=values.dtype):
+                    self.assertEqual(np.flatnonzero(training_data.is_sentinel(values, [declared])).tolist(), rows)
+            self.assertEqual(training_data.is_sentinel(np.array([0.0, 1e39, -999.9]), [1e39, single]).tolist(), [False, True, True])
+        self.assertEqual(seen, [])
 
     def test_missing_values_on_a_hand_made_table(self):
         """A12: fill value, rate, indicators, order and the standardization of the filled values, computed by hand."""

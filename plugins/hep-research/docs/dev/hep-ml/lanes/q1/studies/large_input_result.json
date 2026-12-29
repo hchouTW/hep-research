@@ -1,0 +1,1 @@
+{"seconds": 892.0, "threads": 4, "exit": 0, "verdict": "closes", "peak_memory_mb": 1687, "largest": {"control": [0.004727649028620551, 0.009154340383917367], "validation": [0.006993529708391562, 0.012851671865975602]}}

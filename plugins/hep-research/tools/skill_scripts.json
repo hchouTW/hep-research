@@ -114,6 +114,7 @@
    "path": "adapters/unbinned-fit/assets/unbinned_fit.py",
    "depth": 3,
    "skills": [
+    "hep-ml",
     "hep-statistics"
    ]
   },
@@ -1194,13 +1195,6 @@
    ]
   },
   {
-   "path": "skills/hep-ml/scripts/compare_quantized_scores.py",
-   "depth": 3,
-   "skills": [
-    "hep-ml"
-   ]
-  },
-  {
    "path": "skills/hep-ml/scripts/correct_inputs.py",
    "depth": 3,
    "skills": [
@@ -1264,13 +1258,6 @@
    ]
   },
   {
-   "path": "skills/hep-ml/scripts/omnifold_train.py",
-   "depth": 3,
-   "skills": [
-    "hep-ml"
-   ]
-  },
-  {
    "path": "skills/hep-ml/scripts/profile_dataloader.py",
    "depth": 3,
    "skills": [
@@ -1315,13 +1302,6 @@
   },
   {
    "path": "skills/hep-ml/scripts/train_emulator.py",
-   "depth": 3,
-   "skills": [
-    "hep-ml"
-   ]
-  },
-  {
-   "path": "skills/hep-ml/scripts/weak_supervision_tests.py",
    "depth": 3,
    "skills": [
     "hep-ml"
@@ -1841,6 +1821,7 @@
    "path": "skills/hep-statistics/scripts/sweighted_fit.py",
    "depth": 3,
    "skills": [
+    "hep-ml",
     "hep-statistics"
    ]
   },
@@ -2488,13 +2469,13 @@
   {
    "skill": "hep-ml",
    "name": "sensitivity_and_gof.py",
-   "source": "skills/hep-ml/references/robustness-and-distribution-shift.md:182",
+   "source": "skills/hep-ml/references/robustness-and-distribution-shift.md:263",
    "matches": []
   },
   {
    "skill": "hep-ml",
    "name": "syst_templates.py",
-   "source": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md:155",
+   "source": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md:158",
    "matches": []
   },
   {
@@ -2816,7 +2797,7 @@
   }
  ],
  "counts": {
-  "scripts": 289,
+  "scripts": 286,
   "unresolved": 109,
   "named_without_main": 51
  }

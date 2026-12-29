@@ -13,7 +13,12 @@ Method:
            sha256(key) mod K for a composite key such as (run, event); rows that share a key share a fold. Integers are
            used exactly, also above 2^53. Each key column has one form, integer or text, before it is hashed: 1, 1.0
            and "1.0" are one key, "007" stays text (folds.key_forms). The fold
-           manifest (fold0..foldK-1, groups) is checked with check_split_integrity.py before training.
+           manifest (fold0..foldK-1, groups) is checked with check_split_integrity.py before training. With "fold_manifest" the
+           folds and the validation parts follow the groups of a manifest of make_grouped_splits.py --folds K; every validation part
+           holds at least two whole groups, drawn within each class when every group has one class. The run writes
+           fold_manifest.json into --out-dir, so a manifest of yours at that place is refused. Whenever folds follow groups,
+           choose an "id" that names the event in every file (run and event number as text, not a row number): apply_bdt.py
+           recognizes training events by it, and can otherwise compare the names of the groups only.
   training for test fold k the model trains on the other folds; a validation part of those folds (sha256 of the key,
            fraction validation_fraction) drives early stopping, never the test fold.
            With no fold's validation part holding both classes the run is refused before training (exit 2).
@@ -27,9 +32,12 @@ Method:
            asimov_min_background_neff leaves out cuts below that n_eff, in the selection and in the report.
   weights  --negative-weights has no default: reject (exit 3 when a negative weight is present; XGBoost refuses
            negative weights since 1.3.0), abs-train-signed-eval (train on |w|, evaluate with signed w) or drop (drop
-           negative-weight events from training; evaluation keeps every event with its signed weight). Training and
-           physical weights are recorded separately, with the fraction and sum of negative weights. Both non-reject
-           policies distort the training density (|w|, or the positive-weight events only, instead of the signed
+           negative-weight events from training; evaluation keeps every event with its signed weight) or resample (cell_resample of
+           assets/hep_metrics.py on the signed weights, within each class, separately in the training and in the validation part
+           of each fold; needs "resample_scale"; evaluation keeps the signed weights; incomplete when a negative weight is left).
+           Training and
+           physical weights are recorded separately, with the fraction and sum of negative weights. The policies abs-train-signed-eval
+           and drop distort the training density (|w|, or the positive-weight events only, instead of the signed
            weights): with negative weights present the output warns, and the effect must be shown against a
            signed-weight or resampled training (references/ml-analysis-weights.md, "Negative weights", options 3-4).
            class_balancing "equal-sum" (classification) multiplies the training weights of each class, fold by fold, so
@@ -44,9 +52,17 @@ Method:
            The run warns when the lighter class of a fold keeps too little weight to be split off, and fails when a
            selected fold model has no split at all.
   checks   overtraining: the weighted Kolmogorov distance between the training and test score distributions per
-           class and the effective entries n_eff = (sum w)^2 / sum w^2; a distance, never a p-value. Importance
-           (xgboost): gain, cover and TreeSHAP (mean |pred_contribs| on the test folds). Working points: score cuts
-           at the target signal efficiencies, from the out-of-fold scores with physical weights (simulation).
+           class and the effective entries n_eff = (sum w)^2 / sum w^2; a distance, never a p-value. Working points: score
+           cuts at the target signal efficiencies, from the out-of-fold scores with physical weights (simulation), with the
+           efficiency reached, the uncertainty of each efficiency for a given and for a chosen cut, raw and effective entries,
+           and the mark statistics-limited below 10 effective entries; with working_point_bins also per bin of a column.
+  importance (xgboost) gain, cover and TreeSHAP: the mean |pred_contribs| of the test-fold events, without weights. With more than
+           "importance_events" events it is estimated from a random subsample of that many (tree_shap_events), and
+           tree_shap_standard_error is the error of this draw against the value for all events. It covers nothing else: not
+           another training, nor the statistics of the simulated sample. It is null for a feature whose value rests on fewer
+           than 25 drawn events (tree_shap_carriers), for example a flag that is rarely set: use "all" for it. A few far values that the draw misses are not noticed. When a conclusion rests on the order of features whose
+           values differ by less than about two errors, set "importance_events": "all"; it takes time in proportion.
+           Models, scores, selection and metrics do not depend on it.
   regression  "task": "regression" fits the numeric "label" column (for example an energy calibration) with squared
            error; "objective" must be "rmse" (the hyperparameter point with the lowest weighted validation RMSE is kept).
            The test folds give the RMSE, the mean bias and the ml-artifact regression checks: response (median of
@@ -56,31 +72,68 @@ Method:
   sculpting with "mass_column" (classification): the Jensen-Shannon distance (base 2, in [0, 1]) between the background
            mass shapes that pass and fail each working-point cut (or the median score cut without working points), on
            "mass_bins" quantile bins of the background mass, with |physical weights|; 0 means no sculpting.
+  records  for apply_bdt.py the run summary has rounds_per_fold, missing_rates, id_column (what the ids are: a column, or row
+           numbers), training_sample_kind as declared (null when not), and domain models: for each frequent pattern of missing
+           features one model of check_surrogate_domain.py (domain_model_<n>.json), fitted without weights on a seeded subsample
+           of at most domain_events rows. It describes the training sample as a whole, not the training part of one fold. The 1%
+           thresholds come from held-out rows; a pattern with fewer than 400 rows has none and gets no model
+           (domain_not_modelled). flagged_fraction gives the expected fraction of flagged events of the same population and its
+           95% limit, including 3 / (rows + 1) for each feature that is constant in training. After a
+           small training sample the check is weaker: with 600 rows it flagged 0.38% of the usual events, not 1%, and 53.8% of the
+           events of a changed sample, where a check at 1.04% found 57.1%. Relations between features that hold to within the rounding
+           of float32 are checked to that precision only. When features have an exact relation, such as c = a + b, store new
+           events with at least 9 digits or as float32 or float64: with 6 digits 42 to 75% of good events were flagged.
   models   xgboost models are saved with save_model as JSON or UBJSON (model_fold<k>.json|ubj); model_hash is the
            sha256 of those files. scikit-learn has no pickle-free format: its models are not saved, and model_hash is
            the sha256 of the tree node arrays. No pickle is written or read.
 Input:
   --data FILE    CSV (header row), .npz (one array per column; loaded without pickle), .parquet (pyarrow) or .root
-                 (uproot; config "tree")
+                 (uproot; config "tree"). A .parquet folder of parts is one table, in the order of pyarrow, with its hive
+                 partitions as columns; a part with rows that lacks a needed column is refused. A leaf of a split ROOT branch is
+                 "branch/leaf", or "leaf" when no other one has that name. A ROOT branch with fewer entries than the tree is refused.
+                 Only the needed columns are read and checked. NaN and a null in a feature count as missing, and so does the
+                 number declared in "missing_values", also as stored in single precision (-999.1 is -999.0999755859375 in a float32
+                 column); with such a number declared, its short form -999.1 as well. An integer above 2^24 then also matches its
+                 neighbor in single precision (16777217 and 16777216). apply_bdt.py follows the same rule. Refused: a null in
+                 the id, label, key, weight or mass; a needed name that the table has twice; a CSV row whose number of cells is
+                 not that of the header (empty cells after the last column may be there, the same number in every row) or
+                 with an open quote. The xgboost backend refuses features that are infinite in single precision
   --config JSON  {"features": [...], "label": COL, "signal_label": 1, "weight": COL, "event_number": COL or [COLS],
                   "folds": K, "backend": "xgboost"|"sklearn", "hyperparameters": {"max_depth": [...],
                   "learning_rate": [...], "n_estimators": [...]}, "objective": "auc"|"asimov",
                   optional: "id" (row id column; default the row index), "missing_values": {feature: sentinel},
                   "mass_column", "seed" (0), "n_threads" (1), "early_stopping_rounds" (0 = off),
-                  "validation_fraction" (0.2), "working_point_efficiencies" ([]), "tree_method" (xgboost, "hist"),
+                  "validation_fraction" (0.2), "working_point_efficiencies" ([]),
+                  "working_point_bins" ({"column": COL, "edges": [...]}; needs working_point_efficiencies; a cut per bin,
+                  low <= value < high), "tree_method" (xgboost, "hist"),
                   "model_format" ("json"|"ubj"), "asimov_scale" (1.0), "units" ({feature: unit}), "tree" (ROOT),
                   "class_balancing" ("none"|"equal-sum"), "training_weight_scale" ("mean-one"|"none"),
-                  "asimov_min_background_neff" (not set)}
-Output (--out-dir): fold_manifest.json, split_report.json, scores.csv (id, fold, label, weight, score), the models,
+                  "asimov_min_background_neff" (not set), "importance_events" (20000; at least 1000, or "all"),
+                  "device" (xgboost: "cpu"|"cuda"|"cuda:<n>"; the run ends when XGBoost finds no such GPU),
+                  "resample_scale" ({feature: number} for every feature, or "std"; required with resample),
+                  "resample_missing" ({feature: {"fill": number, "indicator_distance": number}}),
+                  "fold_manifest" (path; needs "id"; copy it out of --out-dir first), "fold_group_columns" (list; not needed when
+                  the manifest has the record "assignment"),
+                  "training_sample_kind" ("simulation"|"data"|"mixed"; default: not declared), "domain_events" (10000; 0 for
+                  no domain models, otherwise at least 400), "domain_max_patterns" (20)}
+Output (--out-dir): fold_manifest.json, split_report.json, scores.csv (id, fold, label, weight, score), the models, domain_model_<n>.json,
 run_summary.json (accepted by write_ml_artifact.py); JSON on stdout with "status", "status_label", "inputs",
-"defaults_used", metrics, working points, overtraining, importance, weights and "warnings" (the negative-weight
-policy's training density, when negative weights are present; a class with too little training weight;
-an Asimov cut with few background events).
-Validity: binary classification; deterministic for a fixed seed and thread count on one machine and library version.
+"defaults_used", metrics, working points and "working_point_definition" (with bins also "working_points_per_bin", in the summary
+too), overtraining, "domain_check", importance, weights and "warnings" (the negative-weight
+policy's training density, when negative weights are present; a feature that no event of one class has; a
+number that equals a sentinel only in single precision; a class with too little training weight;
+an Asimov cut with few background events). A run without a result removes the files that it added, except a split report
+with its manifest; files of an earlier run in the folder stay, but some may have been replaced. Refused at
+the start: --data, --config or fold_manifest that is itself one of these files, a link in the folder under one of their names,
+and an --out-dir inside a folder of Parquet parts.
+Validity: binary classification; deterministic for a fixed seed and thread count on one machine and library version. A GPU
+gives other models than the CPU; no GPU run of this tool has been tested.
 Exit codes: 0 ok; 1 failed (a selected fold model has no split; no run_summary.json is left); 2 bad input (missing
-column, bad config, missing --negative-weights, a fold or all validation parts too small); 3 incomplete or a missing
-dependency (numpy, xgboost or scikit-learn, pyarrow, uproot: the output gives the pip command; negative weights under
-reject; a leaky or incomplete fold manifest).
+column, bad config, missing --negative-weights, a fold or all validation parts too small, a training that the backend
+refuses, physical weights of a class that sum to 0 in the sample or in a fold, a fold_manifest that is leaky, incomplete or
+does not fit the table, an input that the run would write over); 3 incomplete (no GPU for "device"; negative weights under
+reject or left after resample) or a missing dependency (numpy, scipy, xgboost or scikit-learn, pyarrow, uproot: the output
+gives the pip command).
 Run: python3 <plugin root>/skills/hep-ml/scripts/train_bdt.py --data events.csv --config bdt.json \
        --negative-weights abs-train-signed-eval --out-dir bdt_run
 """
@@ -133,12 +186,22 @@ class JsonArgumentParser(argparse.ArgumentParser):
         self.exit(2, f"{self.prog}: error: {message}\n")
 
 
+OUTPUT_FILES = (*bdt_records.RESULT_FILES, "fold_manifest.json", "split_report.json", "run_summary.json")
+
+
 def run(args) -> tuple[str, dict]:
+    with bdt_inputs.removes_new_files(args.out_dir, OUTPUT_FILES):
+        return train(args)
+
+
+def train(args) -> tuple[str, dict]:
     state = bdt_inputs.read_configuration(args, MODULES)
+    bdt_inputs.keep_inputs(args, state["cfg"])
     bdt_backends.open_backend(args, state)
     bdt_inputs.read_events(args, state)
     bdt_weights.apply_policy(args, state)
     bdt_folds.assign_folds(args, state)
+    bdt_backends.check_features(args, state)
     bdt_records.open_output(args, state)
     bdt_folds.check_folds(args, state)
     bdt_weights.weigh_folds(args, state)

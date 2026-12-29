@@ -4,7 +4,7 @@ Work root: `<work root>`; configuration in `config.json`, driver in `bin/`. The 
 
 ```yaml
 task_file_sha256: d18aad6e502df0dd18aad8ef89cf4db76a64477ebd7027a71441bf5b51621f86
-driver_sha256: 014bcf2e0df1b5446834b969415c29ccafbf382e1205713b7827cc0d09e7e89d  # with the local changes listed in follow-ups.md
+driver_sha256: 67843b41e24d1c9744b96e3bf373ba4d76516fa5e1456ef0e02c92742828e691  # with the local changes listed in follow-ups.md
 base: {commit: 33407bfa9, plugin: 0.92.1 with the unreleased 0.93.0 content, contracts: 3.39.0, core: 2.6.0}
 main_checkout_t0: {head: 33407bfa9, porcelain_lines: 0}
 preconditions:
@@ -28,3 +28,12 @@ interfaces: {version: 4, changes: ["4: reader accepts unnamed columns and other 
 - 2026-12-28 09:53 UTC trains 7, 8 and 9 landed (O1, D1, F1, S2)
 - 2026-12-28 12:42 UTC trains 10 to 12 landed: C1, B2, P2
 - 2026-12-28 14:50 UTC trains 13 to 16 landed: C2, P1, JN-2, N1, Q2
+- 2026-12-28 16:16 UTC trains 17 to 19 landed: B1, M1, FIX-1, G
+- 2026-12-28 19:08 UTC trains 17 to 20 landed: B1, M1, FIX-1, G, JN-1
+- 2026-12-28 19:50 UTC trains 20 and 21 landed: JN-1, JN-3, F2 with JN-7; T2 done, sign-off pack ready; L, H, K parked for the budget; Q1 and Q3 wait for the author (hours)
+- 2026-12-28 22:14 UTC trains 22 and 23 landed: JN-5, Q1, J; author allowed hours for Q1, Q3, I; sign-off pack on hold, FIX-2 repairs N1
+- 2026-12-28 23:13 UTC trains 24 and 25 landed: JN-4, I; FIX-2 round 2 after review 1; FIX-3 opened (T8 step 1)
+- 2026-12-28 23:37 UTC train 26 landed: Q3
+- 2026-12-29 02:00 UTC author allowed FIX-2 up to 22 core-hours; FIX-2 passed review 3; FIX-4 opened (closing texts)
+- 2026-12-29 02:26 UTC train 27 landed: JN-6; interfaces version 5
+- 2026-12-29 02:53 UTC train 28 landed: FIX-3; FIX-2 went 0.9 core-hours beyond the 22 allowed by the author (recorded)

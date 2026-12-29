@@ -42,11 +42,23 @@ Software checks establish contract consistency only, not physical validity.
   in 1% against 4% of 2,000 rows per sample is a shift in 100 of 100 cases, before in 29. Without groups `ks.p` stays and the new `ks.p_ties` decides, so the
   verdict can change to `shift`. New: `few_values`, which says what change of a fraction would have been found, `row_draws`, `n_eff_train_rows_per_sample`;
   a period whose rows all have weight zero gives `null` instead of the invalid `NaN`.
+  **Groups in one sample only** (simulation without runs beside data in runs): a rejection also needs a test that allows for groups the sample has missed,
+  because whole runs can share a value and single rows cannot show it. Where only this test does not reject, `shift_detected` is `null` (`too-few-groups`), and the text
+  says which share of missed groups would explain the difference. A flag shared by 2% of 40, 5% of 40 or 1% of 100 whole groups was a false shift in 11, 44 and 2 of 120
+  comparisons in 0.93.0; now in none, with no decision in 50, 24 and 40. **Loss of power**: a sample in groups that holds less of a value than the single rows
+  is undecided unless the missing share is large (about 12% with 40 groups, 5% with 100), and a shift of 0.5 sigma with 8 runs is found in 16% of the cases. The split test
+  has the same rule. The same holds for groups in both samples when one has at least 1.5 times as many (effective) groups, such as events beside runs: a flag shared by 2% and
+  5% of the groups, 2,500 events beside 40 runs, was a false shift in 26 and 93 of 300 comparisons in 0.93.0; with 1.6 to 62.5 times as many groups now in at most 3 of 240 in 61 cases.
+  A shift of 0.3 sigma between runs is found less often there (58% with 64 beside 40 runs, 97% with 56; 3% with 40 beside 20 runs without offsets, 100% with 28), the others without a decision. **Two different names of the group columns** say that the groups are of different kinds
+  (files beside runs); then the condition holds at every ratio: a flag in 2% of the rows of 40 files beside a flag shared by 2% of 40 runs was a false shift in 12 of 240 comparisons in 0.93.0, now in none.
+  Two samples in runs should share one name: with two, 40 beside 40 runs, a shift of 0.3 sigma with offsets of 0.3 is found in 33% instead of 94%, a flag in 1% against 4% in none instead of all, the others mostly
+  without a decision. New: `ks.p_hidden_groups`.
   **Not covered**: a value with large weights that a weighted sample does not contain, beside an unweighted one, such as weighted simulation beside data in
-  runs. The report says `shift` each time a flag of this kind is missing: false alarms in 3% to 83% of the comparisons for rows that weigh 5 to 200 times the others;
-  the earlier version gave 2% to 4% there with runs, and 11% to 56% beside single weighted rows. The new `remark` names the values, because a real loss looks
-  the same; a shift from the classifier test alone has no remark. With both samples weighted alike and
-  weights of 50 to 100 the rate is 10% to 14%, without a remark. `ks.decided_by` names the p-value that decided.
+  runs. The report says `shift` when a flag of this kind is missing in single weighted rows: false alarms in up to 81% of the comparisons beside single rows and 61% beside 20
+  runs, for rows that weigh 5 to 200 times the others; the earlier version gave 11% to 56% beside single rows and 2% to 4% with runs. The new `remark` names the values, because
+  a real loss looks the same; a shift from the classifier test alone has no remark. With both samples weighted alike, in single rows, and weights of 50 to 100 the rate
+  is 10% to 14%, without a remark. Also not covered: similar numbers of groups of different kinds under one column name, such as 40 simulation files that all hold a value beside 40 runs of which 2%
+  share it, 48% false shifts (0.93.0: 7%); give the events of the simulation as groups, or two names. `ks.decided_by` names the p-value that decided.
 - sci-fix MODEL-COMPARISON-TEST-SAMPLE (S2, advisory SFA-2026-139; affected since 0.3.0): `compare_model_runs.py` no longer calls a variant
   better or worse from seed scores alone. All seeds are scored on one finite test sample, which favours one model by chance: two
   models of equal true AUC (5 seeds, 2,000 test events) were called different in 57 of 60 trials. **Changed results**: for an
@@ -55,20 +67,18 @@ Software checks establish contract consistency only, not physical validity.
   give an interval that covers the test sample and the seeds; only these can give "Supported". Every report has the new fields
   `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
-- hep-ml, in preparation: ten new scripts and one page are registered but not built; a valid call returns `status: incomplete` with
+- hep-ml, in preparation: seven new scripts and one page are registered but not built; a valid call returns `status: incomplete` with
   `reason: not-implemented` (exit 3).
   - `scripts/apply_bdt.py`: scores a systematic variation, another background or data with the fold models and the fold rule of a training run.
   - `scripts/score_systematics.py`: turns variations scored by one frozen model into templates with signed weights.
   - `scripts/check_training_inputs.py`: looks for sentinel values, leakage and duplicated events.
   - `scripts/search_hyperparameters.py`: plans the trials of a search as shell commands and collects their records.
   - `scripts/correct_inputs.py`: corrects simulated features to a control sample in data.
-  - `scripts/omnifold_train.py`: trains the reweighting steps and writes per-event weights.
   - `scripts/generative_report.py`: compares a generated sample with full simulation and states the power of the comparison.
   - `scripts/sbi_diagnostics.py`: checks the posterior samples or ratio estimates of any framework.
-  - `scripts/weak_supervision_tests.py`: tests whether the selection makes a bump, and what it can find.
-  - `scripts/compare_quantized_scores.py`: compares the scores of a model and its quantized version.
   - `references/detector-signal-ml.md`: machine learning on waveforms, clusters and particle identification, with the asset
     `assets/waveform_regressor.py`.
+- hep-ml: new page `references/hyperparameter-search.md`, how to run `search_hyperparameters.py` and read its verdict.
 - hep-ml: `assets/calibration.py` calibrates more than two classes and judges rare signals on the log-odds.
   - Files with columns `score_<class>`: `--method temperature` or `vector`, reliability of each class against the rest, prior
     changes (`--class-prior-change CLASS=R`) and cuts on p_i / (p_i + p_j) (`--working-point I/J=EFF`: cut from the fit sample,

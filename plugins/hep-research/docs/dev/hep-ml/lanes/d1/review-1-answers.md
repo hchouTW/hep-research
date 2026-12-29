@@ -17,5 +17,5 @@
 Other uses of |w|, looked at one by one:
 
 - AUC, efficiencies, rejection, working points, Jensen-Shannon divergence, rmse, bias: signed already.
-- `loss_weighted` and the value that selects the epoch: signed sum over sum |w|, as in training. The divisor is the same in every epoch, so it does not move the selection. Unchanged.
+- `loss_weighted` and the value that selects the epoch: signed sum over sum |w|, as in training. Without DisCo the divisor is the same in every epoch and does not move the selection. With DisCo and negative weights it sets the relative size of the loss and of lambda * dCor^2, in the selection as in the training loss (corrected in JN-3, review 2, D1-R2-3). Unchanged.
 - Squared distance correlation, in the penalty, in the selection and in the report: |w|, because it is not defined for signed weights. The report now says so in `distance_correlation_weights`.

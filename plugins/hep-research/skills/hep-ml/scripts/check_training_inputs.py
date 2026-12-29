@@ -17,7 +17,9 @@ Checks (names for --skip):
                repeated ones), whole-numbers (a spike below the maximum), many-values-repeat (a feature with 5 or more weak
                spikes, such as a ratio of counts), negative-among-counts, nines-near-the-range. Look at them and declare them.
   constant     features with one value; class-only: features constant within one class (or missing there) while the others vary so
-               much that chance gives this with a probability below 1e-6.
+               much that chance gives this with a probability below 1e-6. A feature that hardly varies within a group, such as a flag
+               per run, counts one row per group for this; if only the number of rows makes it that unlikely, it is named in
+               may_be_chance and the check is incomplete.
   features     two numbers for every single feature, one class against the rest. auc: AUC of its value, and of "is missing"; 1 - AUC
                counts as well. separation: AUC without regard to the order, of the class share per value or per bin (100 bins of
                equal content), learned on the other folds by group. Flagged from --max-feature-auc on, if chance gives this in
@@ -34,7 +36,9 @@ Checks (names for --skip):
                key gets a label of its own and is not seen here; the check duplicates finds it if it is exact. Whole groups are
                permuted if each has one class, otherwise whole events.
   split        are the splits recognized from the features? One split against the others, with split_test of
-               domain_shift_report.py. More than 1% of the rows without a split: incomplete.
+               domain_shift_report.py. More than 1% of the rows without a split: incomplete; fewer are named in not_in_verdict.
+               A split with few groups beside many can miss a value that whole groups share: a difference that this could explain
+               is too-few-groups, not a finding. 10 runs beside 50 show only gross differences, 20 one of a standard deviation
   source       the same for source files, only within one class and one --process-column value. Without a process column
                the result is reported and does not enter the verdict, since files differ when processes do. A source that is the
                group gives no verdict. A class and process with one source is not compared and is named in not_in_verdict;
@@ -46,10 +50,11 @@ Groups: --group-column, else --event-column, else each row. Keys are compared as
 weights enter as |w| in the AUCs of single features and in the split tests; the other checks count rows.
 Not seen: a leak through a combination of features that no single feature shows and that the split tests do not cover; a feature whose
 classes alternate within 1% of its rows; a copy of an event under another key that is not exact, for example rounded or in single
-precision; a sentinel inside the range of a feature of small whole numbers.
+precision; a sentinel inside the range of a feature of small whole numbers, of one with fewer than 50 distinct values (cos theta in steps
+of 0.05), or of a rounded one where its frequency stays below --spike-ratio times that of its neighbours.
 
 Input: one or more tables (.csv, .npz, .parquet, .root) with the same columns. Do not pass observed data of a blinded region.
-Output: one JSON object on stdout, also in --out: status, status_label, verdict (problems-found, inconclusive,
+Output: one line on stderr with the verdict and the number of findings and of values to check; one JSON object on stdout, also in --out: status, status_label, verdict (problems-found, inconclusive,
 values-to-check, no-problem-found), findings, values_to_check, not_run (check and reason, also for a part of a check), not_in_verdict,
 sampled (checks on a part of the rows), declared_without_rows, accepted_features, checks (one record each, with status ok, found, incomplete,
 not-run, reported-only, nothing-to-compare, not-requested or skipped), inputs, defaults_used, rows, classes.
@@ -152,11 +157,11 @@ def declared_values(items, features, option: str) -> dict[str, list[float]]:
 
 
 def matches(np, values, declared: float):
-    """Where the values equal a declared number, in double or in single precision (the rule for sentinels of this skill)."""
+    """Where the values equal a declared number, in double or in single precision (training_data.is_sentinel, the rule of this skill)."""
     if math.isnan(declared):
         return np.isnan(values)
-    single = float(np.float32(declared)) if abs(declared) <= 3.4028235677973366e38 else declared
-    return (values == declared) | (values == single)
+    from training_data import is_sentinel  # here, because it needs NumPy and --help does not
+    return is_sentinel(values, [declared])
 
 
 def key_texts(np, column, name: str, case_sensitive: bool):
@@ -379,7 +384,45 @@ def sentinels(np, sample, classes, args) -> dict:
     return {"min_rows": min_count, "findings": findings, "values_to_check": let_through}
 
 
+def group_codes(np, sample):
+    """A number per row for its group: the group column, else the event, else the row itself."""
+    keys = sample["group"] if sample["group"] is not None else sample["event"]
+    return np.arange(len(sample["w"])) if keys is None else np.unique(keys, return_inverse=True)[1].ravel()
+
+
+def intraclass(np, groups, inside) -> tuple[float, float]:
+    """(intraclass correlation of the flags inside, rows per group as seen by a row): 1 + (rows per group - 1) x correlation is the
+    factor by which rows of one group count less than independent ones."""
+    size, count, n = np.bincount(groups), np.bincount(groups, inside), len(groups)
+    size, count = size[size > 0], count[size > 0]
+    correlation, per_group, n_groups = 0.0, float((size ** 2).sum() / n), len(size)
+    if 1 < n_groups < n:
+        within = float((count * (1 - count / size)).sum()) / (n - n_groups)
+        between = float((size * (count / size - inside.mean()) ** 2).sum()) / (n_groups - 1)
+        typical = (n - (size ** 2).sum() / n) / (n_groups - 1)
+        if between + (typical - 1) * within > 0:
+            correlation = min(1.0, max(0.0, (between - within) / (between + (typical - 1) * within)))
+    return correlation, per_group
+
+
+def chance_of_class_only(np, equal, outside, inside_groups, outside_groups) -> float:
+    """Logarithm of the probability that all rows of a class have the value that the share of equal says for the others. Rows of a
+    group count less when the feature hardly varies within the groups of the other classes."""
+    if equal.any():
+        correlation, per_group = intraclass(np, outside_groups, equal)
+    else:  # no row has the value: one row per group counts if every group has one value
+        codes = np.unique(outside, return_inverse=True)[1].ravel()
+        n_groups = len(np.unique(outside_groups))
+        correlation = float(len(np.unique(np.stack([outside_groups, codes]), axis=1).T) == n_groups)
+        per_group = intraclass(np, outside_groups, equal)[1]
+    own_per_group = intraclass(np, inside_groups, np.ones(len(inside_groups)))[1]
+    independent = len(inside_groups) / (1 + (own_per_group - 1) * correlation)
+    others = len(outside_groups) / (1 + (per_group - 1) * correlation)
+    return independent * math.log(max(float(equal.mean()), 1 / (others + 1)))
+
+
 def constant_features(np, sample, classes) -> dict:
+    groups, undecided = group_codes(np, sample), []
     findings, small = [], [name for name, of_class in classes.items() if of_class.sum() < MIN_REPEATS]
     for j, feature in enumerate(sample["features"]):
         column = np.where(np.isfinite(sample["X"][:, j]) & ~sample["missing"][:, j], sample["X"][:, j], np.nan)
@@ -393,11 +436,16 @@ def constant_features(np, sample, classes) -> dict:
             inside, outside = column[of_class], column[~of_class]
             if name in small or not same(inside[0], inside).all():
                 continue
-            differ = 1 - float(same(inside[0], outside).mean())
-            if differ == 1 or len(inside) * math.log1p(-differ) < math.log(CHANCE):
-                findings.append({"feature": feature, "rule": "class-only", "class": name, "value": number_or_null(inside[0]),
-                                 "rows": len(inside), "fraction_with_another_value_elsewhere": differ})
-    return {"findings": findings, "classes_not_compared": small, "gaps": ["class-with-too-few-rows"] if small else []}
+            equal = same(inside[0], outside)
+            differ = 1 - float(equal.mean())
+            if differ < 1 and len(inside) * math.log1p(-differ) >= math.log(CHANCE):
+                continue
+            chance = chance_of_class_only(np, equal, outside, groups[of_class], groups[~of_class])
+            (findings if chance < math.log(CHANCE) else undecided).append(
+                {"feature": feature, "rule": "class-only", "class": name, "value": number_or_null(inside[0]), "rows": len(inside),
+                 "fraction_with_another_value_elsewhere": differ})
+    return {"findings": findings, "may_be_chance": undecided, "classes_not_compared": small,
+            "gaps": ["class-with-too-few-rows"] * bool(small) + ["class-only-may-be-chance"] * bool(undecided)}
 
 
 def number_or_null(value):
@@ -464,8 +512,7 @@ def single_features(np, sample, classes, args) -> dict:
     empty = [c for c, of_class in classes.items() if not w[of_class].sum() > 0]
     if empty:
         gaps.append("class-without-weight")
-    keys = sample["group"] if sample["group"] is not None else sample["event"]
-    groups = np.arange(len(w)) if keys is None else np.unique(keys, return_inverse=True)[1].ravel()
+    groups = group_codes(np, sample)
     n_groups = int(groups.max()) + 1
     folds = min(args.folds, n_groups)
     fold = (np.random.default_rng([args.seed, 2]).permutation(n_groups) % folds)[groups]
@@ -477,14 +524,7 @@ def single_features(np, sample, classes, args) -> dict:
         sides = [w[rows] for rows in (of_class, ~of_class)]
         if not all(s.sum() > 0 for s in sides):
             return 0.0
-        size, inside = np.bincount(groups), np.bincount(groups, of_class)
-        share, n = of_class.mean(), len(groups)
-        correlation, per_group = 0.0, float((size ** 2).sum() / n)
-        if 1 < n_groups < n:
-            within = float((inside * (1 - inside / size)).sum()) / (n - n_groups)
-            between = float((size * (inside / size - share) ** 2).sum()) / (n_groups - 1)
-            typical = (n - (size ** 2).sum() / n) / (n_groups - 1)
-            correlation = min(1.0, max(0.0, (between - within) / (between + (typical - 1) * within)))
+        correlation, per_group = intraclass(np, groups, of_class)
         return min(float(s.sum() ** 2 / (s ** 2).sum()) for s in sides) / (1 + (per_group - 1) * correlation)
     smaller = {c: effective(of_class) for c, of_class in questions}
     undecided = []
@@ -878,6 +918,8 @@ def check_table(np, args) -> tuple[str, dict]:
             not_in_verdict.append({"check": name, "reason": "no-process-column" if record["status"] == "reported-only" else
                                    "one-source-per-process"})
         elif record["status"] != "not-run":
+            if name == "split" and 0 < record.get("share_without_split", 0) <= MAX_UNSPLIT:
+                not_in_verdict.append({"check": name, "reason": "rows-without-split", "rows": record["rows_without_split"]})
             not_in_verdict += [{"check": name, "reason": "one-source-per-process", **pair} for pair in record.get("one_source_only", [])]
     accepted = [r for r in checks["features"].get("single_feature_auc", []) if r["feature"].removesuffix(" is missing")
                 in names(args.accept_features)]
@@ -975,6 +1017,9 @@ def main(argv=None) -> int:
     inputs.pop("pair_list", None)
     text = json.dumps({"status": status, **head, **report}, indent=1, allow_nan=False)
     print(text)
+    if "verdict" in report:
+        print(f"{report['verdict']}: {len(report['findings'])} finding(s), {len(report['values_to_check'])} value(s) to check, "
+              f"{len(report['not_run'])} check(s) not run or not decided", file=sys.stderr)
     if args.out and status not in ("rejected", "missing-dependency"):
         Path(args.out).write_text(text + "\n", encoding="utf-8")
     return exit_code(status)

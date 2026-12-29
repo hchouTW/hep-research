@@ -181,7 +181,7 @@ def scored_sample_problems(path) -> list[str]:
         "format": str, "scores_sha256": str, "rows": int, "score_columns": list, "calibrated_score_columns": list,
         "kept_columns": list, "score_kind": str, "model_hash": str, "calibration": (dict, NULL), "fold_rule": dict,
         "sample_kind": (str, NULL), "region": (str, NULL), "domain": dict, "status_label": str}, "sidecar",
-        {"fallback_rows": int})
+        {"fallback_rows": int, "training_events": dict})
     if problems:
         return problems
     with open(path, newline="", encoding="utf-8") as handle:
@@ -230,7 +230,23 @@ def scored_sample_problems(path) -> list[str]:
     if {k: v for k, v in side["domain"].items() if k not in optional} != {
             "checked": len(flags) - flags.count(""), "out_of_domain": flags.count("1"), "not_checked": flags.count("")}:
         problems.append(f"domain: {side['domain']} does not fit the column out_of_domain")
-    return problems + domain_count_problems(optional, len(flags), flags.count("1"))
+    return problems + domain_count_problems(optional, len(flags), flags.count("1")) + training_event_problems(side)
+
+
+def training_event_problems(side: dict) -> list[str]:
+    """The optional record of the rows by their part of the split that the model was trained with."""
+    record = side.get("training_events")
+    if record is None:
+        return []
+    problems = _fields(record, {"status": str, **dict.fromkeys(("train", "val", "test", "unlisted"), (int, NULL)), "reason": (str, NULL)}, "training_events")
+    if problems:
+        return problems
+    counts = tuple(record[part] for part in ("train", "val", "test", "unlisted"))
+    if record["status"] == "checked":
+        good = record["reason"] is None and None not in counts and min(counts) >= 0 and sum(counts) == side["rows"]
+    else:
+        good = record["status"] == "not-checked" and record["reason"] and counts == (None,) * 4
+    return [] if good else [f"training_events: {record} for {side['rows']} rows"]
 
 
 def domain_count_problems(counts: dict, rows: int, out_of_domain: int) -> list[str]:
@@ -280,31 +296,6 @@ def template_set_problems(paths) -> list[str]:
         side["fold_rule"].setdefault("fallback", None)
     return problems + [f"{key}: differs between the samples" for key in ("model_hash", "calibration", "fold_rule")
                        if any(side[key] != sides[0][key] for side in sides)]
-
-
-def score_pair_problems(first, second) -> list[str]:
-    """Two files of scores of the same events (lane L); each with its sidecar, or without one as id and score."""
-    problems, ids, sides = [], [], []
-    for path in (first, second):
-        with open(path, newline="", encoding="utf-8") as handle:
-            reader = csv.DictReader(handle, strict=True)
-            header, rows = list(reader.fieldnames or []), list(reader)
-        if Path(f"{path}.json").is_file():
-            problems += scored_sample_problems(path)
-            sides.append(strict_json(f"{path}.json"))
-        elif not {"id", "score"} <= set(header):
-            problems.append(f"{path}: need the columns id and score without a sidecar")
-        elif any(r["score"] != "" and not _cell_number(r["score"]) for r in rows):
-            problems.append(f"{path}: a score is no finite number")
-        ids.append([r.get("id") for r in rows])
-        if len(set(ids[-1])) != len(ids[-1]):
-            problems.append(f"{path}: id not unique")
-    if set(ids[0]) != set(ids[1]):
-        problems.append("the files hold different ids")
-    if len(sides) == 2:
-        problems += [f"{key}: differs between the files" for key in ("score_kind", "score_columns", "fold_rule")
-                     if sides[0].get(key) != sides[1].get(key)]
-    return problems
 
 
 # ---------------------------------------------------------------- I4: split manifest
@@ -580,29 +571,3 @@ def apply_class_calibration(probabilities, block: dict):
         z * np.asarray(params["scale"]) + np.asarray(params["offset"])
     z = np.exp(z - z.max(axis=1, keepdims=True))
     return z / z.sum(axis=1, keepdims=True)
-
-
-# ---------------------------------------------------------------- stubs
-
-def stub_problems(script: str, arguments: list[str], file_options: list[str], folder) -> list[str]:
-    """Contract of a tool that is not built yet: missing file exit 2, valid call incomplete with exit 3, nothing written."""
-    import subprocess
-    folder = Path(folder)
-    given = folder / "input.json"
-    given.write_text("{}")
-    before = sorted(folder.rglob("*"))
-    problems = []
-    for path, code, status in ((folder / "missing.json", 2, "rejected"), (given, 3, "incomplete")):
-        argv = [*arguments, *(part for option in file_options for part in (option, str(path)))]
-        res = subprocess.run([sys.executable, "-I", str(ML / "scripts" / script), *argv], cwd=folder, capture_output=True,
-                             text=True, timeout=120)
-        try:
-            found = json.loads(res.stdout)
-        except ValueError:
-            found = {}
-        if (res.returncode, found.get("status")) != (code, status) or "Traceback" in res.stderr or \
-                (code == 3 and found.get("reason") != "not-implemented"):
-            problems.append(f"{script} {argv}: exit {res.returncode}, {res.stdout[-300:]}{res.stderr[-300:]}")
-    if sorted(folder.rglob("*")) != before:
-        problems.append(f"{script}: wrote files")
-    return problems

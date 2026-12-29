@@ -163,6 +163,11 @@ rows as places the size of a group does not enter, and repetitions inside a grou
 over its rows, also when every run has its own law of the features; for rare values it follows the same distribution. The price: rows that
 repeat inside a group (several candidates with the same features) look like chance and raise the number of copies that is needed.
 
+Two known false refusals (review round 4, repaired in part in join JN-4): (1) a value that a group can hold only once, such as one row for
+each channel of a run with an integer signal. Its places are the groups. JN-4 takes the larger of the two limits when no value repeats inside a group and
+many repeat inside a table; with a few rows that do repeat, the refusal stays. (2) More than ten rows that all follow from one discrete value
+of their group: 60 rows for each of 100 groups and 10,000 values, 29 of 200 independent tables. The message says what to do.
+
 **Values of the same groups.** The former count, 1 + (r-1)//10 for r values of the same groups, favours values spread over many pairs of groups, and those are the
 shared ones when one table has few groups. Now one factor holds for all values: with r the number of values that occur in exactly the same groups, cut at 10, the
 logarithm of the bound is divided by the mean of r over the values. If all r are equal this is exact for values that depend completely on

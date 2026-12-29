@@ -99,13 +99,19 @@ def classification_loss(logits: torch.Tensor, targets: torch.Tensor, weights: to
     return (weights * per_event).sum() / weights.abs().sum().clamp(min=torch.finfo(per_event.dtype).tiny)
 
 
+def enough_background(targets: torch.Tensor, weights: torch.Tensor, min_events: int) -> bool:
+    """Does the batch get the DisCo penalty: at least min_events (never fewer than 2) background events, with some weight?"""
+    background = targets == 0
+    return bool(background.sum() >= max(min_events, 2)) and bool(weights[background].float().abs().sum() > 0)
+
+
 def background_dependence(logits: torch.Tensor, targets: torch.Tensor, weights: torch.Tensor,
                           protected: torch.Tensor, min_events: int = 2) -> torch.Tensor:
     """Squared distance correlation between P(signal) and a protected variable for the background events (target 0) of a
     batch, in float32, with the weights |w|; 0 when the batch has fewer than min_events of them, or no weight."""
     background = targets == 0
     size = weights[background].float().abs()
-    if background.sum() < max(min_events, 2) or not size.sum() > 0:
+    if not enough_background(targets, weights, min_events):
         return logits.new_zeros((), dtype=torch.float32)
     score = torch.sigmoid(logits[background, 0].float())
     return disco_penalty(score, protected[background].float(), size, check_weights=False)
@@ -118,12 +124,15 @@ def decorrelated_loss(strength: float, min_events: int = 2) -> Callable:
     The distance correlation of n independent events is about 3 / n and not 0 (0.7 for 3 events, 0.15 for 20, 0.005 for
     500). So a last incomplete batch with a few background events would push the model with a term that is only bias:
     below min_events background events the penalty is left out. The batch still counts in the classification loss. It is
-    neither dropped nor merged, so that a run with the penalty and its reference without it see the same batches."""
+    neither dropped nor merged, so that a run with the penalty and its reference without it see the same batches.
+    loss.batches_without_penalty counts them; set it back to 0 after every epoch."""
     def loss(outputs, targets, weights, protected):
         if outputs.shape[1] != 1:
             raise ValueError("the decorrelated loss needs a two-class model with one logit")
+        loss.batches_without_penalty += not enough_background(targets, weights, min_events)
         return (classification_loss(outputs, targets, weights)
                 + strength * background_dependence(outputs, targets, weights, protected, min_events))
+    loss.batches_without_penalty = 0
     return loss
 
 

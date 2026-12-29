@@ -8,7 +8,7 @@
   training_weights              training weights from the signed evaluation weights, with a record
   draw_background_parameters    parameter columns of background events, drawn from the signal of the same split
   fit_missing_values, fit_standardization, apply_preprocessing   the preprocessing steps stored in the checkpoint
-  is_sentinel                   where a value stands for "no value"; training, filling and inference share the rule
+  is_sentinel                   where a value stands for "no value" (table_reader.py); training, filling and inference share the rule
   fill_missing                  the values that the domain check sees: sentinels replaced by their fill value
   first_particles, fit_particle_standardization, apply_particle_preprocessing, summary_features   for set models
   domain_record                 the training domain stored in the checkpoint
@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "scripts"))  # check_surrogate_domain.DomainModel: one domain method (PML-WP0.7)
 from hep_metrics import cell_resample  # noqa: E402
-from table_reader import TableError, read_table, table_columns  # noqa: E402
+from table_reader import TableError, is_sentinel, read_table, table_columns  # noqa: E402
 
 CHECK_SCRIPT = HERE.parent / "scripts" / "check_split_integrity.py"
 SPLITS = ("train", "val", "test")
@@ -360,11 +360,6 @@ def draw_background_parameters(x: np.ndarray, y: np.ndarray, w: np.ndarray, colu
     out = x.copy()
     out[np.ix_(~signal, columns)] = points[drawn]
     return out
-
-
-def is_sentinel(values: np.ndarray, sentinels) -> np.ndarray:
-    """Equal to a sentinel, also when the table stored it in single precision."""
-    return np.isin(values, [v for s in sentinels for v in (float(s), float(np.float32(s)))])
 
 
 def fit_missing_values(x_train: np.ndarray, sentinels: dict, features: list[str]) -> dict:

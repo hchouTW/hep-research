@@ -1,0 +1,93 @@
+2000 rows, equal: 200 toys, 0 without a fit
+   true largest distance: median 0.0598, 95% below 0.1040
+   tolerance 0.010: closes 0.000, does-not-close 0.205, inconclusive 0.795, false closes 0.000, false does-not-close 0.000
+   tolerance 0.015: closes 0.000, does-not-close 0.165, inconclusive 0.835, false closes 0.000, false does-not-close 0.000
+   tolerance 0.020: closes 0.000, does-not-close 0.155, inconclusive 0.845, false closes 0.000, false does-not-close 0.000
+   tolerance 0.030: closes 0.000, does-not-close 0.090, inconclusive 0.910, false closes 0.000, false does-not-close 0.000
+   tolerance 0.040: closes 0.000, does-not-close 0.060, inconclusive 0.940, false closes 0.000, false does-not-close 0.000
+   tolerance 0.050: closes 0.000, does-not-close 0.040, inconclusive 0.960, false closes 0.000, false does-not-close 0.000
+   tolerance 0.070: closes 0.000, does-not-close 0.005, inconclusive 0.995, false closes 0.000, false does-not-close 0.000
+   tolerance 0.100: closes 0.010, does-not-close 0.005, inconclusive 0.985, false closes 0.000, false does-not-close 0.000
+2000 rows, conditions: 200 toys, 0 without a fit
+   true largest distance: median 0.0586, 95% below 0.1037
+   tolerance 0.010: closes 0.000, does-not-close 0.165, inconclusive 0.835, false closes 0.000, false does-not-close 0.000
+   tolerance 0.015: closes 0.000, does-not-close 0.125, inconclusive 0.875, false closes 0.000, false does-not-close 0.000
+   tolerance 0.020: closes 0.000, does-not-close 0.105, inconclusive 0.895, false closes 0.000, false does-not-close 0.000
+   tolerance 0.030: closes 0.000, does-not-close 0.035, inconclusive 0.965, false closes 0.000, false does-not-close 0.000
+   tolerance 0.040: closes 0.000, does-not-close 0.015, inconclusive 0.985, false closes 0.000, false does-not-close 0.000
+   tolerance 0.050: closes 0.000, does-not-close 0.010, inconclusive 0.990, false closes 0.000, false does-not-close 0.000
+   tolerance 0.070: closes 0.000, does-not-close 0.005, inconclusive 0.995, false closes 0.000, false does-not-close 0.000
+   tolerance 0.100: closes 0.005, does-not-close 0.005, inconclusive 0.990, false closes 0.000, false does-not-close 0.005
+2000 rows, signed: 200 toys, 0 without a fit
+   true largest distance: median 0.0696, 95% below 0.1247
+   tolerance 0.010: closes 0.000, does-not-close 0.140, inconclusive 0.860, false closes 0.000, false does-not-close 0.000
+   tolerance 0.015: closes 0.000, does-not-close 0.135, inconclusive 0.865, false closes 0.000, false does-not-close 0.000
+   tolerance 0.020: closes 0.000, does-not-close 0.120, inconclusive 0.880, false closes 0.000, false does-not-close 0.000
+   tolerance 0.030: closes 0.000, does-not-close 0.095, inconclusive 0.905, false closes 0.000, false does-not-close 0.005
+   tolerance 0.040: closes 0.000, does-not-close 0.045, inconclusive 0.955, false closes 0.000, false does-not-close 0.010
+   tolerance 0.050: closes 0.000, does-not-close 0.030, inconclusive 0.970, false closes 0.000, false does-not-close 0.010
+   tolerance 0.070: closes 0.000, does-not-close 0.005, inconclusive 0.995, false closes 0.000, false does-not-close 0.005
+   tolerance 0.100: closes 0.000, does-not-close 0.000, inconclusive 1.000, false closes 0.000, false does-not-close 0.000
+10000 rows, equal: 200 toys, 0 without a fit
+   true largest distance: median 0.0254, 95% below 0.0462
+   tolerance 0.010: closes 0.000, does-not-close 0.125, inconclusive 0.875, false closes 0.000, false does-not-close 0.000
+   tolerance 0.015: closes 0.000, does-not-close 0.085, inconclusive 0.915, false closes 0.000, false does-not-close 0.000
+   tolerance 0.020: closes 0.000, does-not-close 0.050, inconclusive 0.950, false closes 0.000, false does-not-close 0.000
+   tolerance 0.030: closes 0.000, does-not-close 0.015, inconclusive 0.985, false closes 0.000, false does-not-close 0.000
+   tolerance 0.040: closes 0.005, does-not-close 0.015, inconclusive 0.980, false closes 0.000, false does-not-close 0.005
+   tolerance 0.050: closes 0.075, does-not-close 0.005, inconclusive 0.920, false closes 0.000, false does-not-close 0.005
+   tolerance 0.070: closes 0.490, does-not-close 0.000, inconclusive 0.510, false closes 0.000, false does-not-close 0.000
+   tolerance 0.100: closes 0.925, does-not-close 0.000, inconclusive 0.075, false closes 0.000, false does-not-close 0.000
+   efficiency of a cut: scatter over toys 0.00807, replicas / scatter 0.923
+10000 rows, conditions: 200 toys, 0 without a fit
+   true largest distance: median 0.0263, 95% below 0.0459
+   tolerance 0.010: closes 0.000, does-not-close 0.115, inconclusive 0.885, false closes 0.000, false does-not-close 0.000
+   tolerance 0.015: closes 0.000, does-not-close 0.085, inconclusive 0.915, false closes 0.000, false does-not-close 0.000
+   tolerance 0.020: closes 0.000, does-not-close 0.055, inconclusive 0.945, false closes 0.000, false does-not-close 0.000
+   tolerance 0.030: closes 0.000, does-not-close 0.030, inconclusive 0.970, false closes 0.000, false does-not-close 0.005
+   tolerance 0.040: closes 0.000, does-not-close 0.010, inconclusive 0.990, false closes 0.000, false does-not-close 0.005
+   tolerance 0.050: closes 0.045, does-not-close 0.005, inconclusive 0.950, false closes 0.000, false does-not-close 0.005
+   tolerance 0.070: closes 0.430, does-not-close 0.000, inconclusive 0.570, false closes 0.000, false does-not-close 0.000
+   tolerance 0.100: closes 0.920, does-not-close 0.000, inconclusive 0.080, false closes 0.000, false does-not-close 0.000
+10000 rows, signed: 200 toys, 0 without a fit
+   true largest distance: median 0.0279, 95% below 0.0504
+   tolerance 0.010: closes 0.000, does-not-close 0.105, inconclusive 0.895, false closes 0.000, false does-not-close 0.000
+   tolerance 0.015: closes 0.000, does-not-close 0.075, inconclusive 0.925, false closes 0.000, false does-not-close 0.000
+   tolerance 0.020: closes 0.000, does-not-close 0.055, inconclusive 0.945, false closes 0.000, false does-not-close 0.015
+   tolerance 0.030: closes 0.000, does-not-close 0.020, inconclusive 0.980, false closes 0.000, false does-not-close 0.010
+   tolerance 0.040: closes 0.000, does-not-close 0.010, inconclusive 0.990, false closes 0.000, false does-not-close 0.005
+   tolerance 0.050: closes 0.000, does-not-close 0.005, inconclusive 0.995, false closes 0.000, false does-not-close 0.005
+   tolerance 0.070: closes 0.065, does-not-close 0.000, inconclusive 0.935, false closes 0.000, false does-not-close 0.000
+   tolerance 0.100: closes 0.615, does-not-close 0.000, inconclusive 0.385, false closes 0.000, false does-not-close 0.000
+40000 rows, equal: 200 toys, 0 without a fit
+   true largest distance: median 0.0134, 95% below 0.0245
+   tolerance 0.010: closes 0.000, does-not-close 0.025, inconclusive 0.975, false closes 0.000, false does-not-close 0.000
+   tolerance 0.015: closes 0.000, does-not-close 0.010, inconclusive 0.990, false closes 0.000, false does-not-close 0.005
+   tolerance 0.020: closes 0.000, does-not-close 0.005, inconclusive 0.995, false closes 0.000, false does-not-close 0.000
+   tolerance 0.030: closes 0.245, does-not-close 0.000, inconclusive 0.755, false closes 0.000, false does-not-close 0.000
+   tolerance 0.040: closes 0.725, does-not-close 0.000, inconclusive 0.275, false closes 0.000, false does-not-close 0.000
+   tolerance 0.050: closes 0.965, does-not-close 0.000, inconclusive 0.035, false closes 0.000, false does-not-close 0.000
+   tolerance 0.070: closes 1.000, does-not-close 0.000, inconclusive 0.000, false closes 0.000, false does-not-close 0.000
+   tolerance 0.100: closes 1.000, does-not-close 0.000, inconclusive 0.000, false closes 0.000, false does-not-close 0.000
+   efficiency of a cut: scatter over toys 0.00366, replicas / scatter 1.006
+40000 rows, conditions: 200 toys, 0 without a fit
+   true largest distance: median 0.0137, 95% below 0.0240
+   tolerance 0.010: closes 0.000, does-not-close 0.045, inconclusive 0.955, false closes 0.000, false does-not-close 0.000
+   tolerance 0.015: closes 0.000, does-not-close 0.005, inconclusive 0.995, false closes 0.000, false does-not-close 0.000
+   tolerance 0.020: closes 0.000, does-not-close 0.000, inconclusive 1.000, false closes 0.000, false does-not-close 0.000
+   tolerance 0.030: closes 0.185, does-not-close 0.000, inconclusive 0.815, false closes 0.000, false does-not-close 0.000
+   tolerance 0.040: closes 0.625, does-not-close 0.000, inconclusive 0.375, false closes 0.000, false does-not-close 0.000
+   tolerance 0.050: closes 0.905, does-not-close 0.000, inconclusive 0.095, false closes 0.000, false does-not-close 0.000
+   tolerance 0.070: closes 1.000, does-not-close 0.000, inconclusive 0.000, false closes 0.000, false does-not-close 0.000
+   tolerance 0.100: closes 1.000, does-not-close 0.000, inconclusive 0.000, false closes 0.000, false does-not-close 0.000
+40000 rows, signed: 200 toys, 0 without a fit
+   true largest distance: median 0.0147, 95% below 0.0260
+   tolerance 0.010: closes 0.000, does-not-close 0.050, inconclusive 0.950, false closes 0.000, false does-not-close 0.015
+   tolerance 0.015: closes 0.000, does-not-close 0.015, inconclusive 0.985, false closes 0.000, false does-not-close 0.005
+   tolerance 0.020: closes 0.000, does-not-close 0.010, inconclusive 0.990, false closes 0.000, false does-not-close 0.010
+   tolerance 0.030: closes 0.010, does-not-close 0.000, inconclusive 0.990, false closes 0.000, false does-not-close 0.000
+   tolerance 0.040: closes 0.280, does-not-close 0.000, inconclusive 0.720, false closes 0.000, false does-not-close 0.000
+   tolerance 0.050: closes 0.710, does-not-close 0.000, inconclusive 0.290, false closes 0.000, false does-not-close 0.000
+   tolerance 0.070: closes 0.965, does-not-close 0.000, inconclusive 0.035, false closes 0.000, false does-not-close 0.000
+   tolerance 0.100: closes 1.000, does-not-close 0.000, inconclusive 0.000, false closes 0.000, false does-not-close 0.000
+0 failure(s)

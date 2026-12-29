@@ -4,6 +4,7 @@ only the fixture was checked."""
 import copy
 import csv
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -118,34 +119,17 @@ class InterfaceTests(unittest.TestCase):
                       {"fold_rule": {**record["fold_rule"], **fallback}, "fallback_rows": 0}):
             self.assertIn("fallback", " ".join(checks.fold_rule_problems({**record, **wrong})))
 
-    def test_i3_one_template_set_and_a_quantized_model(self):
-        """Lane E wants one model; lane L compares two models event by event, also with a file of another tool."""
+    def test_i3_one_template_set(self):
+        """Lane E wants one model for all samples of a set."""
         first = FIXTURES / "scored_sample.csv"
-        other = FIXTURES / "scored_sample_other_tool.csv"  # no sidecar
-        self.assertEqual(checks.score_pair_problems(first, other), [])
         with tempfile.TemporaryDirectory() as folder:
-            second = Path(folder) / "quantized.csv"
+            second = Path(folder) / "variation.csv"
             shutil.copy(first, second)
             side = checks.strict_json(f"{first}.json")
-
-            def write(**changes):
-                Path(f"{second}.json").write_text(json.dumps({**side, **changes}))
-            write()
+            Path(f"{second}.json").write_text(json.dumps(side))
             self.assertEqual(checks.template_set_problems([first, second]), [])
-            write(model_hash="sha256:" + "d4" * 32, calibration={"sha256": "sha256:" + "e5" * 32, "method": "temperature"})
-            self.assertEqual(checks.score_pair_problems(first, second), [])
+            Path(f"{second}.json").write_text(json.dumps({**side, "model_hash": "sha256:" + "d4" * 32}))
             self.assertIn("model_hash", " ".join(checks.template_set_problems([first, second])))
-            write(score_kind="value")
-            self.assertIn("score_kind", " ".join(checks.score_pair_problems(first, second)))
-            write(rows=3)
-            self.assertIn("rows", " ".join(checks.score_pair_problems(first, second)))
-            Path(f"{second}.json").unlink()
-            text = other.read_text()
-            for wrong, message in ((text.replace("1-9007199254740993", "9-1"), "different ids"),
-                                   (text.replace("id,score", "id,output"), "id and score"),
-                                   (text + text.splitlines()[1] + "\n", "not unique")):
-                second.write_text(wrong)
-                self.assertIn(message, " ".join(checks.score_pair_problems(first, second)))
 
     def test_i4_split_manifest(self):
         path = FIXTURES / "split_manifest_hash.json"
@@ -289,6 +273,39 @@ class InterfaceTests(unittest.TestCase):
         out = checks.apply_class_calibration([[0.64, 0.04, 0.32]], {"method": "temperature", "params": {"temperature": 2.0}})
         self.assertAlmostEqual(out[0, 0] / out[0, 1], 4.0, places=12)
         self.assertAlmostEqual(out.sum(), 1.0, places=12)
+
+
+class ShippedFiles(unittest.TestCase):
+    """What is registered or named exists, and no script only pretends to be a tool. Limits: a name without `.py`, a script of another
+    skill named with the folder of this one, and a stub that gives another reason than "not-implemented" are not seen."""
+    # file names of the reader's own project in the examples of the PyTorch pages
+    EXAMPLES = {"train.py", "train_ddp.py", "data.py", "infer.py", "losses.py", "evaluate.py"}
+
+    def test_no_script_is_a_stub(self):
+        scripts = sorted([*SCRIPTS.glob("*.py"), *(checks.ML / "assets").glob("*.py")])
+        self.assertGreater(len(scripts), 20)
+        stub = re.compile(r"""\b(reason|status)["']?\s*[:=]\s*["']not-implemented""")
+        self.assertTrue(stub.search('return "incomplete", {"reason": "not-implemented"}'))
+        self.assertEqual([s.name for s in scripts if stub.search(s.read_text(encoding="utf-8"))], [])
+
+    def test_every_named_script_exists(self):
+        """Python files that a page, a script or an example of hep-ml names, with or without a folder."""
+        files = [p.relative_to(ROOT) for top in ("skills", "adapters", "contracts", "core", "examples", "tests", "tools")
+                 for p in (ROOT / top).rglob("*.py")]
+        known = {p.name for p in files}
+        in_folder = {p.as_posix() for p in files} | {"/".join(p.parts[-2:]) for p in files if p.parts[0] == "skills"}
+        named, missing = 0, set()
+        for path in sorted(p for kind in ("*.md", "*.py", "*.json") for p in checks.ML.rglob(kind)):
+            text = path.read_text(encoding="utf-8")
+            for name in re.findall(r"skills/[\w-]+/(?:scripts|assets)/\w+\.py|(?<![\w/-])(?:scripts|assets)/\w+\.py", text):
+                named += 1
+                missing |= set() if name in in_folder else {(path.name, name)}
+            for name in re.findall(r"(?<![\w.*<{-])[A-Za-z]\w*\.py\b", text):
+                named += 1
+                if name not in known | self.EXAMPLES:
+                    missing.add((path.name, name))
+        self.assertGreater(named, 200)
+        self.assertEqual(missing, set())
 
 
 if __name__ == "__main__":

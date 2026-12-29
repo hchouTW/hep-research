@@ -54,7 +54,7 @@ gives class counts per split, and a split without events of a class is refused u
 
 Input: a CSV file (header row), a JSON-lines file (.jsonl/.ndjson, one object per line), or a JSON file holding a list
   of objects (or {"rows": [...]}), or a table that <plugin root>/skills/hep-ml/assets/table_reader.py reads (.npz with
-  one array per column; .parquet and .root, with --tree, if that reader supports them); --format overrides the
+  one array per column; .parquet; .root, with --tree); --format overrides the
   extension for CSV and JSON. A CSV file that breaks the rules of the shared reader (a blank line, a row with too few or
   too many cells, an empty or repeated column name) is read by the earlier parser with a warning, but refused with
   --mode hash and --extend. Every row needs a unique --id-column value.
@@ -657,14 +657,14 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-def _division(args, old, warnings):
+def _division(args, old, warnings, mode):
     """(folds, fractions, which of them came from the old manifest or None): explicit options, the record, the default."""
     folds, fractions = args.folds, None if args.fractions is None else tuple(args.fractions)
     recorded = (None, None) if old is None else division_of_old(old)
     if folds is None and fractions is None:
         if recorded != (None, None):
             return recorded[0], recorded[1] or DEFAULT_FRACTIONS, "--folds" if recorded[0] else "--fractions"
-        if old is not None:
+        if old is not None and mode != "temporal":  # there the fractions only name the splits
             warnings.append("the old manifest has no record of its fractions; the default "
                             f"{' '.join(map(str, DEFAULT_FRACTIONS))} is used (give --fractions or --folds)")
     elif recorded != (None, None) and recorded != (folds, fractions):
@@ -689,7 +689,7 @@ def main(argv=None) -> int:
         rows = read_rows(args.table, args.format, list(dict.fromkeys(c for c in needed if c is not None)), args.tree,
                          strict=stable, warnings=warnings)
         old = None if args.extend is None else read_old_manifest(args.extend, args.case_sensitive)
-        folds, fractions, from_old = _division(args, old, warnings)
+        folds, fractions, from_old = _division(args, old, warnings, mode)
         salt = args.salt
         if mode == "hash" and salt is None:
             salt = (old["record"].get("salt") if old else None) or DEFAULT_SALT

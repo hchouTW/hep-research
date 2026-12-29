@@ -1,5 +1,9 @@
-# Interfaces, version 4
+# Interfaces, version 5
 
+Version 5 (after JN-6): the parts for the parked lanes H, K and L are out (`score_pair_problems`, the file of another tool, their page sections); every other part is built,
+no script is a stub. One function for sentinels, `table_reader.sentinel_forms`.
+
+Additions after the joins JN-1, JN-3 and JN-7, all optional: `nulls_allowed` (I1), case rule and `ids_without_group` (I4), standard output of `apply_bdt.py` and `training_events` (I3), `decorrelation` keys (I2), forms of a sentinel (I7).
 Version 4: the reader accepts what the tools read before (unnamed columns, other suffixes, I1; O1), a sentinel also matches in single
 precision, names of the indicators, `parameterization` (I7; D1, D2).
 Version 3: a `hash` record in a manifest is verified (I4; producer O2, consumer B2). No valid manifest changes.
@@ -104,7 +108,7 @@ variant of it, and on the real producer as soon as that is merged.
 - Hashes are written `sha256:<64 hex digits>`, except the present field `split_manifest_sha256` of `train_bdt.py`, which has no prefix.
 - Text files are UTF-8. A CSV file has a header row, `,` as separator, and numbers written with `repr`, so that a float64 survives.
 - Exit codes and run statuses of every script: `core/status.py`. 0 `ok`; 1 `failed` or `refused`; 2 `rejected`; 3 `incomplete`,
-  `not-run` or `missing-dependency`. The stubs return `incomplete` with `reason: not-implemented`, exit 3.
+  `not-run` or `missing-dependency`. No script is a stub any more.
 - An error of a function is an exception (below); the script turns it into the exit code.
 
 ## I1: `assets/table_reader.py` (lane O1)
@@ -112,18 +116,19 @@ variant of it, and on the real producer as soon as that is merged.
 ```python
 table_columns(path, *, tree=None) -> list[str]
 read_table(path, columns=None, *, as_stored=(), dtype="float64", tree=None) -> dict[str, ndarray]
-iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows=100_000, tree=None) -> iterator of such dicts
+iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows=100_000, tree=None, nulls_allowed=()) -> iterator of such dicts
 read_cells(path, columns=None, *, tree=None) -> dict[str, list]
 ```
 
 | Argument | Meaning |
 | --- | --- |
-| `path` | The format follows the suffix: `.csv` and `.npz` now; `.parquet` and `.root` with lane O1. Until then they raise `TableError`. Every other suffix (`.txt`, `.dat`, none) is read as CSV, as the tools did before; a file that is no text is refused with that hint |
+| `path` | The format follows the suffix: `.csv`, `.npz`, `.parquet` and `.root`. Every other suffix (`.txt`, `.dat`, none) is read as CSV, as the tools did before; a file that is no text is refused with that hint |
 | `columns` | The wanted columns, also the order of the result; null: all |
 | `as_stored` | Columns that come back as stored: ids, event numbers, groups, class names |
 | `dtype` | Float or integer type of all other columns, for example `"float32"`; any other type is refused. An integer type is read exactly (2^53 + 1 keeps its last digit); 1.7, `nan` or a number outside the type is refused |
 | `chunk_rows` | Largest number of rows of a chunk; null: one chunk. The first chunk comes also for a table without rows |
 | `tree` | Name of the tree of a ROOT file; refused for `.csv` and `.npz` |
+| `nulls_allowed` | `iter_table` only (JN-1): columns of `as_stored` in which a null is an empty cell: NaN in a float column; otherwise `""`, and the other values of that chunk as text, so the type can differ between chunks. A null flag, and a null in any other `as_stored` column, is refused |
 
 - First axis = rows, the same length for every column. An `.npz` array may have more axes (rows × particles × features).
 - `as_stored`: CSV gives text exactly as in the file. Arrays keep their type: text (`U`), integer (`i`, `u`), float (`f`), bool (`b`).
@@ -148,7 +153,7 @@ read_cells(path, columns=None, *, tree=None) -> dict[str, list]
 
 ## I2, rest: additions to `run_summary.json` by lanes B2 and C2
 
-All of them are optional: a run of an older version, or of a lane that is not merged, lacks them. The last column says what a
+All of them are optional: a run of an older version lacks them. The last column says what a
 consumer does then.
 
 | Field | Type | Meaning | Absent |
@@ -168,6 +173,14 @@ consumer does then.
 | `missing_rates` | object, feature to number in [0, 1] | Unweighted fraction of rows without a finite value, after sentinels became NaN; every feature is listed | Not compared |
 | `domain_models` | list | One entry per frequent pattern of missing features; see below | Ranges only (`training_domain`) |
 
+Only for a run with DisCo, all optional (JN-3; `train` of every epoch in `training_log.json` has `batches_without_penalty` too):
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `decorrelation.batches` | integer | Training batches of all epochs |
+| `decorrelation.batches_without_penalty` | integer | Those with too few background events for the penalty, trained without it |
+| `decorrelation.share_without_penalty` | number in [0, 1] | The second divided by the first; above 0.1 the trainer warns [Proposal] |
+
 Entry of `domain_models`:
 
 | Key | Type | Meaning |
@@ -179,7 +192,6 @@ Entry of `domain_models`:
 | `rows` | integer | Training-table rows with this pattern |
 | `events` | integer ≤ `rows` | Rows of the subsample on which the model was fitted |
 | `seed` | integer | Seed of the subsample |
-
 | `held_out_events` | integer, optional (C2) | Rows of the subsample that set the thresholds and were not used in the fit; absent: unknown |
 | `flagged_fraction` | object, optional (C2) | `{"expected_at_most": number or null, "limit_95": number or null, "reason": string or null}`: fraction of new events of the same population that the model flags, bound on the expectation and 95% upper limit of this training; both null, with a reason, when several rows share a group; absent: unknown |
 | `dropped_directions` | integer ≥ 0, optional (C2) | Directions that are not whitened, because their spread is at most 100 times the float32 rounding along them; checked only through the residual; absent: unknown |
@@ -193,12 +205,13 @@ Further optional fields of the summary, written by C2:
 - `domain_not_modelled`: object `{"rows": integer, "patterns": [at most 20 of {"missing_features": list, or null for rows with an infinite value,
   "rows": integer, "reason": string}], "further_patterns": integer, "reason": string or null}`: rows without a model. `reason` is set when no pattern
   was looked at; `domain_models` is then absent. Absent: older run.
-- `rounded_sentinels`: object, feature to `{"declared": number, "stored": number, "rows": integer}`: rows that hold the declared sentinel rounded to
-  float32 and were trained as numbers. Absent: none found, or older run.
+- `rounded_sentinels`: object, feature to `{"declared": number, "stored": number, "rows": integer}`: rows that hold the declared sentinel in
+  another precision. With `"single_precision": true` in the step "missing-value sentinels to NaN" of `preprocessing` (written since JN-7) they were trained as
+  missing values, by the forms of `table_reader.sentinel_forms`; without that key as numbers. Absent: none found, or older run.
 
 A pattern without an entry is `domain: not-checked`. The scikit-learn backend writes the same fields; its models are not saved.
 
-## I3: scored sample (lanes C1 and D2; read by E and L)
+## I3: scored sample (lanes C1 and D2; read by E)
 
 One CSV file, one row per event, and a sidecar JSON file whose name is the CSV name with `.json` added (`scores.csv.json`).
 
@@ -230,24 +243,22 @@ One CSV file, one row per event, and a sidecar JSON file whose name is the CSV n
 | `region` | `"control"`, `"sideband"`, `"unblinded"` or null | Set for `data`, null for simulation. The user's declaration, not a check |
 | `domain` | object | `{"checked": n, "out_of_domain": n, "not_checked": n}`, numbers of rows. Optional (C1, D2): `"full_model": {"checked": n, "flagged": n}` and `"range_failures": n`; only `flagged / checked` of the full model compares with the quantile of the domain model (1%) |
 | `status_label` | string | Artifact label of the inputs (`--status`) |
+| `training_events` | object | Optional (JN-3), written by `inference.py` for the fold rule `single-model` only. `{"status": "checked" or "not-checked", "train": n, "val": n, "test": n, "unlisted": n, "reason": null or text}`. Number of rows of the CSV file, over all of them (also those without a score or out of domain), whose id is in the training, validation or test part of the split that the model was trained with, and in none of the three; the four add up to `rows`. Ids are compared in the form of `canonical_key` (1, 1.0, "1" and "1.0" are one id; "1e0", "01" and "+1" are others) and without case. "checked" with `unlisted` equal to `rows` does not show that the file has no training events: its ids may be spelled in another way. "not-checked": all four numbers are null and `reason` says why. An absent key means not checked. Readers accept a record without `test` and `unlisted` |
 
 **Fallback.** With the method `manifest`, a group that the manifest does not know has no fold. Its events then get
 `event_fold(event_key, K)` with the event key as text, in the recorded `folds.key_forms`, so always hashed, also for one integer column.
 `fallback` is then `sha256(event key) mod K`. It is written for every sample scored with the method `manifest`, whether a row needed it or
 not, so that `fold_rule` stays equal; it is null or absent for every other method.
 
+**Stdout of `apply_bdt.py`** (JN-1; not in the sidecar): `events_without_group`: `{events, in_training, named_by}`, null for folds by formula;
+`named_by` is null without such events. `domain_check.models`: list of `{missing_features, checked, flagged, expected_at_most, limit_95}`, the last
+two null if the run lacks them.
+
 **Two or more scored samples**
 
 | Use | Must be equal | May differ | Check |
 | --- | --- | --- | --- |
 | One template set (E) | `model_hash`, `calibration`, `fold_rule` | The events | `template_set_problems(paths)` |
-| A model and its quantized version, event by event (L) | The ids, as sets of text; with two sidecars also `score_kind`, `score_columns` and `fold_rule` | `model_hash` and `calibration`, which L reports; the order of the rows | `score_pair_problems(first, second)` |
-
-L also takes a file of another tool, without a sidecar. That file needs the columns `id` (unique) and `score`; an empty score is a missing
-one, other columns are ignored unless the user names them. L then compares `score` only, reports the hash of the file with
-`model_hash: null` and `calibration: null`, and names the file as "without a sidecar". What the sidecar would have said (score kind, fold
-rule) is not assumed to be equal: L reports it as not checked. A sidecar that exists must fit its file, otherwise exit 2. A calibrated
-score is compared only when both files have one. Fixture without a sidecar: `scored_sample_other_tool.csv`.
 
 ## I4: split manifest with `assignment` (lane O2)
 
@@ -267,6 +278,9 @@ trains on such a manifest, because new samples are later assigned by the rule. T
 | `case_sensitive` | bool | The case rule: how group values are normalized with `canonical_key` |
 | `tool_version` | string | Plugin version |
 
+- With a known `mode` and `case_sensitive: true` the check compares ids and groups with case, also without the option; the report then has
+  `normalization.case_sensitive_from: "assignment"`. `assignment_check.verified` is true only if every id has a group; otherwise
+  `ids_without_group` gives their number (JN-1).
 - Text of a group, as in `groups`: `canonical_key(value, case_sensitive)` for one column, `json.dumps([...])` of these for several.
 - `hash` with folds: split `fold<k>` with k = `group_fold(group, salt, K)`. `hash` with fractions: with u = `group_fraction(group, salt)`,
   train for u < f_train, val for u < f_train + f_val, otherwise test. The splits follow from the record alone.
@@ -285,7 +299,7 @@ status `ok`, one `not-run`. Shared input for a call: `split_test_inputs()`.
 ## I7: trainer modules (S1, then lane D1)
 
 The modules are in `assets/`: `training_data.py` (NumPy only), `training_models.py` and `training_loop.py` (PyTorch). No function takes a
-command-line namespace. H, P2 and other users with their own arrays need only the last two.
+command-line namespace. P2 and other users with their own arrays need only the last two.
 
 ```python
 # training_data
@@ -344,7 +358,9 @@ Errors: `InputError` of `training_data` and `ValueError` (exit 2); `FitError` wh
 An indicator column is 1.0 where the value was a sentinel and 0.0 elsewhere. The indicators follow the features in the order of the
 list and are not standardized; `standardize` names only the features.
 
-**Sentinels.** A value is a sentinel s when it equals s or `float32(s)`, because a table may hold single precision. The rule is one function,
+**Sentinels.** A value is a sentinel s when it equals s, or `float32(s)` if that differs from s by at most 2^-24 of s (not infinity for 1e39, not
+zero for 1e-50), or, when s is itself a float32 number with a fraction, its short decimal form (-999.9 for -999.9000244140625), because a
+table may hold single precision. The rule is one function,
 `training_data.is_sentinel(values, sentinels)` (D1), which training, filling and the missing rates of D2 share. The entries of `indicators`
 are the names of the new columns, `<feature>_missing`, in the order of `features`.
 
@@ -374,7 +390,7 @@ fraction of training rows with the sentinel; written by D1); D2 reports the rate
   features [N, E] float32)`, where the event features have passed the steps `missing-values` (indicators appended) and `standardize`.
 - **Model types** of `build_model`: `PFN` (`n_feat`, `hidden`, `latent`, `pool`, `n_out`) and `ParTLite` (`n_feat`, `dim`, `heads`, `depth`,
   `ff`, `dropout`, `n_out`), wrapped so that the output is `[N, C]`. `n_feat` is F, `n_out` is C. For event features D1 adds the keyword
-  `n_event` (default 0), the number of columns of the third input; until then a configuration with it is refused.
+  `n_event` (default 0), the number of columns of the third input.
 - **Closed list of summary features** for `domain_features`; the raw particle values before the cut and before any preprocessing are used (event features: see "Values of the domain check"), so
   that an event with too many particles is seen:
 
@@ -443,13 +459,10 @@ Each lane edits only its own heading (level 2) in a shared page. The headings ar
 | | Applying a cross-trained BDT to other samples | C1 |
 | `ml-analysis-decorrelation-and-systematics.md` | Systematic variations as templates | E |
 | | Correcting simulated inputs to data | Q1 |
-| | Training labels from data | Q3 |
 | `ml-analysis-training-and-data.md` | Input checks before training | O1 |
-| | Running a hyperparameter search | G |
-| | Null and injection tests | K |
-| | ML unfolding (training side); OmniFold training tool | H |
+| `hyperparameter-search.md` | Running a hyperparameter search | G |
+| `data-strategy.md` | Training labels from data | Q3 |
 | `fast-simulation-validation.md` | Validation report | I |
 | `sbi-training.md` | Diagnostics from files | J |
-| `ml-analysis-validation-and-deployment.md` | Comparing a quantized model | L |
 
-`references/detector-signal-ml.md` has the links that WP-I (heading "Learned digitization") and WP-L (heading "Deployment") need.
+`references/detector-signal-ml.md` has the links that WP-I (heading "Learned digitization") needs.

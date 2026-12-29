@@ -432,6 +432,30 @@ class FeatureTests(ToolCase):
         columns["flag"][np.flatnonzero(columns["label"])[:8]] = 1  # 0.4% of one class: chance (1 - 0.004)^2000 = 3e-4
         self.run_tool("--events", self.table(**columns), *self.BASE, code=0)
 
+    def test_flags_of_whole_runs_are_judged_by_the_number_of_runs(self):
+        """Five flags per run without relation to the class: no finding with 8 to 40 runs of one class each. Something that varies within a
+        run, and is filled in one class only, is a finding with two runs already."""
+        skip = ("--skip", "features,duplicates,permuted,sentinels,keys", "--label-column", "label", "--group-column", "run")
+        doubtful = 0
+        for n_runs in (8, 12, 20, 40):
+            for seed in range(60):
+                rng = np.random.default_rng([n_runs, seed])
+                run = np.repeat(np.arange(n_runs), 100)
+                flags = rng.integers(0, 2, (n_runs, 5)).astype(float)
+                table = self.table(label=run % 2, run=run, x=rng.normal(size=len(run)), **{f"f{j}": flags[run, j] for j in range(5)})
+                report = self.run_tool("--events", table, *skip)
+                self.assertEqual([f for f in report["findings"] if f["rule"] == "class-only"], [], (n_runs, seed))
+                undecided = report["checks"]["constant"]["may_be_chance"]
+                self.assertEqual({"check": "constant", "reason": "class-only-may-be-chance"} in report["not_run"], bool(undecided))
+                doubtful += bool(undecided)
+        self.assertGreater(doubtful, 20)  # stated, not dropped
+        run = np.repeat([0, 1], 500)
+        rng = np.random.default_rng(5)
+        for name, filled in (("continuous", rng.normal(size=1000)), ("flag", rng.integers(0, 2, 1000).astype(float))):
+            report = self.run_tool("--events", self.table(label=run, run=run, x=rng.normal(size=1000), truth=np.where(run == 1, filled, 0.0)),
+                                   *skip, code=1)
+            self.assertEqual([(f["feature"], f["rule"]) for f in report["findings"]], [("truth", "class-only")], name)
+
     def test_constant_feature(self):
         report = self.run_tool("--events", self.table(**clean(), one=np.ones(4000)), *self.BASE, code=1)
         self.assertEqual(self.rules(report), [("constant", "constant", "one")])
@@ -603,6 +627,7 @@ class RecognitionTests(ToolCase):
         report = self.run_tool("--events", self.table(**columns), *options, code=0)
         record = report["checks"]["split"]
         self.assertEqual((record["rows_without_split"], [t["split"] for t in record["tests"]]), (15, ["fold0", "fold1", "fold2"]))
+        self.assertIn({"check": "split", "reason": "rows-without-split", "rows": 15}, report["not_in_verdict"])
         self.assertAlmostEqual(record["alpha_per_test"], 0.05 / 3)
         self.assertEqual({c.kwargs["alpha"] for c in self.split_test.call_args_list}, {0.05 / 3})
         path.write_text(json.dumps({k: v[:-20] if k == "fold0" else v for k, v in manifest.items()}))  # 35 of 2,000 rows left out
@@ -774,7 +799,8 @@ class ContractTests(ToolCase):
         out = self.dir / "report.json"
         res = subprocess.run([sys.executable, "-B", str(SCRIPT), "--events", str(self.dir / "t.csv"), "--label-column", "label",
                               "--event-column", "id", "--status", "synthetic", "--out", str(out)], capture_output=True, text=True, timeout=300)
-        self.assertEqual((res.returncode, res.stderr), (0, ""), res.stdout)
+        self.assertEqual((res.returncode, res.stderr), (0, "no-problem-found: 0 finding(s), 0 value(s) to check, 0 check(s) not run or not decided\n"),
+                         res.stdout)
         self.assertEqual(json.loads(res.stdout), checks.strict_json(out))
         self.assertEqual(json.loads(res.stdout)["status_label"], "synthetic")
 

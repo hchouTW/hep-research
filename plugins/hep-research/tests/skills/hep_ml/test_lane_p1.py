@@ -183,13 +183,12 @@ class LaneP1Tests(unittest.TestCase):
         cls.pages = {path.relative_to(DETECTOR).as_posix(): path.read_text(encoding="utf-8") for path in DETECTOR.rglob("*.md")}
 
     def test_sections_and_links(self):
-        """The headings that other pages link to, and the two links that WP-I and WP-L need."""
+        """The headings that other pages link to, and the link to the validation report."""
         for heading in ("Waveforms", "Cluster and hit splitting", "Learned particle identification", "Learned digitization",
                         "Deployment"):
             self.assertIn(f"\n## {heading}\n", self.text)
         self.assertNotIn("numbers pending", self.text)
         self.assertIn("(fast-simulation-validation.md#validation-report)", self.text)
-        self.assertIn("(ml-analysis-validation-and-deployment.md#comparing-a-quantized-model)", self.text)
 
     def test_every_handoff_reaches_a_section_that_treats_it(self):
         self.assertEqual(handoff_problems(self.pages, self.text), [])
@@ -303,9 +302,14 @@ class LaneP1Tests(unittest.TestCase):
             self.assertEqual(shared["channel",], 0)
 
     def test_limits_stand_with_the_recommendation(self):
-        wanted = {"comparing-at-equal-bias": ("edge", "3 σ_F inside", "bias"),
-                  "overlapping-pulses": ("no advantage of the network", "`second_delay`", "82%", "not resolutions at equal bias", "converged"),
-                  "predicted-uncertainty": ("Outside the training domain", "too small", "not seen in training", "coverage"),
+        wanted = {"the-reference-to-beat": ("gain over the filter", "a fit that has the same freedom", "Where the filter or a converged fit is as good, use it"),
+                  "training-example": ("`train_regressor` in Python, without weights", "reads no table and no split manifest",
+                                       "`train_classifier.py --task regression`", "a value without σ"),
+                  "deployment": ("#the-reference-to-beat", "only where it is needed"),
+                  "comparing-at-equal-bias": ("edge", "3 σ_F inside", "bias"),
+                  "overlapping-pulses": ("no advantage of the network", "`second_delay`", "82%", "not resolutions at equal bias", "converged",
+                                         "3-4 and 4-5, left out here"),
+                  "predicted-uncertainty": ("Outside the training domain", "too small", "not seen in training", "coverage", "cut at 12 in the test", "cut at 14 in training and test"),
                   "splits-by-run-and-by-channel": ("not seen in training", "number of channels", "comes on top", "same `set`"),
                   "noise": ("does not find", "Pile-up is noise too", "does not contain it", "random trigger", "Test the pull of sums")}
         for anchor, terms in wanted.items():
