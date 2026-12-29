@@ -33,7 +33,10 @@ Method (see <plugin root>/skills/hep-ml/references/robustness-and-distribution-s
                miss it. Both samples then have a free law of their group fractions, with groups counted by weight. From
                this ratio on, missed groups alone would give false shifts more often than the level of the test. The detail names
                both numbers of groups. A period is compared with the reference by its own number of groups. For similar numbers nothing is
-               added: the groups of both samples have to be of the same kind.
+               added when the group column has one name in both samples: the groups are then of one kind, and each sample shows the
+               spread of the other.
+  different    two different names of the group columns say that the groups are of different kinds (files beside runs). Then the
+  kinds        condition holds at every ratio of the numbers of groups, because only the mean is common to both samples.
   row level    the distance of two samples of independent rows with one common distribution, drawn from the pooled cell
                fractions (each sample counts with its effective rows; at most 256 merged cells, a feature with fewer distinct
                values keeps all). Equal weights: multinomial counts, exact in the ties. Other weights: Poisson counts
@@ -84,7 +87,7 @@ shifts significant, so read the distances and the driver ranking, not only the p
 Without a group column nothing tells the report that rows belong together. If they do (runs, events with several rows), it
 calls equal samples shifted: a flag shared by whole runs, 2% of 40 runs, 5% of 40 or 1% of 100, beside 5,000 single rows gave a
 shift in 83, 93 and 80 of 120 comparisons. Give the group column of every sample that has groups, and as group the smallest
-independent unit (events, not files of a simulation): files that all hold a value beside runs that share it are not recognised.
+independent unit (events, not files that only divide a simulation). Files beside runs under one column name are not recognised.
 Input: CSV with a header (or .npz, loaded without pickle) for --reference and --target; numeric feature columns.
 Usage:
   domain_shift_report.py --reference SIM.csv --target DATA.csv --features a,b,c --control-sample TEXT
@@ -376,11 +379,13 @@ def row_level_test(observed: float, reference, target, n_cells: int, resamples: 
     return _tail(np.concatenate(distances), observed, level)
 
 
-def bootstrap_p_values(reference, target, bins: int, resamples: int, rng, parts=(), level=0.05, row_rng=None) -> dict:
+def bootstrap_p_values(reference, target, bins: int, resamples: int, rng, parts=(), level=0.05, row_rng=None,
+                       same_kind=True) -> dict:
     """p-values of KS and binned chi2 of one feature from resampled groups. reference, target: (x, positive weights,
     group codes or None). parts: masks of target rows (periods), each compared with the whole reference by KS.
     critical_d: the distance above which the KS p-value is below the level. With row_rng the KS p-values and critical_d are the
-    larger ones of the group bootstrap and of row_level_test: both have to reject."""
+    larger ones of the group bootstrap and of row_level_test: both have to reject. same_kind: the groups of both samples are of one kind
+    (side_with_few_groups)."""
     import numpy as np
     (xr, wr, kr), (xt, wt, kt) = reference, target
 
@@ -427,7 +432,7 @@ def bootstrap_p_values(reference, target, bins: int, resamples: int, rng, parts=
     def few(rows):  # the draws know only values that some group shows
         if kt is None or grouped_side(kr, kt):
             return grouped_side(kr, kt)
-        return side_with_few_groups(wr, kr, wt[rows], codes_of(rows))
+        return side_with_few_groups(wr, kr, wt[rows], codes_of(rows), same_kind)
 
     def hidden(rows):
         samples = [(xr, wr, kr), (xt[rows], wt[rows], codes_of(rows))]
@@ -620,13 +625,17 @@ def grouped_side(kr, kt):
     return None if several[0] == several[1] else "reference" if several[0] else "target"
 
 
-def side_with_few_groups(wr, kr, wt, kt):
+def side_with_few_groups(wr, kr, wt, kt, same_kind=True):
     """"reference" or "target" when the groups of that sample may miss a value that the other sample shows with more confidence than
     they allow (hidden_groups_test): the only sample in groups, or the one with fewer effective groups when the other has at
-    least RATIO_OF_GROUPS times as many. None otherwise. wr, wt: positive weights."""
+    least RATIO_OF_GROUPS times as many. Without same_kind the spread of one sample says nothing about the other, so it is the one with fewer
+    effective groups at every ratio. None otherwise. wr, wt: positive weights."""
+    import numpy as np
     if kr is None or kt is None or grouped_side(kr, kt):
         return grouped_side(kr, kt)
     ratio = effective_groups(wt, kt) / effective_groups(wr, kr)
+    if not same_kind and max(np.bincount(kr).max(), np.bincount(kt).max()) > 1:
+        return "reference" if ratio > 1 else "target"
     return "reference" if ratio >= RATIO_OF_GROUPS * (1 - 1e-9) else "target" if 1 / ratio >= RATIO_OF_GROUPS * (1 - 1e-9) else None
 
 
@@ -761,6 +770,11 @@ def _hidden_groups_detail(sample: str, w, codes, v, other_codes, p: float, share
                 f"The single rows of the {other} cannot show whether groups share values. More groups of the {sample} settle it, or a group "
                 f"column for the {other} if its rows have groups: its smallest independent unit (events, not files)")
     few, many = effective_groups(w, codes), effective_groups(v, other_codes)
+    if many < few * RATIO_OF_GROUPS * (1 - 1e-9):  # only for groups of different kinds
+        return (f"the group columns of the two samples have different names, so their groups count as of different kinds. The {sample} has {groups} groups and the {other} "
+                f"{int(other_codes.max()) + 1} (effective numbers {few:.0f} and {many:.0f}). Each sample may miss a value that whole groups share, and the groups of the other do "
+                f"not show how often: chance could explain the difference (p = {p:.2g}, below {level:.2g} is needed). More groups settle it. Groups of one kind, "
+                "such as runs in both samples, take one column name in both. One name for groups of different kinds, such as files beside runs, gives false shifts")
     return (f"the {other} has {int(other_codes.max()) + 1} groups and the {sample} {groups} (effective numbers {many:.0f} and {few:.0f}), {many / few:.1f} times as "
             f"many. From {RATIO_OF_GROUPS} times on a further condition applies: the {groups} groups may miss a value that whole groups share, and "
             f"{chance}. More groups of the {sample} settle it. Merging groups of the {other} does not: it only hides that groups share values")
@@ -872,7 +886,7 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
 
     X: rows by features; w: non-negative weights; g: one group label per row, or None when each row is a group. alpha is
     the error rate of this test alone. pairs: "all" or a list of pairs of feature indices. same_group_kind: a label in
-    both samples goes to the same side. Returns status ok or not-run with its reason; bad input is a ValueError."""
+    both samples goes to the same side; False also asks for hidden_groups_test at every ratio of the numbers of groups. Returns status ok or not-run with its reason; bad input is a ValueError."""
     import numpy as np
     Xr, wr, gr = _checked_sample(Xr, wr, gr, "reference")
     Xt, wt, gt = _checked_sample(Xt, wt, gt, "target")
@@ -944,7 +958,7 @@ def split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pa
     if dof is None:  # no spread at all: the sample with fewer decides
         dof = min(_variance_dof(np.bincount(k[h], w[h]) / w[h].sum()) for w, k, h in ((wr, kr, held_r), (wt, kt, held_t)))
     labels = None if gr is None else kr, None if gt is None else kt
-    detail, missed, side = None, None, side_with_few_groups(wr, labels[0], wt, labels[1])
+    detail, missed, side = None, None, side_with_few_groups(wr, labels[0], wt, labels[1], same_group_kind)
     if side:
         # a higher score is more target-like: a target with few groups has less, such a reference more, at or below a cut
         samples = [(s, w[h], np.unique(k[h], return_inverse=True)[1].ravel())
@@ -1126,7 +1140,7 @@ def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, clas
     for f in feats:
         features[f]["ks"].update(critical_d=_critical_distance(thr, features[f]["ks"]["n_eff"]), p_ties=None)
     short, missed = _set_p_values(features, periods, (Xr, wr, gr), (Xt, wt, gt), period, bins, resamples, _rng(seed, 1), _rng(seed, 2),
-                                  thr, needed)
+                                  thr, needed, same_group_kind)
     for i, f in enumerate(feats):
         reference, target = (Xr[wr > 0, i], wr[wr > 0]), (Xt[wt > 0, i], wt[wt > 0])
         values, cells, rows = np.unique(np.concatenate([reference[0], target[0]]), return_inverse=True, return_counts=True)
@@ -1153,7 +1167,8 @@ def compare_samples(Xr, wr, gr, Xt, wt, gt, feats, *, alpha, seed, bins=20, clas
         text = "; ".join(f"{f}: {t}" for f, t in list(missed.items())[:3]) + ("; and other features" if len(missed) > 3 else "")
         not_run.append({"test": "feature-distances", "reason": "too-few-groups", "detail": text})
     codes = [None if g is None else _group_codes(g[w > 0], name)[1] for g, w, name in ((gr, wr, "reference"), (gt, wt, "target"))]
-    few_target = side_with_few_groups(wr[wr > 0], codes[0], wt[wt > 0], codes[1]) == "target"
+    few = side_with_few_groups(wr[wr > 0], codes[0], wt[wt > 0], codes[1], same_group_kind)
+    few_target = few == "target" or (few and not same_group_kind and not grouped_side(*codes))  # of different kinds: whichever has fewer
     in_groups = [None if k is None else effective_groups(w[w > 0], k) for w, k in ((wr, codes[0]), (wt, codes[1]))] if few_target else None
     if few_target and grouped_side(*codes):
         in_groups = [None, int(codes[1].max()) + 1]
@@ -1249,12 +1264,12 @@ def absent_values(xr, wr, xt, wt, critical_d, level) -> str | None:
     return " and ".join(found) if ks_test(*kept["reference"], *kept["target"])["d"] <= critical_d else None
 
 
-def _set_p_values(features, periods, reference, target, period, bins, resamples, rng, row_rng, level, dof_needed):
+def _set_p_values(features, periods, reference, target, period, bins, resamples, rng, row_rng, level, dof_needed, same_kind=True):
     """Set the p-values of the distances to None where a sample or the part of a period has too few effective groups or
     rows, and with groups replace the others by those of the group bootstrap. There the
     p-value is the larger one of the bootstrap and of independent rows (row_level_test): the spread between few groups can
     miss a rare value, and groups only add to the spread of independent rows.
-    With groups in one sample only, or clearly more in one (side_with_few_groups), a p-value below the level is raised to that of hidden_groups_test.
+    With groups in one sample only, clearly more in one, or groups of different kinds (side_with_few_groups), a p-value below the level is raised to that of hidden_groups_test.
     resamples: None without groups. Returns the reason when a sample as a whole is short, or None, and the features whose
     distance is significant only if no group with other values was missed, with the text for the user."""
     if period is not None:
@@ -1276,7 +1291,7 @@ def _set_p_values(features, periods, reference, target, period, bins, resamples,
                 ks["critical_d"] = None
         elif resamples:
             drawn = bootstrap_p_values((Xr[:, i], wr, kr), (Xt[:, i], wt, kt), bins, resamples, rng,
-                                       [masks[v] for v in usable], level, row_rng)
+                                       [masks[v] for v in usable], level, row_rng, same_kind)
             ks.update(p=drawn["ks"], cells=drawn["cells"], critical_d=drawn["critical_d"])
             chi2["p"] = drawn["chi2"]
             if "side" in drawn:
@@ -1322,7 +1337,8 @@ def main(argv=None) -> int:
                                            "if whole runs share a value, equal samples were then called shifted in 67%% to 78%% of the comparisons")
     ap.add_argument("--reference-group-column", help="group column of the reference only (overrides --group-column)")
     ap.add_argument("--target-group-column", help="group column of the target only; two different names: the groups of "
-                                                  "the two samples are of different kinds")
+                                                  "the two samples are of different kinds (files, runs), and a shift must also be larger than what "
+                                                  "missed groups could explain; groups of one kind take one name")
     ap.add_argument("--period-column", help="target column for the per-period breakdown")
     ap.add_argument("--folds", type=int, default=5, help="accepted for older calls; the split test does not use it")
     ap.add_argument("--bins", type=int, default=20)

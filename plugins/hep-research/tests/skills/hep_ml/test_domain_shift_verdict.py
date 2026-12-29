@@ -1006,6 +1006,78 @@ class UnequalNumbersOfGroups(unittest.TestCase):
         self.assertLess(math.log(binned / full), 0.1)
 
 
+class GroupsOfDifferentKindsOracle(unittest.TestCase):
+    def test_false_alarms_of_files_beside_runs(self):
+        """One population: every file holds 2% of a flag in its independent rows, 2% of the runs hold only the flag. General result: a test at
+        5% nominal calls equal populations different in few cases. With at most 10% true alarms, more than 8 of 40 have a
+        probability of 1.5% (binomial)."""
+        rng, alarms = np.random.default_rng(241), 0
+        files, runs_ = np.arange(40).repeat(125), np.arange(40).repeat(50)
+        for _ in range(40):
+            a = columns(np.c_[rng.random(5000) < 0.02, rng.normal(size=5000)], job=files)
+            b = columns(np.c_[(rng.random(40) < 0.02)[runs_], rng.normal(size=2000)], run=runs_)
+            alarms += report(a, b, "--reference-group-column", "job", "--target-group-column", "run")[1]["shift_detected"] is True
+        self.assertLessEqual(alarms, 8)
+
+
+class GroupsOfDifferentKinds(unittest.TestCase):
+    NAMES = "--reference-group-column", "job", "--target-group-column", "run"
+
+    def pair(self, second="run"):
+        """5% of the rows of each of 40 files have the value 1, no row of 40 runs."""
+        rng = np.random.default_rng(242)
+        a = columns(np.c_[np.arange(4000) % 20 == 0, rng.normal(size=4000)], job=np.arange(40).repeat(100))
+        b = columns(np.c_[np.zeros(4000), rng.normal(size=4000)], **{second: np.arange(40).repeat(100)}, era=np.arange(4000) // 2000)
+        return a, b
+
+    def test_two_names_ask_for_the_condition_and_one_name_does_not(self):
+        a, b = self.pair()
+        code, out = report(a, b, *self.NAMES, "--period-column", "era")
+        self.assertEqual((code, out["verdict"], out["drivers"]), (3, "inconclusive", []))
+        feature, detail = out["features"]["x0"], {t["test"]: t["detail"] for t in out["not_run"]}["feature-distances"]
+        for text in ("different names", "The target has 40 groups and the reference 40", "Each sample may miss a value", "take one column name in both",
+                     "One name for groups of different kinds, such as files beside runs, gives false shifts"):
+            self.assertIn(text, detail)
+        self.assertEqual(feature["ks"]["p"], feature["ks"]["p_hidden_groups"])
+        self.assertGreater(feature["ks"]["p"], 0.0125)
+        self.assertGreater(feature["binned_chi2"]["p"], 0.0125)
+        self.assertEqual(feature["few_values"]["loss_not_found"], [1.0])
+        self.assertGreater(min(out["periods"][era]["x0"]["ks_p"] for era in out["periods"]), 0.0125)
+        a, b = self.pair("job")
+        code, one = report(a, b, "--group-column", "job")
+        self.assertEqual((code, one["drivers"], one["features"]["x0"]["few_values"]["loss_not_found"]), (1, ["x0"], []))
+        self.assertNotIn("p_hidden_groups", one["features"]["x0"]["ks"])
+
+    def test_similar_numbers_in_every_order(self):
+        """Also with the fewer groups in the sample that has the value."""
+        x, y = (np.arange(4500) % 20 == 0).astype(float), np.zeros(4000)
+        for k in (np.arange(45).repeat(100), np.arange(36).repeat(125)):
+            a, b = columns(x[:, None], job=k), columns(y[:, None], run=np.arange(40).repeat(100))
+            self.assertEqual(report(a, b, *self.NAMES)[1]["features"]["x0"]["few_values"]["loss_not_found"], [1.0])
+            for pair, names in (((a, b), ("job", "run")), ((b, a), ("run", "job"))):
+                out = report(*pair, "--reference-group-column", names[0], "--target-group-column", names[1])[1]
+                self.assertEqual((out["verdict"], [t["reason"] for t in out["not_run"]]), ("inconclusive", ["too-few-groups"] * 2))
+
+    def test_split_test_uses_the_kind(self):
+        x, y, k = (np.arange(4000) % 20 == 0).astype(float)[:, None], np.zeros((4000, 1)), np.arange(40).repeat(100)
+        two, one = (dsr.split_test(x, np.ones(4000), k, y, np.ones(4000), k + 100, alpha=0.025, seed=1, same_group_kind=same) for same in (False, True))
+        self.assertEqual((two["status"], two["reason"], two["rejects"]), ("not-run", "too-few-groups", None))
+        self.assertEqual((one["status"], one["rejects"], set(one)), ("ok", True, set(two)))
+
+    def test_clear_changes_are_found(self):
+        rng, k = np.random.default_rng(243), np.arange(40).repeat(50)
+        for x, y in ((rng.normal(size=2000), rng.normal(0.7, 1, 2000)), (rng.random(2000) < 0.4, np.zeros(2000))):
+            out = report(columns(x[:, None], job=k), columns(y[:, None], run=k), *self.NAMES)[1]
+            self.assertEqual(out["drivers"], ["x0"])
+            self.assertLess(out["features"]["x0"]["ks"]["p_hidden_groups"], 0.0125)
+
+    def test_columns_of_single_rows_are_no_groups(self):
+        w, k, runs_ = np.ones(100), np.arange(100), np.arange(50).repeat(2)
+        self.assertIsNone(dsr.side_with_few_groups(w, k, w, k, False))
+        self.assertEqual(dsr.side_with_few_groups(w, runs_, w, runs_, False), "target")
+        self.assertIsNone(dsr.side_with_few_groups(w, runs_, w, runs_))
+
+
 class GroupedData(unittest.TestCase):
     """Options and limits of the group bootstrap."""
 
