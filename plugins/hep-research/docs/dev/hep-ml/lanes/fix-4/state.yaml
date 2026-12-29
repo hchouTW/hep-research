@@ -1,18 +1,14 @@
 unit: FIX-4
-status: draft          # closed after JN-6, FIX-2, FIX-3 and train 26 (Q3) are taken in
+status: draft          # only OPEN-FIX-2 is open
 branch: task/hep-ml-fix-4
-base: 3528b915f        # head of FIX-3, before its merge
+base: 3528b915f        # head of FIX-3 before train 27
+taken_in: cdaa1b30c    # task/hep-ml-fix-3 with trains 26 (Q3) and 27 (JN-6); plain merge, only the two generated reference inventories collided and were written again
 open_marks:            # python3 studies/check_texts.py --refuse-open-marks refuses them
-  OPEN-JN-6: [CHANGELOG.md (two), docs/capability-matrix.md, VALIDATION.md, follow-ups.md]
   OPEN-FIX-2: [CHANGELOG.md, docs/capability-matrix.md, VALIDATION.md, follow-ups.md]
-  OPEN-Q3: [VALIDATION.md]
-after_the_take_in:
-  - JN-6: texts of lanes/jn-6/changelog.md; its two refusals (ROOT branch made after the first events, Parquet folder with mixed types) belong into the list of behaviour changes
-  - FIX-2: generative_report.py compares nothing when only one sample has groups; whether that is changed is decided with FIX-2
-  - Q3: CHANGELOG entry (lanes/q3/changelog.md), row in VALIDATION.md, the pilot note on R6, open points; in ml-analysis.md the route to data-strategy.md for training labels from data; in ml-analysis-weights.md a link to its section "sWeights as training weights" for the two numbers on cell resampling
-  - Q3 brought a CI module list with test_lane_q3 and texts with the parked tools back into view; take the version without the parked tools
-  - the P0 hash in studies/check_texts.py is that of the base; FIX-2 changes the P0 text, so set it again from the integration branch
-found_in_lane_texts:   # wrong, outdated or without a record; the shared files have the corrected statement
+after_the_port_of_FIX-2:
+  - groups in one sample only, texts at the four marks
+  - the P0 block of CHANGELOG.md comes with the port; set P0_SHA256 in studies/check_texts.py to its new hash
+found_in_lane_texts:   # the points on q2 (empty cells), o2 and d1, d2 and jn-7 were repaired in FIX-3; wrong, outdated or without a record; the shared files have the corrected statement
   - "q2: an id column without one id per event is refused: only in JSON samples; empty cells of a CSV file count as one repeated id"
   - "c1: events of unknown groups get the hash of the event key: only when the manifest alone knows the folds; a hash manifest gives them the rule of the group"
   - "o2, d1, help of make_grouped_splits.py: Parquet and ROOT as soon as the reader has them: it has them"

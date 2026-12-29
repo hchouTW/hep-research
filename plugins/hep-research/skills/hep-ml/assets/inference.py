@@ -61,7 +61,7 @@ The checkpoint is loaded with weights_only=True (tensors and plain containers on
 full unpickle, which can execute arbitrary code: only for files you trust.
 Output: per-row CSV (--output) or, without an output file, the rows inside the JSON summary on stdout. The column is
 score, or score_<class> with more than two classes; with --calibration it holds the calibrated score.
---scored-sample FILE writes the scored sample that score_systematics.py and compare_quantized_scores.py read: the
+--scored-sample FILE writes the scored sample that score_systematics.py reads: the
 columns id, fold (empty), score, calibrated_score (only with --calibration; score is then the model output),
 out_of_domain, ood_reasons and the --keep-columns with their cells unchanged, and the sidecar FILE.json with the
 hashes, the calibration and the fold rule. It needs an id column without repeated values.
@@ -643,6 +643,8 @@ def calibration_warnings(path: str, doc: dict) -> list[str]:
     block = doc["calibration"]
     words = dict.fromkeys(w for w in (block.get("outcome"), doc.get("verdict")) if isinstance(w, str) and w in JUDGED)
     judged = [JUDGED[w] for w in words]
+    if not judged and doc.get("inconclusive_tests"):  # two classes: the verdict rests on the ECE, the test of the log-odds is undecided
+        judged.append(JUDGED["inconclusive"])
     check = block.get("sample_check")
     if isinstance(check, dict) and check.get("disjoint") is False:
         judged.append("the map was judged on its own fit sample, which says nothing about other events")

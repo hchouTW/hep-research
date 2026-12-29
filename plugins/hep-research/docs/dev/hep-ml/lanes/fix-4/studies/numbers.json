@@ -53,5 +53,10 @@
  {"text": "0.924 against 0.890, and 0.745 against 0.710", "record": "i/follow-ups.md", "record_text": "0.745 (0.008) against 0.710 (0.019)"},
  {"text": "88 of 177 cases", "record": "q2/follow-ups.md", "record_text": "88 of 177 cases"},
  {"text": "62% on channels that were not in training", "record": "p2/follow-ups.md", "record_text": "coverage 59% to 62% on held-out channels"},
- {"text": "12 runs in the judged half closes in 6%", "record": "q1/state.yaml", "record_text": "closes rarely with 12 runs (6% without a difference)"}
+ {"text": "12 runs in the judged half closes in 6%", "record": "q1/state.yaml", "record_text": "closes rarely with 12 runs (6% without a difference)"},
+ {"text": "(before up to 38 of 40)", "record": "jn-6/state.yaml", "record_text": "base 38, 14, 8, 19 of 40"},
+ {"text": "among 100,000 new events of 3 rows each 0 of 40 (before 36)", "record": "jn-6/state.yaml", "record_text": "0 of 40 among (base 36 of 40)"},
+ {"text": "time 0.99 to 1.01, memory 0.99 to 1.00", "record": "jn-6/state.yaml", "record_text": "time 0.99 to 1.01 and memory 0.99 to 1.00 of the base"},
+ {"text": "30 numbers and 15 phrases", "record": "q3/state.yaml", "record_text": "numbers: 30, phrases: 15, problems: 0"},
+ {"text": "20263228 to 20263237", "record": "q3/state.yaml", "record_text": "features: 20263228-20263237"}
 ]

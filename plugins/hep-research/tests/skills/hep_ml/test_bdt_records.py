@@ -369,7 +369,7 @@ class RunRecords:
             self.assertEqual(Path(folder, "run/scores.csv").read_bytes(), Path(folder, "exact/scores.csv").read_bytes())
             self.assertEqual(out["model_hash"], exact["model_hash"])
             for text in (done.stderr, " ".join(out["warnings"])):
-                for part in ("'gap_a'", "7 rows", "-999.9 in another precision", "missing values"):
+                for part in ("'gap_a'", "7 rows", "-999.9 in single precision", "missing values"):
                     self.assertIn(part, text)
 
     def test_failed_run_names_the_domain_models_of_an_earlier_one(self):

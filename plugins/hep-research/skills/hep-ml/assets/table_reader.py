@@ -4,6 +4,10 @@
   read_table(path, columns, as_stored=...)     {column: NumPy array}, every array with one entry (or row) per table row
   iter_table(path, columns, ..., chunk_rows=N) the same in consecutive chunks of at most N rows
   read_cells(path, columns)                    {column: list of values as stored}; for CSV standard library only
+  leaf_names(path, header, names)              {name: its column}, where the short name of a ROOT leaf is one, too
+  late_fields(path, tree, names)               the fields of an RNTuple that were added after its first rows
+  parquet_batches(path, names, rows)           the record batches of a Parquet file or folder, for a caller with a conversion of its own
+  sentinel_forms(declared), is_sentinel(values, sentinels)    which numbers stand for a declared "no value"; one rule for all tools
 
 Columns named in as_stored (ids, event numbers, groups, class names) come back as stored and never pass through float:
 a CSV cell stays the text of the file ("007", "9007199254740993"), a text array stays text, an integer array keeps its
@@ -21,7 +25,10 @@ but their cells count.
 
 Formats: .csv (header row, UTF-8, also with a byte-order mark) and .npz (one array per column, first axis = rows; an
 array may have more axes, for example rows x particles); .parquet (package pyarrow) and .root (package uproot; a TTree
-or an RNTuple, the leaves of a split branch as "branch/leaf"). iter_table reads CSV, Parquet and ROOT as a stream; an
+or an RNTuple, the leaves of a split branch as "branch/leaf"). A folder with the suffix .parquet is one table: its parts in the order of
+pyarrow, hive partitions as columns; a part with rows that lacks a wanted column, or stores it in a type that loses values in the type of the first part, is refused, and so is a link to a missing file. A leaf is also found by its last part
+alone when no other leaf has it; the result has the name that was asked for. A ROOT branch with fewer entries than the
+tree is refused: it was made after the first events, and its values would stand beside the wrong ones. iter_table reads CSV, Parquet and ROOT as a stream; an
 .npz array is loaded whole, column by column, and handed out in slices. Any other suffix
 (.txt, .dat, none) is read as CSV, and a file that is no text is refused. tree names the
 tree of a ROOT file, needed when the file has several, and is refused for the other formats.
@@ -35,6 +42,7 @@ Errors: TableError (bad input, exit 2 in a script) and MissingDependency (a pack
 from __future__ import annotations
 
 import csv
+import os
 import zipfile
 import zlib
 from contextlib import contextmanager
@@ -95,6 +103,39 @@ def _select(path, header, columns) -> list[str]:
     if missing:
         raise TableError(f"{path}: column(s) {missing} not found (the table has {list(header)})")
     return wanted
+
+
+def leaf_names(path, header, names) -> dict[str, str]:
+    """{wanted column: its name in header}. The leaves of a split branch are "branch/leaf" there; the last part alone will do when
+    only one leaf has it, as in the names that ROOT shows for a branch without a dot at its end. An absent name is left out."""
+    leaves = {}
+    for name in names:
+        found = [name] if name in header else [full for full in header if full.rpartition("/")[2] == name]
+        if len(found) > 1:
+            raise TableError(f"{path}: column {name!r} is ambiguous; write one of {found}")
+        if found:
+            leaves[name] = found[0]
+    return leaves
+
+
+# ---------------------------------------------------------------- sentinels
+
+def sentinel_forms(declared) -> list[float]:
+    """The numbers that stand for a declared sentinel: itself; its value in single precision, if that is the same number up to rounding (1e39 would
+    become infinity, 1e-50 zero); and for a single-precision number with a fraction, -999.0999755859375, its short decimal form, -999.1."""
+    np = _numpy()
+    value = float(declared)
+    with np.errstate(over="ignore", under="ignore"):
+        single = np.float32(value)
+    if not abs(float(single) - value) <= 2.0 ** -24 * abs(value):
+        return [value]
+    other = float(str(single)) if float(single) == value and not value.is_integer() else float(single)
+    return [value] if other == value else [value, other]
+
+
+def is_sentinel(values, sentinels):
+    """Where values equal one of the sentinels, in one of its forms."""
+    return _numpy().isin(values, [form for s in sentinels for form in sentinel_forms(s)])
 
 
 # ---------------------------------------------------------------- CSV
@@ -313,7 +354,111 @@ def _parquet_file(path):
         return parquet.ParquetFile(path, page_checksum_verification=True)
 
 
+def _parquet_folder(path):
+    """The parts of a folder, or one file, as pyarrow.parquet.read_table takes them."""
+    try:
+        import pyarrow.parquet as parquet
+    except ImportError as exc:
+        raise MissingDependency("pyarrow") from exc
+    for folder, inside, files in os.walk(path, followlinks=True):  # pyarrow leaves out a link to a missing file without a message
+        inside[:] = [name for name in inside if not name.startswith(("_", "."))]
+        for name in files:
+            if not name.startswith(("_", ".")) and not os.path.exists(os.path.join(folder, name)):
+                raise TableError(f"{os.path.join(folder, name)} is a link to a file that does not exist; its rows would be missing")
+    with _reading(path, "pyarrow"):
+        return parquet.ParquetDataset(path, page_checksum_verification=True)
+
+
+def parquet_schema(path):
+    """The Arrow schema of a file or a folder; the one of a folder has its hive partitions."""
+    if Path(path).is_dir():
+        return _parquet_folder(path).schema
+    with _parquet_file(path) as source:
+        return source.schema_arrow
+
+
+def parquet_files(path) -> list[str]:
+    """The files of a folder that make up the table, also those behind links."""
+    return list(_parquet_folder(path).files)
+
+
+def _keeps_values(stored, common) -> bool:
+    """Whether a cast between two Arrow types gives the same values or an error."""
+    import pyarrow as pa
+    kinds = pa.types
+    stored, common = (t.value_type if kinds.is_dictionary(t) else t for t in (stored, common))
+    if stored == common or kinds.is_null(stored):
+        return True
+    lists = [kinds.is_list(t) or kinds.is_large_list(t) or kinds.is_fixed_size_list(t) for t in (stored, common)]
+    if any(lists):
+        return all(lists) and _keeps_values(stored.value_type, common.value_type)
+    text = [kinds.is_string(t) or kinds.is_large_string(t) or kinds.is_string_view(t) or kinds.is_binary(t) or kinds.is_large_binary(t) for t in (stored, common)]
+    if any(text):
+        return all(text)
+    if kinds.is_floating(stored) and kinds.is_floating(common):
+        return stored.bit_width <= common.bit_width
+    if kinds.is_boolean(common):
+        return False
+    if kinds.is_float16(common) and kinds.is_integer(stored):  # pyarrow rounds above 2048 without an error
+        return stored.bit_width == 8
+    numbers = [kinds.is_integer(t) or kinds.is_floating(t) or kinds.is_boolean(t) for t in (stored, common)]
+    return all(numbers) or stored.id == common.id
+
+
+def parquet_batches(path, names, rows):
+    """(all column names, iterator of record batches of at most rows rows with the columns of names that the table has); at least one batch.
+
+    pyarrow fills a column that a part of a folder lacks with nulls; when the parts are samples, these tell a model the class. So such a
+    part is refused; and so is one whose type would be cast to that of the first part with other values, such as the text 04 to 4 or double
+    to single precision. A cast that keeps every value, or that pyarrow refuses when it does not, stays."""
+    table = _parquet_folder(path)
+    header = table.schema.names
+    wanted = [name for name in dict.fromkeys(names) if name in header]
+
+    def batches():
+        from pyarrow.dataset import get_partition_keys
+        found = False
+        with _reading(path, "pyarrow"):
+            for fragment in table.fragments:
+                own = {*fragment.physical_schema.names, *get_partition_keys(fragment.partition_expression)}
+                if (absent := [name for name in wanted if name not in own]) and fragment.count_rows():
+                    raise TableError(f"the part {fragment.path} has no column(s) {absent}, which other parts of the folder have")
+                for name in own.intersection(wanted, fragment.physical_schema.names):
+                    stored, common = fragment.physical_schema.field(name).type, table.schema.field(name).type
+                    if not _keeps_values(stored, common) and fragment.count_rows():
+                        raise TableError(f"the part {fragment.path} stores column {name!r} as {stored}, the first part as {common}: the conversion can "
+                                         "change values. Write all parts with one type")
+            for fragment in table.fragments:
+                for batch in fragment.to_batches(schema=table.schema, columns=wanted, batch_size=rows):
+                    if len(batch):
+                        found = True
+                        yield batch
+            if not found:
+                yield table.schema.empty_table().select(wanted)
+    return header, batches()
+
+
+def _folder_chunks(np, path, columns, chunk_rows):
+    header = parquet_schema(path).names
+    _check_names(path, header)
+    wanted, first = _select(path, header, columns), 0
+    _, parts = parquet_batches(path, wanted, chunk_rows or 100_000)
+    if chunk_rows is None:
+        import pyarrow as pa
+        found = list(parts)
+        with _reading(path, "pyarrow"):
+            parts = [found[0] if len(found) == 1 else pa.Table.from_batches(found)]
+    for part in parts:
+        with _reading(path, "pyarrow"):
+            chunk = {name: _arrow_column(np, path, name, part.column(name)) for name in wanted}
+        yield first, chunk
+        first += len(part)
+
+
 def _parquet_chunks(np, path, columns, chunk_rows):
+    if Path(path).is_dir():
+        yield from _folder_chunks(np, path, columns, chunk_rows)
+        return
     with _parquet_file(path) as source:
         header = source.schema_arrow.names
         _check_names(path, header)
@@ -397,14 +542,38 @@ def _basket_ends(found, names) -> list[int]:
     return min(ends, key=len, default=[])
 
 
+def branch_array(found, name, library, start, stop):
+    """The rows from start to stop of a branch, or of a field whose name may hold a dot: found[name] would take that for a field inside a field."""
+    place = {"library": library, "entry_start": start, "entry_stop": stop}
+    if found.classname == "ROOT::RNTuple" and set(name) & set("./\\"):
+        return found.arrays(filter_name=lambda field: field == name, **place)[name]
+    return found[name].array(**place)
+
+
+def late_fields(path, tree, names) -> list[str]:
+    """The fields of an RNTuple whose values begin after row 0; the format gives 0 or an empty text for the rows before. Of a TTree none."""
+    with _root_tree(path, tree) as (source, _):
+        if source.classname != "ROOT::RNTuple":
+            return []
+        fields, late = source.field_records, set()
+        for column in source.column_records:
+            number = column.field_id
+            while fields[number].parent_field_id != number:
+                number = fields[number].parent_field_id
+            if column.first_element_index:
+                late.add(fields[number].field_name)
+    return [name for name in names if name in late]
+
+
 def _root_chunks(np, path, columns, chunk_rows, tree):
     """A basket is unpacked as a whole. So a chunk far smaller than the baskets is cut from a block that is read up to the
     end of the basket and kept; a chunk also ends where such a block ends."""
     with _root_tree(path, tree) as (found, names):
-        wanted, rows = _select(path, names, columns), int(found.num_entries)
+        leaves = leaf_names(path, names, names if columns is None else [columns] if isinstance(columns, str) else columns)
+        wanted, rows = _select(path, [*names, *leaves], names if columns is None else columns), int(found.num_entries)
         step = chunk_rows or max(rows, 1)
         with _reading(path, "uproot"):
-            ends = _basket_ends(found, wanted) if step < rows else []
+            ends = _basket_ends(found, [leaves[name] for name in wanted]) if step < rows else []
         first = start = stop = 0  # the block holds the rows from start to stop
         while True:
             if first >= stop:
@@ -415,11 +584,15 @@ def _root_chunks(np, path, columns, chunk_rows, tree):
                 block = {}
                 for name in wanted:
                     with _reading(path, "uproot", f"column {name!r} of "):
-                        block[name] = found[name].array(library="ak", entry_start=start, entry_stop=stop)
+                        block[name] = branch_array(found, leaves[name], "ak", start, stop)
             last, chunk = min(first + step, stop), {}
             for name in wanted:
                 with _reading(path, "uproot", f"column {name!r} of "):
                     chunk[name] = _awkward_column(np, path, name, block[name][first - start:last - start])
+            counts = {name: len(c.null if c.lengths is None else c.lengths) for name, c in chunk.items()}
+            if short := {name: count for name, count in counts.items() if count != last - first}:
+                raise TableError(f"{path}: the columns differ in their number of rows, {short} instead of {last - first} after row {first}: a branch "
+                                 "made after the first events holds its values from row 1 on, beside the wrong events")
             yield first, chunk
             first = last
             if first >= rows:
@@ -506,8 +679,7 @@ def table_columns(path, *, tree: str | None = None) -> list[str]:
             chunks.close()
     np = _numpy()
     if kind == ".parquet":
-        with _parquet_file(path) as source:
-            names = source.schema_arrow.names
+        names = parquet_schema(path).names
         _check_names(path, names)
         return names
     if kind == ".root":
@@ -541,7 +713,8 @@ def iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows:
     kind, np = _table_format(path, tree), _numpy()
     dtype = _float_or_integer_type(np, dtype)
     stored, nulls_allowed = ({names} if isinstance(names, str) else set(names) for names in (as_stored, nulls_allowed))
-    absent = sorted(stored - set(table_columns(path, tree=tree)))
+    header = table_columns(path, tree=tree)
+    absent = sorted(stored - {*header, *(leaf_names(path, header, stored) if kind == ".root" else ())})
     if absent:
         raise TableError(f"{path}: column(s) {absent} not found")
     if kind == ".csv":

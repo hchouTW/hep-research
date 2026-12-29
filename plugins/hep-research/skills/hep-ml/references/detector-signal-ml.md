@@ -377,7 +377,7 @@ subdetectors at random in training covers rare patterns, but it is wrong for the
 - Contamination of the tag is a label error. A constant admixture of the other species, equal in all inputs, keeps the
   ordering of the output but not its probabilities; an admixture that varies with momentum, or a third species, changes both.
   Measure the purity in the bins of training. The general subject is
-  [training labels from data](ml-analysis-decorrelation-and-systematics.md#training-labels-from-data); selection of the samples:
+  [training labels from data](data-strategy.md#training-labels-from-data); selection of the samples:
   [control samples by environment](../../hep-detector/references/multisample-pid-and-reference-pdfs.md#control-samples-by-environment).
 
 ### Efficiency and misidentification in data

@@ -265,7 +265,9 @@ tolerance of its own. Of 40,000 rows 20,000 are judged; at an efficiency of 0.00
 adds 0.001 to the bound, so a tolerance of 0.001 needs about four times the rows. To close, at least 25 effective
 rows of each sample must pass the cut and 25 must fail it: with fewer the error is not known, and the entry stays `inconclusive`. A distance needs
 25 rows that differ from the most common value of the feature, a correlation 25 rows in which both columns do. With `group_column` these rows
-must come from at least 10 effective groups in the judged half (20 equal runs before the split). A condition that is a rare flag can therefore
+must come from at least 10 effective groups in the judged half (20 equal runs before the split; clearly more for a cut whose passing rows
+differ from run to run). Two independent features that leave their most common value in fractions p1 and p2 of the rows need about
+25/(p1 p2) judged rows per sample; with fewer, correct them in separate configurations or accept `inconclusive`. A condition that is a rare flag can therefore
 block every feature: drop it, or cut on it. `reason_entry` names the columns.
 
 **What it does not see either.** A dependence among three or more variables; differences inside a kinematic bin (name
@@ -313,4 +315,12 @@ has to be measured (scale factors above): closure of the inputs is no measuremen
 
 ## Training labels from data
 
-In preparation: contaminated control samples, sWeights and tag-and-probe samples as training labels.
+Training on data avoids the mismodelling of simulation, but the labels are then not truth. The rules, the commands for the checks and
+measured examples are in [data-strategy.md](data-strategy.md), "Training labels from data". The main ones:
+
+- **Two control samples of different purity:** train on the sample labels as they are. The order of the events is that of the pure classes when both
+  samples hold the same two classes with the same feature distributions, and the contaminations add up to less than one. Efficiencies read off the samples are wrong until they are corrected with the purities.
+- **sWeights:** only when the features are independent of the fitted variable in every component of the fit; test this first. Train with
+  averaged weights, never with |w|, and evaluate with the signed ones.
+- **Tag and probe:** test inside each class whether the inputs of the probe depend on the quality of the tag, with tables that share no event.
+- **Always:** the fitted mass and everything computed from the tag are no features; all candidates of one event stay on one side of the split.

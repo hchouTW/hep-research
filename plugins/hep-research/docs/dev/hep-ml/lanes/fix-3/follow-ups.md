@@ -41,6 +41,9 @@ L is built on its branch: revert there after the integration branch is taken in,
 | J2-1 | Done as a note. No reason for `inconclusive`: columns such as the log-probability of the draws have this shape too |
 | Page of 25.8 KB | Done by a split: `hyperparameter-search.md`, text unchanged |
 | JN-4, id twice in one split | Done |
+| JN-6 review 2, `table_reader.py` | Done, both. Integers of 8 bits stay readable next to half precision, which holds them exactly |
+| Help of `make_grouped_splits.py` and `inference.py`, docstring of `train_bdt.py` | Done. The name of the parked tool is gone from `assets/inference.py`, and with it both exceptions |
+| Q2, empty id cells of a CSV file | Done in `calibration.py`: refused, like an empty cell of `--group-col` |
 | I, r2-m1 | Done on the page and in the help |
 | I, r2-m2 | Not done in `ACC.txt`: it is the evidence of another lane that the driver points to. The reason stands in the driver, in `lanes/i/state.yaml` and now in `lanes/i/follow-ups.md` |
 | I, r2-m3 | Recorded in `lanes/i/follow-ups.md` |
@@ -50,5 +53,4 @@ L is built on its branch: revert there after the integration branch is taken in,
 
 - **Case `bump-hunt` (tag `package:WP-K`).** Stays; decided by the coordinator after review 1. `lanes/m1/follow-ups.md` lists what goes "if WP-K is left out", and the task file drops cases with a
   *dropped* package; K is *parked*. The case grades a decision, names no tool, and the page it rests on (weak supervision, "no false bump") is older than the task.
-- **`assets/inference.py`, line 64** names `compare_quantized_scores.py`. The file belongs to JN-6; the name goes after the take-in, with `KNOWN` in `studies/parked_traces.py` and `WAITING` in `tests/skills/hep_ml/test_interfaces.py`.
 - `sbi_diagnostics.py`: a feature table [N, D] with D equal to the number of draws is named as well. This is a note only.

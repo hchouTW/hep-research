@@ -1,4 +1,5 @@
 """Shared table reader (interface I1), Parquet and ROOT: ids and nulls as stored, lists, chunks, and what is refused."""
+import base64
 import datetime
 import importlib.util
 import subprocess
@@ -20,6 +21,7 @@ UNSIGNED = [2 ** 64 - 1, 0, BIG, 1, 2]
 RUNS = ["007", "8", "é", "", "a,b"]
 PT = [1.5, float("inf"), -2.0, 0.1, 3.0]
 FLAG = [True, False, True, True, False]
+FIXTURES = Path(__file__).parent / "fixtures"
 JETS = [[30.5, 20.25], [], [40.0], [1.0, 2.0, 3.0], []]
 HAS_PYARROW, HAS_UPROOT = (bool(importlib.util.find_spec(p)) for p in ("pyarrow", "uproot"))
 
@@ -192,6 +194,87 @@ class ParquetTests(Folder):
         self.refused("'id' has a text with a NUL", path, read=reader.read_cells)
         self.assertEqual(reader.read_table(path, "x")["x"].tolist(), [1.0, 2.0])
 
+    def test_a_folder_is_one_table(self):
+        """The rows, hive partitions and types of pyarrow.parquet.read_table; every way to read it gives the same."""
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+        columns, folder = {**columns_of(50), "gap": [None if i % 9 == 4 else i for i in range(50)], "half": [0.5 * (i == 45) for i in range(50)]}, self.dir / "t.parquet"
+        for name, (start, stop) in {"year=2021/b.parquet": (0, 13), "year=2020/part-10.parquet": (13, 40), "year=2020/part-2.parquet": (40, 50)}.items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            self.parquet({k: v[start:stop] for k, v in columns.items()}, f"t.parquet/{name}", row_group_size=4, write_page_checksum=True)
+        (folder / "_SUCCESS").write_text("")
+        expected = pq.read_table(folder).to_pydict()
+        self.assertEqual((reader.table_columns(folder), expected["year"][0]), ([*columns, "year"], 2020))
+        table = self.check_chunks(folder, 50, ("id", "run", "year"), columns=["id", "x", "run", "jets", "year"])
+        self.assertEqual({k: [np.asarray(v).tolist() for v in table[k]] for k in ("id", "x", "run", "jets", "year")}, {k: expected[k] for k in table})
+        self.assertEqual(reader.read_cells(folder), expected)
+        self.refused("'gap', row 1", folder, columns=["gap"], as_stored="gap")
+        for size in (4, 50, None):  # the row in the whole folder: after the 27 rows of part-10
+            self.refused("'half', row 33: 0.5 is not", folder, read=lambda p, **a: list(reader.iter_table(p, **a)), columns=["half"], dtype="int64", chunk_rows=size)
+        self.refused("not found", folder, columns=["none"])
+        self.parquet({k: v[:3] for k, v in columns.items() if k != "x"}, "t.parquet/year=2021/c.parquet")
+        self.refused(r"c.parquet has no column\(s\) \['x'\]", folder, columns=["id", "x"])
+        self.assertEqual(len(reader.read_table(folder, ["id"])["id"]), 53)
+        (folder / "year=2021/c.parquet").unlink()
+        damaged = bytearray((folder / "year=2021/b.parquet").read_bytes())
+        damaged[damaged.index(np.float64(columns["x"][0]).tobytes())] ^= 1
+        (folder / "year=2021/b.parquet").write_bytes(damaged)
+        self.refused("cannot read", folder, columns=["x", "id"])
+        pq.write_table(pa.table({"id": pa.array([], pa.int64()), "x": pa.array([], pa.float32())}), self.dir / "row.parquet")
+        (self.dir / "none.parquet").mkdir()
+        (self.dir / "row.parquet").rename(self.dir / "none.parquet/a.parquet")
+        chunks = list(reader.iter_table(self.dir / "none.parquet", as_stored="id"))
+        self.assertEqual([(c["id"].dtype.kind, len(c["id"]), len(c["x"])) for c in chunks], [("i", 0, 0)])
+
+    def test_parts_with_other_types(self):
+        """A cast to the type of the first part: refused where it can change a value, kept where it cannot."""
+        import pyarrow as pa
+        kept = ((pa.int64(), pa.int16(), [3, 4]), (pa.float64(), pa.float32(), [0.5, 3]), (pa.float64(), pa.int64(), [3, 4]), (pa.int64(), pa.bool_(), [True, False]),
+                (pa.string(), pa.large_string(), ["04", "b"]), (pa.string(), pa.dictionary(pa.int32(), pa.string()), ["04", "b"]),
+                (pa.list_(pa.float64()), pa.list_(pa.float32()), [[0.5], []]), (pa.int64(), pa.float64(), [3.0, 4.0]), (pa.float16(), pa.int8(), [-127, 4]), (pa.float16(), pa.uint8(), [255, 4]))
+        refused = ((pa.int64(), pa.string(), ["3", "04"]), (pa.string(), pa.int64(), [3, 4]), (pa.float32(), pa.float64(), [0.1, 3.0]), (pa.float64(), pa.string(), ["1", "2"]),
+                   (pa.bool_(), pa.int64(), [2, 0]), (pa.list_(pa.float32()), pa.list_(pa.float64()), [[0.1], []]), (pa.float64(), pa.list_(pa.float64()), [[0.1], []]),
+                   (pa.float16(), pa.int16(), [2049, 1]), (pa.float16(), pa.uint64(), [3, 4]), (pa.list_(pa.float16()), pa.list_(pa.int32()), [[2049], []]))
+        first = {pa.string(): ["a", "b"], pa.bool_(): [True, False], pa.list_(pa.float64()): [[1.0], []], pa.list_(pa.float32()): [[1.0], []], pa.list_(pa.float16()): [[1.0], []]}
+        for number, (common, stored, values) in enumerate([*kept, *refused]):
+            folder = self.dir / f"t{number}.parquet"
+            folder.mkdir()
+            self.parquet({"id": [1, 2], "e": pa.array(first.get(common, [1, 0]), common)}, f"t{number}.parquet/a.parquet")
+            self.parquet({"id": [3, 4], "e": pa.array(values, stored)}, f"t{number}.parquet/b.parquet")
+            with self.subTest(common=common, stored=stored):
+                if number < len(kept):
+                    self.assertEqual([np.asarray(v).tolist() for v in reader.read_table(folder, ["e"], as_stored="e")["e"][2:]], values)
+                else:
+                    self.refused(f"b.parquet stores column 'e' as {stored}, the first part as {common}".replace("item", "element"), folder, columns=["e"], as_stored="e")
+                self.assertEqual(reader.read_table(folder, ["id"])["id"].tolist(), [1, 2, 3, 4])
+        for number, column in ((2, [2 ** 53 + 1, 1]), (7, [0.5, 1.0])):  # pyarrow itself refuses these
+            self.parquet({"id": [3, 4], "e": column}, f"t{number}.parquet/b.parquet")
+            self.refused("cannot read", self.dir / f"t{number}.parquet", columns=["e"])
+        self.parquet({"id": pa.array([], pa.int64()), "e": pa.array([], pa.string())}, "t0.parquet/c.parquet")  # no rows, no values
+        self.assertEqual(len(reader.read_table(self.dir / "t0.parquet", ["e"])["e"]), 4)
+
+    def test_a_link_to_a_missing_file(self):
+        """pyarrow leaves it out without a message; names that it ignores and links to files stay as they are."""
+        self.parquet({"id": [1, 2]}, "elsewhere.parquet")
+        (self.dir / "linked").mkdir()
+        self.parquet({"id": [3]}, "linked/c.parquet")
+        folder = self.dir / "t.parquet"
+        (folder / "year=2020").mkdir(parents=True)
+        (folder / "_kept").mkdir()
+        self.parquet({"id": [4, 5]}, "t.parquet/year=2020/a.parquet")
+        (folder / "year=2020/b.parquet").symlink_to(self.dir / "elsewhere.parquet")
+        (folder / "year=2021").symlink_to(self.dir / "linked", target_is_directory=True)
+        for name in ("_a.parquet", ".b.parquet", "_kept/c.parquet"):
+            (folder / name).symlink_to(self.dir / "none.parquet")
+        self.assertEqual(sorted(reader.read_table(folder, ["id"])["id"].tolist()), [1, 2, 3, 4, 5])
+        for place in ("t.parquet/z.parquet", "t.parquet/year=2020/z.parquet", "linked/z.parquet"):
+            link = self.dir / place
+            link.symlink_to(self.dir / "none.parquet")
+            with self.subTest(place=place):
+                for read in (reader.read_table, reader.table_columns, reader.parquet_files):
+                    self.refused("z.parquet is a link to a file that does not exist", folder, read=read)
+            link.unlink()
+
     def test_changed_byte_is_found_by_the_checksum(self):
         path = self.parquet({"x": np.arange(1000.0)}, compression="none", use_dictionary=False, write_page_checksum=True)
         content = bytearray(path.read_bytes())
@@ -268,6 +351,44 @@ class RootTests(Folder):
                 self.assertEqual(max(len(c["id"]) for c in chunks), 3)
                 self.assertEqual(np.concatenate([c["id"] for c in chunks]).tolist(), columns["id"].tolist())
                 self.assertEqual(np.concatenate([c["x"] for c in chunks]).tobytes(), columns["x"].tobytes())
+
+    def test_a_branch_made_after_the_first_events_is_refused(self):
+        """Its 1 or 20 values, those of the last of 60 events, stand at row 0. File of ROOT 6."""
+        path = self.dir / "late.root"
+        path.write_bytes(base64.b64decode((FIXTURES / "late_branch.root.b64").read_text()))
+        for tree in ("one", "twenty"):
+            for size in (1, 7, 20, 60, None):
+                for columns in (["f0", "late"], ["late"], None):
+                    with self.subTest(tree=tree, size=size, columns=columns), self.assertRaisesRegex(reader.TableError, "number of rows.*'late'"):
+                        list(reader.iter_table(path, columns, chunk_rows=size, tree=tree))
+                self.assertEqual(sum(len(c["f0"]) for c in reader.iter_table(path, ["f0"], chunk_rows=size, tree=tree)), 60)
+            self.refused("'late'", path, read=reader.read_cells, tree=tree)
+
+    def test_short_names_of_leaves(self):
+        """Both names of a leaf give its values under the name that was asked for; several leaves with one short name are refused."""
+        import uproot
+        path = self.dir / "split.root"
+        path.write_bytes(base64.b64decode((FIXTURES / "split_branches.root.b64").read_text()))
+        with uproot.open(path) as source:
+            values = {(tree, name): source[tree][name].array(library="np").tolist() for tree, name in (
+                ("one", "vec/pt"), ("one", "jet./jet.pt"), ("top", "pt"), ("top", "vec/pt"), ("top", "vec/eta"))}
+        table = reader.read_table(path, ["pt", "jet.pt", "vec/pt", "evt"], as_stored=("jet.pt", "evt"), tree="one")
+        self.assertEqual(list(table), ["pt", "jet.pt", "vec/pt", "evt"])
+        self.assertEqual([table[c].tolist() for c in ("pt", "jet.pt", "vec/pt")], [values["one", leaf] for leaf in ("vec/pt", "jet./jet.pt", "vec/pt")])
+        self.assertEqual(reader.read_cells(path, "eta", tree="top"), {"eta": values["top", "vec/eta"]})
+        self.assertEqual(reader.read_table(path, "pt", tree="top")["pt"].tolist(), values["top", "pt"])  # the exact name first
+        self.assertNotIn("pt", reader.read_table(path, tree="one"))
+        self.refused(r"'pt' is ambiguous; write one of \['vec/pt', 'mu/pt'\]", path, columns=["pt"], tree="two")
+        self.refused("'pt' is ambiguous", path, columns=["vec/pt"], as_stored=["pt"], tree="two")
+        self.refused("not found", path, columns=["t"], tree="one")
+
+    def test_fields_with_a_dot(self):
+        columns = {"jet.pt": PT, "jet": IDS, "[a]*": RUNS, "a.b.c": JETS}
+        path = self.root(columns, kind="mkrntuple", basket_rows=2)
+        for size in (1, 3, None):
+            chunks = list(reader.iter_table(path, as_stored=("jet", "[a]*"), chunk_rows=size))
+            for name, expected in columns.items():
+                self.assertEqual([np.asarray(v).tolist() for c in chunks for v in c[name]], expected, (name, size))
 
     def test_text_with_a_nul_character(self):
         path = self.root({"id": ["a\0", "a"]}, kind="mkrntuple")

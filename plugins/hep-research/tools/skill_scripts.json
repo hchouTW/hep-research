@@ -114,6 +114,7 @@
    "path": "adapters/unbinned-fit/assets/unbinned_fit.py",
    "depth": 3,
    "skills": [
+    "hep-ml",
     "hep-statistics"
    ]
   },
@@ -1820,6 +1821,7 @@
    "path": "skills/hep-statistics/scripts/sweighted_fit.py",
    "depth": 3,
    "skills": [
+    "hep-ml",
     "hep-statistics"
    ]
   },

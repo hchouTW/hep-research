@@ -1,14 +1,16 @@
 unit: FIX-3
-status: built, review 1 answered, tested locally; waits for JN-6, then take-in and gates
+status: built, trains 26 and 27 taken in, tested locally; gates run
 branch: task/hep-ml-fix-3
 base: 34221e5de   # head of train 25
+taken_in: 0031933c39f2e94c30ff09bd98890bab2baa9172   # head of train 27, holds Q3 and JN-6; plain merge with the attributes of the driver
+card_part_2: card-part-2.md, fixed before the code it is about
 card_sha256: b3ed096ee97b7d67d3414443e8c73250a326de815f3b45b7581b425fac6c0f4d   # fixed before the first run
 local_checks:   # login node
-  parked_traces: {places: 0, waiting: [assets/inference.py, "test_interfaces.py (WAITING)"], control_on_base: 73 places, registered_scripts: {before: 289, after: 286}}
-  broken_variants: {variants: 60, caught: 60, note: "four of 50 survived the first run: three got tests, one changed nothing and the code was made simpler; one of the ten of review 1 needed one more test command"}
+  parked_traces: {places: 0, waiting: none, control_on_base: 73 places, registered_scripts: {before: 289, after: 286}}
+  broken_variants: {variants: 69, caught: 69, note: "four of 50 survived the first run: three got tests, one changed nothing and the code was made simpler; one of the ten of review 1 needed one more test command"}
   settings_report: {accepted_below_bar: 76, named: 76}
   largest_input: {simulations: 20000, draws: 500, seconds: {without_column: 6, with: 6}, peak_memory_mb: {without_column: 801, with: 802}}
 review_1: {critical: 0, major: 0, minor: 5, fixed: [F3-1, F3-2, F3-3, F3-4, F3-5]}
 gates: {}   # after the take-in
 core_hours: 0
-next_action: take in task/hep-ml after JN-6, remove the name in assets/inference.py with KNOWN and WAITING, gates
+next_action: narrow review of the part after review 1

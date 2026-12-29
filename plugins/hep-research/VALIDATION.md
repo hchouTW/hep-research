@@ -9187,10 +9187,10 @@ repository. A condition was not edited after its result; where the card changed 
 | Detector signals (p1, p2, jn-5) | 80 phrases of 8 publications, 67 numbers; 10 and 5 seeds of the pulse study; 40 numbers of the page with seeds 21 to 24 | no difference; two conditions not met, see below; 40 of 40 met |
 | `correct_inputs.py` (q1) | verdicts: 1,000 toys per case; whole chain: 200 toys per case; kinds of features: 640 toys | no case above its limit; 0 failures; 0 failures |
 | `calibration.py` (q2) | 192 cases of 1,000 toys, seed 20270101; 450 old calls | correct maps called `biased` in 0.31% on average, at most 1.4% in a case; one condition not met; old calls unchanged |
+| Labels from data (q3) | contaminated samples, sWeights, tag and probe; seeds 20261228 to 20261237, 20262228 to 20262237, 20263228 to 20263237 | conditions met; 30 numbers and 15 phrases of the page equal the records. For row R6 (varying purity) the commits do not show that the tolerance was fixed before the first computation |
+| Split test, tables and sentinels in the BDT tools (jn-6) | time stamps in bursts, cut to milliseconds or tenths, 40 seeds a case; training names with noise; 200,000 rows in 5 formats against the code before | 0 honest samples refused (before up to 38 of 40); noisy names alone refused in 40 of 40, among 100,000 new events of 3 rows each 0 of 40 (before 36), only a warning; time 0.99 to 1.01, memory 0.99 to 1.00 |
 | Behaviour cases (m1) | 24 cases against written right and wrong answers | the graders separate them; no model has answered |
 
-<!-- OPEN-Q3: row on labels from data (seeds 20261228 to 20261237, 20262228 to 20262237, 20263228 to 20263237) after the take-in -->
-<!-- OPEN-JN-6: row on the split test in the tools, table inputs and sentinels -->
 <!-- OPEN-FIX-2: row of generative_report.py with groups in one sample -->
 
 Broken variants of the new code: each lane changed its code on purpose and ran its tests. Variants that survived a first run led to new tests or were shown to change
@@ -9213,7 +9213,8 @@ The conditions were left as they stand in the cards.
 
 Limits found on the way: the stated power of `generative_report.py` is about 0.03 above the one found (0.924 against 0.890, and 0.745 against 0.710). The predicted uncertainty of the pulse network covers 59% to
 62% on channels that were not in training. In 88 of 177 cases of q2 too few maps were right to measure how often a right map is called `biased`. In q1 a named cut fed by 12 runs in the judged half closes in 6% of the cases without a difference.
-With two events at one point `cell_resample` can leave an event negative while its count says 0, as in earlier versions; `train_bdt.py` ends as `incomplete` then, the network trainer warns.
+Noisy names of training events are only warned about by `apply_bdt.py` when they stand among many new events
+with several rows each. With two events at one point `cell_resample` can leave an event negative while its count says 0, as in earlier versions; `train_bdt.py` ends as `incomplete` then, the network trainer warns.
 
 ### Not run
 

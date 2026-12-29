@@ -157,7 +157,7 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
   include test-fold events, inform it (not nested cross-validation).
 - **Negative weights.** XGBoost refuses negative weights ("Weights must be positive values"; checked with xgboost
   3.4.1). `--negative-weights` has no default: `reject`, `abs-train-signed-eval` (train on |w|, which learns the
-  positive plus negative density) `drop` (from training only, which learns the positive-weight density) or `resample`. `abs-train-signed-eval` and `drop`
+  positive plus negative density), `drop` (from training only, which learns the positive-weight density) or `resample`. `abs-train-signed-eval` and `drop`
   distort the learned density where negative weights matter, so either is acceptable only when you show the effect
   against a signed-weight or resampled training ([ml-analysis-weights.md](ml-analysis-weights.md), "Negative weights",
   options 3 and 4); with negative weights present the run output warns. Yields, metrics and working points always use
@@ -399,6 +399,10 @@ python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/r
   1e-6; for them only 0.001 of the smallest step between training values counts, and noise wider than that is not noticed. In a
   large sample some new events come that near by chance. Many more than chance gives are refused; otherwise the number, examples
   and the expectation are a warning and stand in `not_checked`. Then look at the examples: if they are training events, restore their names.
+  Where events come in bursts, chance hides noise in any number of names: only the warning tells. The same holds for noisy names among
+  many new ones when each event has several rows: rows with one name look like a burst.
+- **Missing values.** Sentinels follow the rule of the training: a sample may hold the declared number in double or in single precision. For runs
+  without `"single_precision": true` in `run_summary.json`, whose training did not know the single-precision form, it stays a number.
 - **Group names alone are not proof.** When `compared_by` is only `group`, and the sample can hold training events, a wrong or rounded group name that is itself a
   training group (1.05 written as 1.1) cannot be noticed, and its training events can be scored by a model that saw them;
   `unknown_groups` then says 0. Give the training an `id` that names the event, and keep that column in every sample: the

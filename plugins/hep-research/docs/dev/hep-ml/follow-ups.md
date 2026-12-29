@@ -32,12 +32,12 @@ the reference pages and in the help.
 
 | Owner | Point |
 | --- | --- |
-| `apply_bdt.py` | Two samples that write one new group in different spellings get different folds, and no tool compares them. A group name that lost its value (few digits) cannot be recognized; an id column in the training closes the gap (c1). It could show `flagged_fraction` and the reasons of `domain_not_modelled` (c2). `calibration.py` does not record for which fold rule its scores were made (c1) |
-| `train_bdt.py` | The response, resolution and outliers of a regression are weighted with \|w\|; `_signed_quantiles` in `training_loop.py` has a rule for signed weights (d1). An event-number column in single precision merges numbers above 2^24 without a message (c2). A run that ends as `rejected` or `incomplete` early leaves the summary of an earlier run (a). Working points are on stdout only (jn-2) |
+| `apply_bdt.py` | Two samples that write one new group in different spellings get different folds, and no tool compares them. A group name that lost its value (few digits) cannot be recognized; an id column in the training closes the gap (c1). Noisy training names among many new events of several rows each give a warning only; a rule that tells them from bursts is not known (jn-6). It could show `flagged_fraction` and the reasons of `domain_not_modelled` (c2). `calibration.py` does not record for which fold rule its scores were made (c1) |
+| `train_bdt.py` | The response, resolution and outliers of a regression are weighted with \|w\|; `_signed_quantiles` in `training_loop.py` has a rule for signed weights (d1). An event-number column in single precision merges numbers above 2^24 without a message (c2). A run that ends as `rejected` or `incomplete` early leaves the summary of an earlier run (a). Working points are on stdout only (jn-2). A Ctrl-C that arrives while Python closes a file can be lost; a second one works (jn-6) |
 | `check_surrogate_domain.py`, `DomainModel` | Features in small units are dropped as directions without variance; discrete features can put many events exactly on a threshold; IndexError when all held-out rows belong to one group; with an exact relation such as c = a + b, 20% to 99% of the usual events are flagged when they come in single precision. `train_bdt.py` avoids all four, the networks, `train_emulator.py` and the script itself do not (c2) |
 | `score_systematics.py` | Weights of one event in float32 in one file and float64 in the other give a relative shift of 1e-8, and an unchanged bin then counts as smoothable (jn-2). It could name the rows without a domain check (c1) |
 | `inference.py` | Writes the domain record `full_model` for parameterized models only (jn-2). A regression with several outputs has no form in I3 and is refused by `--scored-sample` (d2) |
-| `calibration.py` | Empty id cells of a CSV file count as one repeated id and are not refused, unlike a null in a JSON sample (fix-4). A test of the uncertainty of a temperature would tell right from wrong maps with few events (q2) |
+| `calibration.py` | A test of the uncertainty of a temperature would tell right from wrong maps with few events (q2) |
 | `search_hyperparameters.py` | No searches over models of particle sets, and none with trainer options that need more columns, such as a protected variable. `confirm` does not check the number of threads. Most of its time on large tables was not profiled (g, jn-4). Independent tables with one row per channel can still be refused when runs have a common offset; the page gives the way out (jn-4) |
 | `compare_model_runs.py` | Fewer degrees of freedom for skewed scores of few trainings (jn-4). `student_t_quantile` stops at 1000, which cuts the seed-score interval for 2 seeds at a level of 0.9994 or more; for `lower_is_better` seed scores `best_of_n_difference` compares the worst scores (n3) |
 | `generative_report.py` | Event weights, inputs at the level of cells, an interval for the kernel distance on another scale, conditions that differ inside a group (i). <!-- OPEN-FIX-2: groups in one sample only; restore the case "groups-in-one" --> |
@@ -54,7 +54,6 @@ the reference pages and in the help.
 | `examples/analysis-to-paper/` | The committed output was written by plugin 0.54.0 (a) |
 | Records of lanes | `broken_variants.py` of e, g and jn-2 replace texts that later joins changed; the variants for the present code are in jn-2, jn-4 and jn-3 |
 
-<!-- OPEN-JN-6: closes the three inputs of `apply_bdt.py`, the sentinel in single precision, the second function for sentinels, the name of the parked tool in `inference.py`; add what it leaves open -->
 
 ## Conditions of the lanes that are not met
 

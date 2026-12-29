@@ -79,8 +79,8 @@ Method:
            thresholds come from held-out rows; a pattern with fewer than 400 rows has none and gets no model
            (domain_not_modelled). flagged_fraction gives the expected fraction of flagged events of the same population and its
            95% limit, including 3 / (rows + 1) for each feature that is constant in training. After a
-           small training sample the check is weaker: with 600 rows it flagged 0.43% of the usual events, not 1%, and 52.8% of the
-           events of a changed sample, where a check at 1.03% found 56.0%. Relations between features that hold to within the rounding
+           small training sample the check is weaker: with 600 rows it flagged 0.38% of the usual events, not 1%, and 53.8% of the
+           events of a changed sample, where a check at 1.04% found 57.1%. Relations between features that hold to within the rounding
            of float32 are checked to that precision only. When features have an exact relation, such as c = a + b, store new
            events with at least 9 digits or as float32 or float64: with 6 digits 42 to 75% of good events were flagged.
   models   xgboost models are saved with save_model as JSON or UBJSON (model_fold<k>.json|ubj); model_hash is the
@@ -91,11 +91,10 @@ Input:
                  (uproot; config "tree"). A .parquet folder of parts is one table, in the order of pyarrow, with its hive
                  partitions as columns; a part with rows that lacks a needed column is refused. A leaf of a split ROOT branch is
                  "branch/leaf", or "leaf" when no other one has that name. A ROOT branch with fewer entries than the tree is refused.
-                 Three of these inputs train a model, but apply_bdt.py cannot read them yet: a .parquet folder, the short name of a
-                 leaf, and an RNTuple field with a dot in its name. Write the new events as one table with the feature names.
                  Only the needed columns are read and checked. NaN and a null in a feature count as missing, and so does the
                  number declared in "missing_values", also as stored in single precision (-999.1 is -999.0999755859375 in a float32
-                 column); with such a number declared, its short form -999.1 as well. Refused: a null in
+                 column); with such a number declared, its short form -999.1 as well. An integer above 2^24 then also matches its
+                 neighbor in single precision (16777217 and 16777216). apply_bdt.py follows the same rule. Refused: a null in
                  the id, label, key, weight or mass; a needed name that the table has twice; a CSV row whose number of cells is
                  not that of the header (empty cells after the last column may be there, the same number in every row) or
                  with an open quote. The xgboost backend refuses features that are infinite in single precision
@@ -122,7 +121,7 @@ run_summary.json (accepted by write_ml_artifact.py); JSON on stdout with "status
 "defaults_used", metrics, working points and "working_point_definition" (with bins also "working_points_per_bin", in the summary
 too), overtraining, "domain_check", importance, weights and "warnings" (the negative-weight
 policy's training density, when negative weights are present; a feature that no event of one class has; a
-sentinel in another precision than declared; a class with too little training weight;
+number that equals a sentinel only in single precision; a class with too little training weight;
 an Asimov cut with few background events). A run without a result removes the files that it added, except a split report
 with its manifest; files of an earlier run in the folder stay, but some may have been replaced. Refused at
 the start: --data, --config or fold_manifest that is itself one of these files, a link in the folder under one of their names,

@@ -65,13 +65,14 @@ Software checks establish contract consistency only, not physical validity.
   model of its own fold, with the fold rule, key forms and salt that the run recorded. The output is a CSV file and a record beside it, the input of `score_systematics.py`.
   - A training event that would get another fold than in training, found by event key or id, is refused. Key, group and id names that are numbers are compared by
     value: a value that agrees with a training value without being the same text is refused. Near misses, as time stamps have, are judged by their number: refused when chance gives as
-    many with a probability below 1e-4, otherwise a warning. <!-- OPEN-JN-6: rule for stamps in bursts -->
+    many with a probability below 1e-4, otherwise a warning. **Limit**: training events with noise in their names among many new events are only warned about when events come in bursts or
+    have several rows each (1,000 such names among 100,000 new events of 3 rows: a warning, no refusal, in 40 of 40 toys). Read the warnings before you use the scores.
   - When folds follow groups, a group that the training did not have gets its fold by the recorded hash rule or, when only the manifest knows the folds, by the hash of the event key;
     `unknown_groups` and stderr state the events. A wrong group name that is itself a training group cannot be noticed; the output says so.
   - `--fold-rule average` needs a `--reason` and is refused for samples that may hold training events. Data need a declared `--region` (control, sideband, unblinded).
   - Models, manifest and domain models are checked by hash, and a refused run writes no score. `domain_check.models` gives checked and flagged events per pattern of missing features.
-  - <!-- OPEN-JN-6: this limit goes when the join is in --> It cannot read three inputs that `train_bdt.py` takes: a Parquet folder, the short name of a split ROOT leaf, and an RNTuple field with a dot in its name. A
-    sample with a sentinel in single precision ends with exit code 2.
+  - It reads the tables that `train_bdt.py` reads, a `.parquet` folder, the short name of a split ROOT leaf and RNTuple fields with a dot in the name included, and takes the same numbers
+    as missing, also in single precision.
 - hep-ml, new `scripts/score_systematics.py` turns systematic variations into score templates: a pyhf workspace, the input of
   `syst_templates.py` where that format can hold the set, and a summary. All samples must come from one frozen model. The error of a shift counts shared events once, and rows of one
   collision together. Negative or empty expectations are refused, never clipped; the observations are the Asimov sum, not data. Contents that reach zero for |theta| up to 5 are
@@ -105,6 +106,8 @@ Software checks establish contract consistency only, not physical validity.
   filter is as good. **Limit**: outside the training domain and on channels that were not in training the predicted uncertainty is too small (coverage 59% to 62% for one sigma); the tool warns.
 - hep-ml: `references/fast-simulation-validation.md` no longer says that an AUC of 0.5 means indistinguishable. The decorrelation page compares event weights, scale factors and corrected inputs. The
   pages on negative weights say when cell resampling costs separation: with many negative weights and many features the cells become wide.
+- hep-ml: `references/data-strategy.md` leads from a table of events to a trained model with commands that run as printed, says which labels to train on, and has a new section "Training labels from data":
+  contaminated control samples (ranking kept, efficiencies corrected with the purities), sWeights as training weights (test of the independence, seven ways to train compared), tag and probe. All numbers are from synthetic samples.
 - hep-ml: `scripts/train_bdt.py` gives every working point an uncertainty for the cut as it is and one for a cut that is chosen again on each sample, the
   rejection, raw and effective entries, and a mark where fewer than 10 effective entries carry a number; `working_point_bins` gives a cut per bin of any column. **Limit**: with
   many tied scores (steps of 0.1) the uncertainty of a chosen cut covers less than 68%.
@@ -149,6 +152,9 @@ Software checks establish contract consistency only, not physical validity.
     - a CSV row with more or fewer cells than the header (empty cells after the last column are taken when every row has the same number), and a quote that is not closed in its line.
     - a needed column whose name the table has twice; a needed `.npz` column longer than the label column; a null in the label, the id, a key or the mass.
     - the name of a ROOT leaf that several split branches have: write `vec/pt`. A Parquet folder in which a part lacks the label, the id or a key.
+    - a Parquet folder whose parts store a needed column in different types, when the conversion to the type of the first part can change values (the text 04 to 4, double to single precision, integers of 16 bits or
+      more to half precision); wider types stay allowed. A folder with a link to a file that does not exist: its events were missing without a message.
+    - a ROOT branch that was created after the first events: its values stood at the wrong rows.
     - an `--out-dir` in which the run would write over `--data`, `--config` or the manifest, or that lies inside a folder of Parquet parts.
   - `scripts/train_bdt.py`, exit 2 and a message instead of a traceback: a class whose physical weights sum to 0, NaN or infinity in the configuration, infinite features with xgboost, damaged files. Taken now:
     a null in a feature, a byte-order mark, a repeated column that is not needed. A run without a result removes the files that it added.
@@ -174,7 +180,7 @@ Software checks establish contract consistency only, not physical validity.
   - `assets/calibration.py`, other results: with a class fraction below 1% (weighted, evaluation sample) `calibration.outcome` rests on a test of the log-loss and no longer on the ECE, which vanishes with the
     prior; `biased` and `inconclusive` are new outcomes. With 1,000 signal events a common error of the odds by 1.25 is called `improved` in about half of the cases, one by 1.5 nearly always.
     `--outcome-basis ece` gives the former outcome. Two-class calls without a new option keep their exit codes.
-  - `assets/calibration.py`, **refused now**: in a JSON sample an id list with a null or of another length than the scores. Empty id cells of a CSV file are not refused; they count as one repeated id.
+  - `assets/calibration.py`, **refused now**: an empty id. Empty cells of a CSV file counted as one repeated id before. In a JSON sample also an id list with a null or of another length than the scores.
   - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls are byte-identical.
   - `assets/training_data.py`: particle masks of the integers 0 and 1 are taken, other values are refused; `--negative-weights resample` of the network trainer warns when events keep a negative weight.
 <!-- HEP-ML-STRENGTHENING end -->
