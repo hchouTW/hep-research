@@ -224,6 +224,24 @@ class RefusedOrShort(unittest.TestCase):
         log.superseded(before)
         self.assertEqual((log.failures(), dict(log.reasons["observed"])), (1, {"earlier": 1}))
 
+    def test_a_minimum_on_several_kinks_beside_an_accepted_point(self):
+        """A point 2e-5 widths beside three kinks was accepted by the search, and then refused for its curvature. Oracle: -ln L rises from
+        theta = 0 to all sides, and mu_hat there is (n - b) / s."""
+        import syst_templates as st
+        doc = CARDS["minimum_on_kinks"]
+        ts = st.TemplateSet(doc)
+        fit = st.Run("fit", compare_on="observed").fit(ts)
+        self.assertTrue(fit["ok"], fit["reasons"])
+        row = doc["bins"][0]
+        self.assertAlmostEqual(fit["mu_hat"], (row["n"] - row["b"]) / row["s"], delta=1e-4)
+        self.assertEqual(set(fit["theta"].values()), {0.0})
+        self.assertIsNone(fit["sigma_mu"])
+        self.assertIn("no_sigma", fit)
+        for signs in ((a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)):
+            for size in (1e-3, 0.1, 1.0) if any(signs) else ():
+                near = min(ts.model.nll(m, [size * v for v in signs], [row["n"]], [0.0] * 3) for m in (fit["mu_hat"] + 1e-3 * d for d in range(-4000, 4001, 5)))
+                self.assertGreater(near, fit["nll"] - 1e-9)
+
 
 if __name__ == "__main__":
     unittest.main()
