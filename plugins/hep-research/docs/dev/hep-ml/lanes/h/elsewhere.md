@@ -4,8 +4,9 @@
 
 - hep-ml: `scripts/omnifold_train.py` trains the reweighting steps of OmniFold with XGBoost or the network trainer and writes a weight per event for every iteration,
   member, bootstrap replica and alternative prior, with binned summaries and their replica covariance. Fakes, inefficiency, background and negative weights
-  are required declarations; one that is missing, or that the table contradicts, is refused. The verdict is inconclusive when few groups carry the weights or when
-  measured events lie where the simulation has almost none. It prefers no iteration and claims no coverage: `references/omnifold-training.md`.
+  are required declarations; one that is missing, or that the table contradicts, is refused. The verdict is inconclusive when few groups carry the
+  measured sample, the simulation or the weights, when a test without the classifier finds measured events where the simulation has almost none (or the other way
+  round), and when the unfolded simulation comes no closer to the measured sample. It prefers no iteration and claims no coverage: `references/omnifold-training.md`.
 
 ## skills/hep-ml/README.md
 
@@ -20,7 +21,7 @@
 
 ## VALIDATION.md
 
-- The table of `studies/result.json`, with the commit named in `state.yaml`.
+- The tables of `studies/result.json` and `studies/support-result.json`, with the commit named in `state.yaml`.
 
 ## docs/dev/hep-ml/interfaces.md
 

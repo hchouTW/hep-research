@@ -938,9 +938,9 @@
   "F1": {
    "toys": 1,
    "passed": true,
-   "seconds": 258.38621973991394,
+   "seconds": 265.6100504398346,
    "trainings": 50,
-   "peak_gb": 1.166084,
+   "peak_gb": 1.155184,
    "note": "reported, no condition"
   }
  }

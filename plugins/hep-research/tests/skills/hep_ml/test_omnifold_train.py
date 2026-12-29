@@ -503,6 +503,7 @@ class RunTests(ToolCase):
             self.assertGreater(max(map(abs, entry["prior_shift"]["v"])), 1)
             filled = np.histogram(sample["t"], EDGES, weights=weights["prior_variation_weight"][:, 0, i])[0]
             np.testing.assert_allclose(entry["prior_shift"]["v"], filled - entry["contents"], atol=1e-2)
+            self.assertAlmostEqual(weights["prior_variation_weight"][:, 0, i].sum(), 1500, delta=1)  # the ratios times the varied weights, not the nominal ones
         self.assertIn("rank 3", " ".join(report["warnings"]))
         self.assertEqual(summary["trainings"], 2 * 2 * 2 * (3 + 4 + 2 * 3))
         self.assertEqual(set(summary["reweighting_validation"]["prior_dependence"]["priors"]), {"v", "constant"})
