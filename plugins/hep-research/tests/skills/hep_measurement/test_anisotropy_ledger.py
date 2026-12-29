@@ -6,6 +6,8 @@ script writes their assumption_ledger; its other outputs, warnings, statuses and
   anisotropy_golden.json (written at FORK bf9f6f7c6 before the edit) once assumption_ledger is removed: exit code
   and stderr byte for byte, stdout as equal JSON with the same key order and floats to 1e-9 relative or 1e-8
   absolute (platform last digits);
+  the entry ra-only-status changed once: contracts 3.40.0 made its invalid status word 'illustrative' a valid one, so
+  the case uses 'no-such-status', and the list of valid statuses in its message has the two new words;
 - declarations: the contract equals the generated table and passes tool_contract.check;
 - conditions: each fires on an input outside it (gaussian-limit with few events, exposure-map-given without a map,
   spurious-modulation on an anti-sidereal modulation, field-of-view-model always) and the shared flip-flopping

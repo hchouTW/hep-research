@@ -78,7 +78,8 @@ from contracts import trace  # noqa: E402
 from contracts.identity import plugin_release  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
 
-LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied", "failed")
+LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied", "failed",
+          "illustrative")  # the last since contracts 3.40.0
 OUTPUT_SEMANTICS = ("probability", "score", "density-ratio", "regression-value", "generated-sample")
 SPLIT_STATUS = {"passed": "pass", "failed": "fail", "incomplete": "not-run"}
 REQUIRED = ("task", "features", "labels", "grouping_key", "training_domain", "model_hash")

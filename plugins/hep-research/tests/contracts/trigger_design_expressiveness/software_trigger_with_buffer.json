@@ -1,0 +1,828 @@
+{
+ "contract_version": "3.40.0",
+ "artifact_id": "software-trigger-with-buffer-structure",
+ "artifact_type": "trigger-design",
+ "objective": "Structure-only encoding of a published fully software trigger with a disk buffer between its two stages; not a design and not a result.",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.92.0",
+  "contracts": "3.40.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-measurement",
+  "created": "2026-12-27",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "illustrative"
+ ],
+ "unresolved_inputs": [
+  "graph.stages[0].budget.headroom: the sources give limits and targets, but no reserved fraction",
+  "graph.stages[0].budget.bandwidth_Bps: no limit is given; the data flow states a range of 70 to 200 GB/s for the output, and a leaf holds one number (gap S14)",
+  "graph.stages[1].budget.headroom: the sources give limits and targets, but no reserved fraction",
+  "graph.stages[2].budget.headroom: the sources give limits and targets, but no reserved fraction",
+  "graph.stages[2].budget.cpu_s_per_event: given only as a throughput of 296.2 Hz for one server, which is not a CPU time without the number of cores (gap S3)",
+  "graph.stages[2].budget.farm_cores: given only as a number of servers (more than 3000; about 3500 nodes), not of cores (gap S3)",
+  "graph.stages[3].budget.headroom: the sources give limits and targets, but no reserved fraction",
+  "paths[0].logic.terms[0].value: the cut is given by its effect, rejecting the 7% busiest events, not as a threshold (gap S16)",
+  "paths[0].logic.terms[0].unit: the cut is given by its effect, so the occupancy has no stated unit (gap S16)",
+  "paths[0].logic.terms[1].value: the threshold is tuned by the bandwidth division; the chosen value is not given",
+  "paths[0].score.working_point: the threshold is tuned by the bandwidth division; the chosen value is not given",
+  "paths[1].logic.terms[0].value: the cut is given by its effect, rejecting the 7% busiest events, not as a threshold (gap S16)",
+  "paths[1].logic.terms[0].unit: the cut is given by its effect, so the occupancy has no stated unit (gap S16)",
+  "paths[2].logic.terms[0].value: the cut is given by its effect, rejecting the 7% busiest events, not as a threshold (gap S16)",
+  "paths[2].logic.terms[0].unit: the cut is given by its effect, so the occupancy has no stated unit (gap S16)",
+  "paths[2].logic.terms[2].value: described only as relaxed compared with the lines without muon identification",
+  "paths[2].logic.terms[2].unit: no threshold is given, so no unit",
+  "paths[2].logic.terms[3].value: described only as relaxed; for selections in general the source says two or three standard deviations at least",
+  "paths[2].logic.terms[3].unit: no threshold is given, so no unit",
+  "paths[3].logic.terms[0].value: the cut is given by its effect, rejecting the 7% busiest events, not as a threshold (gap S16)",
+  "paths[3].logic.terms[0].unit: the cut is given by its effect, so the occupancy has no stated unit (gap S16)",
+  "paths[3].logic.terms[2].value: described only as relaxed compared with the lines without muon identification",
+  "paths[3].logic.terms[2].unit: no threshold is given, so no unit",
+  "paths[3].logic.terms[3].value: described only as relaxed; for selections in general the source says two or three standard deviations at least",
+  "paths[3].logic.terms[3].unit: no threshold is given, so no unit",
+  "paths[4].logic.terms[0].value: the cut is given by its effect, rejecting the 7% busiest events, not as a threshold (gap S16)",
+  "paths[4].logic.terms[0].unit: the cut is given by its effect, so the occupancy has no stated unit (gap S16)",
+  "paths[5].logic.terms[1].value: described only as very high transverse momentum",
+  "paths[5].logic.terms[1].unit: no threshold is given, so no unit",
+  "paths[6].logic.cut_variables[0]: the source names the decays and detector regions, not the variables that are cut",
+  "paths[7].logic.cut_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[7].probed_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[8].logic.cut_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[8].probed_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[9].logic.cut_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[10].logic.cut_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[10].probed_variables[0]: the path stands for many lines whose cuts the source does not list (gap S5)",
+  "paths[12].logic.cut_variables[0]: one source says that these events are also filtered offline, the other describes only a content reduction; neither names a cut",
+  "rate_estimate.source_class: known, but not in the list of the schema: a nominal rate beside bandwidths measured on recorded collisions (gap S13)",
+  "rate_estimate.columns[0].stages[0].bandwidth_Bps: stated as a range of 70 to 200 GB/s, and a leaf holds one number (gap S14)",
+  "rate_estimate.columns[0].stages[1].or_rate_hz: the source of the bandwidths gives no event rates; elsewhere they appear only as fractions of the streams to tape and as box widths of a figure",
+  "rate_estimate.columns[0].stages[1].paths[0].rate_hz: the source of the bandwidths gives no event rates; elsewhere they appear only as fractions of the streams to tape and as box widths of a figure",
+  "rate_estimate.columns[0].stages[1].paths[1].rate_hz: the source of the bandwidths gives no event rates; elsewhere they appear only as fractions of the streams to tape and as box widths of a figure",
+  "rate_estimate.columns[0].stages[1].paths[2].rate_hz: the source of the bandwidths gives no event rates; elsewhere they appear only as fractions of the streams to tape and as box widths of a figure",
+  "objective.signals[0].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
+  "objective.signals[1].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
+  "objective.signals[2].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)",
+  "objective.signals[3].weight: stated as usually one for each channel; the weight of a group of channels is not given (gap S9)"
+ ],
+ "extension": {
+  "schema": "trigger-design/1",
+  "mode": "new",
+  "conditions": {
+   "variables": [
+    {
+     "name": "collision_system",
+     "values": [
+      "proton-proton"
+     ]
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2506.20309"
+   ],
+   "notes": "Heavy-ion running, with its own two output streams, is not encoded."
+  },
+  "prescale_columns": [
+   {
+    "id": "proton_proton",
+    "intervals": {
+     "collision_system": {
+      "values": [
+       "proton-proton"
+      ]
+     }
+    },
+    "evidence_ids": [
+     "arxiv:2506.20309"
+    ]
+   }
+  ],
+  "graph": {
+   "evidence_ids": [
+    "arxiv:2506.20309",
+    "arxiv:2305.10515"
+   ],
+   "notes": "The source of the stage split and of the streams is arXiv:2506.20309; it does not describe the buffer, the calibration or the first-stage lines, which follow arXiv:2305.10515.",
+   "stages": [
+    {
+     "id": "first_software_stage",
+     "kind": "software",
+     "streaming": false,
+     "after": [],
+     "inputs": [
+      {
+       "name": "vertex detector clusters",
+       "kind": "primitive"
+      },
+      {
+       "name": "tracks with momentum",
+       "kind": "object"
+      },
+      {
+       "name": "primary vertices",
+       "kind": "object"
+      },
+      {
+       "name": "muon identification",
+       "kind": "object"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "rate_hz": 1000000.0,
+      "bandwidth_Bps": "unknown",
+      "evidence_ids": [
+       "arxiv:2502.09557"
+      ],
+      "notes": "rate_hz is the output-rate limit that the bandwidth division usually applies. The stage runs on GPUs, so its computing limit has no field here."
+     },
+     "evidence_ids": [
+      "arxiv:2305.10515"
+     ],
+     "notes": "Reads the full detector for every non-empty crossing; there is no hardware trigger before it."
+    },
+    {
+     "id": "disk_buffer",
+     "kind": "buffer",
+     "after": [
+      "first_software_stage"
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "buffer_bytes": 3e+16,
+      "buffer_s": 288000,
+      "evidence_ids": [
+       "arxiv:2305.10515"
+      ],
+      "notes": "30 PB; 80 hours of collisions at a first-stage output rate of 1 MHz."
+     },
+     "evidence_ids": [
+      "arxiv:2305.10515"
+     ],
+     "notes": "Holds the accepted events while alignment and calibration run on samples taken from it, and for processing between fills. The constants go to both software stages; that flow is not an event flow and is not in the graph."
+    },
+    {
+     "id": "second_software_stage",
+     "kind": "software",
+     "streaming": false,
+     "after": [
+      "disk_buffer"
+     ],
+     "inputs": [
+      {
+       "name": "offline-quality tracks",
+       "kind": "object"
+      },
+      {
+       "name": "calorimeter clusters",
+       "kind": "object"
+      },
+      {
+       "name": "particle identification",
+       "kind": "object"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "bandwidth_Bps": 10000000000.0,
+      "cpu_s_per_event": "unknown",
+      "farm_cores": "unknown",
+      "evidence_ids": [
+       "arxiv:2506.20309"
+      ],
+      "notes": "Design data rate to tape, 10 GB/s."
+     },
+     "evidence_ids": [
+      "arxiv:2305.10515"
+     ],
+     "notes": "Starts on a run only after its alignment and calibration constants exist."
+    },
+    {
+     "id": "offline_selection",
+     "kind": "offline-reduction",
+     "after": [
+      "second_software_stage"
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "bandwidth_Bps": 3500000000.0,
+      "evidence_ids": [
+       "arxiv:2506.20309"
+      ],
+      "notes": "Data rate to disk, 3.5 GB/s."
+     },
+     "evidence_ids": [
+      "arxiv:2506.20309"
+     ],
+     "notes": "Reads the tape streams; can be repeated in later campaigns."
+    }
+   ],
+   "streams": [
+    {
+     "id": "alignment_samples",
+     "event_content": "events of the dedicated first-stage selections, passed to the alignment tasks",
+     "evidence_ids": [
+      "arxiv:2305.10515"
+     ]
+    },
+    {
+     "id": "full_tape",
+     "event_content": "full event reconstruction, kept permanently",
+     "event_size_bytes": 114900,
+     "evidence_ids": [
+      "arxiv:2506.20309"
+     ]
+    },
+    {
+     "id": "turbo_tape",
+     "event_content": "objects chosen by each selection line, at least the triggering candidate and the primary vertices",
+     "event_size_bytes": 13400,
+     "evidence_ids": [
+      "arxiv:2506.20309"
+     ]
+    },
+    {
+     "id": "calibration_tape",
+     "event_content": "entire reconstructed event with raw detector information",
+     "event_size_bytes": 176900,
+     "evidence_ids": [
+      "arxiv:2506.20309",
+      "arxiv:2305.10515"
+     ]
+    },
+    {
+     "id": "full_disk",
+     "event_content": "events of the full stream that pass an exclusive offline line, reduced content",
+     "event_size_bytes": 33800,
+     "evidence_ids": [
+      "arxiv:2506.20309"
+     ]
+    },
+    {
+     "id": "turbo_disk",
+     "event_content": "content of the turbo stream, not reduced further by selection",
+     "event_size_bytes": 10200,
+     "evidence_ids": [
+      "arxiv:2506.20309"
+     ]
+    },
+    {
+     "id": "calibration_disk",
+     "event_content": "reconstruction objects and raw banks chosen line by line",
+     "event_size_bytes": 21200,
+     "evidence_ids": [
+      "arxiv:2506.20309"
+     ]
+    }
+   ]
+  },
+  "paths": [
+   {
+    "id": "two_track_vertex",
+    "stage": "first_software_stage",
+    "class": "score",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "tracker_occupancy",
+       "comparison": "<=",
+       "value": "unknown",
+       "unit": "unknown"
+      },
+      {
+       "op": "score",
+       "variable": "two_track_classifier_score",
+       "comparison": ">=",
+       "value": "unknown"
+      }
+     ]
+    },
+    "score": {
+     "model": "multivariate classifier of displaced track pairs",
+     "working_point": "unknown"
+    },
+    "probed_variables": [
+     "two_track_classifier_score"
+    ],
+    "evidence_ids": [
+     "arxiv:2305.10515",
+     "arxiv:2502.09557"
+    ]
+   },
+   {
+    "id": "displaced_single_track",
+    "stage": "first_software_stage",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "tracker_occupancy",
+       "comparison": "<=",
+       "value": "unknown",
+       "unit": "unknown"
+      },
+      {
+       "op": "external",
+       "signal": "hyperbolic selection in the plane of transverse momentum and impact-parameter significance",
+       "cut_variables": [
+        "track_pt",
+        "track_ip_chi2"
+       ]
+      }
+     ]
+    },
+    "probed_variables": [
+     "track_pt",
+     "track_ip_chi2"
+    ],
+    "evidence_ids": [
+     "arxiv:2305.10515",
+     "arxiv:2502.09557"
+    ]
+   },
+   {
+    "id": "displaced_single_muon",
+    "stage": "first_software_stage",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "tracker_occupancy",
+       "comparison": "<=",
+       "value": "unknown",
+       "unit": "unknown"
+      },
+      {
+       "op": "external",
+       "signal": "track identified as muon",
+       "cut_variables": [
+        "muon_identification"
+       ]
+      },
+      {
+       "op": "threshold",
+       "variable": "track_pt",
+       "comparison": ">=",
+       "value": "unknown",
+       "unit": "unknown"
+      },
+      {
+       "op": "threshold",
+       "variable": "track_ip_chi2",
+       "comparison": ">=",
+       "value": "unknown",
+       "unit": "unknown"
+      }
+     ]
+    },
+    "probed_variables": [
+     "track_pt",
+     "track_ip_chi2"
+    ],
+    "evidence_ids": [
+     "arxiv:2305.10515"
+    ]
+   },
+   {
+    "id": "displaced_dimuon",
+    "stage": "first_software_stage",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "tracker_occupancy",
+       "comparison": "<=",
+       "value": "unknown",
+       "unit": "unknown"
+      },
+      {
+       "op": "external",
+       "signal": "both tracks identified as muon",
+       "cut_variables": [
+        "muon_identification"
+       ]
+      },
+      {
+       "op": "threshold",
+       "variable": "dimuon_track_pt",
+       "comparison": ">=",
+       "value": "unknown",
+       "unit": "unknown"
+      },
+      {
+       "op": "threshold",
+       "variable": "dimuon_displacement",
+       "comparison": ">=",
+       "value": "unknown",
+       "unit": "unknown"
+      }
+     ]
+    },
+    "probed_variables": [
+     "dimuon_track_pt",
+     "dimuon_displacement"
+    ],
+    "evidence_ids": [
+     "arxiv:2305.10515"
+    ]
+   },
+   {
+    "id": "high_mass_dimuon",
+    "stage": "first_software_stage",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "tracker_occupancy",
+       "comparison": "<=",
+       "value": "unknown",
+       "unit": "unknown"
+      },
+      {
+       "op": "external",
+       "signal": "both tracks identified as muon",
+       "cut_variables": [
+        "muon_identification"
+       ]
+      },
+      {
+       "op": "threshold",
+       "variable": "dimuon_mass",
+       "comparison": ">=",
+       "value": 2900,
+       "unit": "MeV"
+      }
+     ]
+    },
+    "probed_variables": [
+     "dimuon_mass"
+    ],
+    "evidence_ids": [
+     "arxiv:2305.10515"
+    ]
+   },
+   {
+    "id": "high_pt_muon",
+    "stage": "first_software_stage",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "external",
+       "signal": "track identified as muon",
+       "cut_variables": [
+        "muon_identification"
+       ]
+      },
+      {
+       "op": "threshold",
+       "variable": "track_pt",
+       "comparison": ">=",
+       "value": "unknown",
+       "unit": "unknown"
+      }
+     ]
+    },
+    "probed_variables": [
+     "track_pt"
+    ],
+    "evidence_ids": [
+     "arxiv:2305.10515"
+    ],
+    "notes": "The source names this line as one without the occupancy cut."
+   },
+   {
+    "id": "alignment_and_calibration_samples",
+    "stage": "first_software_stage",
+    "class": "calibration",
+    "role": "calibration",
+    "logic": {
+     "op": "external",
+     "signal": "dedicated selections of charm and charmonium decays and of tracks in chosen detector regions",
+     "cut_variables": [
+      "unknown"
+     ]
+    },
+    "streams": [
+     "alignment_samples"
+    ],
+    "evidence_ids": [
+     "arxiv:2305.10515"
+    ]
+   },
+   {
+    "id": "inclusive_lines",
+    "stage": "second_software_stage",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "external",
+     "signal": "at least one inclusive selection line, such as the topological lines",
+     "cut_variables": [
+      "unknown"
+     ]
+    },
+    "seeds": [],
+    "streams": [
+     "full_tape"
+    ],
+    "probed_variables": [
+     "unknown"
+    ],
+    "evidence_ids": [
+     "arxiv:2506.20309"
+    ],
+    "notes": "Stands for many lines."
+   },
+   {
+    "id": "exclusive_lines",
+    "stage": "second_software_stage",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "external",
+     "signal": "at least one selection line of a particular decay channel",
+     "cut_variables": [
+      "unknown"
+     ]
+    },
+    "seeds": [],
+    "streams": [
+     "turbo_tape"
+    ],
+    "probed_variables": [
+     "unknown"
+    ],
+    "evidence_ids": [
+     "arxiv:2506.20309"
+    ],
+    "notes": "Stands for many lines, each with its own persisted content."
+   },
+   {
+    "id": "calibration_lines",
+    "stage": "second_software_stage",
+    "class": "calibration",
+    "role": "calibration",
+    "logic": {
+     "op": "external",
+     "signal": "at least one line of a channel used for detector calibration",
+     "cut_variables": [
+      "unknown"
+     ]
+    },
+    "seeds": [],
+    "streams": [
+     "calibration_tape"
+    ],
+    "evidence_ids": [
+     "arxiv:2506.20309"
+    ],
+    "notes": "Stands for many lines."
+   },
+   {
+    "id": "offline_exclusive_lines",
+    "stage": "offline_selection",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "external",
+     "signal": "at least one exclusive offline selection line",
+     "cut_variables": [
+      "unknown"
+     ]
+    },
+    "seeds": [
+     "inclusive_lines"
+    ],
+    "streams": [
+     "full_disk"
+    ],
+    "probed_variables": [
+     "unknown"
+    ],
+    "evidence_ids": [
+     "arxiv:2506.20309"
+    ]
+   },
+   {
+    "id": "offline_turbo_streaming",
+    "stage": "offline_selection",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "accept"
+    },
+    "seeds": [
+     "exclusive_lines"
+    ],
+    "streams": [
+     "turbo_disk"
+    ],
+    "evidence_ids": [
+     "arxiv:2506.20309"
+    ],
+    "notes": "Pass-through with streaming: no selection."
+   },
+   {
+    "id": "offline_calibration_reduction",
+    "stage": "offline_selection",
+    "class": "calibration",
+    "role": "calibration",
+    "logic": {
+     "op": "external",
+     "signal": "content reduction for each line, and possibly a filter",
+     "cut_variables": [
+      "unknown"
+     ]
+    },
+    "seeds": [
+     "calibration_lines"
+    ],
+    "streams": [
+     "calibration_disk"
+    ],
+    "evidence_ids": [
+     "arxiv:2506.20309",
+     "arxiv:2305.10515"
+    ],
+    "notes": "arXiv:2506.20309 describes only a reduced content for each line; arXiv:2305.10515 says that the events are slimmed and filtered."
+   }
+  ],
+  "samples": [
+   {
+    "id": "minimally_biased_collisions",
+    "origin": "data",
+    "roles": [
+     "optimization",
+     "evaluation"
+    ],
+    "evidence_ids": [
+     "arxiv:2502.09557"
+    ]
+   },
+   {
+    "id": "signal_simulation",
+    "origin": "simulation",
+    "roles": [
+     "optimization",
+     "evaluation"
+    ],
+    "evidence_ids": [
+     "arxiv:2502.09557"
+    ],
+    "notes": "One sample for each signal channel."
+   },
+   {
+    "id": "recorded_collisions_autumn_2024",
+    "origin": "data",
+    "roles": [
+     "rate"
+    ],
+    "evidence_ids": [
+     "arxiv:2503.19582"
+    ]
+   }
+  ],
+  "rate_estimate": {
+   "source_class": "unknown",
+   "samples": [
+    "recorded_collisions_autumn_2024"
+   ],
+   "notes": "The first stage has nominal values, the offline stage measured ones; the measured total holds small technical streams too. The two do not belong to one operating point: when the offline bandwidths were measured, the first stage had been loosened to give 20% more output.",
+   "columns": [
+    {
+     "column": "proton_proton",
+     "stages": [
+      {
+       "stage": "first_software_stage",
+       "or_rate_hz": 1000000.0,
+       "bandwidth_Bps": "unknown",
+       "usage": {
+        "input_rate_hz": 30000000.0,
+        "evidence_ids": [
+         "arxiv:2502.09557"
+        ]
+       },
+       "evidence_ids": [
+        "arxiv:2503.19582"
+       ],
+       "notes": "Nominal output rate."
+      },
+      {
+       "stage": "offline_selection",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": 3440000000.0,
+       "evidence_ids": [
+        "arxiv:2503.19582"
+       ],
+       "paths": [
+        {
+         "path": "offline_exclusive_lines",
+         "rate_hz": "unknown",
+         "bandwidth_Bps": 670000000.0,
+         "evidence_ids": [
+          "arxiv:2503.19582"
+         ]
+        },
+        {
+         "path": "offline_turbo_streaming",
+         "rate_hz": "unknown",
+         "bandwidth_Bps": 2420000000.0,
+         "evidence_ids": [
+          "arxiv:2503.19582"
+         ]
+        },
+        {
+         "path": "offline_calibration_reduction",
+         "rate_hz": "unknown",
+         "bandwidth_Bps": 300000000.0,
+         "evidence_ids": [
+          "arxiv:2503.19582"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "objective": {
+   "family": "multi-signal",
+   "figure_of_merit": "efficiency-at-budget",
+   "aggregation": "weighted",
+   "signals": [
+    {
+     "id": "beauty_channels",
+     "weight": "unknown"
+    },
+    {
+     "id": "charm_channels",
+     "weight": "unknown"
+    },
+    {
+     "id": "electroweak_and_rare_channels",
+     "weight": "unknown"
+    },
+    {
+     "id": "semileptonic_channels",
+     "weight": "unknown"
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2502.09557"
+   ],
+   "notes": "First stage only. The source minimises the weighted sum over channels of (1 - efficiency / best single-channel efficiency) squared; the efficiency is scaled down when the output rate is above its limit. Each signal here is a group of channels."
+  },
+  "optimization": {
+   "method": "other",
+   "method_description": "gradient descent with adaptive moments, then a search of neighbouring grid points",
+   "search_space": [
+    {
+     "name": "single-track line threshold",
+     "kind": "continuous"
+    },
+    {
+     "name": "two-track line threshold",
+     "kind": "continuous"
+    }
+   ],
+   "optimization_samples": [
+    "minimally_biased_collisions",
+    "signal_simulation"
+   ],
+   "evaluation_samples": [
+    "minimally_biased_collisions",
+    "signal_simulation"
+   ],
+   "selection_rule": "smallest figure of merit on the grid of thresholds near the continuous solution",
+   "evidence_ids": [
+    "arxiv:2502.09557"
+   ],
+   "notes": "The source names no separate evaluation sample. Two of the tuned thresholds are listed."
+  }
+ }
+}

@@ -8792,6 +8792,147 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.92.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
 
+## TRIGSEL-T0 (2026-12-26, Slurm and login node, E6): artifact type trigger-design, first version of the contract
+
+Schema and rules TD0 to TD13 as release candidate `1-rc` (replaced by `trigger-design/1` in T4; it was never released). At `b9886c3af` every fixture validates or
+is refused with the id of its rule, with at least one refused fixture per rule. The full run had one failing test, `test_g4sim_digi_assess` of another package,
+which depends on times measured under load; main has repaired it and the later runs have no failure. Of the planted faults in the changed code
+(44 and 38) all were caught; four survivors of an earlier state change nothing or are named in `docs/dev/trigger-selection/gates/T0.md`.
+
+Six rounds of independent review; the last one left two major findings, whose repair no new reviewer saw in this phase. The reviews of T4 and T6 cover it.
+Passing checks show software consistency, not physical validity.
+
+## TRIGSEL-T1 (2026-12-27, Slurm and login node, E6): trigger rate, reference sizing, coincidence and emulation tools, turn-on extension
+
+Four new hep-detector tools, the opt-in options of `efficiency.py turn-on` and the page `trigger-system-design.md`. Gates, designs and
+limits were registered before the tools were written (`docs/dev/trigger-selection/registrations.md`). All data are synthetic.
+
+| Gate | Tool | Result at `532c19a00` | Seeds |
+|---|---|---|---|
+| C1 rates, bandwidth | `trigger_rate.py` | eight mean pulls, largest 0.029 (limit 0.11); all variance ratios inside their limits; 15 planted faults caught | 26122601, 26122612 |
+| C2 accidentals, efficiency | `coincidence_logic.py` | every grid point within its bound; simulation within 4 sigma at three points in both conventions; efficiency agrees | 7201, 7202, 7204, 7208 |
+| C3 turn-on | `efficiency.py turn-on` | coverage 1351/2000; combined interval out of family 1029/2000 (at least 0.469 needed); falling-edge mean pull +0.0075; per-toy fits within 4.2e-5 standard errors of the reference; no failed fit | 7301 to 7304 |
+| C4 emulation | `trigger_emulation_check.py` | coverage 1950/2000 (at least 1871); 23 of 2000 null toys flagged; shift found in 1994 of 2000 (at least 1980) | 7205 to 7207 |
+| C6 sizing | `reference_sizing.py` | realized over predicted uncertainty 0.9985 to 1.0201 | 26122606, 26122617 |
+
+The gate modules run in the slow tier (`HEP_SLOW_TESTS=1`), 0.1 to 280 s each on a cluster node; `tools/module_timings.json` holds
+their time in the fast tier, where they are skipped.
+
+An independent review (four reviewers, no part in the work) of the first version found eight major defects. All are fixed, with the reviewers' cases as tests:
+
+| Defect in the first version | Now |
+|---|---|
+| a recording menu of several stages was undone as one flat OR | undone through its chain of stages |
+| a path that was off while recording got a rate | `unknown`, with the reason |
+| a negative extrapolated rate passed a budget | `unknown`, budget not judged |
+| simulated live fraction wrong at a large rate times dead time (-40 % at 1 MHz, 3 ms) | agrees with the closed forms for any load |
+| pulse-overlap simulation missed rare channels with long gates (0.0198 instead of 0.0377 Hz) | the exact rate is reported, the simulation stands beside it |
+| the C2 simulation gate called an inner function | it judges the report of the command; new seed 7208, the run with 7203 had passed |
+| scans with a partly covered falling edge crashed or failed | fitted, or a counted failure when the points do not determine the edge |
+| `--free-plateau` failed at a true plateau of 1 (22 of 1800 toys) | 0 of 1800 |
+
+A second review by four new reviewers found three more major defects:
+
+| Defect in the second version | Now |
+|---|---|
+| an extrapolated bandwidth or path rate was given as good where only the OR rate had been tested against the form | every extrapolated quantity is tested at its own points: `unknown`, named as assumed, or supported |
+| event keys were converted, so `355100_1_23` and `355100_12_3` were one event | equal only as the same integer or the same text |
+| the turn-on fit could stay in a local minimum with status ok | a scan over all positions and widths always runs; an undetermined lowest minimum is a counted failure |
+
+A third review by four new reviewers of `a46833a7e` found no critical and no major defect and 18 minor ones. These were repaired afterwards
+(`532c19a00`) and checked by the executor, not by a new reviewer.
+
+No registered limit was changed. The shift clause of C4 runs in two halves that together pass exactly when the registered clause holds.
+Without the new options the output of 169 `efficiency.py` calls is byte-identical to 0.91.0.
+
+Full test run at `6717340c6`: units in 4 shards (Slurm 9110149) and static checks, no failure. The 15 slow modules ran at `532c19a00` (Slurm 9110110),
+no failure; the only change after it is the name of a variable in a fast test.
+
+Known limits: weighted turn-on intervals cover too little for very unequal weights (0.584 +- 0.011 instead of 0.683 for exponential weights,
+0.364 +- 0.011 when 5 % of the events have weight 20; a warning is given); turn-on scans with few events often have no determined minimum and are refused,
+as are more than 10000 distinct x (1500 with a falling edge); some `--shape-spread` fits of an undetermined alternative shape fail and are counted; what a recording could hold is
+taken from its declaration; half-precision numbers written as text can give a false mismatch in `trigger_emulation_check.py`. Not tested: ROOT input with the real uproot; recorded data. Passing checks show software consistency, not
+physical validity.
+
+## TRIGSEL-T2 (2026-12-27, Slurm and login node, E6): joint optimizer of triggers and offline cuts, workflow page
+
+`trigger_selection_optimize.py` and the page `trigger-and-selection-design.md`. The three problems, their optima from an exhaustive
+search, seeds and limits were registered before the first run of the tool (`docs/dev/trigger-selection/registrations.md`, E1 and P1)
+and made stricter after review rounds 1 to 4. All data are synthetic.
+
+| Gate | Result at `a3664ecf4` | Seeds |
+|---|---|---|
+| E1 optimum | share of the exhaustive optimum at least 0.9992 for `nsga2` (three problems, five seeds), `grid` and `knapsack` (0.99 needed) | 7301 to 7305 |
+| E1 front | hypervolume over that of the exhaustive front at least 0.9993 with the reference point at half of the optimum and 0.9994 at figure 0 (0.99 needed) | same |
+| P1 | 0.17 times the kernel, 29 s, 452 MB; with all events kept 0.57, 97 s, 535 MB (limits 2 times the kernel, 600 s, 2 GB; one core) | registered problem |
+
+Uncertainty of the figure on evaluation events: spread over stated value 0.94 to 1.02 in 500 toys for each of three figures (independent
+review). **No uncertainty is given for a cross-fitted figure or its optimism:** in 1900 toys with a budget at the true rate of one of two
+designs, a bootstrap over events stated 0.67 +- 0.01 of the true spread, and a rule that keeps only stable choices 0.21. Without a deciding
+budget the bootstrap was right to 20 %, but the tool cannot tell the cases apart. The value is `unknown`; an evaluation sample gives an uncertainty.
+Known limits: a design that no rate event tests can win the search (the verdict is then `unknown` and the best design that can be judged is
+named); `knapsack` can stay far below the optimum if paths share events (it states the gap; 21 % in one case); fewer than about 14 shared
+events without a key are not seen; two runs in one output folder can stop each other. Not tested: ROOT input with the real uproot;
+recorded data. Passing checks show software consistency, not physical validity.
+
+## TRIGSEL-T3 (2026-12-27, Slurm and login node, E6): expressiveness suite of the trigger-design contract
+
+Eight published trigger architectures are encoded with structure only (`tests/contracts/trigger_design_expressiveness/`, status
+`illustrative`). At `8632ad950` all eight validate without an error, with no schema revision (gate X1), and each construct G1 to G9 is used by at
+least one; the test reads this from the files. Independent reviewers compared the numbers with the public sources: 363 in review 1, the
+changed ones in reviews 2 and 3; none was wrong.
+
+133 gaps of the schema and the rules are listed in `docs/dev/trigger-selection/schema-gaps.md`. **15 of the rows are correct designs that the
+rules refuse in their direct form** once a design is not `illustrative`; `tests/contracts/test_trigger_design_refused_designs.py` (replaced in T4 by `test_trigger_design_accepted_designs.py`) held them, with every
+error they get. They are the mandatory input of the schema revision in T4.
+
+Known limits: the list of refusals is what the eight systems and three reviews showed, not proved complete; its last version was checked by its
+tests and the executor, not by a reviewer. An `unknown` that `unresolved_inputs` does not list is mostly not caught (T4). Numbers that a source shows only in a
+figure stay `unknown`. The encodings are no designs and no results of the experiments.
+
+## TRIGSEL-T4 (2026-12-28, Slurm and login node, E6): schema revision trigger-design/1 and three worked examples
+
+At `630607a5c` the full run (4 shards), the slow tier (23 modules) and the static checks pass; two static checks that need a host CLI were not run.
+All 15 correct designs that the release candidate refused pass in their direct form, each beside wrong ones that stay refused or get a warning
+(`tests/contracts/test_trigger_design_accepted_designs.py`, which replaces the list of refused designs of T3). Limits, seeds and planted faults of the
+examples were registered before their gate runs. All data are synthetic.
+
+| Example | C5 nominal: mean pull (limit), shape p, coverage (limit) | Weak and strong planted fault | Design gate |
+|---|---|---|---|
+| `trigger-collider-two-level` | 0.0070 (0.0520), 0.835, 0.6948 (0.6598) | both refused; strong flagged in 200 of 200 | E2: gain 0.269 +- 0.065 over the sequential design |
+| `trigger-space-spectrometer` | -0.0187 (0.0645), 0.949, 0.6904 (0.6542) | both refused; strong flagged in 200 of 200 | E3: other objectives 14.9 % and 8.1 % worse |
+| `trigger-streaming-reduction` | 0.042 and 0.008 (0.0736), 0.57 and 0.82, 0.713 and 0.711 (0.6505) | both refused; strong flagged in 200 of 200 | none |
+
+The gain of the collider example exists only against a first sequential step without the plateau rule; with that rule and the cuts of the joint design it is
+0 in 30 other studies. Four rounds of independent review: 4, 6, 6 and 0 major findings, all corrected.
+
+Known limits: three kinds of wrong design get no finding when a path is compared with its reference (a path that can never fire, a reference that is efficient
+by construction under `implied_reference`, a reference that is looser only where it cannot fire); one rare right form is refused
+(`docs/dev/trigger-selection/rule-inputs.md`). The fake-burst rates of the streaming example take the interaction rate as known. Passing checks show
+software consistency, not physical validity.
+
+## TRIGSEL-T5 (2026-12-28, Slurm and login node, E6): routing, documents, ams-02 and eic profiles for trigger design
+
+At `636354b2c` the full run (4 shards), the slow tier (23 modules) and the static checks pass; two static checks that need a host CLI and the live routing run
+(paid) were not run. `audit_analysis_spec.py --trigger-design` refuses a design whose physics-trigger efficiency is not measured with `unbiased-stream`, and one
+without a rule for events that fire both triggers; claims C255 and C256 were compared with their papers by an independent reviewer. Old specifications give the
+same output as before (3000 changed specifications compared in review).
+
+Three rounds of independent review: 2, 1 and 0 major findings, all corrected. Two versions of the audit judged a rule by its wording, and undecided rules
+passed both. It now refuses only a missing or empty rule and one with a listed marker, and leaves every other rule open for a reader; it does not tell whether a
+rule is right. Passing checks show software consistency, not physical validity.
+
+## TRIGSEL-T6 (2026-12-28, Slurm and login node, E6): review of the whole trigger-selection task
+
+At `dc9175271` the full run (4 shards), the slow tier (23 modules with the registered gates C1 to C6 and E1 to E3) and the static checks pass; two static checks that need a
+host CLI and the live routing run (paid) were not run. The speed gate passes (0.17 and 0.55 times the kernel per evaluation, at most 88 s and 538 MB for 11000 evaluations).
+Each of the 14 faults of the task's list, planted in 23 variants, is refused by a test. One of them, a pull with sigma from the data, is refused by the test of the closure gate and
+by a check in the collider example, not reliably by the closure runs with 200 replicas. All artifacts of main keep their verdicts under contracts 3.40.0.
+
+Ten review assignments in five rounds, all by reviewers that wrote none of the files: one major finding (`trigger_emulation_check.py` flagged equal single-precision numbers
+written as text as different) and 36 minor ones, all corrected; the last review has no major finding. Not covered: three kinds of wrong design that the rules do not
+notice (`docs/dev/trigger-selection/gates/T6.md`). All data are synthetic. Passing checks show software consistency, not physical validity.
+
 ## GATE-INCLUDED-CORRECTIONS-NOT-READ (2026-12-27, E6): sci-fix, the comparison gate reads included_corrections
 
 Fix commit `0eb73da1d` on parent `4966fafb2` (S2, C2 D3, advisory SFA-2026-130; signed off by the maintainer on 2026-12-27). The gate compared the effects applied to the
@@ -9020,6 +9161,34 @@ former `Unreleased` entries; the three ledger entries and advisories name the re
 Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.93.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
+## 0.94.0 release check (2026-12-29, CI, Slurm and login node)
+
+Release branch `release/0.94.0`, based on `da7788d2`, the head of PR #538. Minor release, approved by the maintainer on 2026-12-29 together with the merge of PR #538 and the
+publication:
+- PR #538: artifact type `trigger-design`, five scripts in hep-detector, options of `efficiency.py turn-on`, two reference pages, three worked examples, profile and routing
+  changes (entries TRIGSEL-T0 to TRIGSEL-T6);
+- contracts 3.40.0, `CORE_VERSION` 2.7.0, profiles `experiment:ams-02` 2.4.0 and `experiment:eic` 0.6.3, adapter versions unchanged. No science correction.
+
+What changed on the release branch: version 0.94.0 in the same 15 files as 0.93.0; a CHANGELOG `0.94.0` section made from the former `Unreleased` entries; the manifest window of
+the plugin's `.gitattributes` moves to 0.71.0..0.94.0 (0.70.0 dropped). No committed output is regenerated: the records of the three trigger examples keep the version 0.93.0 that
+produced them.
+
+| Check | Result |
+|---|---|
+| full run, slow tier and speed gate of `dc917527` (working history; the later commits change records and one word of the CHANGELOG), Slurm | pass, no failing test id |
+| static checks of the merged branch before the author of four commits was replaced (same files) | pass |
+| ruff and mypy as in CI, and the tests of the contract, after type hints were added to `contracts/trigger_design.py` (no change of behaviour) | pass |
+| the changed and new test modules, after the mutations of the trigger-design fixtures moved from `test_robustness.py` (over the 600 s limit in CI) to two modules of their own and one test was made to accept Windows paths | pass here; Windows only in CI |
+| tests of the three trigger examples with version 0.94.0 | pass |
+| local checks of the release edits: `check_packaging.py`, `check_wiring.py`, `check_layering.py`, `check_retired_names.py`, `check_routing_static.py`, `check_host_manifests.py`, `check_naming.py`, `check_ownership.py`, `capability_map.py --check`, `skill_scripts.py --check`, `reference_inventory.py --check`, `scifix_advisories.py check` | pass |
+| CI on PR #538 at its final head | required to pass before its merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.94.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
 
 ## BDT-WEIGHT-SCALE (2026-12-28, E6): sci-fix, train_bdt.py, training weights

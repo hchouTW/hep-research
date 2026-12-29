@@ -67,6 +67,8 @@ Choose binning using resolution, MC statistics, background stability, systematic
   evaluated on its own sample `optimization-biased`, and gives held-out and K-fold values (and an approximate
   bootstrap correction)
   ([command reference](../../hep-statistics/references/core-stats-commands.md#cut-optimization-cutflow_optimizepy)).
+  That covers offline cuts only. When a trigger threshold, logic, prescale or event content is open too, optimize both
+  together under the budgets: [trigger and selection design](trigger-and-selection-design.md).
 - **Fix the outcome of the optimization** (cuts, categories, binning) before unblinding, and treat later changes with
   the change-review procedure (`review_analysis_change.py`).
 - **Choose the blinding mode for what it must hide.** Masking bins, removing events, a hidden common offset and a

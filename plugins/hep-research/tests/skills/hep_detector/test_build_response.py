@@ -3,6 +3,7 @@ smearing of events at one truth value gives the analytic migration probabilities
 under/overflow) equal the selection efficiency; for unweighted events the uncertainty is the multinomial
 sqrt(P(1 - P)/N); the artifact passes contracts/validate.py and contracts/response_adapter.py --validate; --fold
 equals the matrix product; resolution summaries match the injected width. Events are SYNTHETIC."""
+import argparse
 import csv
 import json
 import math
@@ -158,6 +159,18 @@ class BuildResponse(unittest.TestCase):
         ext = json.loads(out.read_text())["extension"]
         self.assertEqual(ext["mc_stat"]["kind"], "generated_counts")
         self.assertEqual(sum(ext["mc_stat"]["events_per_truth_bin"]), 6000)
+
+    def test_statuses_of_an_input_record_are_carried(self):
+        """'illustrative' since contracts 3.40.0; 'provisional' is not sticky."""
+        sys.path[:0] = [str(PLUGIN), str(SCRIPT.parent)]
+        self.addCleanup(lambda: sys.path.__delitem__(slice(0, 2)))
+        from build_response import labels
+        carried = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied", "illustrative")
+        with tempfile.TemporaryDirectory() as folder:
+            record = Path(folder) / "record.json"
+            record.write_text(json.dumps({"artifact_type": "computational-run", "status": [*carried, "provisional"]}), encoding="utf-8")
+            given = argparse.Namespace(status="observed", also_status=None, input_record=[str(record)], project_root=folder, out=str(record))
+            self.assertEqual(labels(given), ["observed", *carried])
 
     def test_resolution_summary_matches_the_injected_width(self):
         ev, out = self.d / "ev.csv", self.d / "resp.json"

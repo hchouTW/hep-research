@@ -3,6 +3,7 @@ whether it is in v1; tools/capability_map.py validates it and writes the table i
 tools/check_routing_static.py requires every domain outside v1 to have a limited-support routing case owned by the
 domain's closest skill. Cases added later that the map does not name are ignored by the rule."""
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -145,6 +146,50 @@ class ScopeDeclaration(unittest.TestCase):
             text = (ROOT / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
             row = next(line for line in text.splitlines() if line.startswith("| Outside v1"))
             self.assertIn("docs/routing-contract.md", row)
+
+
+def unknown_scripts(matrix, known):
+    """Python files that the matrix names but that are not in known (file names)."""
+    return sorted({t for t in re.findall(r"(?<![\w./*-])[\w./-]*[\w-]+\.py\b", matrix) if Path(t).name not in known})
+
+
+class MatrixAgreesWithTheRepository(unittest.TestCase):
+    """docs/capability-matrix.md and two lists of examples: names and counts that a script can compare. The evidence
+    labels and the wording of the rows are not checked."""
+    # outside the plugin (folder evals/ of the source repository) or in docs/dev/, which a copy may leave out;
+    # "_b.py" is the end of a name written in two parts
+    ELSEWHERE = {"run_routing_eval.py", "test_score_replay.py", "recovery.py", "_b.py"}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.matrix = (ROOT / "docs" / "capability-matrix.md").read_text(encoding="utf-8")
+        cls.known = {p.name for p in ROOT.rglob("*.py")} | cls.ELSEWHERE
+
+    def test_named_scripts_exist(self):
+        self.assertEqual(unknown_scripts(self.matrix, self.known), [])
+        self.assertEqual(unknown_scripts(self.matrix.replace("`trigger_rate.py`", "`trigger_rates.py`"), self.known), ["trigger_rates.py"])
+
+    def test_trigger_capabilities_have_a_row_with_the_owner_of_the_map(self):
+        owners = {e["id"]: e["owner"] for e in cm.load()["capabilities"]}
+        for cid, script in (("trigger-selection-optimization", "trigger_selection_optimize.py"),
+                            ("joint-trigger-selection-design", "contracts/trigger_design.py")):
+            rows = [x for x in self.matrix.splitlines() if x.startswith("|") and f"`{cid}`" in x]
+            with self.subTest(id=cid):
+                self.assertEqual(len(rows), 1)
+                self.assertIn(script, rows[0])
+                self.assertEqual(rows[0].split("|")[2].split(",")[0].strip(), owners[cid])
+
+    def test_readme_counts_the_example_folders(self):
+        said = int(re.search(r"\(`examples/`\): (\d+) examples", (ROOT / "README.md").read_text(encoding="utf-8")).group(1))
+        folders = [p for p in (ROOT / "examples").iterdir() if p.is_dir() and any(f.is_file() for f in p.rglob("*") if "__pycache__" not in f.parts)]
+        self.assertEqual(said, len(folders))
+
+    def test_maintenance_lists_the_trigger_examples_with_their_journey(self):
+        journeys = (ROOT / "docs" / "researcher-journeys.md").read_text(encoding="utf-8")
+        row = next(x for x in journeys.splitlines() if x.startswith("| J17 "))
+        listed = re.findall(r"^\| `(examples/[\w-]+)/`.*\| J17 \|$", (ROOT / "docs" / "maintenance.md").read_text(encoding="utf-8"), re.M)
+        self.assertEqual(sorted(listed), sorted(re.findall(r"`(examples/[\w-]+)/run\.py`", row)))
+        self.assertEqual(len(listed), 3)
 
 
 if __name__ == "__main__":

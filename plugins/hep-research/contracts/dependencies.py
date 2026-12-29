@@ -15,6 +15,8 @@ project root) and checks, recursively through the sources' own inputs:
   - the source validates: its errors are dependency.source_invalid, and its unresolved findings (a domain-shift check
     that failed, a split check that was not run, ...) are dependency.source_unresolved, so a chain is never more
     established than its weakest source.
+A source with the status 'provisional' (a trigger-design with simulated rates) is the warning
+dependency.provisional_source on the artifact that uses it directly; the status is not sticky.
 An input with "external": true, or a ref with a scheme ('hepdata:...', 'https://...'), is not materialized in the
 project: it is reported 'unresolved', never read. Any error or unresolved finding sets dependency_consistency_ok
 false. The report is advisory: it never authorizes formal use. formal_use_allowed is always false, because formal use
@@ -199,6 +201,9 @@ class _Checker:
             for s in sorted(actual - consumer_status):
                 self.add("error", where, "dependency.status_not_propagated",
                          f"{ref!r} carries '{s}'; the consuming artifact must carry it too")
+            if "provisional" in sdoc.get("status", []):  # 3.40.0: not sticky, so this hop is the only reminder
+                self.add("warning", where, "dependency.provisional_source",
+                         f"{ref!r} is provisional: its rates come from simulation")
             if "failed" in actual:
                 self.failed_upstream = True
             self.simulated(doc, sdoc, ref, where)

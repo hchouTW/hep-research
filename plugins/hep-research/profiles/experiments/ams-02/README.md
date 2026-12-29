@@ -1,6 +1,6 @@
 # AMS-02 profile
 
-Profile `experiment:ams-02`, version 2.3.0. It adds knowledge of the Alpha Magnetic Spectrometer on the ISS to the
+Profile `experiment:ams-02`, version 2.4.0. It adds knowledge of the Alpha Magnetic Spectrometer on the ISS to the
 core skills (`hep-measurement`, `hep-detector`, `hep-statistics`, `hep-theory`, `hep-citations`, `hep-authoring`,
 `hep-computing`). It is never an entry point: a skill reads it when you name AMS-02 or your project config lists it.
 Not endorsed by the AMS Collaboration.
@@ -12,7 +12,7 @@ This README is for people. The skills route through [index.md](index.md); the ru
 
 - **Public-domain reasoning** about subsystems, observables, species, methods and time-dependent analyses
   (`modules/subsystems/`, `species/`, `methods/`, `periods/`, `sources/`).
-- **A public evidence ledger**: 68 sources and 198 claims (`evidence/`, ids `ams02:S01`, `ams02:C01`). An AMS number
+- **A public evidence ledger**: 83 sources and 256 claims (`evidence/`, ids `ams02:S01`, `ams02:C01`). An AMS number
   is quoted only from a claim whose species, range, period and selection cover the statement. `evidence/index.md` is
   generated.
 - **Dataset records** of published measurements (`datasets/`), metadata only.
@@ -47,7 +47,7 @@ Name AMS-02 in a request, or pin the profile in `hep-research.project.json` at y
 
 ```json
 {"schema_version": "1.0.0", "plugin_version": ">=0.3,<1.0",
- "experiments": [{"profile": "experiment:ams-02", "version": "2.3.0"}]}
+ "experiments": [{"profile": "experiment:ams-02", "version": "2.4.0"}]}
 ```
 
 Networked scripts (`scripts/fetch_papers.py`: INSPIRE-HEP, arXiv, OpenAlex and the publisher or repository hosts its PDF

@@ -48,7 +48,7 @@ RUN_STATUSES = {
 # contracts/vocab/core.json artifact_statuses (tests/core/test_status.py keeps the two equal; core does not read contracts)
 ARTIFACT_LABELS = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "observed", "user-supplied",
                    "validated-in-scope", "projection", "outside-validated-range", "optimization-biased",
-                   "component-unclosed")
+                   "component-unclosed", "illustrative", "provisional")
 DEFAULT_LABEL = "unvalidated"
 
 # what a run status does to the labels of an artifact written from the run. None: no artifact may be written (the

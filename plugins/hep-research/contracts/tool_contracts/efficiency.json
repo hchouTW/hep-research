@@ -699,7 +699,7 @@
   },
   {
    "operation_id": "turn-on",
-   "summary": "binomial maximum-likelihood fit of an erf turn-on eps(x) = A Phi((x - mu)/sigma) to efficiency points, inverse Fisher covariance and deviance goodness of fit",
+   "summary": "binomial maximum-likelihood fit of an erf turn-on eps(x) = A Phi((x - mu)/sigma) to efficiency points, inverse Fisher covariance and deviance goodness of fit; opt-in: logistic and Gompertz shapes, falling high-end edge, secondary bins, plateau value over a declared range, plateau threshold with a profile-likelihood interval, shape systematic, weighted events",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",
@@ -717,6 +717,34 @@
       "input": "free_plateau"
      },
      {
+      "flag": "--shape",
+      "input": "shape"
+     },
+     {
+      "flag": "--range",
+      "input": "range"
+     },
+     {
+      "flag": "--threshold-fraction",
+      "input": "threshold_fraction"
+     },
+     {
+      "flag": "--with-falling-edge",
+      "input": "with_falling_edge"
+     },
+     {
+      "flag": "--shape-spread",
+      "input": "shape_spread"
+     },
+     {
+      "flag": "--secondary-bins",
+      "input": "secondary_bins"
+     },
+     {
+      "flag": "--weighted-events",
+      "input": "weighted_events"
+     },
+     {
       "flag": "--cl",
       "input": "cl"
      },
@@ -732,7 +760,7 @@
      "kind": "path",
      "unit": "n/a",
      "required": true,
-     "constraint": "JSON: points, at least 3 {x, k, n} with at least 3 distinct x"
+     "constraint": "JSON: points, at least 3 {x, k, n} with at least 3 distinct x; with --weighted-events {x, passed: [0/1 ...], weights: [...]}; with --secondary-bins bins, a list of {bin, points}"
     },
     {
      "name": "plateau",
@@ -748,6 +776,59 @@
      "unit": "n/a",
      "required": false,
      "constraint": "flag: fit the plateau A",
+     "default": false
+    },
+    {
+     "name": "shape",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "opt-in: erf, logistic or gompertz (exp(-exp(-z))); erf when another opt-in option is given without it"
+    },
+    {
+     "name": "range",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "opt-in: LOW HIGH, the declared analysis range in the unit of x; gives plateau value, threshold and curve"
+    },
+    {
+     "name": "threshold_fraction",
+     "kind": "parameter",
+     "unit": "1",
+     "required": false,
+     "constraint": "in (0, 1), needs --range: the threshold is where the rising side reaches this fraction of the plateau value (0.99 when not given)"
+    },
+    {
+     "name": "with_falling_edge",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: multiply the curve by 1 - Phi((x - mu_high)/sigma_high)",
+     "default": false
+    },
+    {
+     "name": "shape_spread",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: largest deviation of the logistic and Gompertz thresholds from the erf threshold as shape systematic; needs --range and the erf shape",
+     "default": false
+    },
+    {
+     "name": "secondary_bins",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: one independent fit per bin of the secondary variables",
+     "default": false
+    },
+    {
+     "name": "weighted_events",
+     "kind": "parameter",
+     "unit": "n/a",
+     "required": false,
+     "constraint": "flag: weighted events per point, fitted as effective counts (eps n_eff, n_eff) of the weighted operation",
      "default": false
     },
     {
@@ -783,6 +864,36 @@
      "unit": "1"
     },
     {
+     "name": "plateau_value",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "threshold",
+     "kind": "interval",
+     "unit": "n/a"
+    },
+    {
+     "name": "plateau_end",
+     "kind": "parameter",
+     "unit": "n/a"
+    },
+    {
+     "name": "curve",
+     "kind": "efficiency",
+     "unit": "1"
+    },
+    {
+     "name": "shape_systematic",
+     "kind": "parameter",
+     "unit": "n/a"
+    },
+    {
+     "name": "failures",
+     "kind": "count",
+     "unit": "1"
+    },
+    {
      "name": "assumption_ledger",
      "kind": "ledger",
      "unit": "n/a"
@@ -797,7 +908,7 @@
     {
      "exit_code": 1,
      "status": "failed",
-     "meaning": "the fit did not converge (status failed)"
+     "meaning": "the fit did not converge (status failed); with the opt-in options also a fit whose points do not determine every position and width, a shape fit or an endpoint of the threshold interval that was not found, one of several secondary bins without a result (the other bins keep theirs), and signed or zero weights (status refused)"
     },
     {
      "exit_code": 2,
@@ -855,6 +966,112 @@
        "overridable": true
       },
       "reason": "the deviance follows chi2 only when every expected passing and failing count is large; below the threshold the asymptotic p-value is withheld"
+     },
+     {
+      "id": "deviance-per-degree-of-freedom",
+      "check": {
+       "computed": "max_deviance_per_dof",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "opt-in extension: the fitted curve does not describe the points; the threshold and its interval belong to a wrong model, and the deviance can have several minima: try another shape, --free-plateau, or a pedestal subtracted before the fit"
+     },
+     {
+      "id": "threshold-interval-found",
+      "check": {
+       "computed": "interval_roots_found",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "opt-in extension: both endpoints of the profile-likelihood interval must be found; a missing endpoint is counted and never reported as an interval"
+     },
+     {
+      "id": "range-covered-by-points",
+      "check": {
+       "computed": "range_covered_by_points",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "opt-in extension: the declared range reaches more than one point spacing beyond the points, so the plateau value or the threshold is an extrapolation of the fitted shape"
+     },
+     {
+      "id": "plateau-reached",
+      "check": {
+       "computed": "plateau_to_amplitude",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.99,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "opt-in extension: the largest value of the curve inside the declared range is well below its amplitude A: the range does not reach the plateau, and the threshold refers to the end of the range"
+     },
+     {
+      "id": "fixed-amplitude-supported",
+      "check": {
+       "computed": "fixed_amplitude_deviance_cost",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 4.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "opt-in extension: the deviance falls by more than this when the amplitude A is left free, so the data do not support the fixed A, and the threshold can be far off: use --free-plateau"
+     },
+     {
+      "id": "falling-edge-in-data",
+      "check": {
+       "computed": "scan_reaches_falling_midpoint",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "opt-in extension: no point above the plateau falls to half of it, so position and width of the falling edge are poorly determined and strongly correlated"
+     },
+     {
+      "id": "event-weights-positive",
+      "check": {
+       "computed": "all_weights_positive",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "opt-in extension: an effective number of trials is defined only for positive weights"
+     },
+     {
+      "id": "turn-on-effective-trials",
+      "check": {
+       "computed": "min_effective_trials",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "opt-in extension: with a small effective number of trials in a point the binomial likelihood at effective counts is unreliable"
+     },
+     {
+      "id": "turn-on-weights-comparable",
+      "check": {
+       "computed": "min_kish_share",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.8,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "opt-in extension: the weights in a point are very unequal, (sum w)^2/(events sum w^2) below the threshold; the n_eff of `weighted` then overstates the information and the threshold interval covers too little (68.27 % interval, 2000 toys with 30 points and 300 events per point, statistical error 0.011: 0.584 for exponential weights, 0.364 when 5 % of the events have weight 20)"
      }
     ],
     "shared": {
@@ -873,7 +1090,10 @@
     },
     "validated_range": [],
     "validated_by": [
-     "tests/skills/hep_statistics/test_efficiency.py"
+     "tests/skills/hep_statistics/test_efficiency.py",
+     "tests/skills/hep_statistics/test_efficiency_turn_on.py",
+     "tests/skills/hep_statistics/test_efficiency_turn_on_minima.py",
+     "tests/skills/hep_statistics/test_efficiency_turn_on_outputs.py"
     ]
    }
   },

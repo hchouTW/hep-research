@@ -64,7 +64,8 @@ probe](triggers-luminosity-pileup.md)). Without one, the particle is established
    only for conditional efficiencies ([factorized
    efficiency](../../hep-measurement/references/correction-chain.md#factorized-efficiency)).
 
-Intervals of an efficiency and of D1 come from hep-statistics' `efficiency.py`; which one to quote is explained in
+Size of a prescaled reference sample for a target precision: `reference_sizing.py` ([trigger system
+design](trigger-system-design.md#reference-samples-and-their-size)). Intervals of an efficiency and of D1 come from hep-statistics' `efficiency.py`; which one to quote is explained in
 [histograms and efficiencies](../../hep-measurement/references/histograms-efficiencies.md).
 
 <!-- example: reference samples -->

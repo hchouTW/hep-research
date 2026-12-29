@@ -70,6 +70,148 @@ Software checks establish contract consistency only, not physical validity.
   `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
 
+## 0.94.0 (2026-12-29)
+
+Minor release (PR #538): joint design of triggers and offline selections. Contracts 3.40.0 with the new artifact type `trigger-design`, `CORE_VERSION` 2.7.0, profiles
+`experiment:ams-02` 2.4.0 and `experiment:eic` 0.6.3; adapter versions unchanged. Five new scripts in hep-detector, opt-in options of `efficiency.py turn-on`, two reference
+pages and three worked examples on synthetic data. Existing artifacts keep their validation results, and no earlier result changes. The descriptions of hep-detector and
+hep-measurement change. The release regenerates no committed output.
+
+Known limits: the rules do not notice three kinds of wrong trigger design, among them a path that can never fire (`docs/dev/trigger-selection/gates/T6.md`). hep-ml does not yet
+point to hep-measurement for a cut on a trained score under a rate budget. The routing changes were checked from the texts, not with a live model.
+
+- trigger-selection, corrections of the tools (phase T6). `trigger_emulation_check.py online-inputs` recognises single precision written with 7, 8 or 9
+  digits, and whole numbers above 2^24, so the same digitized numbers are no longer flagged as different. `trigger_rate.py` stops early on menus with
+  too many kept patterns, where it needed half a minute and 0.9 GB, and its help says which copies of events are noticed. The warning of
+  `trigger_selection_optimize.py` says when `best_judged_design` exceeds a limit on the evaluation sample. The rules of `trigger-design/1` count the
+  settings of the conditions for each prescale column on their own, so they no longer use up the comparisons of later columns; the limit of 200000 other
+  comparisons for a plan still leaves columns of a very large menu undecided. The comparison of
+  such menus is faster, with a limit of its own; two cases that got no or a wrong finding (a score beside a threshold on another score, a random trigger in an
+  earlier stage than an unknown prescale) are unresolved. The warning on a plateau
+  bound of `efficiency.py turn-on` gives the ratio of distance and quoted error for `plateau_value` itself, if `--range` ends at or above the first plateau point.
+  Examples: the records of the collider and streaming runs name their inputs and are dated after the samples they hold, and those of the collider run follow
+  `--seed`. The space example runs the tools with one linear-algebra thread, so the hashes in its output do not depend on the number of threads; its README
+  names those that can differ on another processor. Most numbers quoted in the READMEs are held by tests.
+- trigger-selection, routing and documents (phase T5). hep-detector names "trigger rates and logic" and hep-measurement "joint trigger and selection
+  design" in the description and the Owns line. hep-measurement owns the choice of trigger settings under budgets, with or without the offline cuts;
+  hep-detector computes and measures for given settings and runs the optimizer; hep-statistics fits turn-ons; hep-ml trains scores. New hand-over
+  chain, journey J17 and 26 routing cases in English and Traditional Chinese. A cut on a trained score under a rate budget belongs to
+  hep-measurement, a working point from the ROC curve alone to hep-ml; the use of recorded prescaled triggers belongs to hep-measurement.
+  `check_routing_static.py` compares the hand-over chains of contract, journey table and cases, and `check_wiring.py` asks that the matrix row of a
+  new capability names its id. The capability map has `trigger-selection-optimization` and
+  `joint-trigger-selection-design`. Static routing checks only; no live routing run was made.
+- **Profile `experiment:ams-02` 2.4.0 (from 2.3.0).** `scripts/audit_analysis_spec.py --trigger-design FILE` checks a `trigger-design` with the
+  specification. It refuses one that does not validate, one whose physics-trigger efficiency is not measured with `unbiased-stream` on a path of role
+  `unbiased`, and one without a rule for events that fire both triggers. A rule with a marker for later work (TBD,
+  "to be decided", 待定) is refused, too. Every other rule stays an open item for a reader, so a specification with such a plan is at best "acceptable
+  with open inputs". The specification names the design in the new optional field
+  `trigger_design_ref` (`ref`, `sha256`); a different hash is an error. A path with the logic `accept` is measured at the physics paths that feed it.
+  Two unbiased triggers that can fire together without a stated prescale are a warning. A physics path that is off everywhere is a warning of the audit,
+  but the contract still asks for its efficiency plan. Specifications without the field and calls without the option keep their outcome.
+  Two claims on unbiased triggers with their sources: `ams02:C255` (arXiv:1402.0467) and `ams02:C256` (arXiv:2006.13210).
+- **Profile `experiment:eic` 0.6.3 (from 0.6.2).** The readout module says how a streaming data reduction is recorded in a `trigger-design`
+  (class `self-trigger-channel`, rule TD8). No new fact on ePIC.
+- trigger-selection, worked examples (phase T4), all synthetic. `examples/trigger-collider-two-level` (two trigger levels, three pileup columns, joint
+  against sequential design, tag-and-probe and an orthogonal reference), `examples/trigger-space-spectrometer` (rate along an orbit cutoff, prescales by
+  charge, live fraction, accidental coincidences) and `examples/trigger-streaming-reduction` (self-triggered readout, unreduced slices, waveform injection,
+  burst monitor). Each designs a trigger under budgets, measures its efficiency by two methods and compares them; a planted correlation in one method shows
+  what that comparison can and cannot find. The collider example shows that its gain comes from a first sequential step that ignores the plateau rule:
+  with the cuts of the joint design as its goal the gain remains, and with the rule added it is 0. `efficiency.py turn-on` converges for a plateau close to 1, where it refused a good fit before. For a plateau on its bound 1, or closer to
+  it than 3 errors, `amplitude_lower_limit` gives the amplitude where the profile deviance is 1 higher (no fixed coverage), and a warning states this
+  distance in units of the quoted error, which can be too small or too large. The streaming example states the uncertainty of its fake-burst rates, computed
+  from the measured hits, with the rate of the background interactions taken as known, and its sensitivity to that rate. `trigger_emulation_check.py
+  online-inputs` gives the rounding step at a typical value, and says that a constant must be subtracted in full precision before the values are
+  stored: subtracted from stored values, it makes equal distributions look different.
+- trigger-selection, schema revision (phase T4): `trigger-design/1` replaces the release candidate `1-rc`, which is refused; the contracts version is
+  3.40.0. All 15 rows of correct designs that the rules refused now pass, each with wrong neighbours that stay refused
+  (`tests/contracts/test_trigger_design_accepted_designs.py`). New: operator `accept`; `required_seeds` and `implied_reference`; `subsystems` and
+  `purpose` of a path; budget `averaged_over_columns` and `threads_per_core`; dead-time models `measured` and `throttled`; source class
+  `online-monitoring`; plan method `simulation` and `result`; search methods `none` and `other`, `figure_of_merit_value`; prescales that are no
+  integers; `window_s` by channel; `veto` on a path with seeds; window convention `sliding-window` and test `control-count` for a window
+  multiplicity. Stricter: `unresolved_inputs` names each open field by its full path; a window multiplicity states its accidentals; one
+  unknown edge no longer hides a gap; missing optimism of a cross-fitted figure is unresolved. New warnings for a prescale that is not stated
+  and a shared seed that nobody measures. Decisions: `docs/dev/trigger-selection/schema-decisions.md`.
+  Further points of the rules: the number, window and thresholds of a count with terms are compared as one condition, and a veto as a condition of its own;
+  counts known only by their number are not compared between different `subsystems`. One `accept` path that takes everything makes a stage
+  unreduced, with the event rate of its inflow; it may state its rate with or without the dead time of the stage that feeds it. Implied references that are not
+  looser, or that lose all events, are errors (`reference_not_looser`, `reference_loses_all`); a reference that misses events only for a mixture of its
+  further conditions is unresolved. A rate-table file is checked like an inline table, and the budgets are judged with its totals; a mean over the
+  columns contains the live fraction. An unknown read limit is unresolved where it decides, a reversed one is an error. What is open in a variation that
+  need not hold is a warning, unless the variation has no numbers at all. Seeds that are off ask for no plan. Warnings for a stage that makes events
+  smaller, a variation taken from monitoring and an uncertainty of 0. Known limits: `docs/dev/trigger-selection/rule-inputs.md`.
+- trigger-selection, expressiveness suite (phase T3). Eight published trigger architectures are encoded as `trigger-design` files with structure only
+  (`tests/contracts/trigger_design_expressiveness/`, status `illustrative`, not in the upload): a two-level collider trigger, a software trigger with a
+  buffer, e+e- low multiplicity, a space spectrometer, a neutrino telescope, a liquid-argon detector with a burst trigger, a self-triggered xenon
+  detector and an anomaly-score path. No schema or rule changes; the gaps found are the input of the single schema revision
+  (`docs/dev/trigger-selection/schema-gaps.md`).
+- trigger-selection, joint design (phase T2). `skills/hep-detector/scripts/trigger_selection_optimize.py` searches online thresholds, logic, menu, prescales,
+  event content and offline cuts together under rate and bandwidth budgets in every prescale column (`grid`, `nsga2`, `knapsack` with an upper bound,
+  `user-candidates`). Live fractions are computed per condition bin and OR rates from per-event decisions. The chosen design is evaluated on events that did
+  not choose it, with optimism, flatness and uncertainties (per event across condition bins and processes); samples are
+  refused as shared only on a probability that holds for any distribution, a few equal events give a warning, and an `event_key` decides. A figure from the
+  sample that chose it is labelled `optimization-biased`, and every output carries the labels of all inputs that enter it. The plateau condition is rule TD5 of
+  the contract. The uncertainties of a cross-fitted figure and of its optimism are always `unknown`, because no rule tested on toys holds when a
+  budget decides between designs; an evaluation sample gives them. Limits that no rate event can test are `unknown`. No file is written over
+  another one, and files of others or hand-edited ones stay; use one output folder for each run. Writes a draft `trigger-design`, a
+  `computational-run`, the Pareto front and a `cutflow/1`. Demonstrated on synthetic data only. New hep-measurement reference `trigger-and-selection-design.md`: nine steps from the registered objective to the closure test, each with the
+  `trigger-design` fields it fills. The hep-measurement guide is shorter by 443 bytes before the new row, with no rule, tool or link removed.
+- trigger-selection, tools and reference page (phase T1). hep-detector:
+  `trigger_rate.py` (OR, unique and per-path rates and bandwidth of a menu from recorded events, with coherent or independent prescales,
+  budgets with headroom and extrapolation in one condition; `unknown` with a reason for rates that need events which the recording could
+  not have kept; every extrapolated quantity is tested against the form at its own points: a contradicted one is `unknown`, one that the
+  points cannot test is named as only assumed, and a budget is judged only on a supported one `[Proposal]`; 95 % upper limits for quantities without
+  events, prescales of the seeds included; writes `trigger-rate-table/1`), `reference_sizing.py` (largest integer
+  prescale, or smallest unreduced fraction, for a target efficiency uncertainty in every bin; a warning where the subtracted background makes the
+  first-order width too small `[Proposal]`), `coincidence_logic.py` (k-of-n efficiency,
+  accidental rates under two window conventions with validity flag and bound, outside it the exact rate (pulse overlap) and a simulation,
+  veto losses, live fraction, burst triggers) and
+  `trigger_emulation_check.py` (decisions matched by event key, equal only as the same integer or the same text, with exact intervals; Kolmogorov-Smirnov comparison of the online inputs
+  in declared bins, at the lower floating-point precision of the two files), each tested against independent references on synthetic data only. New reference
+  `trigger-system-design.md`, linked from the Resources table and three neighbouring references.
+  hep-statistics, `efficiency.py turn-on`: opt-in options `--shape` (erf, logistic, Gompertz), `--with-falling-edge`, `--range` with
+  `--threshold-fraction` (plateau value over a declared range, threshold with a profile-likelihood interval, tabulated curve),
+  `--shape-spread`, `--secondary-bins` and `--weighted-events`; the output without them is unchanged. The fit is the lowest minimum
+  of a scan over all positions and widths, however good the first fit looks. A lowest minimum whose position and width the points do
+  not determine, such as a step between two points, is a counted failure, and one bad secondary bin does not discard the others.
+  The threshold interval goes on past second minima and is null, with a reason, where the likelihood does not limit it. The
+  extension takes up to 10000 distinct x (1500 with a falling edge); more are refused with the advice to use bins of x. New warnings
+  `deviance-per-degree-of-freedom` (above 5 `[Proposal]`) and `turn-on-weights-comparable` (below 0.8 `[Proposal]`).
+  Contract: `kept_fraction` is precise for large independent prescales.
+  hep-authoring: the word list for short summaries knows the label `illustrative`.
+- trigger-selection, contract fields (phase T0; the version numbers are provisional until the task's final merge).
+  Contracts 3.40.0 (minor): the artifact type `trigger-design` (schema `trigger-design/1`; its release candidate was revised once, see T4) for a joint
+  trigger and offline selection design, with rules TD0 to TD13 in `contracts/trigger_design.py`: graph and prescale coverage,
+  efficiency plans, reference sizing, OR rates recomputed from exclusive bit patterns, budgets with headroom, plateau cuts,
+  disjoint samples, accidentals, unreduced samples, evidence, live-time objective and event-level combinations. Budget
+  verdicts are derived, never read. What a design leaves out (a stage budget, dead-time model or rates, robustness, the
+  objective, the offline binding, sample names, the cuts or the sizing of a reference) is unresolved; a block
+  that does not apply says `not-applicable`. The same holds for seeds, the order of the stages, the tag path, the figure of
+  merit and an offline binding that is linked to no trigger variable; what only completes the description (uncertainties,
+  limits, the record of the search, input rates that do not match) is a warning. The pattern table holds the paths of its
+  stage and no others. Seeds `[]` name no particular seed: every path of the stages before then counts as one, with its cuts
+  and prescales. A reference whose prescale differs between the prescale columns is sized by column
+  (`sizing.bins[].columns`), and may be off where no path that it measures runs. Every physics path has its own offline
+  binding for the variables that it and its seeds cut on. For a bootstrap, "the reference is looser" and "T2 implies T1" are
+  decided in each prescale column on the events that both paths accept by their logic, their scores (model and working point) and
+  the seeds that are on there; what an unstated condition leaves open is unresolved, and what
+  fails only in columns that the sizing does not count is a warning.
+  An unreduced fraction is compared with the sizing and with the random trigger in each prescale column
+  (`unreduced_sample.columns` where the share differs), also where the stage runs and the random trigger is off. Where all paths of a stage are off, no rate or live time is needed. A
+  listed `unknown` is unresolved and never an error. Errors are also budget shares of a stage above 1 in total, an offline cut
+  outside the analysis range, and an optimization data sample that reads a signal region. `contracts/trigger_design.py check`
+  adds the parts that need other files (rate-table
+  file, registration before the search, evidence ids, exposure record, blinded data); `rate-table` validates the new
+  `trigger-rate-table/1` format. New statuses: `illustrative` (sticky; fails the publication gate) and `provisional`
+  (simulated rates; not sticky, a warning one step downstream). A measurement-spec can bind a design with
+  `trigger_design_ref` and `corrections[].trigger_plan_ref`, which need the capability `measurement:trigger-design-v1`;
+  these rules hold for a
+  specification of any contract version: the capability is declared, the design is in `inputs[]` with its hash, and each trigger-efficiency correction
+  names its plan.
+  `CORE_VERSION` 2.7.0: the two labels in `core.status.ARTIFACT_LABELS`, also accepted by `--data-status` of the skill
+  scripts. Artifacts of contracts 3.37 and earlier that use none of the new fields keep their outcome.
+  The comparison gate (`carried_statuses`) and `build_response.py --input-record` carry `illustrative` on, and
+  `result_artifact.py --label` and `write_ml_artifact.py --status` accept it. A paper blueprint can name a `trigger-design`. The study records of the example `geant4-thin-silicon` have the new hashes of two scripts; no number changes.
+
 ## 0.93.0 (2026-12-28)
 
 Minor release (PR #536): contracts 3.39.0, three science corrections (one S1, two S2) and an optional blinding mode.

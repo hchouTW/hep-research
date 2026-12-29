@@ -7078,5 +7078,62 @@
     "numeric_quotation_allowed": true,
     "last_reviewed": "2026-11-27",
     "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C255",
+    "claim": "Trigger efficiency from data in the CosPA2013 proton-flux proceedings: 1/100 of the events with a coincidence of signals from at least 3 TOF planes are tagged as unbiased, and the efficiency is N_phys / (N_phys + 100 N_unb), with N_phys the events that pass the proton selection and any physics trigger and N_unb those that pass it and are triggered as unbiased; the efficiency is constant above 20 GV within 1%, and its systematic error of 1% is due to the limited statistics of the unbiased sample",
+    "claim_types": [
+      "analysis_method",
+      "performance_number"
+    ],
+    "claim_type_note": null,
+    "support_kind": "third_party_context",
+    "source_ids": [
+      "ams02:S82"
+    ],
+    "location": "Section 5.2, pp. 4-5, eq. (3): \"1/100 of the events with a coincidence of signals from at least 3 TOF planes are tagged as unbiased\"; \"The systematic error of 1 % is due to the limited statistics of the unbiased sample\"; 1.0% again in Section 7",
+    "scope": {
+      "text": "proton flux, first two years: trigger efficiency and its systematic error",
+      "species": [
+        "proton"
+      ],
+      "range": "trigger efficiency versus measured rigidity; constant within 1% above 20 GV",
+      "data_period": "2011-05-19 to 2013-05-19",
+      "analysis": "proton flux in the CosPA2013 proceedings"
+    },
+    "limitations": "Tier-3 proceedings by an AMS author. The sentence says 'at least 3 TOF planes'; the four TOF layers are in its Section 2 (three of four: C73). The 1% belongs to this selection and period; later papers quote their own trigger errors (C60). The text does not say how an event with both a physics and the unbiased trigger is counted.",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-28",
+    "evidence_status": "public-fact"
+  },
+  {
+    "id": "ams02:C256",
+    "claim": "Prescale of unbiased events in the electron and positron analysis of a 2020 PhD thesis by an AMS author: by intention an unbiased event should only be triggered either via the unbiased charged trigger (TOF, prescaled by 100) or via the unbiased EM trigger (ECAL, prescaled by 1000), otherwise the prescaling factor to use is undefined; due to a bug in the trigger hardware a non-negligible amount of events has both bits set, for which the thesis calculates the factor f from 1/f = 1/100 + 1/1000 - 1/(100 x 1000), f about 90.99, and adds them as a separate term to the denominator of the trigger efficiency, N_phys / (N_phys + sum of f N over the three classes of unbiased events)",
+    "claim_types": [
+      "analysis_method",
+      "performance_number"
+    ],
+    "claim_type_note": null,
+    "support_kind": "third_party_context",
+    "source_ids": [
+      "ams02:S83"
+    ],
+    "location": "Section 4.5.2, p. 95, eqs. (4.18)-(4.19): \"By intention an unbiased event should only be triggered either via the Unbiased charge trigger or via the Unbiased EM trigger, otherwise the prescaling factor to use is undefined\"; trigger definitions in Section 3.8, pp. 40-41",
+    "scope": {
+      "text": "electron and positron fluxes: trigger efficiency from unbiased triggers",
+      "species": [
+        "e+",
+        "e-"
+      ],
+      "range": "0.5-1000 GeV (time-averaged fluxes)",
+      "data_period": "2011-05-20 to 2017-11-12",
+      "analysis": "electron and positron analysis of the thesis"
+    },
+    "limitations": "Tier-3 thesis. The undefined factor concerns events with both unbiased triggers, and the thesis then calculates one, which takes the two prescales as independent. It gives no separate rule for events with a physics and an unbiased trigger; N_phys counts the events with a physics trigger.",
+    "verification_strength": "full-text",
+    "numeric_quotation_allowed": true,
+    "last_reviewed": "2026-12-28",
+    "evidence_status": "public-fact"
   }
 ]

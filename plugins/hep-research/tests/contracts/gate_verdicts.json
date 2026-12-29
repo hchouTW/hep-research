@@ -103,6 +103,26 @@
   "ok": false,
   "strict_ok": false
  },
+ "contracts/fixtures/artifacts/invalid/measurement_trigger_design_no_plan.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/measurement_trigger_design_not_an_input.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/measurement_trigger_design_older_version.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/measurement_trigger_design_second_no_plan.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/measurement_trigger_design_without_capability.json": {
+  "ok": false,
+  "strict_ok": false
+ },
  "contracts/fixtures/artifacts/invalid/measurement_unknown_normalization.json": {
   "ok": false,
   "strict_ok": false
@@ -590,6 +610,16 @@
   "ok": false,
   "strict_ok": false
  },
+ "contracts/fixtures/artifacts/invalid/statres_illustrative_observed.json": {
+  "gate": "failed",
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/statres_illustrative_validated.json": {
+  "gate": "failed",
+  "ok": false,
+  "strict_ok": false
+ },
  "contracts/fixtures/artifacts/invalid/statres_trials_method_unknown.json": {
   "gate": "failed",
   "ok": false,
@@ -697,6 +727,322 @@
   "strict_ok": false
  },
  "contracts/fixtures/artifacts/invalid/theory_v26_validity_empty.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_collider_field.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_contract_too_old.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_illustrative_observed.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_provisional_validated.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td0_column_gap.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td0_column_overlap.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td0_duplicate_id.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td0_illustrative_stage_cycle.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td0_incremental_without_menu.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td0_logic_incomplete.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td0_no_output_stream.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td0_repeated_column.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td0_repeated_live_time.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td0_seed_cycle.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td0_stage_cycle.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td0_unresolved_seed.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td10_not_provisional.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td10_simulated_sample_other_class.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td11_live_fraction_left_out.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td11_live_time_counted_twice.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td11_mean_rate.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td12_combination_missing.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td12_independence_not_tested.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td1_bias_check_missing.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td1_bias_check_without_result.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td1_bootstrap_looser_than_seed_only.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td1_bootstrap_not_looser.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td1_injection_missing.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td1_not_nested.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td1_plan_missing.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td1_probe_fires_event.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td1_reference_cuts_probed_variable.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td1_reference_seed_cuts_probed_variable.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td2_background_ignored.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td2_background_without_estimate.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td2_fraction_not_kept.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td2_monitoring_reference_switched_off.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td2_prescale_not_sized.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td2_reference_switched_off.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td2_sizing_missing.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td2_target_not_met.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td2_too_few_events.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td2_zero_budget_share.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td3_bandwidth_one_stream.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td3_illustrative_rate_mismatch.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td3_pattern_repeated.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td3_pattern_table_missing.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td3_prescale_models_mixed.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td3_rate_sum_of_paths.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td3_stream_split_incomplete.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td3_unique_rate.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td4_column_missing.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td4_farm_too_small.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td4_headroom_ignored.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td4_live_fraction.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td4_must_hold_variation.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td4_target_not_met.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td4_usage_missing.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td5_efficiency_falls_at_high_end.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td5_margin_not_kept.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td5_off_plateau_low.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td5_turn_on_applied_without_uncertainty.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td5_wide_plateau_without_reason.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td6_cross_fitting_too_small.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td6_measurement_sample.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td6_same_file.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td6_same_sample.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td7_accidentals_missing.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td7_formula_outside_validity.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td7_treatment_missing.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td7_validity_flag_wrong.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td7_veto_losses_missing.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td8_fraction_below_sizing.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td8_no_unreduced_sample.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td8_streaming_stage.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td9_illustrative_no_evidence.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_td9_no_evidence.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_unknown_not_listed.json": {
+  "ok": false,
+  "strict_ok": false
+ },
+ "contracts/fixtures/artifacts/invalid/trigger_design_validated_with_unresolved.json": {
   "ok": false,
   "strict_ok": false
  },
@@ -818,6 +1164,62 @@
   "ok": true,
   "strict_ok": true
  },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_bias_check_planned.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_td11_objective_omitted.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_td13_rate_samples_omitted.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_td13_sample_not_named.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_td1_opaque_reference.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_td1_physics_path_without_logic.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_td1_reference_without_logic.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_td2_reference_without_plan.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_td2_sizing_without_samples.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_td4_budget_omitted.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_td4_dead_time_omitted.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_td4_robustness_omitted.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_td5_offline_binding_omitted.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/unresolved/trigger_design_unknown_listed.json": {
+  "ok": true,
+  "strict_ok": true
+ },
  "contracts/fixtures/artifacts/valid/communication.json": {
   "ok": true,
   "strict_ok": true
@@ -875,6 +1277,10 @@
   "strict_ok": true
  },
  "contracts/fixtures/artifacts/valid/measurement_target_exposure.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/measurement_trigger_design.json": {
   "ok": true,
   "strict_ok": true
  },
@@ -965,6 +1371,11 @@
   "ok": true,
   "strict_ok": true
  },
+ "contracts/fixtures/artifacts/valid/statres_illustrative.json": {
+  "gate": "failed",
+  "ok": true,
+  "strict_ok": true
+ },
  "contracts/fixtures/artifacts/valid/statres_scan_global.json": {
   "gate": "unresolved",
   "ok": true,
@@ -1021,6 +1432,54 @@
   "ok": true,
   "strict_ok": true
  },
+ "contracts/fixtures/artifacts/valid/trigger_design.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/trigger_design_coincidence_veto.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/trigger_design_complete.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/trigger_design_cross_fitting.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/trigger_design_illustrative.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/trigger_design_incremental.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/trigger_design_provisional.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/trigger_design_raw_bits_coherent.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/trigger_design_raw_bits_independent.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/trigger_design_raw_bits_two_prescales.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/trigger_design_sized_by_column.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/valid/trigger_design_wide_plateau_with_reason.json": {
+  "ok": true,
+  "strict_ok": true
+ },
  "contracts/fixtures/artifacts/warning/measurement_v26_efficiency_counted_twice_namespaced.json": {
   "ok": true,
   "strict_ok": true
@@ -1054,6 +1513,46 @@
   "strict_ok": true
  },
  "contracts/fixtures/artifacts/warning/theory_v26_conventions_incomplete.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/warning/trigger_design_accidental_unknown.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/warning/trigger_design_illustrative_td10_simulated_sample_other_class.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/warning/trigger_design_illustrative_td11_mean_rate.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/warning/trigger_design_illustrative_td12_combination_missing.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/warning/trigger_design_illustrative_td1_plan_missing.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/warning/trigger_design_illustrative_td2_zero_budget_share.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/warning/trigger_design_illustrative_td4_headroom_ignored.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/warning/trigger_design_illustrative_td5_efficiency_falls_at_high_end.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/warning/trigger_design_illustrative_td7_accidentals_missing.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "contracts/fixtures/artifacts/warning/trigger_design_illustrative_td8_no_unreduced_sample.json": {
   "ok": true,
   "strict_ok": true
  },
@@ -2323,6 +2822,30 @@
  },
  "examples/theory-comparison/output/artifacts/result.json": {
   "gate": "unresolved",
+  "ok": true,
+  "strict_ok": true
+ },
+ "examples/trigger-collider-two-level/output/artifacts/search_run.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "examples/trigger-collider-two-level/output/artifacts/trigger_design.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "examples/trigger-space-spectrometer/output/artifacts/computational_run.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "examples/trigger-space-spectrometer/output/artifacts/trigger_design.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "examples/trigger-streaming-reduction/output/artifacts/search_run.json": {
+  "ok": true,
+  "strict_ok": true
+ },
+ "examples/trigger-streaming-reduction/output/artifacts/trigger_design.json": {
   "ok": true,
   "strict_ok": true
  }

@@ -918,6 +918,53 @@ The default level is 0.6827.
   `--plateau` or `--free-plateau`. It gives the inverse Fisher covariance and the deviance. The asymptotic p-value is
   withheld when an expected count is below 5 `[Proposal]`. `turn-on-chi2` is the Neyman chi2 fit; it routes to
   `turn-on` when any point has fewer than 10 `[Proposal]` passing or failing events.
+- `turn-on`, opt-in extension (without these options the output is unchanged): `--shape erf|logistic|gompertz` and
+  `--with-falling-edge` fit A G((x - mu)/sigma) [1 - Phi((x - mu_high)/sigma_high)] with 0 < A <= 1 (parameter
+  `amplitude`; fixed by `--plateau`, default 1, so give `--free-plateau` unless A is known; with `--range` a fixed A
+  that the data do not support warns, and a check that could not be made is reported as not checked). A fit that did
+  not converge, or whose points do not determine every position and width (for example one point on the falling edge),
+  has null results, status failed and exit 1, and is counted in `failures` with its reason and the interval roots. The
+  fit is the lowest minimum of a scan over all positions and widths. With few events or few points on the rise, a step
+  between two points often has the lowest deviance; that is such a failure, even if a smooth curve looks good. Then add
+  events or points on the rise. With a free A on its bound 1 (`amplitude_at_bound`), or with 1 - A below 3 times its
+  error, `amplitude_lower_limit` gives the A where the profile deviance is 1 higher, and a warning states the distance to it
+  in units of the quoted error. Above 1 that error is too small on the lower side, below 1 it is too large. For
+  erf it is usually too small where the scan reaches well onto the plateau, on the bound often by a large factor or it is 0,
+  and often about right or too large where the scan ends less than about 3 widths above the midpoint. For logistic and
+  Gompertz, on the bound, it is mostly too large up to about 7 widths above the midpoint, either way near 9, and too small
+  from about 12, by a large factor on a long plateau. Where `--range` reaches the plateau, the distance
+  is the same for `plateau_value`, but not the ratio: with A on the bound its error contains the slope of the edge, that of A
+  does not, so its ratio can be much smaller. The warning gives it, or says that the error is not checked because the
+  range ends where the edge still matters. The limit has no fixed coverage.
+  For a steep edge it is that of a counting experiment: with no failure in N plateau events it is 1 - 1/(2N). So it always
+  holds up to 0.5 expected failures, in only 39% of scans just above 0.5, in 63% at 1, and between 68% and 91% from 2 to 8,
+  with jumps in between. Simulated scans with a wide edge and a short plateau (erf, sigma 1.5 to 3.6 times the spacing of the points,
+  2 to 9 points more than 4.5 sigma above the midpoint, 150 scans per value) held in 58% to 89% at 0.7 and in 62% to 89% at 1, depending on the design.
+  With a long plateau (40 to 100 points) the coverage goes down to the counting value also for a wide edge, 50% at 0.7. If points lie on the plateau, the warning gives their
+  range and counts: for a stated coverage use `interval --method clopper-pearson` on them. Only the extension has this
+  check: `--free-plateau` alone gives no such warning, so add `--shape erf`. More than
+  10000 distinct x (1500 with a falling edge) are refused: add up k and n in bins of x much narrower than the edges. A
+  deviance above 5 per degree of freedom `[Proposal]` warns: the shape is wrong, for example because of a pedestal,
+  which the model does not contain, and the threshold belongs to a wrong curve.
+  - `--range LOW HIGH` (the declared analysis range, not the outer bin centres) adds `plateau_value`, the maximum of the
+    fitted curve over that range and not A; `threshold`, where the rising side reaches `--threshold-fraction` (default
+    0.99) of it; `plateau_end`, the same on a falling edge; and `curve`, the table that a trigger design states.
+    `threshold.interval` is the profile-likelihood interval; `interval_inverse_fisher` is symmetric and beside it. In a
+    sparse scan with a steep rise the profile can jump at the x of a point; the endpoint is then that x. The interval is
+    null, with a reason in `failures`, where the likelihood does not limit the threshold, as when a flat curve is allowed.
+    Warnings: the range does not reach the plateau (`plateau_value` below 0.99 A `[Proposal]`), or leaves the points.
+  - `--shape-spread` (erf only): `shape_systematic.spread` is the largest deviation of the logistic and Gompertz
+    thresholds from the erf one, `combined_interval` adds it in quadrature on each side. It need not cover the bias of a
+    wrong shape: with a Gompertz truth the combined interval covers in about half of the registered toys.
+  - `--secondary-bins`: input `bins`, a list of `{bin, points}`, one independent fit each. A bin that cannot be fitted
+    (too few points, half the plateau not crossed, no determined minimum) is a counted failure with its reason and
+    exit 1; the other bins keep their results. Malformed numbers in any bin are bad input (exit 2).
+  - `--weighted-events`: points `{x, passed, weights}`, fitted as effective counts (eps n_eff, n_eff) with the n_eff of
+    `weighted`. Signed or zero weights are refused; n_eff below 10 `[Proposal]` warns. Very unequal weights in a point,
+    (sum w)^2/(N sum w^2) below 0.8 `[Proposal]`, warn too: that n_eff overstates the information and the interval
+    covers too little. Coverage of the 68.27% interval in 2000 toys each (erf, A 0.97, mu 30, sigma 5, 30 points from 1
+    to 59, 300 events per point; statistical error 0.011): 0.676 for weights uniform in 0.5 to 2, 0.584 for exponential
+    weights, 0.364 when each event has weight 20 with probability 5%, else 1. Another design gives other values.
 - `corrected-yield --input FILE`: N = sum n_b/eps_b with the count variance (`--count-model poisson|binomial`) and
   the efficiency variance g^T V g (g_b = -n_b/eps_b^2, optional `efficiency_covariance`). Events of one efficiency bin
   are treated together. The independence of the efficiency sample is a declared condition.

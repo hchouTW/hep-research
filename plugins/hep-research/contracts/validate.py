@@ -90,11 +90,12 @@ EXTENSION_SCHEMAS = {
     "communication": "ext_communication.json", "dataset-record": "ext_dataset_record.json",
     "literature-record": "ext_literature_record.json",
     "design-spec": "ext_design_spec.json", "design-candidate": "ext_design_candidate.json",
-    "design-evaluation": "ext_design_evaluation.json",
+    "design-evaluation": "ext_design_evaluation.json", "trigger-design": "ext_trigger_design.json",
 }
 # Statuses that must survive every handoff: a consumer of such an input carries the label.
 STICKY_STATUSES = ["failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied",
-                   "optimization-biased", "component-unclosed"]  # the last two since contracts 3.32.0 (R6b), appended
+                   "optimization-biased", "component-unclosed",  # these two since contracts 3.32.0 (R6b), appended
+                   "illustrative"]  # since contracts 3.40.0: a structure-only encoding; no evidence clears it
 # The two labels of contracts 3.32.0 may be dropped by a consumer only beside the matching evidence item of its
 # assumption_ledger (result pass, action none, a resolvable evidence_ref; the publication gate checks the file).
 LABEL_EVIDENCE = {"optimization-biased": "optimization-bias", "component-unclosed": "component-closure"}
@@ -254,6 +255,8 @@ def _rules(doc: dict, ext: dict, vocab: Vocabulary, rep: Report, strict: bool = 
             rep.add("error", "$.status", "status.not_propagated", f"an input carries '{s}' but this artifact does not")
     if "observed" in status and ({"synthetic", "asimov"} & status):
         rep.add("error", "$.status", "status.conflict", "'observed' cannot be combined with 'synthetic' or 'asimov'")
+    if "illustrative" in status and (UPGRADED & status):  # contracts 3.40.0
+        rep.add("error", "$.status", "status.conflict", "'illustrative' cannot be combined with 'observed' or 'validated-in-scope'")
 
     if isinstance(ext.get("observable"), dict):
         check_observable(ext["observable"], vocab, rep, "$.extension.observable")
@@ -264,6 +267,7 @@ def _rules(doc: dict, ext: dict, vocab: Vocabulary, rep: Report, strict: bool = 
             rep.add("error", "$.extension.corrections", "measurement.duplicate_correction", f"effect '{dup}' applied twice")
         if strict or _at_least(doc.get("contract_version"), MEASUREMENT_SEMANTICS_FROM):
             _measurement_semantics(doc, ext, vocab, rep)
+        _trigger_binding(doc, ext, rep)
     elif t == "response":
         both = set(ext.get("includes", [])) & set(ext.get("applied_separately", []))
         for x in sorted(both):
@@ -373,6 +377,9 @@ def _rules(doc: dict, ext: dict, vocab: Vocabulary, rep: Report, strict: bool = 
         validate_extension(doc, vocab, rep)
     elif t == "literature-record":
         _literature_semantics(ext, rep)
+    elif t == "trigger-design":  # contracts 3.40.0: rules TD0 to TD13
+        from contracts.trigger_design import validate_extension as validate_trigger_design
+        validate_trigger_design(doc, rep)
 
 
 def _literature_semantics(ext: dict, rep: Report) -> None:
@@ -1999,6 +2006,9 @@ CORRECTION_KEYS_CAPABILITY = "measurement:correction-keys-v1"
 CORRECTION_KEY_PATTERNS = {"target_scope": r"[A-Za-z0-9][A-Za-z0-9_.:/+-]{0,127}", "calibration_digest": r"[0-9a-f]{64}|none",
                            "variation_id": r"[a-z0-9][a-z0-9_-]{0,63}", "stage": r"[a-z0-9][a-z0-9_-]{0,63}",
                            "application_id": r"[a-z0-9][a-z0-9_-]{0,63}"}
+# contracts 3.40.0: the binding of a measurement-spec to a trigger-design, known only with the capability. Without it the
+# keys are an error (not a warning, as for the correction keys), so no reader ignores the binding.
+TRIGGER_DESIGN_CAPABILITY = "measurement:trigger-design-v1"
 _ISO_DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?([T ].*)?$")
 
 
@@ -2080,6 +2090,40 @@ def _mask_names_something(mask: dict) -> bool:
     regions, intervals = mask.get("regions"), mask.get("intervals")
     return any(not _blank(r) for r in (regions if isinstance(regions, list) else [])) or \
         any(isinstance(iv, dict) and not _blank(iv.get("variable")) for iv in (intervals if isinstance(intervals, list) else []))
+
+
+def _trigger_binding(doc: dict, ext: dict, rep: Report) -> None:
+    """contracts 3.40.0: trigger_design_ref (the trigger-design file, relative to the project root) and
+    corrections[].trigger_plan_ref (the efficiency_plan entry that measures the correction). They need the capability
+    measurement:trigger-design-v1. All of this holds whatever contract version the spec names. A bound spec lists the design
+    in inputs[] with its sha256, and each trigger_efficiency correction, at least one, names its plan entry; a plan entry
+    without a design is an error.
+    contracts/trigger_design.py check resolves both."""
+    x = "$.extension"
+    corrections = [c for c in ext.get("corrections", []) if isinstance(c, dict)] if isinstance(ext.get("corrections"), list) else []
+    used = [(f"{x}.trigger_design_ref", ext["trigger_design_ref"])] if "trigger_design_ref" in ext else []
+    used += [(f"{x}.corrections[{i}].trigger_plan_ref", c["trigger_plan_ref"])
+             for i, c in enumerate(corrections) if "trigger_plan_ref" in c]
+    for path, value in used:
+        if TRIGGER_DESIGN_CAPABILITY not in (doc.get("required_capabilities") or []):
+            rep.add("error", path, "measurement.trigger_design_capability_missing",
+                    f"declare '{TRIGGER_DESIGN_CAPABILITY}' in required_capabilities, so that a reader without it refuses the spec")
+        if _blank(value) or not isinstance(value, str):
+            rep.add("error", path, "measurement.bad_trigger_design_ref", f"{value!r} is not a reference")
+    ref = ext.get("trigger_design_ref")
+    if ref is None and used:
+        rep.add("error", f"{x}.corrections", "measurement.trigger_design_ref_missing",
+                "trigger_plan_ref names a plan of the design in trigger_design_ref: give both")
+    if ref is None:
+        return
+    if not any(i.get("ref") == ref and i.get("artifact_type") == "trigger-design" and i.get("sha256") for i in doc.get("inputs", [])):
+        rep.add("error", "$.inputs", "measurement.trigger_design_input_missing",
+                f"list the trigger-design '{ref}' in inputs[] with artifact_type trigger-design and its sha256")
+    triggers = [c for c in corrections if _norm_id(str(c.get("category", "")).split(":", 1)[-1]) == "triggerefficiency"]
+    if not triggers or any("trigger_plan_ref" not in c for c in triggers):
+        rep.add("error", f"{x}.corrections", "measurement.trigger_plan_ref_missing",
+                "a spec bound to a trigger-design has a trigger_efficiency correction whose trigger_plan_ref names the "
+                "efficiency plan entry that measures it")
 
 
 # blinding.mode (contracts 3.39.0). A hidden value (offset, seed, salt) is looked for only while the spec is blinded and
@@ -2409,7 +2453,7 @@ def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report)
             rep.add("error", f"{x}.corrections[{i}].value", "measurement.zero_value",
                     f"correction '{c.get('effect_id')}' has value 0 without \"exact_zero\": true")
         keyed = CORRECTION_KEYS_CAPABILITY in (doc.get("required_capabilities") or [])
-        _key_checks(c, MEASUREMENT_KEYS["corrections"] | (set(CORRECTION_KEY_PATTERNS) if keyed else set()),
+        _key_checks(c, MEASUREMENT_KEYS["corrections"] | {"trigger_plan_ref"} | (set(CORRECTION_KEY_PATTERNS) if keyed else set()),
                     f"{x}.corrections[{i}]", rep)
         _key_checks(c.get("extrapolation"), MEASUREMENT_KEYS["extrapolation"], f"{x}.corrections[{i}].extrapolation", rep)
         if keyed:
@@ -2485,7 +2529,7 @@ def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report)
                 and per["end"][:10] < per["start"][:10]:
             rep.add("error", f"{x}.period", "measurement.period_reversed",
                     f"period {i}: end {per['end']} is before start {per['start']}")
-    _key_checks(ext, MEASUREMENT_KEYS["extension"], x, rep)
+    _key_checks(ext, MEASUREMENT_KEYS["extension"] | {"trigger_design_ref"}, x, rep)
     for i, era in enumerate(ext.get("eras") or []):  # M3: the era rules themselves are review rules
         _key_checks(era, MEASUREMENT_KEYS["eras"], f"{x}.eras[{i}]", rep)
     for i, cb in enumerate(ext.get("coupled_backgrounds") or []):  # M4: coupled.fixed_subtraction is a review rule
@@ -3184,7 +3228,7 @@ def publication_gate(doc: dict, vocab: Vocabulary | None = None, base_dir=None) 
 
     failed: the artifact has errors under strict validation, carries the 'failed' status, carries 'synthetic' or
     'asimov' (gate.not_observed_data, contracts 2.6.0: nothing makes such a result publishable as data) or 'projection'
-    (gate.projection, upgrade plan S2) or 'outside-validated-range' without a valid inline extension.validation_record
+    (gate.projection, upgrade plan S2) or 'illustrative' (gate.illustrative, contracts 3.40.0) or 'outside-validated-range' without a valid inline extension.validation_record
     (gate.outside_validated_range, gate.validation_record_invalid, S7), its fit failed
     or was not run, its fit diagnostics failed, or toy coverage is short: the upper end of the 68.27% Clopper-Pearson
     interval of round(coverage x n_toys) of n_toys lies below the nominal level by more than 0.01 (gate.undercoverage;
@@ -3248,6 +3292,9 @@ def publication_gate(doc: dict, vocab: Vocabulary | None = None, base_dir=None) 
             if vr is None or any(f.severity == "error" for f in vr.findings):
                 add("failed", "gate.validation_record_invalid", "extension.validation_record must be an inline "
                     "validation record (contracts/schemas/validation_record.json)")
+    if "illustrative" in status:
+        add("failed", "gate.illustrative", "the artifact carries 'illustrative': a structure-only encoding, or a result that "
+                                           "uses one, is never a result")
     for s in ("unvalidated", "preliminary"):
         if s in status:
             add("unresolved", "gate.status_label", f"the artifact carries '{s}': an archival artifact, not a validated result")

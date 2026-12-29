@@ -13,8 +13,8 @@ Rules (each finding has a stable key; tools/wiring_known_gaps.json lists the gap
   R3 README counts: the number word that opens a README folder row (e.g. "| `references/` | twenty-one references")
      equals the number of files its pattern in the known-gaps file matches.
   R4 CHANGELOG (only with --since REV): every page or script added since REV is named under "## Unreleased" in
-     CHANGELOG.md, and a capability id new in docs/capability-map.json since REV comes with an added row in
-     docs/capability-matrix.md.
+     CHANGELOG.md, and a capability id new in docs/capability-map.json since REV is named in back-ticks by a
+     row added to docs/capability-matrix.md.
 
 Usage: python3 tools/check_wiring.py [--since REV] [--known-gaps FILE] [--skill NAME] [--root PLUGIN_ROOT]
 Output: one JSON object (status, findings, known_gaps_applied, known_gaps_stale). Exit 0 when every finding is a
@@ -250,10 +250,9 @@ def check_changelog(root: Path, since: str, skill: str | None) -> list[dict]:
     now = {c["id"] for c in json.loads((root / "docs" / "capability-map.json").read_text(encoding="utf-8"))["capabilities"]}
     rows_added = [line for line in git(root, "diff", since, "--", "docs/capability-matrix.md").splitlines()
                   if line.startswith("+|") and not re.fullmatch(r"\+[|\s:-]+", line)]
-    if len(rows_added) < len(now - before):
-        out += [finding("R4", f"R4:matrix:{cid}", "new capability ids outnumber the rows added to "
-                           "docs/capability-matrix.md")
-                for cid in sorted(now - before)]
+    out += [finding("R4", f"R4:matrix:{cid}", "new capability id, but no row added to docs/capability-matrix.md names it "
+                    "in back-ticks")
+            for cid in sorted(now - before) if not any(f"`{cid}`" in row for row in rows_added)]
     return out
 
 
