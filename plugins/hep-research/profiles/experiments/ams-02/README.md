@@ -12,10 +12,11 @@ This README is for people. The skills route through [index.md](index.md); the ru
 
 - **Public-domain reasoning** about subsystems, observables, species, methods and time-dependent analyses
   (`modules/subsystems/`, `species/`, `methods/`, `periods/`, `sources/`).
-- **A public evidence ledger**: 83 sources and 256 claims (`evidence/`, ids `ams02:S01`, `ams02:C01`). An AMS number
+- **A public evidence ledger**: 84 sources and 274 claims (`evidence/`, ids `ams02:S01`, `ams02:C01`). An AMS number
   is quoted only from a claim whose species, range, period and selection cover the statement. `evidence/index.md` is
   generated.
-- **Dataset records** of published measurements (`datasets/`), metadata only.
+- **Dataset records** of published measurements (`datasets/`): metadata records, and value records transcribed from the
+  official AMS data tables.
 - **Scripts** (`scripts/`): analysis-spec audit and paper-manifest helpers; CRDB queries use the optional adapter `adapters/crdb` (`--exp-dates AMS` passed explicitly).
 
 It does not hold AMS internal data, notes, calibration constants, pass names, trigger bits, good-run rules or cuts.

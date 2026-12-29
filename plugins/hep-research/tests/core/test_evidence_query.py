@@ -18,7 +18,7 @@ from core.evidence import query as q  # noqa: E402
 LEDGER = ROOT / "docs" / "evidence" / "statistics"
 PUBLIC_LEDGERS = [d for d in (LEDGER, ROOT / "profiles" / "experiments" / "eic" / "evidence",
                               ROOT / "profiles" / "experiments" / "ams-02" / "evidence") if (d / "claims.json").is_file()]
-TODAY = date(2026, 12, 28)  # the latest verification in the public ledgers (ams02 sources S82 and S83)
+TODAY = date(2026, 12, 29)  # the latest verification in the public ledgers (ams02 sources S15 and S84)
 FILES = {"sources": "sources.json", "claims": "claims.json"}
 
 

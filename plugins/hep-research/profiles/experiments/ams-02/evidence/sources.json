@@ -446,16 +446,16 @@
     "dois": [
       "10.1103/d2vf-fw3v"
     ],
-    "url": null,
+    "url": "https://journals.aps.org/prl/abstract/10.1103/d2vf-fw3v",
     "locator_text": "10.1103/d2vf-fw3v",
-    "inspire_record_id": null,
+    "inspire_record_id": "3175455",
     "arxiv_ids": [],
     "tier": 1,
     "tier_range": null,
     "tier_text": "1",
     "verification_level": "full-text",
-    "verification_note": "main article only",
-    "verification_date": "2026-09-20",
+    "verification_note": "main article and Supplemental Material (39 pages, Tables SI-SXV)",
+    "verification_date": "2026-12-29",
     "publication_date": "2026-06-17",
     "data_taking_period": {
       "start": "2011-05-19",
@@ -466,7 +466,7 @@
     "superseded_by": [],
     "supersession_note": null,
     "notes": null,
-    "verification_limitations": "Supplemental Material not opened, so per-cut definitions and many tables are missing.",
+    "verification_limitations": "Main article read on 2026-09-20 and again on 2026-12-29 (publisher PDF, CC BY 4.0); Supplemental Material read on 2026-12-29: text and Tables SI-SXV; the values shown only in Figs. S1-S12 were not read off. The official CSV tables were compared number by number with Tables SI-SXI of the PDF.",
     "formal_status": "published"
   },
   {
@@ -2434,5 +2434,31 @@
     "notes": "PDF sha256 65b1a4d60fb1f108f920282b7dda68f7ba94996b9cd7d4816651be33bd279275",
     "verification_limitations": "Thesis, not peer reviewed; read for the trigger and its efficiency only.",
     "formal_status": "secondary"
+  },
+  {
+    "id": "ams02:S84",
+    "title": "Latest-result check: INSPIRE query of published AMS Collaboration papers since 2018, and all AMS records since 2025 (2026-12-29)",
+    "authors": "INSPIRE query `collaboration:\"AMS\" and date>2018 and tc:p` and `collaboration:\"AMS\" and date>=2025`, sorted mostrecent",
+    "year": 2026,
+    "year_text": "2026-12-29",
+    "dois": [],
+    "url": null,
+    "locator_text": "inspirehep.net API",
+    "inspire_record_id": null,
+    "arxiv_ids": [],
+    "tier": 1,
+    "tier_range": null,
+    "tier_text": "1 (metadata)",
+    "verification_level": "metadata-only",
+    "verification_note": null,
+    "verification_date": "2026-12-29",
+    "publication_date": null,
+    "data_taking_period": null,
+    "supersedes": [],
+    "superseded_by": [],
+    "supersession_note": null,
+    "notes": "A query result, not a paper: 22 published records since 2018 (newest PRL 136, 241002, 2026-06-17) and 11 records of any type since 2025, the same counts as on 2026-11-22 (S80)",
+    "verification_limitations": "Titles and publication info only; the conference papers were not read",
+    "formal_status": "reference"
   }
 ]

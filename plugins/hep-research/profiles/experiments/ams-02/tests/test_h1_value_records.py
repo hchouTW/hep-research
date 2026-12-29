@@ -19,7 +19,8 @@ SOURCES = {s["id"]: s for s in json.loads((EVIDENCE / "sources.json").read_text(
 CLAIMS = {c["id"]: c for c in json.loads((EVIDENCE / "claims.json").read_text(encoding="utf-8"))}
 LATEST = json.loads((EVIDENCE / "latest-results.json").read_text(encoding="utf-8"))
 ROTATIONS = json.loads((EVIDENCE / "rotation-lists.json").read_text(encoding="utf-8"))
-ACCESSED = "2026-11-22"
+ACCESSED = {"2026-11-22", "2026-12-29"}  # H1; the tables of PRL 136, 241002 other than silicon
+CHECKED = "2026-12-29"  # last latest-result check
 
 
 def load(name):
@@ -41,7 +42,7 @@ def payloads(ext):
 
 class ProvenanceTests(unittest.TestCase):
     def test_value_records_exist(self):
-        self.assertEqual(len(AMS_VALUE_RECORDS), 31)
+        self.assertEqual(len(AMS_VALUE_RECORDS), 41)
 
     def test_every_value_has_a_claim_url_and_access_date(self):
         """H1-1: the record's transcription block names the claim, the table URL and the access date; the claim cites
@@ -52,7 +53,7 @@ class ProvenanceTests(unittest.TestCase):
             ams = name in AMS_VALUE_RECORDS
             if ams:
                 self.assertTrue(t["source_url"].startswith("https://ams02.space/sites/default/files/publication/"), name)
-                self.assertEqual(t["accessed"], ACCESSED, name)
+                self.assertIn(t["accessed"], ACCESSED, name)
             self.assertRegex(t["sha256"], r"^[0-9a-f]{64}$", name)
             c = CLAIMS[t["claim"]]
             self.assertEqual(c["source_ids"], ext["source_evidence_ids"], name)
@@ -60,7 +61,7 @@ class ProvenanceTests(unittest.TestCase):
             self.assertIn(f"accessed {t['accessed']}", c["location"], name)
             self.assertIn(f"datasets/{name}", c["claim"], name)
             self.assertIn(t["sha256"], c["claim"], name)
-            self.assertEqual(c["last_reviewed"], ACCESSED if ams else t["accessed"], name)
+            self.assertEqual(c["last_reviewed"], t["accessed"], name)
             self.assertIn(t["claim"], doc["provenance"]["evidence_ids"], name)
 
     def test_claims_are_not_stronger_than_their_sources_and_tier_1(self):
@@ -172,10 +173,11 @@ class RotationTests(unittest.TestCase):
 class LatestResultTests(unittest.TestCase):
     def test_every_observable_has_a_latest_record(self):
         """H1-2: each observable names its latest record (with claim) and lists what it supersedes."""
-        self.assertEqual(LATEST["verification_date"], ACCESSED)
-        self.assertTrue(all(q["ran"] == ACCESSED and q["claim"] in CLAIMS for q in LATEST["queries"]))
+        self.assertEqual(LATEST["verification_date"], CHECKED)
+        self.assertTrue(all(q["ran"] == CHECKED and q["claim"] in CLAIMS for q in LATEST["queries"]))
         needed = {"proton", "helium", "carbon", "oxygen", "nitrogen", "antiproton flux", "antiproton-to-proton",
-                  "positron flux", "electron flux", "positron fraction", "boron-to-carbon", "helium isotopes"}
+                  "positron flux", "electron flux", "positron fraction", "boron-to-carbon", "helium isotopes",
+                  "phosphorus flux", "chlorine flux", "argon flux", "potassium flux", "calcium flux", "fluorine flux", "sulfur flux"}
         seen = " | ".join(o["observable"] for o in LATEST["observables"])
         for n in needed:
             self.assertIn(n, seen)
@@ -232,6 +234,51 @@ class ReproductionTargetTests(unittest.TestCase):
                 self.assertEqual(CLAIMS[cid]["support_kind"], "third_party_context")
         self.assertTrue(any("PAMELA antiproton table" in u and "not transcribed" in u for u in doc["unresolved_inputs"]))
         self.assertEqual(ext["ams02:table_fetch"]["accessed"], "2026-11-22")
+
+
+class HeavyNucleiTests(unittest.TestCase):
+    """The tables of PRL 136, 241002 (P, Cl, Ar, K, Ca, Si, F, S and three ratios)."""
+    FLUXES = {"phosphorus": 1200.0, "chlorine": 1200.0, "potassium": 1200.0, "argon": 3000.0, "calcium": 3000.0,
+              "silicon": 3000.0, "fluorine": 3000.0, "sulfur": 3000.0}
+    RATIOS = {"phosphorus-to-sulfur": ("phosphorus", "sulfur"), "chlorine-to-argon": ("chlorine", "argon"),
+              "potassium-to-calcium": ("potassium", "calcium")}
+
+    @staticmethod
+    def values(stem):
+        b = load(stem + "-2026.json")["extension"]["data"]
+        return b["edges"], b["values"]
+
+    def test_the_fluxes_share_their_bins(self):
+        longest = self.values("silicon-flux")[0]
+        for name, end in self.FLUXES.items():
+            edges, values = self.values(name + "-flux")
+            self.assertEqual((edges[0], edges[-1]), (2.15, end), name)
+            self.assertEqual(edges, longest[:len(edges)], name)
+            self.assertEqual(len(values), len(edges) - 1, name)
+
+    def test_ratio_records_are_the_named_ratio(self):
+        """The header of the P/S file says P/Si; the values must be the ratio in the record's name. The paper's ratio is not
+        exactly the quotient of its fluxes: every bin agrees within 1.5 statistical errors, half of them within 0.1%."""
+        for stem, (top, bottom) in self.RATIOS.items():
+            ext = load(stem + "-2026.json")["extension"]
+            quotient = [a / b for a, b in zip(self.values(top + "-flux")[1], self.values(bottom + "-flux")[1])]
+            stat = ext["data"]["uncertainties"][0]["values"]
+            off = [r / q - 1 for r, q in zip(ext["data"]["values"], quotient)]
+            self.assertTrue(all(abs(r - q) < 1.5 * s for r, q, s in zip(ext["data"]["values"], quotient, stat)), stem)
+            self.assertLess(sorted(map(abs, off))[len(off) // 2], 0.001, stem)
+            self.assertIn("ams02:quotient_check", ext, stem)
+
+    def test_the_paper_s_components_follow_from_the_tables(self):
+        """Table I: the sum of a primary part (Si) and a secondary part (F) gives the primary fraction at 100 GV and the flux."""
+        table = {"phosphorus": (0.0034, 0.33, 17, 5), "sulfur": (0.161, 0.33, 90, 1), "chlorine": (0.0097, 0.30, 38, 5),
+                 "argon": (0.022, 0.48, 47, 3), "potassium": (0.0046, 0.47, 16, 5), "calcium": (0.077, 0.45, 77, 2)}
+        edges, si = self.values("silicon-flux")
+        f = self.values("fluorine-flux")[1]
+        i = next(i for i, (a, b) in enumerate(zip(edges, edges[1:])) if a <= 100.0 < b)
+        for name, (primary, secondary, percent, error) in table.items():
+            p, s = primary * si[i], secondary * f[i]
+            self.assertLess(abs(100 * p / (p + s) - percent), error, name)
+            self.assertLess(abs((p + s) / self.values(name + "-flux")[1][i] - 1), 0.1, name)
 
 
 class SizeTests(unittest.TestCase):
