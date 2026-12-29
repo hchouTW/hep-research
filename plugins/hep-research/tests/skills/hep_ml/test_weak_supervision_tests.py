@@ -470,6 +470,13 @@ class BuiltInTests(Case):
         self.assertEqual((code, report["verdict"], report["reason"]), (1, "failed", "sculpting"), report.get("detail"))
         self.assertLess(abs(report["series"]["reference"]["mean_z"]), 4 * report["series"]["reference"]["standard_error"])
 
+    def test_trees_without_a_split(self):
+        trees = {**TREES, "hyperparameters": {**TREES["hyperparameters"], "min_child_weight": [5000]}}
+        code, report, _ = self.call(background=toys(34, 12_000), events_per_run=1000, classifier={"train_bdt": trees})
+        self.assertEqual((code, report["reason"]), (3, "fits-failed"))
+        self.assertIn("null (12 of 12)", report["detail"])
+        self.assertIn("split", report["detail"].split("times: ")[1])
+
     def test_a_refusal_of_the_trainer_is_passed_on(self):
         code, report, _ = self.call(background=toys(33, 12_000), classifier={"train_bdt": {**TREES, "folds": 1}})
         self.assertEqual(code, 2)

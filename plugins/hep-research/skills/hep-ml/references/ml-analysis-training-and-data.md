@@ -132,7 +132,7 @@ each fold, fit the sidebands and compare the signal region with them. The local 
   disjoint subsets often gives fewer; a generator (`"generator": "make_toys {seed} {out}"`) gives as many as you like.
 - **No bootstrap.** A classifier recognizes the copy of an event that it was trained on, and that makes a bump. Equal rows are refused. If you
   cannot avoid resampling, name the original event in `event_column`: its copies then stay in one fold. Smeared or rounded copies are not noticed.
-- **The spread of z is not 1.** Scores of different folds are correlated: in the toys below it was SPREAD instead of 1. The tool takes the width from runs with
+- **The spread of z is not 1.** Scores of different folds are correlated: in the toys below it was 1.10 to 1.19 instead of 1. The tool takes the width from runs with
   permuted features. Never calibrate on the null runs of your own chain: that hides the bump they are there to show.
 - **Injection.** `smallest_useful_fraction` is the smallest fraction of your list from which on the median z reaches `target_z` and is higher than without
   the cut. It holds for this signal, these features and this number of events only. Injected events are drawn from one signal file, so the runs share some.
@@ -140,7 +140,19 @@ each fold, fit the sidebands and compare the signal region with them. The local 
 - **Local significance only.** Trials over mass windows, cuts and models belong to hep-statistics.
 - **Not covered:** event weights; sidebands for the training that are narrower than those of the fit (use a command); a background estimate from a template
   instead of a fit. The null runs test the selection as configured: a search tuned afterwards needs new ones.
-- **What the toys gave** (RESULTS)
+- **What the toys gave** (synthetic; falling mass, 10,000 events per run, 5% kept, five features, 5 folds, 50 trees, exponential fit):
+
+  | Case | Runs | Result |
+  | --- | --- | --- |
+  | Features independent of the mass, depth 3 | 500 | passed; mean z -0.06 +- 0.05 |
+  | The same, depth 1, one cut on all scores | 500 | inconclusive, `fold-offset`: -0.23 +- 0.05, close to the limit of -0.2 |
+  | Spectrum with a turn-on, first-order exponential | 200 | inconclusive, `background-model`: +1.7 for random events |
+  | One feature follows the mass with a slope of 0.5 sd per sd | 100 | failed, `sculpting`: mean +0.95, 22% of the p-values below 0.05 |
+  | The same with a slope of 0.2 | 100 | not found |
+  | Trained on the events that it scores | 100 | failed, `no-k-folding`: +12 |
+  | Signal of 1, 2, 4, 8% of the background in the signal region | 200 each | median z 0.3, 0.7, 1.4, 2.7 before and 0.7, 2.0, 4.2, 9.0 after the cut |
+
+  500 runs took about 13 minutes with 4 processes. 5,000,000 background events (100 runs) took 4 minutes and at most 0.9 GB per process.
 
 ## ML unfolding (training side)
 

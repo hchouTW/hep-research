@@ -1,0 +1,328 @@
+[
+ {
+  "variant": "any useful fraction",
+  "failed": true,
+  "by": [
+   "test_good_chain_injection_and_jobs"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "blinded region not checked",
+  "failed": true,
+  "by": [
+   "test_blinded_region_and_status"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "command sees the injection",
+  "failed": true,
+  "by": [
+   "test_the_command_cannot_see_the_injection"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "control one-sided",
+  "failed": true,
+  "by": [
+   "test_every_outcome"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "copies accepted",
+  "failed": true,
+  "by": [
+   "test_copies_are_refused"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "copies without a fold accepted",
+  "failed": true,
+  "by": [
+   "test_copies_stay_together_with_an_event_column"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "each test at the full rate",
+  "failed": true,
+  "by": [
+   "test_false_alarms_and_power"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "event numbers show the injection",
+  "failed": true,
+  "by": [
+   "test_the_command_cannot_see_the_injection"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "exit code of a command ignored",
+  "failed": true,
+  "by": [
+   "test_faults_of_the_command"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "failed fits dropped in silence",
+  "failed": true,
+  "by": [
+   "test_every_outcome"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "features permuted one by one",
+  "failed": true,
+  "by": [
+   "test_reference_exchanges_whole_events"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "fold offset called failed",
+  "failed": true,
+  "by": [
+   "test_every_outcome"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "fold offset ignored",
+  "failed": true,
+  "by": [
+   "test_every_outcome"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "fold offset without the limit",
+  "failed": true,
+  "by": [
+   "test_a_small_fold_offset_is_no_reason"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "injected rows at the end",
+  "failed": true,
+  "by": [
+   "test_good_chain_injection_and_jobs"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "injection after a failed null test",
+  "failed": true,
+  "by": [
+   "test_sculpting_and_score_on_the_mass"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "limit of the control not tightened",
+  "failed": true,
+  "by": [
+   "test_the_fit_is_blamed_before_the_chain"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "mean of the chain subtracted",
+  "failed": true,
+  "by": [
+   "test_sculpting_is_found_and_the_reference_is_clean"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "missing rows of a command accepted",
+  "failed": true,
+  "by": [
+   "test_faults_of_the_command"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "no fit control",
+  "failed": true,
+  "by": [
+   "test_every_outcome"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "no test for k-folding",
+  "failed": true,
+  "by": [
+   "test_sculpting_and_score_on_the_mass"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "no width",
+  "failed": true,
+  "by": [
+   "test_a_small_fold_offset_is_no_reason"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "one cut for all folds",
+  "failed": true,
+  "by": [
+   "test_same_fraction_in_each_fold"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "only the mean decides",
+  "failed": true,
+  "by": [
+   "test_every_outcome"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "permuted rows, copies torn apart",
+  "failed": true,
+  "by": [
+   "test_reference_exchanges_whole_events"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "power not asked",
+  "failed": true,
+  "by": [
+   "test_every_outcome"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "power of a normal test at the wrong level",
+  "failed": true,
+  "by": [
+   "test_false_alarms_and_power"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "reference not permuted",
+  "failed": true,
+  "by": [
+   "test_sculpting_is_found_and_the_reference_is_clean"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "result depends on the processes",
+  "failed": true,
+  "by": [
+   "test_good_chain_injection_and_jobs"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "scores in the order of the command's table",
+  "failed": true,
+  "by": [
+   "test_folds_of_the_trainer"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "shared events ignored",
+  "failed": true,
+  "by": [
+   "test_a_generator_that_ignores_the_seed"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "sign of z lost",
+  "failed": true,
+  "by": [
+   "test_sculpting_is_found_and_the_reference_is_clean"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "split copies of a user command accepted",
+  "failed": true,
+  "by": [
+   "test_copies_stay_together_with_an_event_column"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "subsets as blocks of the file",
+  "failed": true,
+  "by": [
+   "test_disjoint_subsets_of_whole_events"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "subsets overlap",
+  "failed": true,
+  "by": [
+   "test_disjoint_subsets_of_whole_events"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "ties by row order",
+  "failed": true,
+  "by": [
+   "test_ties_do_not_follow_the_row_order"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "unchanged",
+  "failed": false,
+  "by": [],
+  "as_wanted": true
+ },
+ {
+  "variant": "width of the chain itself",
+  "failed": true,
+  "by": [
+   "test_the_width_comes_from_the_reference_only"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "workers not stopped",
+  "failed": true,
+  "by": [
+   "test_interruption_leaves_nothing"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "written before the end",
+  "failed": true,
+  "by": [
+   "test_faults_of_the_command"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "z without the factor 2",
+  "failed": true,
+  "by": [
+   "test_sculpting_and_score_on_the_mass"
+  ],
+  "as_wanted": true
+ }
+]

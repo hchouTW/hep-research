@@ -82,6 +82,7 @@ import multiprocessing
 import os
 import sys
 import tempfile
+from collections import Counter
 from multiprocessing.connection import wait
 from pathlib import Path
 
@@ -720,7 +721,7 @@ def judge(z: dict, effective: float, cfg: dict) -> dict:
         return end("inconclusive", "too-few-runs", f"{effective:.3g} independent runs; at least {MIN_RUNS} are needed, and about {runs_needed(cfg)} for the declared power. Use a larger background "
                    "sample, a smaller events_per_run, or a generator that makes new events for each seed")
     if short := [f"{name} ({s['without_result']} of {s['runs']})" for name, s in series.items() if s["without_result"] > MAX_FAILED * s["runs"]]:
-        return end("inconclusive", "fits-failed", f"runs without a model or a fit: {', '.join(short)}. Keep more events, use fewer bins or another background function; runs.csv names the problems")
+        return end("inconclusive", "fits-failed", f"runs without a model or a fit: {', '.join(short)}. Keep more events, use fewer bins, another background function or a classifier that can split")
     control, reference = series["control"], series["reference"]
     width, freedom = reference["spread"], effective * (1 - reference["without_result"] / runs) - 1
     if not width or not control["spread"]:
@@ -866,6 +867,9 @@ def carry_out(args, cfg: dict, folder: Path) -> tuple[str, dict, list]:
             effective = independent_runs([r["hashes"] for r in results])
     report = judge({name: [r["z"] for r in rows if r["series"] == name] for name in ("control", "reference", "null")}, effective, cfg)
     notes = []
+    if report["reason"] == "fits-failed":
+        problems = Counter(r["problem"] for r in rows if r["problem"])
+        report["detail"] += "".join(f"; {count} times: {text}" for text, count in problems.most_common(3))
     folds = {r["folds"] for r in results if "folds" in r}
     if None in folds:
         notes.append("the classifier gives no fold per event: one cut was made on the scores of all folds together, which an offset between folds distorts")
