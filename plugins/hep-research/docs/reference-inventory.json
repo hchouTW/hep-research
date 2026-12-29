@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 370012,
+   "bytes": 370008,
    "uncited": 0
   },
   "hep-review": {
@@ -4901,7 +4901,7 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 22578,
+   "bytes": 22574,
    "lines": 243,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -4913,11 +4913,10 @@
     "skills/hep-ml/references/training-at-scale.md",
     "skills/hep-ml/scripts/check_training_inputs.py",
     "skills/hep-ml/scripts/weak_supervision_tests.py",
-    "tests/skills/hep_ml/test_pretraining_freeze.py",
-    "tools/skill_scripts.json"
+    "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "bf3cf5d8a 2026-12-29"
+   "last_commit": "4bb6f1553 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",

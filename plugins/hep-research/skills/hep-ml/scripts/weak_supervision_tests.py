@@ -35,7 +35,7 @@ Configuration (JSON). Required:
   events_per_run       events per disjoint subset (not with a generator)
   classifier           {"train_bdt": {...}}: configuration of train_bdt.py without the columns, for example {"folds": 5, "backend": "xgboost",
                        "objective": "auc", "hyperparameters": {"max_depth": [3], "learning_rate": [0.1], "n_estimators": [50]}}; or
-                       {"command": "python3 my_search.py {events} {scores}"}
+                       {"command": "python3 train.py {events} {scores}"}
 Optional, with the default:
   runs (all subsets; required with a generator); generator (null; a command with {seed} and {out}); event_column (null; names the original event when
   the sample holds copies); identical_rows ("refuse"; "expected" if all columns are so coarse that different events can agree);
@@ -599,7 +599,7 @@ class Chain:
         sample["x"] = x
         return {"rows": [self.record("correlation stress", amount, run, sample, self.selected(sample, run, "correlation stress", rng, {}))]}
 
-    def do(self, task) -> dict:
+    def results_of(self, task) -> dict:
         kind, *where = task
         return {"null": self.null_run, "injection": self.injected_run, "stress": self.stressed_run}[kind](*where)
 
@@ -612,7 +612,7 @@ def work(cfg: dict, folder: str, tasks: list, pipe) -> None:
         with programs.ended_by_signals():
             chain = Chain(cfg, folder)
             for task in tasks:
-                pipe.send(("done", task, chain.do(task)))
+                pipe.send(("done", task, chain.results_of(task)))
             pipe.send(("end", None, None))
     except programs.Interrupted:
         pass
@@ -634,9 +634,9 @@ def do_all(cfg: dict, folder: str, tasks: list, jobs: int) -> dict:
         try:
             for k in range(min(jobs, len(tasks))):
                 reader, writer = context.Pipe(duplex=False)
-                process = context.Process(target=work, args=(cfg, folder, tasks[k::jobs], writer), daemon=True)
-                workers.append((process, reader))
-                process.start()
+                child = context.Process(target=work, args=(cfg, folder, tasks[k::jobs], writer), daemon=True)
+                workers.append((child, reader))
+                child.start()
                 writer.close()
         finally:
             for name in programs.thread_limits():
@@ -656,14 +656,14 @@ def do_all(cfg: dict, folder: str, tasks: list, jobs: int) -> dict:
                 else:
                     results[task] = result
     finally:
-        for process, reader in workers:
-            if process.pid is not None and process.is_alive():
-                process.terminate()  # its handler ends the command it runs
-        for process, reader in workers:
-            if process.pid is not None:
-                process.join(10)
-                if process.is_alive():
-                    process.kill()
+        for child, reader in workers:
+            if child.pid is not None and child.is_alive():
+                child.terminate()  # its handler ends the command it runs
+        for child, reader in workers:
+            if child.pid is not None:
+                child.join(10)
+                if child.is_alive():
+                    child.kill()
             reader.close()
     return results
 
@@ -927,9 +927,9 @@ def write_results(out_dir: Path, report: str, rows: list) -> None:
                     writer.writerows(rows)
         mask = os.umask(0)
         os.umask(mask)
-        for path, final in fresh:
+        for path, destination in fresh:
             path.chmod(0o666 & ~mask)
-            path.replace(final)
+            path.replace(destination)
     finally:
         for path, _ in fresh:
             path.unlink(missing_ok=True)

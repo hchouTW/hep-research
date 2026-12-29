@@ -111,7 +111,7 @@ python3 <plugin root>/skills/hep-ml/scripts/weak_supervision_tests.py --backgrou
  "injection": {"fractions": [0.005, 0.01, 0.02, 0.05], "runs": 50}}
 ```
 
-**Your own selection** goes in as `"classifier": {"command": "python3 my_search.py {events} {scores}"}`. It reads a table with `row`, `event`, the features, the
+**Your own selection** goes in as `"classifier": {"command": "python3 train.py {events} {scores}"}`. It reads a table with `row`, `event`, the features, the
 resonant variable and `in_signal_region`, and writes `row`, `score` and `fold`. Make the folds from `event`. The command runs without a shell.
 
 **What one run does.** Train signal region against sidebands, score each event by a model that has not seen it, keep the same fraction of events in

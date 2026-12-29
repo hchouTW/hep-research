@@ -1,0 +1,11 @@
+unit: K
+status: gates-running
+branch: task/hep-ml-k
+base: 27e173696ccfc0bae0f86921f6f4e8c708d0df51   # head of train 29
+head: see the gates entry   # the commit of the gates is in STATE.json; later commits change only this folder
+card_sha256: 5467e9c85029952f0f9dd6ff573facf315f485941e717551cc6aa725c57479b7   # fixed before the first counted run, unchanged since
+studies:
+  counted: {commit: 1527a14aef0d9b7b312f26db99972be36cd268c5, rows: 10, not_met: [], result: studies/rows-result.json}
+  broken_variants: {variants: 40, caught: 40, unchanged_script: passes, result: studies/variants-result.json}
+  largest_input: {events: 5000000, columns: 6, runs: 100, processes: 4, seconds: 214, peak_memory_of_one_process_gb: 0.89}
+  after_the_studies: "the script changed in one place: the report names the problems of runs without a result. No number depends on it"

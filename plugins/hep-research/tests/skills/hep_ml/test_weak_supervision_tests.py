@@ -108,7 +108,8 @@ class Case(unittest.TestCase):
             if table is not None:
                 np.savez(self.folder / f"{name[2:]}.npz", **table)
                 arguments += [name, str(self.folder / f"{name[2:]}.npz")]
-        done = subprocess.run(arguments, capture_output=True, text=True, env={**os.environ, **THREADS, "TMPDIR": str(self.folder)})
+        done = subprocess.run(arguments, capture_output=True, text=True, env={**os.environ, **THREADS, "TMPDIR": str(self.folder)},
+                              timeout=600)
         self.assertNotIn("Traceback", done.stderr)
         return done.returncode, json.loads(done.stdout), done.stderr
 
@@ -118,7 +119,7 @@ class Case(unittest.TestCase):
 
 
 class FitTests(Case):
-    def test_local_z_is_the_li_ma_significance_for_a_flat_background(self):
+    def test_local_z_is_the_on_off_significance_for_a_flat_background(self):
         """Constant background, 16 sideband bins of 5 (width 80) and a signal region of width 20: on/off counting with alpha = 1/4."""
         chain = self.chain(background_function={"family": "bernstein", "order": 0})
         rng = np.random.default_rng(1)
@@ -430,7 +431,8 @@ class ChainTests(Case):
             mark.unlink(missing_ok=True)
             running = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "--background", str(self.folder / "background.npz"), "--config", str(self.folder / "config.json"),
                                         "--out-dir", str(self.folder / "out"), "--jobs", "2"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                                       env={**os.environ, **THREADS, "TMPDIR": str(self.folder)})
+                                       env={**os.environ, **THREADS, "TMPDIR": str(self.folder)},
+                              timeout=600)
             limit = time.time() + 60
             while not mark.exists() and time.time() < limit:
                 time.sleep(0.05)

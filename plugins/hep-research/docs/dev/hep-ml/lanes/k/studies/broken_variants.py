@@ -52,7 +52,7 @@ VARIANTS = [  # name, text of the script, its replacement
     ("missing rows of a command accepted", 'or not np.array_equal(np.sort(given["row"]), columns["row"]):', "or False:"),
     ("scores in the order of the command's table", 'score[order], fold[order] = scored["score"]', 'score[::-1], fold[order] = scored["score"]'),
     ("written before the end", '    with tempfile.TemporaryDirectory(prefix="weak-supervision-") as folder:', '    write_results(out_dir, "{}", [])\n    with tempfile.TemporaryDirectory(prefix="weak-supervision-") as folder:'),
-    ("workers not stopped", "process.terminate()  # its handler ends the command it runs", "process.kill()"),
+    ("workers not stopped", "child.terminate()  # its handler ends the command it runs", "child.kill()"),
     ("exit code of a command ignored", "        if done.returncode:\n", "        if False:\n"),
 ]
 
