@@ -5,7 +5,7 @@ Software checks establish contract consistency only, not physical validity.
 
 ## 0.94.0 (2026-12-29)
 
-Minor release: joint design of triggers and offline selections. Contracts 3.40.0 with the new artifact type `trigger-design`, `CORE_VERSION` 2.7.0, profiles
+Minor release (PR #538): joint design of triggers and offline selections. Contracts 3.40.0 with the new artifact type `trigger-design`, `CORE_VERSION` 2.7.0, profiles
 `experiment:ams-02` 2.4.0 and `experiment:eic` 0.6.3; adapter versions unchanged. Five new scripts in hep-detector, opt-in options of `efficiency.py turn-on`, two reference
 pages and three worked examples on synthetic data. Existing artifacts keep their validation results, and no earlier result changes. The descriptions of hep-detector and
 hep-measurement change. The release regenerates no committed output.
