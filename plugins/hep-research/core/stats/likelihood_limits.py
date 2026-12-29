@@ -1000,6 +1000,7 @@ def _factor_edge(d: dict):
 
 
 SAME_MINIMUM = 1e-9         # a fit from another start replaces the first only when it ends lower than this
+CONTOUR_TOL = 1e-3          # change of q at a contour point, by the search for other minima, above which the contour is traced again
 KNOWN_STARTS = 3            # known minima from which a conditional fit of the data starts, those nearest in mu
 FOLLOWED = 3                # root searches along the known minima before every fit looks for others (_ShapeModel.searched)
 FAR_FIT = 32.0              # rise (8 sigma) of a conditional fit above which the result warns, as intervals.FAR_FIT
@@ -1398,7 +1399,7 @@ class _ShapeModel:
     def minima_warnings(self) -> list:
         """The warnings of a result on the data about other minima (intervals.minima_messages)."""
         from core.stats import intervals as iv
-        return iv.minima_messages(self.several, self.same_side, (), self.far, "", self.unsearched)
+        return iv.minima_messages(self.several, self.same_side, (), self.far, iv.TEMPLATE_RATE.format("1,389"), self.unsearched)
 
     def q(self, mu, ns, aux, g=None):
         """q-tilde_mu = 2 (conditional NLL at mu - global NLL), 0 when mu-hat > mu. A conditional minimum below the
@@ -1937,6 +1938,7 @@ class _TwoPoiModel:
     def __init__(self, bins1, bins2, nuis, chol):
         self.m1, self.m2 = _ShapeModel(bins1, nuis, chol), _ShapeModel(bins2, nuis, chol)
         self.better = None
+        self.known: list = []          # (mu1, mu2, theta) of the lowest minima of the fits so far
         self.n, self.k = self.m1.n, self.m1.k
 
     def means(self, mu1, mu2, th):
@@ -1979,19 +1981,43 @@ class _TwoPoiModel:
                 return [], math.inf
             self.log.record(_verdict_no_free(val))
             return [], val
-        r = newton_fit(lambda x: self.nll(mu1, mu2, x, ns, aux), list(start) if start else [0.0] * self.k)
+        def f(x):
+            return self.nll(mu1, mu2, x, ns, aux)
+        r = newton_fit(f, list(start) if start else [0.0] * self.k)
         if probe and not math.isfinite(r.fval) and start:   # the start may be what is outside: retry from nominal
-            r = newton_fit(lambda x: self.nll(mu1, mu2, x, ns, aux), [0.0] * self.k)
+            r = newton_fit(f, [0.0] * self.k)
         if probe and not math.isfinite(r.fval):
             self.log.events["out_of_domain_probes"] += 1
             return list(start) if start else [0.0] * self.k, math.inf
+        # other minima, as _ShapeModel.cond: from the known ones nearest to this point, and outside a root search by the shared search
+        u1, u2 = self.m1._mu_unit(ns), self.m2._mu_unit(ns)
+        near = sorted(self.known, key=lambda q: math.hypot((q[0] - mu1) / u1, (q[1] - mu2) / u2))[:KNOWN_STARTS]
+        starts = [list(x) for x in dict.fromkeys(tuple(q[2]) for q in near)]
+        if not self.m1.follow or not r.ok:
+            starts += self.m1._others(f, r, ns, mu1)
+        for x in starts:
+            again = newton_fit(f, x)
+            if again.ok and (not r.ok or again.fval < r.fval - SAME_MINIMUM):
+                r = again
+        r = self.m1._kink_fit(f, r, 0)
+        self.known.append((mu1, mu2, list(r.x)))
         self.log.record(r)
         return r.x, r.fval
 
     def glob(self, ns, aux, start=None):
         u1, u2 = self.m1._mu_unit(ns), self.m2._mu_unit(ns)     # independent of the units of the two signals
         x0 = [start[0] / u1, start[1] / u2, *start[2:]] if start else [1.0, 1.0] + [0.0] * self.k
-        r = self.log.record(resolved_fit(lambda v: self.nll(v[0] * u1, v[1] * u2, v[2:], ns, aux), x0))
+
+        def f(v):
+            return self.nll(v[0] * u1, v[1] * u2, v[2:], ns, aux)
+        r = resolved_fit(f, x0)
+        for x in self.m1._others(f, r, ns) if self.k else ():
+            again = resolved_fit(f, x)
+            r = again if again.ok and (not r.ok or again.fval < r.fval - SAME_MINIMUM) else r
+        r = self.m1._kink_fit(f, r, 2)
+        self.log.record(r)
+        self.m1.heights[tuple(ns)] = min(r.fval, self.m1.heights.get(tuple(ns), math.inf))
+        self.known.append((r.x[0] * u1, r.x[1] * u2, list(r.x[2:])))
         return r.x[0] * u1, r.x[1] * u2, r.x[2:], r.fval
 
     def q(self, mu1, mu2, ns, aux, g=None, probe=False):
@@ -2100,12 +2126,19 @@ def profile_contour(doc: dict, cls=(0.6827, 0.95), rays: int = 36) -> dict:
     g = model.glob(model.n, aux0)
     if not math.isfinite(g[3]):
         raise LikelihoodError("the global fit failed (no finite likelihood)")
-    for _attempt in range(3):   # a refit that finds a better global minimum restarts from it (best fit, Hessian, rays)
+    for attempt in range(FOLLOWED + 1):   # a refit that finds a better global minimum restarts from it (best fit, Hessian, rays)
         model.better = None
-        m1h, m2h, cov, contours, failures = _trace_contours(model, aux0, g, cls, rays)
-        if model.better is None:
+        model.m1.follow = attempt < FOLLOWED        # the root searches follow the known minima, the last time every fit looks for others
+        try:
+            m1h, m2h, cov, contours, failures = _trace_contours(model, aux0, g, cls, rays)
+        finally:
+            model.m1.follow = False
+        # each point with the search for other minima: a lower one moves the contour, which is traced again with it
+        moved = [1 for c in contours.values() for a, b in c["points"] if model.better is None and model.k and attempt < FOLLOWED
+                 and abs(model.q(a, b, model.n, aux0, g) - c["q_level"]) > CONTOUR_TOL]
+        if model.better is None and not moved:
             break
-        g = model.better
+        g = model.better or g
     else:
         model.log.fail("global_minimum_unstable")
     out = {"label": LABEL, "method": "profile-likelihood contours of two signal strengths (Wilks, 2 degrees of freedom)",
@@ -2114,6 +2147,9 @@ def profile_contour(doc: dict, cls=(0.6827, 0.95), rays: int = 36) -> dict:
            "contours": contours, "rays": rays}
     fd = _fit_summary(model.log)
     out["fit_diagnostics"], out["status"] = fd, fd["status"]
+    warnings = model.m1.minima_warnings()
+    if warnings:
+        out["warnings"] = warnings
     if failures:
         out["rays_not_closed"] = failures
         if out["status"] == "ok":

@@ -675,8 +675,8 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
   step away from the bound, on any scale, lowers -ln L.
 - **Other minima** (`minima.py`, helper, no CLI). Cheap descents from displaced nuisances look for other minima of -ln L
   of the data and of the Asimov data set of an expected limit. `intervals.py`, `shape-limit`, `shape-significance`,
-  `shape-gof`, `syst_templates.py`, `uncertainty_breakdown.py` and `multi_era_fit.py` use the same search and the same
-  warnings; `contour` and the toys do not look for other minima. The starts are given with the `profile` subcommand.
+  `shape-gof`, `contour`, `syst_templates.py`, `uncertainty_breakdown.py` and `multi_era_fit.py` use the same search and
+  the same warnings, and so do the toys, except those of `shape-limit` and `shape-significance`. The starts are given with the `profile` subcommand.
   They only choose starts: each printed number comes from a certified fit from the lowest end, and a refused start that
   ended lower refuses the fit (`refused_start_is_lower`).
 - **Numerical guards** (`fit_diagnostics.py`, hep-statistics R7a). Hessian rules: the free-parameter Hessian is
@@ -1178,11 +1178,16 @@ wrong, or the interval was empty, with status ok, when one signal event was a sm
   `asimov_data_set`) and a warning. The warning `several-minima-possible` comes when one was seen but the two variations
   of a systematic do not lie on different sides (also when one of the factors is exactly 1), when a free nuisance can
   have several minima, or when a fit of the data lies more than 8 standard deviations above the best one.
-  A minimum that no start reaches cannot be excluded: in 600 random cards with same-side factors this happened in 2 of
-  579 accepted best fits, both with more than 5e9 events, and in 1,360 others in 2 of 1,218 accepted asymptotic `cls`
-  results. Toys start from the minima of the data and look for no others: on 40 such cards 1.3 % of the toy statistics
-  were off by more than 0.05, and one p-value was 0.34 instead of 0.04. Models without constraint information (matrix
-  elements) take fewer starts. Asymptotic `cls` takes seconds, with five nuisances and 1e10 events up to 8 minutes.
+  A minimum that no start reaches cannot be excluded. In random models with an independent reference this happened in
+  none of 1,160 accepted best fits and in 2 of 1,212 accepted asymptotic `cls` results; in none of 451 `shape-limit`,
+  477 `shape-significance`, 461 `shape-gof` and 611 `syst_templates.py fit` results; and in `oscillation_stats.py` with
+  a free mass splitting in 1 of 370 best and 1 of 1,379 conditional fits. All four misses had a warning. Before the last
+  correction another set of random models gave up to 1.6 % (`syst_templates.py` 7 of 445). Toys get the same search. A
+  best fit that is not unique (two contributions of the same shape, `best-fit-not-unique`) does not refuse `cls`, `pcl`,
+  `lrt` and `neyman`, which need the minimum value only; `wald` and a printed best fit stay refused. So is a card in
+  which two combinations of the parameters are not determined, with that reason. Models without constraint information
+  (matrix elements) take fewer starts. Asymptotic `cls` takes 0.7 s of CPU time in the median and up to 2 minutes with
+  many nuisances and events.
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts

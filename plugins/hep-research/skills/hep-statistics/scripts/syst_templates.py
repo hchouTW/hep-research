@@ -417,7 +417,7 @@ class Run:
         if any("several_minima" in f for f in self.fits):
             self.several = True
         self.unsearched = any("other_minima_not_searched" in f for f in self.fits)
-        out.setdefault("warnings", []).extend(iv.minima_messages(self.several, list(self.one_sided), unsearched=self.unsearched))
+        out.setdefault("warnings", []).extend(iv.minima_messages(self.several, list(self.one_sided), rate=iv.TEMPLATE_RATE.format("611"), unsearched=self.unsearched))
         out["warnings"] += list(dict.fromkeys(f["no_sigma"] for f in self.fits if "no_sigma" in f))
         if not out["warnings"]:
             del out["warnings"]

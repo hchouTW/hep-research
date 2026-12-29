@@ -392,16 +392,18 @@ def _on_a_maximum(f, x, axes, model, t, fx, noise, lower, upper) -> bool:
     return all(_inside(z, lower, upper) and f(z) < fx - 8.0 * noise for z in ends)
 
 
-def minimum(f, x0, lower=None, upper=None) -> Minimum:
-    """The minimum of f within the bounds, from x0 (module docstring)."""
+def minimum(f, x0, lower=None, upper=None, start=None) -> Minimum:
+    """The minimum of f within the bounds, from x0 (module docstring). start: (axes, {index: "lower" or "upper"}) at x0 where they are
+    known: vectors along which f rises as u^2 / 2, of the parameters that are not on a bound. Two parameters that compensate each other
+    to 1e-6 have axes that the first steps along the parameters do not show."""
     n = len(x0)
     lower, upper = list(lower or [None] * n), list(upper or [None] * n)
     x = _finite_start(f, _clip([float(v) for v in x0], lower, upper), lower, upper)
     if x is None:
         return Minimum(list(x0), math.inf, False, ["invalid_domain"])
-    fx, pinned = f(x), {}
+    fx, pinned = f(x), dict(start[1]) if start else {}
     releases = [0] * n
-    axes = [[first_step(f, x, fx, i, lower, upper) if j == i else 0.0 for j in range(n)] for i in range(n)]
+    axes = [list(axis) for axis in start[0]] if start else [[first_step(f, x, fx, i, lower, upper) if j == i else 0.0 for j in range(n)] for i in range(n)]
     noise = rounding_of(fx)
     radius, length, curved, widened, edm, it, uneven, slow, near = 1.0, noise_step(noise), False, False, None, 0, 0, 0, 0
 

@@ -710,18 +710,21 @@ class _Card:
                         w = math.log(hi) if t > 0 else -math.log(lo)
                         pairs.append((i, v, w * v, w * w * v))
                     else:
-                        pairs.append((i, v, math.fsum((k + 1) * b * t ** k for k, b in enumerate(poly)),
-                                      math.fsum((k + 1) * k * b * t ** (k - 1) for k, b in enumerate(poly) if k)))
-            whole = math.prod(q[1] for q in pairs)
-            for k, y in enumerate(ys):
-                nu[off + k] += whole * y
+                        first = second_order = 0.0
+                        for k in range(len(poly), 0, -1):                       # Horner
+                            first = first * t + k * poly[k - 1]
+                            if k > 1:
+                                second_order = second_order * t + k * (k - 1) * poly[k - 1]
+                        pairs.append((i, v, first, second_order))
+            whole = math.prod([q[1] for q in pairs])
+            end = off + len(ys)
+            nu[off:end] = [a + whole * y for a, y in zip(nu[off:end], ys)]
             for a, (i, v, d, e) in enumerate(pairs):
                 rest = whole / v if v != 0.0 else math.prod(q[1] for b, q in enumerate(pairs) if b != a)
                 for part, table in ((d * rest, rows), (e * rest, second)):
                     if table is rows or part:
                         row = table.setdefault(i, [0.0] * self.nbins)
-                        for k, y in enumerate(ys):
-                            row[off + k] += part * y
+                        row[off:end] = [u + part * y for u, y in zip(row[off:end], ys)]
         return nu, rows, second
 
     def constraint_terms(self, th: list, aux: list) -> list:
@@ -792,9 +795,10 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
             return math.inf
         return math.fsum(r[0][0]) + math.fsum(r[1])
 
-    def relative(th, b):
-        """nll minus constant(b): the counts and the Poisson constraints relative to their saturated values."""
-        nu = card.expected(th)
+    def relative(th, b, nu=None):
+        """nll minus constant(b): the counts and the Poisson constraints relative to their saturated values. nu: the expected counts at
+        th where they are known."""
+        nu = card.expected(th) if nu is None else nu
         terms = []
         for n, v in zip(b["observed"], nu):
             if not 0.0 <= v < math.inf or (v == 0.0 and n > 0):
@@ -810,29 +814,27 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
         return math.fsum(terms) if all(map(math.isfinite, terms)) else math.inf
 
     def expansion(th, b):
-        fx = relative(th, b)
-        if not math.isfinite(fx):
-            return math.inf, None, None
         try:
             nu, rows, second = card.slopes(th)
         except OverflowError:
             return math.inf, None, None
-        out, res = [], []
-        for k, (n, v) in enumerate(zip(b["observed"], nu)):
-            if v > 0.0:
-                r, d = _deviance_residual(n, v)
-                out.append([rows[i][k] * d if i in rows else 0.0 for i in range(len(th))])
-                res.append(r)
+        fx = relative(th, b, nu)
+        if not math.isfinite(fx):
+            return math.inf, None, None
+        on = [(k, *_deviance_residual(n, v)) for k, (n, v) in enumerate(zip(b["observed"], nu)) if v > 0.0]
+        none = [0.0] * len(on)
+        columns = [none if (row := rows.get(i)) is None else [row[k] * d for k, _, d in on] for i in range(len(th))]
+        out, res = [list(line) for line in zip(*columns)], [r for _, r, _ in on]
         for (i, form, w), a in zip(card.constraints, b["aux"]):
             r, d = (th[i] - a, 1.0) if form != "poisson" else _deviance_residual(a / (w * w), th[i] / (w * w))
             out.append([(d if form != "poisson" else d / (w * w)) if j == i else 0.0 for j in range(len(th))])
             res.append(r)
         for i, row in second.items():       # where nu turns back in a parameter, A vanishes and this term is the curvature
-            v = math.fsum(d * (1.0 - n / m) for d, n, m in zip(row, b["observed"], nu) if m > 0.0)
+            v = math.fsum([d * (1.0 - n / m) for d, n, m in zip(row, b["observed"], nu) if m > 0.0])
             if v > 0.0:
                 out.append([math.sqrt(v) if j == i else 0.0 for j in range(len(th))])
                 res.append(0.0)
-        return (fx, out, res) if all(math.isfinite(v) for r in out for v in r) else (math.inf, None, None)
+        return (fx, out, res) if all([all(map(math.isfinite, r)) for r in out]) else (math.inf, None, None)
 
     def constant(b):
         return math.fsum([n - n * math.log(n) for n in b["observed"] if n > 0] + [
