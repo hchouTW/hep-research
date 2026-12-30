@@ -183,6 +183,8 @@ Software checks establish contract consistency only, not physical validity.
 - hep-ml: the help of `compare_model_runs.py` and the page on ablations say how far the interval is too narrow when scores are skewed from seed to seed.
 - hep-ml: the shared readers and rules are `assets/table_reader.py` (CSV, `.npz`, Parquet, ROOT with TTree and RNTuple; ids keep their last digit) and `assets/fold_rules.py`; `train_bdt.py` rests on
   `bdt_inputs.py`, `bdt_folds.py`, `bdt_weights.py`, `bdt_backends.py`, `bdt_evaluation.py` and `bdt_records.py`.
+- hep-ml, security: `train_bdt.py` no longer evaluates formulas (aliases) that a ROOT file holds. Earlier releases read a TTree with `arrays()` of uproot, which can evaluate them as Python,
+  so do not train with them on ROOT files from others. The shared reader takes each branch by its name, for `apply_bdt.py` too, and a colon in a path names no object in the file.
 - `examples/analysis-to-paper/run.py --with-bdt` applies the BDT to simulated events that it was not trained on and writes templates of its score with a moved background scale to `bdt_templates/`. The default run is unchanged.
 - Behaviour evaluation: 24 cases on decisions in machine learning (12, each in English and Traditional Chinese). The user proposes a wrong step; the graders `json_answer` and `boosting_settings` check
   the answer. Graded offline only: **no model has answered them yet**.

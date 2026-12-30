@@ -23,7 +23,11 @@ WARNINGS, OLD, CUT, LABELS, DISAGREE, OF_MAP = (HAND + "test_" + name for name i
 CHAIN = TESTS + "test_join_network_chain.NetworkChain.test_the_label_of_the_training_reaches_the_templates"
 LEFT, RATE = (TESTS + "test_calibration_multiclass.CommandLine.test_" + name for name in (
     "bias_that_a_temperature_leaves", "calibrated_scores_are_rarely_called_biased"))
+READER = ML + "assets/table_reader.py"
+FORMULAS, COLON = (TESTS + "test_table_reader_columnar.RootTests.test_" + name for name in ("formulas_stored_in_a_tree_are_not_evaluated", "a_colon_in_the_path"))
+TOOLS = TESTS + "test_join_bdt_chain_formats.ChainFormatsTests.test_the_tools_do_not_evaluate_formulas_stored_in_a_tree"
 VARIANTS = [
+    ("unchanged, root", " ".join((FORMULAS, COLON, TOOLS)), READER, "", ""),
     ("unchanged, export", ROUNDS, EXPORT, "", ""),
     ("unchanged, hand-overs", HAND[:-1], EXPORT, "", ""),
     ("unchanged, network", CHAIN, EXPORT, "", ""),
@@ -42,6 +46,10 @@ VARIANTS = [
     ("map: templates say nothing", WARNINGS, TEMPLATES, "            self.note_calibration(path, side)\n", "            pass\n"),
     ("map: templates on raw scores warn too", WARNINGS, TEMPLATES, 'if {score, cut} & set(side["calibrated_score_columns"]):', 'if side["calibrated_score_columns"]:'),
     ("map: an older sidecar passes in silence", OLD, TEMPLATES, "if isinstance(texts, list) else [\n", "if True else [\n"),
+    # formulas stored in a ROOT file, and a colon in its path
+    ("root: a TTree is read with arrays()", FORMULAS, READER, 'if found.classname == "ROOT::RNTuple" and set(name)', "if set(name)"),
+    ("root: a TTree is read with arrays(), both tools", TOOLS, READER, "    return found[name].array(**place)", "    return found.arrays(filter_name=name, **place)[name]"),
+    ("root: a colon ends the path of the file", COLON, READER, "uproot.open({str(Path(path).absolute()): None})", "uproot.open(str(path))"),
     # T8-3-M1
     ("bias: not in the calibration block", LEFT, MAPS, "    warnings.extend(text for text in found if text not in warnings)\n", ""),
     ("bias: not on stderr", LEFT, MAPS, '[*out["bias_warnings"], *out["map_warnings"]]', 'out["map_warnings"]'),
@@ -104,7 +112,7 @@ def outcome(item):
         elif source.is_file():
             shutil.copy(source, place / part)
     (place / file).write_text(text.replace(old, changed) if old else text)
-    res = subprocess.run([sys.executable, "-B", "-m", "unittest", module], cwd=place, capture_output=True, text=True,
+    res = subprocess.run([sys.executable, "-B", "-m", "unittest", *module.split()], cwd=place, capture_output=True, text=True,
                          env={**os.environ, **ONE_THREAD})
     caught = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", res.stderr, re.M)))
     shutil.rmtree(place)

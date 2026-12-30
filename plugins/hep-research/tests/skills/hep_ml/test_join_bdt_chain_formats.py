@@ -1,13 +1,19 @@
 """Join JN-1 with Parquet and ROOT: the split tool gives the manifest of the CSV file, and the scores of the chain are those of CSV.
 
 The jobs for the table formats run without the package of the trainer; there the manifests are compared and the scores are not."""
+import contextlib
 import importlib.util
+import io
+import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from tests.skills.hep_ml.test_join_bdt_chain import OF_DATA, Chain, part, toy  # noqa: E402
+from tests.skills.hep_ml.test_join_bdt_chain import OF_DATA, Chain, apply_bdt, part, toy  # noqa: E402
+
+import train_bdt  # noqa: E402  the path of the scripts is set by the module above
 
 try:
     import xgboost
@@ -79,6 +85,39 @@ class ChainFormatsTests(Chain):
             with self.subTest(empty):
                 self.setUp()
                 self.compare(".root", write, more=["--tree", "events"], empty=empty)
+
+    @unittest.skipUnless(xgboost and importlib.util.find_spec("uproot"), "xgboost and uproot not installed")
+    def test_the_tools_do_not_evaluate_formulas_stored_in_a_tree(self):
+        """train_bdt.py and apply_bdt.py in this process, with a stand-in for the aliases of the TTree (test_table_reader_columnar.py has the control)."""
+        import numpy as np
+        import uproot
+        from uproot.language.python import PythonLanguage
+        columns = {name: np.asarray(values) for name, values in toy(600, range(100, 110), 2).items() if np.asarray(values).dtype.kind in "iuf"}
+        path = self.folder / "events.root"
+        with uproot.recreate(path) as handle:
+            handle.mktree("events", {name: values.dtype for name, values in columns.items()}).extend(columns)
+        config = {"features": ["x0", "x1"], "label": "label", "signal_label": 1, "weight": "weight", "event_number": "event",
+                  "folds": 3, "n_threads": 1, "backend": "xgboost", "objective": "auc", "missing_values": {"x1": -999}, "training_sample_kind": "simulation", "tree": "events",
+                  "hyperparameters": {"max_depth": [2], "learning_rate": [0.3], "n_estimators": [5]}}
+        (self.folder / "config.json").write_text(json.dumps(config))
+        out = self.folder / "run"
+        calls = [(train_bdt, ["--data", path, "--config", self.folder / "config.json", "--negative-weights", "abs-train-signed-eval", "--out-dir", out]),
+                 (apply_bdt, ["--run-summary", out / "run_summary.json", "--events", path, "--tree", "events", "--sample-kind", "simulation",
+                              "--out", self.folder / "scores.csv"])]
+        with mock.patch.object(uproot.TTree, "aliases", new_callable=mock.PropertyMock, return_value={"x0": "x1 * 0 + 12345"}) as stored, \
+                mock.patch.object(PythonLanguage, "compute_expressions", autospec=True) as language:
+            for tool, arguments in calls:
+                said = io.StringIO()
+                with self.subTest(tool.__name__), contextlib.redirect_stdout(said):
+                    self.assertEqual(tool.main([str(a) for a in arguments]), 0, said.getvalue())
+                    self.assertEqual((stored.call_count, language.call_count), (0, 0))
+        for tool, arguments in calls:       # a colon does not name an object in events.root
+            for name in ("events.root::events", "events.root:events.root"):
+                said = io.StringIO()
+                changed = [f"{path.parent}/{name}" if a == path else str(a) for a in arguments]
+                with self.subTest(tool.__name__, name=name), contextlib.redirect_stdout(said):
+                    self.assertEqual(tool.main(changed), 2)
+                    self.assertRegex(json.loads(said.getvalue())["error"], "no such file|unsupported input format")
 
 
 if __name__ == "__main__":
