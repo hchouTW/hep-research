@@ -101,9 +101,10 @@ class Applicability(unittest.TestCase):
 
     def test_shipped_claims_on_both_profiles(self):
         for c in json.loads(CLAIMS.read_text("utf-8"))["claims"]:
-            self.assertEqual(c["state"], "needs-reassessment")
-            for host in (LINUX, MACOS):
-                self.assertEqual(self.status(c, host), "applies by capability", c["id"])
+            live = c["state"] == "evaluated-scope"
+            self.assertEqual(live, c["id"] != "hep-review/statistics-single-page")
+            self.assertEqual(self.status(c, LINUX), "measured" if live else "applies by capability", c["id"])
+            self.assertEqual(self.status(c, MACOS), "applies by capability", c["id"])
 
 
 class EvidenceSteps(unittest.TestCase):
@@ -160,6 +161,12 @@ class Registry(unittest.TestCase):
 
     def test_migration_replays_and_keeps_the_history(self):
         for c in json.loads(CLAIMS.read_text("utf-8"))["claims"]:
+            at = next((i for i, s in enumerate(c["history"]) if s.get("event") == "scope-migrated"), None)
+            if at is None:  # made after the migration: its scope never named a host
+                self.assertEqual(c["id"], "hep-review/manuscript-review")
+                self.assertNotIn("host", c["initial"]["scope"])
+                continue
+            c = E._replay({**c, "history": c["history"][:at + 1]})  # the claim as the migration left it
             event = c["history"][-1]
             self.assertEqual((event["event"], event["from_scope"]["host"], event["measured_on"][0]["profile_id"]),
                              ("scope-migrated", MACOS["id"], MACOS["id"]))
@@ -186,7 +193,8 @@ class Registry(unittest.TestCase):
 
     def test_the_report_says_whether_each_claim_applies_here(self):
         line = E.claims_on_host(LINUX)
-        self.assertIn("hep-review/statistics-multi-step (needs-reassessment): applies by capability", line)
+        self.assertIn("hep-review/statistics-multi-step (evaluated-scope): measured", line)
+        self.assertIn("hep-review/statistics-single-page (needs-reassessment): applies by capability", line)
 
 
 if __name__ == "__main__":

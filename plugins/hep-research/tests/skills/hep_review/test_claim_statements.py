@@ -47,7 +47,7 @@ def claim_keywords(claim: dict) -> set[str]:
     cid = claim["id"]
     tail = cid.split("/", 1)[-1]
     words = {cid.lower(), tail.lower()}
-    if "-" in tail:
+    if "-" in tail and tail.split("-", 1)[1].lower() != "review":  # "review" alone names no claim
         words.add(tail.split("-", 1)[1].lower())
     return words
 

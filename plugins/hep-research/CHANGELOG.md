@@ -5,6 +5,17 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-review, manuscripts: findings, queries to the authors and observations are separate classes, and only findings count as
+  defects; a fresh reviewer checks findings before they are adopted, and refuted ones stay in the report with the reason; reports
+  are ordered by weight. On 14 held-out unmodified papers the findings without consequence fell from 16.3 to 8.4 per review, with
+  as many material ones. **The new path is not shown to be better than 0.87.0**: the registered rule on kept detection failed
+  (0.864, lower 95 % bound 0.727, limit 0.80). Defects that authors later corrected were found in 2 of 9 reviews. A review costs
+  about 46 % more.
+- hep-review, claims: a claim names the host capabilities it requires instead of one host. `manuscript-review` is new and
+  `evaluated-scope` for English LaTeX papers of 2,000 to 6,000 words, with usage warnings for rejected findings and natural
+  defects. `statistics-multi-step` is measured again on Linux and returns to `evaluated-scope`: 100 of 102 planted defects found,
+  with a warning for false alarms (5 of 15). `statistics-single-page` stays `needs-reassessment`.
+
 ## 0.87.0 (2026-12-24)
 
 Minor release (PRs #498, #500 and #501). It corrects two more faults of model-spec documents, present in 0.81.0 to 0.86.0:

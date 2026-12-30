@@ -218,10 +218,16 @@ class Fingerprint(unittest.TestCase):
     def test_shipped_claims_keep_the_host_they_were_measured_on(self):
         """The recorded digest is still that profile's digest, and it stays in the parts the claim was measured with."""
         for c in json.loads(CLAIMS.read_text("utf-8"))["claims"]:
-            event = next(s for s in c["history"] if s.get("event") == "scope-migrated")
-            for m in event["measured_on"]:
+            event = next((s for s in c["history"] if s.get("event") == "scope-migrated"), None)
+            steps = [s["evidence"] for s in c["history"] if s.get("evidence")] + ([event] if event else [])
+            measured = [m for s in steps for m in s.get("measured_on", [])]
+            self.assertTrue(measured, c["id"])
+            for m in measured:
                 self.assertEqual(m["profile_digest"], RECORDED_DIGESTS[m["profile_id"]], c["id"])
-            self.assertEqual(c["initial_fingerprint_parts"]["host_capabilities_digest"], RECORDED_MACOS_DIGEST)
+            if event:
+                self.assertEqual(c["initial_fingerprint_parts"]["host_capabilities_digest"], RECORDED_MACOS_DIGEST)
+            else:  # made after the migration: its fingerprint names requirements, not a host
+                self.assertNotIn("host_capabilities_digest", c["initial_fingerprint_parts"])
 
     def test_measured_profiles_keep_their_recorded_digests(self):
         for host, recorded in RECORDED_DIGESTS.items():

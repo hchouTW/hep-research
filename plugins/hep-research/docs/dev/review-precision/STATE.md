@@ -16,7 +16,7 @@ open_questions: {OQ-1: default, OQ-2: default, OQ-3: default, OQ-4: default, OQ-
                  OQ-9: default, OQ-10: default, OQ-11: default, OQ-12: default, OQ-13: default, OQ-14: default}
 h1: {a0: TBD, a1: TBD, a_cap_usd: 820, b_prime: "approved 2026-12-26: full E-R2, USD 1900, rules 2 and 6 as in the protocol, starts after T8", b: {phase_2a: "approved, USD 200", phase_2b_R: "preparation only (drafts, protocol review, simulation), USD 50; the full run is decided at (b-prime)", phase_2b_S: "approved, USD 80"}, c: TBD, d: TBD, e: TBD, f: TBD}
 login: subscription
-usage_usd: {phase_1: 799, phase_2a: TBD, phase_2b_R: TBD, phase_2b_S: TBD}
+usage_usd: {phase_1: 799, phase_2a: "not booked apart", phase_2b_R: "1309 (reviews 988, grading 322); recheck 104", phase_2b_S: "26 for the runs and grading of E-S1 and E-S2"}
 to_verify: {V-01: "ok: setup-token works on hpa-wn27; claude-opus-5-5 and claude-sonnet-5-5 resolve to themselves; inside the E0 sandbox at the first trial", V-02: ok, V-03: "yes, no contract change", V-04: "outputs, grades and adjudications deleted 2026-12-09; only instance and gold archives exist (H2)", V-05: "arXiv API, OAI-PMH, e-print, INSPIRE, SciPost answer 200 from hpa-wn31", V-06: "yes, Read shows PNGs in the sandbox; packets name figures as material ids, never as a path that opens", V-07: "node-local /tmp and /var/tmp xfs 1.7 TB free; /var/tmp aged after 30 d; pin a node at T6", V-08: "5-hour limit (429 in the stream) after about USD 105 in 70 min at 3 parallel trials", V-09: "nothing found against it; S0 rewrites the tests",
             V-10: "G2 regenerated, 17 files identical; g2h seed and g2x archive open (H1(a1))", V-11: "listed in gap-audit.md; no contract field", V-12: "the four reads confirmed; kernel reads none", V-13: "feasible for hep-ex set; other sets and length filter at T4", V-14: "Jun 2026 for claude-opus-5-5 and claude-sonnet-5-5; pool start 2026-07-01", V-15: "bwrap 0.6.3 ok, unshare-net blocks, unix socket bridges; API forwarder with the CLI at T4"}
 interpreter: "$PY (conda-forge 3.13.18, matches requirements-ci.lock for the packages checked)"
@@ -34,42 +34,42 @@ steps:
   T5:
     status: done
     s0_migration: done
-    items: {P1: done, P2: done, P3: done, P4: done, P5: done, P6: done, P7: done, P8: "at T10",
+    items: {P1: done, P2: done, P3: done, P4: done, P5: done, P6: done, P7: done, P8: done,
             S0: done}
     dev_loop: {iterations: [{n: 1, plugin: 70392467a, burden_ratio: 0.18, material_ratio: 0.41, defects: "6 of 6", rejected_majors: 0}, {n: 2, plugin: 030df0145, burden_ratio: 0.33, material_ratio: 1.02, defects: "6 of 6", rejected_majors: 0}], stop_reason: "(a), confirmation on 030df0145: burden_ratio 0.45, material_ratio 0.86, defects 11 of 11, rejected_majors 0.125"}
     go_signal_2b_R: go
     dev_loop_confirmed_on_full_set: yes
     markers: "69 of 69, WR/checks/content_check.py"
-  T6: {status: running, budget_b: {2a: 200, 2b_S: 80, 2b_R_preparation: 50}, cuts: [], pre_freeze_review: done, pool_start_date: "2026-07-01",
-       pool_counts: {SP1: TBD, SP2: TBD}, drawn_mix: TBD, user_audit_before_sealing: "done, 28 sheets",
-       control_audit: {E-R2: TBD, E-S2: TBD}, h1_b_prime: "approved 2026-12-26", mc_j_audited: TBD, sp2_gold_confirmed_by_user: TBD,
+  T6: {status: done, budget_b: {2a: 200, 2b_S: 80, 2b_R_preparation: 50}, cuts: [], pre_freeze_review: done, pool_start_date: "2026-07-01",
+       pool_counts: "3,790 papers listed", drawn_mix: "E-R2: 14 controls, 11 injected (19 defects), 3 natural, 2 missing input; 4 Chinese", user_audit_before_sealing: "done, 28 sheets",
+       control_audit: {E-R2: "8 major, 30 minor on 14 controls, final round", E-S2: "no major on 3 controls"}, h1_b_prime: "approved 2026-12-26", mc_j_audited: yes, sp2_gold_confirmed_by_user: yes,
        simulation: {false_pass: "0.03-0.04 (0.06 with strong spread)", power: "0.84 (0.71)", d_width: "rule 3 passes 0.88 at D 0.95"}, sealed_by_user: 2026-12-27, protocol_commit: "the commit that adds FREEZE.sha256, 2026-12-26"}
   T7: {status: done, content_head: 96a9ca55489b58905dd4a0738f5de75b52d99bad}
   T8: {status: done, final_head: 96a9ca55489b58905dd4a0738f5de75b52d99bad, findings: "review-dispositions.md", re_review: done, suite: "Slurm 9097622, 9 of 9 parts exit 0", recheck: "4 of 4 limits"}
   T9:
-    status: pending
-    freeze_check: TBD
-    digests_committed_before_reveal: TBD
-    held_out_isolation: TBD
+    status: done
+    freeze_check: "no difference"
+    digests_committed_before_reveal: f2ab77826
+    held_out_isolation: met
     arms:
-      A: {false_alarm: TBD, rejected_majors_per_trial: TBD, D: TBD, strict_precision: TBD, findings_per_trial: TBD,
-          figure_open_rate: TBD, success: TBD}
-      B: {false_alarm: TBD, false_alarm_secondary: TBD, lost_by_refutation: TBD, rejected_majors_per_trial: TBD, D: TBD, strict_precision: TBD, findings_per_trial: TBD,
-          figure_open_rate: TBD, verified_majors: TBD, refuted_majors: TBD, success: TBD}
-    decision: {rule1_p: TBD, rule2_lower: TBD, rule3_p: TBD, gate: TBD, evidence_level: TBD}
-    user_rating: TBD
-    user_audit_after_reveal: {agreement: TBD}
-    user_audit_minutes: {before_sealing: 90, after_reveal: TBD}
-    interruptions: {A: TBD, B: TBD, E-S2: 0}
-    network_breaches: {A: TBD, B: TBD, E-S2: 0}
+      A: {false_alarm: 26/28, rejected_majors_per_trial: 0.54, D: 0.938, strict_precision: 0.144, findings_per_trial: 34.0,
+          figure_open_rate: 40/40, success: 48/48}
+      B: {false_alarm: 24/41, false_alarm_secondary: "see er2-report.md", lost_by_refutation: 0, rejected_majors_per_trial: 0.22, D: 0.864, strict_precision: 0.128, findings_per_trial: 26.6,
+          figure_open_rate: 71/71, verified_majors: 956, refuted_majors: "14 not adopted", success: 89/90}
+    decision: {rule1_p: "7.6e-12 and 6.1e-5", rule2_p: "1.2e-11 and 6.1e-5", rule3_lower: "0.727, limit 0.80, FAILED", gate: pass, result: "not shown to be better"}
+    user_rating: "none asked"
+    user_audit_after_reveal: {agreement: 0.907}
+    user_audit_minutes: {before_sealing: 90, after_reveal: "not reported"}
+    interruptions: {A: 1, B: 4, E-S2: 0}
+    network_breaches: {A: 0, B: 0, E-S2: 0}
     E-S1: {trials: 16, detection: 4/4, content_misses: "1 of 4 withheld inputs", control_false_alarm: 1/4, gate: pass, claim_state: "needs-reassessment (user, 2026-12-27)"}
     E-S2: {held_out_isolation: met, detection: 100/102, detection_interval: [0.931, 0.998], false_alarm: 5/15, gate: pass,
-           graders_calibrated: true, claim_state: "evaluated-scope by section 5, with the usage warning on false alarms; claims.json is changed in T10"}
-  T10: {status: pending, host_requirements: {}, applicability: {}, claims_changed: []}
+           graders_calibrated: true, claim_state: "evaluated-scope by section 5, with the usage warning on false alarms"}
+  T10: {status: done, host_requirements: "requirements(R2)", applicability: "Linux measured, macOS by capability", claims_changed: [manuscript-review, statistics-multi-step]}
   T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
 fix_rounds_used: {T8: 1}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "The user builds, answers the sheets of and encrypts g4 and er2 (infra/custody.sh). Then: commitments committed, E-S1, E-S2 and E-R2 on final_head. No frozen file changes any more"
+next_action: "T11: export into WR/out, final report. Push, PR, merge and release only on the request of the user"
 ```
 
 ## Log
@@ -198,4 +198,7 @@ next_action: "The user builds, answers the sheets of and encrypts g4 and er2 (in
 2026-12-28 T9 E-R2 grading started with the logged SEED; stopped by the usage guard (weekly window 0.80) after 73 of 1,110 batches of g1 and g2 (USD 9.78). The same command goes on after the reset, 2026-12-30 08:05 UTC
 2026-12-30 T9 E-R2 graded (SEED 42835882; USD 321.67, with the reviews USD 1,309 of 1,900). Rules 1, 2, 4, 5 (89 of 90, interruptions 4 of 90, isolation met) and 6 hold; RULE 3 FAILS: D on MC defects 0.864, lower 95 % bound 0.727, limit 0.80. By protocol section 7 arm B is NOT shown to be better. Burden on controls 8.37 against 16.29, ratio 0.525 (0.438 to 0.619), per problem 0.547; material findings 0.957 times arm A; natural defects 2 of 9 trials. All 9 MC defect-trials scored as missed in arm B are of one type (number-changed, 15 of 24 credited); see the next entry. All graders calibrated. Results: er2-results/. The 24 sheets for the user are written
 2026-12-30 T9 after the score, exploratory, changes no score or rule: in r30ae0143, r4285367c and radd08f0b (also r01cdc916) the same wrong number was planted in the abstract and in the conclusions as two defects. A graded finding can be credited with one defect only. In all 9 arm-B defect-trials scored as missed, a finding credited with the abstract defect names the same wrong number in the conclusions or summary too (claims read). Arm A has two trials without the second credit (radd08f0b), one of them of this kind too. So the failure of rule 3 comes from the counting of merged findings, not from errors that arm B left out. The registered decision stands: not shown to be better. To be stated as a limit in T10
+2026-12-30 T9 the user answered the 24 sheets; agreement on empty against not empty 0.907 (A 0.892, B 0.922), no warning. 2 of 24 differ (immaterial for the graders, material for the user). The user called none of the 24 false, also not the 8 that the graders rejected: these 8 are true but without consequence for the user. The measure counts that as agreement; the falsehood of rejected findings is not confirmed
+2026-12-30 T10 records written: er2-report.md, claims.json through the lifecycle, support matrix, VALIDATION, CHANGELOG. Departures: (1) three test files outside the record-only list change, because they pinned the old claim states, assumed that every claim once named a host, and because the word review alone would have counted as naming the new claim; no shipped code or frozen file changes. (2) the claim narrows up to four defects to the one or two measured in English. (3) the warning on D is given for natural defects too
+2026-12-30 T10 decrypted private parts of E-R2 and E-S2 deleted with the consent of the user; the encrypted archives, the public parts, outputs and grading stay
 ```
