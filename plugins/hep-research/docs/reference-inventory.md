@@ -13,7 +13,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 88 | 1535 | 0 |
 | hep-measurement | 15 | 246 | 0 |
-| hep-ml | 43 | 209 | 0 |
+| hep-ml | 43 | 233 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 644 | 0 |
 | hep-theory | 31 | 257 | 0 |
@@ -318,7 +318,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `systematics.md` | hep-measurement | 16.1 | yes | 51 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | 61b14e2cc 2026-12-24 |
 | `trigger-and-selection-design.md` | hep-measurement | 25.1 | yes | 9 | hep-detector | f16bcae45 2026-12-28 |
 | `weights-normalization.md` | hep-measurement | 9.9 | yes | 15 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | d74f088c0 2026-12-24 |
-| `ablation-and-design-review.md` | hep-ml | 2.3 | no | 13 | hep-authoring | 9257d7b5d 2026-10-15 |
+| `ablation-and-design-review.md` | hep-ml | 3.4 | no | 13 | hep-authoring | a5896b12e 2026-12-28 |
 | `architecture-selection.md` | hep-ml | 3.4 | no | 2 | - | 9257d7b5d 2026-10-15 |
 | `checkpointing.md` | hep-ml | 6.0 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `custom-autograd-and-hooks.md` | hep-ml | 2.6 | no | 3 | - | 9257d7b5d 2026-10-15 |
@@ -343,13 +343,13 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `ml-analysis-weights.md` | hep-ml | 6.6 | no | 10 | - | 24a2150d1 2026-11-14 |
 | `ml-analysis.md` | hep-ml | 7.7 | yes | 27 | hep-detector, hep-measurement | 24a2150d1 2026-11-14 |
 | `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | 9257d7b5d 2026-10-15 |
-| `multivariate-analysis-bdt-nn.md` | hep-ml | 16.2 | yes | 15 | hep-detector | 33bd6464c 2026-10-22 |
+| `multivariate-analysis-bdt-nn.md` | hep-ml | 18.3 | yes | 15 | hep-detector | 7dbf9720a 2026-12-28 |
 | `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | 9257d7b5d 2026-10-15 |
 | `parallelism-strategy.md` | hep-ml | 3.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `particle-and-jet-architectures.md` | hep-ml | 8.5 | yes | 8 | - | 9257d7b5d 2026-10-15 |
 | `performance-memory.md` | hep-ml | 3.4 | no | 6 | - | 9257d7b5d 2026-10-15 |
 | `reproducibility.md` | hep-ml | 6.3 | no | 8 | hep-computing | 16214af17 2026-10-26 |
-| `robustness-and-distribution-shift.md` | hep-ml | 5.3 | yes | 13 | hep-statistics | 81cf6b4ec 2026-12-09 |
+| `robustness-and-distribution-shift.md` | hep-ml | 27.0 | yes | 13 | hep-statistics | 89b1bee8b 2026-12-29 |
 | `sbi-training.md` | hep-ml | 5.1 | yes | 6 | hep-statistics | 24a2150d1 2026-11-14 |
 | `scientific-machine-learning.md` | hep-ml | 3.5 | yes | 7 | hep-statistics | fc8606a17 2026-10-29 |
 | `sequence-models.md` | hep-ml | 2.2 | no | 4 | - | 9257d7b5d 2026-10-15 |
