@@ -219,7 +219,7 @@ def decided(adj: dict, defects: list, use_codex: bool, per_item: bool = False) -
                 f = _get(v, t, "findings", k)
                 if f is Missing:
                     return Missing if per_item else "absent"  # a finding one adjudicator did not list: a disagreement, decided by the rule
-                return [f.get("verdict"), f.get("defect") if f.get("verdict") == "matched" else None]
+                return [f.get("verdict"), f.get("defect"), f.get("also") or []] if f.get("verdict") == "matched" else [f.get("verdict"), None, []]
             val, how = vote(cat)
             sev, how_s = vote(lambda v, k=k: (_get(v, t, "findings", k, "severity")
                                               if _get(v, t, "findings", k) is not Missing else Missing if per_item else "absent"))
@@ -228,7 +228,7 @@ def decided(adj: dict, defects: list, use_codex: bool, per_item: bool = False) -
             if val == "absent":  # the rule says the finding is not one (listed by a minority only)
                 continue
             e["findings"][k] = {"verdict": None if val is None else val[0],
-                                "defect": None if val is None else val[1],
+                                "defect": None if val is None else val[1], "also": [] if val is None else val[2],
                                 "severity": sev if sev not in (None, "absent") else None, "how": how}
         val, how = vote(lambda v: _get(v, t, "undetermined_named"))
         e["undetermined_named"] = None if val is None else bool(val)

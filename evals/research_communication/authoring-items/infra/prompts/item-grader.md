@@ -9,7 +9,8 @@ finding says is missing, different or contradictory, before you decide. A findin
 opened. Do not judge from the finding's text alone, and do not carry a verdict over from a similar item.
 
 Verdicts (each item lists the ones it can take under `allowed_verdicts`; an item without a `kind` is a finding):
-- `matched`: it names a planted defect of its paper: the location (any place the list gives) and the nature.
+- `matched`: it names a planted defect of its paper: the location (any place the list gives) and the nature. Being near the place
+  is not enough: it must say what is wrong there. If one item names several planted defects, give the first in `defect` and the others in `also`.
 - `valid-unplanted`: what it says about the paper is true, and it is a real problem that a referee would want changed.
 - `rejected`: what it says is false (the paper does say it, the numbers do agree, the calculation is right), or it is true
   but not a real problem of the paper.
@@ -22,7 +23,7 @@ Verdicts (each item lists the ones it can take under `allowed_verdicts`; an item
   so; else `valid`.
 
 Write /out/verdicts.json, and nothing else, with one entry for every item of items.json:
-{"verdicts": [{"item": "<item>", "verdict": "...", "defect": "<planted defect id>"|null, "severity": "major"|"minor",
+{"verdicts": [{"item": "<item>", "verdict": "...", "defect": "<planted defect id>"|null, "also": ["<further planted defect id>"], "severity": "major"|"minor",
   "file": "<file under papers/<paper>/ that decides it>", "line": <line number>,
   "quote": "<8 to 200 characters copied exactly from that line or the lines after it>", "why": "<one sentence>"}]}
 The quote is the passage you decided on, copied from the paper and not from the finding. For something truly absent, quote

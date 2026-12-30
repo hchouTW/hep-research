@@ -5,6 +5,9 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-review, manuscripts, after E-R2: a new card row asks whether printed equations (signs, indices, factors, limits) and names are
+  right, appendices included; verification covers the central claim, abstract and conclusions only, which takes one verifier
+  instead of two. Not measured yet, so the `manuscript-review` claim described below is `needs-reassessment`.
 - hep-review, manuscripts: findings, queries to the authors and observations are separate classes, and only findings count as
   defects; a fresh reviewer checks findings before they are adopted, and refuted ones stay in the report with the reason; reports
   are ordered by weight. On 14 held-out unmodified papers the findings without consequence fell from 16.3 to 8.4 per review, with

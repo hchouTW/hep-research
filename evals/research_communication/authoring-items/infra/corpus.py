@@ -236,7 +236,7 @@ def main(argv=None) -> int:
             dec = (A.decided(adj, defects, False, per_item=True)[0] if len(adj) >= 2 else {}).get(f"trial{t}") or {}
             for r in rs:
                 f = (dec.get("findings") or {}).get(r["finding"]) or {}
-                r.update(verdict=f.get("verdict"), how=f.get("how"), defect=f.get("defect"))
+                r.update(verdict=f.get("verdict"), how=f.get("how"), defect=f.get("defect"), also=f.get("also") or [])
                 if r["verdict"] is None and a.open_against:  # empty in that arm, a real problem in the other one
                     bad, finding = arm_at[case, t] == a.open_against, r["cls"] == "finding"
                     r.update(verdict=("rejected" if finding else "false-premise") if bad else "valid-unplanted" if finding else "valid", how="open", defect=None,

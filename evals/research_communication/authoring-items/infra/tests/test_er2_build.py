@@ -92,6 +92,8 @@ class Judged(Base):
         s = self.paper()
         (p, q), = J.pairs(s, M.candidates(s))
         self.assertEqual((p["where"], q["where"], p["new"]), ("abstract", "conclusions", q["new"]))
+        _, (d,) = M.apply(s, [p, q], "r1")  # one wrong number in two places is one defect
+        self.assertEqual(([x["section"] for x in d["locations"] if x["role"] == "root"], d["picks"]), (["abstract", "conclusions"], [0, 1]))
 
 
 class Difference(Base):

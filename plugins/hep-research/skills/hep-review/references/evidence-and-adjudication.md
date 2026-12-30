@@ -67,9 +67,10 @@ verifier; a required second method needs two completed methods.
 
 ## Verification of major findings
 
-- At plan time, set `adoption_policy.verification_required` on every obligation that can yield a major finding (for a
-  manuscript: the central claim, abstract and conclusions, numbers, and the inference and statistics rows), and give the
-  plan an assignment spec with role `verifier` that lists them. More than about 25 items need a second verifier.
+- At plan time, set `adoption_policy.verification_required` only on the obligations whose wrong answer would change what
+  the reader is told first (for a manuscript: the central claim, and the claims and numbers of abstract and
+  conclusions), and give the plan one assignment spec with role `verifier` that lists them. A second verifier is for
+  more than about 40 items. The other findings are reported as not verified, which the report says beside each.
 - Leave `adoption_policy.qualifications` empty: `assign` records none, so no judgment would count (`append` refuses such
   a plan). Name a needed expert in the plan's limits instead.
 - After the first round, `review.py assign --role verifier` and `packets` give a fresh-context agent the findings and

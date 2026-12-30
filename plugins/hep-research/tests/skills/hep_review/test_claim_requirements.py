@@ -102,8 +102,9 @@ class Applicability(unittest.TestCase):
     def test_shipped_claims_on_both_profiles(self):
         for c in json.loads(CLAIMS.read_text("utf-8"))["claims"]:
             live = c["state"] == "evaluated-scope"
-            self.assertEqual(live, c["id"] != "hep-review/statistics-single-page")
-            self.assertEqual(self.status(c, LINUX), "measured" if live else "applies by capability", c["id"])
+            self.assertEqual(live, c["id"] == "hep-review/statistics-multi-step")
+            measured = live or c["id"] == "hep-review/manuscript-review"  # not stale by its fingerprint: a new failure type
+            self.assertEqual(self.status(c, LINUX), "measured" if measured else "applies by capability", c["id"])
             self.assertEqual(self.status(c, MACOS), "applies by capability", c["id"])
 
 

@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import adjudicate as A  # noqa: E402
 import grade_items as G  # noqa: E402
 from tests.test_corpus import put  # noqa: E402
 
@@ -83,6 +84,30 @@ class Items(unittest.TestCase):
         code, doc = self.merge()
         self.assertEqual((code, len(doc["redo"])), (3, 2))
         self.assertTrue(all("matched without a listed defect" in p for ps in doc["problems"].values() for p in ps))
+
+    def test_a_finding_on_two_defects_reaches_both_and_a_split_on_one_goes_to_the_third(self):
+        (self.r / "priv/q1/missing.json").unlink()
+        put(self.r / "priv/q1/defects.json", {"defects": [{"id": x, "nature": "n", "locations": []} for x in ("d1", "d2", "d3")]})
+        self.plan()
+
+        def two(slot, **by):
+            self.answer(slot)
+            for f in (self.r / "runs/q1" / slot).glob("*/out/verdicts.json"):
+                m, doc = json.loads((self.r / "items/q1" / slot / f.parts[-3] / "map.json").read_text())["items"], json.loads(f.read_text())
+                for v in doc["verdicts"]:
+                    if (x := by.get(m[v["item"]][-2:])):
+                        v.update(verdict="matched", defect=x[0], also=x[1:])
+                put(f, doc)
+        two("g1", F3=["d1", "d2"], F4=["d1", "d2"], F5=["d3"])
+        two("g2", F3=["d2", "d1"], F4=["d1"], F5=["d3"])
+        self.assertEqual(self.merge()[0], 0)
+        adj = {s: A.read_adj(self.r / "grades/q1" / s) for s in ("g1", "g2")}
+        self.assertTrue(adj["g1"]["trial1"]["defects"]["d2"]["detected"])
+        got, notes = A.decided(adj, ["d1", "d2", "d3"], False, per_item=True)
+        self.assertEqual([got["trial1"]["findings"]["rec-F3"][k] for k in ("verdict", "defect", "also")], ["matched", "d1", ["d2"]])
+        self.assertIn("trial1:finding:rec-F4", [k for k, _ in notes])
+        two("g2", F3=["d1", "d9"])
+        self.assertEqual(self.merge()[0], 3)  # an unknown second defect is refused
 
     def test_after_giving_up_the_third_grader_and_then_the_rule_decide(self):
         self.plan()

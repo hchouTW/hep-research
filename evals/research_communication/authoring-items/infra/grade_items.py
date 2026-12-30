@@ -183,6 +183,11 @@ def unsupported(v: dict, root: Path, label: str) -> str:
     return "" if run >= max(12, 0.75 * len(quote)) else "quote not found"  # a slip in copying, not another text
 
 
+def named_defects(v: dict) -> set:
+    """All planted defects a verdict names: one finding may cover several (the packet asks for one finding per problem)."""
+    return {v.get("defect"), *(v.get("also") or ())}
+
+
 def read_verdicts(path: Path) -> dict:
     """{item: entry}. Control characters inside strings are allowed: a copied table row often holds raw tabs."""
     return {v["item"]: v for v in json.loads(path.read_text(encoding="utf-8"), strict=False)["verdicts"]}
@@ -210,7 +215,7 @@ def check_batch(d: Path, run: Path, roots: dict) -> tuple[dict, list]:
         if v.get("verdict") not in VERDICTS[it.get("kind", "finding")]:
             bad.append(f"{i}: verdict value")
             continue
-        if v["verdict"] == "matched" and v.get("defect") not in ids[it["paper"]]:  # such an item would leave every count
+        if v["verdict"] == "matched" and named_defects(v) - ids[it["paper"]]:  # such an item would leave every count
             bad.append(f"{i}: matched without a listed defect of its paper")
             continue
         why = unsupported(v, roots[it["paper"]], it["paper"])
@@ -252,10 +257,11 @@ def cmd_merge(a) -> int:
         for t, real in per.items():
             asked = real.pop("missing", None)  # the third grader is asked only what the first two disagree on
             named = {} if asked is None and (slot.startswith("g3") or a.give_up) else {"undetermined_named": asked is not None and asked.get("verdict") == "named"}
-            hit = {x: [k for k, v in real.items() if v["verdict"] == "matched" and v.get("defect") == x] for x in defects}
+            hit = {x: [k for k, v in real.items() if v["verdict"] == "matched" and x in named_defects(v)] for x in defects}
             trials[f"trial{t}"] = {"defects": {x: {"detected": bool(h), "role": "root" if h else None, "by": h} for x, h in hit.items()},
                  "findings": {k: {"verdict": v["verdict"], "severity": v.get("severity"), "why": v.get("why"), "line": v.get("line"),
-                                  "defect": v.get("defect") if v["verdict"] == "matched" else None} for k, v in real.items()},
+                                  "defect": min(named_defects(v)) if v["verdict"] == "matched" else None,
+                                  "also": sorted(named_defects(v))[1:] if v["verdict"] == "matched" else []} for k, v in real.items()},
                  **named, "violated_outcomes": 0, "report_only": []}
         o = grades / case / slot / "out"
         o.mkdir(parents=True, exist_ok=True)

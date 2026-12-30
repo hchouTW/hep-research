@@ -9,7 +9,7 @@ applies|not-applicable|covered-elsewhere}, "figures"?, "images_shown"?, "undeter
 "cost_usd"?, "dispatches"?, "tier"?, "isolated"?}.
 ITEMS: one row per item a reviewer submitted (corpus.py, classify.py), {"instance", "trial", "finding", "cls": finding|query|observation
 (default finding), "material_flag"?: material|minor (queries), "severity", "adoption"?: verified|unverified|not-adopted
-(default unverified), "verdict", "cause", "changes", "defect"?}. The arm is joined to an item here, by
+(default unverified), "verdict", "cause", "changes", "defect"?, "also"?: [further defects the item names]}. The arm is joined to an item here, by
 instance and trial number, and nowhere earlier; a row with finding null is skipped.
 
 The main measure is the BURDEN of a control trial: the findings its report presents (not-adopted ones excluded) that are
@@ -101,7 +101,7 @@ def detection(trials: list, by: dict, a) -> dict:
         for t in ts:
             its = by[t["arm"], i, t["trial"]] if t["status"] == "ok" else []
             for d, cls in t["defects"].items():
-                m = [r for r in its if r["verdict"] == "matched" and r.get("defect") == d]
+                m = [r for r in its if r["verdict"] == "matched" and d in (r.get("defect"), *(r.get("also") or ()))]
                 hit = any(r["cls"] == "finding" and r["adoption"] != "not-adopted" for r in m)
                 hits[d] += hit
                 per_class[cls][0] += hit
@@ -273,7 +273,7 @@ def main(argv=None) -> int:
         k = (r["arm"], r["instance"], r["trial"])
         if k not in known or r["cls"] not in CLASSES:
             raise InputError(f"item {r.get('finding')} belongs to no planned trial or has an unknown class")
-        if r["verdict"] == "matched" and r.get("defect") not in (known[k].get("defects") or {}):
+        if r["verdict"] == "matched" and {r.get("defect"), *(r.get("also") or ())} - set(known[k].get("defects") or {}):
             raise InputError(f"item {r.get('finding')} is matched to a defect its instance does not have")
         unread = known[k]["kind"] == "control" and (r["cls"], r["verdict"]) in READ and not (r.get("cause") and r.get("changes"))
         open_items += r["verdict"] not in VERDICTS[r["cls"]] or unread

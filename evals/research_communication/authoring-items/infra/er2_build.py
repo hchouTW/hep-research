@@ -372,7 +372,7 @@ def cmd_sheets(a) -> int:
         names = [h for h in d["passages"] if len(h["first"]) < 900][:12]
         items.append(("sp2", {"paper": f.parent.name, "lines": [h["line"] for h in names]}, f"Correction by the authors: {d['paper']}",
                       [("Their comment on the new version", d["comment"]), *((f"[{k}] line {h['line']} FIRST VERSION: {h['first'][:350]}", f"CORRECTED: {h['corrected'][:350]}") for k, h in enumerate(names, 1))],
-                      "Which passages show an error that a reader of the first version could see from its text, tables or figures?", "the numbers, such as 2 or 1,4 / none"))
+                      "Which passages show an error that a reader of the first version could see from its text, tables or figures, and that makes a number, an equation, a name or a claim wrong? (A spelling slip, or a bracket that misleads nobody, is none.)", "the numbers, such as 2 or 1,4 / none"))
     f = ev / "private" / "control-audit.json"
     for c in load_json(f, "control audit")["major"][:cfg["audit_controls"]] if f.exists() else []:
         items.append(("control", {"case": c["case"], "candidate": c["id"]}, f"{c['case']}: possible error in an unmodified paper",
@@ -416,17 +416,19 @@ def cmd_apply_audit(a) -> int:
     for e, first in [(e, True) for p in plans for e in p["instances"]] + [(e, False) for p in plans for e in p.get("reserve", []) if e["kind"] == "defect"]:
         if e["kind"] == "defect":
             ds = load_json(Path(a.author) / "private" / e["id"] / "defects.json", "defects")["defects"]
-            keep = [x for x, d in zip(sorted(e["pick"], key=lambda x: (x["file"], x["start"])), ds) if (e["id"], d["id"]) not in bad and d["class"] not in ans["types_dropped"]]
-            cut += first * (len(e["pick"]) - len(keep))
+            places = sorted(e["pick"], key=lambda x: (x["file"], x["start"]))
+            good = [d for d in ds if (e["id"], d["id"]) not in bad and d["class"] not in ans["types_dropped"]]
+            keep = [places[k] for d in good for k in d["picks"]]
+            cut += first * (len(ds) - len(good))
             if not keep:
                 gone += [e["id"]] * first
                 continue
-            e = {**e, "pick": keep, "pair": e["pair"] and len(keep) == len(e["pick"])}
+            e = {**e, "pick": keep, "pair": e["pair"] and len(keep) == len(e["pick"]), "n_defects": len(good)}
         (out if first else spare).append(e)
     n, cfg = Counter(), config(a.config) if a.config else CONFIG
     for e in spare:
         mc = [x for x in out if x["kind"] == "defect"]
-        if len(mc) < cfg["min_mc_instances"] or sum(len(x["pick"]) for x in mc) < cfg["min_mc_defects"]:
+        if len(mc) < cfg["min_mc_instances"] or sum(x["n_defects"] for x in mc) < cfg["min_mc_defects"]:
             out.append(e)
             n["defect from the reserve"] += 1
     if a.sp2:
@@ -444,7 +446,7 @@ def cmd_apply_audit(a) -> int:
             out.append(e)
             n["control from the reserve"] += 1
     mc = [e for e in out if e["kind"] == "defect"]
-    got = {"min_control": sum(e["kind"] == "control" for e in out), "min_mc_instances": len(mc), "min_mc_defects": sum(len(e["pick"]) for e in mc)}
+    got = {"min_control": sum(e["kind"] == "control" for e in out), "min_mc_instances": len(mc), "min_mc_defects": sum(e["n_defects"] for e in mc)}
     low = {k: f"{v} of {cfg[k]}" for k, v in got.items() if v < cfg[k]}
     write_json(a.out, {"seed": plans[0]["seed"], "instances": out})
     return emit({"status": "incomplete" if low else "ok", "below_the_minimum": low, "instances": dict(Counter(e["kind"] for e in out)), "sp2": dict(n), "mutations_removed": cut, "instances_removed": len(gone)}, INCOMPLETE if low else OK)

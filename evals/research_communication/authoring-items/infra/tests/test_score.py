@@ -93,6 +93,14 @@ class Score(Tmp):
         self.assertEqual(x["query_matches"], 0)  # a failed trial does not count
         self.assertEqual([y["defect"] for y in x["triaged_away"]], ["d2", "d2"])
 
+    def test_one_finding_is_credited_with_every_defect_it_names(self):
+        d = {"kind": "defect", "defects": {"d1": "number-changed", "d2": "systematic-removed"}}
+        _, _, r = self.score(item("B", "k1", 1, "matched", 1, defect="d1", also=["d2"]), [trial("B", "k1", 1, **d)])
+        self.assertEqual(r["arms"]["B"]["detection"]["MC"]["D"], 1.0)
+        self.assertEqual(r["arms"]["B"]["precision_on_defect_instances"]["strict"], 1.0)  # still one finding
+        code, *_ = self.score(item("B", "k1", 1, "matched", 1, defect="d1", also=["d9"]), [trial("B", "k1", 1, **d)])
+        self.assertEqual(code, 2)
+
     def two_arms(self, a, b, **kw):
         items, trials = [], []
         for i in range(14):

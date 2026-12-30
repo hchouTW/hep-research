@@ -14,7 +14,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-detector | 87 | 1504 | 0 |
 | hep-measurement | 12 | 135 | 0 |
 | hep-ml | 43 | 209 | 0 |
-| hep-review | 12 | 78 | 0 |
+| hep-review | 12 | 79 | 0 |
 | hep-statistics | 29 | 625 | 0 |
 | hep-theory | 31 | 252 | 0 |
 
@@ -360,13 +360,13 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `domains/computing.md` | hep-review | 1.8 | no | 5 | - | dbebc92ce 2026-10-29 |
 | `domains/detector.md` | hep-review | 4.8 | no | 7 | hep-detector | 1ea77d4ce 2026-11-16 |
 | `domains/index.md` | hep-review | 2.3 | yes | 112 | hep-authoring, hep-citations, hep-computing, hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory | a238b86a9 2026-12-08 |
-| `domains/manuscript.md` | hep-review | 19.8 | no | 12 | hep-authoring | e9cd9ed75 2026-12-26 |
+| `domains/manuscript.md` | hep-review | 20.9 | no | 12 | hep-authoring | e9cd9ed75 2026-12-26 |
 | `domains/statistics.md` | hep-review | 2.1 | no | 35 | hep-authoring, hep-detector, hep-measurement, hep-statistics, hep-theory | dbebc92ce 2026-10-29 |
 | `evaluation-and-claims.md` | hep-review | 5.0 | yes | 4 | - | f2530b39c 2026-12-25 |
-| `evidence-and-adjudication.md` | hep-review | 9.6 | yes | 10 | hep-authoring, hep-citations | e9cd9ed75 2026-12-26 |
+| `evidence-and-adjudication.md` | hep-review | 9.7 | yes | 10 | hep-authoring, hep-citations | e9cd9ed75 2026-12-26 |
 | `host-and-trust-boundaries.md` | hep-review | 6.5 | yes | 2 | - | 0d25b5538 2026-12-08 |
 | `storage-continuity-and-export.md` | hep-review | 3.4 | yes | 2 | - | a238b86a9 2026-12-08 |
-| `support-matrix.md` | hep-review | 7.0 | yes | 9 | hep-authoring | 2528776ae 2026-12-25 |
+| `support-matrix.md` | hep-review | 7.0 | yes | 9 | hep-authoring | 6653831d9 2026-12-30 |
 | `workflow-and-tiers.md` | hep-review | 9.6 | yes | 11 | hep-authoring, hep-citations | e9cd9ed75 2026-12-26 |
 | `applicability.md` | hep-statistics | 15.9 | no | 105 | - | 90cd2c3a5 2026-12-11 |
 | `astroparticle-statistics.md` | hep-statistics | 14.7 | yes | 16 | hep-detector, hep-measurement | f3fc539c9 2026-12-18 |

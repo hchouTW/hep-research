@@ -307,8 +307,24 @@ def apply(s: Source, picked: list[dict], case: str) -> tuple[dict, list[dict]]:
                     "severity": "major", "locations": [{"file": x["file"], "section": x["where"], "line": s.line(x["file"], a), "role": "root"}]
                     + [{"file": c["file"], "line": c["line"], "role": "conflicts-with"} for c in x["conflicts"]],
                     "original": re.sub(r"\s+", " ", t[max(0, a - 120):b + 120]), "original_text": x["old"], "mutated_text": x["new"],
-                    "mutated": re.sub(r"\s+", " ", t[max(0, a - 120):a] + x["new"] + t[b:b + 120]), "evidence": x["conflicts"]})
-    return files, out
+                    "mutated": re.sub(r"\s+", " ", t[max(0, a - 120):a] + x["new"] + t[b:b + 120]), "evidence": x["conflicts"], "picks": [k - 1]})
+    return files, joined_echoes(out)
+
+
+def joined_echoes(defects: list[dict]) -> list[dict]:
+    """The same wrong value in abstract and conclusions is one defect with two places: reviewers are told to report it once."""
+    out = []
+    for d in defects:
+        same = next((o for o in out if d["class"] in ("number-changed", "cl-changed") and (o["class"], o["original_text"], o["mutated_text"]) == (d["class"], d["original_text"], d["mutated_text"])), None)
+        if same is None:
+            out.append(d)
+            continue
+        same["locations"] += [x for x in d["locations"] if x not in same["locations"]]
+        same["evidence"] += [x for x in d["evidence"] if x not in same["evidence"]]
+        same["picks"] += d["picks"]
+        same["nature"] += " The same wrong value stands in the other place marked root."
+        same["mutated"] += " [...] " + d["mutated"]
+    return out
 
 
 def only_difference(s, picked: list[dict], delivered) -> str:
@@ -483,7 +499,7 @@ def build_one(e: dict, papers: Path, out: Path, seed: int, use: dict, a) -> dict
             return {"id": case, "status": "too-few-candidates", "found": len(picked)}
         files, defects = apply(s, picked, case)
     if kind == "natural":  # the authors' own correction, confirmed by the user: the first version is delivered unchanged
-        defects = [{"id": f"{case}-d{k}", "class": "natural", "mc": "SP2", "severity": "major", "nature": f"The authors corrected this passage later. Corrected text: {h['corrected'][:600]}",
+        defects = [{"id": f"{case}-d{k}", "class": "natural", "mc": "SP2", "severity": "major", "nature": f"The authors corrected this passage later. First version: {h['first'][:600]} Corrected text: {h['corrected'][:600]}",
                     "locations": [{"file": s.main, "section": "text", "line": h["line"], "role": "root"}], "original": h["first"], "original_text": h["first"],
                     "mutated_text": "", "mutated": h["first"], "evidence": [], "comment": e["comment"]} for k, h in enumerate(e["gold"], 1)]
     why = only_difference(s, picked, lambda f: files[f])

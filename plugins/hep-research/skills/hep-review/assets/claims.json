@@ -591,6 +591,12 @@
      },
      "from": "experimental",
      "to": "evaluated-scope"
+    },
+    {
+     "at": "2026-12-30",
+     "from": "evaluated-scope",
+     "reason": "new-failure-type",
+     "to": "needs-reassessment"
     }
    ],
    "id": "hep-review/manuscript-review",
@@ -756,7 +762,7 @@
     },
     "tier": "R2"
    },
-   "state": "evaluated-scope"
+   "state": "needs-reassessment"
   }
  ],
  "note": "written by docs/dev/hep-review/g3/make_claims.py through the claim lifecycle; checked by evaluation.check_registry"
