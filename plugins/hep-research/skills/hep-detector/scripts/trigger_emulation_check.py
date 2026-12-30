@@ -187,6 +187,18 @@ def _read_csv(path):
     return CsvColumns(dict(zip(header, columns)))
 
 
+def _root_columns(tree):
+    """Column name -> array, each branch read by itself. arrays() and iterate() of uproot evaluate the formulas (aliases)
+    that a TTree stores, as Python code of whoever wrote the file; an RNTuple stores none."""
+    if tree.classname == "ROOT::RNTuple":
+        return dict(tree.arrays(library="np"))
+    skip = ("UnknownInterpretation", "AsGrouped")  # not readable, or only the parent of the branches that hold the data
+    names = dict.fromkeys(name for name, branch in tree.iteritems(recursive=True, full_paths=False)
+                          if type(branch.interpretation).__name__ not in skip)
+    # members of split objects can share a name; as with arrays(), a name stands for tree[name], not for the last of them
+    return {name: tree[name].array(library="np") for name in names}
+
+
 def _read_root(path, tree):
     try:
         import uproot
@@ -198,7 +210,11 @@ def _read_root(path, tree):
     with uproot.open(path) as handle:
         if tree not in handle:
             raise InputError(f"{path}: no tree '{tree}'")
-        return dict(handle[tree].arrays(library="np"))
+        found = handle[tree]
+        kind = getattr(found, "classname", type(found).__name__)
+        if not (kind == "ROOT::RNTuple" or isinstance(found, uproot.behaviors.TTree.TTree)):  # TNtuple, TChain and own classes are TTrees
+            raise InputError(f"{path}: '{tree}' is a {kind}, not a TTree or an RNTuple")
+        return _root_columns(found)
 
 
 def read_input(path: Path, tree: str | None = None):

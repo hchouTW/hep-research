@@ -3,6 +3,13 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+- hep-detector, security: `trigger_emulation_check.py` and `coincidence_logic.py`, which uses its reader, no longer evaluate formulas (aliases) that a
+  ROOT file holds. Since 0.94.0 the reader used `arrays()` of uproot, which can evaluate stored aliases as Python code: do not use those releases on ROOT
+  files from others. Each branch is now read by itself, as in `train_bdt.py` since 0.99.1. Results change only where a stored alias had taken the place of
+  a branch. A `--tree` that names a branch, a field or a histogram is refused (exit 2).
+
 ## 0.99.1 (2026-12-30)
 
 Patch release: one security correction of `train_bdt.py`. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
