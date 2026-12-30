@@ -3,7 +3,9 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
-## Unreleased
+## 0.99.2 (2026-12-30)
+
+Patch release: corrections of the ROOT reading in `trigger_emulation_check.py`, `coincidence_logic.py` and `train_bdt.py`. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
 
 - hep-detector, security: `trigger_emulation_check.py` and `coincidence_logic.py`, which uses its reader, no longer evaluate formulas (aliases) that a
   ROOT file holds. Since 0.94.0 the reader used `arrays()` of uproot, which can evaluate stored aliases as Python code: do not use those releases on ROOT
