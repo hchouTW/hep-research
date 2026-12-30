@@ -37,7 +37,9 @@ Subcommands:
                     OFF count M ~ Pois(tau b) or a Gaussian measurement, e from a binomial count K of M trials or a
                     Gaussian measurement (or known); the interval {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, s-hat
                     the MLE bounded at s >= 0, z = Phi^-1((1 + CL)/2) (two-sided, so the interval goes over from an
-                    upper limit to two-sided without a choice; profile fits are the engine's). Below the
+                    upper limit to two-sided without a choice; profile fits take the exact minimum of the
+                    convex problem; replaced_fits counts the engine's fits that failed or stopped above it, for the
+                    asymptotic interval, the toys' generation points and the toy construction). Below the
                     asymptotic-counts threshold the asymptotic interval needs calibration: with --toys the engine's
                     Feldman-Cousins construction on this model replaces it (method switched), without toys the run is
                     incomplete (exit 3) and the asymptotic interval is reported under not_used.
@@ -115,6 +117,7 @@ from core.stats import applicability  # noqa: E402
 from core.stats import intervals as iv  # noqa: E402
 from core.stats import model_spec as ms  # noqa: E402
 from core.stats import toy_ensemble as te  # noqa: E402
+from core.stats.fit_diagnostics import EDM_TOL  # noqa: E402
 
 LABEL = "[General method]"
 ENTRY = "skills/hep-statistics/scripts/rare_event_limits.py"   # key of the declarations in the applicability table
@@ -132,6 +135,10 @@ MIN_EXPECTED_COUNT = 10.0       # [Proposal] the asymptotic-counts screen of rol
 ASIMOV_MIN_BACKGROUND = 10.0    # [Proposal] background below which the Asimov discovery signal is replaced (fog)
 TABLE_TOL = 1e-12               # run-time calibration against the registered table
 REFIT_AGREE = 1e-10             # two refits of a failed Rolke conditional fit must agree this well in NLL
+EXACT_EVENT = "rolke_exact_minimum"   # fit_diagnostics event: fits replaced by the exact minimum of the Rolke model
+REPLACED_USES = ("asymptotic_interval", "toy_generation", "toy_construction")   # the keys of replaced_fits
+IMPOSSIBLE_NLL = 1e300          # stands for +inf at probability 0 (n > 0, s = b = 0): the engine takes finite values only
+CONSTANT_AUX = 1e-3             # toys with equal auxiliary counts at least this probable do not decide the ensemble check
 ON_BOUND = 1.0                  # e sits on its lower bound 1e-9 when within ON_BOUND x 1e-9 of it
 _ND = NormalDist()
 _LOADED: dict = {}
@@ -525,7 +532,8 @@ class RolkeSetup:
                 self.bkg = ("gaussian", b, float(sigma_b))
             else:
                 self.bkg = ("known", b, None)
-            b0 = max(b, 1e-3)
+            # a known background is the value itself; 1e-3 is only the start of a fitted one (not on its bound 0)
+            b0 = b if self.bkg[0] == "known" else max(b, 1e-3)
         else:
             raise RareError("give the background: --b (known), --b with --sigma-b, or --off with --tau")
         if eff_trials is not None or eff_passed is not None:
@@ -550,6 +558,8 @@ class RolkeSetup:
         rows.append({"name": "e", "role": "fixed" if self.eff[0] == "known" else "nuisance", "init": min(e0, e_top),
                      "lower": 1e-9, "upper": e_top})
         self.rows = rows
+        self.generated: dict = {}   # signal -> (aux, generation point) of its first toys, for the ensemble check
+        self.replaced = dict.fromkeys(REPLACED_USES, 0)   # fits replaced by the exact minimum, by use
         self.aux0 = [self.bkg[1] if self.bkg[0] != "known" else 0.0,
                      self.eff[1] if self.eff[0] != "known" else 0.0]
 
@@ -563,6 +573,46 @@ class RolkeSetup:
         e, lo = th[2], self.rows[2]["lower"]
         return ("e", e, lo) if e - lo <= ON_BOUND * lo else None
 
+    def impossible(self, n, s) -> bool:
+        """True when n events have probability 0 at the signal s: no signal and a known background of 0."""
+        return n > 0 and s == 0 and self.bkg[0] == "known" and self.bkg[1] == 0
+
+    def ensemble_undecidable(self, declared: str, aux, generation) -> float | None:
+        """A bound on the probability that toys of the declared kind are as constant as these, when it is too high to decide the
+        shared ensemble-consistency condition; None when the check decides. Where the generation points or the auxiliary counts vary
+        between the toys, it always decides. Constant ones are what conditional-fluctuated-aux gives when every toy draws the
+        same counts. If one toy gives them with probability p, all T toys show some set of counts at most as probable with
+        probability sum p_k^T <= p^(T - 1): undecided from CONSTANT_AUX on, so a correct run fails at most that often at
+        a signal value. With a known
+        background and efficiency unconditional-prior draws nothing and equals the other ensembles (probability 1), and one
+        toy cannot vary (probability 1)."""
+        if not aux or not generation or any(r != aux[0] for r in aux) or any(r != generation[0] for r in generation):
+            return None
+        if declared == "unconditional-prior" and (len(aux) < 2 or self.bkg[0] == self.eff[0] == "known"):
+            return 1.0
+        if declared != "conditional-fluctuated-aux":
+            return None
+        p = 1.0 if len(aux) < 2 else math.exp((len(aux) - 1) * self._ln_aux(aux[0], generation[0]))
+        return p if p >= CONSTANT_AUX else None
+
+    def _ln_aux(self, aux, th) -> float:
+        """ln of the probability of the auxiliary counts of one toy at th = (s, b, e); -inf for a Gaussian one, which never
+        repeats. A toy without a passed trial is not generated."""
+        total = 0.0
+        if self.bkg[0] == "poisson":
+            total -= _pois_nll(aux[0], self.bkg[2] * th[1])
+        elif self.bkg[0] == "gaussian":
+            return -math.inf
+        if self.eff[0] == "gaussian":
+            return -math.inf
+        if self.eff[0] == "binomial":
+            k, m, e = aux[1], self.eff[2], th[2]
+            if e >= 1:
+                return total if k == m else -math.inf
+            total += (math.lgamma(m + 1) - math.lgamma(k + 1) - math.lgamma(m - k + 1) + k * math.log(e)
+                      + (m - k) * math.log1p(-e) - math.log(-math.expm1(m * math.log1p(-e))))
+        return total
+
     def limit_at_infinite_s(self):
         """With a Gaussian efficiency, the limit of the profile NLL as s -> infinity (then e -> 0 with e s finite): the
         fit with e fixed at its mean (s and b free) plus (mean / width)^2 / 2, the efficiency term at e = 0; None when
@@ -572,8 +622,9 @@ class RolkeSetup:
         kind, value, width = self.bkg
         bkg = {"known": {"b": value}, "gaussian": {"b": value, "sigma_b": width}, "poisson": {"off": value, "tau": width}}
         fixed = RolkeSetup(self.n, **bkg[kind], eff=self.eff[1])
+        fixed.replaced = self.replaced   # its fit belongs to the asymptotic interval
         try:
-            fit = iv.Problem(fixed.model(), "s").fit(None, None)
+            fit = _RolkeProblem(fixed.model(), fixed).fit(None, None)
         except ms.ModelEvaluationError:   # the limit cannot be evaluated: rolke reports limit_not_evaluated
             return math.nan
         return fit.nll + 0.5 * (self.eff[1] / self.eff[2]) ** 2 if fit.ok and math.isfinite(fit.nll) else math.nan
@@ -604,6 +655,8 @@ class RolkeSetup:
         box: list = []
 
         def nll(th, blk):
+            if setup.impossible(blk["observed"][0], th[0]):
+                return IMPOSSIBLE_NLL
             return setup.nll_parts(th, blk["observed"][0], blk["aux"])
 
         def draw_aux(rng, th):
@@ -626,10 +679,12 @@ class RolkeSetup:
             aux0 = list(setup.aux0) if aux_obs is None else list(aux_obs)
             th_gen = list(th)
             if kind.startswith("conditional"):
-                prob = _RolkeProblem(box[0], setup)
+                prob = _RolkeProblem(box[0], setup, "toy_generation")
                 fit = prob.fit({"observed": [float(setup.n)], "aux": aux0}, th[0])
-                if fit.ok:
-                    th_gen = list(fit.x)
+                if not fit.ok:
+                    raise iv.FitFailed(f"fit-converged: the fit for the generation point of the toys failed at s = "
+                                       f"{th[0]:g}: {fit.reasons}")
+                th_gen = list(fit.x)
 
             def generate(rng, index):
                 t = list(th_gen)
@@ -648,7 +703,11 @@ class RolkeSetup:
                         raise te.ToyFailure("generation_failed")
                 main = [float(ms.poisson_draw(rng, max(t[2] * t[0] + t[1], 0.0)))]
                 aux = draw_aux(rng, t) if kind in ("conditional-fluctuated-aux", "unconditional-prior") else aux0
-                return ms.Toy(main, tuple(aux), tuple(t))
+                toy = ms.Toy(main, tuple(aux), tuple(t))
+                seen = setup.generated.setdefault(th[0], [])
+                if len(seen) < iv.ENSEMBLE_SAMPLE_TOYS:
+                    seen.append((list(toy.aux), list(toy.theta_gen)))
+                return toy
             return generate
 
         doc = {"schema": ms.SCHEMA, "mode": "opaque", "parameters": [dict(r) for r in self.rows],
@@ -677,13 +736,107 @@ class _RolkeProblem(iv.Problem):
     the fitter's finite-difference step and its bound tolerance in e, so a fit in e stops on the bound
     (boundary_not_a_minimum) or beside the minimum. In u the efficiency term has the curvature m e (1 - e) and no
     nearby edge. The bounds are the images of those of e; the returned point is in e. With k = m the minimum is the
-    bound itself and the fit in e is kept."""
+    bound itself and the fit in e is kept.
 
-    def __init__(self, model, setup: RolkeSetup) -> None:
+    The result is the exact minimum (exact_minimum) whenever that is finite and not above the fitted one: an end close to
+    the unbounded width moves by per cents with the 1e-5 in the NLL that the fit's verdict allows. The fit counts as
+    replaced only when it did not converge or converged more than EDM_TOL above the exact minimum. Each fit is counted once in the log, by its
+    final verdict, and a replaced one also as the event EXACT_EVENT. A fit whose exact minimum has an infinite NLL stays
+    failed, and so does one whose exact minimum is not finite or cannot be computed in double precision. setup.replaced counts the replaced fits by their use (REPLACED_USES)."""
+
+    def __init__(self, model, setup: RolkeSetup, use: str = "asymptotic_interval") -> None:
         super().__init__(model, "s")
-        self.setup = setup
+        self.setup, self.use = setup, use
 
     def fit(self, dataset=None, mu: float | None = None, starts=()) -> iv.Fit:
+        log, self.log = self.log, iv.FitLog()   # one record per fit: the final verdict
+        try:
+            found = self._numerical_fit(dataset, mu, starts)
+        finally:
+            self.log = log
+        try:
+            exact = self.exact_minimum(dataset, mu)
+        except (ArithmeticError, ValueError, ms.ModelEvaluationError):   # beyond the range of a double: no exact point
+            exact = None
+        if exact is not None and all(map(math.isfinite, (exact.nll, *exact.x))):
+            if not found.ok or found.nll - exact.nll > EDM_TOL:
+                log.events[EXACT_EVENT] += 1
+                self.setup.replaced[self.use] += 1
+            if not found.ok or exact.nll <= found.nll:
+                found = exact
+        log.record(iv._Verdict(found))   # type: ignore[arg-type]  (duck-typed as intervals.Problem.fit does)
+        return found
+
+    def exact_minimum(self, dataset=None, mu: float | None = None) -> iv.Fit:
+        """The minimum over (b, e) at s = mu, or over (s, b, e) when mu is None, without a step size or a tolerance in
+        the NLL. At fixed s the NLL is convex in (b, e): the Poisson mean e s + b is linear in both and each auxiliary
+        term is convex. So b has a closed form (_background), and the score in e with b profiled,
+        s (1 - n / (e s + b(e))) + d(efficiency term)/de, never falls with e: bisection in ln(e / (1 - e)) finds its
+        only zero, or the bound it points to. With s free, e s is a free mean >= 0, so e and b sit at their auxiliary
+        estimates and s = (n - b) / e, or s = 0 when n <= b."""
+        blocks = dataset or self.model.blocks
+        n, (aux_b, aux_e) = blocks["observed"][0], blocks["aux"]
+        low, top = self.lower[2], self.upper[2]
+        kind, value, width = self.setup.eff
+
+        def efficiency_slope(e, fail):
+            if kind == "gaussian":
+                return (e - aux_e) / (width * width)
+            return -aux_e / e + ((width - aux_e) / fail if width > aux_e else 0.0)
+
+        def slope(e, fail, s):
+            nu = e * s + self._background(e * s, n, aux_b)
+            return (s * (1.0 - n / nu) if s > 0 and n > 0 else s) + efficiency_slope(e, fail)
+
+        def best_e(s):
+            if kind == "known":
+                return value
+            if slope(low, 1.0 - low, s) >= 0:
+                return low
+            if (top < 1.0 or kind == "gaussian" or width <= aux_e) and slope(top, 1.0 - top, s) <= 0:
+                return top
+            a, c = math.log(low / (1.0 - low)), 40.0   # 1 - e at u = 40 is 4e-18: e = 1 in double precision
+            while c - a > 1e-14 * max(1.0, abs(a), abs(c)):
+                u = 0.5 * (a + c)
+                if u in (a, c):
+                    break
+                if slope(1.0 / (1.0 + math.exp(-u)), 1.0 / (1.0 + math.exp(u)), s) < 0:
+                    a = u
+                else:
+                    c = u
+            return min(max(1.0 / (1.0 + math.exp(-0.5 * (a + c))), low), top)
+        if mu is None:
+            e, b = best_e(0.0), self._background(None, None, aux_b)
+            s = max(n - b, 0.0) / e
+        else:
+            s = float(mu)
+            e = best_e(s)
+        if mu is not None or s == 0:
+            b = self._background(e * s, n, aux_b)
+        x = [s, b, e]
+        at = {i: side for i in self.free if i != self.p or mu is None
+              for bound, side in ((self.lower[i], "lower"), (self.upper[i], "upper")) if x[i] == bound}
+        return iv.Fit(x, self.model.nll(x, dataset), True, [], at, {"ok": True, "method": EXACT_EVENT} if at else None)
+
+    def _background(self, signal, n, aux_b) -> float:
+        """argmin over b >= 0 of the count term at the mean signal + b plus the background term; without the count
+        term (signal None) the background term's own minimum."""
+        kind, value, width = self.setup.bkg
+        if kind == "known":
+            return self.setup.rows[1]["init"]   # the value the model holds b at
+        if signal is None:
+            return aux_b / width if kind == "poisson" else max(aux_b, 0.0)
+        if kind == "poisson":   # (1 + tau) b^2 + (signal (1 + tau) - n - off) b - off signal = 0
+            a, h = 1.0 + width, signal * (1.0 + width) - n - aux_b
+        else:                   # with y = signal + b: y^2 + (sigma_b^2 - aux_b - signal) y - n sigma_b^2 = 0
+            a, h = 1.0, width * width - aux_b - signal   # not width ** 2, which raises OverflowError
+        c = aux_b * signal if kind == "poisson" else n * (width * width)
+        root = math.sqrt(h * h + 4.0 * a * c)
+        v = 2.0 * c / (h + root) if h > 0 else (root - h) / (2.0 * a)
+        return v if kind == "poisson" else max(v - signal, 0.0)
+
+    def _numerical_fit(self, dataset, mu: float | None, starts) -> iv.Fit:
+        """intervals.Problem.fit, in ln(e / (1 - e)) when k < m."""
         aux = (dataset or self.model.blocks)["aux"]
         if self.setup.eff[0] != "binomial" or not 0 < aux[1] < self.setup.eff[2]:
             return super().fit(dataset, mu, starts)
@@ -715,6 +868,36 @@ class _DomainRun(iv.Run):
         self.reg = iv.xp.registry()
         self.model, self.prob = model, prob
         self.ensemble_sample = []
+
+    def context(self, op: str) -> applicability.Context:
+        """intervals.Run.context whose ensemble check knows how probable equal auxiliary counts are."""
+        ctx = super().context(op)
+        shared = ctx.ensemble
+
+        setup = self.prob.setup
+
+        def ensemble(declared, aux=None, generation=None, conditional=None):
+            if setup.ensemble_undecidable(declared, aux, generation) is None:
+                return shared(declared, aux, generation, conditional)
+            # the engine inspects the first toys of the first grid value only: take the grid value whose toys tell most
+            least = None
+            for s, toys in setup.generated.items():
+                counts, points = [t[0] for t in toys], [t[1] for t in toys]
+                p = setup.ensemble_undecidable(declared, counts, points)
+                if p is None:
+                    return shared(declared, counts, points, conditional)
+                if least is None or p < least[0]:
+                    least = (p, s, len(toys))
+            p, s, count = least
+            item = shared(declared, aux, generation, conditional, undecidable=(
+                f"all {count} inspected toys at the signal {s:g}, and those at every other grid value, have the same auxiliary "
+                f"counts and generation point, which {declared} gives there with probability {p:.3g} or less: this ensemble cannot be "
+                "told from one with fixed counts"))
+            if item is not None:
+                item["evidence"].update(probability_equal_toys=p, inspected_toys=count, signal=s)
+            return item
+        ctx.ensemble = ensemble   # type: ignore[method-assign]
+        return ctx
 
 
 class _Profile:
@@ -783,7 +966,7 @@ def _profile_crossing(prof: _Profile, glob: iv.Fit, level: float, start: float, 
             lo, hi = (mid, hi) if inside else (lo, mid)
         else:
             lo, hi = (lo, mid) if inside else (mid, hi)
-        if hi - lo <= 1e-7 * max(1.0, hi):
+        if hi - lo <= 1e-7 * hi:   # relative: an end near 0 keeps its digits
             break
     return hi if direction > 0 else lo
 
@@ -857,6 +1040,7 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     mexp = setup.min_expected(glob.x)
     parts: list = [own]
     if toys is None:
+        out["replaced_fits"] = dict(setup.replaced)
         item = own.check("asymptotic-counts", mexp)
         if item["result"] == "pass":
             out.update(interval={"lower": asym["lower"], "upper": asym["upper"]}, rolke=asym,
@@ -870,8 +1054,12 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     args = argparse.Namespace(command="neyman", cl=cl, ordering="feldman-cousins", statistic="q-mu", step=None,
                               plain_construction=False, toys=n_toys, seed=seed, ensemble=ensemble, theta_gen=None,
                               poi_range=[lo, hi], points=points, allow_plugin=False, extension_registry=None)
-    run = _DomainRun(args, options, model, _RolkeProblem(model, setup))
+    run = _DomainRun(args, options, model, _RolkeProblem(model, setup, "toy_construction"))
     res = iv.run_neyman(run, args)
+    for row in (res.get("construction") or {}).get("rows", []):
+        if setup.impossible(setup.n, row["mu"]):
+            row["tests"]["two-sided"]["t_obs"] = None   # IMPOSSIBLE_NLL is never printed
+            row["note"] = "the observed count has probability 0 at this signal (no background): t is infinite"
     calibrated = res.get("interval")
     own.check("asymptotic-counts", mexp, calibration={
         "method": "Feldman-Cousins neyman construction with toys on the same model (core/stats/intervals.py)",
@@ -883,6 +1071,7 @@ def rolke(setup: RolkeSetup, cl: float, options, toys=None) -> tuple[dict, list]
     for k in ("status", "incomplete_reasons", "warnings", "empty"):
         if k in res:
             out[k] = res[k]
+    out["replaced_fits"] = dict(setup.replaced)
     parts.insert(0, run)
     return out, parts
 

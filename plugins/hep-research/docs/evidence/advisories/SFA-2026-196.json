@@ -1,0 +1,60 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-196",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "SHAPE-LIMIT-SIGNAL-UNIT"
+ ],
+ "summary": "likelihood_limits.py shape-significance, shape-limit and contour: with signal yields below about 1e-5 events per unit strength the significance could be near 0 with exit 0 (0.0016 instead of 0.73); with yields above about 1e4 the best fit was wrong (1.374 instead of 1.304 at 1.6e6), while the significance moved by at most 0.004; for other yields far from one the fits were reported as failed.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/likelihood_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the search from mu = 0.1 was added in this commit; 0.93.0 was run, earlier versions were not",
+    "fixed_commit": "69f826321321c3981b1a3486e6b47a57908f37f0",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "asymptotic significance",
+   "best-fit signal strength",
+   "limits and contours that start from this fit"
+  ],
+  "bias": "small yields: the significance is too small (near 0) and the best fit too close to 0; large yields: the best fit is off in both directions",
+  "trigger": "signal yields of 1e-5 events or less, or of about 1e4 events or more, per unit strength (a cross-section unit)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/likelihood_limits.py"
+   ],
+   "how_to_recognize": "a shape-significance, shape-limit or contour result whose signal yields sum to less than 1e-4 or to more than 1e3 events per unit strength"
+  }
+ },
+ "remedy": "Repeat the command with the fixed version, or scale the signal yields to about one event.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/4d36e2a5301461e19020b7af4abb5d1a1a04da48",
+  "https://github.com/hchouTW/hep-research/commit/69f826321321c3981b1a3486e6b47a57908f37f0"
+ ]
+}

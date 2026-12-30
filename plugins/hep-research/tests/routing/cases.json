@@ -6051,7 +6051,9 @@
     "Cherenkov/RICH"
    ],
    "set": "SIMCAL",
-   "note": "as st-simcal-nat-2: which parameters a detector type exposes belongs to hep-detector"
+   "handover_from": "hep-statistics",
+   "handover_text": "detector types and their parameters: load hep-detector",
+   "note": "as st-simcal-nat-2: which parameters a detector type exposes belongs to hep-detector; the simcal row of hep-statistics hands detector types over"
   },
   {
    "id": "st-simcal-ml-1",
@@ -6085,7 +6087,10 @@
    "expected_primary": "hep-statistics",
    "trigger_terms": [],
    "set": "SIMCAL",
-   "natural": true
+   "natural": true,
+   "handover_from": "hep-detector",
+   "handover_text": "Tuning simulator parameters to data",
+   "note": "the fit belongs to hep-statistics (simcal.md, table of owners); the hand-off table of hep-detector sends it there before the fit is planned"
   },
   {
    "id": "st-simcal-nat-3",

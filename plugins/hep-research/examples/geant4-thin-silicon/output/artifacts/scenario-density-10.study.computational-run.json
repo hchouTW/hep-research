@@ -15,11 +15,11 @@
   "input_manifest": [
    {
     "path": "study-sp.json",
-    "sha256": "e7735b1fa799ec353e3a164e929d0983a2c885a1f3574e5f1016d3b34bdba079"
+    "sha256": "255d496ef8fb3645c00a28b5df1b6003ee8498f0e6a74615b66229ed49dd2fd1"
    },
    {
     "path": "output/scenarios/density-10.benchmarks.json",
-    "sha256": "d94f7a416df420b556f2cb01ecec3b3b452cff06a5f575fe5d821193c4d42b13"
+    "sha256": "cdba422733e395331a73433203a48bee7d06c8ae2ca5d5eaa1b6d22817755f17"
    },
    {
     "path": "output/convergence-sp.json",
@@ -48,7 +48,7 @@
       "sha256": "3df4a381c6b1d0538b6c71d537a8592e5df557fd03ea1493466b4a4aa2eca048"
      },
      "configuration_gap": null,
-     "detection_limit_relative": 0.1338039337790409,
+     "detection_limit_relative": 0.13412457446670162,
      "estimator": "batch means of block means",
      "geant4": 14.956526848479669,
      "geant4_dof": 15,
@@ -67,48 +67,50 @@
        {
         "at_claimed_detection_limit": true,
         "csv": null,
-        "detection_limit_relative": 0.13357111489637238,
+        "detection_limit_relative": 0.1338919621506126,
         "injected": "silicon density x 1.038 on the Geant4 side (reference keeps 2.329 g/cm3)",
         "injected_relative": 0.038,
         "relative_difference": 0.036212073161258074,
         "run_record": "../../recorded/runs/sp-control.computational-run.json",
-        "se_of_shift": 0.0014552655586837823,
-        "shift": -0.06097505689043007,
+        "se_of_shift": 0.0014529067869500608,
+        "shift": -0.06088033949237942,
         "sign": "-",
         "status": "caught",
         "summary": "../../recorded/blocks/sp-control.json",
+        "tolerance_total": 0.03222997023402549,
         "verdict_on_control": "fail"
        },
        {
         "at_claimed_detection_limit": true,
         "csv": null,
-        "detection_limit_relative": 0.1338039337790409,
+        "detection_limit_relative": 0.13412457446670162,
         "injected": "silicon density x 0.960 on the Geant4 side (reference keeps 2.329 g/cm3)",
         "injected_relative": -0.04,
         "relative_difference": -0.04156097251946652,
         "run_record": "../../recorded/runs/sp-control-minus.computational-run.json",
-        "se_of_shift": 0.0015769889689564312,
-        "shift": -0.1388528578836146,
+        "se_of_shift": 0.0015745172501850564,
+        "shift": -0.13865338517310402,
         "sign": "-",
         "status": "caught",
         "summary": "../../recorded/blocks/sp-control-minus.json",
+        "tolerance_total": 0.032878587362009805,
         "verdict_on_control": "fail"
        }
       ],
-      "detection_limit_relative": 0.1338039337790409,
+      "detection_limit_relative": 0.13412457446670162,
       "detection_limit_sign": "-",
       "status": "caught"
      },
      "reference": {
-      "source": "Bethe mean rate, PDG RPP 2024, Passage of particles through matter (pdg.lbl.gov/2024/reviews/rpp2024-rev-passage-particles-matter.pdf), eq. 34.5, with I, Z/A, density and Sternheimer parameters from the study spec (PDG Atomic and Nuclear Properties, silicon, 2024 edition: density 2.329 g/cm3, A 28.0855(3) g/mol (Z/A = 14/28.0855), I 173.0 eV, Sternheimer coefficients a, k, x0, x1, Cbar, delta0 from the header of MUE/muE_silicon_Si.txt (refdata/pdg-silicon-2024.json); never from the Geant4 material dump)",
+      "source": "Bethe mean rate, PDG RPP 2024, Passage of particles through matter (pdg.lbl.gov/2024/reviews/rpp2024-rev-passage-particles-matter.pdf), eq. 34.5, with I, Z/A, density and Sternheimer parameters from the study spec (PDG Atomic and Nuclear Properties, silicon, 2024 edition: density 2.329 g/cm3, A 28.0855(3) g/mol (Z/A = 14/28.0855), I 173.0 eV, Sternheimer coefficients a, k, x0, x1, Cbar, delta0 from the header of MUE/muE_silicon_Si.txt (refdata/pdg-silicon-2024.json), radiation length 21.82 g/cm2 / 2.329 g/cm3 (PDG 2024, core/constants/data/elements-ciaaw-pdg-2024.json); never from the Geant4 material dump)",
       "validity": "0.1 <~ beta gamma <~ 1000, accuracy a few percent",
       "version": "RPP 2024"
      },
      "reference_value": 13.632877846910775,
      "relative_difference": 0.0970924126536375,
-     "relative_se": 0.0012504190374127682,
+     "relative_se": 0.0012483623022651294,
      "scope": {
-      "detection_limit_relative": 0.1338039337790409,
+      "detection_limit_relative": 0.13412457446670162,
       "detection_limit_sign": "-",
       "energy_MeV": 100.0,
       "material": "Si_study",
@@ -131,16 +133,24 @@
      "thin_slab_approximation": {
       "bethe_at_entry": 13.610500974233627,
       "bethe_at_mean_energy": 13.632877846910775,
+      "loss_fraction": 0.0044869580545439,
+      "loss_ratio_response": 0.9983551632803876,
+      "mean_energy_error": 2.0711457904276642e-07,
+      "path_excess": 9.958474362320893e-06,
+      "radiation_length_from_spec": true,
+      "radiation_length_g_cm2": 21.820401,
+      "reference_error": 1.016558894136366e-05,
+      "reference_error_limit": 0.003,
       "relative_change": 0.0016440888340194116
      },
      "tolerance": {
       "parts": {
        "binning": 0.0,
        "k_sigma": 3,
-       "mc_statistics": 0.003419271766874039,
+       "mc_statistics": 0.0037450869067953882,
        "reference_accuracy": 0.03
       },
-      "total": 0.03341927176687404
+      "total": 0.03374508690679539
      },
      "validation_evidence": false,
      "verdict": "fail",
@@ -214,7 +224,7 @@
    "evidence_overlap_version": 1,
    "gaps": [
     "stopping-power: negative controls in one direction only: the detection limit is claimed for sign - only",
-    "stopping-power failed: relative difference +0.09709 beyond the tolerance 0.03342 (Bethe mean rate, PDG RPP 2024, Passage of particles through ...)",
+    "stopping-power failed: relative difference +0.09709 beyond the tolerance 0.03375 (Bethe mean rate, PDG RPP 2024, Passage of particles through ...)",
     "no reference benchmark is validation evidence for this study (R5 not met)"
    ],
    "highest_usable_label": "unvalidated",
@@ -306,7 +316,7 @@
    },
    {
     "name": "geant4_benchmarks.py",
-    "version": "b341ab525a5e4927"
+    "version": "85d75febaa9496ba"
    }
   ]
  },
@@ -397,6 +407,7 @@
  "provenance": {
   "code_paths": [
    "contracts/__init__.py",
+   "contracts/hidden_value.py",
    "contracts/protected_use.py",
    "contracts/schema.py",
    "contracts/semver.py",
@@ -444,7 +455,7 @@
  "unresolved_inputs": [],
  "versions": {
   "contracts": "3.40.0",
-  "plugin": "0.93.0",
+  "plugin": "0.95.0",
   "profiles": {}
  }
 }

@@ -231,8 +231,8 @@ def minimize(problem, ref: L.Reference, beta0: np.ndarray, max_steps: int = 200,
         free = np.ones(b.size, bool)
         for i in fixed:
             free[i] = False
-        at_lo = (b <= lo + 1e-12) & (g > 0)
-        at_hi = (b >= hi - 1e-12) & (g < 0)
+        at_lo = (b <= lo) & (g > 0)                   # b is clipped onto its bounds: no tolerance, which would need a unit
+        at_hi = (b >= hi) & (g < 0)
         free &= ~(at_lo | at_hi)
         fi = np.flatnonzero(free)
         if fi.size == 0:                              # every component fixed or at an active bound

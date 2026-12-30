@@ -17,8 +17,8 @@ Method: block_k = D_k R_k D_k with D_k = diag(sigma_k) (absolute, or "relative" 
   exp-time       R_ij = exp(-|t_i - t_j| / tau) (tau > 0; the time-bin recipe of time-series-inference.md)
   matrix         R given by the user (a correlation matrix, unit diagonal)
 The total is the sum of the blocks. Each block and the total are checked for symmetry and positive
-semi-definiteness (smallest eigenvalue >= -1e-10 x the largest |entry|); a block that is not PSD is reported and the
-run fails (exit 1): nothing is repaired or clipped.
+semi-definiteness (smallest eigenvalue >= -1e-10 for the matrix scaled to unit diagonal, in any unit); a block that
+is not PSD is reported and the run fails (exit 1): nothing is repaired or clipped.
 scan: the same build with one source's length (length, log10-gauss or exp-time tau, or ar1 rho) set to each value of
 --lengths; with "residuals" in the input, chi2 = r^T C^-1 r is reported per value, so the dependence is seen.
 
@@ -226,6 +226,9 @@ def time_correlation(np, t, tau: float):
     return np.exp(-np.abs(np.subtract.outer(t, t)) / tau)
 
 
+PSD_TOL = -1e-10   # smallest eigenvalue accepted for a matrix scaled to unit diagonal (rounding)
+
+
 def correlation(np, src, doc, n):
     model = src["model"]
     if model == "none":
@@ -271,11 +274,25 @@ def correlation(np, src, doc, n):
     return np.exp(-np.abs(np.subtract.outer(t, t)) / p)
 
 
-def _check(np, m):
-    scale = max(1.0, float(np.abs(m).max())) if m.size else 1.0
-    ev = float(np.linalg.eigvalsh(0.5 * (m + m.T)).min()) if m.size else 0.0
-    return {"min_eigenvalue": ev, "symmetric": bool(np.allclose(m, m.T, rtol=0, atol=1e-12 * scale)),
-            "psd": bool(ev >= -1e-10 * scale and np.allclose(m, m.T, rtol=0, atol=1e-12 * scale))}
+def _check(np, m, scaled=None):
+    """Symmetry and positive semidefiniteness, judged on the matrix scaled to unit diagonal: the size and unit of the
+    values do not matter, and a small block (a falling flux) is not hidden behind large entries elsewhere. A point
+    without variance must have no covariance either. scaled: m divided by its errors before they are multiplied (the square
+    of an error below 1e-162 is 0 in m). min_eigenvalue is that of m itself."""
+    if not m.size:
+        return {"min_eigenvalue": 0.0, "symmetric": True, "psd": True}
+    sym = 0.5 * (m + m.T)
+    given, m = m, m if scaled is None else scaled
+    d = np.diag(m)
+    on = d > 0
+    root = np.sqrt(d[on])
+    r = m[np.ix_(on, on)] / root[:, None] / root
+    symmetric = bool(np.allclose(r, r.T, rtol=0, atol=1e-12))
+    low = float(np.linalg.eigvalsh(0.5 * (r + r.T)).min()) if r.size else 0.0
+    if not np.all(np.isfinite(given)):
+        symmetric = False
+    return {"min_eigenvalue": float(np.linalg.eigvalsh(sym).min()), "symmetric": symmetric,
+            "psd": bool(symmetric and np.all(d >= 0) and low >= PSD_TOL and not np.any(m[~on]) and not np.any(m[:, ~on]))}
 
 
 def build(doc: dict, override: dict | None = None) -> dict:
@@ -295,7 +312,7 @@ def build(doc: dict, override: dict | None = None) -> dict:
         n = len(first.get("sigma")) if isinstance(first.get("sigma"), list) else None
     if not n:
         raise InputError("cannot tell the number of bins: give values, x or times")
-    blocks, checks, names = {}, {}, []
+    blocks, checks, names, parts = {}, {}, [], []
     for src in sources:
         if not isinstance(src, dict) or not src.get("name") or src.get("model") not in MODELS:
             raise InputError(f"every source needs a name and a model in {list(MODELS)}")
@@ -305,11 +322,16 @@ def build(doc: dict, override: dict | None = None) -> dict:
         if override and src["name"] == override["name"]:
             src = dict(src, **{PARAM[src["model"]]: override["value"]})
         s = _scale(np, src, values, n)
-        b = np.outer(s, s) * correlation(np, src, doc, n)
+        c = correlation(np, src, doc, n)
+        b = np.outer(s, s) * c
+        parts.append((s, c))
         blocks[src["name"]] = b
-        checks[src["name"]] = _check(np, b)
+        checks[src["name"]] = _check(np, b, c * np.outer(s != 0, s != 0))
     total = sum(blocks.values())
-    return {"n": n, "names": names, "blocks": blocks, "checks": checks, "total": total, "total_check": _check(np, total)}
+    size = np.hypot.reduce([s for s, _ in parts])
+    size = np.where(size > 0, size, 1.0)
+    scaled = sum(np.outer(s / size, s / size) * c for s, c in parts)
+    return {"n": n, "names": names, "blocks": blocks, "checks": checks, "total": total, "total_check": _check(np, total, scaled)}
 
 
 def _ok(res) -> bool:

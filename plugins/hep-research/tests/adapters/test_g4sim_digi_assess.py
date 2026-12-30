@@ -89,7 +89,7 @@ class Static(Isolated):
     def test_g5_file_holds_the_confirmed_hash_and_is_read_into_the_constant(self):
         # The maintainer confirmed G5 for the source hash of the frozen commit 5bcd52e49 (VALIDATION G4SIM-DIGI-G5);
         # the file is one line, outside sources.txt, so confirming changed no hashed file.
-        confirmed = "60a8ab2532dd1536c8afabf904dd360a64acd789b776e15ac6399ba9006c292a"
+        confirmed = "976441f7df9be552a290cca884b7f3971cc4994d22fc8a0597c71ded59920ce4"
         self.assertEqual(E.G5_FILE.read_text(encoding="utf-8"), confirmed + "\n")
         self.assertEqual(E._g5_confirmed(), confirmed)
         self.assertEqual(E.G5_CONFIRMED_SOURCE_SHA256, confirmed)

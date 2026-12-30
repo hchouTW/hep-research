@@ -168,7 +168,8 @@ def _bb_maximum(observed, m, mc, i: int, j: int):
                                     if z[i] + z[j] > 0 and R_FLOOR <= z[j] / (z[i] + z[j]) <= 1.0 - R_FLOOR]
     nll, y = min(cands, key=lambda t: t[0])
     found = nll_scan - nll <= START_AGREE
-    cov = template_fit.hessian_cov(lambda z: template_fit.log_likelihood_barlow_beeston(observed, m, mc, [max(v, 1e-9) for v in z]), y)
+    cov = template_fit.hessian_cov(lambda z: template_fit.log_likelihood_barlow_beeston(
+        observed, m, mc, [max(v, 1e-9) for v in z], True), y)
     info = {"converged": bool(d_pol["converged"]) and found,
             "termination": "rate-scan" if found else "rate-scan-missed-maximum"}
     return y, cov, template_fit._diagnostics([info], -nll, cov, y, [])

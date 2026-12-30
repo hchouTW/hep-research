@@ -65,6 +65,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 
 import hashlib
 import json
+import copy
 import math
 import os
 import struct
@@ -132,6 +133,12 @@ class Binding:
     notes: dict | None = None
     names: tuple | None = None      # the implementation's own parameter names, in the order it reads theta
     aux_names: tuple | None = None  # the constrained parameter of each auxiliary value, in the order it reads them
+    # -ln L minus a constant of the data set, summed without the rounding of large terms; and that constant
+    relative: Callable[[list, Mapping], float] | None = None
+    constant: Callable[[Mapping], float] | None = None
+    # (relative, rows A, residuals r) with relative = |r|^2 / 2, gradient A^T r, positive curvature A^T A; for minima.py
+    expansion: Callable[[list, Mapping], tuple] | None = None
+    same_side: tuple = ()           # the parameters with an up and a down variation not on different sides: several minima are likely
 
 
 _ADAPTERS: dict[str, Callable] = {}
@@ -336,16 +343,50 @@ class ModelSpec:
             merged[k] = v
         return merged
 
+    def on(self, dataset) -> ModelSpec:
+        """The same model with the blocks of dataset as its data (an Asimov data set, for example)."""
+        other = copy.copy(self)
+        other.blocks = self._blocks(dataset)
+        other._binding = replace(self._binding, blocks=other.blocks)
+        return other
+
     # evaluation
     def nll(self, theta, dataset=None) -> float:
         """-ln L at theta (float64); +inf outside the bounds or the model's domain, a NaN parameter included (an
         optimizer reaches one through inf arithmetic in a step and must be able to reject it: newton_fit does); a NaN
         or a -inf NLL raises ModelEvaluationError."""
+        return self._value(self._binding.nll, theta, dataset)
+
+    def objective(self, theta, dataset=None) -> float:
+        """What a fit minimizes: nll() - objective_constant(). For the built-in binned Poisson model it is summed relative to
+        the saturated model (every expectation equal to its count), so that its rounding does not grow with the counts;
+        for other models it is nll() itself."""
+        return self._value(self._binding.relative or self._binding.nll, theta, dataset)
+
+    def objective_constant(self, dataset=None) -> float:
+        """nll() - objective(), a constant of the data set."""
+        constant = self._binding.constant
+        return 0.0 if constant is None or self._binding.relative is None else float(constant(self._blocks(dataset)))
+
+    def expansion(self, dataset=None):
+        """x -> (objective, rows A, residuals r) with objective = |r|^2 / 2, gradient A^T r, curvature A^T A; None when the model has no such function."""
+        e = self._binding.expansion
+        if e is None:
+            return None
+        blocks = self._blocks(dataset)
+        return lambda x: e(x, blocks)
+
+    @property
+    def same_side(self) -> tuple:
+        """Parameters whose up and down variations lie on the same side in some sample or bin, or of which one is zero."""
+        return self._binding.same_side
+
+    def _value(self, function, theta, dataset) -> float:
         th = self.theta(theta)
         if not all(math.isfinite(v) for v in th) or not all(p.inside(v) for p, v in zip(self.parameters, th)):
             return math.inf
         try:
-            v = self._binding.nll(th, self._blocks(dataset))
+            v = function(th, self._blocks(dataset))
         except (ModelSpecError, ModelEvaluationError):
             raise
         except Exception as exc:  # noqa: BLE001  (an implementation's failure is reported, never hidden)
@@ -440,6 +481,12 @@ class ModelSpec:
 
 
 # ------------------------------------------------------------------------------------------- numerical helpers
+def same_side(up: float, down: float) -> bool:
+    """Whether a systematic with these changes up and down moves an expectation to one side only: its -ln L then easily has several
+    minima. One of the changes may be zero."""
+    return up * down >= 0.0 and (up != 0.0 or down != 0.0)
+
+
 def _solve_dense(a: list, b: list) -> list:
     """x of a x = b by Gaussian elimination with partial pivoting (small systems)."""
     n = len(a)
@@ -567,6 +614,7 @@ class _Card:
             n += len(ch["observed"])
         self.nbins = n
         self.samples = []
+        self.same_side: list = []       # parameters whose up and down factors do not lie on different sides of 1
         self.constraints = []           # (param index, form, width, aux index)
         seen_c = set()
         for s in doc.get("samples", []):
@@ -598,6 +646,8 @@ class _Card:
                     else:
                         raise ModelSpecError(f"{p!r}: a Gaussian constrained normalization needs hi/lo or a width in (0, 1)")
                     mods.append(("code4", idx[p], (hi, lo, code4_poly(hi, lo))))
+                    if same_side(hi - 1.0, lo - 1.0) and p not in self.same_side:
+                        self.same_side.append(p)
                 elif form == "lognormal":
                     if w is None:
                         raise ModelSpecError(f"{p!r}: a log-normal constraint needs a width")
@@ -634,6 +684,51 @@ class _Card:
                 nu[off + k] += f * y
         return nu
 
+    @property
+    def convex(self) -> bool:
+        """-ln L has one minimum: every sample has at most one factor, a normalization, so that the expected counts are linear
+        in the parameters, and n ln nu is then concave; the constraint terms are convex."""
+        return all(len(mods) <= 1 and all(kind == "scale" for kind, _, _ in mods) for _, _, mods in self.samples)
+
+    def slopes(self, th: list) -> tuple[list, dict, dict]:
+        """(expected counts, {parameter index: their derivatives}, {index: their second derivatives in that parameter});
+        OverflowError at a factor too large for a float."""
+        nu = [0.0] * self.nbins
+        rows: dict = {}
+        second: dict = {}
+        for off, ys, mods in self.samples:
+            pairs = []
+            for kind, i, extra in mods:
+                t = th[i]
+                if kind == "scale":
+                    pairs.append((i, t, 1.0, 0.0))
+                elif kind == "lognormal":
+                    v = math.exp(extra * t)
+                    pairs.append((i, v, extra * v, extra * extra * v))
+                else:
+                    hi, lo, poly = extra
+                    v = code4_factor(t, hi, lo, poly)
+                    if abs(t) >= 1.0:
+                        w = math.log(hi) if t > 0 else -math.log(lo)
+                        pairs.append((i, v, w * v, w * w * v))
+                    else:
+                        first = second_order = 0.0
+                        for k in range(len(poly), 0, -1):                       # Horner
+                            first = first * t + k * poly[k - 1]
+                            if k > 1:
+                                second_order = second_order * t + k * (k - 1) * poly[k - 1]
+                        pairs.append((i, v, first, second_order))
+            whole = math.prod([q[1] for q in pairs])
+            end = off + len(ys)
+            nu[off:end] = [a + whole * y for a, y in zip(nu[off:end], ys)]
+            for a, (i, v, d, e) in enumerate(pairs):
+                rest = whole / v if v != 0.0 else math.prod(q[1] for b, q in enumerate(pairs) if b != a)
+                for part, table in ((d * rest, rows), (e * rest, second)):
+                    if table is rows or part:
+                        row = table.setdefault(i, [0.0] * self.nbins)
+                        row[off:end] = [u + part * y for u, y in zip(row[off:end], ys)]
+        return nu, rows, second
+
     def constraint_terms(self, th: list, aux: list) -> list:
         out = []
         for (i, form, w), a in zip(self.constraints, aux):
@@ -645,7 +740,7 @@ class _Card:
                     continue
                 out.append(tau * f - tau * a * math.log(f))   # Poisson(tau a | tau f), theta-free terms dropped
             else:
-                out.append(0.5 * (th[i] - a) ** 2)
+                out.append(0.5 * ((th[i] - a) * (th[i] - a)))       # not ** 2, which raises where the square leaves the range of a double
         return out
 
 
@@ -663,6 +758,21 @@ def _poisson_terms(counts: list, nu: list):
         terms.append(v - nl)
         mags.append(abs(nl) + v)
     return terms, mags
+
+
+def _saturated_term(n: float, v: float) -> float:
+    """v - n ln v minus its value at v = n, without the cancellation of the two large terms."""
+    r = (v - n) / n
+    return n * (r - math.log1p(r)) if r > -1.0 else math.inf
+
+
+def _deviance_residual(n: float, v: float) -> tuple[float, float]:
+    """r with r^2 / 2 = v - n ln v minus its value at v = n (the sign of v - n), and dr/dv, for v > 0."""
+    x = (v - n) / n if n > 0.0 else math.inf
+    if abs(x) < 1e-3:
+        return math.sqrt(n) * x * (1.0 - x / 3.0 + 7.0 * x * x / 36.0), (1.0 - 2.0 * x / 3.0 + 7.0 * x * x / 12.0) / math.sqrt(n)
+    r = math.copysign(math.sqrt(2.0 * (_saturated_term(n, v) if n > 0.0 else v)), x)
+    return r, (1.0 - n / v) / r
 
 
 def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
@@ -687,6 +797,51 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
             return math.inf
         return math.fsum(r[0][0]) + math.fsum(r[1])
 
+    def relative(th, b, nu=None):
+        """nll minus constant(b): the counts and the Poisson constraints relative to their saturated values. nu: the expected counts at
+        th where they are known."""
+        nu = card.expected(th) if nu is None else nu
+        terms = []
+        for n, v in zip(b["observed"], nu):
+            if not 0.0 <= v < math.inf or (v == 0.0 and n > 0):
+                return math.inf
+            terms.append(_saturated_term(n, v) if n > 0 else v)
+        for (i, form, w), a in zip(card.constraints, b["aux"]):
+            if form != "poisson":
+                terms.append(0.5 * ((th[i] - a) * (th[i] - a)))
+            elif not th[i] > 0.0:
+                return math.inf
+            else:
+                terms.append(_saturated_term(a, th[i]) / (w * w) if a > 0 else th[i] / (w * w))
+        return math.fsum(terms) if all(map(math.isfinite, terms)) else math.inf
+
+    def expansion(th, b):
+        try:
+            nu, rows, second = card.slopes(th)
+        except OverflowError:
+            return math.inf, None, None
+        fx = relative(th, b, nu)
+        if not math.isfinite(fx):
+            return math.inf, None, None
+        on = [(k, *_deviance_residual(n, v)) for k, (n, v) in enumerate(zip(b["observed"], nu)) if v > 0.0]
+        none = [0.0] * len(on)
+        columns = [none if (row := rows.get(i)) is None else [row[k] * d for k, _, d in on] for i in range(len(th))]
+        out, res = [list(line) for line in zip(*columns)], [r for _, r, _ in on]
+        for (i, form, w), a in zip(card.constraints, b["aux"]):
+            r, d = (th[i] - a, 1.0) if form != "poisson" else _deviance_residual(a / (w * w), th[i] / (w * w))
+            out.append([(d if form != "poisson" else d / (w * w)) if j == i else 0.0 for j in range(len(th))])
+            res.append(r)
+        for i, row in second.items():       # where nu turns back in a parameter, A vanishes and this term is the curvature
+            v = math.fsum([d * (1.0 - n / m) for d, n, m in zip(row, b["observed"], nu) if m > 0.0])
+            if v > 0.0:
+                out.append([math.sqrt(v) if j == i else 0.0 for j in range(len(th))])
+                res.append(0.0)
+        return (fx, out, res) if all([all(map(math.isfinite, r)) for r in out]) else (math.inf, None, None)
+
+    def constant(b):
+        return math.fsum([n - n * math.log(n) for n in b["observed"] if n > 0] + [
+            (a - a * math.log(a)) / (w * w) for (_, form, w), a in zip(card.constraints, b["aux"]) if form == "poisson" and a > 0])
+
     def magnitude(th, b):
         r = parts(th, b)
         if r is None:
@@ -694,9 +849,8 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
         return math.fsum(r[0][1]) + math.fsum(abs(c) for c in r[1])
 
     def conditional(th, aux):
-        """Nuisances at their conditional best fit on the observed data, POIs and fixed parameters held. newton_fit
-        cannot leave a bound nor converge on one: a fit it does not accept is repeated within the bounds."""
-        from core.stats.fit_diagnostics import FitError, bounded_minimum, newton_fit
+        """Nuisances at their conditional best fit on the observed data, within their bounds, POIs and fixed parameters held."""
+        from core.stats.fit_diagnostics import resolved_fit
         from core.stats.toy_ensemble import EnsembleError
         free = [i for i, p in enumerate(params) if p.role == "nuisance"]
         if not free:
@@ -708,15 +862,14 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
                 z[i] = x[a]
             if not all(params[i].inside(z[i]) for i in free):
                 return math.inf
-            return nll(z, {"observed": flat["observed"], "aux": aux})
-        start = [th[i] for i in free]
-        r = newton_fit(f, start)
-        best = r.x
+            return relative(z, {"observed": flat["observed"], "aux": aux})
+        box = [(params[i].lower, params[i].upper) for i in free]
+        start = [min(max(th[i], -math.inf if low is None else low), math.inf if up is None else up) for i, (low, up) in zip(free, box)]
+        r = resolved_fit(f, start, [low for low, _ in box], [up for _, up in box])
         if not r.ok:
-            try:
-                best = bounded_minimum(f, start, [(params[i].lower, params[i].upper) for i in free])
-            except FitError as exc:
-                raise EnsembleError(f"binned-poisson: conditional nuisances: {exc}: no toy is generated") from None
+            raise EnsembleError(f"binned-poisson: conditional nuisances: the fit within the bounds did not converge "
+                                f"({', '.join(r.reasons)}): no toy is generated")
+        best = r.x
         z = list(th)
         for a, i in enumerate(free):
             z[i] = best[a]
@@ -751,7 +904,8 @@ def _builtin_binned_poisson(doc: dict, params: tuple, blocks: dict) -> Binding:
         return generate
 
     return Binding(nll, flat, shapes, magnitude, generator, None, ENSEMBLE_KINDS, "python-random", AUX,
-                   {"family": "binned-poisson"}, aux_names=tuple(params[i].name for i, _, _ in card.constraints))
+                   {"family": "binned-poisson"}, aux_names=tuple(params[i].name for i, _, _ in card.constraints),
+                   relative=relative, constant=constant, expansion=expansion, same_side=tuple(card.same_side))
 
 
 def _bb_bin(n: float, p: list, m: list) -> tuple[float, float]:

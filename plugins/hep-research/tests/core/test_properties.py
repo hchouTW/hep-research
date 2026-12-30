@@ -374,9 +374,9 @@ def covariance_sources():
     return strategy()
 
 
-def expected_blocks(doc):
-    """The blocks sigma_i sigma_j R_ij of a build_covariance input, recomputed here from the correlation models
-    (standard library, independent of the tool's code), for the models covariance_sources draws."""
+def expected_correlations(doc):
+    """The correlation matrices R_ij of a build_covariance input, recomputed here from the correlation models (standard
+    library, independent of the tool's code), for the models covariance_sources draws."""
     x = doc["x"]
     n = len(x)
     out = {}
@@ -395,13 +395,36 @@ def expected_blocks(doc):
             r = [[math.exp(-abs(math.log(x[i]) - math.log(x[j])) / src["length"]) for j in range(n)] for i in range(n)]
         else:
             r = src["correlation"]
-        out[src["name"]] = [[sig[i] * sig[j] * r[i][j] for j in range(n)] for i in range(n)]
+        out[src["name"]] = r
+    return out
+
+
+def expected_blocks(doc):
+    """The blocks sigma_i sigma_j R_ij of a build_covariance input."""
+    return {src["name"]: [[a * b * v for b, v in zip(src["sigma"], row)] for a, row in zip(src["sigma"], r)]
+            for src, r in zip(doc["sources"], expected_correlations(doc).values())}
+
+
+def scaled_blocks(doc):
+    """[(rows without an error, matrix)] for the total and every block: each matrix divided by its declared sigmas
+    (the total: by their root sum of squares) before they are multiplied, without the rows whose sigma is 0."""
+    out, parts = [], [(src["sigma"], r) for src, r in zip(doc["sources"], expected_correlations(doc).values())]
+    for group in [parts] + [[p] for p in parts]:
+        size = [math.hypot(*(sig[i] for sig, _ in group)) for i in range(len(doc["x"]))]
+        on = [i for i, v in enumerate(size) if v > 0]
+        out.append(([i for i in range(len(size)) if i not in on],
+                    [[math.fsum(sig[i] / size[i] * (sig[j] / size[j]) * r[i][j] for sig, r in group) for j in on] for i in on]))
     return out
 
 
 def _uniform(a):
     """3 x 3 correlation with every off-diagonal entry a: eigenvalues 1 + 2a and 1 - a (twice)."""
     return [[1.0 if i == j else a for j in range(3)] for i in range(3)]
+
+
+def _one_source(sigma, model="full", correlation=None):
+    src = {"name": "s", "model": model, "sigma": sigma}
+    return {"x": [float(i + 1) for i in range(len(sigma))], "sources": [dict(src, correlation=correlation) if correlation else src]}
 
 
 NEAR_THRESHOLD = 5e-7   # a = -0.5 -+ 5e-7: smallest eigenvalue -+1e-6 of the largest entry, far past the tool's 1e-10
@@ -428,13 +451,20 @@ class CovarianceAssemblyProperties(unittest.TestCase):
     @example(_one_matrix(-0.5 - NEAR_THRESHOLD))          # min eigenvalue -1e-6: refused
     @example(_one_matrix(-0.5 + NEAR_THRESHOLD))          # min eigenvalue +1e-6: accepted
     @example(_one_matrix(-0.5 - NEAR_THRESHOLD, 10.0))    # the total is PSD, the block is not: refused
+    @example(_one_source([1.0, 4.9e-276]))                # the square of the second error is 0: accepted
+    @example(_one_source([1.0, 2.0, 1e-5], "matrix", [[1.0, 0.0, 1.0], [0.0, 1.0, 0.5], [1.0, 0.5, 1.0]]))   # det -1/4: refused
+    @example(_one_source([1.0, 1e-6, 1e-6, 1e-6], "matrix",       # a small bad block, accepted by 0.93.0: refused
+                         [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.9, -0.9], [0.0, 0.9, 1.0, 0.9], [0.0, -0.9, 0.9, 1.0]]))
     @given(covariance_sources())
     def test_assembled_covariance_is_psd_or_refused(self, doc):
         """build_covariance: every block and the total equal sum sigma sigma^T R recomputed here from the models (so a
         clipped or regularized matrix fails, accepted or not); an accepted build has every block and the total positive
         semidefinite (checked by the independent Jacobi eigensolver of core/stats/_linalg, not by NumPy); a refused
-        build has a block or a total with a clearly negative eigenvalue. The explicit examples sit 1e-6 on either side
-        of the PSD boundary, so a loosened threshold is caught."""
+        build has a block or a total with a clearly negative eigenvalue. The eigenvalues are those of the matrices
+        divided by their declared sigmas: on the raw scale a block between small errors is hidden by a large one, which
+        is the defect of SFA-2026-175 and which this test had shared (it called a matrix of determinant -1/4 positive).
+        For an accepted build the raw matrices are checked as well. A row with sigma 0 is exactly zero. The first
+        examples sit 1e-6 on either side of the PSD boundary, so a loosened threshold is caught."""
         res = self.bc.build(doc)
         want = expected_blocks(doc)
         total = [[sum(m[i][j] for m in want.values()) for j in range(len(doc["x"]))] for i in range(len(doc["x"]))]
@@ -444,14 +474,17 @@ class CovarianceAssemblyProperties(unittest.TestCase):
             for i, row in enumerate(ref):
                 for j, v in enumerate(row):
                     self.assertLessEqual(abs(got[i][j] - v), 1e-12 * scale, f"{name}[{i}][{j}] was changed")
-        lows = []
-        for m in [total] + list(want.values()):
-            scale = max(1.0, max(abs(v) for row in m for v in row))
-            lows.append(min(jacobi_eigh(m)[0]) / scale)
+        for (off, _), got in zip(scaled_blocks(doc), [res["total"]] + list(res["blocks"].values())):
+            for i in off:
+                self.assertTrue(all(v == 0.0 for v in list(got[i]) + list(got[:, i])), f"row {i} without an error is not zero")
+        lows = [min(jacobi_eigh(m)[0]) for _, m in scaled_blocks(doc) if m]
         if self.bc._ok(res):
-            self.assertGreaterEqual(min(lows), -1e-9, "accepted, but a block or the total has a negative eigenvalue")
+            self.assertGreaterEqual(min(lows, default=0.0), -1e-9, "accepted, but a block or the total has a negative eigenvalue")
+            for m in [total] + list(want.values()):
+                scale = max(1.0, max(abs(v) for row in m for v in row))
+                self.assertGreaterEqual(min(jacobi_eigh(m)[0]) / scale, -1e-9, "accepted with a negative raw eigenvalue")
         else:
-            self.assertLess(min(lows), -1e-11, "refused, but every matrix is positive semidefinite")
+            self.assertLess(min(lows, default=0.0), -1e-11, "refused, but every matrix is positive semidefinite")
 
     def test_refused_build_writes_nothing(self):
         """A user correlation that is not PSD: the CLI reports status failed and writes no --out matrix."""

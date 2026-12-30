@@ -408,7 +408,9 @@ class GridNonConvergenceIsFailed(unittest.TestCase):
             p = Path(td) / "input.json"
             p.write_text(json.dumps(doc))
             buf = io.StringIO()
-            with mock.patch.object(cf.optimize, "minimize", one_step), contextlib.redirect_stdout(buf):
+            # without the estimate in every cell, which finds the minimum by itself
+            with mock.patch.object(cf.optimize, "minimize", one_step), contextlib.redirect_stdout(buf), \
+                    mock.patch.object(cf, "_points_below", lambda *a: [], create=True):
                 code = cf.main(["fit", "--input", str(p)])
         out = json.loads(buf.getvalue())
         self.assertFalse(out["fits"][0]["converged"])

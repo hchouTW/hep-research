@@ -35,7 +35,7 @@ A handed-over artifact, even for one number: first `contracts/validate.py <file>
 | Ratio with covariance | `cs/statistical_toys.py ratio-cov` (counts <= 1e5) | counts >= 1e4: `ratio-cov-analytic` |
 | Background tail from a control region | `sc/tail_extrapolation.py --input` (validated; envelope kept apart) | then `cls-limit`, `profile-cls` |
 | MCMC posterior (Bayesian) | `sc/bayes_diagnostics.py posterior` (evidence, bayes-factor), or a user's sampler then `diagnose`, then `result_artifact.py --paradigm bayesian` | SBC: `sc/bayes_calibration.py sbc` |
-| Simulator parameters (simcal) | [simcal](references/simcal.md): `sc/simcal_chain.py check`, `p4` | detector types: hep-detector |
+| Simulator parameters (simcal) | [simcal](references/simcal.md): `sc/simcal_chain.py check`, `p4` | detector types and their parameters: load hep-detector |
 | **Test, significance**: discovery | `cs/likelihood_limits.py profile-significance`; bins: `shape-significance`; ON/OFF: `sc/li_ma_significance.py` | a scan: next row |
 | Scan look-elsewhere | `sc/look_elsewhere.py brute`, `gross-vitells`; 2D: `sc/look_elsewhere_2d.py euler` | `sc/global_significance.py run` |
 | **Consistency, GoF**: counts vs fitted templates (toys) | `sc/sensitivity_and_gof.py gof` | with nuisances: `cs/likelihood_limits.py shape-gof` |

@@ -841,10 +841,10 @@ A1 changes only Python. Statistics are computed from summaries that Python produ
 
 **Change:** `geant4_benchmarks.py`; the detection limit is computed by `detection_limit()` in `core/stats/decisions.py`.
 
-- Test quantity: shift = (control − nominal)/reference, SE combined from the two runs.
+- Test quantity: shift = control/reference_c - nominal/reference_n, SE combined from the two runs. The two references are the same number except for stopping-power, whose reference is taken at the mean energy of each run.
 - **Caught:** the control's benchmark verdict is fail, i.e. |rel_c| > tol (rel_c is the control's deviation from the reference); consistent with the current code, which uses the control's benchmark verdict (`geant4_benchmarks.py` around line 672).
-- Detection limit: DL = tol + |rel| + t_{0.977}(ν)·se_rel (replacing `2 * se_rel` at line 275). tol is the benchmark's total tolerance (the total returned by `_tol()`, lines 261–269); rel is the nominal's deviation from the reference; se_rel = √(se_control² + se_nominal²)/|reference|, the combined SE of the shift; ν its Welch degrees of freedom. The toys use the same definitions.
-- Design requirement: toys show the probability of catching an injection at DL is ≥ 0.977. With the definition above the true power is near 0.977 (the reviewer's calculation about 0.9785), so the toy acceptance threshold is 0.977 − 3σ_MC (A1.15).
+- Detection limit: DL = tol + |rel| + t_{0.977}(nu) * se_rel (replacing `2 * se_rel` at line 275). tol is the larger of the total tolerances of the nominal and of the control, each with its own k SE in units of the reference: the control is caught by its own tolerance, and a shift inside the nominal's tolerance is not resolved however precise the control is. rel is the nominal's deviation from the reference; se_rel is the combined SE of the shift in units of the reference; nu its Welch degrees of freedom. The limit planned before the control runs assumes a control with the nominal's SE. The toys use the same definitions.
+- Design requirement: toys show the probability of catching an injection at DL is >= 0.977, for controls with 0.5, 1, 2 and 4 times the nominal's SE. With the definition above the true power is about 0.977 for a control much noisier than the nominal, about 0.99 at equal SE, and near 1 for a more precise control; the toy acceptance threshold is 0.977 - 3 sigma_MC (A1.15).
 - Inject in both directions; otherwise narrow the claim to one direction, recorded in `scope.detection_limit_sign`. At the detection limit = caught and |shift| ≤ 1.1 × DL.
 - A single miss is recorded and explained, not an automatic failure; rerunning with another seed is not allowed.
 - J14's existing controls inject only +density; until negative-direction controls are recorded, J14's two claims are narrowed to `detection_limit_sign: "+"`.
@@ -3036,9 +3036,9 @@ At a true difference of tol about 90 % of results are unresolved, which is inher
 ### §R.7.7 Negative controls and the detection limit
 
 - Decision quantity: shift = (control − nominal)/reference, with the SE combined from both runs.
-- Detection limit: DL = tol + |rel| + t_{0.977}(ν)·se_rel.
+- Detection limit: DL = tol + |rel| + t_{0.977}(nu) * se_rel, tol the larger total tolerance of nominal and control.
 - Caught: the control's benchmark verdict is fail (|rel_c| > tol).
-- Design requirement: a toy shows that an injection at the DL is caught with probability ≥ 0.977; the true power is near 0.977, so the acceptance threshold is 0.977 − 3σ_MC (an A1 acceptance condition).
+- Design requirement: a toy shows that an injection at the DL is caught with probability ≥ 0.977; the true power is at least about 0.977, so the acceptance threshold is 0.977 − 3σ_MC (an A1 acceptance condition).
 - Realization: inject both signs (otherwise restrict the claim to one sign); at the detection limit = caught and |shift| ≤ 1.1 × DL. A single miss is recorded and explained, does not fail automatically, and the control is never rerun with another seed.
 
 ### §R.7.8 Stopping rule and evidence correlation

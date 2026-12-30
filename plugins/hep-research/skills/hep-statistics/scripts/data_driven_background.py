@@ -7,7 +7,7 @@ backgrounds.md; the command reference is core-stats-commands.md, section "Data-d
 Every likelihood is a product of Poisson terms with log-normal (Gaussian in the log) or binomial constraints for the
 auxiliary measurements; intervals are profile-likelihood intervals, -2 Delta ln L = z^2 at --cl (Wilks, one
 parameter), found by a one-dimensional search over the target with every nuisance profiled
-(core/stats/fit_diagnostics.py newton_fit, whose convergence verdict is reported). Estimates are never truncated: a
+(core/stats/fit_diagnostics.py resolved_fit, whose convergence verdict is reported). Estimates are never truncated: a
 negative estimate is reported as it is, with a warning, and a limit is a separate question of the full likelihood.
 
 abcd           joint fit of the four regions A (target), B, C, D with b_A = kappa b_B b_C / b_D and the signal in every
@@ -92,7 +92,7 @@ LABEL = "[General method]"
 ENTRY = "skills/hep-statistics/scripts/data_driven_background.py"  # key of the declarations in the applicability table
 DEFAULT_CL = 0.6827
 POWER = 0.8              # power at which kappa reports the detectable deviation (the usual design value)
-REL_TOL = 1e-7           # relative tolerance of the one-dimensional searches (in units of the step scale)
+REL_TOL = 1e-7           # tolerance of the one-dimensional searches in units of the step; for the minimum also of |t|
 Q_TOL = 1e-4             # tolerance on -2 Delta ln L of the endpoint search (|g| < Q_TOL / 2 in -ln L)
 ENDPOINT_Q_TOL = 1e-3    # re-evaluated q at a returned endpoint must equal z^2 within this (refit noise ~ EDM 1e-5)
 GRID_POINTS = 13         # profile points of the post-check over [lower, upper] (plus one beyond each end)
@@ -159,9 +159,10 @@ def z_of(cl: float) -> float:
 
 # ------------------------------------------------------------------------------------------------- likelihood terms
 def pois(n: float, lam: float) -> float:
-    """-ln Poisson(n | lam) without the ln n! constant; +inf outside the domain (lam < 0, or lam = 0 with n > 0)."""
-    if lam > 0:
-        return lam - n * math.log(lam) if n > 0 else lam
+    """-ln Poisson(n | lam) above its minimum over lam (at lam = n); +inf outside the domain (lam < 0, or lam = 0 with
+    n > 0). Without that offset, n ln n, the rounding of -ln L at 1e8 events would hide the curvature."""
+    if lam > 0 and lam < math.inf:
+        return lam - n - n * (math.log1p((lam - n) / n) if abs(lam - n) < 0.5 * n else math.log(lam / n)) if n > 0 else lam
     if lam == 0 and n == 0:
         return 0.0
     return math.inf
@@ -200,7 +201,7 @@ def _exp(x: float) -> float:
 # ------------------------------------------------------------------------------------------------- profile engine
 class Profile:
     """Profile likelihood of a scalar target t: nll(t, nuisances) -> -ln L (+inf outside the domain). value(t) is
-    min over the nuisances (newton_fit with the target fixed) from two starts, the last good point and start(t) (a
+    min over the nuisances (resolved_fit with the target fixed) from two starts, the last good point and start(t) (a
     feasible point of the model), keeping the lowest converged fit. boundary(t), when the model has one, gives the
     nuisance minimum on a face of the domain where a region with zero observed events has expectation 0 (a valid
     boundary minimum, section 7.4; it is used when no interior fit converges or when it is lower) as (value,
@@ -225,9 +226,10 @@ class Profile:
         best = None
         more = self.extra_starts(t) if self.extra_starts is not None else []
         for s in [x for x in (self.last, cold) if x is not None] + list(more):
-            res = self._fd.newton_fit(lambda x: self.nll(x[0], x[1:]), [t] + list(s), fixed_first=True)
+            # resolved: the error of ln b is 1 / sqrt(count), below newton_fit's step from about 1e6 events
+            res = self._fd.resolved_fit(lambda x: self.nll(t, x), list(s))
             if best is None or (res.ok and not best[2].ok) or (res.ok == best[2].ok and res.fval < best[0]):
-                best = (res.fval, res.x[1:], res)
+                best = (res.fval, res.x, res)
         if self.boundary is not None:
             cand = self.boundary(t)
             if cand is not None and cand[2] is not None and cand[2].ok and math.isfinite(cand[0]) and (
@@ -287,7 +289,7 @@ def _minimize(prof: Profile, t0: float, step: float) -> tuple[float, float, bool
     tol_abs = REL_TOL * max(abs(step), 1e-300)
     for _ in range(200):
         m = 0.5 * (a + c)
-        tol = REL_TOL * abs(x) + tol_abs
+        tol = min(REL_TOL * abs(x), 1e-5 * abs(step)) + tol_abs   # a large count is far above its error, the step
         if abs(x - m) <= 2 * tol - 0.5 * (c - a):
             break
         use_golden = True
@@ -359,7 +361,7 @@ def _endpoint(prof: Profile, t_hat: float, f_hat: float, half: float, step: floa
     for _ in range(300):
         if abs(best_g) < Q_TOL / 2:
             return {"value": best_t, "converged": True}
-        if abs(outer - inner) <= REL_TOL * (abs(inner) + abs(step)):
+        if abs(outer - inner) <= max(REL_TOL * abs(step), 4 * math.ulp(inner)):
             break
         if math.isfinite(g_out):
             t = (inner * g_out - outer * g_in) / (g_out - g_in)
@@ -469,7 +471,7 @@ def abcd_unblinded(n: dict, s: dict, kappa: float, rel: float):
         th = x[3]
         if not (bd > 0 and math.isfinite(bb * bc)):
             return math.inf
-        ba = math.exp(lk + rel * th) * bb * bc / bd
+        ba = _exp(lk + rel * th) * bb * bc / bd
         return (pois(n["A"], mu * s["A"] + ba) + pois(n["B"], mu * s["B"] + bb) + pois(n["C"], mu * s["C"] + bc)
                 + pois(n["D"], mu * s["D"] + bd) + 0.5 * th * th)
 
@@ -490,10 +492,10 @@ def abcd_unblinded(n: dict, s: dict, kappa: float, rel: float):
         ba = -mu * s["A"]
         if not ba > 0:
             return None
-        res = fd.newton_fit(lambda x: b_nll(ba, x[1:], mu), [ba] + b_start(ba, mu), fixed_first=True)
+        res = fd.resolved_fit(lambda x: b_nll(ba, x, mu), b_start(ba, mu))
         if not res.ok:
             return None
-        lb, lc, th = res.x[1:]
+        lb, lc, th = res.x
         ld = lk + rel * th + lb + lc - math.log(ba)
         return res.fval, [lb, lc, ld, th], res
     return nll, start, boundary
@@ -508,7 +510,7 @@ def abcd_blinded(n: dict, s: dict, kappa: float, rel: float, mu_c: float):
         if not ba > 0:
             return math.inf
         bb, bc, th = _exp(x[0]), _exp(x[1]), x[2]
-        bd = math.exp(lk + rel * th) * bb * bc / ba
+        bd = _exp(lk + rel * th) * bb * bc / ba
         return (pois(n["B"], m * s["B"] + bb) + pois(n["C"], m * s["C"] + bc) + pois(n["D"], m * s["D"] + bd)
                 + 0.5 * th * th)
 
@@ -582,8 +584,8 @@ def run_abcd(a, opts):
         bb, bc, th = (_exp(res["nuisances_at_estimate"][0]), _exp(res["nuisances_at_estimate"][1]),
                       res["nuisances_at_estimate"][2]) if res["nuisances_at_estimate"] else (None, None, None)
         if bb is not None:
-            out["background_A"]["profiled"] = {"b_B": bb, "b_C": bc, "kappa": a.kappa * math.exp(rel * th),
-                                               "b_D": a.kappa * math.exp(rel * th) * bb * bc / res["estimate"]}
+            out["background_A"]["profiled"] = {"b_B": bb, "b_C": bc, "kappa": a.kappa * _exp(rel * th),
+                                               "b_D": a.kappa * _exp(rel * th) * bb * bc / res["estimate"]}
     else:
         nll, start, boundary = abcd_unblinded(counts, sig, a.kappa, rel)
         rr = region_by_region(counts, sig, a.kappa, rel)
@@ -598,7 +600,7 @@ def run_abcd(a, opts):
         out["mu"]["significance"] = (math.copysign(math.sqrt(q0), res["estimate"]) if q0 is not None else None)
         x = res["nuisances_at_estimate"]
         if x:
-            kap = a.kappa * math.exp(rel * x[3])
+            kap = a.kappa * _exp(rel * x[3])
             bb, bc, bd = _exp(x[0]), _exp(x[1]), _exp(x[2])
             out["mu"]["profiled"] = {"b_A": kap * bb * bc / bd, "b_B": bb, "b_C": bc, "b_D": bd, "kappa": kap}
         out["region_by_region"] = rr
@@ -667,7 +669,7 @@ def kappa_from_cells(w: dict, s: dict, counts: dict | None, cl: float, level: fl
     else:
         zt = math.log(k) / sig if sig > 0 else math.inf
         kappa_test = {"method": "Wald test of ln kappa = 0 (weighted yields, delta-method variance)",
-                "p_value": 2 * NormalDist().cdf(-abs(zt))}
+                "p_value": math.erfc(abs(zt) / math.sqrt(2.0))}
     kappa_test["level"] = level
     kappa_test["rejects"] = kappa_test["p_value"] < level
     return {"value": k, "sigma_log": sig, "interval": [k * math.exp(-z * sig), k * math.exp(z * sig)], "cl": cl,
@@ -865,7 +867,7 @@ def run_on_off(a, opts, ctx=None, extra=None):
                                       "alpha is exact); read as a normal deviate it is asymptotic"}
     x = res["nuisances_at_estimate"]
     if x is not None:
-        al = alpha * math.exp(rel * x[0]) if rel > 0 else alpha
+        al = alpha * _exp(rel * x[0]) if rel > 0 else alpha
         out["signal"]["profiled"] = {"b": on_off_b_hat(n_on, n_off, res["estimate"], al), "alpha": al}
     ctx2.check("estimate-nonnegative", res["estimate"] >= 0, evidence={"estimate": res["estimate"]},
                message=("s is negative: reported as it is, never truncated to 0" if res["estimate"] < 0 else None))
@@ -878,7 +880,7 @@ def run_on_off(a, opts, ctx=None, extra=None):
             v, xs, _ = prof.fit(t)
             if xs is None or not math.isfinite(v):
                 continue
-            al = alpha * math.exp(rel * xs[0]) if rel > 0 else alpha
+            al = alpha * _exp(rel * xs[0]) if rel > 0 else alpha
             if on_off_b_hat(n_on, n_off, t, al) == -t / al:
                 on_face.append(key)
         res["boundary_minimum_at"] = on_face
@@ -1208,7 +1210,7 @@ def fake_factor_profile(n_anti, ff, ff_rel, ff_counts, prompt, prompt_rel):
             return math.inf
         k = 0
         if ff_counts is None:
-            fac = ff * math.exp(ff_rel * x[0])
+            fac = ff * _exp(ff_rel * x[0])
             cons = 0.5 * x[0] * x[0]
             k = 1
         else:
@@ -1219,7 +1221,7 @@ def fake_factor_profile(n_anti, ff, ff_rel, ff_counts, prompt, prompt_rel):
             return math.inf
         p = prompt
         if prompt > 0 and prompt_rel > 0:
-            p = prompt * math.exp(prompt_rel * x[k])
+            p = prompt * _exp(prompt_rel * x[k])
             cons += 0.5 * x[k] * x[k]
         return pois(n_anti, t / fac + p) + cons
 

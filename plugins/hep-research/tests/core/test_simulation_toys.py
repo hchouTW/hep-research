@@ -173,19 +173,22 @@ class DetectionLimitToys(unittest.TestCase):
     def test_an_injection_at_the_limit_is_caught(self):
         """A benchmark with reference accuracy 0.03, k = 3, relative se 0.004 per run on K = 16 blocks; the nominal
         deviates by rel ~ N(0, se); the control is injected at the DL claimed from the nominal and its control
-        partner's se (both estimated, nu = 15 each); caught = the control's own verdict fails (|rel_c| > tol_c)."""
+        partner's se (both estimated, nu = 15 each) with the larger of the two tolerances; caught = the control's own
+        verdict fails (|rel_c| > tol_c). Also for controls with 0.5, 2 and 4 times the se of the nominal."""
         rng = random.Random(97)
         acc, k_sigma, se, nu = 0.03, 3.0, 0.004, 15
-        caught = 0
-        for _ in range(TOYS):
-            rel_n = rng.gauss(0.0, se)
-            se_n, se_c = (se * math.sqrt(chi2_over_nu(rng, nu)) for _ in range(2))
-            tol_n = acc + k_sigma * se_n
-            dl = D.detection_limit(tol_n, rel_n, math.hypot(se_n, se_c), D.welch_dof(se_n, nu, se_c, nu))["value"]
-            rel_c = rng.gauss(dl, se)
-            caught += abs(rel_c) > acc + k_sigma * se_c
-        p = caught / TOYS
-        self.assertGreaterEqual(p, 0.977 - 3 * math.sqrt(0.977 * 0.023 / TOYS), f"power {p:.4f}")
+        for ratio in (1.0, 0.5, 2.0, 4.0):
+            caught = 0
+            for _ in range(TOYS):
+                rel_n = rng.gauss(0.0, se)
+                se_n, se_c = (x * math.sqrt(chi2_over_nu(rng, nu)) for x in (se, ratio * se))
+                tol = acc + k_sigma * max(se_n, se_c)
+                dl = D.detection_limit(tol, rel_n, math.hypot(se_n, se_c), D.welch_dof(se_n, nu, se_c, nu))["value"]
+                rel_c = rng.gauss(dl, ratio * se)
+                caught += abs(rel_c) > acc + k_sigma * se_c
+            p = caught / TOYS
+            with self.subTest(ratio=ratio):
+                self.assertGreaterEqual(p, 0.977 - 3 * math.sqrt(0.977 * 0.023 / TOYS), f"power {p:.4f}")
 
 
 if __name__ == "__main__":

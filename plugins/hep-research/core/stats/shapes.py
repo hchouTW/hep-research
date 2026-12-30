@@ -1901,8 +1901,13 @@ def op_fit(doc: dict, options=None) -> dict:
     at_bound = []
     for i in free:
         p = params[i]
-        span = (p.upper - p.lower) if p.lower is not None and p.upper is not None else max(1.0, abs(xhat[i]))
-        if (p.lower is not None and xhat[i] - p.lower <= 1e-6 * span) or (p.upper is not None and p.upper - xhat[i] <= 1e-6 * span):
+        distance = min(xhat[i] - p.lower if p.lower is not None else math.inf, p.upper - xhat[i] if p.upper is not None else math.inf)
+        two_sided = p.lower is not None and p.upper is not None
+        near = distance <= 1e-6 * ((p.upper - p.lower) if two_sided else max(1.0, abs(xhat[i])))
+        # with one bound only there is no range to compare with: a value in a small unit is near it only within its error
+        if near and not two_sided and distance > 0.0:
+            near = distance <= 1e-3 * _parameter_scales(f, xhat, [i])[0]
+        if near:
             at_bound.append(p.name)
     ctx.check("parameter-at-bound", not at_bound, evidence={"parameters": at_bound},
               message=f"parameters {at_bound} ended at a bound: their Hessian errors are not intervals; use a profile "

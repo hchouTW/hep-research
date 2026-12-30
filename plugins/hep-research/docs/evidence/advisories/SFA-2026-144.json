@@ -1,0 +1,58 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-144",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "ROLKE-ENSEMBLE-CHECK-CONSTANT-AUX"
+ ],
+ "summary": "rare_event_limits.py rolke with toys failed correct runs on the ensemble-consistency check when all inspected toys had equal auxiliary counts, as they must with e = 1 and all trials passed. This is not the toy failure first recorded, which was fixed in 0.91.0 (SFA-2026-105).",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "33dc21362b16ffc08b5203760070fb3f75abbded",
+    "introduced_basis": "the defect is in the code of this commit and of 0.82.0, the first release that contains rolke (read, not run)",
+    "fixed_commit": "1cab99dfa35c143d6470db3f909fba8db99ba0f2",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "status of rolke with --toys"
+  ],
+  "bias": "status failed (exit 1) although the interval is right; no number is wrong",
+  "trigger": "rolke with --toys and --ensemble conditional-fluctuated-aux at k = m, or with a known background and efficiency (also unconditional-prior), with one toy per grid value, or by chance with few toys whose drawn counts agree (2.4% of the runs with 2 toys and two grid values in one example)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/rare_event_limits.py"
+   ],
+   "how_to_recognize": "a rolke output with status failed, an interval, and the ledger item ensemble-consistency at fail"
+  }
+ },
+ "remedy": "Run rolke again with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/1cab99dfa35c143d6470db3f909fba8db99ba0f2",
+  "https://github.com/hchouTW/hep-research/commit/e02fe7ba17e1c7cd62c34d93d1fbc69e545f51ca"
+ ]
+}

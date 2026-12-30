@@ -43,6 +43,8 @@ from __future__ import annotations
 
 import math
 
+from core.stats.resample import common_grid
+
 STATISTICS = ("energy", "mmd", "knn", "ad", "ks")
 ONE_DIMENSIONAL = ("ad", "ks")
 LABEL_STATISTICS = ("knn",)        # statistics of the labels, not of the mass vectors: permutation only
@@ -100,13 +102,31 @@ class Pooled:
         self.d = self.z.shape[1]
         self.weighted = [bool(weights is not None and weights[i] is not None) for i in range(self.k)]
         self.scale = scale
+        self.raw, self.spread = self.z, np.ones(self.d)      # the coordinates as given, and their scale
         if scale == "pooled-std":
-            sd = self.z.std(axis=0)
+            sd = (self.z - self.z.min(axis=0)).std(axis=0)
             if np.any(sd <= 0):
                 raise DistributionTestError("a coordinate takes one value in the pooled sample: it cannot be scaled")
-            self.z = (self.z - self.z.mean(axis=0)) / sd
+            self.raw, self.z = self.z, (self.z - self.z.mean(axis=0)) / sd
+            self.spread = sd
         elif scale != "none":
             raise DistributionTestError("scale is none or pooled-std")
+
+    def distances(self):
+        import numpy as np
+        # distances come from place * measure: whole numbers of steps where a coordinate lies on a grid, so that ties
+        # between distances survive an offset (resample.common_grid); else the coordinate itself, never shifted or scaled
+        # before the differences are taken
+        place, measure = self.raw.copy(), np.ones(self.d)
+        for c in range(self.d):
+            grid = common_grid(self.raw[:, c].tolist())
+            if grid is not None:
+                place[:, c], measure[c] = grid
+                for b in range(c):       # steps that agree within the rounding are one step
+                    error = 4.0 * np.finfo(float).eps * np.abs(self.raw[:, [b, c]]).max()
+                    if abs(measure[b] - measure[c]) * place[:, c].max() <= error:
+                        measure[c] = measure[b]
+        return difference_distances(place, measure / self.spread)
 
     def negative_weights(self) -> int:
         return int((self.w < 0).sum())
@@ -144,23 +164,18 @@ class Pooled:
         return [m[:, 0] for m in self.masses(self.labels[:, None])]
 
 
-def pairwise_distances(z):
-    import numpy as np
-    sq = (z ** 2).sum(axis=1)
-    d2 = np.maximum(sq[:, None] + sq[None, :] - 2.0 * (z @ z.T), 0.0)
-    np.fill_diagonal(d2, 0.0)
-    return np.sqrt(d2)
-
-
-def difference_distances(z):
+def difference_distances(z, measure=None):
     """Euclidean distances from the coordinate differences, pair by pair: each entry depends only on the two events
-    (unlike the Gram form, whose rounding depends on the matrix position), so coincident events are exactly 0 apart and
-    the matrix is exactly permutation-equivariant. Used for the kNN neighbours, where ties decide the weights."""
+    (unlike the Gram form |x|^2 + |y|^2 - 2 x.y, whose rounding depends on the matrix position and which loses the
+    distances of data far from zero), so coincident events are exactly 0 apart and the matrix is exactly
+    permutation-equivariant."""
     import numpy as np
     n = z.shape[0]
+    unit = np.ones(z.shape[1]) if measure is None else measure
     d2, diff = np.zeros((n, n)), np.empty((n, n))
     for k in range(z.shape[1]):
         np.subtract.outer(z[:, k], z[:, k], out=diff)
+        diff *= unit[k]
         np.multiply(diff, diff, out=diff)
         d2 += diff
     del diff
@@ -193,12 +208,13 @@ class Statistic:
         sizes = np.array(pooled.sizes, dtype=float)
         self.pair_factor = {(i, j): sizes[i] * sizes[j] / n for i in range(k) for j in range(i + 1, k)}
         self.info: dict = {}
-        if name in ("energy", "mmd"):
-            dist = pairwise_distances(pooled.z)
-        elif name == "knn":
-            dist = difference_distances(pooled.z)
+        self.unit = 1.0          # the size of the statistic, for the tie tolerance of _hits
+        if name in ("energy", "mmd", "knn"):
+            dist = pooled.distances()
         if name == "energy":
             self.matrix = -dist
+            if pooled.scale == "none":      # the statistic is a distance, in the unit of the data
+                self.unit = float(dist.mean())
         elif name == "mmd":
             if bandwidth is None or bandwidth == "median":
                 h, rule = median_bandwidth(dist), "median heuristic: median pooled pairwise distance (label-free)"
@@ -328,9 +344,10 @@ class Statistic:
         return float(self.value([m[:, None] for m in p.observed_masses()])[0])
 
 
-def _hits(values, t_obs: float) -> int:
+def _hits(values, t_obs: float, unit: float = 1.0) -> int:
+    """Values at or above t_obs; equal within TIE_RTOL of the larger of |t_obs| and `unit`, the size of the statistic."""
     import numpy as np
-    eps = TIE_RTOL * max(1.0, abs(t_obs))
+    eps = TIE_RTOL * max(unit, abs(t_obs))
     return int((np.asarray(values) >= t_obs - eps).sum())
 
 
@@ -351,7 +368,7 @@ def permutation_null(stat: Statistic, resamples: int, rng) -> dict:
     for b in _batches(resamples):
         labels = np.stack([rng.permutation(p.labels) for _ in range(b)], axis=1)
         vals = stat.label_value(labels) if stat.name == "knn" else stat.value(p.masses(labels))
-        hits += _hits(vals, t_obs)
+        hits += _hits(vals, t_obs, stat.unit)
     return _p_value(t_obs, hits, resamples)
 
 
@@ -377,7 +394,7 @@ def bootstrap_null(stat: Statistic, resamples: int, rng) -> dict:
             if np.any(tot <= 0):
                 raise DistributionTestError(f"a bootstrap resample of sample {i} has zero total weight")
             centered.append(mass / tot - observed[i][:, None])
-        hits += _hits(stat.value(centered, centered=True), t_obs)
+        hits += _hits(stat.value(centered, centered=True), t_obs, stat.unit)
     return _p_value(t_obs, hits, resamples)
 
 

@@ -1,0 +1,90 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-165",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "FISHER-MIXED-UNITS-DEGENERATE"
+ ],
+ "summary": "fisher_forecast.py, and the Fisher screen of covariance_fit.py and propagation_fit.py: with parameters in very different units a well determined combination was reported as degenerate and the marginal errors were left out.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/fisher.py",
+    "skills/hep-statistics/scripts/fisher_forecast.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "667a3c64b54bb616d8b4497e493a397537298f95",
+    "introduced_basis": "fisher.py was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "bc3474297f63728e3448bb450006d202f15bdb7f",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/degeneracy.py",
+    "skills/hep-statistics/scripts/covariance_fit.py",
+    "skills/hep-statistics/scripts/propagation_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.43.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "40737c7a77d4f278162302fddb43788c27f77cfb",
+    "introduced_basis": "the Fisher screen was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "bc3474297f63728e3448bb450006d202f15bdb7f",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "degenerate directions",
+   "marginal errors and correlations (missing)",
+   "condition number"
+  ],
+  "bias": "none in the printed errors: errors were missing, and a direction was called degenerate",
+  "trigger": "an eigenvalue of the Fisher matrix below 1e-10 of the largest only because of the units, that is errors that differ by more than about 1e5"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/fisher.py",
+    "skills/hep-statistics/scripts/covariance_fit.py",
+    "skills/hep-statistics/scripts/degeneracy.py",
+    "skills/hep-statistics/scripts/fisher_forecast.py",
+    "skills/hep-statistics/scripts/propagation_fit.py"
+   ],
+   "how_to_recognize": "a result that reports a degenerate direction for parameters whose conditional errors differ by more than a factor 1e4"
+  }
+ },
+ "remedy": "Repeat the forecast or fit with the fixed version, or give the parameters in units of similar error.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/bc3474297f63728e3448bb450006d202f15bdb7f"
+ ]
+}

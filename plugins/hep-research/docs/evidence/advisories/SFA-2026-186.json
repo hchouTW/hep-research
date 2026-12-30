@@ -1,0 +1,60 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-186",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-29T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "PYHF-NUISANCE-ERROR-FIXED-STEP"
+ ],
+ "summary": "pyhf_nuisance_diagnostics.py printed a wrong POI error, or a POI left at its start value, when the parameters are not of order 1 or the POI is strongly correlated with a nuisance.",
+ "affected": [
+  {
+   "paths": [
+    "adapters/pyhf-combine/assets/pyhf_nuisance_diagnostics.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the affected code was added in this commit, by search of the history; the code before 0.93.0 was not run for this advisory",
+    "fixed_commit": "a324ca0c6276815d6eaece89d6758ff3a415be1a",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "best_fit.poi_hat and best_fit.poi_sigma_hessian",
+   "sigma_postfit, constraint, impacts, breakdown and correlations"
+  ],
+  "bias": "examples: POI error 24 % too large and a factor 5 too small at a POI correlation of 0.995; POI 400,000 events instead of 20 when the fit did not move; with 1.5e6 events in a bin and a 20 % background uncertainty, error 2.4 instead of 7.2",
+  "trigger": "a nominal signal yield far from the size of the fitted signal, a signal small against the statistical error of the background, a background uncertainty much larger than the statistical one, or large event counts"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "adapters/pyhf-combine/assets/pyhf_nuisance_diagnostics.py"
+   ],
+   "how_to_recognize": "poi_sigma_hessian below 0.02 or above 1; or poi_hat within 0.1 poi_sigma_hessian of the start value of the POI (1 unless the workspace sets it); or a rho in poi_correlations above 0.9 in size; or a nominal signal yield above 1e5; or more than 30,000 observed events in a channel"
+  }
+ },
+ "remedy": "Repeat the run with the fixed version. If it refuses the fit, rescale the nominal signal so that the signal strength is of order 1. The fit has one start: a second, deeper minimum is not found, as in 0.93.0.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/a324ca0c6276815d6eaece89d6758ff3a415be1a",
+  "https://github.com/hchouTW/hep-research/commit/f20fac72794a20fe6fcdea51e5077b2c0b9f3883",
+  "https://github.com/hchouTW/hep-research/commit/18ce73c684bfb697da3d850a4b0463c1cba5adb8"
+ ]
+}

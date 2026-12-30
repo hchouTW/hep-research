@@ -173,6 +173,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import itertools
 import json
 import math
 import sys
@@ -351,10 +352,71 @@ def model_fn(name, x, options=None, allow_plugin=False, base_dir=None):
     raise CovFitError(f"unknown model {name!r}")
 
 
-def _hessian(fun, x, rel=1e-4):
-    """Central finite-difference Hessian of a scalar function (the BFGS inverse-Hessian estimate is not an error)."""
+
+def _conditional_error(fun, x, i, lo=None, hi=None, concave=False):
+    """Error of coordinate i of -2 ln L = fun near x with the others held, within a factor 3: the distance over which the
+    second difference is about 2, searched outwards from 1e-6 |x|; one-sided next to a bound. None when there is none
+    (flat, concave or undefined). With concave=True the second difference counts by its size: the distance over which a
+    function that curves downwards at x changes, not the distance to some valley far away."""
+    def value(d):
+        z = np.array(x, dtype=float)
+        z[i] += d
+        try:
+            v = float(fun(z))
+        except (np.linalg.LinAlgError, OverflowError, CovFitError):
+            return math.inf
+        return v if math.isfinite(v) else math.inf
+    f0 = value(0.0)
+    if not math.isfinite(f0):
+        return None
+
+    def second(s):
+        up, down = hi is None or x[i] + s <= hi, lo is None or x[i] - s >= lo
+        if up and down:
+            v = value(s) + value(-s) - 2 * f0
+        elif up and (hi is None or x[i] + 2 * s <= hi):
+            v = value(2 * s) - 2 * value(s) + f0
+        elif down and (lo is None or x[i] - 2 * s >= lo):
+            v = value(-2 * s) - 2 * value(-s) + f0
+        else:
+            return math.inf      # wider than the box
+        return v if math.isfinite(v) else math.inf
+    least = max(0.2, 1e-10 * abs(f0))       # above the rounding of a start far from the minimum
+    s = 1e-6 * (abs(float(x[i])) or (hi - lo if lo is not None and hi is not None else 1.0))
+    inside, outside = 0.0, math.inf         # distances with a second difference below and above the range
+    for _ in range(700):
+        d = abs(second(s)) if concave else second(s)
+        if least <= d <= 100 * least:
+            return s
+        if d < least:                      # rounding, a flat or a concave part: further out
+            inside = s
+            s = 10.0 * s if outside == math.inf else math.sqrt(s * outside)
+        else:                               # too far, or undefined there
+            outside = s
+            s = 0.1 * s if inside == 0.0 else math.sqrt(s * inside)
+        if s > 1e290 or inside and outside <= inside * (1 + 1e-9):
+            return None
+    return None
+
+
+def _parameter_units(fun, x, bounds=None):
+    """The size of every parameter at x: its error, else (none found: a box narrower than the error, a flat direction) the
+    width of its box, else |x|, else 1. Steps, stop conditions and the distance that counts as "on the bound" are
+    fractions of it: a parameter has no size of its own, whether it is 1e-8 or 1e8."""
+    units = np.ones(len(x))
+    for i in range(len(x)):
+        lo, hi = (bounds[i] if bounds is not None and bounds[i] is not None else (None, None))
+        e = _conditional_error(fun, x, i, lo, hi, concave=True)
+        if e is None:
+            e = hi - lo if lo is not None and hi is not None else abs(float(x[i])) or 1.0
+        units[i] = e
+    return units
+
+
+def _hessian(fun, x, h):
+    """Central finite-difference Hessian of a scalar function with the steps h (the BFGS inverse-Hessian estimate is not
+    an error)."""
     x = np.asarray(x, dtype=float)
-    h = rel * np.maximum(np.abs(x), 1e-2)
     k = len(x)
     out = np.zeros((k, k))
     for i in range(k):
@@ -372,21 +434,82 @@ def _hessian(fun, x, rel=1e-4):
 EDM_MAX = 2e-5  # in -2 ln L units: 1e-5 in NLL, as core/stats/fit_diagnostics.py
 
 
+FLAT = 1e-6     # curvature along an axis of _verdict's second Hessian, about 2 where it is measured: below, flat
+
+
 def _verdict(fun, x):
-    """Gradient, Hessian and EDM at x; refuses a non-positive-definite Hessian or EDM above EDM_MAX."""
+    """(Hessian, EDM, covariance) at x; refuses a non-positive-definite Hessian or EDM above EDM_MAX. Difference steps are
+    fractions of the size of each parameter there (_parameter_units), and then of the errors along the axes of that first
+    Hessian: with a strong correlation (a line far from the origin) the parameters one by one do not resolve them."""
     x = np.asarray(x, dtype=float)
-    h = 1e-5 * np.maximum(np.abs(x), 1e-2)
-    g = np.array([(fun(x + e) - fun(x - e)) / (2 * e[i]) for i, e in enumerate(np.diag(h))])
-    hess = _hessian(fun, x)
-    try:
-        np.linalg.cholesky(hess)
-    except np.linalg.LinAlgError:
-        raise CovFitError("the Hessian at the fitted point is not positive definite (a flat or unconstrained direction)",
-                          condition="fit-converged") from None
+    zero, one = np.zeros(len(x)), np.eye(len(x))
+    axes = np.diag(_parameter_units(fun, x))
+    first = _hessian(lambda u: fun(x + axes @ u), zero, np.full(len(x), 1e-2))
+    hess = first
+    for _ in range(4):           # until a step along each axis is a step in errors: the second time in all but extreme cases
+        if np.all(np.isfinite(hess)):
+            size, vectors = np.linalg.eigh(hess)
+            axes = axes @ vectors / np.sqrt(np.maximum(size, 1e-9 * max(float(size[-1]), 1e-300)) / 2.0)
+
+        def along(u, axes=axes):
+            return fun(x + axes @ u)
+        # extrapolated to step 0 from two steps: a normalization times a flux is not parabolic over 0.03 errors
+        hess = (4.0 * _hessian(along, zero, np.full(len(x), 1.5e-2)) - _hessian(along, zero, np.full(len(x), 3e-2))) / 3.0
+        if not (np.all(np.isfinite(hess)) and float(np.linalg.eigvalsh(hess)[0]) > FLAT):
+            raise CovFitError("the Hessian at the fitted point is not positive definite (a flat or unconstrained direction)",
+                              condition="fit-converged")
+        size = np.linalg.eigvalsh(hess) / 2.0
+        if 0.25 < size[0] and size[-1] < 4.0:
+            break
+    else:
+        raise CovFitError("the errors cannot be resolved in double precision: the data are too precise for parameters with "
+                          "such a correlation; write the model in other parameters (a line in x - mean(x))",
+                          condition="fit-converged")
+    g = np.array([(along(e) - along(-e)) / 6e-2 for e in 3e-2 * one])
     edm = 0.5 * float(g @ np.linalg.solve(hess, g))
     if not edm <= EDM_MAX:
         raise CovFitError(f"the fit did not converge (EDM {edm:.2e} > {EDM_MAX:g})", condition="fit-converged")
-    return hess, edm
+    back = np.linalg.inv(axes)
+    return back.T @ hess @ back, edm, 2.0 * axes @ np.linalg.inv(hess) @ axes.T
+
+
+def _bfgs(fun, x0):
+    """BFGS from x0 in the size of the parameters there (_parameter_units), and again from its end in theirs."""
+    x = np.asarray(x0, dtype=float)
+    for _ in range(2):
+        units, start = _parameter_units(fun, x), x
+        res = optimize.minimize(lambda u: fun(start + units * u), np.zeros(len(x)), method="BFGS", jac="3-point",
+                                options={"gtol": 1e-8})
+        x = start + units * res.x
+    return x
+
+
+def _minimum(fun, x0):
+    """BFGS from x0, then _verdict: (x, minimum, Hessian, EDM, covariance)."""
+    x = _bfgs(fun, x0)
+    hess, edm, cov = _verdict(fun, x)
+    return x, float(fun(x)), hess, edm, cov
+
+
+RANK_STEP = 1e-3   # difference step of _parameters_seen, in conditional errors
+RANK_TOL = 1e-9    # smallest singular value that counts, for a Jacobian whose columns are about one
+
+
+def _parameters_seen(pred, theta, cov, curvature, errors=None) -> int:
+    """How many combinations of the parameters the prediction depends on, for the number of degrees of freedom: the rank
+    of its Jacobian per error of the data (cov) and per conditional error of each parameter, sqrt(2 / curvature) with the
+    diagonal of the Hessian of -2 ln L. Step, matrix and threshold have no unit, so the count is the same for a mass in
+    GeV and in eV; the threshold is not below the rounding of the difference quotient. errors: the covariance of the
+    parameters, whose axes are taken instead (the columns of a line far from the origin are parallel to 1e-7)."""
+    low = np.linalg.cholesky(cov)
+    steps = np.diag(np.sqrt(2.0 / np.asarray(curvature, dtype=float)))
+    if errors is not None:
+        size = np.sqrt(np.diag(errors))
+        value, vectors = np.linalg.eigh(errors / size[:, None] / size)
+        steps = (size[:, None] * vectors * np.sqrt(np.maximum(value, 0.0))).T
+    jac = np.array([np.linalg.solve(low, pred(theta + e) - pred(theta - e)) for e in RANK_STEP * steps]).T / (2 * RANK_STEP)
+    rounding = 10 * np.finfo(float).eps * float(np.abs(np.linalg.solve(low, pred(theta))).max()) / RANK_STEP
+    return int(np.linalg.matrix_rank(jac, tol=max(RANK_TOL, rounding)))
 
 
 def _cov_at(cov_add, rel, mode, y, pred, f_scale=None, t0=None):
@@ -530,11 +653,8 @@ def fit(y, cov, model="constant", x=None, constraints=None, start=None, multipli
             r = q.T @ (y - pred)
             cr = q.T @ cov @ q
             return float(r @ np.linalg.solve(cr, r)) + z * z
-        res = optimize.minimize(m2ll, np.append(th0, 0.0), method="BFGS", options={"gtol": 1e-8})
-        p = res.x
-        theta, chi2 = p[:npar], float(res.fun)
-        hess, edm = _verdict(m2ll, p)
-        cov_theta = 2.0 * np.linalg.inv(hess)[:npar, :npar]
+        p, chi2, hess, edm, cov_p = _minimum(m2ll, np.append(th0, 0.0))
+        theta, cov_theta = p[:npar], cov_p[:npar, :npar]
         extra = {"normalization_nuisance": float(p[npar])}
         dof = info["rank_in_subspace"] - npar
     else:
@@ -547,19 +667,14 @@ def fit(y, cov, model="constant", x=None, constraints=None, start=None, multipli
             if logdet and rel is not None and mode == "model":
                 val += float(np.linalg.slogdet(cr)[1])
             return val
-        res = optimize.minimize(m2ll, th0, method="BFGS", options={"gtol": 1e-8})
-        theta = res.x
-        hess, edm = _verdict(m2ll, theta)
+        theta, _, hess, edm, cov_theta = _minimum(m2ll, th0)
         pred = f(theta)
         c = _cov_at(cov, rel, mode, y, pred, t0=t0v)
         r = q.T @ (y - pred)
         cr = q.T @ c @ q
         chi2 = float(r @ np.linalg.solve(cr, r))
-        cov_theta = 2.0 * np.linalg.inv(hess)
         extra = {}
-        jac = np.array([(q.T @ (f(theta + h) - f(theta - h))) / (2 * 1e-6) for h in np.eye(npar) * 1e-6]).T
-        seen = int(np.linalg.matrix_rank(jac, tol=1e-9 * max(1.0, float(np.abs(jac).max()))))
-        dof = info["rank_in_subspace"] - seen
+        dof = info["rank_in_subspace"] - _parameters_seen(lambda th: q.T @ f(th), theta, cr, np.diag(hess), cov_theta)
     extra["edm"] = edm
     from scipy.stats import chi2 as chi2_dist
     pv = float(chi2_dist.sf(chi2, dof)) if dof > 0 else None
@@ -785,17 +900,19 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
         v = parts(p)
         return float("inf") if v is None else sum(v[0]) + v[1]
 
-    def full(u, idx, base):
+    def full(v, idx, base):
         p = base.copy()
-        p[idx] = np.asarray(u) * sc[idx]
+        p[idx] = v
         return p
 
     def minimize_bfgs(idx, base):
-        fun = (lambda u: m2ll(full(u, idx, base)))
-        res = optimize.minimize(fun, base[idx] / sc[idx], method="BFGS", options={"gtol": 1e-8})
-        return full(res.x, idx, base)
+        return full(_bfgs(lambda v: m2ll(full(v, idx, base)), base[idx]), idx, base)
 
-    plain = not fixed and all(b is None for b in bounds) and np.all(sc == 1.0)
+    def sizes_at(p):
+        """The size of every parameter at p; a declared scale is kept."""
+        return np.where([v is None for v in scales], _parameter_units(m2ll, p, bounds), sc)
+
+    plain = not fixed and all(b is None for b in bounds) and np.all(sc == 1.0)   # the form of the input and output
     at_bound: list[int] = []
     boundary_regime = None   # regime of a valid boundary minimum (R7b: the boundary-minimum ledger item)
     idx = np.array(free)
@@ -808,11 +925,20 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
         """L-BFGS-B from p_init, then the active-set BFGS polish with the first- and second-order KKT checks;
         returns (p, at_bound, boundary regime or None); raises CovFitError when they fail."""
         regime = None
-        lb = [(None if bounds[i] is None or bounds[i][0] is None else bounds[i][0] / sc[i],
-               None if bounds[i] is None or bounds[i][1] is None else bounds[i][1] / sc[i]) for i in free]
-        res = optimize.minimize(lambda u: m2ll(full(u, idx, p_init)), p_init[idx] / sc[idx], method="L-BFGS-B",
-                                bounds=lb, options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 20000})
-        p = full(res.x, idx, p_init)
+        box = np.array([(-np.inf, np.inf) if bounds[i] is None else (-np.inf if bounds[i][0] is None else bounds[i][0],
+                                                                     np.inf if bounds[i][1] is None else bounds[i][1])
+                        for i in free]).T
+        p = p_init
+        for _ in range(2):      # from the start in the sizes of the parameters there, and again from the end in theirs
+            sc, start = sizes_at(p), p
+
+            def inside(u, sc=sc, start=start):   # u counts from the start, in sizes; never outside by a rounding
+                return full(np.clip(start[idx] + np.asarray(u) * sc[idx], *box), idx, start)
+            lb = [(None if a == -np.inf else a, None if b == np.inf else b) for a, b in ((box - start[idx]) / sc[idx]).T]
+            res = optimize.minimize(lambda u: m2ll(inside(u)), np.zeros(len(free)), method="L-BFGS-B",
+                                    bounds=lb, options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 20000})
+            p = inside(res.x)
+        sc = sizes_at(p)
 
         def outside_of(i, v):
             lo, hi = bounds[i]
@@ -854,7 +980,7 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
             raise CovFitError("the active set of the bounds did not settle (Karush-Kuhn-Tucker check failed)",
                               condition="fit-converged")
         # second-order conditions at the active bounds (hep-statistics R7a, core/stats/fit_diagnostics.py
-        # boundary_minimum, in the scaled coordinates p / scale and NLL = chi2 / 2), all bounds jointly: the
+        # boundary_minimum, in distances from p per scale and NLL = chi2 / 2), all bounds jointly: the
         # parameters off their bounds are judged by _verdict below (free_verified); weakly active bounds
         # (derivative within the EDM tolerance of zero) need the Hessian over them and the free parameters
         # positive on every feasible direction (one bound at a time is not enough)
@@ -866,10 +992,9 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
 
             def nll_u(u, bset=bset):
                 z = p.copy()
-                z[bset] = np.asarray(u) * sc[bset]
+                z[bset] = p[bset] + np.asarray(u) * sc[bset]
                 return 0.5 * m2ll(z)
-            bm = boundary_minimum(nll_u, list(p[bset] / sc[bset]), list(range(len(on))),
-                                  [active[i] / sc[i] for i in on], free=list(range(len(on), len(bset))),
+            bm = boundary_minimum(nll_u, [0.0] * len(bset), list(range(len(on))), [0.0] * len(on), free=list(range(len(on), len(bset))),
                                   upper=[active[i] != bounds[i][0] for i in on], scale=[1.0] * len(on),
                                   free_verified=True)
             if not bm.ok:
@@ -881,17 +1006,14 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
         return p, sorted(active), regime
 
     def verdict_at(p, at_b):
-        """_verdict on the parameters off their bounds, in p / scale: (hess, edm, judged); hess None if none."""
+        """_verdict on the parameters off their bounds: (covariance, edm, judged); covariance None if none."""
         judged = np.array([i for i in free if i not in at_b], dtype=int)
         if not judged.size:
             return None, 0.0, judged
-        hess, edm = _verdict(lambda u: m2ll(full(u, judged, p)), p[judged] / sc[judged])
-        return hess, edm, judged
+        _, edm, cov = _verdict(lambda v: m2ll(full(v, judged, p)), p[judged])
+        return cov, edm, judged
 
-    if plain:  # the path of every input without fixed, bounds or scales: unchanged numbers
-        res = optimize.minimize(m2ll, p0, method="BFGS", options={"gtol": 1e-8})
-        p = res.x
-    elif bounded and full_box and use_ms and model in NONLINEAR_MODELS:
+    if bounded and full_box and use_ms and model in NONLINEAR_MODELS:
         p, at_bound, boundary_regime, ms_record = _multistart_bounded(
             solve_bounded, verdict_at, m2ll, p0, free, [tuple(bounds[i]) for i in free])
     elif bounded:
@@ -900,16 +1022,10 @@ def fit_datasets(doc: dict, allow_plugin=False, base_dir=None) -> dict:
         p = minimize_bfgs(idx, p0)
     if model in NONLINEAR_MODELS and ms_record is None:
         ms_record = {"ran": False, "n_starts": 1, "reason": "opted-out" if not use_ms else "open-bounds"}
-    judged = np.array([i for i in free if i not in at_bound], dtype=int)
-    if plain:
-        hess, edm = _verdict(m2ll, p)
-        cov_full = 2.0 * np.linalg.inv(hess)
-    elif judged.size:
-        hess, edm = _verdict(lambda u: m2ll(full(u, judged, p)), p[judged] / sc[judged])
-        cov_full = np.full((ntot, ntot), np.nan)
-        cov_full[np.ix_(judged, judged)] = 2.0 * np.linalg.inv(hess) * np.outer(sc[judged], sc[judged])
-    else:
-        edm, cov_full = 0.0, np.full((ntot, ntot), np.nan)
+    cov_judged, edm, judged = verdict_at(p, at_bound)
+    cov_full = np.full((ntot, ntot), np.nan)
+    if judged.size:
+        cov_full[np.ix_(judged, judged)] = cov_judged
     err = np.sqrt(np.diag(cov_full))
     chi2_sets, pen = parts(p)
     chi2 = float(sum(chi2_sets) + pen)
@@ -1288,6 +1404,37 @@ def _monomial(text, names):
     return {k: v for k, v in out.items() if v != 0} or None
 
 
+def _cell_edm(residuals, p, nodes):
+    """The estimated distance of p to the minimum of -2 ln L = sum of residuals(p) ** 2, interpolated on a grid: the largest
+    over the cells that p touches. In a cell the prediction is linear in each parameter, so differences give its exact
+    derivatives; a mean over the cell on both sides would not do for strongly correlated parameters. Where p is on a side of
+    the cell and -2 ln L falls outwards, the next cell judges, or it is no distance at an edge of the grid."""
+    res = residuals(p)
+    if not np.all(np.isfinite(res)):
+        return float("inf")
+    cells = [[None] if a is None else [(a[i], a[i + 1]) for i in _deg.touched(a, v)] for a, v in zip(nodes, p)]
+    worst = 0.0
+    for cell in itertools.product(*cells):
+        jac, side = np.zeros((len(res), len(p))), np.zeros(len(p))
+        for j, borders in enumerate(cell):
+            step = 1.0
+            if borders:
+                down, up = p[j] - borders[0], borders[1] - p[j]
+                step = up if up > down else -down           # to the farther side of the cell
+                near = _deg.NEAR * (nodes[j][-1] - nodes[j][0])
+                side[j] = -1.0 if down <= near else (1.0 if up <= near else 0.0)
+            q = p.copy()
+            q[j] += step
+            jac[:, j] = (residuals(q) - res) / step
+        g = 2.0 * jac.T @ res
+        free = ~((side < 0) & (g > 0) | (side > 0) & (g < 0))
+        size = np.sqrt(np.sum(jac ** 2, axis=0))
+        free &= size > 0
+        jac, g = jac[:, free] / size[free], g[free] / size[free]
+        worst = max(worst, float(0.25 * g @ np.linalg.pinv(jac.T @ jac, rcond=1e-12) @ g))
+    return worst if np.isfinite(worst) else float("inf")
+
+
 class _Grid:
     """Values on a rectilinear grid in fit coordinates (ln p for log axes): V[i1, ..., ik, bin]; multilinear
     interpolation; outside the grid it refuses."""
@@ -1329,6 +1476,152 @@ class _Grid:
         return float(a[i + 1] - a[i])
 
 
+CELL_ITERATIONS = 8        # linearizations of the prediction in a cell when its lowest chi2 is estimated
+CELL_STEPS = (1.0, 0.5, 0.2, 0.05, 0.01)     # parts of a step that are tried
+CELL_SYSTEMS = 10 ** 6     # small linear systems per iteration at most: above it only the cells with the lowest nodes are looked at, with a warning
+NUISANCE_PARTS = 16        # parts of the range of the normalization nuisance in the bound that rules cells out
+CELL_STARTS = 8            # points below the fit from which the search goes on
+
+
+def _cell_starts(k):
+    """Where the search in a cell begins, in units of the cell: the centre and each corner."""
+    return [(0.5,) * k] + list(itertools.product((0.0, 1.0), repeat=k))
+
+
+def _points_below(axes, y, tables, chi2, theta, plane=None, skipped=None):
+    """Points with -2 ln L below chi2, the lowest first. A narrow valley can pass between the nodes, so that its lowest nodes
+    say little: in every cell the prediction is linearized, the least-squares problem in the box is solved exactly (every
+    parameter free or on one side of the cell), and again from there. A cell can have several minima, so this is done from its
+    centre and from each corner. Only a point whose own -2 ln L is lower counts. y, tables: the whitened data and
+    predictions at the nodes, with a normalization nuisance (theta at the fit) also the predictions times its relative
+    uncertainty. plane: (d, c) keeps d . x = c for the grid parameters x. skipped: a list that gets (cells that were not looked
+    at, cells that can be lower) when they are more than CELL_SYSTEMS allows."""
+    k, nz = len(axes), len(tables) - 1
+    shape = [len(a) - 1 for a in axes]
+    cells = np.stack(np.unravel_index(np.arange(math.prod(shape)), shape), axis=1)
+
+    def crossing(c):            # the plane is across . w = offset in a cell
+        across = np.stack([d * np.diff(x)[c[:, j]] for j, (d, x) in enumerate(zip(plane[0], axes))], axis=1)
+        return across, plane[1] - sum(d * x[c[:, j]] for j, (d, x) in enumerate(zip(plane[0], axes))), np.sum(np.abs(across), axis=1)
+    if plane is not None:       # only the cells that the plane crosses
+        across, offset, scale = crossing(cells)
+        ends = np.minimum(across, 0.0).sum(axis=1), np.maximum(across, 0.0).sum(axis=1)
+        crossed = (offset >= ends[0] - 1e-12 * scale) & (offset <= ends[1] + 1e-12 * scale) & (scale > 0)
+        cells = cells[crossed]
+    corners = list(itertools.product((0, 1), repeat=k))
+
+    def corner_values(table, c):
+        return np.stack([table[tuple((c + b).T)] for b in corners], axis=1).reshape([len(c)] + [2] * k + [-1])
+    # inside a cell every residual is between its values at the corners, also in the nuisance, which is within +- sqrt(chi2):
+    # -2 ln L is not below the sum of the smallest squares, so most cells need no search
+    reach = np.linspace(-1.0, 1.0, NUISANCE_PARTS + 1) * math.sqrt(max(chi2, 0.0)) if nz else [0.0]
+    can, before = np.zeros(len(cells), dtype=bool), None
+    for t in reach:
+        least, most = np.inf, -np.inf
+        for b in corners:
+            at = tuple((cells + b).T)
+            v = tables[0][at] + (t * tables[1][at] if nz else 0.0) - y
+            least, most = np.minimum(least, v), np.maximum(most, v)
+        here = (least, most, t)
+        if before is not None or not nz:
+            other = before or here
+            gap = np.maximum(np.maximum(np.minimum(least, other[0]), -np.maximum(most, other[1])), 0.0)
+            nearest = 0.0 if other[2] * t <= 0 else min(abs(other[2]), abs(t))
+            can |= ~(np.sum(gap * gap, axis=1) + nearest ** 2 > chi2 * (1.0 + 1e-9))
+        before = here
+    cells = cells[can]
+    if not len(cells):
+        return []
+    top = max(1, CELL_SYSTEMS // 3 ** k)
+    if len(cells) > top:
+        if skipped is not None:
+            skipped.append((len(cells) - top, len(cells)))
+        rise = np.sum((y - tables[0]) ** 2, axis=-1)[..., None]
+        cells = cells[np.argsort(np.min(corner_values(rise, cells).reshape(len(cells), -1), axis=1))[:top]]
+    values = [corner_values(t, cells) for t in tables]
+    count = len(cells)
+    if plane is not None:
+        across, offset, scale = crossing(cells)
+        across, offset = across / scale[:, None], offset / scale
+
+    def interpolated(v, w, skip=None):
+        for j in range(k):
+            x = w[:, j].reshape([-1] + [1] * (v.ndim - 2))
+            v = v[:, 1] - v[:, 0] if j == skip else v[:, 0] * (1 - x) + v[:, 1] * x
+        return v
+
+    def chi2_at(w, t):
+        f = [interpolated(v, w) for v in values]
+        res = y - f[0] - (t[:, None] * f[1] if nz else 0.0)
+        now = np.sum(res * res, axis=1) + t * t * nz
+        return np.where(np.isfinite(now), now, np.inf), res, f[1:]
+
+    def descend(start):
+        """(-2 ln L, point, nuisance) per cell from the same place in every cell, moved to the plane."""
+        w, t = np.tile(np.array(start, dtype=float), (count, 1)), np.full(count, theta)
+        if plane is not None:   # towards the corner where across . w is lowest or highest
+            here = np.sum(across * w, axis=1)
+            low = np.where(across > 0, 0.0, np.where(across < 0, 1.0, w))
+            corner = np.where((here > offset)[:, None], low, np.where(across == 0, w, 1.0 - low))
+            there = np.sum(across * corner, axis=1)
+            part = np.where(there != here, (offset - here) / np.where(there != here, there - here, 1.0), 0.0)
+            w += np.clip(part, 0.0, 1.0)[:, None] * (corner - w)
+        best = chi2_at(w, t)[0]
+        for _ in range(CELL_ITERATIONS):
+            before = best.copy()
+            _, res, scale = chi2_at(w, t)
+            jac = [interpolated(values[0], w, j) + (t[:, None] * interpolated(values[1], w, j) if nz else 0.0) for j in range(k)] + scale
+            jac = np.stack(jac, axis=1)
+            a, b = jac @ jac.transpose(0, 2, 1), np.einsum("cjn,cn->cj", jac, res)
+            if nz:
+                a[:, k, k] += 1.0
+                b[:, k] -= t
+            move, least = np.zeros((count, k + nz)), np.full(count, np.inf)
+            for sides in itertools.product((None, 0.0, 1.0), repeat=k):
+                d = np.column_stack([np.zeros(count) if e is None else e - w[:, j] for j, e in enumerate(sides)] + [np.zeros(count)] * nz)
+                free = [j for j, e in enumerate(sides) if e is None] + [k] * nz
+                if free:
+                    sub = a[:, free][:, :, free]
+                    size = np.sqrt(np.einsum("cjj->cj", sub)) + 1e-300
+                    unit = sub / size[:, :, None] / size[:, None, :]
+                    ok = np.all(np.isfinite(unit), axis=(1, 2))
+                    unit[~ok] = 0.0
+                    rhs = np.where(ok[:, None], (b - np.einsum("cij,cj->ci", a, d))[:, free] / size, np.nan)
+                    unit += np.where(ok, 1e-13, 1.0)[:, None, None] * np.eye(len(free))
+                    if plane is not None:       # Lagrange multiplier of the plane
+                        row = np.column_stack([across, np.zeros((count, nz))])[:, free] / size
+                        norm = np.sqrt(np.sum(row * row, axis=1)) + 1e-300
+                        row = np.where(ok[:, None], row / norm[:, None], 0.0)
+                        left = (offset - np.sum(across * (w + d[:, :k]), axis=1)) / norm
+                        unit = np.block([[unit, row[:, :, None]], [row[:, None, :], np.full((count, 1, 1), -1e-13)]])
+                        rhs = np.column_stack([rhs, left])
+                    d[:, free] = np.linalg.solve(unit, rhs[..., None])[:, :len(free), 0] / size
+                at = w + d[:, :k]
+                q = np.einsum("ci,cij,cj->c", d, a, d) - 2.0 * np.einsum("ci,ci->c", d, b)
+                good = np.all((at >= -1e-12) & (at <= 1 + 1e-12), axis=1) & (q < least)
+                if plane is not None:
+                    good &= np.abs(np.sum(across * at, axis=1) - offset) <= 1e-9
+                move[good], least[good] = d[good], q[good]
+            w0, t0 = w.copy(), t.copy()
+            for part in CELL_STEPS:         # the full step can miss a curved valley
+                w1, t1 = np.clip(w0 + part * move[:, :k], 0.0, 1.0), t0 + (part * move[:, k] if nz else 0.0)
+                now = chi2_at(w1, t1)[0]
+                lower = now < best
+                best[lower], w[lower], t[lower] = now[lower], w1[lower], t1[lower]
+            if np.all((best >= before - 1e-9 * (1.0 + before)) | ~np.isfinite(before)):
+                break
+        return best, w, t
+    with np.errstate(all="ignore"):
+        ends = [descend(start) for start in _cell_starts(k)]
+    pick = np.argmin([e[0] for e in ends], axis=0)
+    best, w, t = [np.stack([e[i] for e in ends])[pick, np.arange(count)] for i in range(3)]
+    found = [i for i in np.argsort(best)[:CELL_STARTS] if best[i] < chi2 - 1e-9 * (1.0 + abs(chi2))]
+    low = np.stack([x[cells[:, j]] for j, x in enumerate(axes)], axis=1)
+    width = np.stack([np.diff(x)[cells[:, j]] for j, x in enumerate(axes)], axis=1)
+    lo, hi = [a[0] for a in axes], [a[-1] for a in axes]
+    return [np.append(np.clip(low[i] + width[i] * w[i], lo, hi), t[i:i + nz]) for i in found]
+
+
 def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared, scan=None):
     """Fit one grid (one cross-section set): best fit, Fisher matrix, degenerate directions, combinations."""
     k, n = len(names), len(y)
@@ -1344,26 +1637,87 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         r = solve_triangular(chol, y - pred, lower=True)
         return float(r @ r) + (float(p[k]) ** 2 if nz else 0.0)
 
+    def residuals(p):
+        r = solve_triangular(chol, y - grid(p[:k]) * ((1.0 + p[k] * u) if nz else 1.0), lower=True)
+        return np.append(r, p[k:])
+
+    white_y = solve_triangular(chol, y, lower=True)
+    tables = [solve_triangular(chol, (grid.V.reshape(-1, n) * f).T, lower=True).T.reshape(grid.V.shape) for f in ([1.0, u] if nz else [1.0])]
+
+    skipped: list = []
+
+    def below(value, p, fixed=(), plane=None):
+        """_points_below as whole fit vectors, with the coordinates fixed held at p, or on the plane d . p = c."""
+        cut = tables
+        for j in sorted(fixed, reverse=True):       # the tables at the fixed value, from the last axis on
+            a = grid.axes[j]
+            i = min(max(int(np.searchsorted(a, p[j], side="right")) - 1, 0), len(a) - 2)
+            x = (p[j] - a[i]) / (a[i + 1] - a[i])
+            cut = [np.take(v, i, axis=j) * (1.0 - x) + np.take(v, i + 1, axis=j) * x for v in cut]
+        left = [j for j in range(k) if j not in fixed]
+        if not left:
+            return []
+        found = _points_below([grid.axes[j] for j in left], white_y, cut, value, float(p[k]) if nz else 0.0,
+                              None if plane is None else (plane[0][:k], plane[1]), skipped)
+        out = [np.array(p, dtype=float) for _ in found]
+        for q, z in zip(out, found):
+            q[left + [k] * nz] = z
+        return out
+
+    # chi2 at the nodes, the nuisance at its best value there
+    white, wu = solve_triangular(chol, y[:, None] - grid.V.reshape(-1, n).T, lower=True), 0.0
+    if nz:
+        wu = solve_triangular(chol, (grid.V.reshape(-1, n) * u).T, lower=True)
+        wu = np.sum(white * wu, axis=0) ** 2 / (1.0 + np.sum(wu * wu, axis=0))
+    vals = (np.sum(white * white, axis=0) - wu).reshape([len(a) for a in grid.axes])
+
+    def node(i):
+        return np.array([a[j] for a, j in zip(grid.axes, i)])
+    lowest = sorted(np.ndindex(*vals.shape), key=lambda i: vals[i])[:_deg.NODE_STARTS]
     if start is None:
         # start at the best node; among nodes tied with it (a flat valley) the one nearest the grid centre
-        nodes = [np.array([a[i] for a, i in zip(grid.axes, node)]) for node in np.ndindex(*[len(a) for a in grid.axes])]
-        vals = np.array([m2ll(np.append(t, [0.0] * nz)) for t in nodes])
-        tied = np.flatnonzero(vals <= vals.min() + 1e-9 * (1.0 + abs(vals.min())))
+        tied = np.argwhere(vals <= vals.min() + 1e-9 * (1.0 + abs(vals.min())))
         centre = 0.5 * (grid.lo + grid.hi)
-        start = min((nodes[i] for i in tied), key=lambda t: float(np.sum(((t - centre) / (grid.hi - grid.lo)) ** 2)))
+        start = min((node(i) for i in tied), key=lambda t: float(np.sum(((t - centre) / (grid.hi - grid.lo)) ** 2)))
     p0 = np.append(start, [0.0] * nz)
     bounds = [(lo, hi) for lo, hi in zip(grid.lo, grid.hi)] + [(None, None)] * nz
     opts = {"ftol": 1e-14, "gtol": 1e-10, "maxiter": 2000}
-    res = optimize.minimize(m2ll, p0, method="L-BFGS-B", bounds=bounds, options=opts)
+    # the optimizer works in distances from the lower edge per axis width (degeneracy.axis_units): its difference step and
+    # gradient tolerance are absolute
+    units = np.append(_deg.axis_units(grid.lo, grid.hi), [1.0] * nz)
+    origin = np.append(grid.lo, [0.0] * nz)
+    scaled = [(None if lo is None else 0.0, None if hi is None else (hi - lo) / s) for (lo, hi), s in zip(bounds, units)]
+
+    def back(z):
+        q = origin + z * units
+        q[:k] = np.clip(q[:k], grid.lo, grid.hi)     # can leave the box by one rounding
+        return q
+
+    def objective(z):
+        return m2ll(back(z))
+    res = optimize.minimize(objective, (p0 - origin) / units, method="L-BFGS-B", bounds=scaled, options=opts)
     convergence = {"optimizer": str(res.message), "restarted": False}
     if not res.success:
         # a line search can stop abnormally at a point that is already the minimum (an Asimov fit starts there): restart
         # once from where it stopped before judging; the EDM check below decides if the restart does not succeed (F-01)
-        res = optimize.minimize(m2ll, np.asarray(res.x, dtype=float), method="L-BFGS-B", bounds=bounds, options=opts)
+        res = optimize.minimize(objective, np.asarray(res.x, dtype=float), method="L-BFGS-B", bounds=scaled, options=opts)
         convergence.update(restarted=True, optimizer_after_restart=str(res.message))
-    p = np.asarray(res.x, dtype=float)
-    p[:k] = np.clip(p[:k], grid.lo, grid.hi)
+    p = back(np.asarray(res.x, dtype=float))
     chi2 = m2ll(p)
+    nodes = list(grid.axes) + [None] * nz
+    if np.isfinite(chi2):
+        # the interpolation has kinks at the nodes, where the optimizer can stop too early: from its end and from the
+        # lowest nodes on to a point that is lowest in every cell it touches; the end of the search unless one is lower
+        seen: dict = {}
+        for i in [None] + lowest:
+            q = p if i is None else np.append(node(i), [0.0] * nz)
+            low, q = _deg.settle_in_cells(m2ll, q, m2ll(q), bounds, nodes, seen)
+            if low < chi2 - (0.0 if i is None else 1e-9 * (1.0 + abs(chi2))):
+                chi2, p = low, q
+        for q in below(chi2, p):
+            low, q = _deg.settle_in_cells(m2ll, q, m2ll(q), bounds, nodes, seen)
+            if low < chi2 - 1e-9 * (1.0 + abs(chi2)):
+                chi2, p = low, q
     if not np.isfinite(chi2):
         raise CovFitError("the grid fit did not converge (non-finite chi2)", condition="fit-converged")
     at_edge = []
@@ -1397,6 +1751,9 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         h = min(grid.cell(j, p[j]), 0.5 * (grid.hi[j] - grid.lo[j]))
         # every step is cut at the grid edges: a point inside an edge cell has less than one cell on one side
         hu, hd = min(h, grid.hi[j] - p[j]), min(h, p[j] - grid.lo[j])
+        a, i = grid.axes[j], int(np.argmin(np.abs(grid.axes[j] - p[j])))
+        if 0 < i < len(a) - 1 and abs(a[i] - p[j]) <= _deg.NEAR * (a[-1] - a[0]):
+            hu, hd = a[i + 1] - p[j], p[j] - a[i - 1]   # on a node: to the next node on each side, also for unequal cells
         if min(hu, hd) > 1e-6 * h:
             # three-point central difference with unequal steps (second order; hu = hd gives the symmetric one)
             jac[:, j] = (hd ** 2 * at(j, hu) - hu ** 2 * at(j, -hd) - (hd ** 2 - hu ** 2) * pred0) / (hu * hd * (hu + hd))
@@ -1421,14 +1778,8 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
     if res.success:
         convergence["converged_by"] = "optimizer"
     else:
-        # EDM in -2 ln L units from the optimizer's gradient, projected on the bounds (a component pushing outward at an
-        # active bound is not a distance to the minimum), with the Hessian 2 J^T C^-1 J (+ the nuisance constraint)
-        g = np.asarray(getattr(res, "jac", np.full(k + nz, np.inf)), dtype=float)
-        lo = np.append(grid.lo, [-np.inf] * nz)
-        hi = np.append(grid.hi, [np.inf] * nz)
-        span_all = np.where(np.isfinite(hi - lo), hi - lo, 1.0)
-        g = np.where(((p - lo) <= 1e-6 * span_all) & (g > 0) | ((hi - p) <= 1e-6 * span_all) & (g < 0), 0.0, g)
-        edm = float(0.25 * g @ np.linalg.pinv(fisher, rcond=1e-12) @ g) if np.all(np.isfinite(g)) else float("inf")
+        # EDM in -2 ln L units at the final point, where the search in the cells ended (not where the optimizer stopped)
+        edm = _cell_edm(residuals, p, nodes)
         convergence.update(edm=edm, edm_max=EDM_MAX)
         convergence["converged_by"] = "edm" if edm <= EDM_MAX else None
     cond, eig, degenerate, keep = _deg.fisher_screen(fk, names, grid.hi - grid.lo, DEGENERATE_EIG)
@@ -1474,6 +1825,12 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
         sig = None if along else float(math.sqrt(max(g @ pinv @ g, 0.0)))
         combos.append({"name": text, "value": float(math.exp(ln_val)), "ln_value": float(ln_val), "sigma_ln": sig,
                        "constrained": not along})
+    kinks = [names[j] for j in range(k) if names[j] not in at_edge and np.min(np.abs(grid.axes[j] - p[j]))
+             <= _deg.NEAR * (grid.hi[j] - grid.lo[j])]
+    if kinks:
+        warnings.append(f"the best fit lies on a grid node of {', '.join(kinks)}, where the interpolated model has a kink: "
+                        "the errors use the slope there of the parabola through this node and the next on each side; a finer grid there shows how far they "
+                        "and the value depend on the interpolation")
     for nm in at_edge:
         warnings.append(f"the best fit lies on the grid edge of {nm} along a flat direction; its position there is not "
                         "a measurement")
@@ -1493,9 +1850,13 @@ def _grid_one(grid: _Grid, names, scales, y, cov, u, start, monomials, declared,
     if nz:
         out["normalization_nuisance"] = float(p[k])
     if scan is not None:    # level 2 (degeneracy.py): only on request, so the outputs without a scan are unchanged
-        level2, out["profile_scans"], scan_warn = _deg.profile_scan(m2ll, p, bounds, names, scales, scan, chi2, degenerate)
+        level2, out["profile_scans"], scan_warn = _deg.profile_scan(m2ll, p, bounds, names, scales, scan, chi2, degenerate, nodes, below)
         out["degeneracies"] = _deg.screen_objects(degenerate, names, scales) + level2
         warnings += scan_warn
+    if skipped:
+        left, cells = max(skipped)
+        warnings.append(f"the grid has too many cells to look for a lower chi2 in all of them: {left} of {cells} that can hold one were "
+                        "not looked at; a lower minimum there would be missed: compare with a coarser grid or a smaller range")
     return out
 
 

@@ -102,6 +102,17 @@ class MostProbableLoss(_Run):
     def mpv(self, blocks):
         return self.benchmark("thin-layer-mpv", "mu-", 10000.0, blocks, resamples=2)["geant4"]
 
+    def test_relative_standard_error_is_in_units_of_the_reference(self):
+        """relative_se is compared with (value - reference) / reference, so it is geant4_se over the reference and not
+        over the run's own mode, which is 10 % lower and 20 % higher here (energy losses moved, SYNTHETIC)."""
+        rng = np.random.default_rng(14)
+        for location in (0.076, 0.101):
+            blocks = location + 0.007 * (-np.log(rng.standard_normal((16, 2000)) ** 2))   # Moyal distribution
+            r = self.benchmark("thin-layer-mpv", "mu-", 10000.0, blocks, resamples=2)
+            with self.subTest(location=location):
+                self.assertGreater(abs(r["geant4"] / r["reference_value"] - 1), 0.05)
+                self.assertAlmostEqual(r["relative_se"] * r["reference_value"] / r["geant4_se"], 1, delta=1e-9)
+
     def test_most_probable_loss_matches_numpy_polyfit(self):
         """numpy.histogram and numpy.polyfit (degree 2 through three bin centres) on Moyal-shaped blocks, 1e-9
         relative; a five-point numpy.polyfit on all events, the estimator before the correction, misses it by more

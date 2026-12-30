@@ -20,12 +20,12 @@
   },
   "hep-detector": {
    "references": 88,
-   "bytes": 1532358,
+   "bytes": 1534726,
    "uncited": 0
   },
   "hep-measurement": {
    "references": 15,
-   "bytes": 242553,
+   "bytes": 245468,
    "uncited": 0
   },
   "hep-ml": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 635611,
+   "bytes": 644389,
    "uncited": 0
   },
   "hep-theory": {
@@ -2830,8 +2830,8 @@
   {
    "path": "skills/hep-detector/references/geant4-study-protocol.md",
    "owner": "hep-detector",
-   "bytes": 51640,
-   "lines": 495,
+   "bytes": 54008,
+   "lines": 517,
    "linked_from_skill_md": false,
    "cited_by": [
     "examples/design-minimal-spectrometer/README.md",
@@ -2855,7 +2855,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "8c1101d9e 2026-12-28"
+   "last_commit": "dde4bf182 2026-12-28"
   },
   {
    "path": "skills/hep-detector/references/ground-based-detection-arrays.md",
@@ -4276,8 +4276,8 @@
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
    "owner": "hep-measurement",
-   "bytes": 9765,
-   "lines": 94,
+   "bytes": 12680,
+   "lines": 130,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -4303,7 +4303,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "0ca070e90 2026-12-26"
+   "last_commit": "d6f383e47 2026-12-28"
   },
   {
    "path": "skills/hep-measurement/references/measurements-and-unfolding.md",
@@ -5820,8 +5820,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 250519,
-   "lines": 2560,
+   "bytes": 259297,
+   "lines": 2635,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5860,6 +5860,7 @@
     "skills/hep-statistics/scripts/data_driven_background.py",
     "skills/hep-theory/references/neutrino-oscillations.md",
     "skills/hep-theory/references/recasting-toolchain.md",
+    "tests/core/test_several_minima.py",
     "tests/skills/hep_statistics/test_bootstrap_covariance_corrections.py",
     "tests/skills/hep_statistics/test_cap_override_s7.py",
     "tests/skills/hep_statistics/test_core_stats_guide.py",
@@ -5870,7 +5871,7 @@
     "hep-measurement",
     "hep-theory"
    ],
-   "last_commit": "faf1a31ff 2026-12-28"
+   "last_commit": "5c80c0503 2026-12-30"
   },
   {
    "path": "skills/hep-statistics/references/core-stats-guide.md",

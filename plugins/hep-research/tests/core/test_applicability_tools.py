@@ -205,7 +205,8 @@ class T4Conditions(unittest.TestCase):
             self.assert_item(out, "ensemble-consistency", "pass", "none")
             orig = ll.newton_fit
             with mock.patch.object(ll, "newton_fit",
-                                   lambda f, x0, fixed_first=False, max_iter=60: orig(f, x0, fixed_first, 0)):
+                                   lambda f, x0, fixed_first=False, max_iter=60: orig(f, x0, fixed_first, 0)), \
+                    mock.patch.object(ll._ShapeModel, "_others", lambda *_a, **_k: []):     # nor the second fitter
                 code, out = run(ll.main, ["shape-limit", "--input", str(p), "--seed", "1"])
             self.assertEqual((code, out["status"]), (1, "failed"))  # failed outranks the incomplete calibration
             self.assert_item(out, "fit-converged", "fail", "none")
