@@ -38,6 +38,14 @@ def label_list(value) -> list[str]:
     return list(dict.fromkeys(v for v in values if isinstance(v, str) and v))
 
 
+def label_conflict(labels) -> str | None:
+    """Labels that the artifact contract does not allow together (contracts/validate.py, status.conflict), None when there are none."""
+    simulated = [x for x in ("synthetic", "asimov") if x in labels]
+    if "observed" in labels and simulated:
+        return f"the status label 'observed' cannot stand beside {' and '.join(map(repr, simulated))}: no ml-artifact can carry both"
+    return None
+
+
 def label_warnings(named: str | None, labels: list[str], what: str) -> list[str]:
     """named: --status as given, None without it. labels: those that `what` carries."""
     found = [f"{what} carries the label 'failed'"] if "failed" in labels else []

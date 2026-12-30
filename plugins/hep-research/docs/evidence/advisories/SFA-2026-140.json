@@ -34,8 +34,8 @@
   "observables": [
    "scores computed from an exported JSON, UBJSON, ONNX or TMVA file, and every efficiency, template or working point made from them"
   ],
-  "bias": "no fixed sign; the scores are those of a model trained too long. In a synthetic example with 65 of 75 rounds in use a probability moved by up to 0.07, in the test samples by up to 0.26. Cuts from the training run then have other efficiencies",
-  "trigger": "model trained with early_stopping_rounds above 0, and an exported file evaluated by a program that does not apply best_iteration itself (Booster.predict with its defaults, ONNX, TMVA). XGBClassifier.load_model on an exported JSON or UBJSON file applies it and was right. Not checked: some versions of onnxmltools may leave these rounds out themselves"
+  "bias": "no fixed sign; the scores are those of a model trained too long. In the synthetic samples of the evidence tests a probability moved by up to 0.16 (run of train_bdt.py) and 0.26 (small model with 12 rounds). Cuts from the training run then have other efficiencies",
+  "trigger": "model trained with early_stopping_rounds above 0, and an exported file evaluated by a program that does not apply best_iteration itself (Booster.predict with its defaults, ONNX, TMVA). XGBClassifier.load_model on an exported JSON or UBJSON file applies it and was right. Not run: ONNX and TMVA files, before and after the fix, because onnxmltools and ROOT were not installed; stand-ins show which model the converters are given. Some versions of onnxmltools may leave these rounds out themselves"
  },
  "applies_to": {
   "artifact_types": [],

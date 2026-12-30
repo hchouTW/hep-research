@@ -38,9 +38,10 @@ Input:
   --split-report JSON output of check_split_integrity.py --json
   --status       artifact status label, repeatable (synthetic, unvalidated, preliminary, ...); added to the run
                  summary's own "status"; with neither, the writer refuses (exit 2). The labels of the calibration file are
-                 added too, except unvalidated, which calibration.py writes when it got no --status. A label that the
-                 contract forbids beside those of the run (observed with synthetic or asimov) is not added; the
-                 warnings of the calibration block name it
+                 added too, except unvalidated, which calibration.py writes when it got no --status, and
+                 validated-in-scope, which says nothing about the model. The label observed
+                 of a run or a calibration does not become a status: the contract takes it only from an input that is an
+                 artifact with this label, and the files here are none. "notes" and stderr say that data were used
   --output-semantics probability|score|density-ratio|regression-value|generated-sample (probability and
                  density-ratio need a calibration)
 Output: the artifact at --out, and a JSON summary on stdout (status written or invalid, findings).
@@ -150,7 +151,7 @@ def test_split_name(summary: dict) -> str:
     return "test"
 
 
-def statuses(summary: dict, given) -> list:
+def statuses(summary: dict, given, notes: list) -> list:
     """Status labels: the run summary's own labels (train_classifier.py writes "synthetic" on its synthetic path) plus
     --status; with neither there is no basis for a label, and the writer refuses rather than default."""
     own = summary.get("status")
@@ -158,26 +159,31 @@ def statuses(summary: dict, given) -> list:
     bad = [x for x in own if x not in ARTIFACT_LABELS]
     if bad:
         raise ValueError(f"the run summary carries unknown status labels {bad}")
-    labels = list(dict.fromkeys(own + list(given or [])))
+    labels = list(dict.fromkeys(data_note(own, "training run", notes) + list(given or [])))
+    if own and not labels:
+        raise ValueError("the run summary has the label 'observed' only, which this artifact cannot carry without an input artifact that has it: "
+                         "add another with --status, such as preliminary or unvalidated")
     if not labels:
         raise ValueError("no status label: pass --status (synthetic, observed, ...) or record 'status' in the run "
                          "summary; the writer no longer defaults to 'unvalidated', which would drop 'synthetic'")
     return labels
 
 
-def add_calibration(document: dict, block: dict, labels: list) -> list:
+def data_note(labels: list, role: str, notes: list) -> list:
+    """The labels of a file without observed; the note keeps the fact that data were used (contracts/validate.py, ml.status_unsupported)."""
+    if "observed" in labels:
+        notes.append(f"the {role} carries the status label 'observed': it used data. The status of this artifact does not say so, because no input "
+                     "artifact with that label is listed")
+    return [x for x in labels if x != "observed"]
+
+
+def add_calibration(document: dict, block: dict, labels: list, notes: list) -> list:
     """The labels with those of the calibration file; its warnings, also those that stand beside the block, go into the block."""
     texts = calibration_warnings(None, document)
-    more = [x for x in calibration_labels(document) if x in ARTIFACT_LABELS and x != DEFAULT_LABEL and x not in labels]
-    simulated = {"synthetic", "asimov"}
-    for label in more:
-        if (label == "observed" and simulated & set(labels)) or (label in simulated and "observed" in labels):
-            texts.append(f"the calibration carries the label {label!r}, which cannot stand beside {', '.join(labels)}: the status of the artifact lacks it")
-        else:
-            labels = [*labels, label]
     if texts:
         block["warnings"] = texts
-    return labels
+    more = data_note(calibration_labels(document), "calibration", notes)
+    return list(dict.fromkeys([*labels, *(x for x in more if x in ARTIFACT_LABELS and x not in (DEFAULT_LABEL, "validated-in-scope"))]))
 
 
 def domain_model_outputs(summary: dict, folder: Path) -> list[dict]:
@@ -241,7 +247,8 @@ def build(a: argparse.Namespace) -> dict:
     semantics = a.output_semantics or summary.get("output_semantics")
     if semantics:
         ext["output_semantics"] = semantics
-    labels = statuses(summary, a.status)
+    notes: list = []
+    labels = statuses(summary, a.status, notes)
     if a.calibration:
         cal, h = _load(a.calibration)
         if not (isinstance(cal, dict) and isinstance(cal.get("calibration"), dict)):
@@ -249,7 +256,7 @@ def build(a: argparse.Namespace) -> dict:
         ext["calibration"] = dict(cal["calibration"])
         if isinstance(cal.get("sample_check"), dict):  # older calibration.py output keeps it beside the block
             ext["calibration"].setdefault("sample_check", cal["sample_check"])
-        labels = add_calibration(cal, ext["calibration"], labels)
+        labels = add_calibration(cal, ext["calibration"], labels, notes)
         sources.append({"ref": a.calibration, "sha256": h, "role": "calibration"})
     if a.domain_shift:
         ds, h = _load(a.domain_shift)
@@ -266,6 +273,10 @@ def build(a: argparse.Namespace) -> dict:
         ext["downstream_validation"] = dv
         sources.append({"ref": a.downstream, "sha256": h, "role": "downstream-validation"})
     ext["source_files"] = sources
+    if notes:
+        ext["notes"] = " ".join([*([str(ext["notes"])] if ext.get("notes") else []), *(f"{n[0].upper()}{n[1:]}." for n in notes)])
+        for text in notes:
+            print(f"note: {text}", file=sys.stderr)
     outputs = [{"ref": summary["checkpoint"], "kind": "checkpoint"}] if summary.get("checkpoint") else []
     # train_bdt.py saves one model per fold and lists them as "models"
     models = summary.get("models")

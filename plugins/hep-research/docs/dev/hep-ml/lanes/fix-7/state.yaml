@@ -1,5 +1,5 @@
 unit: FIX-7
-status: built, waits for the review; G1 to G8 follow after it
+status: review 1 answered; G1 to G8 follow after task/hep-ml is taken in
 branch: task/hep-ml-fix-7
 base: 08a4bd18b
 card_sha256: d8726f8c4e74354d2e92c97f763d7068e7b9d83aef2df8b6c272784801efff2b   # limits fixed before the first run
@@ -14,7 +14,9 @@ answers:
   m5: {done: "help"}
   T8-3-M1: {done: "a bias after the map is a warning in the output, the block and on stderr, whatever the outcome rests on; exit codes unchanged; stated rate 1%, found 3 of 400 (two classes) and 3 of 400 (three)"}
   T8-3-m1: {done: "page and docstring name both verdict fields"}
+  FIX7-R1-m1: {done: "refused before the training in train_bdt.py; train_classifier.py in follow-ups.md; found with it: no artifact of the writer can carry observed, so it goes into the notes"}
+  FIX7-R1-m2: {done: "the recorded numbers 0.16 and 0.26; the advisory says that ONNX and TMVA were not run"}
 found_beside_them: ["compare_quantized_scores.py and write_ml_artifact.py dropped labels or warnings of the calibration", "inference.py --run-summary-out had no label"]
 acceptance: {E1: met, E2: met, E3: met, E4: met, E5: not run (packages missing), W1: met, L1: met, L2: met, C1: met, N1: met on the score files of the review, V: "all caught, after two tests were made sharper"}
 not_run: [ONNX and TMVA with the real packages]
-next_action: review
+next_action: statistics review of the calibration part

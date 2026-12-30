@@ -73,8 +73,8 @@ Software checks establish contract consistency only, not physical validity.
 <!-- HEP-ML-P0 end -->
 - sci-fix BDT-EXPORT-ROUNDS-AFTER-BEST (S1, advisory SFA-2026-140; affected since 0.14.0): `export_bdt.py` leaves out the boosting rounds after
   the best one of early stopping. The run and `apply_bdt.py` do not use them, but the exported file held them, and a program that knows nothing about
-  `best_iteration` used them all. **Changed results**: every export (JSON, UBJSON, ONNX, TMVA) of a model trained with `early_stopping_rounds`; in a synthetic example
-  with 65 of 75 rounds in use the scores differed by up to 0.07. Models without early stopping are exported as before. The output field `rounds` gives the numbers.
+  `best_iteration` used them all. **Changed results**: every export (JSON, UBJSON, ONNX, TMVA) of a model trained with `early_stopping_rounds`; in the synthetic
+  samples of the tests the scores differed by up to 0.16 for a run of `train_bdt.py` and 0.26 for a small model. Models without early stopping are exported as before. The output field `rounds` gives the numbers.
   Export such models again. Not run: conversion by the real onnxmltools and ROOT packages, which were not installed; stand-ins check which model they are given.
 <!-- HEP-ML-STRENGTHENING begin -->
 - hep-ml: nine new scripts, a worked example on detector pulses, one new page on it, one on searches, and more functions in the trainers. Every check ran on
@@ -176,7 +176,8 @@ Software checks establish contract consistency only, not physical validity.
   verdict; a Platt map of scores that were already right can bring a bias in, and is then called `biased`. When the
   log-odds are biased after the map, a warning with the size stands in the output, in the calibration block and on stderr, also when the verdict is `no-op-within-floor`, which only says that the map changed nothing.
 - hep-ml: status labels are carried from the training to the end of the chain. `calibration.py`, `apply_bdt.py`, `inference.py`, `export_bdt.py`, `score_systematics.py` and `compare_quantized_scores.py` list the labels of
-  their inputs as `input_status_labels` (`status_labels` in the last one), and a `--status` that differs from them gives a warning. `write_ml_artifact.py` adds the label of the calibration.
+  their inputs as `input_status_labels` (`status_labels` in the last one), and a `--status` that differs from them gives a warning. `write_ml_artifact.py` adds the label of the calibration. The label `observed`
+  of a run or a calibration goes into its `notes`, because the contract takes that status only from an input artifact; such a run summary was refused before.
 - hep-ml: `scripts/make_grouped_splits.py --mode hash --salt TEXT` makes the split of a group depend on the group and the salt only, so groups that come later move no other group; `--extend OLD_MANIFEST`
   keeps the splits of any manifest. Manifests made this way hold the record `assignment`, which `check_split_integrity.py` verifies for the mode `hash`. `.npz`, `.parquet` and `.root` (`--tree`) tables are read too.
 - hep-ml: the help of `compare_model_runs.py` and the page on ablations say how far the interval is too narrow when scores are skewed from seed to seed.
@@ -202,7 +203,7 @@ Software checks establish contract consistency only, not physical validity.
       more to half precision); wider types stay allowed. A folder with a link to a file that does not exist: its events were missing without a message.
     - a ROOT branch that was created after the first events: its values stood at the wrong rows.
     - an `--out-dir` in which the run would write over `--data`, `--config` or the manifest, or that lies inside a folder of Parquet parts.
-  - `scripts/train_bdt.py --status LABEL` is written into the run summary too; only `--label` was. The artifact then carries it, and with both options it has both labels.
+  - `scripts/train_bdt.py --status LABEL` is written into the run summary too; only `--label` was. The artifact then carries it, and with both options it has both labels. `observed` together with `synthetic` or `asimov`, which no artifact can carry, is refused before the training.
   - `scripts/train_bdt.py`, exit 2 and a message instead of a traceback: a class whose physical weights sum to 0, NaN or infinity in the configuration, infinite features with xgboost, damaged files. Taken now:
     a null in a feature, a byte-order mark, a repeated column that is not needed. A run without a result removes the files that it added.
   - `assets/train_classifier.py`, other numbers: `--num-workers` is 0 by default (it was 2), and the order of the batches no longer depends on the workers. A run with the old default gets another order

@@ -89,7 +89,8 @@ Method:
            events with at least 9 digits or as float32 or float64: with 6 digits 42 to 75% of good events were flagged.
   labels   --status and every --label go into the run summary ("status"); calibration.py, apply_bdt.py and write_ml_artifact.py carry
            them on. Without either the summary has none, and write_ml_artifact.py then asks for one. A --status that is not among the
-           labels given with --label gives a warning; both are kept.
+           labels given with --label gives a warning; both are kept. observed together with synthetic or asimov is refused before the
+           training (exit 2), because no artifact can carry both.
   models   xgboost models are saved with save_model as JSON or UBJSON (model_fold<k>.json|ubj); model_hash is the
            sha256 of those files. scikit-learn has no pickle-free format: its models are not saved, and model_hash is
            the sha256 of the tree node arrays. No pickle is written or read.
@@ -239,6 +240,8 @@ def main(argv=None) -> int:
     inputs = {k: v for k, v in vars(args).items() if k not in ("status", "named_status")}
     head = {"status_label": args.status, "inputs": inputs}
     try:
+        if conflict := hand_over.label_conflict([*(args.label or []), args.named_status]):
+            raise InputError(f"--label and --status: {conflict}")
         status, out = run(args)
         defaults = (["status"] if "--status" not in given else []) + out.pop("defaults_used_config")
         print(json.dumps({"status": status, **head, "defaults_used": defaults, **out}, indent=1, allow_nan=False))

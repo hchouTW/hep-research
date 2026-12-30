@@ -546,6 +546,27 @@ class HandOvers(RealScores):
                          (0, "preliminary", ["failed", "synthetic", "validated-in-scope"]), res.stdout + res.stderr)
         self.assertTrue(any("--status preliminary, but the set of scored samples carries" in w for w in found["warnings"]))
 
+    def test_labels_that_no_artifact_can_carry_are_refused_before_the_training(self):
+        for number, given in enumerate((("--label", "synthetic", "--status", "observed"), ("--label", "observed", "--status", "asimov"),
+                                        ("--label", "observed", "--label", "synthetic"))):
+            folder = self.folder / f"refused{number}"
+            res = subprocess.run([sys.executable, "-B", str(SCRIPTS / "train_bdt.py"), "--data", str(self.folder / "absent.csv"), "--config",
+                                  str(self.folder / "absent.json"), "--negative-weights", "reject", "--out-dir", str(folder), *given],
+                                 capture_output=True, text=True, timeout=300)
+            found = json.loads(res.stdout)     # the files do not exist: nothing was read before the refusal
+            self.assertEqual((res.returncode, found["status"]), (2, "rejected"), res.stdout + res.stderr)
+            self.assertIn("'observed' cannot stand beside", found["error"])
+            self.assertFalse(folder.exists())
+        _, run = self.trained("data", "--label", "preliminary", "--status", "observed")     # a pair that is allowed
+        self.assertEqual(checks.strict_json(run)["status"], ["preliminary", "observed"])
+        found = self.artifact(run)         # the contract wants an input artifact for observed; the notes keep the fact
+        self.assertEqual(found["status"], ["preliminary"])
+        self.assertIn("The training run carries the status label 'observed'", found["extension"]["notes"])
+        self.artifact(run, "--status", "observed", code=1)      # claimed by the user: refused by the contract, as before
+        _, run = self.trained("only", "--status", "observed")
+        self.assertIn("'observed' only", self.artifact(run, code=2)["error"])
+        self.assertEqual(self.artifact(run, "--status", "unvalidated")["status"], ["unvalidated"])
+
     def test_labels_and_warnings_of_the_calibration(self):
         _, run = self.trained("quiet")
         self.assertNotIn("status", checks.strict_json(run))
@@ -562,10 +583,12 @@ class HandOvers(RealScores):
         self.assertEqual(self.artifact(self.run_file, "--calibration", path)["status"], ["synthetic", "preliminary"])
         self.external(few, "--status", "asimov", "--run-summary-out", self.folder / "external.json", "--labels", "0,1", "--grouping-key", "id")
         self.assertEqual(checks.strict_json(self.folder / "external.json")["status"], ["asimov"])
+        path, _ = self.calibrate("validated", *[self.rows()[k::2] for k in (0, 1)], "--status", "validated-in-scope")
+        self.assertEqual(self.artifact(self.run_file, "--calibration", path)["status"], ["synthetic"])     # it is no validation of the model
         path, _ = self.calibrate("control", *[self.rows()[k::2] for k in (0, 1)], "--status", "observed")
         found = self.artifact(self.run_file, "--calibration", path)  # simulation in the training, data in the calibration
         self.assertEqual(found["status"], ["synthetic"])
-        self.assertTrue(any("the label 'observed', which cannot stand beside synthetic" in w for w in found["extension"]["calibration"]["warnings"]))
+        self.assertIn("The calibration carries the status label 'observed'", found["extension"]["notes"])
 
 
 if __name__ == "__main__":
