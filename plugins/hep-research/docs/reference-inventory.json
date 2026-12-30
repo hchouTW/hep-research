@@ -4042,7 +4042,8 @@
     "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
     "skills/hep-detector/references/triggers-luminosity-pileup.md",
     "skills/hep-measurement/references/trigger-and-selection-design.md",
-    "tests/skills/hep_detector/test_trigger_emulation_check.py"
+    "tests/skills/hep_detector/test_trigger_emulation_check.py",
+    "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [
     "hep-measurement"

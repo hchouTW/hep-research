@@ -301,7 +301,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `tracking-and-vertexing.md` | hep-detector | 23.7 | yes | 29 | hep-citations | 80db57adc 2026-11-30 |
 | `transition-radiation-detectors.md` | hep-detector | 21.5 | no | 7 | - | 283b1357c 2026-12-28 |
 | `transition-radiation-physics-and-design.md` | hep-detector | 14.1 | no | 4 | - | 71331ec60 2026-11-29 |
-| `trigger-system-design.md` | hep-detector | 26.6 | yes | 6 | hep-measurement | 316e49429 2026-12-28 |
+| `trigger-system-design.md` | hep-detector | 26.6 | yes | 7 | hep-measurement | 316e49429 2026-12-28 |
 | `triggers-luminosity-pileup.md` | hep-detector | 16.6 | yes | 23 | hep-measurement, hep-ml | eadcd460d 2026-12-26 |
 | `analysis-design.md` | hep-measurement | 16.9 | yes | 28 | hep-computing, hep-detector, hep-review, hep-statistics | 72dd0429b 2026-12-27 |
 | `analysis-validation.md` | hep-measurement | 17.8 | yes | 15 | hep-computing, hep-detector | 86c361b4f 2026-12-27 |
