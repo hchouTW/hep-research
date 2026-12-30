@@ -12623,3 +12623,21 @@ Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.99.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## 0.99.1 release check (2026-12-30, CI and login node)
+
+Release commit `8d606a08` on the branch of the correction, which starts at main `7533b2e6` (0.99.0). Patch release, approved by the maintainer on 2026-12-30:
+- `train_bdt.py` no longer evaluates the formulas (aliases) that a ROOT file stores; no ledger entry, no advisory;
+- contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+What the release adds: version 0.99.1 in 15 files; a CHANGELOG `0.99.1` section; the manifest window of the plugin's `.gitattributes` moves by one release.
+No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| the BDT tests with the ROOT cases (`test_train_bdt_root`, `test_train_bdt`, `test_train_bdt_extensions`), login node, XGBoost, scikit-learn and uproot installed | pass |
+| static checks without the two host CLI checks, login node | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+| CI on main after that merge | required to pass before the tag |
+
+Passing checks show software consistency, not physical validity.
