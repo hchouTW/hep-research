@@ -117,5 +117,9 @@ from one simulation are outside the method. A ratio that depends on parameters i
 at one pair of points per call, or over the prior: label 1 for pairs (θ, x) simulated together, label 0 for pairs whose θ comes from
 another draw of the prior, with different simulations for the two labels.
 
-The output has the block `sbi_validation` for `write_ml_artifact.py` (posteriors only). It covers the trained estimator on its simulator; the coverage of the
+The output has the block `sbi_validation` (posteriors only). Copy it into the run summary of the training under this name, then run
+`scripts/write_ml_artifact.py`. For the task `inference` it also needs `--calibration`, else it refuses. For a posterior used as trained, without a
+map fitted afterwards, write: `{"calibration": {"method": "none, posterior as trained", "fit_sample": <training simulations>, "validation":
+{"metric": "coverage of the 68% interval", "sample": <simulations of this check>, "after": <one number>}}}`. The number is
+`observed` from `coverage.intervals`, of the parameter farthest from `nominal`; the two samples must be different ones. The block covers the trained estimator on its simulator; the coverage of the
 final interval belongs to hep-statistics, and a wrong simulator is not seen here.

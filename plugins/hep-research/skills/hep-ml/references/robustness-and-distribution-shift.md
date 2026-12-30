@@ -150,7 +150,8 @@ ones.
 
 With large samples tiny shifts are significant: read the distances and the driver ranking, then decide whether the
 shift matters for the output (slices of the score, not only the inputs). `false` is no proof of agreement:
-`critical_auc` and `ks.critical_d` are the smallest AUC and distance that the tests would have called a shift. An
+`critical_auc` and `ks.critical_d` are the smallest AUC and distance that the tests would have called a shift
+(`classifier_critical_auc` and `ks_critical_d` in the `ml-artifact`). An
 `--outcome no-shift` beside an open verdict gets a `remark`: the report does not support it.
 
 Measured on synthetic Gaussian features at `--alpha 0.05` (offsets are run-to-run, in units of the width of a feature).

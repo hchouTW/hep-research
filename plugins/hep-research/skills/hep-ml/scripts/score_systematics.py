@@ -292,6 +292,12 @@ def without_nulls(value):
     return {k: v for k, v in value.items() if v is not None} if isinstance(value, dict) else value
 
 
+def used_precision(side: dict) -> str:
+    """Precision of the scores. Without a record of inference.py: single precision."""
+    record = side.get("scoring_precision")
+    return str(record.get("used")) if isinstance(record, dict) else "fp32"
+
+
 def training_record(side: dict) -> dict:
     """The record of inference.py about training events, {"train": n, "val": n, "reason": None}, or the reason why there is none."""
     record = side.get("training_events")
@@ -327,6 +333,9 @@ class SampleReader:
         if different:
             raise InputError(f"{path} and {first} differ in {', '.join(different)}: templates of one set need one frozen "
                              "model, one calibration and one fold rule")
+        if used_precision(side) != used_precision(wanted):
+            raise InputError(f"{path} has scores in {used_precision(side)}, {first} in {used_precision(wanted)} (scoring_precision of the "
+                             "sidecars): the difference would look like a systematic effect. Score all samples with one --precision")
         score = self.config["score_column"]
         if score not in side["score_columns"] + side["calibrated_score_columns"]:
             raise InputError(f"{path}: score_column {score!r} is no score column of the sample")

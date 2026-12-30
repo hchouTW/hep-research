@@ -720,6 +720,13 @@ class RefusalTests(Workdir):
                 report, _ = self.run_tool(self.pair(**changed), configuration([rescored("scale", "scale_up.csv")]), code=2)
                 self.assertIn(key, report["error"])
 
+    def test_scores_in_another_precision(self):
+        """Scores in bf16 beside scores in fp32; a sidecar without the record means fp32."""
+        good = configuration([rescored("scale", "scale_up.csv")])
+        coarse, fine = ({"scoring_precision": {"used": used, "recorded": "fp32", "training": "bf16"}} for used in ("bf16", "fp32"))
+        self.assertIn("scores in bf16", self.run_tool(self.pair(**coarse), good, code=2)[0]["error"])
+        self.run_tool(self.pair(**fine), good)
+
     def test_absent_and_null_fallback(self):
         """fold_rule.fallback may be null or absent; both say that there is none, for the shared check and for the tool."""
         nominal = self.pair(fold_rule={**HASHES["fold_rule"], "fallback": None})

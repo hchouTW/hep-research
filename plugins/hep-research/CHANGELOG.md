@@ -71,7 +71,17 @@ Software checks establish contract consistency only, not physical validity.
   `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
 <!-- HEP-ML-P0 end -->
+- sci-fix NETWORK-SCORING-PRECISION (S1, advisory SFA-2026-140; affected since 0.6.17): a network trained with `--precision bf16` or `fp16` got its validation and test scores and its
+  working points in that precision, and `inference.py` applied it in fp32 without a message, so that fewer events passed the recorded cuts (in a toy the signal efficiency was
+  lower by 1.4% of its value at 0.05 and by 0.5% at 0.5). `train_classifier.py` now makes every score in fp32 and records `scoring_precision`. **Changed results**: runs with bf16 or fp16; runs in fp32
+  are byte-identical. `inference.py` uses the recorded precision (new option `--precision`) and warns when another one is used. **Changed scores**: a checkpoint that an
+  earlier version trained in bf16 or fp16 is scored in that precision, which fits its recorded cuts; `--precision fp32` gives the scores of before.
+- sci-fix EXTERNAL-SCORES-ID-SPELLING (S2, advisory SFA-2026-141; affected since 0.14.0): the leakage check of `inference.py --external-scores` compares ids and folds as the split
+  tools do (7, 7.0 and "7" are one id, and case does not count unless the record `assignment` of the manifest says so, or a manifest without it lists ids that differ in case only). **Changed verdicts**: a score on a training event with its id in another
+  spelling is refused; before, it was written with a warning about ids that the manifest does not list.
 <!-- HEP-ML-STRENGTHENING begin -->
+- hep-ml: `scripts/domain_shift_report.py` names a column that looks like event weights when `--weight-column` is not given (`notes`), and the block for the `ml-artifact` holds
+  `classifier_critical_auc`. Verdicts and numbers do not change.
 - hep-ml: ten new scripts, a worked example on detector pulses, one new page on it, one on searches, one on the training of OmniFold, and more functions in the trainers. Every check ran on
   synthetic samples; no result is a physics validation. What was checked, what was not met and what was not run stands in
   [VALIDATION.md](VALIDATION.md), HEP-ML-STRENGTHENING. What a user of 0.93.0 gets differently is in the list "Changes of behavior" below.
@@ -175,7 +185,7 @@ Software checks establish contract consistency only, not physical validity.
   `biased`, `compatible` or `inconclusive` and the largest error that could have been missed. `--group-col` names correlated events. **Limits**: a rare signal with good separation often lacks the events for a
   verdict; a Platt map of scores that were already right can bring a bias in, and is then called `biased`.
 - hep-ml: `scripts/make_grouped_splits.py --mode hash --salt TEXT` makes the split of a group depend on the group and the salt only, so groups that come later move no other group; `--extend OLD_MANIFEST`
-  keeps the splits of any manifest. Manifests made this way hold the record `assignment`, which `check_split_integrity.py` verifies for the mode `hash`. `.npz`, `.parquet` and `.root` (`--tree`) tables are read too.
+  keeps the splits of any manifest. Every manifest holds the record `assignment`, which `check_split_integrity.py` verifies for the mode `hash`. `.npz`, `.parquet` and `.root` (`--tree`) tables are read too.
 - hep-ml: the help of `compare_model_runs.py` and the page on ablations say how far the interval is too narrow when scores are skewed from seed to seed.
 - hep-ml: the shared readers and rules are `assets/table_reader.py` (CSV, `.npz`, Parquet, ROOT with TTree and RNTuple; ids keep their last digit) and `assets/fold_rules.py`; `train_bdt.py` rests on
   `bdt_inputs.py`, `bdt_folds.py`, `bdt_weights.py`, `bdt_backends.py`, `bdt_evaluation.py` and `bdt_records.py`.
@@ -205,7 +215,7 @@ Software checks establish contract consistency only, not physical validity.
     from the second epoch on and so other numbers for the same seed; the mean AUC over five seeds differed by 0.00006, the spread between seeds was 0.0043. A run with `--num-workers 0` keeps its numbers.
   - `assets/train_classifier.py`, **refused now**: a class label that is no whole number (1.7 was read as 1), a CSV file with blank lines inside or repeated column names, a feature named twice, the id or label
     column among the features, sizes of 0, a dropout outside 0 to 1, an unknown `--device`. When a training starts, summary, scores and log of an earlier run in the same folder are removed.
-  - `assets/inference.py`: scores of present checkpoints do not change (up to 4,096 rows exactly, beyond that and with a calibration within 1e-6). **Refused now** (exit 2, nothing written):
+  - `assets/inference.py`: scores of present checkpoints trained in fp32 do not change (up to 4,096 rows exactly, beyond that and with a calibration within 1e-6). **Refused now** (exit 2, nothing written):
 
     | Refused | Remedy |
     | --- | --- |
@@ -225,7 +235,7 @@ Software checks establish contract consistency only, not physical validity.
     `--outcome-basis ece` gives the former outcome. Two-class calls without a new option keep their exit codes.
   - `assets/calibration.py`, **refused now**: an empty or blank id, in a CSV file (such cells counted as one repeated id before) and as a string in a JSON sample (it was taken as an ordinary id).
     In a JSON sample also an id list with a null or of another length than the scores.
-  - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls are byte-identical.
+  - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls hold the record `assignment` now (mode, seed, fractions, group columns, case rule); the rest is byte-identical.
   - `assets/training_data.py`: particle masks of the integers 0 and 1 are taken, other values are refused; `--negative-weights resample` of the network trainer warns when events keep a negative weight.
 <!-- HEP-ML-STRENGTHENING end -->
 <!-- IN-0.93.0 begin: released in 0.93.0 on main; T10 removes them here -->

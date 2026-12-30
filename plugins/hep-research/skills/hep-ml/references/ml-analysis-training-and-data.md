@@ -121,6 +121,8 @@ without a shell.
 scored the row. Folds that depend on the resonant variable are refused, because they hide a bump. Other wrong labels, for example shuffled ones, cannot be seen: the offset stays, and may be called `sculpting` or pass. For a score that was trained on
 other data, any label with several values will do, for example `event` modulo 5.
 
+**Record.** Copy the block `anomaly_validation` of the output into the run summary of the training under this name, then run `scripts/write_ml_artifact.py`.
+
 **What one run does.** Train signal region against sidebands, score each event by a model that has not seen it, keep the same fraction of events in
 each fold, fit the sidebands and compare the signal region with them. The local z is the signed root of the likelihood ratio.
 
@@ -207,7 +209,7 @@ was found; 3: nothing was found, but a check could not run or covers a part of t
 
 | Finding | What it means | What to do |
 | --- | --- | --- |
-| `usual-default`, `far-spike` | -999, -1 or a like value stands for "not there" | Declare it with `--missing-values`; -999.9 also matches its float32 form, and `declared_without_rows` lists a declaration that matches nothing. For a BDT give it as `missing_values`; a network needs a fill value from the training split and an indicator |
+| `usual-default`, `far-spike` | -999, -1 or a like value stands for "not there" | Declare it with `--missing-values`; -999.9 also matches its float32 form, and `declared_without_rows` lists a declaration that matches nothing. For a BDT give it as `missing_values`; a network needs a fill value from the training split and an indicator, which `assets/train_classifier.py --missing-values` makes |
 | `repeated-extreme`, `repeated-value` | One exact value is far more frequent than the values next to it: clipping, a filled-in zero, a saturated channel | Look at its origin. If it is real (an isolation of exactly 0), declare it with `--real-values` |
 | `constant`, `class-only` | A feature that does not vary, or does not vary within one class, such as a variable that only simulation fills | Remove it |
 | `implausibly-strong` | One feature alone separates a class (AUC of at least 0.99) | Find out how it is computed. Truth information, or a selection that differs between the classes, is the usual cause. For a feature that is this strong for a known reason use `--accept-features`; the report lists it |
