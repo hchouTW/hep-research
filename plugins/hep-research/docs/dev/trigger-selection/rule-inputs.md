@@ -256,9 +256,11 @@ The rules could judge these better; they do not yet.
 - TD1, a veto that another veto or a seed contains: with a veto on C in the path and one on "C or D" in the shared seed, a reference without the veto
   on C accepts no further events, but is taken as looser. Leave out the veto that the other one contains; then the finding comes.
 - TD0, a path that accepts nothing gets E `path_never_fires` (contracts 3.41.0; W before) where the stated logic proves it: thresholds that exclude each
-  other, and a veto that holds whenever the cuts and seeds do ("at least 2 of 8" and a veto on "at least 1 of 8"). Not found: a veto on single hits in a
-  window longer than each coincidence of the path, since it may ask for an earlier hit; a veto whose counters are stated in other `subsystems` than those of
-  the seed; a veto that only two conditions together imply; logic with more alternatives than TD1 compares.
+  other, and a veto on the whole event that holds whenever the cuts and seeds do ("at least 2 of 8" and a veto on "at least 1 of 8" without a window). Not
+  found: a veto with a window of its own, since the design does not say when it looks (it may ask for an earlier hit or burst); cuts that
+  exclude each other in two terms of a majority or coincidence ("a muon with eta above 1 and one below -1"), which count as one condition without a threshold
+  since they must be about two objects; a veto on a variable that several terms of the path name; the scores of two models under one name; a veto whose counters are
+  stated in other `subsystems` than those of the seed; a veto that only two conditions together imply; logic with more alternatives than TD1 compares.
 - TD1, a reference with a veto on the counters that the path asks for never fires together with the path. A bootstrap gets E `reference_not_looser`, an
   `implied_reference` only U `implication_not_decided`. If only one alternative of the reference has the veto, and only that one is looser, a bootstrap gets U
   `chain_not_decided`, or E when the path adds no condition of its own; an `implied_reference` gets no finding, since the reference does accept other events.

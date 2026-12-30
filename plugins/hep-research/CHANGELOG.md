@@ -18,11 +18,12 @@ with brute-force tests, without an independent review.
   `trigger_design.td0_path_never_fires`. A reference is `td1_reference_not_looser` also when the seeds imply what the path adds, so that its efficiency
   would be 1 by construction. One that is looser only where a veto stops it is that error or unresolved (`td1_chain_not_decided`). A bootstrap whose path
   asks for more channels than its reference in the same window is no longer unresolved. **Existing files:** a design of contracts 3.40 keeps its
-  result; a path that never fires is then a warning. What the rules still cannot prove is in `docs/dev/trigger-selection/rule-inputs.md`.
+  result; a path that never fires is then a warning. A veto with a window of its own, and terms of a coincidence that exclude each other by one variable name, get no
+  such error: the design does not say when the veto looks, and the terms must be about two objects. What the rules still cannot prove is in `docs/dev/trigger-selection/rule-inputs.md`.
 - hep-ml hands a cut on a trained score under a trigger-rate or bandwidth budget to hep-measurement.
-- The descriptions of hep-measurement and hep-detector name more trigger topics: thresholds, score cuts and what to discard within a rate or bandwidth
-  limit (hep-measurement), accidentals and dead time (hep-detector). In live runs, 29 of 32 trigger questions reach the right skill at the first try,
-  before 23. A short dead-time question is still answered without a skill.
+- The descriptions of hep-measurement, hep-detector and hep-statistics name more trigger topics: thresholds, score cuts and what to discard within a rate or
+  bandwidth limit (hep-measurement); accidentals, dead time and prescale size (hep-detector); trigger turn-on fits (hep-statistics). In live runs 23 of 32
+  trigger questions reached the right skill before; with the final text all 32 that were run did. Eight new routing cases.
 - sci-fix MAX-WEIGHT-ONE-END-COVERAGE (S1, advisory SFA-2026-260; affected: 0.96.0): `efficiency.py weighted --max-weight` uses its wider limits from the level 0.95 on, not only
   above it. **Changed results**: intervals at `--cl 0.95` with unequal weights, 5 to 8 % wider in the median and at most 24 % with 1e4 to 1e8 events, at most 13 % with up to 3000.
   Before, one end alone missed in up to 0.030 of the cases with 1e4 events and 0.048 with 1e8 (nominal 0.025). One end can now be quoted from 0.95 on. Other levels do not change.

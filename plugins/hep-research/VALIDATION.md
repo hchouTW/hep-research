@@ -12278,7 +12278,7 @@ the stated logic proves it; `docs/dev/trigger-selection/rule-inputs.md` lists wh
 
 | Check | Result |
 |---|---|
-| `tests/contracts/test_trigger_design_hit_times.py`: 250 random pairs of coincidences and 250 coincidences with a veto against 6,859 enumerated hit patterns each | no wrong conclusion; everything that is true is found, except vetoes that may look back in time |
+| `tests/contracts/test_trigger_design_hit_times.py`: 250 random pairs of coincidences and 250 coincidences with a veto against 6,859 enumerated hit patterns each | no wrong conclusion; everything that is true is found, except vetoes that may look back in time (corrected on 2026-12-30, see below) |
 | `tests/contracts/test_trigger_design_oracle.py`: random menus against enumerated events, the new deductions on | pass |
 | 10,000 random menus with counts, coincidences and vetoes, read as contracts 3.40.0, against the rules of the release 0.94.0 (run once, not in the tree) | the same findings in all, beside the new warning `td0_path_never_fires` |
 | the three designs that T4 and T6 recorded as unnoticed, each with a right design next to it (`test_conditions_that_depend_on_each_other`) | noticed; the right designs have no finding |
@@ -12302,6 +12302,28 @@ does not tell chance from a side effect; it is open. The four repaired cases als
 
 A first version also compared path and reference where a condition of the path holds. The oracle refuted it, since such a condition can depend on the measured
 variable, so it was taken out: these designs are unresolved, not errors. Passing checks show software consistency, not physical validity.
+
+**Review of 2026-12-30, before the release.** A reviewer who had not written the rules found right designs that they refused, although 0.94.0 accepts most of them; all were
+reproduced. A veto with a window of its own was taken as a veto on the hits that the path counts, but the design does not say when it looks. Terms of a majority or coincidence
+with one variable name (two muons, a prompt and a delayed pulse) and the scores of two models were taken as cuts on one quantity. A first correction left close variants
+(a second review found them); the second one treats terms that exclude each other as one condition without a threshold.
+
+| Check | Result |
+|---|---|
+| `test_right_designs_that_a_review_found_rejected`: twelve designs, each with a bootstrap and an implied reference, two scores in one chain, a pair in the reference only | pass; on the rules before the correction 25 fail |
+| `test_terms_of_several_objects_elsewhere_change_nothing`: three paths that never fire, alone and beside a pair in another path | found in all |
+| `test_two_objects_under_one_name`: 3,000 random menus against events with up to two muons | no wrong verdict; fails on the rules before the correction |
+| `test_trigger_design_hit_times.py`: vetoes on the whole event and with a window, 250 random designs, 6,859 patterns with one hit and 10,648 with up to two hits per channel | the answer is right in all; a veto with a window gets none |
+| the other parts of `test_trigger_design_oracle.py`, whose events have one value of each variable, now without menus in which two terms of a majority exclude each other | pass |
+| third review, by the same reviewer | major findings remain (Y2, Z4); work in progress |
+
+Descriptions, second change (hep-detector: accidentals, dead time, prescale size, "a quick estimate"; hep-statistics: trigger turn-on fits); live runs of 2026-12-30, USD 11.86:
+
+| Cases, final text | Result |
+|---|---|
+| the 32 trigger cases of the first run | 32 of 32; `ts-live-nb-1`, `ts-size-1`, `ts-recorded-nb-1` and `ts-recorded-nat-1` three times each, all right |
+| eight new phrasings, written before the runs | 8 of 8 on a draft (`prescales` for `prescale size`, `calculation` for `estimate`); of them only `ts-pre-1` again on the final text: right |
+| 51 cases of hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory and hep-computing, on the draft | 49 right; `j11` and `d-cc-pairs-2` without a skill |
 
 ## 0.97.0 release check (2026-12-30, CI, Slurm and login node)
 

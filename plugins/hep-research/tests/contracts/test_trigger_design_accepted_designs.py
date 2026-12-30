@@ -1926,25 +1926,31 @@ class AcceptedDesigns(unittest.TestCase):
 
         def counters(least: int) -> dict:
             return counted(least, variables=("cosmic_hit",))
+
+        def any_time(least: int) -> dict:
+            """A veto on the counters of the whole event."""
+            return {k: v for k, v in counters(least).items() if k != "window_s"}
         high, low = threshold("online_muon_pt", 28.0), threshold("online_muon_pt", 10.0)
         three, two = together("upper", "middle", "lower"), together("upper", "lower")
         looser, never = "error td1_reference_not_looser", "error td0_path_never_fires"
         cases = {  # name -> path, reference, the findings about the reference in a bootstrap, and with an implied reference
             "the path accepts nothing": (
-                with_veto(both_hold(high, counters(2)), counters(1)), both_hold(low, counters(2)), {never, looser}, {never}),
+                with_veto(both_hold(high, counters(2)), any_time(1)), both_hold(low, counters(2)), {never, looser}, {never}),
+            "a limit: the veto has a window, so it may ask for an earlier hit": (
+                with_veto(both_hold(high, counters(2)), counters(1)), both_hold(low, counters(2)), set(), set()),
             "the same with a signal": (
                 with_veto(both_hold(high, HALO), HALO), both_hold(low, HALO), {never, looser}, {never}),
             "right: the veto asks for more counters than the path": (
-                with_veto(both_hold(high, counters(2)), counters(5)), both_hold(low, counters(2)), set(), set()),
+                with_veto(both_hold(high, counters(2)), any_time(5)), both_hold(low, counters(2)), set(), set()),
             "the reference never fires with the path: undecided when it is implied": (
-                both_hold(high, counters(2)), with_veto(low, counters(1)), {looser, "unresolved td1_chain_not_decided"},
+                both_hold(high, counters(2)), with_veto(low, any_time(1)), {looser, "unresolved td1_chain_not_decided"},
                 {"unresolved td1_implication_not_decided"}),
             "right: without the veto": (both_hold(high, counters(2)), low, set(), set()),
             "only an alternative that never fires with the path is looser: undecided, no turn-on in the energy": (
-                both_hold(high, counters(2)), {"op": "or", "terms": [high, both_hold(low, with_veto(two, counters(1)))]},
+                both_hold(high, counters(2)), {"op": "or", "terms": [high, both_hold(low, with_veto(two, any_time(1)))]},
                 {"unresolved td1_chain_not_decided"}, set()),
             "the same where the seed has the counters, too": (
-                both_hold(high, counters(2)), {"op": "or", "terms": [both_hold(high, counters(2)), both_hold(low, counters(2), with_veto(two, counters(1)))]},
+                both_hold(high, counters(2)), {"op": "or", "terms": [both_hold(high, counters(2)), both_hold(low, counters(2), with_veto(two, any_time(1)))]},
                 {looser}, {looser}),
             "right: the looser alternative has no veto": (
                 both_hold(high, counters(2)), {"op": "or", "terms": [high, both_hold(low, two)]}, set(), set()),
@@ -1958,10 +1964,81 @@ class AcceptedDesigns(unittest.TestCase):
                 with self.subTest(name=name, chain=chain):
                     self.assertEqual({f for f in findings(muon_reference(path, reference, chain=chain)) if any(n in f for n in names)}, wanted)
 
+    def test_right_designs_that_a_review_found_rejected(self):
+        """A veto with a window of its own may ask for an earlier hit, and terms with one variable name may be about several objects or scores."""
+        def pulse(name: str, value: float = 1.0, comparison: str = ">=") -> dict:
+            return dict(threshold(name, value), comparison=comparison)
+
+        def together(least: int, window, *terms: dict) -> dict:
+            node = {"op": "k-of-n", "k": least, "n": len(terms), "terms": list(terms), "channel_independence": independence()}
+            return node if window is None else {**node, "window_s": window, "accidentals": accidentals(window_s=window)}
+
+        def one(window: float, name: str) -> dict:
+            node = counted(1, 1, window, (f"{name}_hit",))
+            return {**node, "terms": [pulse(name)]}
+        high, low = threshold("online_muon_pt", 28.0), threshold("online_muon_pt", 10.0)
+        a, b, c, d, layer = (pulse(name) for name in ("a_t", "b_t", "c_t", "d_t", "layer_charge"))
+        near, burst = counted(2, 8, 1e-6, ("tank",)), counted(5, 8, 2e-7, ("tank",))
+        prompt_delayed = together(2, 1e-5, pulse("pulse_energy", 20.0), pulse("pulse_energy", 10.0, "<="))
+        hits = counted(5, window=1e-5, variables=None, op="window-multiplicity")
+        slow = {**together(2, None, pulse("temperature", 300.0, "<="), pulse("pressure", 2.0, "<=")), "cut_variables": ["temperature", "pressure"]}
+        cases = {
+            "an earlier hit before a slow coincidence": both_hold(high, together(
+                2, 1e-3, a, with_veto({"op": "coincidence-veto", "terms": [b]}, one(2e-6, "a_t")))),
+            "single hits in a shorter window": with_veto(both_hold(high, near), counted(1, 8, 1e-7, ("tank",))),
+            "a burst after another one": with_veto(both_hold(high, burst), counted(5, 8, 1e-5, ("tank",))),
+            "a slow coincidence of other counters": with_veto(both_hold(high, together(2, 1e-7, a, b), together(2, 5e-6, c, d)), one(1e-6, "a_t")),
+            "a limit on a temperature is no window": with_veto(both_hold(high, together(2, 1e-7, a, b), slow), one(1e-6, "a_t")),
+            "exactly two layers": with_veto(both_hold(high, together(2, None, layer, layer, layer)), together(3, None, layer, layer, layer)),
+            "two muons and no third one": with_veto(together(2, None, high, threshold("online_muon_pt", 24.0)), together(
+                3, None, high, threshold("online_muon_pt", 24.0), threshold("online_muon_pt", 21.0))),
+            "a prompt and a delayed pulse": both_hold(high, prompt_delayed),
+            "the same as an and with a window": both_hold(high, {**{k: v for k, v in prompt_delayed.items() if k not in ("k", "n")}, "op": "and"}),
+            "a forward and a backward muon": both_hold(high, together(2, None, pulse("eta", 1.0), pulse("eta", -1.0, "<="))),
+            "a burst after the same burst": with_veto(both_hold(high, hits), hits),
+            "a signal in a window after the same one": with_veto(both_hold(high, dict(HALO, window_s=1e-3)), dict(HALO, window_s=1e-3))}
+        wrong = ("path_never_fires", "reference_not_looser", "chain_not_nested", "reference_not_implied")
+        for name, path in cases.items():
+            for chain in (True, False):
+                with self.subTest(name=name, chain=chain):
+                    found = findings(muon_reference(path, low, chain=chain))
+                    self.assertFalse({f for f in found if f.endswith(wrong)}, found)
+
+        def two_models(ext: dict) -> None:
+            seed, path = (named(ext["paths"], k) for k in ("hw_muon", "sw_muon_tight"))
+            seed["logic"], path["logic"] = (both_hold(energy, pulse("nn_score", value, sign)) for energy, value, sign in (
+                (threshold("online_muon_pt", 20.0), 0.3, "<="), (high, 0.7, ">=")))
+            seed["score"], path["score"] = {"model": "model_a"}, {"model": "model_b"}
+            named(ext["paths"], "sw_muon_loose")["seeds"] = ["hw_random"]
+        self.assertFalse({f for f in findings(two_models) if f.endswith(("path_never_fires", "reference_not_looser"))})
+        only_there = findings(muon_reference(high, both_hold(low, prompt_delayed), chain=True))
+        self.assertIn("unresolved td1_chain_not_decided", only_there)
+        self.assertFalse({f for f in only_there if f.endswith(wrong)}, only_there)
+
+    def test_terms_of_several_objects_elsewhere_change_nothing(self):
+        """A path that never fires is found beside a coincidence with a repeated name, in its own logic or in that of another path."""
+        def pulses(name: str) -> dict:
+            return {"op": "k-of-n", "k": 2, "n": 2, "window_s": 1e-7, "terms": [threshold(name, 1.0)] * 2, "accidentals": accidentals(window_s=1e-7),
+                    "channel_independence": independence()}
+        high, jet = threshold("online_muon_pt", 28.0), threshold("online_jet_et", 50.0)
+        never = {"a signal and its veto": with_veto(both_hold(high, HALO, pulses("pulse")), HALO),
+                 "a jet above and below": both_hold(high, jet, dict(jet, comparison="<=", value=20.0), pulses("pulse")),
+                 "a veto on what is asked for": with_veto(both_hold(high), threshold("online_muon_pt", 10.0))}
+        for name, path in never.items():
+            edit = muon_reference(path, threshold("online_muon_pt", 10.0), chain=True)
+
+            def beside(ext: dict, edit=edit) -> None:
+                edit(ext)
+                named(ext["paths"], "sw_jet")["logic"] = pulses("online_muon_pt")
+            for change in (edit, beside):
+                with self.subTest(name=name, beside=change is beside):
+                    self.assertLessEqual({"error td0_path_never_fires", "error td1_reference_not_looser"}, findings(change))
+
     def test_a_design_of_an_earlier_contracts_version_keeps_its_errors(self):
         """What a veto rejects and what a coincidence implies is deduced from contracts 3.41.0 on; before, a path that never fires is a warning."""
         high, low = threshold("online_muon_pt", 28.0), threshold("online_muon_pt", 10.0)
         pair, single = counted(2, variables=("cosmic_hit",)), counted(1, variables=("cosmic_hit",))
+        del single["window_s"]
         edit = muon_reference(with_veto(both_hold(high, pair), single), both_hold(low, pair), chain=True)
         for version, expected in (("3.40.0", {"warning td0_path_never_fires"}),
                                   ("3.41.0", {"error td0_path_never_fires", "error td1_reference_not_looser"})):

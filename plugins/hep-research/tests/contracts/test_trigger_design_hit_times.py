@@ -1,8 +1,9 @@
 """What TD0 and TD1 of trigger-design/1 conclude from a coincidence or a veto, against enumerated hit times: each channel has one hit at one of a few
-times, or none, with a height. The truth is computed here, with no function of contracts/trigger_design.py."""
+times, or none, with a height; for the vetoes also two hits. The truth is computed here, with no function of contracts/trigger_design.py."""
 from __future__ import annotations
 
 import itertools
+import math
 import random
 import sys
 import unittest
@@ -18,18 +19,18 @@ CHANNELS = ("a", "b", "c")
 TIMES = tuple(0.5 * i for i in range(9))             # half the step of the windows, so that hits can lie between two of them
 HEIGHTS = (1.0, 2.0)
 HITS = [None, *itertools.product(TIMES, HEIGHTS)]
+SPARSE = tuple(itertools.product((0.0, 1.5, 3.0), HEIGHTS))
+PAIRS = [(), *itertools.combinations(SPARSE, 1), *itertools.combinations(SPARSE, 2)]
 
 
 def fires(node: dict, hits: dict) -> bool:
-    """At least k of the named channels have a hit above their height within the window."""
+    """At least k of the named channels have a hit above their height within the window; without a window, in the event."""
     if "veto" in node and fires(node["veto"], hits):
         return False
-    if "terms" in node:
-        times = [hits[t["variable"]][0] for t in node["terms"] if hits[t["variable"]] and hits[t["variable"]][1] >= t["value"]]
-    else:
-        times = [hit[0] for hit in hits.values() if hit]
-    window = node["window_s"]
-    return any(sum(start <= t <= start + window for t in times) >= node["k"] for start in times)
+    least = {t["variable"]: t["value"] for t in node["terms"]} if "terms" in node else dict.fromkeys(CHANNELS, 0.0)
+    times = {name: [t for t, height in hits[name] if height >= limit] for name, limit in least.items()}
+    window = node.get("window_s", math.inf)
+    return any(sum(any(start <= t <= start + window for t in own) for own in times.values()) >= node["k"] for start in itertools.chain(*times.values()))
 
 
 def coincidence(rng: random.Random, named: bool, most: int = 3) -> dict:
@@ -48,7 +49,8 @@ def region(node: dict) -> list:
 class HitTimes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.events = [dict(zip(CHANNELS, chosen)) for chosen in itertools.product(HITS, repeat=len(CHANNELS))]
+        cls.events = [dict(zip(CHANNELS, ((hit,) if hit else () for hit in chosen))) for chosen in itertools.product(HITS, repeat=len(CHANNELS))]
+        cls.repeated = [dict(zip(CHANNELS, chosen)) for chosen in itertools.product(PAIRS, repeat=len(CHANNELS))]
 
     def test_a_coincidence_that_follows_from_another_one(self):
         """What is taken as implied is implied, and all that is implied is found."""
@@ -67,20 +69,21 @@ class HitTimes(unittest.TestCase):
         self.assertGreater(min(seen[True, True], seen[False, None] + seen[False, False]), 30, seen)
 
     def test_a_veto_that_rejects_all_that_is_asked_for(self):
-        """A path that is said to accept nothing accepts no event; one that accepts nothing is found, unless the veto may look back."""
+        """A path that is said to accept nothing accepts no event, and one with a veto on the whole event that accepts nothing is found. A veto with
+        a window of its own gets no answer: the design does not say when it looks."""
         rng, seen = random.Random(43), Counter()
         for _ in range(250):
             named = rng.random() < 0.7
             node = dict(coincidence(rng, named), veto=coincidence(rng, named))
-            truth = not any(fires(node, hits) for hits in self.events)
+            timed = rng.random() < 0.2
+            if not timed:
+                del node["veto"]["window_s"]
+            truth = not any(fires(node, hits) for hits in itertools.chain(self.events, self.repeated))
             found = all(map(accepts_nothing, region(node)))
-            looks_back = node["veto"]["k"] == 1 and (node["k"] == 1 or node["veto"]["window_s"] > node["window_s"])
-            seen[truth, found] += 1
+            seen[timed, truth, found] += 1
             with self.subTest(node=node):
-                self.assertFalse(found and not truth)
-                if truth and not looks_back:
-                    self.assertTrue(found)
-        self.assertGreater(min(seen[True, True], seen[False, False]), 30, seen)
+                self.assertIs(found, truth and not timed)
+        self.assertGreater(min(seen[False, True, True], seen[False, False, False], seen[True, True, False]), 10, seen)
 
 
 if __name__ == "__main__":

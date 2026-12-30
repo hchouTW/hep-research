@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import functools
 import itertools
+import json
+import math
 import random
 import sys
 import unittest
@@ -242,6 +244,20 @@ def seeds_bring_events(ext: dict) -> bool:
     return any(m.on("path") and m.on("reference") for m in menus)
 
 
+def of_several_objects(ext: dict) -> bool:
+    """Whether two terms of a majority exclude each other on one variable, as for two muons of which one is forward and one backward. The events here
+    have one value of each variable, so they do not give the truth of such a menu: test_two_objects_under_one_name does."""
+    def cuts(node: dict) -> list:
+        return [node] if node["op"] == "threshold" else [c for t in node.get("terms", []) for c in cuts(t)]
+
+    def apart(node: dict) -> bool:
+        terms = node.get("terms", [])
+        return any(map(apart, terms)) or (node["op"] == "k-of-n" and node["k"] > 1 and any(
+            a["variable"] == b["variable"] and a["comparison"] == ">=" and b["comparison"] == "<=" and a["value"] > b["value"]
+            for i, one in enumerate(terms) for j, other in enumerate(terms) if i != j for a in cuts(one) for b in cuts(other)))
+    return any(apart(p["logic"]) for p in ext["paths"])
+
+
 def fired_at_random(ext: dict) -> list:
     return [p["id"] for p in ext["paths"] if p["logic"]["op"] == "random"]
 
@@ -254,7 +270,7 @@ class BootstrapOracle(unittest.TestCase):
             variables = ("x", "y", "z")[:rng.randint(1, 3)]
             ext = menu(rng, variables)
             triggers = fired_at_random(ext)
-            if not seeds_bring_events(ext) or (len(variables) == 3 and len(triggers) > 1):
+            if not seeds_bring_events(ext) or of_several_objects(ext) or (len(variables) == 3 and len(triggers) > 1):
                 continue
             if rng.random() < 0.3:
                 size_by_column(rng, ext)
@@ -279,7 +295,7 @@ class BootstrapOracle(unittest.TestCase):
         while done < 3000:
             variables = ("x", "y")[:rng.randint(1, 2)]
             ext = menu(rng, variables, signals, depth=1)
-            if not seeds_bring_events(ext) or fired_at_random(ext):
+            if not seeds_bring_events(ext) or of_several_objects(ext) or fired_at_random(ext):
                 continue
             done += 1
             got = judged(ext)
@@ -305,6 +321,48 @@ class BootstrapOracle(unittest.TestCase):
                     self.assertTrue({"error chain_not_nested", "warning chain_not_nested"} & want, ext)
         self.assertGreater(min(seen.values()), 500, seen)
 
+    def test_two_objects_under_one_name(self):
+        """Events with an energy and up to two muons, each at one of four angles. A pair is one muon above an angle and another one below a lower angle, by
+        one variable name. No verdict is wrong, whether the path, the reference, a seed or only one alternative asks for a pair."""
+        angles = (-2.0, -0.5, 0.5, 2.0)
+        events = [(energy, muons) for energy in POINTS for n in range(3) for muons in itertools.combinations_with_replacement(angles, n)]
+
+        def cut(name: str, sign: str, value: float) -> dict:
+            return {"op": "threshold", "variable": name, "comparison": sign, "value": value, "unit": "1"}
+
+        def true(node: dict, energy: float, muons: tuple) -> bool:
+            if node["op"] == "threshold":
+                return (energy >= node["value"]) if node["comparison"] == ">=" else energy <= node["value"]
+            if node["op"] == "k-of-n":
+                above, below = (t["value"] for t in node["terms"])
+                return any(a >= above and b <= below for a, b in itertools.permutations(muons, 2))
+            return (all if node["op"] == "and" else any)(true(t, energy, muons) for t in node["terms"])
+
+        def logic(rng: random.Random) -> dict:
+            pair = {"op": "k-of-n", "k": 2, "n": 2, "terms": [cut("eta", ">=", rng.choice((0.0, 1.0))), cut("eta", "<=", rng.choice((-1.0, -0.1)))]}
+            energy = cut("x", ">=", rng.choice(CUTS))
+            return rng.choice((energy, energy, {"op": "and", "terms": [energy, pair]}, {"op": "or", "terms": [
+                cut("x", ">=", rng.choice(CUTS)), {"op": "and", "terms": [energy, pair]}]}))
+        rng, seen = random.Random(37), Counter()
+        for _ in range(3000):
+            paths = [{"id": k, "stage": stage, "logic": logic(rng), "seeds": [], "class": "event", "role": "physics", "streams": ["raw"], "probed_variables": ["x"]}
+                     for k, stage in (("seed", "first"), ("path", "second"), ("reference", "second"))]
+            ext = {"mode": "new", "conditions": {"variables": []}, "prescale_columns": [{"id": "column", "intervals": {}, "prescales": {}}],
+                   "graph": {"streams": [{"id": "raw"}], "stages": [{"id": "first", "kind": "hardware", "after": []}, {
+                       "id": "second", "kind": "hardware", "after": ["first"]}]}, "paths": paths, "efficiency_plan": [{
+                           "id": "plan", "path": "path", "method": "bootstrap", "reference_path": "reference", "both_fired_rule": "once",
+                           "chain": {"variable": "x", "nested": True}}]}
+            seed, path, reference = (p["logic"] for p in paths)
+            tight, loose = ({e for e in events if true(seed, *e) and true(node, *e)} for node in (path, reference))
+            reaches = any(b[0] < min((a[0] for a in tight if a[1] == b[1]), default=-math.inf) for b in loose)
+            got = judged(ext)
+            pairs = sum('"k-of-n"' in json.dumps(p["logic"]) for p in paths)
+            seen["with pairs" if pairs else "without", "open" if any(f.startswith("unresolved") for f in got) else "decided"] += 1
+            if tight:
+                self.assertFalse("error reference_not_looser" in got and reaches, ext)
+            self.assertFalse(any("chain_not_nested" in f for f in got) and tight <= loose, ext)
+        self.assertGreater(min(seen["with pairs", "open"], seen["with pairs", "decided"], seen["without", "decided"]), 100, seen)
+
     def test_scores_of_a_model_and_working_point(self):
         """Score nodes, or thresholds on a score at the working point (not both in one menu: the two forms are not compared). In truth
         a score is a variable of its model, cut at the working point; what is not stated can be any model or working point."""
@@ -327,7 +385,7 @@ class BootstrapOracle(unittest.TestCase):
             variables = ("x", "y")[:rng.randint(1, 2)]
             form = rng.choice((node, node, cut))
             ext = menu(rng, variables, (form,), depth=1)
-            if not seeds_bring_events(ext) or fired_at_random(ext) or not any(scored(p["logic"]) for p in ext["paths"]):
+            if not seeds_bring_events(ext) or of_several_objects(ext) or fired_at_random(ext) or not any(scored(p["logic"]) for p in ext["paths"]):
                 continue
             done += 1
             same = rng.random() < 0.4

@@ -7275,6 +7275,91 @@
    "set": "TRIGSEL"
   },
   {
+   "id": "ts-live-nb-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "With 80 microseconds of dead time per trigger and 5 kHz of incoming triggers, how many events do we lose?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "dead time"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-live-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "每次讀出要花 200 微秒，這段時間不能收新事件；觸發率 1 kHz 時，實際能記錄多少比例？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-acc-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Two scintillator planes each count 20 kHz of noise. How often do they fire together by chance within 50 ns?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "accidentals"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-turnon-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "I have pass and total counts per pT bin for our jet trigger. Which function should I fit, and from which pT is it 99% efficient?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "trigger turn-on fits"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-turnon-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我有每個能量區間通過和全部的事件數，想擬合觸發效率曲線並求出平台開始的能量和誤差。",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-size-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "We keep one in 5000 minimum-bias events. Is that enough to know the efficiency of the electron trigger to 1%?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "prescale size"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-size-nat-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "想用每 1000 個事件留 1 個的樣本來量觸發效率，要跑多久才能到 1% 的精度？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-pre-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "A path fires at 40 kHz and we may record 100 Hz of it. Which prescale do I set?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "prescale size"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
    "id": "pr-op-nb-1",
    "lang": "en",
    "kind": "neighboring",
