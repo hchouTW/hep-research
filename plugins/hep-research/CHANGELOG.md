@@ -3,8 +3,21 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
-## Unreleased
+## 0.97.0 (2026-12-30)
 
+Minor release (PR #544, #545, @@PR@@): errors on both sides for template fits, the routing of trigger questions, and one science correction (S1, signed off by the maintainer; advisory
+SFA-2026-260). Contracts 3.40.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
+
+**Changed results:** intervals of `efficiency.py weighted --max-weight` at `--cl 0.95` with unequal weights become wider. Repeat such a result of 0.96.0. New output: `mu_errors` in
+`syst_templates.py fit`.
+
+Known limits: the trigger-design rules still do not notice three kinds of wrong design, as since 0.94.0: a path that can never fire; a reference that is efficient by construction and
+states an `implied_reference`; a reference that is looser only where it cannot fire. New rules for them were tried and held back, since a review found right designs that they refuse.
+
+- The descriptions of hep-measurement, hep-detector and hep-statistics name more trigger topics: thresholds, score cuts and what to discard within a rate or
+  bandwidth limit (hep-measurement); accidentals, dead time and prescale size (hep-detector); trigger turn-on fits (hep-statistics). In live runs 23 of 32
+  trigger questions reached the right skill before, and all 32 with the final text. Eight new routing cases.
+- hep-ml hands a cut on a trained score under a trigger-rate or bandwidth budget to hep-measurement.
 - sci-fix MAX-WEIGHT-ONE-END-COVERAGE (S1, advisory SFA-2026-260; affected: 0.96.0): `efficiency.py weighted --max-weight` uses its wider limits from the level 0.95 on, not only
   above it. **Changed results**: intervals at `--cl 0.95` with unequal weights, 5 to 8 % wider in the median and at most 24 % with 1e4 to 1e8 events, at most 13 % with up to 3000.
   Before, one end alone missed in up to 0.030 of the cases with 1e4 events and 0.048 with 1e8 (nominal 0.025). One end can now be quoted from 0.95 on. Other levels do not change.

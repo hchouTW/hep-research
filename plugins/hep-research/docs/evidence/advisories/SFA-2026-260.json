@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.96.0"
+      },
+      {
+       "fixed": "0.97.0"
       }
      ]
     }
@@ -27,7 +30,7 @@
     "introduced_commit": "6f2e7bc81fd7e086eb2a53c1f9452d3833ef9aa6",
     "introduced_basis": "--max-weight was added in this commit; 0.96.0 is the first release with it",
     "fixed_commit": "dcdecbb81a5b68c0244b1346871a24711c0659c3",
-    "fixed_basis": "fixed on the local branch fix/weighted-limits-095, not released"
+    "fixed_basis": "fixed on fix/weighted-limits-095 (PR #545), released in 0.97.0"
    }
   }
  ],
