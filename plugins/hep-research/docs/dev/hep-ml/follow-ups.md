@@ -23,7 +23,7 @@ the reference pages and in the help.
 
 | Point | What to do |
 | --- | --- |
-| CHANGELOG | Remove what stands between the marks `HEP-ML-P0` as far as the P0 release lists it, and what stands between the marks `IN-0.93.0`. Git puts new entries into the released 0.93.0 section without a conflict: look for them there and move them to Unreleased |
+| CHANGELOG | Remove what stands between the marks `HEP-ML-P0` as far as the P0 release lists it, and what stands between the marks `IN-0.93.0`. Git puts new entries into the released 0.93.0 section without a conflict: look for them there and move them to Unreleased. The first lines of "Changes of behavior for users of 0.93.0" name the scientific fixes of `train_bdt.py`, `domain_shift_report.py` and `compare_model_runs.py` by their ids, in whatever section they stand: keep them, and check that each id has its entry |
 | VALIDATION.md, science-correction ledger, advisories | The P0 sections come with the P0 release; next free advisory numbers |
 | `evals/behavior/DESIGN.zh-Hant.md`, line 109 | Says about 1,550 runs for a release, `plan` gives 2,499. Older than this task |
 

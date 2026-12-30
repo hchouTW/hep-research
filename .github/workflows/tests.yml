@@ -333,8 +333,9 @@ jobs:
     # fails the job (tools/run_required_backends.py). Required. tests/tools/test_pyproject.py checks that every module
     # with such a test is listed. Bump the pins together with the `bdt` extra in pyproject.toml.
     runs-on: ubuntu-latest
-    # the listed modules took 20 to 51 min on shared cluster nodes with 4 cores (2026-12-28); not yet timed on a runner
-    timeout-minutes: 60
+    # the listed modules took 20 to 59 min in all on shared cluster nodes with 4 cores (2026-12-28 to 30); not yet
+    # timed on a runner, so the limit leaves half as much again
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0

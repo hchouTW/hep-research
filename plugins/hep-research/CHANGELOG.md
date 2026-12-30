@@ -153,7 +153,8 @@ Software checks establish contract consistency only, not physical validity.
   Write new events with at least 9 digits, or as float32 or float64: with 6 digits 42% to 75% of good events were flagged when features have an exact relation. After a small training sample
   (below about 1,000 rows) fewer changed events are flagged. `write_ml_artifact.py` lists these files as outputs and refuses a missing or changed one.
 - hep-ml: `scripts/train_bdt.py` is faster and needs less memory above 20,000 events; there is no gain below. Without the new domain models and at tree depth 4 it took 1/2.5 of the time of the code before the
-  work on speed at 200,000 events, half the memory at 5,000,000. A large part comes from the subsample for TreeSHAP (list below). New option `device` ("cuda"): **never run on a GPU**.
+  work on speed at 200,000 events, half the memory at 5,000,000. Nearly all of the time gained comes from the subsample for TreeSHAP (list below): with all events explained the time is 0.92 of the former, with
+  the scikit-learn backend 0.95. New option `device` ("cuda"): **never run on a GPU**.
 - hep-ml: `hep_metrics.cell_resample` searches the neighbours in blocks when there are more than 8 features and that is faster: about 4 s instead of 31 s for 100,000 events with 20 features and 15%
   negative weights on 2 cores. Weights and report are byte-identical.
 - hep-ml: `assets/train_classifier.py` trains three models (`--model mlp|pfn|part-lite`; the set models read `--particle-columns` and `--mask-column`) for two tasks (`--task regression` with `mse`, `l1`,
@@ -174,8 +175,10 @@ Software checks establish contract consistency only, not physical validity.
 - `examples/analysis-to-paper/run.py --with-bdt` applies the BDT to simulated events that it was not trained on and writes templates of its score with a moved background scale to `bdt_templates/`. The default run is unchanged.
 - Behaviour evaluation: 24 cases on decisions in machine learning (12, each in English and Traditional Chinese). The user proposes a wrong step; the graders `json_answer` and `boosting_settings` check
   the answer. Graded offline only: **no model has answered them yet**.
-- CI: the required PyTorch job also installs pyarrow, uproot and awkward, so the tests of particle lists from Parquet and ROOT run there; its time limit and that of the BDT job are 60 minutes.
-- hep-ml, **Changes of behavior for users of 0.93.0**. The P0 entries above and the entries of `domain_shift_report.py` and `compare_model_runs.py` come in addition.
+- CI: the required PyTorch job also installs pyarrow, uproot and awkward, so the tests of particle lists from Parquet and ROOT run there; its time limit is 60 minutes, that of the BDT job 90.
+- hep-ml, **Changes of behavior for users of 0.93.0**. In addition, the scientific fixes BDT-WEIGHT-SCALE, BDT-ASIMOV-TIED-SCORES and
+  BDT-EVENT-KEY-FORM of `train_bdt.py`, DOMAIN-SHIFT-CORRELATION-BLIND and DOMAIN-SHIFT-GROUPS-AS-ROWS of `domain_shift_report.py`,
+  and MODEL-COMPARISON-TEST-SAMPLE of `compare_model_runs.py` change results; each has an entry of its own in this file.
   - `scripts/train_bdt.py`, other numbers:
     - with more than 20,000 events `importance.tree_shap_mean_abs` comes from a random subsample of 20,000 events, with its error; `"importance_events": "all"` gives the former values.
     - a number in `missing_values` is also recognized as stored in single precision (-999.1 in a float32 column); before, these values were trained as numbers. The run warns.

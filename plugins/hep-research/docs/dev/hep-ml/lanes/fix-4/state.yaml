@@ -1,5 +1,5 @@
 unit: FIX-4
-status: texts complete, waits for the gates
+status: review 1 answered, waits for the gates
 branch: task/hep-ml-fix-4
 base: 3528b915f        # head of FIX-3 before train 27
 taken_in: 47c9efbd7    # train 32 (K) and the records after it; the driver stopped at CHANGELOG.md, the README of the skill and follow-ups.md, merged by hand. Before: 56dd8dc2a (trains 30, 31), 27e173696 (train 29)
@@ -21,16 +21,18 @@ found_in_lane_texts:   # the points on q2 (empty cells), o2 and d1, d2 and jn-7 
   - "capability matrix: no bdt job in CI; README: SKILL.md under 8 KiB: both were wrong before this task's end"
 ci:
   torch-backend: pyarrow, uproot and awkward pinned and required, time limit 60 minutes (its modules took 19 to 40 minutes in trains 22 to 26)
-  bdt-backend: time limit 60 minutes (20 to 51 minutes in trains 22 to 26)
+  bdt-backend: time limit 90 minutes (20 to 59 minutes in trains 22 to 32; train 32 in four groups, 191 + 255 + 316 + 2,806 s)
   not_shown: no run on a GitHub runner; permissions, secrets and module lists unchanged
 review_2_of_l:         # answers in lanes/l/review-dispositions.md
   L2-1: "code and test_unit_of_the_weights, which fails without the repair (login node). Compared with the version before, by a script that was not kept: 40 of 40 reports byte-identical (seeds 20261230 to 20261269, signed, spread and heavy weights, groups, bins, targets); weights 1e155, 1e300, 5e307, 1e-300 and 1e-307 ended with exit 2 or a crash, now with the report of weight 1"
   broken_variants_of_l: 65 of 65 entries as expected on the changed script (run 973, commit 20e555dca)
   toys_of_l: "spot check, interval_toys.py with task 0 and scale 0.02: counts byte-identical with the script of d6efa4ee2; the change is in the reader of the files, which the toys do not use"
   L2-2_to_L2-4: page and help; table from the runs of the reviewer
-broken_variants: {of_the_checker: 10, found: 10, undamaged_copy: accepted}
+review_1: {commit: 2ea2ea2bc, critical: 0, major: 1, minor: 5, answers: review-dispositions.md}
+broken_variants: {of_the_checker: 23, found: 23, undamaged_copy: accepted}
+numbers_read: "480 in three texts; the first list holds the texts as review 1 saw them with the changes made after it, of which 110 have a record in numbers.json"
 local_checks:         # login node, on the draft with trains 30 to 32
   passed: [check_texts, capability_map, reference_inventory, check_wiring, check_packaging, check_routing_static, check_layering, check_naming, test_pyproject, test_capability_map, test_reference_inventory, test_scifix_ledger, test_interfaces, test_lane_p1, test_doc_consistency, test_documented_output_claims, test_skill_scripts, test_cli_robustness, test_compare_quantized_scores, test_weak_supervision_tests, test_check_training_inputs, test_generative_report, test_domain_shift_report, test_join_split_test]
   not_run: the rest of tests/tools, G1 and G6 as jobs, the PyTorch job with the table packages
 gates: {}              # after the take-in
-core_hours: {limit_of_the_card: 3, broken_variants_of_l: 1.6, full_gates_need: "about 4.4, as for lane K"}
+core_hours: {limit_of_the_card: 3, limit_of_the_author: 7, broken_variants_of_l: 1.6, full_gates_need: "about 4.4, as for lane K"}
