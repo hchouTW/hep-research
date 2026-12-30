@@ -66,10 +66,10 @@ steps:
     E-S2: {held_out_isolation: met, detection: 100/102, detection_interval: [0.931, 0.998], false_alarm: 5/15, gate: pass,
            graders_calibrated: true, claim_state: "evaluated-scope by section 5, with the usage warning on false alarms"}
   T10: {status: done, host_requirements: "requirements(R2)", applicability: "Linux measured, macOS by capability", claims_changed: [manuscript-review, statistics-multi-step]}
-  T11: {status: pending, freeze_check: TBD, record_only_diff_ok: TBD, exports: []}
+  T11: {status: done, freeze_check: "251 files, no difference", record_only_diff_ok: "yes, besides three test files (log, T10)", exports: ["$WR/out/review-precision.bundle", "$WR/out/base-final.diff", "$WR/out/patches/"]}
 fix_rounds_used: {T8: 1}
 stops: ["H2 2026-12-24: V-04, the paper-quality E-R outputs and adjudications no longer exist, so D1 as written is impossible (resolved: rerun)", "H2 2026-12-24: the user no longer has the passphrase of the public review archive"]
-next_action: "T11: export into WR/out, final report. Push, PR, merge and release only on the request of the user"
+next_action: "None. Push, PR, merge and release only on the request of the user"
 ```
 
 ## Log
@@ -201,4 +201,5 @@ next_action: "T11: export into WR/out, final report. Push, PR, merge and release
 2026-12-30 T9 the user answered the 24 sheets; agreement on empty against not empty 0.907 (A 0.892, B 0.922), no warning. 2 of 24 differ (immaterial for the graders, material for the user). The user called none of the 24 false, also not the 8 that the graders rejected: these 8 are true but without consequence for the user. The measure counts that as agreement; the falsehood of rejected findings is not confirmed
 2026-12-30 T10 records written: er2-report.md, claims.json through the lifecycle, support matrix, VALIDATION, CHANGELOG. Departures: (1) three test files outside the record-only list change, because they pinned the old claim states, assumed that every claim once named a host, and because the word review alone would have counted as naming the new claim; no shipped code or frozen file changes. (2) the claim narrows up to four defects to the one or two measured in English. (3) the warning on D is given for natural defects too
 2026-12-30 T10 decrypted private parts of E-R2 and E-S2 deleted with the consent of the user; the encrypted archives, the public parts, outputs and grading stay
+2026-12-30 T11 static checks pass (WR/T10/static), hep-review tests pass, freeze check repeated: no difference. Exports are made from the commit of this line and checked after it. Nothing pushed
 ```
