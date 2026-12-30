@@ -330,8 +330,10 @@ jobs:
   bdt-backend:
     # The BDT tests (skills/hep-ml/scripts/train_bdt.py and export_bdt.py, and the --with-bdt path of the
     # analysis-to-paper example) run with the `bdt` extra pinned; a test skipped for xgboost or scikit-learn (sklearn)
-    # fails the job (tools/run_required_backends.py). Required. tests/tools/test_pyproject.py checks that every module
-    # with such a test is listed. Bump the pins together with the `bdt` extra in pyproject.toml.
+    # fails the job (tools/run_required_backends.py). Required. pyarrow, uproot and awkward are
+    # installed too: some of these tests read ROOT or Parquet files, and one skip reason names xgboost and uproot.
+    # tests/tools/test_pyproject.py checks that every module with such a test is listed.
+    # Bump the pins together with the `bdt` extra in pyproject.toml, and those of the table packages with torch-backend.
     runs-on: ubuntu-latest
     # the listed modules took 20 to 59 min in all on shared cluster nodes with 4 cores (2026-12-28 to 30); not yet
     # timed on a runner, so the limit leaves half as much again
@@ -344,7 +346,7 @@ jobs:
           cache: pip
           cache-dependency-path: plugins/hep-research/requirements-ci.lock
       - name: Install the pinned set with xgboost 3.4.1 and scikit-learn 1.9.1
-        run: python -m pip install -r requirements-ci.lock "xgboost==3.4.1" "scikit-learn==1.9.1" "joblib==1.6.0" "narwhals==2.27.1" "threadpoolctl==3.7.0"
+        run: python -m pip install -r requirements-ci.lock "xgboost==3.4.1" "scikit-learn==1.9.1" "joblib==1.6.0" "narwhals==2.27.1" "threadpoolctl==3.7.0" "pyarrow==27.0.0" "uproot==5.7.9" "awkward==2.16.0"
       - name: BDT tests, no skip allowed for xgboost or scikit-learn
         run: |
           mkdir -p ../../check-runs
