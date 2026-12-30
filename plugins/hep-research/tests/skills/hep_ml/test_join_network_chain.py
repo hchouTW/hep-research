@@ -525,7 +525,9 @@ class NetworkChain(base.Workdir):
                 report = call(ASSETS / "inference.py", model, "--input", table, "--device", "cpu", "--scored-sample", out, "--keep-columns", KEPT,
                               "--sample-kind", "simulation", *more)
                 self.assertEqual(checks.scored_sample_problems(out), [])
-                self.assertEqual((report["input_status_labels"], checks.strict_json(f"{out}.json")["input_status_labels"]), (labels, labels))
+                sidecar = checks.strict_json(f"{out}.json")
+                self.assertEqual((report["input_status_labels"], sidecar["input_status_labels"]), (labels, labels))
+                self.assertEqual(("calibration_warnings" in sidecar, sidecar["scoring_precision"]["used"]), ("--calibration" in more, "fp32"))
                 self.assertEqual(any("--status validated-in-scope, but the training run carries synthetic" in w for w in report["warnings"]), warned)
         templates, _ = self.run_tool(out, base.configuration([{"name": "pileup", "kind": "weights", "up": "weight_up"}],
                                                              score_edges=[0.0, 0.5, 1.0]), label="unvalidated")
