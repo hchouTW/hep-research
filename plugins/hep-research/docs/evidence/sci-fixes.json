@@ -22746,6 +22746,7 @@
    "severity": "S1",
    "evidence_tests": [
     "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_both_files_hold_the_double_precision_scores",
+    "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_events_above_it",
     "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_same_events",
     "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_regression_and_its_unit"
    ],
@@ -22762,7 +22763,7 @@
     "device and PyTorch build of the training are not compared at inference; in fp32 they change scores in the last digits, which moves only events that lie on a cut to that accuracy",
     "a checkpoint of an earlier version is scored in its training precision, so that its recorded cuts fit; cuts that a user fixed on the fp32 scores of an earlier inference.py need --precision fp32, which the warning says"
    ],
-   "note": "Present since the option bf16 exists (700402fa3, 0.6.17). Toy of 48,000 events with three Gaussian features, bf16: 1,385 distinct scores among 12,000 test events; at the recorded cuts the signal efficiency was 0.2970, 0.5003 and 0.6982 in the summary and 0.2948, 0.4978 and 0.6970 with inference.py. A run in fp32 writes byte-identical score files, weights and training log before and after the fix. Runs in bf16 or fp16 can select another epoch, because the validation is in fp32 too. The two tests with the new option or the new record are not listed as evidence: on the parent they end in an error. VALIDATION NETWORK-SCORING-PRECISION. Advisory SFA-2026-140.",
+   "note": "Present since the option bf16 exists (700402fa3, 0.6.17). Toy of 48,000 events with three Gaussian features, bf16: 1,385 distinct scores among 12,000 test events; at the recorded cuts the signal efficiency was 0.2970, 0.5003 and 0.6982 in the summary and 0.2948, 0.4978 and 0.6970 with inference.py. A run in fp32 writes byte-identical score files, weights and training log before and after the fix. Runs in bf16 or fp16 can select another epoch, because the validation is in fp32 too. The two tests with the new option or the new record are not listed as evidence: on the parent they end in an error. VALIDATION NETWORK-SCORING-PRECISION. Advisory SFA-2026-140. test_every_cut_passes_the_same_events compares the two files with each other and counts as an invariant only.",
    "independence": [
     {
      "kind": "independent-implementation",
@@ -22781,9 +22782,9 @@
     },
     {
      "kind": "exhaustive",
-     "test": "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_same_events",
+     "test": "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_events_above_it",
      "basis": "exhaustive",
-     "detail": "every distinct score of the 500 test events as a cut, and the recorded working points: the same events pass in test_scores.csv and in the output of inference.py",
+     "detail": "a planted network whose output is its one standardized feature, 2,000 test events on a grid, and each of the 1,999 cuts in the middle between two neighbours: exactly the events above the cut pass, by construction. test_scores.csv and the output of inference.py are checked each by itself (parent: 1,011 cuts pass other events in test_scores.csv)",
      "requires": {
       "core": [
        "numpy"
@@ -22803,6 +22804,23 @@
    "parent_records": [
     {
      "test": "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_both_files_hold_the_double_precision_scores",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "NETWORK-SCORING-PRECISION",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_events_above_it",
      "parent": "fail",
      "fix": "pass",
      "failure": "assertion",
@@ -22860,6 +22878,7 @@
      "detail": "scores in the precision of the training steps again",
      "killed_by": [
       "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_both_files_hold_the_double_precision_scores",
+      "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_events_above_it",
       "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_same_events",
       "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_regression_and_its_unit",
       "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_records_and_warning_of_another_precision"
@@ -22920,9 +22939,9 @@
    "negative_control_emulates_pre_fix": false,
    "gaps": [
     "spellings outside the rule of the split tools (01, +1, 1e6 for 1) still count as other ids; the warning about ids that the manifest does not list says so",
-    "ids that differ only in case are one id unless the manifest has an assignment record with case_sensitive true, as in check_split_integrity.py"
+    "without the record assignment, ids that differ only in case are one id unless the manifest itself lists such a pair; a manifest of an earlier version made with case and without such a pair then takes another spelling of an id for the same event"
    ],
-   "note": "Present since the option exists (3398e5c32, 0.14.0). Before the fix there was a warning about ids that the manifest does not list, which spoke of an incomplete manifest. The other callers of canonical_key are unchanged; the function itself is not changed. VALIDATION EXTERNAL-SCORES-ID-SPELLING. Advisory SFA-2026-141.",
+   "note": "Present since the option exists (3398e5c32, 0.14.0). Before the fix there was a warning about ids that the manifest does not list, which spoke of an incomplete manifest. The other callers of canonical_key are unchanged; the function itself is not changed. VALIDATION EXTERNAL-SCORES-ID-SPELLING. Advisory SFA-2026-141. The follow-up keeps ids apart that differ in case only: the first form of the fix merged them for manifests without a case rule, which refused honest scores. make_grouped_splits.py writes the case rule in every mode since then (test_ids_that_differ_in_case_only, a regression test without a parent record).",
    "independence": [
     {
      "kind": "exhaustive",
@@ -22941,7 +22960,9 @@
    "commits": {
     "parent": "673c8c2e22d2be61fd341056590b53140bb79ba9",
     "fix": "57de9b0ddcf1cfbfdb75956ab3e05bf6be5fb9d0",
-    "follow_up": []
+    "follow_up": [
+     "fba4cae7dec65b3b1983ed0c643727b692c7968f"
+    ]
    },
    "parent_records": [
     {
@@ -22999,6 +23020,14 @@
      "detail": "folds compared as text",
      "killed_by": [
       "tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_folds_in_another_spelling_and_ids_with_case"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/inference.py::leakage_check",
+     "mutation": "other",
+     "detail": "ids of a manifest without a case rule are merged",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_ids_that_differ_in_case_only"
      ]
     }
    ]

@@ -9202,10 +9202,11 @@ Parent `08a4bd18b`, fix `673c8c2e2`; the test file of the fix was copied into th
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
 | `tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_both_files_hold_the_double_precision_scores` | independent-implementation | fail (AssertionError: 0.00155 not less than 2e-06 : test_scores.csv) | pass | no | E6 |
-| `tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_same_events` | exhaustive | fail (AssertionError: other events pass) | pass | no | E6 |
+| `tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_events_above_it` | exhaustive | fail (AssertionError: 1011 != 0 : test_scores.csv: 1011 of 1999 cuts pass other events) | pass | no | E6 |
+| `tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_same_events` | invariant or behavioral | fail (AssertionError: other events pass) | pass | no | E6 |
 | `tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_regression_and_its_unit` | invariant or behavioral | fail (AssertionError: 0.067 not less than 0.0001) | pass | no | E6 |
 
-- mutant (revert), scores in the precision of the training steps: killed by 4 test(s)
+- mutant (revert), scores in the precision of the training steps: killed by 5 test(s)
 - mutant (other), inference.py ignores the recorded precision: killed by 1 test(s)
 - mutant (other), a checkpoint without the record counts as scored in fp32: killed by 1 test(s)
 - mutant (other), no warning for another precision: killed by 2 test(s)
@@ -9231,6 +9232,10 @@ Parent `673c8c2e2`, fix `57de9b0dd`; the test file of the fix was copied into th
 - mutant (revert), ids compared as stored: killed by 2 test(s)
 - mutant (other), the case rule of the manifest is ignored: killed by 1 test(s)
 - mutant (other), folds compared as text: killed by 1 test(s)
+- mutant (other), ids of a manifest without a case rule are merged: killed by 1 test(s)
+
+Follow-up `fba4cae7d`: the first form of the fix merged ids that differ in case only when the manifest had no case rule, and refused honest scores
+(`test_ids_that_differ_in_case_only`).
 
 ## HEP-ML-STRENGTHENING (2026-12-28, E6): new tools and wider trainers of hep-ml
 
