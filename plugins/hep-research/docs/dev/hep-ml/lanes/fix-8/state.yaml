@@ -6,6 +6,11 @@ taken_in: 282948e8e   # train 34 (H); merged by hand: count of scripts and pages
 commits: {M1: 673c8c2e2, m2: 57de9b0dd, m3: 8cd3115c8, templates: 873d51720, m1: a004d387a, later_findings: 8a25f7547, review_1: fba4cae7d}
 review_1: {commit: 6f8d6daf9, critical: 0, major: 0, minor: 2, answers: review-dispositions.md}
 review_2: {commit: 5fae56ff8, critical: 0, major: 0, minor: 0}
+review_3: {commit: e01b1d524, critical: 0, major: 0, minor: 0, note: "of the take-in"}
+gates_at_e01b1d524:   # none entered in the ledger
+  G2: {result: fail, run: 1023, failing: "tests.tools.test_subprocess_timeouts, test_every_call_is_bounded", cause: "a call in test_sbi_diagnostics.py without a timeout, added by this unit in 8a25f7547; timeout=600 added after it"}
+  G8: {runs: [1028, 1029, 1030], note: "1028 had four wrong calls in the check itself; 1029 corrected. Without NumPy train_classifier.py and inference.py end with a traceback: the same at 282948e8e (1030), not changed by this unit"}
+  ACC: {result: pass, run: 1027, note: "21 of 21 broken variants caught, the unchanged copy passes"}
 broken_variants: {total: 21, caught: 21, unchanged_copy: passes, run: 1016, commit: 46b6fe702}   # run 1001 is void: its copies lacked the plugin manifest, so three tests failed in the unchanged copy too
 light_checks: {commit: 46b6fe702, static: passed, own_modules: "runs 1004, 1007 and 1017; in 1017 one assertion of test_join_bdt_chain expected no record in the manifest, corrected after it"}
 core_hours: 2.9   # Slurm jobs 1001 to 1017 of this unit

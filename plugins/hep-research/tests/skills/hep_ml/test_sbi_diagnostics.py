@@ -178,7 +178,7 @@ class PosteriorReport(unittest.TestCase):
             command = [sys.executable, "-B", str(SCRIPT.parent / "write_ml_artifact.py"), "--run-summary", "summary.json", "--output-semantics", "density-ratio",
                        "--status", "synthetic", "--out", "artifact.json"]
             for more, code in (([], 1), (["--calibration", "calibration.json"], 0)):
-                done = subprocess.run([*command, *more], cwd=folder, capture_output=True, text=True)
+                done = subprocess.run([*command, *more], cwd=folder, capture_output=True, text=True, timeout=600)
                 self.assertEqual(done.returncode, code, done.stdout + done.stderr)
                 self.assertEqual("ml.calibration_missing" in done.stdout, code == 1)
             self.assertIn("coverage", json.loads((Path(folder) / "artifact.json").read_text())["extension"]["sbi_validation"])
