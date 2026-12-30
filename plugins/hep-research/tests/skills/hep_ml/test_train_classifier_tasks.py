@@ -807,6 +807,18 @@ class RefusalTests(TrainerCase):
         self.assertGreater(checked, 200)
         self.assertEqual(train_classifier.parse_args(["--st", "observed", "--res=7"]).resample_max_cell, 7)
 
+    def test_status_labels_that_no_artifact_can_carry(self):
+        """observed beside synthetic or asimov is refused before anything is read or written; the built-in sample is synthetic."""
+        missing = ["--data", self.dir / "none.npz", "--split-manifest", self.dir / "none.json"]
+        for options, other in (([*missing, "--status", "synthetic", "--status", "observed"], "synthetic"),
+                               ([*missing, "--status", "observed", "--status", "asimov"], "asimov"), (["--status", "observed"], "synthetic")):
+            with self.subTest(options=options[-4:]):
+                self.refused(f"--status: the status label 'observed' cannot stand beside '{other}'", *options)
+                self.assertFalse((self.dir / "refused").exists())
+        sample = write_sample(self.dir, a=np.arange(80.0), label=np.arange(80) % 2)
+        self.train(*sample, "--epochs", "1", "--status", "preliminary", "--status", "observed")
+        self.assertEqual(checks.strict_json(self.dir / "out" / "run_summary.json")["status"], ["preliminary", "observed"])
+
     def test_missing_package_or_table_leaves_no_output(self):
         sample = write_sample(self.dir, a=np.arange(8.0), label=np.arange(8) % 2)
         out = self.dir / "never"

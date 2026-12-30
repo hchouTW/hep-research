@@ -14,12 +14,13 @@ answers:
   m5: {done: "help"}
   T8-3-M1: {done: "a bias after the map is a warning in the output, the block and on stderr, whatever the outcome rests on; exit codes unchanged; exactly calibrated scores 3 of 400 (two classes) and 3 of 400 (three), good fitted maps more often: fitted-map-warnings.json"}
   T8-3-m1: {done: "page and docstring name both verdict fields"}
-  FIX7-R1-m1: {done: "refused before the training in train_bdt.py; train_classifier.py in follow-ups.md; found with it: no artifact of the writer can carry observed, so it goes into the notes"}
+  FIX7-R1-m1: {done: "refused before the training in train_bdt.py; train_classifier.py after the merge with FIX-8, same rule and words; found with it: no artifact of the writer can carry observed, so it goes into the notes"}
   FIX7-R1-m2: {done: "the recorded numbers 0.16 and 0.26; the advisory says that ONNX and TMVA were not run"}
   FIX7-S-M1: {done: "texts give the rates for fitted maps, and what to do with the warning", evidence: "<work root>/lanes/fix-7/review-1-stat"}
   ROOT-ALIASES: {done: "branch confirmed safe; tests and a CHANGELOG line; no ledger entry (follow-ups.md)"}
   FIX7-R2-m1: {done: "the colon test reads through bdt_inputs too; variant caught"}
   FIX7-S2-m1: {done: "the page names the maps for which the size of the offset error was measured", evidence: "<work root>/lanes/fix-7/review-2-stat"}
+review_3: {FIX7-R3-m1: "done: follow-ups of FIX-8, label check of train_classifier.py"}
 merge_of_fix_8: {commit: 4d9ece6c3, by_hand: "ledger, advisories 140 and 141 of FIX-8 first, then 142 of FIX-7; the sidecar of inference.py holds the entries of both units"}
 found_beside_them: ["compare_quantized_scores.py and write_ml_artifact.py dropped labels or warnings of the calibration", "inference.py --run-summary-out had no label"]
 acceptance: {E1: met, E2: met, E3: met, E4: met, E5: not run (packages missing), W1: met, L1: met, L2: met, C1: met, N1: met on the score files of the review, V: "all caught, after two tests were made sharper"}

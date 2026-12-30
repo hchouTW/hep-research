@@ -153,7 +153,7 @@ def build_parser() -> argparse.ArgumentParser:
     data.add_argument("--status", action="append",
                       choices=("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied"),
                       help="status label of the input data, written to run_summary.json (repeatable); the synthetic "
-                      "path always records 'synthetic'")
+                      "path always records 'synthetic'. observed beside synthetic or asimov is refused, because no artifact can carry both")
     synth = parser.add_argument_group("synthetic data (used without --data)")
     synth.add_argument("--train-size", type=int, default=8000)
     synth.add_argument("--val-size", type=int, default=2000)
@@ -277,6 +277,7 @@ except ModuleNotFoundError as _exc:
     sys.exit(3)
 
 sys.path.insert(0, str(HERE))
+from hand_over import label_conflict  # noqa: E402
 from models import state_dict_hash  # noqa: E402
 from table_reader import MissingDependency  # noqa: E402
 from training_data import (TREATMENT, InputError, apply_particle_preprocessing, apply_preprocessing,  # noqa: E402
@@ -513,6 +514,8 @@ def decorrelation_report(args, min_events: int, batches: tuple[int, int], with_p
 # ---------------------------------------------------------------- the run
 
 def run(args) -> int:
+    if conflict := label_conflict(status_labels(args)):
+        raise InputError(f"--status: {conflict}")
     device = chosen_device(args.device)
     check_options(args, device)
     resume = load_resume_point(args)

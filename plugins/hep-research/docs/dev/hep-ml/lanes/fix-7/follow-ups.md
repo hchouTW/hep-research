@@ -1,8 +1,6 @@
 - FIX-7, not run: ONNX and TMVA files against the scores of the run (row E5). onnxmltools, onnx, onnxruntime and ROOT are not installed, and the shared software folder of the site gave input/output errors.
   Stand-ins show which model the converters are given. `test_onnx_file_gives_the_scores_of_the_run` and `test_tmva_file_gives_the_scores_of_the_run` run by themselves where the packages exist.
 - FIX-7, open: `train_bdt.py` does not read the labels of a table that `correct_inputs.py` wrote (its record beside the table has them). Name them with `--label` or `--status`. The same holds for tables of any origin.
-- FIX-7, open (FIX7-R1-m1): `train_classifier.py --status synthetic --status observed`, or `observed` with the built-in sample, trains and then gets no artifact. `hand_over.label_conflict(status_labels(args))` before the
-  training refuses it, as in `train_bdt.py`; it needs an import and a check, and FIX-8 works in that file.
 - FIX-7, open: `search_hyperparameters.py` and `weak_supervision_tests.py` write the label of their own `--status`; the trainings inside them are their own and get no other.
 - FIX-7, open: `score_cut` stands in no file of the run, only in the output of `train_bdt.py` (as before, said in the help).
 - FIX-7, limit: a label is compared as a word. `--status preliminary` beside `synthetic` gives a warning, though both can be true; both are kept.
