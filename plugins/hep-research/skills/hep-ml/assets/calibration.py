@@ -21,11 +21,20 @@ Inputs are CSV (columns score,label[,weight][,id]) or JSON ({"score": [...], "la
 list of such records). Output is strict JSON with a top-level "calibration" block (copy it into the ml-artifact)
 plus the reliability tables before and after, "status" (ok, incomplete, not-converged or rejected; core/status.py), "status_label" (--status) and
 "model_hash": the model the scores came from (--model-hash, or --run-summary of train_classifier.py; null when not
-given). inference.py --calibration refuses a calibration whose model_hash names another model (F-08).
+given). With --run-summary "input_status_labels" has the status labels of the training run; a --status that is not among
+them gives a warning. inference.py --calibration refuses a calibration whose model_hash names another model (F-08).
 A successful run is a software check: it says the map was fit and evaluated on the samples given, not that the
 calibration holds on data or under a domain shift.
 
-Verdict and exit codes. "verdict" decides: inconclusive when the test that "outcome" rests on is, and, in a call with more
+Verdict and exit codes. Two fields have this name. The top-level "verdict" says what the map did: improved, worse, biased,
+no-op-within-floor or inconclusive. no-op-within-floor means that the map changed nothing that the test can see, not that the
+scores are calibrated. "log_odds"."after"."verdict" (for each class with more than two) says whether they are after the map: biased,
+compatible or inconclusive. A biased one gives a warning with its size in "warnings", in the calibration block and on stderr, whatever the
+top-level verdict is. Read the size. 1 % (p < 0.01) is the rate for scores that are exactly calibrated. A fitted map is not: it has the
+error of its fit sample, which the test can find. With fit and evaluation samples of equal size, good maps got the warning in up to 11 %
+of toy samples (temperature, Platt, vector) and 12 % to 32 % (isotonic), with a rare signal in 8 % (temperature) and 24 % (Platt). Compare the size
+with the accuracy that you need. A larger fit sample removes this error: 1 of 100 Platt maps with ten times the events, 10 of 300 without.
+The top-level verdict is inconclusive when the test that "outcome" rests on is, and, in a call with more
 than two classes or with one of --classes, --class-prior-change, --working-point, --output-semantics, --outcome-basis,
 --group-col, also when any class or pair ("inconclusive_tests") is undecided after the map; otherwise it repeats the outcome.
 0: written, also when the outcome is worse or biased (read it). 3: such a new call with the verdict inconclusive, status
@@ -921,7 +930,8 @@ def log_odds_comment(table, name=""):
         if used:
             worst = max(used, key=lambda r: abs(r["bias"] / r["uncertainty"]))
             parts.append(f"most significant bin {worst['bias']:+.3g} +- {worst['uncertainty']:.2g} ({_range(worst)})")
-        return f"{where}the calibrated log-odds are biased (p = {table['p_value']:.2g}): {', '.join(parts)}"
+        return (f"{where}the calibrated log-odds are biased (p = {table['p_value']:.2g}): {', '.join(parts)}. Judge the size: a small one can be "
+                "the statistical error of the fit sample, which more fit events reduce")
     if table["verdict"] == "compatible":
         return (f"{where}no bias found; a common error of the odds by a factor of {_odds(table['detectable_offset'])} would have been found "
                 f"with 90 % probability; {power}")
@@ -1464,6 +1474,7 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
     outcome = calibration_outcome(rb["ece"], ra["ece"], ra["ece_floor"])
     if basis == "log-odds":
         outcome = _judge_log_odds({"": judged}, validation, warnings)
+    biased = _warn_of_bias({"": judged}, warnings)
     advice = _map_warnings({"": judged}, a.method, "--prior-ratio-change", None if prior is None else
                            f"hep_metrics.undo_prior_shift(p, r) with r = {a.prior_ratio_change}, or add ln r to a logit")
     (warnings if basis == "log-odds" else remarks).extend(advice)
@@ -1488,6 +1499,7 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
                      "comment": log_odds_comment(judged["after"])},
         "fit_sample_terms": {"signal against background": judged["fit_terms"]},
         "map_warnings": advice,
+        "bias_warnings": biased,
         "warnings": [*warnings, *remarks],
     }
 
@@ -1570,6 +1582,13 @@ def _judge_log_odds(tests, validation, warnings):
             validation.pop(name)                       # they belong to the ECE
     warnings.extend(log_odds_comment(t["after"], name) for name, t in tests.items() if t["after"]["verdict"] != "compatible")
     return outcome
+
+
+def _warn_of_bias(tests, warnings):
+    """The size of every bias that is left after the map, for the warnings of the calibration block, whatever the outcome rests on."""
+    found = [log_odds_comment(t["after"], name) for name, t in tests.items() if t["after"]["verdict"] == "biased"]
+    warnings.extend(text for text in found if text not in warnings)
+    return found
 
 
 def _verdict(a, outcome, undecided):
@@ -1700,6 +1719,7 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
     if worse:
         outcome = "worse"                              # also when the mean of the ECE improves
         warnings.append(f"the map makes the log-odds of {', '.join(worse)} worse")
+    biased = _warn_of_bias(named, warnings)
     advice = _map_warnings(named, a.method, "--class-prior-change", None if not change else
                            "multiply every score_<class> by the ratio given for its class, 1 if none, and divide by the sum over the classes, "
                            "or add the logarithm of the ratio to a logit")
@@ -1742,6 +1762,7 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
         "log_odds": {"assumption": assumption, **_by_time(tests), **({"pairs": _by_time(pairs)} if pairs else {})},
         "fit_sample_terms": {n: t["fit_terms"] for n, t in named.items()},
         "map_warnings": advice,
+        "bias_warnings": biased,
         "warnings": [*warnings, *remarks],
     }
 
@@ -1755,13 +1776,14 @@ def _run(a):
     fit_columns, eval_columns = _columns(a.fit), _columns(a.eval)
     chosen = a.classes.split(",") if a.classes is not None else None
     classes = class_columns(fit_columns[0], chosen)
-    model_hash = a.model_hash
+    model_hash, a.run_labels = a.model_hash, None
     if a.run_summary:
         with open(a.run_summary, encoding="utf-8") as handle:
             summary = json.load(handle)
         model_hash = summary.get("model_hash") if isinstance(summary, dict) else None
         if not isinstance(model_hash, str):
             raise ValueError(f"{a.run_summary} has no model_hash")
+        a.run_labels = summary.get("status")
         if classes and summary.get("labels") is not None and summary["labels"] != classes:
             raise ValueError(f"the classes {classes} are not the labels of {a.run_summary}, {summary['labels']}")
     if classes is None:
@@ -1782,7 +1804,9 @@ def _run(a):
 def main(argv=None):
     sys.dont_write_bytecode = True  # the import below leaves no __pycache__ (F-10)
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     from core.status import add_status_argument, exit_code
+    from hand_over import label_list, label_warnings, parse_with_label
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0],
                                  epilog="Fit and evaluation samples must be disjoint. "
                                  "Exit 3 (status incomplete, verdict inconclusive) still delivers the map on stdout, written, not shown to be right: the "
@@ -1836,7 +1860,7 @@ def main(argv=None):
                     help="auto (default): log-odds for a density ratio or a class fraction below 1 %%, otherwise ece")
     ap.add_argument("--group-col", help="column that names the unit of correlated events (event of an object, original of a copy); "
                     "without it events are taken as independent")
-    a = ap.parse_args(argv)
+    a = parse_with_label(ap, argv)
     a.new_mode = bool(a.classes is not None or a.class_prior_change or a.working_point or a.output_semantics or a.outcome_basis
                       or a.group_col)
     a.output_semantics, a.outcome_basis = a.output_semantics or "probability", a.outcome_basis or "auto"
@@ -1853,9 +1877,15 @@ def main(argv=None):
                           "leave the loss without a minimum; use --method temperature or a larger fit sample"}))
         return exit_code("not-converged")
     out["note"] = "software check on the samples given; re-check calibration per slice and under the deployment shift"
+    if a.run_summary:
+        out["input_status_labels"] = label_list(a.run_labels)
+        found = label_warnings(a.named_status, out["input_status_labels"], "the training run")
+        out["warnings"] = [*out["warnings"], *found]
+        for text in found:
+            print(f"warning: {text}", file=sys.stderr)
     status = "incomplete" if a.new_mode and out["verdict"] == "inconclusive" else "ok"
     print(json.dumps(_sanitize({"status": status, "status_label": a.status, **out}), indent=2, allow_nan=False))
-    for text in out["map_warnings"]:
+    for text in [*out["bias_warnings"], *out["map_warnings"]]:
         print(f"warning: {text}", file=sys.stderr)
     if out["verdict"] == "inconclusive":
         print("warning: the map is written, but the evaluation sample does not decide whether it is calibrated (verdict inconclusive: "

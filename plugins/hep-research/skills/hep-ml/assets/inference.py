@@ -33,9 +33,9 @@ read with the old per-feature range and pinv-Mahalanobis check, and the summary 
 vector scaling of the log-probabilities; its "classes" must equal the labels of the model, in order. A calibration
 whose model_hash names another model is refused (exit 2); one without a model_hash is applied with a warning (F-08).
 Every warning in the calibration file is passed on, and a map that is biased, worse than none, undecided or judged on its own
-fit sample gives a warning of its own ("calibration" has outcome, verdict and the texts). So does a map whose log-odds are still
-biased, though its outcome, which compares the ECE before and after, does not say so: significantly, and by a factor of 1.25 for
-all odds, by 2 in a bin, or with an ECE above twice its floor. "bias_after" has the offset of every class, also a small one. The
+fit sample gives a warning of its own ("calibration" has outcome, verdict and the texts). A map whose log-odds are still biased has
+such a text in its file. In a file of an older calibration.py it can be missing; then this tool says it, if the bias is significant and
+above a factor of 1.25 for all odds or 2 in a bin, or has an ECE above twice its floor. "bias_after" has the offset of every class, also a small one. The
 map is applied all the same.
 --split-manifest FILE compares a manifest with the split_manifest_sha256 recorded at training and reports a
 difference (split_manifest_check, warnings). The summary carries the checkpoint's model_hash.
@@ -80,7 +80,9 @@ Region. --sample-kind says whether the rows are data or simulation; without it, 
 --scored-sample; without --scored-sample a missing region is a warning. It is your declaration, not a check. A blinded
 signal region is no accepted value: do not score one.
 Output JSON: "status" (ok; refused when --on-out-of-domain reject finds out-of-domain rows; rejected; missing-dependency;
-core/status.py) and "status_label" (--status, the inputs' artifact label, default unvalidated).
+core/status.py), "status_label" (--status, the artifact label of the rows, default unvalidated) and "input_status_labels" (those of
+the training run, from the checkpoint, and of the calibration; also in the sidecar). A --status that differs from the labels of
+the training run gives a warning; no label is dropped.
 Exit codes: 0 done, 1 out-of-domain rows with --on-out-of-domain reject (a negative verdict; the JSON summary lists
 them), 2 input error (missing features, unreadable or unsafe checkpoint), 3 a package is missing
 (PyTorch, or the reader of a table format).
@@ -167,6 +169,8 @@ if __name__ == "__main__":
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from check_surrogate_domain import DomainModel  # noqa: E402  (one domain method; PML-WP0.7)
+from hand_over import (JUDGED, calibration_labels, calibration_texts, calibration_warnings, label_list,  # noqa: E402, F401
+                       label_warnings, log_odds_after, parse_with_label)
 from table_reader import MissingDependency, iter_table, table_columns  # noqa: E402
 from training_data import (InputError, apply_particle_preprocessing, apply_preprocessing, canonical_key,  # noqa: E402
                            first_particles, is_sentinel, summary_features, unused_masks)
@@ -250,6 +254,12 @@ def load_checkpoint(path: str, unsafe: bool) -> dict:
     if problem:
         raise InputError(f"{path}: unusable metadata: {problem}; write the checkpoint with train_classifier.py")
     return ckpt
+
+
+def checkpoint_labels(ckpt: dict) -> list[str]:
+    """The status labels of the training: "status" of the metadata, in older checkpoints --status in the configuration."""
+    config = ckpt.get("config")
+    return label_list(ckpt["metadata"]["status"] if "status" in ckpt["metadata"] else config.get("status") if isinstance(config, dict) else None)
 
 
 def metadata_problem(meta) -> str | None:
@@ -615,89 +625,6 @@ def training_event_warnings(record: dict, ids: list) -> list[str]:
 
 # ---------------------------------------------------------------- calibration
 
-JUDGED = {"biased": "the map is biased on its evaluation sample",
-          "worse": "the scores are worse after the map than before it",
-          "inconclusive": "the evaluation sample does not decide whether the scores are calibrated after the map"}
-
-
-# [Proposal] a bias after the map is worth a warning from these sizes on; the first two are the limits of "compatible" in calibration.py
-COMMON_FACTOR, BIN_FACTOR, ECE_OVER_FLOOR, SIGNIFICANT = 1.25, 2.0, 2.0, 3.0
-
-
-def log_odds_after(doc: dict) -> list[tuple[str | None, dict, dict]]:
-    """(class, None for two; its table of the log-odds after the map; the block with its ECE) of every class in the file."""
-    tables = doc["log_odds"].get("after") if isinstance(doc.get("log_odds"), dict) else None
-    if not isinstance(tables, dict):
-        return []
-    if not doc["calibration"].get("classes"):
-        return [(None, tables, doc["metrics"] if isinstance(doc.get("metrics"), dict) else {})]
-    per_class = doc["per_class"] if isinstance(doc.get("per_class"), list) else []
-    ece = {r["class"]: r for r in per_class if isinstance(r, dict) and isinstance(r.get("class"), str)}
-    names = [c for c in doc["calibration"]["classes"] if isinstance(tables.get(c), dict)]
-    return [(c, tables[c], ece.get(c, {})) for c in names]
-
-
-def bias_left(table: dict, ece: dict) -> str | None:
-    """The size of a significant bias of the log-odds after the map, None if there is none or it is too small to matter."""
-    if table.get("verdict") != "biased":
-        return None
-
-    def size(row, value, error, limit):
-        """(factor, text) when the bias is significant and its factor above the limit."""
-        found = row.get(value), row.get(error)
-        if not is_numbers(list(found)) or abs(found[0]) < max(SIGNIFICANT * found[1], math.log(limit)):
-            return None
-        return abs(found[0]), f"too {'high' if found[0] > 0 else 'low'} by a factor of {math.exp(min(abs(found[0]), 700)):.3g}"
-    parts, offset = [], size(table, "offset", "offset_uncertainty", COMMON_FACTOR)
-    if offset:
-        parts.append(f"all odds {offset[1]}")
-    rows = [r for r in table["bins"] if isinstance(r, dict)] if isinstance(table.get("bins"), list) else []
-    bins = [(*found, r) for r in rows if (found := size(r, "bias", "uncertainty", BIN_FACTOR))]
-    if bins:
-        _, text, row = max(bins, key=lambda b: b[0])
-        limits = [f"{word} {row[end]:.3g}" for word, end in (("from", "lo"), ("up to", "hi")) if is_number(row.get(end))]
-        parts.append(f"the odds {text} for log-odds {' '.join(limits) or 'of any size'}")
-    left, floor = ece.get("ece_after"), ece.get("ece_floor_after")
-    if is_numbers([left, floor]) and left > ECE_OVER_FLOOR * floor:
-        parts.append(f"ECE {left:.2g}, where {floor:.2g} is expected from the number of events")
-    if parts and is_numbers([table.get("offset"), table.get("offset_uncertainty")]):
-        parts.append(f"offset {table['offset']:+.3g} +- {table['offset_uncertainty']:.2g}")
-    return ", ".join(parts) or None
-
-
-def bias_warnings(doc: dict, texts: list[str]) -> list[str]:
-    """One text with the classes whose log-odds are still biased after the map. calibration.py says it itself only when its outcome
-    rests on the log-odds; then the texts of the file are enough."""
-    if any("the calibrated log-odds are biased" in text for text in texts):
-        return []
-    found = [(name, bias_left(table, ece)) for name, table, ece in log_odds_after(doc)]
-    said = "; ".join(size if name is None else f"class {name!r}: {size}" for name, size in found if size)
-    return [f"the log-odds are still biased after the map on its evaluation sample ({said}). Its class fractions or its shapes are not "
-            "those of the fit sample, or the map cannot describe the error"] if said else []
-
-
-def calibration_texts(doc: dict) -> list[str]:
-    """The warnings in the output of calibration.py, each once. Files of older versions may lack every one of these lists."""
-    found = []
-    for texts in (doc.get("warnings"), doc["calibration"].get("warnings"), doc.get("map_warnings")):
-        found += [texts] if isinstance(texts, str) else [t for t in texts if isinstance(t, str)] if isinstance(texts, list) else []
-    return list(dict.fromkeys(found))
-
-
-def calibration_warnings(path: str, doc: dict) -> list[str]:
-    """What a user of the map must know: how it was judged, and every warning of the file."""
-    block = doc["calibration"]
-    words = dict.fromkeys(w for w in (block.get("outcome"), doc.get("verdict")) if isinstance(w, str) and w in JUDGED)
-    judged = [JUDGED[w] for w in words]
-    if not judged and doc.get("inconclusive_tests"):  # two classes: the verdict rests on the ECE, the test of the log-odds is undecided
-        judged.append(JUDGED["inconclusive"])
-    check = block.get("sample_check")
-    if isinstance(check, dict) and check.get("disjoint") is False:
-        judged.append("the map was judged on its own fit sample, which says nothing about other events")
-    texts = calibration_texts(doc)
-    return [f"{path}: {text}" for text in [*judged, *bias_warnings(doc, texts), *texts]]
-
-
 def read_calibration(path: str, model_hash: str, labels: list[str] | None, warnings: list) -> dict:
     """The output of calibration.py, checked against the model. labels: the class names of a model with more than two
     classes, None for a two-class score. A calibration that names another model is refused (F-08)."""
@@ -931,11 +858,16 @@ def run(args) -> int:
                                    f"{'has the mask column ' + repr(inputs['mask']) if inputs['mask'] else 'was trained without one'}): every "
                                    "entry of the particle columns counts as a real particle")
     calibration = None
+    run_labels = checkpoint_labels(ckpt)
+    warnings += label_warnings(args.named_status, run_labels, "the training run")
+    summary["input_status_labels"] = run_labels
     if args.calibration:
         if task != "classification":
             raise InputError(f"--calibration applies to class probabilities, not to a {task}")
         calibration = read_calibration(args.calibration, summary["model_hash"], labels if len(labels) > 2 else None,
                                        summary["warnings"])
+        warnings += label_warnings(None, calibration_labels(calibration), "the calibration")
+        summary["input_status_labels"] = list(dict.fromkeys([*run_labels, *calibration_labels(calibration)]))
     device = get_device(args.device)
     precision = summary["scoring_precision"] = scoring_precision(args.precision, meta, device, summary["warnings"])
     scored = score_table(load_model(ckpt, device), device, meta, args, stored, header, precision["used"])
@@ -1023,7 +955,8 @@ def run(args) -> int:
             "fold_rule": {"rule": "single-model", "k": None, "method": None, "salt": None, "reason": None, "fallback": None},
             **declared, "domain": {"checked": len(ids), "out_of_domain": n_ood, "not_checked": 0, **both},
             "training_events": trained, "scoring_precision": precision,
-            "status_label": args.status})
+            **({"calibration_warnings": calibration_warnings(None, calibration)} if calibration else {}),
+            "input_status_labels": summary["input_status_labels"], "status_label": args.status})
         summary["scored_sample"] = {"file": args.scored_sample, "sidecar": f"{args.scored_sample}.json"}
     summary["status"] = "ok"
     print(json.dumps(summary, indent=2))
@@ -1154,6 +1087,8 @@ def run_external(args) -> int:
         return 1
     if args.calibration:
         calibration = read_calibration(args.calibration, model_hash, None, summary["warnings"])
+        warnings += label_warnings(None, calibration_labels(calibration), "the calibration")
+        summary["input_status_labels"] = calibration_labels(calibration)
         scores, summary["calibration"] = calibrated_scores(scores, calibration), calibration_record(args.calibration, calibration)
     rows = [{"id": i, "score": float(sc), "out_of_domain": int(bool(r)), "ood_reasons": ";".join(r)}
             for i, sc, r in zip(ids, scores, reasons)]
@@ -1168,6 +1103,7 @@ def run_external(args) -> int:
     if args.run_summary_out:
         finite = np.isfinite(x_train)
         rs = {"task": "classification", "features": features,
+              **({"status": [args.named_status]} if args.named_status else {}),
               "labels": [t.strip() for t in args.labels.split(",") if t.strip()], "grouping_key": args.grouping_key,
               "training_domain": {f: [float(np.min(x_train[finite[:, j], j])), float(np.max(x_train[finite[:, j], j]))]
                                   for j, f in enumerate(features) if finite[:, j].any()},
@@ -1186,7 +1122,7 @@ def run_external(args) -> int:
 
 
 def main() -> int:
-    args = build_parser().parse_args()
+    args = parse_with_label(build_parser())
     try:
         if not args.id_col:
             raise InputError("--id-col needs a name; a column without a name (the index column of pandas) cannot be the id: "

@@ -382,5 +382,214 @@ class RefusalTests(RealScores):
         self.refused(self.files("nominal"), moved, "hash")
 
 
+class HandOvers(RealScores):
+    """What one tool knows about a map, a label or a cut reaches the tools after it (repairs of the integration review)."""
+    GOOD, BIASED, FEW, OWN = "good", "biased", "few", "own"
+
+    def rows(self):
+        return [dict(r) for r in read_rows(self.shared / "run" / "scores.csv")]
+
+    def sample(self, name, rows):
+        write_table(self.folder / f"{name}.csv", {c: np.array([r[c] for r in rows]) for c in ("id", "label", "weight", "score")})
+        return str(self.folder / f"{name}.csv")
+
+    def calibrate(self, name, fit_rows, eval_rows, *more, code=0):
+        """A real file of calibration.py."""
+        fit_file = self.sample(f"{name}_fit", fit_rows)
+        eval_file = fit_file if eval_rows is None else self.sample(f"{name}_eval", eval_rows)
+        res = subprocess.run([sys.executable, "-B", str(checks.ML / "assets" / "calibration.py"), "--fit", fit_file, "--eval", eval_file,
+                              "--method", "platt", "--id-col", "id", "--run-summary", str(self.run_file), *more],
+                             capture_output=True, text=True, timeout=300)
+        self.assertEqual(res.returncode, code, res.stdout + res.stderr)
+        path = self.folder / f"{name}.json"
+        path.write_text(res.stdout)
+        return path, json.loads(res.stdout)
+
+    def maps(self):
+        """Files with every kind of warning, and what each must say: {name: (path, document, phrases)}."""
+        if not hasattr(self, "_maps"):
+            rows = self.rows()
+            first, second = ([{**r, "weight": repr(abs(float(r["weight"])))} for r in rows[k::2]] for k in (0, 1))
+            other = [{**r, "weight": repr(float(r["weight"]) * (3 if r["label"] == "1" else 1))} for r in second]
+            few = [r for r in first if r["label"] == "1"][:60] + [r for r in first if r["label"] == "0"][:60]
+            heavy = [{**r, "weight": repr(float(r["weight"]) * (40 if r["label"] == "0" and i % 20 == 0 else 1))} for i, r in enumerate(few)]
+            self._maps = {self.GOOD: (*self.calibrate("good", first, second), []),
+                          self.BIASED: (*self.calibrate("biased", first, other), ["the calibrated log-odds are biased"]),
+                          self.FEW: (*self.calibrate("few", heavy, second), ["the fit sample does not determine the map"]),
+                          self.OWN: (*self.calibrate("own", first, None, "--allow-same-sample"), ["judged on its own fit sample"])}
+        return self._maps
+
+    def external(self, calibration, *more):
+        """The warnings that inference.py gives about the same file; the external model is the model files in a row, which has their hash."""
+        summary, model = checks.strict_json(self.run_file), self.folder / "models.bin"
+        model.write_bytes(b"".join(Path(p).read_bytes() for p in summary["models"]))
+        table = write_table(self.folder / "features.csv", {n: self.tables["nominal"][n][:500] for n in ("id", *FEATURES)})
+        scores = write_table(self.folder / "external.csv", {"id": self.tables["nominal"]["id"][:50], "score": np.full(50, 0.4)})
+        res = subprocess.run([sys.executable, "-B", str(checks.ML / "assets" / "inference.py"), "--external-scores", str(scores), "--external-tool", "other",
+                              "--model-file", str(model), "--training-features", str(table), "--input", str(table), "--calibration",
+                              str(calibration), *map(str, more)], capture_output=True, text=True, timeout=300)
+        self.assertEqual(res.returncode, 0, res.stdout[-2000:] + res.stderr[-2000:])
+        return [w for w in json.loads(res.stdout)["warnings"] if w.startswith(f"{calibration}: ")]
+
+    def scored(self, name, *more, label="synthetic", run=None):
+        """(report, file) of apply_bdt.py on the nominal events."""
+        events, out = write_table(self.folder / "nominal.csv", self.tables["nominal"]), self.folder / f"scored_{name}.csv"
+        report = self.call("apply_bdt.py", "--run-summary", run or self.run_file, "--events", events, "--sample-kind", "simulation",
+                           "--keep-columns", KEPT, "--out", out, *(("--status", label) if label else ()), *more)
+        self.assertEqual(checks.scored_sample_problems(out), [])
+        return report, out
+
+    def test_every_warning_about_a_calibration_reaches_the_templates(self):
+        pileup = {"name": "pileup", "kind": "weights", "up": "weight_up", "acts_on": ["background"]}
+        for name, (path, document, phrases) in self.maps().items():
+            with self.subTest(name):
+                self.assertNotEqual(document["calibration"]["outcome"], "worse")  # the only one that was reported before
+                report, out = self.scored(name, "--calibration", path)
+                said = [w.removeprefix(f"{path}: ") for w in report["warnings"] if w.startswith(f"{path}: ")]
+                self.assertEqual(bool(said), name != self.GOOD, report["warnings"])
+                for text in [*phrases, *document["warnings"], *document["map_warnings"]]:
+                    self.assertTrue(any(text in w for w in said), (text, said))
+                self.assertEqual(self.external(path), [f"{path}: {w}" for w in said])  # one implementation
+                self.assertEqual(checks.strict_json(f"{out}.json")["calibration_warnings"], said)
+                templates, _ = self.run_tool(out, self.config(pileup, score_column="calibrated_score", score_edges=[0.0, 0.1, 1.0], outside_edges="leave-out"))
+                self.assertEqual([w.removeprefix("calibration of the scores: ") for w in templates["warnings"] if w.startswith("calibration of")], said)
+                raw, _ = self.run_tool(out, self.config(pileup))
+                self.assertFalse([w for w in raw["warnings"] if "calibration" in w])
+
+    def test_a_sidecar_without_a_judgement_is_named(self):
+        _, out = self.scored("old", "--calibration", self.maps()[self.GOOD][0])
+        side = checks.strict_json(f"{out}.json")
+        del side["calibration_warnings"]
+        Path(f"{out}.json").write_text(json.dumps(side))
+        pileup = {"name": "pileup", "kind": "weights", "up": "weight_up", "acts_on": ["background"]}
+        report, _ = self.run_tool(out, self.config(pileup, score_column="calibrated_score", score_edges=[0.0, 0.1, 1.0]))
+        self.assertTrue(any("does not say how the calibration map was judged" in w for w in report["warnings"]))
+
+    def test_the_cut_of_the_training_run_on_calibrated_templates(self):
+        """score_cut is a cut on the raw score; the efficiencies are those that the training run printed."""
+        _, out = self.scored("cut", "--calibration", self.maps()[self.GOOD][0])
+        point = self.working_points["run"][0]
+        pileup = {"name": "pileup", "kind": "weights", "up": "weight_up", "down": "weight_down"}
+
+        def efficiencies(**changed):
+            report, _ = self.run_tool(out, self.config(pileup, **changed))
+            return [report["diagnostics"]["pileup"][s]["up"]["working_point_efficiency"]["nominal"] for s in ("signal", "background")], report
+        expected = [point["signal_efficiency"], point["background_efficiency"]]
+        found, report = efficiencies(score_column="calibrated_score", score_edges=[0.0, 0.1, 1.0], working_point=point["score_cut"])
+        np.testing.assert_allclose(found, expected, atol=1e-9, rtol=0)
+        self.assertTrue(any("applied to the raw column 'score'" in w for w in report["warnings"]))
+        found, report = efficiencies(working_point=point["score_cut"])
+        np.testing.assert_allclose(found, expected, atol=1e-9, rtol=0)
+        self.assertFalse([w for w in report["warnings"] if "raw column" in w])
+        # a cut that was chosen on the calibrated score, from the rows of the file
+        rows = read_rows(out)
+        found, report = efficiencies(score_column="calibrated_score", score_edges=[0.0, 0.1, 1.0], working_point=0.2, working_point_column="calibrated_score")
+        for value, label in zip(found, ("1", "0"), strict=True):
+            chosen = [r for r in rows if r["label"] == label]
+            passed = sum(float(r["weight"]) for r in chosen if float(r["calibrated_score"]) >= 0.2)
+            self.assertAlmostEqual(value, passed / sum(float(r["weight"]) for r in chosen), delta=1e-9)
+        self.assertFalse([w for w in report["warnings"] if "raw column" in w])
+        for wrong in ({"working_point": 0.2, "working_point_column": "score_top"}, {"working_point": 0.2, "working_point_column": "label"},
+                      {"working_point_column": "score"},
+                      {"working_point": 0.2, "working_point_column": 3}):
+            self.run_tool(out, self.config(pileup, **wrong), code=2)
+
+    # ------------------------------------------------ status labels
+
+    def trained(self, name, *arguments):
+        """A small run with these labels: (output, run summary)."""
+        events = write_table(self.folder / "small.csv", {n: v[2500:3700] for n, v in self.tables["nominal"].items()})
+        (self.folder / "small.json").write_text(json.dumps({**SETTINGS, "domain_events": 0, "hyperparameters": {
+            "max_depth": [2], "learning_rate": [0.3], "n_estimators": [5]}}))
+        out = self.call("train_bdt.py", "--data", events, "--config", self.folder / "small.json", "--negative-weights", "abs-train-signed-eval",
+                        "--out-dir", self.folder / name, *arguments)
+        return out, self.folder / name / "run_summary.json"
+
+    def artifact(self, run, *more, code=0):
+        res = subprocess.run([sys.executable, "-B", str(SCRIPTS / "write_ml_artifact.py"), "--run-summary", str(run), "--output-semantics", "score",
+                              "--out", str(self.folder / "artifact.json"), *map(str, more)], capture_output=True, text=True, timeout=300)
+        self.assertEqual(res.returncode, code, res.stdout + res.stderr)
+        return checks.strict_json(self.folder / "artifact.json") if not code else json.loads(res.stdout)
+
+    def test_a_label_of_the_training_reaches_every_later_output(self):
+        out, run = self.trained("labelled", "--status", "synthetic")
+        self.assertEqual((checks.strict_json(run)["status"], out["warnings"]), (["synthetic"], [w for w in out["warnings"] if "--status" not in w]))
+        self.assertEqual(self.artifact(run)["status"], ["synthetic"])
+        report, scored = self.scored("labelled", label=None, run=run)
+        side = checks.strict_json(f"{scored}.json")
+        self.assertEqual((side["status_label"], side["input_status_labels"], report["input_status_labels"]), ("unvalidated", ["synthetic"], ["synthetic"]))
+        pileup = {"name": "pileup", "kind": "weights", "up": "weight_up"}
+        templates, folder = self.run_tool(scored, self.config(pileup, score_edges=[0.0, 0.3, 1.0]))
+        for found in (templates, checks.strict_json(folder / "template_summary.json")):
+            self.assertEqual(found["input_status_labels"], ["synthetic", "unvalidated"])
+        exported = self.call("export_bdt.py", self.folder / "labelled" / "model_fold0.json", "--to", "ubj", "--out", self.folder / "m.ubj")
+        self.assertEqual((exported["input_status_labels"], exported["warnings"]), (["synthetic"], []))
+        shutil.copy(self.folder / "labelled" / "model_fold0.json", self.folder / "alone.json")
+        self.assertIsNone(self.call("export_bdt.py", self.folder / "alone.json", "--to", "ubj", "--out", self.folder / "n.ubj")["input_status_labels"])
+
+    def test_a_label_that_disagrees_gives_a_warning_and_replaces_nothing(self):
+        out, run = self.trained("two", "--label", "failed", "--status", "validated-in-scope")
+        self.assertTrue(any("--status validated-in-scope, but --label carries failed" in w for w in out["warnings"]), out["warnings"])
+        self.assertEqual(checks.strict_json(run)["status"], ["failed", "validated-in-scope"])
+        report, scored = self.scored("two", label="synthetic", run=run)
+        self.assertEqual(report["input_status_labels"], ["failed", "validated-in-scope"])
+        for text in ("carries the label 'failed'", "--status synthetic, but the training run carries failed, validated-in-scope"):
+            self.assertTrue(any(text in w for w in report["warnings"]), report["warnings"])
+        pileup = {"name": "pileup", "kind": "weights", "up": "weight_up"}
+        given = self.folder / "labels.json"
+        given.write_text(json.dumps(self.config(pileup, score_edges=[0.0, 0.3, 1.0])))
+        res = subprocess.run([sys.executable, "-B", str(SCRIPTS / "score_systematics.py"), "--nominal", str(scored), "--config", str(given),
+                              "--out-dir", str(self.folder / "labels"),
+                              "--status", "preliminary"], capture_output=True, text=True, timeout=300)
+        found = json.loads(res.stdout)
+        self.assertEqual((res.returncode, found["status_label"], found["input_status_labels"]),
+                         (0, "preliminary", ["failed", "synthetic", "validated-in-scope"]), res.stdout + res.stderr)
+        self.assertTrue(any("--status preliminary, but the set of scored samples carries" in w for w in found["warnings"]))
+
+    def test_labels_that_no_artifact_can_carry_are_refused_before_the_training(self):
+        for number, given in enumerate((("--label", "synthetic", "--status", "observed"), ("--label", "observed", "--status", "asimov"),
+                                        ("--label", "observed", "--label", "synthetic"))):
+            folder = self.folder / f"refused{number}"
+            res = subprocess.run([sys.executable, "-B", str(SCRIPTS / "train_bdt.py"), "--data", str(self.folder / "absent.csv"), "--config",
+                                  str(self.folder / "absent.json"), "--negative-weights", "reject", "--out-dir", str(folder), *given],
+                                 capture_output=True, text=True, timeout=300)
+            found = json.loads(res.stdout)     # the files do not exist: nothing was read before the refusal
+            self.assertEqual((res.returncode, found["status"]), (2, "rejected"), res.stdout + res.stderr)
+            self.assertIn("'observed' cannot stand beside", found["error"])
+            self.assertFalse(folder.exists())
+        _, run = self.trained("data", "--label", "preliminary", "--status", "observed")     # a pair that is allowed
+        self.assertEqual(checks.strict_json(run)["status"], ["preliminary", "observed"])
+        found = self.artifact(run)         # the contract wants an input artifact for observed; the notes keep the fact
+        self.assertEqual(found["status"], ["preliminary"])
+        self.assertIn("The training run carries the status label 'observed'", found["extension"]["notes"])
+        self.artifact(run, "--status", "observed", code=1)      # claimed by the user: refused by the contract, as before
+        _, run = self.trained("only", "--status", "observed")
+        self.assertIn("'observed' only", self.artifact(run, code=2)["error"])
+        self.assertEqual(self.artifact(run, "--status", "unvalidated")["status"], ["unvalidated"])
+
+    def test_labels_and_warnings_of_the_calibration(self):
+        _, run = self.trained("quiet")
+        self.assertNotIn("status", checks.strict_json(run))
+        self.assertIn("no status label", self.artifact(run, code=2)["error"])
+        path, document = self.calibrate("labelled_map", *[self.rows()[k::2] for k in (0, 1)], "--status", "preliminary")
+        self.assertEqual((document["status_label"], document["input_status_labels"]), ("preliminary", ["synthetic"]))
+        self.assertTrue(any("--status preliminary, but the training run carries synthetic" in w for w in document["warnings"]))
+        report, _ = self.scored("both", "--calibration", path, label=None)
+        self.assertEqual(report["input_status_labels"], ["synthetic", "preliminary"])
+        few, document, phrases = self.maps()[self.FEW]
+        found = self.artifact(self.run_file, "--calibration", few)
+        self.assertTrue(any(phrases[0] in w for w in found["extension"]["calibration"]["warnings"]))
+        self.assertEqual(found["status"], ["synthetic"])  # the default label of calibration.py says nothing
+        self.assertEqual(self.artifact(self.run_file, "--calibration", path)["status"], ["synthetic", "preliminary"])
+        self.external(few, "--status", "asimov", "--run-summary-out", self.folder / "external.json", "--labels", "0,1", "--grouping-key", "id")
+        self.assertEqual(checks.strict_json(self.folder / "external.json")["status"], ["asimov"])
+        path, _ = self.calibrate("validated", *[self.rows()[k::2] for k in (0, 1)], "--status", "validated-in-scope")
+        self.assertEqual(self.artifact(self.run_file, "--calibration", path)["status"], ["synthetic"])     # it is no validation of the model
+        path, _ = self.calibrate("control", *[self.rows()[k::2] for k in (0, 1)], "--status", "observed")
+        found = self.artifact(self.run_file, "--calibration", path)  # simulation in the training, data in the calibration
+        self.assertEqual(found["status"], ["synthetic"])
+        self.assertIn("The calibration carries the status label 'observed'", found["extension"]["notes"])
+
+
 if __name__ == "__main__":
     unittest.main()

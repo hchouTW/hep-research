@@ -11,7 +11,9 @@ name the same model hash, calibration and fold rule. No event may be scored by a
 one model (inference.py) the sidecar counts the training and validation events of the file: a warning for files with such
 events in a template, and for files that were not checked. Weights are signed and already normalized to the expected yield.
 A sample that is not declared simulation is refused when its kind is data, mixed or unknown, when it names a region, or
-when its label is observed: no output of this tool holds observed counts. A kind of null (inference.py) gives a warning.
+when its label is observed: no output of this tool holds observed counts. A kind of null (not declared) gives a warning.
+Warnings about the calibration map in the sidecars are repeated when a calibrated column is used. The labels of the samples and those
+that they inherited from the training run and the calibration are "input_status_labels" of the outputs; --status does not replace them.
 
 --config: a JSON object. Paths in it are relative to its folder. Required:
   score_column      "score", "calibrated_score" or a class column such as "score_top"
@@ -41,6 +43,9 @@ Optional, with the default:
   empty_background  "refuse", or "allow" for bins in which no background is expected
   working_point     null, or a cut: the efficiency of score >= cut is compared. For a BDT, score_cut under working_points
                     in the stdout of train_bdt.py; no file of the run holds it, so keep that output
+  working_point_column   the column that working_point cuts on; default the raw score that belongs to score_column ("score" for
+                    "calibrated_score"), because score_cut of train_bdt.py is a cut on the raw score. For a cut that you chose on
+                    calibrated scores name that column. With a calibrated score_column and the default the tool says so in a warning
   interpolation     "code4p" or "code0", of the shape-limit input; pyhf reads the workspace with code4p in any case
   channel, poi      "classifier_score", "mu"
 
@@ -88,6 +93,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "assets"))
 from core.stats.likelihood_limits import SHAPE_ASYMPTOTIC_CAPS, SHAPE_MAX_NUISANCES  # noqa: E402
 from core.status import add_status_argument, exit_code  # noqa: E402
+import hand_over  # noqa: E402
 import table_reader  # noqa: E402
 
 FORMAT = "hep-ml-scored-sample/1"
@@ -104,7 +110,7 @@ PARAMETER_RANGE = 5.0           # pyhf's default bound of a constrained shape pa
 PARAMETER_STEP = 0.01           # grid of the search for zero contents
 CHUNK_ROWS = 200_000
 DEFAULTS = {"second_observable": None, "group_column": None, "groups_span_samples": False, "other_labels": [], "outside_edges": "refuse",
-            "missing_score": "refuse", "empty_background": "refuse", "working_point": None, "interpolation": "code4p",
+            "missing_score": "refuse", "empty_background": "refuse", "working_point": None, "working_point_column": None, "interpolation": "code4p",
             "channel": "classifier_score", "poi": "mu"}
 REQUIRED = ("score_column", "score_edges", "label_column", "weight_column", "samples", "variations")
 CHOICES = {"outside_edges": ("refuse", "leave-out"), "missing_score": ("refuse", "leave-out"),
@@ -231,6 +237,10 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
     config["score_edges"] = check_edges(config["score_edges"], "score_edges")
     if config["working_point"] is not None and not is_number(config["working_point"]):
         raise InputError("working_point: need a number or null")
+    if config["working_point_column"] is not None:
+        check_name(config["working_point_column"], "working_point_column")
+        if config["working_point"] is None:
+            raise InputError("working_point_column: there is no working_point to apply")
     second = config["second_observable"]
     if second is not None:
         check_keys(second, ("column", "edges"), (), "second_observable")
@@ -264,6 +274,14 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
 
 def staterror_name(config: dict) -> str:
     return f"staterror_{config['channel']}"
+
+
+def cut_column(config: dict) -> str | None:
+    """The column that working_point cuts on, None without a working point: as configured, or the raw score of score_column."""
+    if config["working_point"] is None:
+        return None
+    raw = config["score_column"]
+    return config["working_point_column"] or (raw.removeprefix("calibrated_") if raw.startswith("calibrated_score") else raw)
 
 
 # ---------------------------------------------------------------- scored samples
@@ -341,8 +359,20 @@ class SampleReader:
             raise InputError(f"{path}: score_column {score!r} is no score column of the sample")
         if side["sample_kind"] is None:
             self.warnings.append(f"{path.name}: the kind of the sample is not declared; it is taken as simulation")
-        self.status_labels.add(str(side["status_label"]))
+        self.status_labels.update([str(side["status_label"]), *hand_over.label_list(side.get("input_status_labels"))])
+        cut = cut_column(self.config)
+        if cut is not None and cut not in side["score_columns"] + side["calibrated_score_columns"]:
+            raise InputError(f"{path}: working_point_column {cut!r} is no score column of the sample")
+        if {score, cut} & set(side["calibrated_score_columns"]):
+            self.note_calibration(path, side)
         return side
+
+    def note_calibration(self, path: Path, side: dict) -> None:
+        """What the sidecar says about the calibration map; each text once, because all samples have the same map."""
+        texts = side.get("calibration_warnings")
+        texts = [f"calibration of the scores: {t}" for t in hand_over.label_list(texts)] if isinstance(texts, list) else [
+            f"{path.name}: the sidecar does not say how the calibration map was judged; look at the warnings of calibration.py"]
+        self.warnings += [t for t in texts if t not in self.warnings]
 
     def read(self, paths, role: str, weight_columns=()) -> dict:
         """The rows of all files that belong to a sample of the configuration, as arrays.
@@ -350,8 +380,8 @@ class SampleReader:
         weight_columns: columns of weight variations, NaN in a file that lacks them (the caller refuses them for the
         samples a variation acts on)."""
         import numpy as np
-        config, second = self.config, self.config["second_observable"]
-        text = [c for c in ("id", "fold", "out_of_domain", config["score_column"], config["label_column"],
+        config, second, cut = self.config, self.config["second_observable"], cut_column(self.config)
+        text = [c for c in ("id", "fold", "out_of_domain", config["score_column"], cut, config["label_column"],
                             config["group_column"]) if c]
         numeric = [c for c in (config["weight_column"], second and second["column"]) if c]
         parts, unchecked, trained = [], [], []
@@ -379,6 +409,8 @@ class SampleReader:
                         "score": self.score_values(path, chunk[config["score_column"]], rows),
                         "domain_flag": chunk["out_of_domain"],
                         "weight": chunk[config["weight_column"]] if config["weight_column"] else np.ones(size)}
+                if cut:
+                    part["cut_score"] = self.score_values(path, chunk[cut], rows)
                 if second:
                     part["second"] = chunk[second["column"]]
                 if config["group_column"]:
@@ -391,6 +423,7 @@ class SampleReader:
                 raise InputError(f"{path}: {rows} rows, the sidecar says {side['rows']}")
             self.inputs.append({"role": role, "file": str(path), "scores_sha256": side["scores_sha256"], "rows": rows,
                                 "sample_kind": side["sample_kind"], "status_label": side["status_label"],
+                                "input_status_labels": hand_over.label_list(side.get("input_status_labels")),
                                 "training_events": side.get("training_events")})
         events = {key: np.concatenate([p[key] for p in parts]) for key in parts[0]}
         events["row"] = np.arange(len(events["id"]))
@@ -533,7 +566,7 @@ def pair_events(nominal: dict, varied: dict, same_events: bool, what: str) -> di
             rows.append(values)
         return rows
     pairs = {"in_nominal": in_nominal, "in_varied": in_varied, "matched": matched}
-    for name, empty in (("weight", 0.0), ("bin", -1), ("score", np.nan)):
+    for name, empty in (("weight", 0.0), ("bin", -1), ("score", np.nan), *([("cut_score", np.nan)] if "cut_score" in nominal else [])):
         pairs[f"{name}_nominal"], pairs[f"{name}_varied"] = column(name, empty)
     samples = column("sample", -1)
     pairs["sample"] = np.where(in_nominal, *samples)
@@ -647,13 +680,13 @@ def yield_change(pairs: dict, chosen) -> dict:
 
 
 def efficiency_change(pairs: dict, chosen, cut: float) -> dict | None:
-    """Efficiency of score >= cut in both samples, over all scored events, and the error of its change (linear in the
+    """Efficiency of cut_score >= cut in both samples, over all scored events, and the error of its change (linear in the
     weights); None without a positive sum of weights."""
     import numpy as np
     values, influence = {}, 0.0
     for side, sign in (("nominal", -1.0), ("varied", 1.0)):
         weight = pairs[f"weight_{side}"][chosen]
-        passed = np.nan_to_num(pairs[f"score_{side}"][chosen], nan=-np.inf) >= cut
+        passed = np.nan_to_num(pairs[f"cut_score_{side}"][chosen], nan=-np.inf) >= cut
         total = float(weight.sum())
         if not total > 0.0:
             return None
@@ -1057,6 +1090,9 @@ def build_templates(nominal_paths, config: dict, folder: Path) -> dict:
     """Nominal templates (base), {source: {side: result}} (results), the reader, warnings and counts of events left out."""
     warnings: list[str] = []
     reader = SampleReader(config, warnings)
+    if config["working_point_column"] is None and (cut := cut_column(config)) not in (None, config["score_column"]):
+        warnings.append(f"working_point {config['working_point']} is applied to the raw column {cut!r}, not to {config['score_column']!r}. If the cut "
+                        "was chosen on calibrated scores, name that column in working_point_column")
     names = [s["name"] for s in config["samples"]]
     columns = [v[side] for v in config["variations"] if v["kind"] == "weights" for side in ("up", "down") if side in v]
     nominal = reader.read(nominal_paths, "nominal", list(dict.fromkeys(columns)))
@@ -1109,6 +1145,7 @@ def run(args) -> tuple[str, dict]:
     built = build_templates(args.nominal, config, Path(args.config).parent)
     base, results, reader, warnings, left_out = (built[k] for k in ("base", "results", "reader", "warnings", "left_out"))
     labels = sorted(reader.status_labels)
+    warnings += hand_over.label_warnings(getattr(args, "named_status", None), labels, "the set of scored samples")
     problems = refusals(config, base, results)
     if problems:
         return "refused", {"input_status_labels": labels, "problems": problems, "warnings": warnings,
@@ -1160,7 +1197,7 @@ def main(argv=None) -> int:
                         help="JSON: bins, labels of the samples, variations (see above)")
     parser.add_argument("--out-dir", required=True, help="new folder for the templates and the summary")
     add_status_argument(parser)
-    args = parser.parse_args(argv)
+    args = hand_over.parse_with_label(parser, argv)
     try:
         status, report = run(args)
     except (InputError, table_reader.TableError) as exc:

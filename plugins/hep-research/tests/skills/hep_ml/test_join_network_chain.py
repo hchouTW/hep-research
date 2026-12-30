@@ -400,7 +400,8 @@ class NetworkChain(base.Workdir):
                     samples=[{"name": c, "kind": "signal" if c == "signal" else "background", "labels": [str(i)]} for i, c in enumerate(CLASSES[classes])],
                     score_column=f"calibrated_{names[-1]}", score_edges=edges)
                 report, out = self.run_tool(files["nominal"], config)
-                self.assertFalse([w for w in report["warnings"] if "training" in w], report["warnings"])
+                said = [w for w in report["warnings"] if not w.startswith("calibration of the scores: ")]
+                self.assertFalse([w for w in said if "training" in w], said)
                 found = {s["name"]: s for s in checks.strict_json(out / "workspace.json")["channels"][0]["samples"]}
                 changed = 0
                 for i, c in enumerate(CLASSES[classes]):
@@ -504,6 +505,33 @@ class NetworkChain(base.Workdir):
             shapes[name] = content / content.sum()
         self.assertGreater(np.abs(shapes["train"] - shapes["test"]).max(), 0.1, shapes)
         self.assertLess(np.abs(shapes["new"] - shapes["test"]).max(), 0.06, shapes)
+
+    def test_the_label_of_the_training_reaches_the_templates(self):
+        """Training with synthetic; no later call names it. Also from an older checkpoint, which has the label in its configuration only."""
+        import torch
+        folder, table = self.trained("mlp", 2, ".csv"), self.stored(2, ".csv")
+        path, document = self.calibrated(folder, "platt", "--status", "preliminary")
+        self.assertEqual((document["status_label"], document["input_status_labels"]), ("preliminary", ["synthetic"]))
+        self.assertTrue(any("--status preliminary, but the training run carries synthetic" in w for w in document["warnings"]))
+        checkpoint = torch.load(folder / "best.pt", map_location="cpu", weights_only=True)
+        self.assertEqual(checkpoint["metadata"].pop("status"), ["synthetic"])
+        older = self.folder / "older.pt"
+        torch.save(checkpoint, older)
+        for model, more, labels, warned in ((folder / "best.pt", [], ["synthetic"], False), (older, [], ["synthetic"], False),
+                                            (older, ["--calibration", path], ["synthetic", "preliminary"], False),
+                                            (folder / "best.pt", ["--status", "validated-in-scope"], ["synthetic"], True)):
+            with self.subTest(model=model.name, more=more):
+                out = self.folder / "labels.csv"
+                report = call(ASSETS / "inference.py", model, "--input", table, "--device", "cpu", "--scored-sample", out, "--keep-columns", KEPT,
+                              "--sample-kind", "simulation", *more)
+                self.assertEqual(checks.scored_sample_problems(out), [])
+                sidecar = checks.strict_json(f"{out}.json")
+                self.assertEqual((report["input_status_labels"], sidecar["input_status_labels"]), (labels, labels))
+                self.assertEqual(("calibration_warnings" in sidecar, sidecar["scoring_precision"]["used"]), ("--calibration" in more, "fp32"))
+                self.assertEqual(any("--status validated-in-scope, but the training run carries synthetic" in w for w in report["warnings"]), warned)
+        templates, _ = self.run_tool(out, base.configuration([{"name": "pileup", "kind": "weights", "up": "weight_up"}],
+                                                             score_edges=[0.0, 0.5, 1.0]), label="unvalidated")
+        self.assertEqual(templates["input_status_labels"], ["synthetic", "validated-in-scope"])
 
     def test_known_temperature_of_a_trained_network(self):
         """WP-Q: four classes. The labels of two new samples are drawn from the output of the network with the logits divided by 1.7."""

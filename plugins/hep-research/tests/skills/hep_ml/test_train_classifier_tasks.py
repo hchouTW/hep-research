@@ -807,6 +807,18 @@ class RefusalTests(TrainerCase):
         self.assertGreater(checked, 200)
         self.assertEqual(train_classifier.parse_args(["--st", "observed", "--res=7"]).resample_max_cell, 7)
 
+    def test_status_labels_that_no_artifact_can_carry(self):
+        """observed beside synthetic or asimov is refused before anything is read or written; the built-in sample is synthetic."""
+        missing = ["--data", self.dir / "none.npz", "--split-manifest", self.dir / "none.json"]
+        for options, other in (([*missing, "--status", "synthetic", "--status", "observed"], "synthetic"),
+                               ([*missing, "--status", "observed", "--status", "asimov"], "asimov"), (["--status", "observed"], "synthetic")):
+            with self.subTest(options=options[-4:]):
+                self.refused(f"--status: the status label 'observed' cannot stand beside '{other}'", *options)
+                self.assertFalse((self.dir / "refused").exists())
+        sample = write_sample(self.dir, a=np.arange(80.0), label=np.arange(80) % 2)
+        self.train(*sample, "--epochs", "1", "--status", "preliminary", "--status", "observed")
+        self.assertEqual(checks.strict_json(self.dir / "out" / "run_summary.json")["status"], ["preliminary", "observed"])
+
     def test_missing_package_or_table_leaves_no_output(self):
         sample = write_sample(self.dir, a=np.arange(8.0), label=np.arange(8) % 2)
         out = self.dir / "never"
@@ -829,6 +841,26 @@ class RefusalTests(TrainerCase):
             train_classifier.parse_args(["--config", str(path)])
         self.assertEqual(caught.exception.code, 2)
         self.assertIn("not one of", err.getvalue())
+
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "PyYAML not installed")
+    def test_options_with_several_values_in_the_configuration_file(self):
+        """A single value is a list of one, as on the command line; a wrong one is refused with the name of its key."""
+        path = self.dir / "c.yaml"
+        for text, key, expected in (("status: observed", "status", ["observed"]), ("status: [preliminary, observed]", "status", ["preliminary", "observed"]),
+                                    ("working_points: 0.4", "working_points", [0.4]), ("working_points: ['0.4', 0.6]", "working_points", [0.4, 0.6]),
+                                    ("missing-values: [-999, a=5]", "missing_values", ["-999", "a=5"])):
+            path.write_text(text)
+            with self.subTest(text=text):
+                self.assertEqual(getattr(train_classifier.parse_args(["--config", str(path)]), key), expected)
+        for text, message in (("status: wrong", "'status' in .*: 'wrong' is not one of"), ("status: [observed, 5]", "'status' in .*: 5 is not one of"),
+                              ("working_points: high", "'working_points' in .*: could not convert"), ("working_points: [[0.4]]", "'working_points' in ")):
+            path.write_text(text)
+            with self.subTest(text=text), self.assertRaises(SystemExit) as caught, contextlib.redirect_stderr(io.StringIO()) as err:
+                train_classifier.parse_args(["--config", str(path)])
+            self.assertEqual(caught.exception.code, 2)
+            self.assertRegex(err.getvalue(), message)
+        path.write_text("data:\n  status: observed\n")       # the built-in sample is synthetic
+        self.refused("'observed' cannot stand beside 'synthetic'", "--config", path)
 
 
 if __name__ == "__main__":

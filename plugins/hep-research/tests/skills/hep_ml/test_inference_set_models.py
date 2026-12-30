@@ -797,7 +797,8 @@ class TableModelTests(InferenceCase):
         return path, json.loads(out.getvalue())
 
     def test_bias_left_by_a_real_map(self):
-        """Files of calibration.py whose outcome is not "biased" although the log-odds are: the warning has class and size; none for good maps."""
+        """Files of calibration.py whose outcome is not "biased" although the log-odds are: the text of the file is passed on once. For a file of
+        an older version, without that text, the warning has class and size. None for good maps, except for one file: p = 0.0056, the error of its fit sample (isotonic, fixed seed)."""
         import inference
         x, _ = self.events(4)
         table = self.table(x)
@@ -809,6 +810,14 @@ class TableModelTests(InferenceCase):
                 with self.subTest(method=method, classes=len(classes)):
                     path, document = self.fitted_map(method, 3.0, classes)
                     self.assertNotEqual(document["calibration"]["outcome"], "biased")
+                    texts = [t for t in document["warnings"] if "the calibrated log-odds are biased" in t]
+                    self.assertTrue(texts)
+                    named = self.infer(table, "--calibration", path, "--status", "synthetic")["warnings"]
+                    self.assertEqual([w for w in named if "biased after" in w or "are biased" in w], [f"{path}: {t}" for t in texts])
+                    for place in (document, document["calibration"]):
+                        place["warnings"] = [t for t in place["warnings"] if t not in texts]
+                    del document["bias_warnings"]
+                    path.write_text(json.dumps(document))
                     report = self.infer(table, "--calibration", path, "--status", "synthetic")
                     texts = [w for w in report["warnings"] if "still biased after the map" in w]
                     self.assertEqual(len(texts), 1, report["warnings"])
@@ -827,7 +836,9 @@ class TableModelTests(InferenceCase):
                     self.assertEqual(self.infer(table, "--calibration", path, "--status", "synthetic")["warnings"],
                                      [*undecided, *(f"{path}: {t}" for t in document["warnings"])])
                     fixed = [t for t in document["calibration"]["warnings"] if t.startswith("temperature scaling")]     # said for every such map
-                    self.assertEqual((document["calibration"]["warnings"], len(fixed)), (fixed, int(method == "temperature")))
+                    chance = document["bias_warnings"]
+                    self.assertEqual(len(chance), int(method == "isotonic"), chance)
+                    self.assertEqual((document["calibration"]["warnings"], len(fixed)), ([*fixed, *chance], int(method == "temperature")))
             path, document = self.fitted_map(methods[0], 3.0, classes, 20000, "--outcome-basis", "log-odds")    # the file has the sizes itself
             named = self.infer(table, "--calibration", path, "--status", "synthetic")["warnings"]
             self.assertEqual(sum("log-odds are biased" in w for w in named), sum("log-odds are biased" in w for w in document["warnings"]))

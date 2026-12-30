@@ -13,6 +13,7 @@ import numpy as np
 
 ASSETS = Path(__file__).resolve().parents[3] / "skills" / "hep-ml" / "assets"
 sys.path.insert(0, str(ASSETS))
+import bdt_inputs  # noqa: E402
 import table_reader as reader  # noqa: E402
 
 BIG = 2 ** 53 + 1
@@ -423,6 +424,36 @@ class RootTests(Folder):
 
     def test_a_colon_in_the_path(self):
         self.assertEqual(reader.read_table(self.root({"x": [1.0]}, "run.root:7.root"))["x"].tolist(), [1.0])
+        self.root({"x": [2.0]}, "good.root", tree="events")
+        self.assertEqual(reader.read_table(self.root({"x": [3.0]}, "good.root:events.root"))["x"].tolist(), [3.0])
+        _, parts = bdt_inputs._root_parts(self.dir / "good.root:events.root", ["x"], "events")      # the reader of train_bdt.py opens files itself
+        self.assertEqual([np.asarray(part["x"]).tolist() for part in parts], [[3.0]])
+        for name in ("good.root:events", "good.root::events", "good.root::x.root"):     # never good.root and an object in it
+            for read in (reader.read_table, reader.table_columns):
+                with self.subTest(name=name, read=read.__name__), self.assertRaises(reader.TableError):
+                    read(self.dir / name)
+
+    def test_formulas_stored_in_a_tree_are_not_evaluated(self):
+        """uproot evaluates the aliases of a TTree as Python in arrays() and iterate(). uproot cannot write aliases, so a stand-in gives them;
+        the formula is harmless, and its value 12345 is the marker."""
+        import uproot
+        from uproot.language.python import PythonLanguage
+        path = self.root({"x.y": np.array([1.0, 2.0]), "z": np.array([5.0, 6.0])})
+        aliases = {"get('x.y')": "z * 0 + 12345", "x.y": "z * 0 + 12345"}
+        evaluate = PythonLanguage.compute_expressions
+        with mock.patch.object(uproot.TTree, "aliases", new_callable=mock.PropertyMock, return_value=aliases) as stored, \
+                mock.patch.object(PythonLanguage, "compute_expressions", autospec=True, side_effect=evaluate) as language:
+            with uproot.open(path) as file:     # the control: here the formula takes the place of the branch
+                self.assertEqual(file["events"].arrays(library="np")["x.y"].tolist(), [12345.0, 12345.0])
+            self.assertEqual((stored.call_count, language.call_count), (1, 1))
+            stored.reset_mock()
+            language.reset_mock()
+            self.assertEqual(reader.read_table(path)["x.y"].tolist(), [1.0, 2.0])
+            self.assertEqual(reader.read_cells(path), {"x.y": [1.0, 2.0], "z": [5.0, 6.0]})
+            self.assertEqual([c["x.y"].tolist() for c in reader.iter_table(path, ["x.y"], chunk_rows=1)], [[1.0], [2.0]])
+            _, parts = bdt_inputs._root_parts(path, ["x.y", "z"], "events")
+            self.assertEqual([np.asarray(part["x.y"]).tolist() for part in parts], [[1.0, 2.0]])
+            self.assertEqual((stored.call_count, language.call_count), (0, 0))
 
     def test_damaged_files(self):
         whole = self.root({"x": np.random.default_rng(0).normal(size=2000)}).read_bytes()

@@ -9237,6 +9237,30 @@ Parent `673c8c2e2`, fix `57de9b0dd`; the test file of the fix was copied into th
 Follow-up `fba4cae7d`: the first form of the fix merged ids that differ in case only when the manifest had no case rule, and refused honest scores
 (`test_ids_that_differ_in_case_only`).
 
+## BDT-EXPORT-ROUNDS-AFTER-BEST (2026-12-30, E6): sci-fix, export_bdt.py, rounds after the best one
+
+Parent `0f7232bf6`, fix `e4c1a01b5`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_every_best_round_against_a_model_trained_for_that_long` | exhaustive | fail (AssertionError: np.float32(0.26147333) not less than 1e-06 : 0) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_against_the_scikit_learn_interface_of_xgboost` | independent-implementation | fail (AssertionError: np.float32(0.213112) not less than 1e-06 : 0) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_stopped_run_is_exported_with_the_trees_of_its_scores` | behavioral, with negative control | fail (AssertionError: np.float64(0.16453814506530762) not less than 1e-06 : (0, 'json')) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_the_converters_get_the_shortened_model` | behavioral | fail (AssertionError: 15 != 5 : ('stopped', 'onnx')) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_best_round_that_does_not_fit_is_refused` | behavioral | fail (AssertionError: 0 != 2) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_an_export_exported_again_is_unchanged` | invariant | error (KeyError: 'rounds'; the output field is new) | pass | no | E6 |
+
+- mutant (revert), every round of the file is exported: killed by 5 test(s)
+- mutant (other), one round too few: killed by 5 test(s)
+- mutant (other), a best round beyond the last one is not refused: killed by 1 test(s)
+- mutant (other), the TMVA converter gets the source file: killed by 1 test(s)
+- mutant (other), a linear model is shortened: killed by 1 test(s)
+
+Not run: the exported ONNX and TMVA files against the scores of the run. onnxmltools, onnxruntime and ROOT were not installed; the two tests are skipped without them.
+The run and `apply_bdt.py` always used the rounds up to the best one; their outputs did not change.
+
+Passing checks show software consistency, not physical validity.
+
 ## HEP-ML-STRENGTHENING (2026-12-28, E6): new tools and wider trainers of hep-ml
 
 All samples are SYNTHETIC. Environment: Linux (EL9) shared cluster, Python 3.13, NumPy 2.4.6, SciPy 1.17.1, xgboost 3.4.1, scikit-learn 1.9.1, PyTorch 2.14.1 on CPU,
@@ -9252,7 +9276,7 @@ repository. A condition was not edited after its result; where the card changed 
 | `apply_bdt.py` (c1, jn-1) | 268,800 cases of group and event names in other spellings, seeds 100 to 107; near misses of time stamps, 100 seeds | right fold 71,038, refused 186,207. In 11,555 cases names had lost their value: 9,475 are stated as unknown groups; in 2,080 a name equals another training name, and events get a wrong fold **without being named** (limit of the method; the only sign is the number of training groups that occur). Time stamps: 0 good samples refused; before a repair 35 of 100 in one case |
 | Domain models of `train_bdt.py` (c2) | 14,400 models, seed 20261228; 80 settings with changed events, seed 20261229 | usual events flagged: 0.30% to 2.11% (mean per setting; 1% wanted); in the 68 of 80 settings that can be compared, the new model finds as many changed events as `DomainModel` within the criterion of the card |
 | Network trainer (d1, jn-3) | five seeds against the released default; chain from CSV, `.npz`, Parquet and ROOT against forward passes in NumPy | mean AUC differs by 0.00006, spread over seeds 0.0043; same scores from all formats |
-| `inference.py` (d2, jn-3) | old checkpoints against the released code; 1,000,000 rows; 300 good calibration maps of each kind | raw scores identical, calibrated ones within 1.4e-7; 29 s, 558 MB; 0 to 6 of 300 good maps called wrong, up to 36 of 300 undecided (three classes) |
+| `inference.py` (d2, jn-3) | old checkpoints against the released code; 1,000,000 rows; 300 good calibration maps of each kind | raw scores identical, calibrated ones within 1.4e-7; 29 s, 558 MB. Good maps with a text that says biased or worse, with its size: 2 (temperature, three classes), 7 (temperature), 20 (Platt), 26 (vector) and 70 (isotonic) of 300; undecided up to 42 of 300 (three classes). Measured by the statistics reviewer of FIX-7 with the generator of JN-3, seeds 5000 to 5099 (`fix-7/fitted-map-warnings.json`), since `calibration.py` names every significant bias; most are the small error of the fit sample. The state before, which named large ones only, had 0 to 6 of 300 and up to 36 undecided (jn-3) |
 | `score_systematics.py` (e, jn-2) | shifted Gaussian in closed form, bootstraps, pyhf; 1,000,000 events | met except one control, see "Not met"; 8.9 s, 652 MB |
 | Speed (f1, f2, jn-7) | cell resampling of 100,000 events, 20 features; `train_bdt.py` with 200,000 and 5,000,000 events | 4.07 s instead of 30.93 s, byte-identical; 2.50 times faster at depth 4 without domain models, nearly all of it from the subsample of 20,000 events for TreeSHAP: with all events explained the time is 0.92 (0.87 to 1.02) of the former, with scikit-learn 0.95; 4,347 instead of 9,690 MiB. Of 209 cases both versions finished 131, with equal files |
 | `search_hyperparameters.py` (g) | 60 null searches, base seed 20261228; 1,000 toys for each true gain, seed 20261229 | nested AUC 0.4955 (0.0051) for 0.5, best trial higher by 0.0427 (0.0050); 0 of 60 false `better` or `worse`, 59 of them `inconclusive`; a large gain (a product of two features against trees of depth 1) found in 20 of 20. A true gain as large as `smallest_effect`, with the planned size: `better` in 78% to 82%, wrongly `no-better` in 0 to 46 of 1,000, by level |

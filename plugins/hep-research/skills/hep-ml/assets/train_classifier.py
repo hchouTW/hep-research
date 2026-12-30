@@ -153,7 +153,7 @@ def build_parser() -> argparse.ArgumentParser:
     data.add_argument("--status", action="append",
                       choices=("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied"),
                       help="status label of the input data, written to run_summary.json (repeatable); the synthetic "
-                      "path always records 'synthetic'")
+                      "path always records 'synthetic'. observed beside synthetic or asimov is refused, because no artifact can carry both")
     synth = parser.add_argument_group("synthetic data (used without --data)")
     synth.add_argument("--train-size", type=int, default=8000)
     synth.add_argument("--val-size", type=int, default=2000)
@@ -242,8 +242,12 @@ def config_defaults(path: str, parser: argparse.ArgumentParser) -> dict:
             raise ValueError(f"unknown config key {key!r} in {path}")
         if dest in NAME_LISTS and isinstance(value, list):
             value = ",".join(map(str, value))
-        if dest == "missing_values" and value is not None:
-            value = [str(v) for v in (value if isinstance(value, list) else [value])]
+        if value is not None and (isinstance(options[dest], argparse._AppendAction) or options[dest].nargs == "+"):  # these hold a list
+            convert = str if dest == "missing_values" else options[dest].type or (lambda v: v)
+            try:
+                value = [convert(v) for v in (value if isinstance(value, list) else [value])]
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"config key {key!r} in {path}: {exc}") from None
         choices = options[dest].choices
         unknown = [v for v in (value if isinstance(value, list) else [value]) if choices and v not in choices]
         if unknown and value is not None:
@@ -277,6 +281,7 @@ except ModuleNotFoundError as _exc:
     sys.exit(3)
 
 sys.path.insert(0, str(HERE))
+from hand_over import label_conflict  # noqa: E402
 from models import state_dict_hash  # noqa: E402
 from table_reader import MissingDependency  # noqa: E402
 from training_data import (TREATMENT, InputError, apply_particle_preprocessing, apply_preprocessing,  # noqa: E402
@@ -513,6 +518,8 @@ def decorrelation_report(args, min_events: int, batches: tuple[int, int], with_p
 # ---------------------------------------------------------------- the run
 
 def run(args) -> int:
+    if conflict := label_conflict(status_labels(args)):
+        raise InputError(f"--status: {conflict}")
     device = chosen_device(args.device)
     check_options(args, device)
     resume = load_resume_point(args)
@@ -655,7 +662,7 @@ def run(args) -> int:
         if per_batch < 100:
             print(f"WARNING: about {per_batch:.0f} background events per batch: the DisCo penalty needs several hundred, and "
                   f"batches with fewer than {min_events} get no penalty at all; raise --batch-size", file=sys.stderr)
-    metadata = {"task": args.task, "features": features, "units": data["units"], "labels": labels,
+    metadata = {"status": status_labels(args), "task": args.task, "features": features, "units": data["units"], "labels": labels,
                 "model": model_config, "preprocessing": preprocessing, "training_domain": domain,
                 "weights": weights_metadata, "seeds": seeds, "precision": args.precision,
                 "scoring_precision": SCORING_PRECISION, "grouping_key": data["grouping_key"], "split_manifest": str(Path(data["manifest"]).resolve()),
@@ -818,7 +825,7 @@ def run(args) -> int:
     if particle_names:
         ranges.update({f: [float(cut[kept][:, j].min()), float(cut[kept][:, j].max())]
                        for j, f in enumerate(particle_names)})
-    labels_out = list(dict.fromkeys((["synthetic"] if not args.data else []) + list(args.status or [])))
+    labels_out = status_labels(args)
     summary = {
         **({"status": labels_out} if labels_out else {}),
         "task": args.task, "features": particle_names + features, "units": data["units"], "labels": labels,
@@ -878,8 +885,13 @@ def _finite(o):
     return o
 
 
+def status_labels(args) -> list[str]:
+    """The labels of the run summary and of the checkpoint: --status, and synthetic for the built-in sample."""
+    return list(dict.fromkeys(([] if args.data else ["synthetic"]) + list(args.status or [])))
+
+
 def _label(args) -> str:
-    return ",".join(dict.fromkeys(([] if args.data else ["synthetic"]) + (args.status or []))) or "unvalidated"
+    return ",".join(status_labels(args)) or "unvalidated"
 
 
 def _finished(args, **report) -> int:

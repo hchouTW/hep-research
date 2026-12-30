@@ -129,12 +129,15 @@ the error of every difference. The fit, smoothing and pruning are hep-statistics
    (jets of different flavour), set `"groups_span_samples": true`. Weights keep their sign.
 4. **Look at the diagnostics** per variation and sample: yield change, largest bin shift over its MC error, events that
    changed bin, change of the working-point efficiency (`working_point`: the `score_cut` that `train_bdt.py` prints on
-   stdout and stores in no file, so keep that output), and bins that up and down move the same way (`same_direction`):
+   stdout and stores in no file, so keep that output; it is a cut on the raw `score`, and the tool applies it to that column also when the
+   templates use `calibrated_score`, unless `working_point_column` names another one), and bins that up and down move the same way (`same_direction`):
    that is no ±1σ pair, and the origin of the source has to explain it. `largest_relative_bin_shift` puts the sources to which the
    classifier reacts most first. A shift below its own error is compatible with MC noise, and may still be real; more
    simulation or smoothing tells, not a fit.
    `training_domain` counts the selected events flagged as outside the training domain, not flagged, and not checked; by
    default the full domain model checks only part of a sample, so zero flagged events say nothing about those not checked.
+   `warnings` repeats what the calibration file said about its map when a calibrated column is used, and `input_status_labels` has the labels of
+   the samples, of the training run and of the calibration.
    Form no rate from these counts: every event outside a feature range is flagged, whether the full model checked it or not.
    The rate of the full model is `domain.full_model.flagged / domain.full_model.checked` in the sidecar of a scored sample of
    `apply_bdt.py`. If `domain.full_model.checked` is 0 there, only the feature ranges were compared, and the tool warns.
