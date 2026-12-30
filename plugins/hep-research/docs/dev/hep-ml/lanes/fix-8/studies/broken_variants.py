@@ -43,7 +43,7 @@ def failed_tests(plugin: Path, change, tests: str) -> list[str]:
     with tempfile.TemporaryDirectory() as folder:
         copy = Path(folder) / "plugins" / "hep-research"
         copy.mkdir(parents=True)
-        for part in ("skills/hep-ml", "core", "contracts", "tests/skills/hep_ml"):
+        for part in (".claude-plugin", "skills/hep-ml", "core", "contracts", "tests/skills/hep_ml"):
             shutil.copytree(plugin / part, copy / part, ignore=shutil.ignore_patterns("__pycache__"))
         for name in ("tests/__init__.py", "tests/skills/__init__.py", "tests/skills/base.py"):
             if (plugin / name).exists():
