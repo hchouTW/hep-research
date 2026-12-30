@@ -1,4 +1,4 @@
-"""BDT trainer, part 5: metrics with signed weights, the selection objective, working points, mass sculpting, regression checks.
+"""BDT trainer, part 5: metrics with signed weights (a regression: with |w|), the selection objective, working points, mass sculpting, regression checks.
 
 How the parts work together: bdt_inputs.py.
 """
@@ -22,6 +22,7 @@ ASIMOV_NEFF_WARNING = 10  # effective background entries above the best cut
 WORKING_POINT_NEFF = 10  # [Proposal] effective entries of each part of a class that the uncertainty of an efficiency needs
 CHOICES = 101  # signal efficiencies, at the quantiles of a normal distribution, for which the choice of a cut is repeated
 SAME_CUT = 0.42  # [Proposal] chance that two of these choices give the same cut, above which the uncertainty of a chosen cut is null
+BIAS_DIFFERENCE = 3.0  # [Proposal] standard deviations between the mean bias with signed and with |w| weights from which a warning names both
 TIE_EXCESS = 0.01  # signal efficiency reached above the target, from tied scores, that a warning names
 ROUNDING = 1e-12  # a sum of weights below this fraction of the sum of |w| is rounding, not a net weight
 BIN_RULE = ("low <= value < high; the last bin includes its upper edge; a column whose values are all single-precision numbers is compared "
@@ -249,6 +250,28 @@ def validation_objective(state: dict, k: int, predictions) -> float:
     return best_asimov(np, predictions, y, w, float(cfg["asimov_scale"]), cfg.get("asimov_min_background_neff"))
 
 
+def signed_bias_warning(np, residual, w, unit=None) -> str | None:
+    """A regression is evaluated with |w|. The text says so when the signed weights, which describe the physical distribution, give another
+    mean bias, by more than BIAS_DIFFERENCE standard deviations of the difference. unit numbers the event of each row (event_units); the
+    variance is the sum over events of the squared first-order change of the difference when the event is counted once more."""
+    if not (w < 0).any():
+        return None
+    w = _scaled(np, w)
+    absolute, net, signed_sum = np.abs(w), float(w.sum()), float((w * residual).sum())
+    mean = float(np.average(residual, weights=absolute))
+    said = "every metric of this regression uses |physical weights|"
+    if net <= ROUNDING * float(absolute.sum()):
+        return f"{said}; the mean bias is {mean:+.4g}. The physical weights have no positive sum, so there is none with the signed weights"
+    signed = signed_sum / net
+    change = w * (residual - signed) / net - absolute * (residual - mean) / float(absolute.sum())
+    error = math.sqrt(float(np.sum(_event_sums(np, unit, change) ** 2)))
+    if abs(signed - mean) <= max(BIAS_DIFFERENCE * error, ROUNDING * float(np.abs(residual).max())):
+        return None
+    return (f"{said}: the mean bias is {mean:+.4g} (mean_bias), but {signed:+.4g} with the signed weights; the difference is "
+            f"{signed - mean:+.4g} +- {error:.2g}. Events with negative weights have another response than the others. The signed value is that of the "
+            "physical distribution; rmse, response, resolution and outlier_fraction can be off in the same way")
+
+
 def _evaluate_regression(state: dict) -> None:
     np, score, y, w, fold, K = (state[name] for name in ("np", "score", "y", "w", "fold", "n_folds"))
     ts, tw, ty = (state["training_scores"][name] for name in ("score", "weight", "label"))
@@ -257,6 +280,8 @@ def _evaluate_regression(state: dict) -> None:
                     "rmse_per_fold": [weighted_rmse(np, score[fold == k], y[fold == k], np.abs(w[fold == k]))
                                       for k in range(K)],
                     "n_eff": n_eff(np, w), "evaluated_on": "out-of-fold predictions of every event, |physical weights|"}
+    if warning := signed_bias_warning(np, res, w, event_units(np, state["event_keys"])):
+        state["warnings"].append(warning)
     regression_validation = regression_checks(np, score, y, w)
     tr_res = ts - ty
     overtraining = {"train_test_distance": {"residual": {

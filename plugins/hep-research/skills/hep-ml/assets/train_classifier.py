@@ -227,7 +227,13 @@ def config_defaults(path: str, parser: argparse.ArgumentParser) -> dict:
     except ModuleNotFoundError as exc:
         raise ValueError(f"--config needs PyYAML ({exc})") from exc
     with open(path, encoding="utf-8") as handle:
-        raw = yaml.safe_load(handle) or {}
+        try:
+            raw = yaml.safe_load(handle)
+        except yaml.YAMLError as exc:
+            raise ValueError(f"{path} is not a YAML file: {exc}") from None
+    raw = {} if raw is None else raw
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path} must hold a map of keys and values, not a {type(raw).__name__}")
     flat = {}
     for key, value in raw.items():
         if isinstance(value, dict):
@@ -237,7 +243,7 @@ def config_defaults(path: str, parser: argparse.ArgumentParser) -> dict:
     options = {action.dest: action for action in parser._actions if action.dest not in ("help", "config")}
     out = {}
     for key, value in flat.items():
-        dest = CONFIG_RENAMES.get(key, key).replace("-", "_")
+        dest = CONFIG_RENAMES.get(key, str(key)).replace("-", "_")
         if dest not in options:
             raise ValueError(f"unknown config key {key!r} in {path}")
         if dest in NAME_LISTS and isinstance(value, list):

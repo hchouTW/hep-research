@@ -897,6 +897,19 @@ class RefusalTests(TrainerCase):
         self.assertIn("not one of", err.getvalue())
 
     @unittest.skipUnless(importlib.util.find_spec("yaml"), "PyYAML not installed")
+    def test_a_configuration_file_that_holds_no_map_is_bad_input(self):
+        path = self.dir / "c.yaml"
+        for text, message in (("- epochs\n- 3\n", "not a list"), ("[]", "not a list"), ("epochs", "not a str"), ("3", "not a int"), ("0", "not a int"),
+                              ("false", "not a bool"), ("epochs: [1", "is not a YAML file"), ("5: 1", "unknown config key 5")):
+            path.write_text(text)
+            with self.subTest(text=text), self.assertRaises(SystemExit) as caught, contextlib.redirect_stderr(io.StringIO()) as err:
+                train_classifier.parse_args(["--config", str(path)])
+            self.assertEqual(caught.exception.code, 2)
+            self.assertIn(message, err.getvalue())
+        path.write_text("# nothing yet\n")
+        self.assertEqual(train_classifier.parse_args(["--config", str(path)]).epochs, train_classifier.parse_args([]).epochs)
+
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "PyYAML not installed")
     def test_options_with_several_values_in_the_configuration_file(self):
         """A single value is a list of one, as on the command line; a wrong one is refused with the name of its key."""
         path = self.dir / "c.yaml"

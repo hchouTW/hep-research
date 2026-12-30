@@ -39,7 +39,8 @@ Method:
            negative-weight events from training; evaluation keeps every event with its signed weight) or resample (cell_resample of
            assets/hep_metrics.py on the signed weights, within each class, separately in the training and in the validation part
            of each fold; needs "resample_scale"; evaluation keeps the signed weights; incomplete when a negative weight is left).
-           Training and
+           A regression is evaluated with |w|, whatever the policy; a warning gives the mean bias with the signed weights too
+           when it differs by more than 3 standard deviations. Training and
            physical weights are recorded separately, with the fraction and sum of negative weights. The policies abs-train-signed-eval
            and drop distort the training density (|w|, or the positive-weight events only, instead of the signed
            weights): with negative weights present the output warns, and the effect must be shown against a
@@ -106,7 +107,7 @@ Input:
                  the id, label, key, weight or mass; a needed name that the table has twice; a CSV row whose number of cells is
                  not that of the header (empty cells after the last column may be there, the same number in every row) or
                  with an open quote. The xgboost backend refuses features that are infinite in single precision
-  --config JSON  {"features": [...], "label": COL, "signal_label": 1, "weight": COL, "event_number": COL or [COLS],
+  --config JSON  {"features": [...], "label": COL, "signal_label": 1 (or a text), "weight": COL, "event_number": COL or [COLS],
                   "folds": K, "backend": "xgboost"|"sklearn", "hyperparameters": {"max_depth": [...],
                   "learning_rate": [...], "n_estimators": [...]}, "objective": "auc"|"asimov",
                   optional: "id" (row id column; default the row index), "missing_values": {feature: sentinel},
