@@ -1,0 +1,972 @@
+{
+ "row": "D1-torch",
+ "passed": true,
+ "toys": 5,
+ "base_seed": 455000,
+ "cases": {
+  "fakes learned, inefficiency learned": {
+   "passed": true,
+   "conditions": {
+    "integration": true,
+    "closes when declared": true
+   },
+   "bias_of_yield_and_mean_at_5": [
+    -5.936924375349317e-05,
+    -0.004035659877694553
+   ],
+   "difference": [
+    [
+     -0.0002948090128429559,
+     0.0001615744908487482,
+     0.00016894883890450352,
+     0.0003622568852734709,
+     -0.00017301951263914983
+    ],
+    [
+     -0.0037483279220837384,
+     -0.007751227480490397,
+     -0.00680707767453792,
+     -0.008761128088394188,
+     -0.0036617142409522407
+    ]
+   ],
+   "limit": [
+    [
+     0.028830359605163017,
+     0.028904667419430097,
+     0.028818698227325468,
+     0.02883554534380008,
+     0.028925242203671993
+    ],
+    [
+     0.03240470313791204,
+     0.03461503637220008,
+     0.034929903980372795,
+     0.03533956908061407,
+     0.035322790604645216
+    ]
+   ],
+   "error_from_these_toys": [
+    [
+     0.0035268639628679914,
+     0.0029697564551809446,
+     0.00292455447583658,
+     0.0029034130418382808,
+     0.0028775481587660183
+    ],
+    [
+     0.0032721851869936423,
+     0.00338813377123452,
+     0.0035111111993880164,
+     0.006341773991635364,
+     0.005474850587334876
+    ]
+   ]
+  },
+  "fakes learned, inefficiency prior": {
+   "passed": true,
+   "conditions": {
+    "integration": true
+   },
+   "bias_of_yield_and_mean_at_5": [
+    0.006051429809183606,
+    -0.02105294639298705
+   ],
+   "difference": [
+    [
+     -0.0005503685094594424,
+     -0.0006411292544925562,
+     0.00012160384815218528,
+     -0.0005246590170073784,
+     -6.452587831295986e-05
+    ],
+    [
+     -0.0014049214454392445,
+     -0.005892615589315087,
+     -0.0024982656729378716,
+     -0.006466163612414977,
+     -0.004600099001173585
+    ]
+   ],
+   "limit": [
+    [
+     0.026226942626618264,
+     0.028081538612985367,
+     0.028581477185240105,
+     0.02871980147636348,
+     0.028780112411201982
+    ],
+    [
+     0.029246890144209177,
+     0.03170738856769381,
+     0.03295569866230183,
+     0.033946722509311696,
+     0.034332523000010565
+    ]
+   ],
+   "error_from_these_toys": [
+    [
+     0.002407722374030432,
+     0.003494130675126465,
+     0.0032620559464504586,
+     0.003371032992880514,
+     0.00308861958360976
+    ],
+    [
+     0.002295457685702159,
+     0.0027874101182397445,
+     0.0024858215514665704,
+     0.004326814277849209,
+     0.003646484762615306
+    ]
+   ]
+  },
+  "fakes learned, inefficiency left out": {
+   "passed": true,
+   "conditions": {
+    "integration": true,
+    "biased when left out": true
+   },
+   "bias_of_yield_and_mean_at_5": [
+    -0.1341699999999999,
+    0.0879619588327551
+   ],
+   "difference": [
+    [
+     -0.0007546898709289707,
+     -0.0007546898709289707,
+     -0.0007546898709291927,
+     -0.0007546898709289707,
+     -0.0007546898709289707
+    ],
+    [
+     -0.003100193072804791,
+     -0.009977640590852987,
+     0.0008937403216149886,
+     0.0005343687183883561,
+     0.00044241372425635195
+    ]
+   ],
+   "limit": [
+    [
+     0.02549892920198303,
+     0.02549892920198295,
+     0.025498929201982972,
+     0.02549892920198297,
+     0.025498929201982934
+    ],
+    [
+     0.03030305659796606,
+     0.03171141819116518,
+     0.03157471736985092,
+     0.03169327910257003,
+     0.03190721413655145
+    ]
+   ],
+   "error_from_these_toys": [
+    [
+     0.0018925247686621917,
+     0.0018925247686621823,
+     0.0018925247686622738,
+     0.0018925247686622502,
+     0.0018925247686622183
+    ],
+    [
+     0.0021314116297984874,
+     0.005292226288737677,
+     0.002385605432908793,
+     0.002643328582085941,
+     0.002186268997032269
+    ]
+   ]
+  },
+  "fakes prior, inefficiency learned": {
+   "passed": true,
+   "conditions": {
+    "integration": true,
+    "closes when declared": true
+   },
+   "bias_of_yield_and_mean_at_5": [
+    0.0037115758010721756,
+    -0.016901904471426532
+   ],
+   "difference": [
+    [
+     -0.003995858308430966,
+     -0.0037296370026151937,
+     -0.006886189337298898,
+     -0.0034218405665198404,
+     -0.004324464113957038
+    ],
+    [
+     0.001178309688896123,
+     0.005741257190305188,
+     -0.0058672205087082485,
+     0.001623738333587088,
+     0.0006287681329366634
+    ]
+   ],
+   "limit": [
+    [
+     0.02881036264206053,
+     0.0302562031168407,
+     0.031115340506180096,
+     0.0317074648341157,
+     0.03218132665013877
+    ],
+    [
+     0.031954089785150186,
+     0.03646344430093247,
+     0.03859758092786705,
+     0.0399723185431366,
+     0.04090179474120706
+    ]
+   ],
+   "error_from_these_toys": [
+    [
+     0.004754620925225052,
+     0.004796803081757669,
+     0.005510613405506492,
+     0.005308913116794018,
+     0.006154975604469008
+    ],
+    [
+     0.0034797721024771174,
+     0.002621976344718385,
+     0.00564196319493034,
+     0.00460191703304765,
+     0.005445140312663668
+    ]
+   ]
+  },
+  "fakes prior, inefficiency prior": {
+   "passed": true,
+   "conditions": {
+    "integration": true
+   },
+   "bias_of_yield_and_mean_at_5": [
+    0.02359141301667389,
+    -0.05766840380351121
+   ],
+   "difference": [
+    [
+     -0.003254139348930929,
+     -0.003611780144087362,
+     -0.006210184279689779,
+     -0.004623257240483625,
+     -0.004715336179581975
+    ],
+    [
+     0.0028338038263469034,
+     0.0031449403229897033,
+     -0.0036529585146470867,
+     -0.0014760502154980426,
+     -0.001871514142804176
+    ]
+   ],
+   "limit": [
+    [
+     0.02642990291975806,
+     0.02845906825345871,
+     0.02938236222647471,
+     0.030084534306192116,
+     0.030568943673047265
+    ],
+    [
+     0.028695237929436263,
+     0.032150221697798985,
+     0.03440509357381905,
+     0.035872530303780625,
+     0.037145052390434405
+    ]
+   ],
+   "error_from_these_toys": [
+    [
+     0.0037665582482129304,
+     0.003969373360095614,
+     0.005054192301145635,
+     0.004240739596132915,
+     0.005918123596610634
+    ],
+    [
+     0.0023831596950598735,
+     0.0013385226258668295,
+     0.002734104388710891,
+     0.004533848811568557,
+     0.0051784222424675515
+    ]
+   ]
+  },
+  "fakes prior, inefficiency left out": {
+   "passed": true,
+   "conditions": {
+    "integration": true,
+    "biased when left out": true
+   },
+   "bias_of_yield_and_mean_at_5": [
+    -0.11311000000000004,
+    -0.10565452795013183
+   ],
+   "difference": [
+    [
+     -0.0013392722071500218,
+     -0.0013392722071500218,
+     -0.0013392722071500218,
+     -0.0013392722071500218,
+     -0.0013392722071501328
+    ],
+    [
+     0.0018503231182552815,
+     -0.0015228776876100858,
+     0.0032747225399049895,
+     -0.0028844691658236332,
+     0.00035483850293710484
+    ]
+   ],
+   "limit": [
+    [
+     0.026709720241834534,
+     0.02670972024183458,
+     0.026709720241834572,
+     0.0267097202418346,
+     0.02670972024183455
+    ],
+    [
+     0.034145108561206006,
+     0.03733624509558682,
+     0.037730233316482405,
+     0.037631337551692984,
+     0.03809333819317874
+    ]
+   ],
+   "error_from_these_toys": [
+    [
+     0.0023966330549334753,
+     0.002396633054933509,
+     0.0023966330549335564,
+     0.002396633054933542,
+     0.0023966330549335868
+    ],
+    [
+     0.0033784484123855637,
+     0.0020562564731598145,
+     0.003500234546908836,
+     0.0013127891420317394,
+     0.0020659098649049566
+    ]
+   ]
+  }
+ },
+ "runs_not_ok": {
+  "runs": 15,
+  "of": 30,
+  "reasons": [
+   [
+    "the simulation has fewer effective events (13934) than the measured sample (17223): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+   ],
+   [
+    "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the width of r (+3.1 errors, probability 0.0019, limit 0.013 from detector_error_rate 0.05",
+    "not-converged: iteration 5 still changed the mean of t by 0.0232 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stop"
+   ],
+   [
+    "the simulation has fewer effective events (14000) than the measured sample (17872): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+   ],
+   [
+    "the simulation has fewer effective events (13954) than the measured sample (17439): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+   ],
+   [
+    "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the mean of r (-3.9 errors, probability 9.3e-05, limit 0.025 from detector_error_rate 0.05"
+   ],
+   [
+    "the simulation has fewer effective events (14017) than the measured sample (17797): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+   ],
+   [
+    "the simulation has fewer effective events (14078) than the measured sample (17255): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+   ],
+   [
+    "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+2.8 errors, probability 0.0055, limit 0.013 from detector_error_rate 0.05"
+   ],
+   [
+    "the simulation has fewer effective events (13974) than the measured sample (17706): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+   ],
+   [
+    "the simulation has fewer effective events (13970) than the measured sample (17350): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+   ],
+   [
+    "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the mean of r (-3.3 errors, probability 0.00094, limit 0.025 from detector_error_rate 0.05",
+    "not-converged: iteration 5 still changed the mean of t by 0.0202 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stop"
+   ],
+   [
+    "the simulation has fewer effective events (14013) than the measured sample (17729): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+   ],
+   [
+    "the simulation has fewer effective events (14022) than the measured sample (17316): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+   ],
+   [
+    "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the width of r (+3.7 errors, probability 0.00018, limit 0.013 from detector_error_rate 0.0"
+   ],
+   [
+    "the simulation has fewer effective events (14090) than the measured sample (17585): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+   ]
+  ]
+ },
+ "each_toy": [
+  {
+   "seed": 455000,
+   "fakes learned, inefficiency learned": [
+    [
+     1.0135937208329167,
+     1.0048431742759154,
+     1.0027888303748003,
+     1.0035612779266951,
+     1.002250732280191
+    ],
+    [
+     0.2246371045473488,
+     0.2692630850497712,
+     0.2805562316917872,
+     0.27193406455197155,
+     0.2827389908875011
+    ]
+   ],
+   "fakes learned, inefficiency prior": [
+    [
+     1.0388202397542228,
+     1.0301990358832542,
+     1.0202772158758564,
+     1.0111491413213374,
+     1.0079331232086657
+    ],
+    [
+     0.1483825664238525,
+     0.20748098147665517,
+     0.24786527124898483,
+     0.25491600177396306,
+     0.2683973261795852
+    ]
+   ],
+   "fakes learned, inefficiency left out": [
+    [
+     0.86115,
+     0.86115,
+     0.8611499999999996,
+     0.86115,
+     0.86115
+    ],
+    [
+     0.34637677706008985,
+     0.36984526132679646,
+     0.38968831287325667,
+     0.38469847799481943,
+     0.3846809269071323
+    ]
+   ],
+   "fakes prior, inefficiency learned": [
+    [
+     1.0585078423907048,
+     1.0385716951664856,
+     1.0241017324548862,
+     1.0147174305524096,
+     1.013930932520342
+    ],
+    [
+     0.181447327974084,
+     0.24103382805392928,
+     0.2677052447995312,
+     0.27457711947698216,
+     0.2858399379632622
+    ]
+   ],
+   "fakes prior, inefficiency prior": [
+    [
+     1.065491273994142,
+     1.0633631488508717,
+     1.052413618653914,
+     1.0385690680885615,
+     1.0352373575427352
+    ],
+    [
+     0.13347626466225046,
+     0.18439063925325366,
+     0.21581237603040457,
+     0.22741706907816744,
+     0.24950335395458664
+    ]
+   ],
+   "fakes prior, inefficiency left out": [
+    [
+     0.8935999999999998,
+     0.8936000000000002,
+     0.8936,
+     0.8936,
+     0.8936000000000004
+    ],
+    [
+     0.18749879818751547,
+     0.18453575869010194,
+     0.191855262812368,
+     0.19267643382495478,
+     0.19072010412180415
+    ]
+   ],
+   "inconclusive": [
+    [
+     "the simulation has fewer effective events (13934) than the measured sample (17223): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the width of r (+3.1 errors, probability 0.0019, limit 0.013 from detector_error_rate 0.05",
+     "not-converged: iteration 5 still changed the mean of t by 0.0232 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stop"
+    ],
+    [
+     "the simulation has fewer effective events (14000) than the measured sample (17872): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+    ]
+   ],
+   "seconds": 102.6675877571106
+  },
+  {
+   "seed": 455001,
+   "fakes learned, inefficiency learned": [
+    [
+     1.020810957172955,
+     1.0110415181871488,
+     1.0079060791959589,
+     1.0070898924759317,
+     1.006394371426843
+    ],
+    [
+     0.22376006761795011,
+     0.2781122756745991,
+     0.29540638366423244,
+     0.29597872666739866,
+     0.3012377706949841
+    ]
+   ],
+   "fakes learned, inefficiency prior": [
+    [
+     1.043282435740003,
+     1.0369771911288643,
+     1.0262025008753601,
+     1.0188005674571303,
+     1.0135647220791144
+    ],
+    [
+     0.15363549970039403,
+     0.216228200319217,
+     0.2486629204920702,
+     0.26967766533955967,
+     0.2804557755387245
+    ]
+   ],
+   "fakes learned, inefficiency left out": [
+    [
+     0.8719499999999998,
+     0.8719499999999998,
+     0.87195,
+     0.87195,
+     0.87195
+    ],
+    [
+     0.34214035998660713,
+     0.3840391237895434,
+     0.3884940156766153,
+     0.3875276791637418,
+     0.3873705334274809
+    ]
+   ],
+   "fakes prior, inefficiency learned": [
+    [
+     1.0532020275983978,
+     1.0359281340900617,
+     1.0211000666763896,
+     1.0143762150328492,
+     1.0132079113362862
+    ],
+    [
+     0.17283404721410953,
+     0.2330060154722255,
+     0.2523226531848448,
+     0.2608205025954523,
+     0.264364384958103
+    ]
+   ],
+   "fakes prior, inefficiency prior": [
+    [
+     1.0593969703900017,
+     1.0588554644102877,
+     1.0467996650972498,
+     1.034208902795975,
+     1.0315403038452113
+    ],
+    [
+     0.12729634480690688,
+     0.17842553788623408,
+     0.20325104304419164,
+     0.21165057574011548,
+     0.22518238064236767
+    ]
+   ],
+   "fakes prior, inefficiency left out": [
+    [
+     0.88985,
+     0.8898500000000001,
+     0.8898500000000004,
+     0.88985,
+     0.88985
+    ],
+    [
+     0.1934589014764772,
+     0.1894591174474541,
+     0.20696843926439848,
+     0.18746570848311173,
+     0.19420151181627945
+    ]
+   ],
+   "inconclusive": [
+    [
+     "the simulation has fewer effective events (13954) than the measured sample (17439): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the mean of r (-3.9 errors, probability 9.3e-05, limit 0.025 from detector_error_rate 0.05"
+    ],
+    [
+     "the simulation has fewer effective events (14017) than the measured sample (17797): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+    ]
+   ],
+   "seconds": 99.16482710838318
+  },
+  {
+   "seed": 455002,
+   "fakes learned, inefficiency learned": [
+    [
+     1.0023984776738408,
+     0.9954547661336516,
+     0.993636406619564,
+     0.993648401621992,
+     0.9932453276540036
+    ],
+    [
+     0.2364872630106253,
+     0.26819308880534026,
+     0.28009336715116545,
+     0.2778969980771658,
+     0.28330850455381185
+    ]
+   ],
+   "fakes learned, inefficiency prior": [
+    [
+     1.0306158979680091,
+     1.0186578266357258,
+     1.0089638489876462,
+     1.0009335096437901,
+     0.9982979606087999
+    ],
+    [
+     0.1592283941937395,
+     0.21274891954722638,
+     0.24928688969737714,
+     0.2583081176571189,
+     0.2736780838240913
+    ]
+   ],
+   "fakes learned, inefficiency left out": [
+    [
+     0.86275,
+     0.8627500000000001,
+     0.86275,
+     0.8627499999999998,
+     0.8627500000000001
+    ],
+    [
+     0.33362148420678617,
+     0.3524563162739747,
+     0.37812440322266605,
+     0.3821510613204474,
+     0.38635541958295333
+    ]
+   ],
+   "fakes prior, inefficiency learned": [
+    [
+     1.0492300018694456,
+     1.0312282676117552,
+     1.015437706520464,
+     1.0146656138814631,
+     1.006706234539509
+    ],
+    [
+     0.17144503946616702,
+     0.2333345806327749,
+     0.24024851754161108,
+     0.2736630458197323,
+     0.2784538013976854
+    ]
+   ],
+   "fakes prior, inefficiency prior": [
+    [
+     1.0570247554415881,
+     1.0564412391743216,
+     1.0427272750599714,
+     1.0355605877855516,
+     1.023714272977248
+    ],
+    [
+     0.126236214621242,
+     0.18215959493362574,
+     0.20334279324294188,
+     0.23030734461968042,
+     0.23628833282633657
+    ]
+   ],
+   "fakes prior, inefficiency left out": [
+    [
+     0.8852999999999999,
+     0.8853,
+     0.8852999999999996,
+     0.8853,
+     0.8853
+    ],
+    [
+     0.19472381678136627,
+     0.19509228150971236,
+     0.18889064949675155,
+     0.19259466707039732,
+     0.19224999502143622
+    ]
+   ],
+   "inconclusive": [
+    [
+     "the simulation has fewer effective events (14078) than the measured sample (17255): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+2.8 errors, probability 0.0055, limit 0.013 from detector_error_rate 0.05"
+    ],
+    [
+     "the simulation has fewer effective events (13974) than the measured sample (17706): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+    ]
+   ],
+   "seconds": 94.71212983131409
+  },
+  {
+   "seed": 455003,
+   "fakes learned, inefficiency learned": [
+    [
+     1.017453214344274,
+     1.0079097246226811,
+     1.006379251638015,
+     1.0053328328862274,
+     1.004891836120538
+    ],
+    [
+     0.23051934488320408,
+     0.28663020636470105,
+     0.29335172003551285,
+     0.3010987762679081,
+     0.3027860551553832
+    ]
+   ],
+   "fakes learned, inefficiency prior": [
+    [
+     1.0419186369037636,
+     1.0345873961221048,
+     1.0229400725191513,
+     1.0152921334863578,
+     1.0111186897073579
+    ],
+    [
+     0.15135462063325764,
+     0.22343823480998687,
+     0.25614679349733604,
+     0.2727795155230889,
+     0.28276930265708455
+    ]
+   ],
+   "fakes learned, inefficiency left out": [
+    [
+     0.8675,
+     0.8675,
+     0.8675000000000002,
+     0.8675000000000002,
+     0.8675
+    ],
+    [
+     0.3410108550627802,
+     0.372156424927955,
+     0.3839690068725315,
+     0.3863361544486025,
+     0.38491829977119346
+    ]
+   ],
+   "fakes prior, inefficiency learned": [
+    [
+     1.0492665834355626,
+     1.0287652883991207,
+     1.010648840692264,
+     1.0130606525399042,
+     1.004526257563606
+    ],
+    [
+     0.19026379860067033,
+     0.24337416822317284,
+     0.24342669387371155,
+     0.2803800276267684,
+     0.2935310337355174
+    ]
+   ],
+   "fakes prior, inefficiency prior": [
+    [
+     1.0583477620931838,
+     1.0550445441749465,
+     1.0388561968179406,
+     1.0354716194817695,
+     1.0261273626536425
+    ],
+    [
+     0.13716246884202696,
+     0.18493125127765145,
+     0.20031064235074467,
+     0.23472597241598167,
+     0.2539432516480864
+    ]
+   ],
+   "fakes prior, inefficiency left out": [
+    [
+     0.8864500000000002,
+     0.88645,
+     0.88645,
+     0.88645,
+     0.88645
+    ],
+    [
+     0.2009182414975599,
+     0.19584128514285776,
+     0.20338522185422683,
+     0.1939750789452949,
+     0.20230811620471825
+    ]
+   ],
+   "inconclusive": [
+    [
+     "the simulation has fewer effective events (13970) than the measured sample (17350): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the mean of r (-3.3 errors, probability 0.00094, limit 0.025 from detector_error_rate 0.05",
+     "not-converged: iteration 5 still changed the mean of t by 0.0202 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stop"
+    ],
+    [
+     "the simulation has fewer effective events (14013) than the measured sample (17729): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+    ]
+   ],
+   "seconds": 96.0640480518341
+  },
+  {
+   "seed": 455004,
+   "fakes learned, inefficiency learned": [
+    [
+     1.0051631074700358,
+     0.9977035444847526,
+     0.9949102736640875,
+     0.9937434627771923,
+     0.9929208862996569
+    ],
+    [
+     0.24054354540725625,
+     0.27842267151203887,
+     0.29500193238920097,
+     0.3031367298514353,
+     0.309750379319847
+    ]
+   ],
+   "fakes learned, inefficiency prior": [
+    [
+     1.033757305341308,
+     1.0225378762898354,
+     1.012138965238937,
+     1.0038113922110972,
+     0.9993426534419796
+    ],
+    [
+     0.16041732983248405,
+     0.22010737055883184,
+     0.2604849652806094,
+     0.27762340426077453,
+     0.28943477983557886
+    ]
+   ],
+   "fakes learned, inefficiency left out": [
+    [
+     0.8658,
+     0.8658000000000002,
+     0.8657999999999997,
+     0.8658000000000003,
+     0.8658000000000002
+    ],
+    [
+     0.34361278779823323,
+     0.36162694677616924,
+     0.39132553842861045,
+     0.39760256892739976,
+     0.3964846144750153
+    ]
+   ],
+   "fakes prior, inefficiency learned": [
+    [
+     1.0303478929809131,
+     1.011233307673791,
+     0.9928216523038125,
+     0.987703148495952,
+     0.9801865430456175
+    ],
+    [
+     0.17478190892442452,
+     0.24583384130613947,
+     0.2660458407538485,
+     0.288922873577956,
+     0.2933013195882994
+    ]
+   ],
+   "fakes prior, inefficiency prior": [
+    [
+     1.0426850108609127,
+     1.039879364265141,
+     1.0225622785333497,
+     1.0150537991981265,
+     1.0013377680645332
+    ],
+    [
+     0.12461264865055494,
+     0.18594669835823857,
+     0.20856216478855613,
+     0.2376715046503187,
+     0.24674066191106678
+    ]
+   ],
+   "fakes prior, inefficiency left out": [
+    [
+     0.8792500000000002,
+     0.8792500000000003,
+     0.87925,
+     0.8792499999999999,
+     0.87925
+    ],
+    [
+     0.18104346150105663,
+     0.19196846203125859,
+     0.19343554566460663,
+     0.18821185276192529,
+     0.19224763308510276
+    ]
+   ],
+   "inconclusive": [
+    [
+     "the simulation has fewer effective events (14022) than the measured sample (17316): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the width of r (+3.7 errors, probability 0.00018, limit 0.013 from detector_error_rate 0.0"
+    ],
+    [
+     "the simulation has fewer effective events (14090) than the measured sample (17585): its fluctuations dominate the error, and no check of the verdict covers them. Use more simulated events, or set boot"
+    ]
+   ],
+   "seconds": 92.61830186843872
+  }
+ ]
+}
