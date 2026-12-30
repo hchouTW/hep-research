@@ -26,7 +26,12 @@ them gives a warning. inference.py --calibration refuses a calibration whose mod
 A successful run is a software check: it says the map was fit and evaluated on the samples given, not that the
 calibration holds on data or under a domain shift.
 
-Verdict and exit codes. "verdict" decides: inconclusive when the test that "outcome" rests on is, and, in a call with more
+Verdict and exit codes. Two fields have this name. The top-level "verdict" says what the map did: improved, worse, biased,
+no-op-within-floor or inconclusive. no-op-within-floor means that the map changed nothing that the test can see, not that the
+scores are calibrated. "log_odds"."after"."verdict" (for each class with more than two) says whether they are after the map: biased,
+compatible or inconclusive. A biased one gives a warning with its size in "warnings", in the calibration block and on stderr, whatever the
+top-level verdict is; for calibrated scores this happens in about 1 % of the calls (p < 0.01).
+The top-level verdict is inconclusive when the test that "outcome" rests on is, and, in a call with more
 than two classes or with one of --classes, --class-prior-change, --working-point, --output-semantics, --outcome-basis,
 --group-col, also when any class or pair ("inconclusive_tests") is undecided after the map; otherwise it repeats the outcome.
 0: written, also when the outcome is worse or biased (read it). 3: such a new call with the verdict inconclusive, status
@@ -1465,6 +1470,7 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
     outcome = calibration_outcome(rb["ece"], ra["ece"], ra["ece_floor"])
     if basis == "log-odds":
         outcome = _judge_log_odds({"": judged}, validation, warnings)
+    biased = _warn_of_bias({"": judged}, warnings)
     advice = _map_warnings({"": judged}, a.method, "--prior-ratio-change", None if prior is None else
                            f"hep_metrics.undo_prior_shift(p, r) with r = {a.prior_ratio_change}, or add ln r to a logit")
     (warnings if basis == "log-odds" else remarks).extend(advice)
@@ -1489,6 +1495,7 @@ def _binary_run(a, fit_columns, eval_columns, model_hash):
                      "comment": log_odds_comment(judged["after"])},
         "fit_sample_terms": {"signal against background": judged["fit_terms"]},
         "map_warnings": advice,
+        "bias_warnings": biased,
         "warnings": [*warnings, *remarks],
     }
 
@@ -1571,6 +1578,13 @@ def _judge_log_odds(tests, validation, warnings):
             validation.pop(name)                       # they belong to the ECE
     warnings.extend(log_odds_comment(t["after"], name) for name, t in tests.items() if t["after"]["verdict"] != "compatible")
     return outcome
+
+
+def _warn_of_bias(tests, warnings):
+    """The size of every bias that is left after the map, for the warnings of the calibration block, whatever the outcome rests on."""
+    found = [log_odds_comment(t["after"], name) for name, t in tests.items() if t["after"]["verdict"] == "biased"]
+    warnings.extend(text for text in found if text not in warnings)
+    return found
 
 
 def _verdict(a, outcome, undecided):
@@ -1701,6 +1715,7 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
     if worse:
         outcome = "worse"                              # also when the mean of the ECE improves
         warnings.append(f"the map makes the log-odds of {', '.join(worse)} worse")
+    biased = _warn_of_bias(named, warnings)
     advice = _map_warnings(named, a.method, "--class-prior-change", None if not change else
                            "multiply every score_<class> by the ratio given for its class, 1 if none, and divide by the sum over the classes, "
                            "or add the logarithm of the ratio to a logit")
@@ -1743,6 +1758,7 @@ def _class_run(a, fit_columns, eval_columns, classes, model_hash):
         "log_odds": {"assumption": assumption, **_by_time(tests), **({"pairs": _by_time(pairs)} if pairs else {})},
         "fit_sample_terms": {n: t["fit_terms"] for n, t in named.items()},
         "map_warnings": advice,
+        "bias_warnings": biased,
         "warnings": [*warnings, *remarks],
     }
 
@@ -1865,7 +1881,7 @@ def main(argv=None):
             print(f"warning: {text}", file=sys.stderr)
     status = "incomplete" if a.new_mode and out["verdict"] == "inconclusive" else "ok"
     print(json.dumps(_sanitize({"status": status, "status_label": a.status, **out}), indent=2, allow_nan=False))
-    for text in out["map_warnings"]:
+    for text in [*out["bias_warnings"], *out["map_warnings"]]:
         print(f"warning: {text}", file=sys.stderr)
     if out["verdict"] == "inconclusive":
         print("warning: the map is written, but the evaluation sample does not decide whether it is calibrated (verdict inconclusive: "

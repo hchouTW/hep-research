@@ -107,8 +107,8 @@ def bias_left(table: dict, ece: dict) -> str | None:
 
 
 def bias_warnings(doc: dict, texts: list[str]) -> list[str]:
-    """One text with the classes whose log-odds are still biased after the map. calibration.py says it itself only when its outcome
-    rests on the log-odds; then the texts of the file are enough."""
+    """One text with the classes whose log-odds are still biased after the map, for a file of an older calibration.py, which said it only
+    when its outcome rested on the log-odds. A file with the texts needs no more."""
     if any("the calibrated log-odds are biased" in text for text in texts):
         return []
     found = [(name, bias_left(table, ece)) for name, table, ece in log_odds_after(doc)]

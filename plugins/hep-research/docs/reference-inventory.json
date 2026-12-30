@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 386812,
+   "bytes": 387411,
    "uncited": 0
   },
   "hep-review": {
@@ -4902,7 +4902,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "7676093c1 2026-12-29"
+   "last_commit": "a567d4c0b 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
@@ -5047,7 +5047,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "e4c1a01b5 2026-12-30"
+   "last_commit": "a567d4c0b 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
@@ -5329,8 +5329,8 @@
   {
    "path": "skills/hep-ml/references/uncertainty-and-calibration.md",
    "owner": "hep-ml",
-   "bytes": 11515,
-   "lines": 154,
+   "bytes": 12114,
+   "lines": 159,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",

@@ -18,6 +18,8 @@ Additions of FIX-7, all optional: labels and calibration warnings in the sidecar
 ## Output of `calibration.py`
 | `input_status_labels` | list of strings | Only with `--run-summary`: the labels of the training run |
 
+| `bias_warnings` | list of strings | The size of every bias of the log-odds after the map; also in `warnings` and `calibration.warnings` |
+
 ## Section 3 of the task file, configuration of `score_systematics.py`
 | `working_point_column` | text or null | The column that `working_point` cuts on. Null: the raw score that belongs to `score_column` |
 

@@ -21,6 +21,8 @@ WARNINGS, OLD, CUT, LABELS, DISAGREE, OF_MAP = (HAND + "test_" + name for name i
     "the_cut_of_the_training_run_on_calibrated_templates", "a_label_of_the_training_reaches_every_later_output",
     "a_label_that_disagrees_gives_a_warning_and_replaces_nothing", "labels_and_warnings_of_the_calibration"))
 CHAIN = TESTS + "test_join_network_chain.NetworkChain.test_the_label_of_the_training_reaches_the_templates"
+LEFT, RATE = (TESTS + "test_calibration_multiclass.CommandLine.test_" + name for name in (
+    "bias_that_a_temperature_leaves", "calibrated_scores_are_rarely_called_biased"))
 VARIANTS = [
     ("unchanged, export", ROUNDS, EXPORT, "", ""),
     ("unchanged, hand-overs", HAND[:-1], EXPORT, "", ""),
@@ -40,6 +42,12 @@ VARIANTS = [
     ("map: templates say nothing", WARNINGS, TEMPLATES, "            self.note_calibration(path, side)\n", "            pass\n"),
     ("map: templates on raw scores warn too", WARNINGS, TEMPLATES, 'if {score, cut} & set(side["calibrated_score_columns"]):', 'if side["calibrated_score_columns"]:'),
     ("map: an older sidecar passes in silence", OLD, TEMPLATES, "if isinstance(texts, list) else [\n", "if True else [\n"),
+    # T8-3-M1
+    ("bias: not in the calibration block", LEFT, MAPS, "    warnings.extend(text for text in found if text not in warnings)\n", ""),
+    ("bias: not on stderr", LEFT, MAPS, '[*out["bias_warnings"], *out["map_warnings"]]', 'out["map_warnings"]'),
+    ("bias: only two classes", LEFT, MAPS, "biased = _warn_of_bias(named, warnings)", "biased = []"),
+    ("bias: undecided counts as biased", RATE, MAPS, 'if t["after"]["verdict"] == "biased"]\n    warnings', 'if t["after"]["verdict"] != "compatible"]\n    warnings'),
+    ("bias: said twice for a new file", TESTS + "test_inference_set_models", SHARED, 'if any("the calibrated log-odds are biased" in text for text in texts):', "if False:"),
     # M4
     ("cut: applied to the calibrated score", CUT, TEMPLATES, 'raw.removeprefix("calibrated_") if raw.startswith("calibrated_score") else raw', "raw"),
     ("cut: the named column is ignored", CUT, TEMPLATES, 'return config["working_point_column"] or (', "return ("),

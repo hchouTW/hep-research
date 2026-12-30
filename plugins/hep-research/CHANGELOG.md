@@ -173,7 +173,8 @@ Software checks establish contract consistency only, not physical validity.
   every warning of a calibration file, also when the map is biased or undecided.
 - hep-ml: `assets/calibration.py` calibrates more than two classes (`--method temperature` or `vector`, `--class-prior-change`, `--working-point`) and judges rare signals on the log-odds, with the verdict
   `biased`, `compatible` or `inconclusive` and the largest error that could have been missed. `--group-col` names correlated events. **Limits**: a rare signal with good separation often lacks the events for a
-  verdict; a Platt map of scores that were already right can bring a bias in, and is then called `biased`.
+  verdict; a Platt map of scores that were already right can bring a bias in, and is then called `biased`. When the
+  log-odds are biased after the map, a warning with the size stands in the output, in the calibration block and on stderr, also when the verdict is `no-op-within-floor`, which only says that the map changed nothing.
 - hep-ml: status labels are carried from the training to the end of the chain. `calibration.py`, `apply_bdt.py`, `inference.py`, `export_bdt.py`, `score_systematics.py` and `compare_quantized_scores.py` list the labels of
   their inputs as `input_status_labels` (`status_labels` in the last one), and a `--status` that differs from them gives a warning. `write_ml_artifact.py` adds the label of the calibration.
 - hep-ml: `scripts/make_grouped_splits.py --mode hash --salt TEXT` makes the split of a group depend on the group and the salt only, so groups that come later move no other group; `--extend OLD_MANIFEST`

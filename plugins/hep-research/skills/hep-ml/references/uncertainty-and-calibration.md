@@ -25,7 +25,12 @@ reliability diagram with the scalar, per slice. With event weights, compute all 
 **Rare signals and density ratios.** ECE is an absolute difference of probabilities and vanishes with the prior: odds
 wrong by a factor of 3 give about 0.16 at prior 0.5 and 2e-5 at 1e-5. There, judge the log-odds: `assets/calibration.py`
 reports their bias per bin and one common offset, with uncertainties (block `log_odds`), and bases its outcome on them
-below a class fraction of 1 % or with `--output-semantics density-ratio`. Read `verdict` first:
+below a class fraction of 1 % or with `--output-semantics density-ratio`. Two fields are called verdict.
+
+The one at the top level says what the map did: `improved`, `worse`, `biased`, `no-op-within-floor` or `inconclusive`. `no-op-within-floor`
+means that the map changed nothing that the test can see; it does not mean calibrated. `log_odds.after.verdict` (one per class with more than
+two) says whether the scores are calibrated after the map: `biased`, `compatible` or `inconclusive`. A biased one is a warning with its size, also
+in the calibration block and on stderr, whatever the top level says. Calibrated scores get it in about 1 % of the calls.
 
 - `inconclusive`: too few events carry the test, or it could not have found a common factor of 1.25 or a factor of 2 in
   every bin. The comment names the range and what is lacking. The map is written, not shown to be right (exit 3 with new
@@ -47,7 +52,7 @@ when a prior change was given, the scores with the known prior change applied, w
 was given) and divide by the sum over the classes. The message adds when the evaluation sample does not decide on those
 scores either. If they are biased themselves, enrich the background in the signal-like range (more events of smaller weight),
 or give known class fractions with `--prior-ratio-change` (two classes) or `--class-prior-change` (more) and `--method temperature`,
-which always fits a temperature on top. `inference.py` applies any map, also a biased one, repeats every warning of its file and warns when the log-odds after the map are still clearly biased.
+which always fits a temperature on top. `inference.py` applies any map, also a biased one, repeats every warning of its file, and says it itself when an older file lacks the warning about a clear bias; `apply_bdt.py` does the same.
 
 An offset alone is less wrong there than a Platt map, but not determined either: at 0.1 % the odds of a mean signal event
 were wrong by 1.09 against 1.14 (median) at separation 3 and by 1.4 against 3.9 at 5. A temperature is better determined, but

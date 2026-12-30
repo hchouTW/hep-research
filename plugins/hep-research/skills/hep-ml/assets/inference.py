@@ -31,9 +31,9 @@ read with the old per-feature range and pinv-Mahalanobis check, and the summary 
 vector scaling of the log-probabilities; its "classes" must equal the labels of the model, in order. A calibration
 whose model_hash names another model is refused (exit 2); one without a model_hash is applied with a warning (F-08).
 Every warning in the calibration file is passed on, and a map that is biased, worse than none, undecided or judged on its own
-fit sample gives a warning of its own ("calibration" has outcome, verdict and the texts). So does a map whose log-odds are still
-biased, though its outcome, which compares the ECE before and after, does not say so: significantly, and by a factor of 1.25 for
-all odds, by 2 in a bin, or with an ECE above twice its floor. "bias_after" has the offset of every class, also a small one. The
+fit sample gives a warning of its own ("calibration" has outcome, verdict and the texts). A map whose log-odds are still biased has
+such a text in its file. In a file of an older calibration.py it can be missing; then this tool says it, if the bias is significant and
+above a factor of 1.25 for all odds or 2 in a bin, or has an ECE above twice its floor. "bias_after" has the offset of every class, also a small one. The
 map is applied all the same.
 --split-manifest FILE compares a manifest with the split_manifest_sha256 recorded at training and reports a
 difference (split_manifest_check, warnings). The summary carries the checkpoint's model_hash.

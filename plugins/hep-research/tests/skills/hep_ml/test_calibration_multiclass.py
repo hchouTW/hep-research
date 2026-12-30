@@ -597,8 +597,12 @@ class CommandLine(unittest.TestCase):
         self.assertEqual("calibration" in report, r.returncode in (0, 3))
         if "calibration" in report:
             self.assertEqual("(verdict inconclusive" in r.stderr, report["verdict"] == "inconclusive")
-            self.assertEqual(r.stderr.count("warning:"), len(report["map_warnings"]) + (report["verdict"] == "inconclusive"))
-            for text in report["map_warnings"]:
+            self.assertEqual(r.stderr.count("warning:"), len(report["bias_warnings"]) + len(report["map_warnings"]) + (report["verdict"] == "inconclusive"))
+            after = report["log_odds"]["after"]
+            verdicts = [t["verdict"] for t in ([after] if "verdict" in after else [*after.values(), *report["log_odds"].get("pairs", {}).get("after", {}).values()])]
+            self.assertEqual(len(report["bias_warnings"]), verdicts.count("biased"))
+            self.assertTrue(set(report["bias_warnings"]) <= set(report["calibration"]["warnings"]))
+            for text in [*report["bias_warnings"], *report["map_warnings"]]:
                 self.assertIn(text, r.stderr)
                 self.assertIn(text, report["warnings"])
         return report
@@ -803,6 +807,44 @@ class CommandLine(unittest.TestCase):
         out = self.run_tool(*self.apart(6, 1e-2), "--method", "temperature")
         self.assertIn("may not determine the temperature", " ".join(out["map_warnings"]))
         self.assertIn("does not determine the map", " ".join(self.run_tool(*self.apart(6, 0.5), "--method", "platt")["map_warnings"]))   # slope only
+
+    def test_bias_that_a_temperature_leaves(self):
+        """[T8-3-M1] odds wrong by exp(0.4), which no temperature corrects: the ECE hardly changes, so the verdict is no-op-within-floor."""
+        for classes in (2, 3):
+            with self.subTest(classes=classes):
+                files = []
+                for k in range(2):
+                    rng = np.random.default_rng([8, 3, k])
+                    y = rng.integers(0, classes, 6000)
+                    x = rng.normal(size=(6000, classes)) + 1.5 * np.eye(classes)[y]
+                    z = 1.5 * x + 0.4 * np.eye(classes)[-1]     # right without the second term
+                    if classes == 2:
+                        files.append(self.binary_file(f"b{k}.csv", z[:, 1] - z[:, 0], y, first=k * 6000))
+                    else:
+                        files.append(self.class_file(f"c{k}.csv", np.exp(cal.log_softmax(z)), y, classes=CLASSES[:3], first=k * 6000))
+                out = self.run_tool(*files, "--method", "temperature")
+                self.assertEqual((out["verdict"], out["calibration"]["outcome"], out["outcome_basis"]["basis"]), ("no-op-within-floor",) * 2 + ("ece",))
+                last = out["log_odds"]["after"] if classes == 2 else out["log_odds"]["after"][CLASSES[2]]
+                self.assertAlmostEqual(last["offset"], 0.4, delta=0.15)
+                size = f"the calibrated log-odds are biased (p = {last['p_value']:.2g}): offset {last['offset']:+.3g} +- "
+                for texts in (out["warnings"], out["calibration"]["warnings"]):
+                    self.assertEqual(sum(size in t and (classes == 2 or f"class {CLASSES[2]}" in t) for t in texts), 1, texts)
+
+    def test_calibrated_scores_are_rarely_called_biased(self):
+        """Stated rate 1%. 200 samples of calibrated scores and the temperature 1: more than 7 has a probability of 0.1%."""
+        found = {}
+        for classes in (2, 3):
+            found[classes] = 0
+            for k in range(200):
+                rng = np.random.default_rng([8, 4, classes, k])
+                y = rng.integers(0, classes, 1500)
+                z = 1.5 * (rng.normal(size=(1500, classes)) + 1.5 * np.eye(classes)[y])
+                sides = [z[:, 1] - z[:, 0]] if classes == 2 else [cal.one_vs_rest_log_odds(cal.log_softmax(z), c) for c in range(3)]
+                tests = {str(c): cal._log_odds_test((s, s), (s, s), (y == (1 if classes == 2 else c), np.ones(1500), None),
+                                                    (y == (1 if classes == 2 else c), np.ones(1500), None), 15, 0.01 / len(sides))
+                         for c, s in enumerate(sides)}
+                found[classes] += bool(cal._warn_of_bias(tests, []))
+        self.assertLessEqual(max(found.values()), 7, found)
 
     def test_map_that_brings_a_bias_in(self):
         """[review 2, Q2-R2-2] the fit file has other odds than the evaluation file, whose scores are calibrated."""
