@@ -298,6 +298,31 @@ def template_set_problems(paths) -> list[str]:
                        if any(side[key] != sides[0][key] for side in sides)]
 
 
+def score_pair_problems(first, second) -> list[str]:
+    """Two files of scores of the same events (lane L); each with its sidecar, or without one as id and score."""
+    problems, ids, sides = [], [], []
+    for path in (first, second):
+        with open(path, newline="", encoding="utf-8") as handle:
+            reader = csv.DictReader(handle, strict=True)
+            header, rows = list(reader.fieldnames or []), list(reader)
+        if Path(f"{path}.json").is_file():
+            problems += scored_sample_problems(path)
+            sides.append(strict_json(f"{path}.json"))
+        elif not {"id", "score"} <= set(header):
+            problems.append(f"{path}: need the columns id and score without a sidecar")
+        elif any(r["score"] != "" and not _cell_number(r["score"]) for r in rows):
+            problems.append(f"{path}: a score is no finite number")
+        ids.append([r.get("id") for r in rows])
+        if len(set(ids[-1])) != len(ids[-1]):
+            problems.append(f"{path}: id not unique")
+    if set(ids[0]) != set(ids[1]):
+        problems.append("the files hold different ids")
+    if len(sides) == 2:
+        problems += [f"{key}: differs between the files" for key in ("score_kind", "score_columns", "fold_rule")
+                     if sides[0].get(key) != sides[1].get(key)]
+    return problems
+
+
 # ---------------------------------------------------------------- I4: split manifest
 
 def assignment_problems(record: dict) -> list[str]:

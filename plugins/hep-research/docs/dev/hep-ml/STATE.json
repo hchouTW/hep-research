@@ -13,7 +13,7 @@
   "scratch": "",
   "exclude": "hpa-wn[06-09],hpa-wn23",
   "environment": "<environment>",
-  "budget_core_hours": 1000,
+  "budget_core_hours": 1100,
   "max_cores": 128,
   "max_hours": 4,
   "max_mem_gb": 64,
@@ -30281,18 +30281,2019 @@
    "command": "HEPML_TASK=1 bash <work_root>/lanes/t2/release-test/job.sh <top> <work_root>/lanes/t2/release-test/frozen",
    "out": "<work_root>/runs/0885-T2-p0r3-steps-2",
    "again": false,
+   "charged": 0.16027777777777777,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798512291.6599417,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-885-T2-p0r3-steps-2 --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=6G --time=60 --output=<work_root>/runs/0885-T2-p0r3-steps-2/slurm-%A_%a.log --export=ALL --no-requeue --array=0%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 886,
+   "id": "9285087",
+   "owner": "TRAIN-29",
+   "name": "gates",
+   "commit": "27e173696ccfc0bae0f86921f6f4e8c708d0df51",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.0,
+   "ntasks": 12,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh train 2a2cee4c09785a561ba9d17b9cacad619d5f7435 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0886-TRAIN-29-gates",
+   "again": false,
+   "charged": 5.151111111111111,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED",
+    "8": "COMPLETED",
+    "9": "COMPLETED",
+    "10": "COMPLETED",
+    "11": "COMPLETED"
+   },
+   "since": 1798513564.213537,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-886-TRAIN-29-gates --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=60 --output=<work_root>/runs/0886-TRAIN-29-gates/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7,8,9,10,11%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 887,
+   "id": "9285972",
+   "owner": "K",
+   "name": "pilot1",
+   "commit": "4e1857d90be864a12fed03dc8c64360c48e5c27f",
+   "cpus": 4,
+   "mem_gb": 8,
+   "hours": 0.5,
+   "ntasks": 8,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "parallel": 12,
+   "command": "source <work_root>/bin/nodeenv.sh && $PY -B docs/dev/hep-ml/lanes/k/studies/acceptance_study.py $(sed -n $((HEPML_TASK+1))p <work_root>/lanes/k/pilot1.txt) --jobs $HEPML_CPUS --out $HEPML_OUT/r",
+   "out": "<work_root>/runs/0887-K-pilot1",
+   "again": false,
+   "charged": 2.2777777777777777,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED"
+   },
+   "since": 1798514755.8695316,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-887-K-pilot1 --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=8G --time=30 --output=<work_root>/runs/0887-K-pilot1/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 888,
+   "id": "9286011",
+   "owner": "FIX-5",
+   "name": "study",
+   "commit": "2028d45c2991a16c9a1c36732d2c08182922d8ba",
+   "cpus": 2,
+   "mem_gb": 6,
+   "hours": 0.7,
+   "ntasks": 3,
+   "tasks": [
+    0,
+    1,
+    2
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/lanes/fix-5/study.sh",
+   "out": "<work_root>/runs/0888-FIX-5-study",
+   "again": false,
+   "charged": 0.6394444444444445,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED"
+   },
+   "since": 1798515063.1692708,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-888-FIX-5-study --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=6G --time=42 --output=<work_root>/runs/0888-FIX-5-study/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 889,
+   "id": "9286247",
+   "owner": "K",
+   "name": "fits",
+   "commit": "1527a14aef0d9b7b312f26db99972be36cd268c5",
+   "cpus": 2,
+   "mem_gb": 4,
+   "hours": 1.5,
+   "ntasks": 4,
+   "tasks": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "parallel": 24,
+   "command": "source <work_root>/bin/nodeenv.sh && cd docs/dev/hep-ml/lanes/k/studies && for i in 0 1; do $PY -B decision_study.py --seed 32000 --tests 400 --runs 100 --part $((2*HEPML_TASK+i)) --parts 8 --out $HEPML_OUT/decision-$((2*HEPML_TASK+i)).json & done; wait",
+   "out": "<work_root>/runs/0889-K-fits",
+   "again": false,
+   "charged": 0.565,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED"
+   },
+   "since": 1798515569.3768637,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-889-K-fits --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=4G --time=90 --output=<work_root>/runs/0889-K-fits/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 890,
+   "id": "9286259",
+   "owner": "K",
+   "name": "counted",
+   "commit": "1527a14aef0d9b7b312f26db99972be36cd268c5",
+   "cpus": 4,
+   "mem_gb": 8,
+   "hours": 0.65,
+   "ntasks": 12,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "parallel": 12,
+   "command": "source <work_root>/bin/nodeenv.sh && cd docs/dev/hep-ml/lanes/k/studies && $PY -B acceptance_study.py $(sed -n $((HEPML_TASK+1))p counted-runs.txt) --jobs $HEPML_CPUS --out $HEPML_OUT/r",
+   "out": "<work_root>/runs/0890-K-counted",
+   "again": false,
+   "charged": 10.357777777777779,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED",
+    "8": "COMPLETED",
+    "9": "COMPLETED",
+    "10": "COMPLETED",
+    "11": "COMPLETED"
+   },
+   "since": 1798515586.3085313,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-890-K-counted --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=8G --time=39 --output=<work_root>/runs/0890-K-counted/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7,8,9,10,11%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 891,
+   "id": "9286509",
+   "owner": "K",
+   "name": "variants",
+   "commit": "bf3cf5d8a54b0a4397fdcef9c960c16d7e99419e",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.6,
+   "ntasks": 8,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "parallel": 24,
+   "command": "source <work_root>/bin/nodeenv.sh && $PY -B docs/dev/hep-ml/lanes/k/studies/broken_variants.py --part $HEPML_TASK --parts $HEPML_NTASKS --out $HEPML_OUT/variants-$HEPML_TASK.json",
+   "out": "<work_root>/runs/0891-K-variants",
+   "again": false,
+   "charged": 1.115,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED"
+   },
+   "since": 1798515835.8669212,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-891-K-variants --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=36 --output=<work_root>/runs/0891-K-variants/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 892,
+   "id": "9286517",
+   "owner": "FIX-5",
+   "name": "static",
+   "commit": "87f4506427f755148deb470c77bc7d3f1d3c7ad0",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.4,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh train 27e173696ccfc0bae0f86921f6f4e8c708d0df51 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0892-FIX-5-static",
+   "again": false,
+   "charged": 0.021111111111111112,
+   "result": "cancelled",
+   "late": 0,
+   "states": {
+    "0": "CANCELLED"
+   },
+   "since": 1798515836.023672,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-892-FIX-5-static --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=24 --output=<work_root>/runs/0892-FIX-5-static/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 893,
+   "id": "9286518",
+   "owner": "K",
+   "name": "largest",
+   "commit": "bf3cf5d8a54b0a4397fdcef9c960c16d7e99419e",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.4,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "source <work_root>/bin/nodeenv.sh && $PY -B docs/dev/hep-ml/lanes/k/studies/largest_input.py --events 5000000 --events-per-run 50000 --jobs 4 --out $HEPML_OUT/largest.json",
+   "out": "<work_root>/runs/0893-K-largest",
+   "again": false,
+   "charged": 0.2544444444444444,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798515836.1410234,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-893-K-largest --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=24 --output=<work_root>/runs/0893-K-largest/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 894,
+   "id": "9286519",
+   "owner": "FIX-5",
+   "name": "tests",
+   "commit": "87f4506427f755148deb470c77bc7d3f1d3c7ad0",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.6,
+   "ntasks": 11,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "parallel": 24,
+   "command": "export HEPML_TASK=$((HEPML_TASK+1)) && bash <work_root>/bin/gates.sh train 27e173696ccfc0bae0f86921f6f4e8c708d0df51 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0894-FIX-5-tests",
+   "again": false,
+   "charged": 0.11611111111111111,
+   "result": "cancelled",
+   "late": 0,
+   "states": {
+    "0": "CANCELLED",
+    "1": "CANCELLED",
+    "2": "CANCELLED",
+    "3": "CANCELLED",
+    "4": "CANCELLED",
+    "5": "CANCELLED",
+    "6": "CANCELLED",
+    "7": "CANCELLED",
+    "8": "CANCELLED",
+    "9": "CANCELLED",
+    "10": "CANCELLED"
+   },
+   "since": 1798515836.310494,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-894-FIX-5-tests --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=36 --output=<work_root>/runs/0894-FIX-5-tests/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7,8,9,10%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  {
+   "k": 895,
+   "id": "9286780",
+   "owner": "H",
+   "name": "study",
+   "commit": "765bd36ee077015fbde81fe45460b8b7e47317c5",
+   "cpus": 4,
+   "mem_gb": 24,
+   "hours": 1.0,
+   "ntasks": 5,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "parallel": 12,
+   "command": "source <work_root>/bin/nodeenv.sh && bash docs/dev/hep-ml/lanes/h/studies/run_study.sh $HEPML_TASK $HEPML_OUT",
+   "out": "<work_root>/runs/0895-H-study",
+   "again": false,
+   "charged": 2.7555555555555555,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED"
+   },
+   "since": 1798516103.4744577,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-895-H-study --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=24G --time=60 --output=<work_root>/runs/0895-H-study/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 896,
+   "id": "9286781",
+   "owner": "H",
+   "name": "broken-variants",
+   "commit": "765bd36ee077015fbde81fe45460b8b7e47317c5",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.0,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 10,
+   "command": "source <work_root>/bin/nodeenv.sh && $PY -B docs/dev/hep-ml/lanes/h/studies/broken_variants.py $HEPML_OUT/broken_variants.json 4",
+   "out": "<work_root>/runs/0896-H-broken-variants",
+   "again": false,
+   "charged": 0.5055555555555555,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798516103.9299796,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-896-H-broken-variants --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=60 --output=<work_root>/runs/0896-H-broken-variants/slurm-%A_%a.log --export=ALL --no-requeue --array=0%10 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 897,
+   "id": "9286796",
+   "owner": "FIX-5",
+   "name": "static2",
+   "commit": "0187b3033c5bb4915c326e658c655ec90a3ac910",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.4,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 10,
+   "command": "bash <work_root>/bin/gates.sh train 27e173696ccfc0bae0f86921f6f4e8c708d0df51 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0897-FIX-5-static2",
+   "again": false,
+   "charged": 0.6044444444444445,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798516122.7950597,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-897-FIX-5-static2 --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=24 --output=<work_root>/runs/0897-FIX-5-static2/slurm-%A_%a.log --export=ALL --no-requeue --array=0%10 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 898,
+   "id": "9286797",
+   "owner": "FIX-5",
+   "name": "tests2",
+   "commit": "0187b3033c5bb4915c326e658c655ec90a3ac910",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.6,
+   "ntasks": 11,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "parallel": 18,
+   "command": "export HEPML_TASK=$((HEPML_TASK+1)) && bash <work_root>/bin/gates.sh train 27e173696ccfc0bae0f86921f6f4e8c708d0df51 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0898-FIX-5-tests2",
+   "again": false,
+   "charged": 2.9383333333333335,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED",
+    "8": "COMPLETED",
+    "9": "COMPLETED",
+    "10": "COMPLETED"
+   },
+   "since": 1798516123.1562514,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-898-FIX-5-tests2 --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=36 --output=<work_root>/runs/0898-FIX-5-tests2/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7,8,9,10%18 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 899,
+   "id": "9286856",
+   "owner": "L",
+   "name": "studies",
+   "commit": "e25a263ab1244111a303c0d6a9d7e35adaec029c",
+   "cpus": 4,
+   "mem_gb": 12,
+   "hours": 0.5,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 7,
+   "command": "source <work_root>/bin/nodeenv.sh; export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1; for t in 0 1 2 3; do $PY -B docs/dev/hep-ml/lanes/l/studies/interval_toys.py . $HEPML_OUT/toys.$t.json 20261228 $t 4 1 fixed chosen verdicts weights development edge useful & p[$t]=$!; done; rc=0; for t in 0 1 2 3; do wait ${p[$t]} || rc=1; done; $PY -B docs/dev/hep-ml/lanes/l/studies/interval_toys.py --add $HEPML_OUT/toys.*.json > $HEPML_OUT/toys.txt || rc=1; $PY -B docs/dev/hep-ml/lanes/l/studies/large_input.py . $TMPDIR/large 1000000 > $HEPML_OUT/large.txt || rc=1; $PY -B docs/dev/hep-ml/lanes/l/studies/broken_variants.py . $TMPDIR/v > $HEPML_OUT/variants.txt || rc=1; exit $rc",
+   "out": "<work_root>/runs/0899-L-studies",
+   "again": false,
+   "charged": 0.55,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798516434.1116252,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-899-L-studies --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=12G --time=30 --output=<work_root>/runs/0899-L-studies/slurm-%A_%a.log --export=ALL --no-requeue --array=0%7 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 900,
+   "id": "9286868",
+   "owner": "T2",
+   "name": "p0r4-static",
+   "commit": "263f436a9145e88b72408f512ee0202edab0d5ad",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.0,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 7,
+   "command": "<work_root>/bin/gates.sh static",
+   "out": "<work_root>/runs/0900-T2-p0r4-static",
+   "again": false,
+   "charged": 0.4033333333333333,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798516619.5876896,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-900-T2-p0r4-static --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=60 --output=<work_root>/runs/0900-T2-p0r4-static/slurm-%A_%a.log --export=ALL --no-requeue --array=0%7 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 901,
+   "id": "9286869",
+   "owner": "T2",
+   "name": "p0r4-modules",
+   "commit": "263f436a9145e88b72408f512ee0202edab0d5ad",
+   "cpus": 4,
+   "mem_gb": 12,
+   "hours": 1.0,
+   "ntasks": 3,
+   "tasks": [
+    0,
+    1,
+    2
+   ],
+   "parallel": 6,
+   "command": "<work_root>/bin/gates.sh modules lane",
+   "out": "<work_root>/runs/0901-T2-p0r4-modules",
+   "again": false,
+   "charged": 0.5577777777777778,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED"
+   },
+   "since": 1798516619.7489686,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-901-T2-p0r4-modules --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=12G --time=60 --output=<work_root>/runs/0901-T2-p0r4-modules/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2%6 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 902,
+   "id": "9286870",
+   "owner": "T2",
+   "name": "p0r4-backends",
+   "commit": "263f436a9145e88b72408f512ee0202edab0d5ad",
+   "cpus": 4,
+   "mem_gb": 12,
+   "hours": 1.5,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 3,
+   "command": "<work_root>/bin/gates.sh backends",
+   "out": "<work_root>/runs/0902-T2-p0r4-backends",
+   "again": false,
+   "charged": 0.6388888888888888,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED"
+   },
+   "since": 1798516619.9496932,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-902-T2-p0r4-backends --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=12G --time=90 --output=<work_root>/runs/0902-T2-p0r4-backends/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%3 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 903,
+   "id": "9286874",
+   "owner": "T2",
+   "name": "p0r4-evals",
+   "commit": "263f436a9145e88b72408f512ee0202edab0d5ad",
+   "cpus": 2,
+   "mem_gb": 4,
+   "hours": 0.5,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 3,
+   "command": "<work_root>/bin/gates.sh evals",
+   "out": "<work_root>/runs/0903-T2-p0r4-evals",
+   "again": false,
+   "charged": 0.011666666666666667,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798516620.3616784,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-903-T2-p0r4-evals --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=4G --time=30 --output=<work_root>/runs/0903-T2-p0r4-evals/slurm-%A_%a.log --export=ALL --no-requeue --array=0%3 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 904,
+   "id": "9286882",
+   "owner": "H",
+   "name": "study-binned",
+   "commit": "fdbeb58f905319d9e1c6d8058a791fe997681646",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.3,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 1,
+   "command": "source <work_root>/bin/nodeenv.sh && bash docs/dev/hep-ml/lanes/h/studies/run_study.sh 5 $HEPML_OUT",
+   "out": "<work_root>/runs/0904-H-study-binned",
+   "again": false,
+   "charged": 0.1411111111111111,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798516681.7780979,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-904-H-study-binned --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=18 --output=<work_root>/runs/0904-H-study-binned/slurm-%A_%a.log --export=ALL --no-requeue --array=0%1 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 905,
+   "id": "9286910",
+   "owner": "H",
+   "name": "broken-variants-2",
+   "commit": "fdbeb58f905319d9e1c6d8058a791fe997681646",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.4,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 1,
+   "command": "source <work_root>/bin/nodeenv.sh && $PY -B docs/dev/hep-ml/lanes/h/studies/broken_variants.py $HEPML_OUT/broken_variants.json 4 \"ratio without the class sums\" \"bootstrap leaves the data alone\" \"closure without a second half\" \"network without the class weights\"",
+   "out": "<work_root>/runs/0905-H-broken-variants-2",
+   "again": false,
+   "charged": 0.11,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798516816.3073218,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-905-H-broken-variants-2 --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=24 --output=<work_root>/runs/0905-H-broken-variants-2/slurm-%A_%a.log --export=ALL --no-requeue --array=0%1 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 906,
+   "id": "9286979",
+   "owner": "T2",
+   "name": "p0r4-units",
+   "commit": "263f436a9145e88b72408f512ee0202edab0d5ad",
+   "cpus": 4,
+   "mem_gb": 12,
+   "hours": 1.5,
+   "ntasks": 8,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "parallel": 11,
+   "command": "<work_root>/bin/gates.sh units",
+   "out": "<work_root>/runs/0906-T2-p0r4-units",
+   "again": false,
+   "charged": 5.592222222222222,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED"
+   },
+   "since": 1798516996.5614676,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-906-T2-p0r4-units --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=12G --time=90 --output=<work_root>/runs/0906-T2-p0r4-units/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7%11 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 907,
+   "id": "9286990",
+   "owner": "T2",
+   "name": "p0r4-ams-a",
+   "commit": "263f436a9145e88b72408f512ee0202edab0d5ad",
+   "cpus": 4,
+   "mem_gb": 12,
+   "hours": 1.5,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 3,
+   "command": "HEPML_NTASKS=4 <work_root>/bin/gates.sh ams",
+   "out": "<work_root>/runs/0907-T2-p0r4-ams-a",
+   "again": false,
+   "charged": 0.9722222222222222,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED"
+   },
+   "since": 1798517003.7124822,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-907-T2-p0r4-ams-a --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=12G --time=90 --output=<work_root>/runs/0907-T2-p0r4-ams-a/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%3 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 908,
+   "id": "9286999",
+   "owner": "L",
+   "name": "gates",
+   "commit": "4326132a2e03bf4e1705dd62e4c5d4ad87d5e94b",
+   "cpus": 2,
+   "mem_gb": 16,
+   "hours": 0.9,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 9,
+   "command": "bash <work_root>/bin/gates.sh static > $HEPML_OUT/static.txt 2>&1; a=$?; echo static $a; bash <work_root>/bin/gates.sh modules lane tests.contracts.test_ml_contract tests.contracts.test_ml_mutation_probe; b=$?; echo modules $b; exit $((a+b))",
+   "out": "<work_root>/runs/0908-L-gates",
+   "again": false,
+   "charged": 1.0777777777777777,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798517063.083751,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-908-L-gates --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=16G --time=54 --output=<work_root>/runs/0908-L-gates/slurm-%A_%a.log --export=ALL --no-requeue --array=0%9 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 909,
+   "id": "9287000",
+   "owner": "L",
+   "name": "torch",
+   "commit": "4326132a2e03bf4e1705dd62e4c5d4ad87d5e94b",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.7,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 4,
+   "command": "export HEPML_TASK=1; bash <work_root>/bin/gates.sh backends",
+   "out": "<work_root>/runs/0909-L-torch",
+   "again": false,
+   "charged": 0.9455555555555556,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798517063.2660003,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-909-L-torch --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=42 --output=<work_root>/runs/0909-L-torch/slurm-%A_%a.log --export=ALL --no-requeue --array=0%4 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 910,
+   "id": "9287002",
+   "owner": "L",
+   "name": "heldout",
+   "commit": "4326132a2e03bf4e1705dd62e4c5d4ad87d5e94b",
+   "cpus": 4,
+   "mem_gb": 12,
+   "hours": 0.5,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 3,
+   "command": "source <work_root>/bin/nodeenv.sh; export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1; for t in 0 1 2 3; do $PY -B docs/dev/hep-ml/lanes/l/studies/interval_toys.py . $HEPML_OUT/toys.$t.json 20261228 $t 4 1 held-out & p[$t]=$!; done; rc=0; for t in 0 1 2 3; do wait ${p[$t]} || rc=1; done; $PY -B docs/dev/hep-ml/lanes/l/studies/interval_toys.py --add $HEPML_OUT/toys.*.json > $HEPML_OUT/toys.txt || rc=1; $PY -B docs/dev/hep-ml/lanes/l/studies/broken_variants.py . $TMPDIR/v > $HEPML_OUT/variants.txt || rc=1; exit $rc",
+   "out": "<work_root>/runs/0910-L-heldout",
+   "again": false,
+   "charged": 0.5044444444444445,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798517063.5358953,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-910-L-heldout --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=12G --time=30 --output=<work_root>/runs/0910-L-heldout/slurm-%A_%a.log --export=ALL --no-requeue --array=0%3 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 911,
+   "id": "9287013",
+   "owner": "H",
+   "name": "static",
+   "commit": "825c7ab59f8d2f48bccf55ba1fc302d51d1ee0a1",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.75,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 2,
+   "command": "bash <work_root>/bin/gates.sh static",
+   "out": "<work_root>/runs/0911-H-static",
+   "again": false,
+   "charged": 0.4166666666666667,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798517121.0193706,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-911-H-static --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=45 --output=<work_root>/runs/0911-H-static/slurm-%A_%a.log --export=ALL --no-requeue --array=0%2 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 912,
+   "id": "9287014",
+   "owner": "H",
+   "name": "modules",
+   "commit": "825c7ab59f8d2f48bccf55ba1fc302d51d1ee0a1",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.0,
+   "ntasks": 4,
+   "tasks": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "parallel": 1,
+   "command": "bash <work_root>/bin/gates.sh modules lane tests.skills.test_cli_robustness tests.skills.test_cli_contract tests.skills.test_no_bytecode tests.tools.test_python_compat tests.tools.test_skill_scripts tests.tools.test_ci_plan",
+   "out": "<work_root>/runs/0912-H-modules",
+   "again": false,
+   "charged": 1.2677777777777777,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED"
+   },
+   "since": 1798517121.2058039,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-912-H-modules --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=60 --output=<work_root>/runs/0912-H-modules/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3%1 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0,
+    3
+   ]
+  },
+  {
+   "k": 913,
+   "id": "9287024",
+   "owner": "H",
+   "name": "backends",
+   "commit": "825c7ab59f8d2f48bccf55ba1fc302d51d1ee0a1",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.0,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh backends",
+   "out": "<work_root>/runs/0913-H-backends",
+   "again": false,
+   "charged": 3.0733333333333333,
+   "result": "cancelled",
+   "late": 0,
+   "states": {
+    "0": "CANCELLED",
+    "1": "COMPLETED"
+   },
+   "since": 1798517253.6898806,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-913-H-backends --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=60 --output=<work_root>/runs/0913-H-backends/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 914,
+   "id": "9287055",
+   "owner": "K",
+   "name": "static",
+   "commit": "4bb6f15535e8fd013aafeee46b8f6de518c3b316",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.6,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 10,
+   "command": "bash <work_root>/bin/gates.sh static",
+   "out": "<work_root>/runs/0914-K-static",
+   "again": false,
+   "charged": 0.3688888888888889,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798517278.3609273,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-914-K-static --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=36 --output=<work_root>/runs/0914-K-static/slurm-%A_%a.log --export=ALL --no-requeue --array=0%10 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 915,
+   "id": "9287056",
+   "owner": "K",
+   "name": "modules",
+   "commit": "4bb6f15535e8fd013aafeee46b8f6de518c3b316",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.7,
+   "ntasks": 4,
+   "tasks": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "parallel": 9,
+   "command": "bash <work_root>/bin/gates.sh modules lane",
+   "out": "<work_root>/runs/0915-K-modules",
+   "again": false,
+   "charged": 1.3777777777777778,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED"
+   },
+   "since": 1798517278.65428,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-915-K-modules --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=42 --output=<work_root>/runs/0915-K-modules/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3%9 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0,
+    3
+   ]
+  },
+  {
+   "k": 916,
+   "id": "9287057",
+   "owner": "K",
+   "name": "backends",
+   "commit": "4bb6f15535e8fd013aafeee46b8f6de518c3b316",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.6,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 5,
+   "command": "bash <work_root>/bin/gates.sh backends",
+   "out": "<work_root>/runs/0916-K-backends",
+   "again": false,
+   "charged": 2.668888888888889,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED"
+   },
+   "since": 1798517278.8656733,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-916-K-backends --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=36 --output=<work_root>/runs/0916-K-backends/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%5 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 917,
+   "id": "9287098",
+   "owner": "T2",
+   "name": "p0r4-ams-b",
+   "commit": "263f436a9145e88b72408f512ee0202edab0d5ad",
+   "cpus": 4,
+   "mem_gb": 12,
+   "hours": 1.5,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 3,
+   "command": "HEPML_TASK=$((HEPML_TASK+2)) HEPML_NTASKS=4 <work_root>/bin/gates.sh ams",
+   "out": "<work_root>/runs/0917-T2-p0r4-ams-b",
+   "again": false,
+   "charged": 2.0922222222222224,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED"
+   },
+   "since": 1798517408.1671548,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-917-T2-p0r4-ams-b --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=12G --time=90 --output=<work_root>/runs/0917-T2-p0r4-ams-b/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%3 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 918,
+   "id": "9287293",
+   "owner": "K",
+   "name": "static",
+   "commit": "db46dfebce7fe83871a99c9fa30aabd52a15de8a",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.5,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh static",
+   "out": "<work_root>/runs/0918-K-static",
+   "again": false,
+   "charged": 0.41888888888888887,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798518082.837597,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-918-K-static --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=30 --output=<work_root>/runs/0918-K-static/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 919,
+   "id": "9287294",
+   "owner": "K",
+   "name": "modules",
+   "commit": "db46dfebce7fe83871a99c9fa30aabd52a15de8a",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.5,
+   "ntasks": 4,
+   "tasks": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh modules lane",
+   "out": "<work_root>/runs/0919-K-modules",
+   "again": false,
+   "charged": 1.5566666666666666,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED"
+   },
+   "since": 1798518082.9994965,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-919-K-modules --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=30 --output=<work_root>/runs/0919-K-modules/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 920,
+   "id": "9287295",
+   "owner": "K",
+   "name": "variants",
+   "commit": "db46dfebce7fe83871a99c9fa30aabd52a15de8a",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.5,
+   "ntasks": 8,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "parallel": 24,
+   "command": "source <work_root>/bin/nodeenv.sh && $PY -B docs/dev/hep-ml/lanes/k/studies/broken_variants.py --part $HEPML_TASK --parts $HEPML_NTASKS --out $HEPML_OUT/variants-$HEPML_TASK.json",
+   "out": "<work_root>/runs/0920-K-variants",
+   "again": false,
+   "charged": 0.6977777777777778,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED"
+   },
+   "since": 1798518083.181174,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-920-K-variants --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=30 --output=<work_root>/runs/0920-K-variants/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 921,
+   "id": "9287537",
+   "owner": "T2",
+   "name": "p0r4-steps",
+   "commit": "263f436a9145e88b72408f512ee0202edab0d5ad",
+   "cpus": 2,
+   "mem_gb": 6,
+   "hours": 1.0,
+   "ntasks": 5,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/lanes/t2/release-test/job.sh <top> <work_root>/lanes/t2/release-test/frozen",
+   "out": "<work_root>/runs/0921-T2-p0r4-steps",
+   "again": false,
+   "charged": 2.3377777777777777,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED"
+   },
+   "since": 1798518524.3427987,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-921-T2-p0r4-steps --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=6G --time=60 --output=<work_root>/runs/0921-T2-p0r4-steps/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 922,
+   "id": "9287554",
+   "owner": "K",
+   "name": "static",
+   "commit": "614b7bf2e8a45824b77f441785a5970f81559a04",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.5,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh static",
+   "out": "<work_root>/runs/0922-K-static",
+   "again": false,
+   "charged": 0.41,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798518662.9408798,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-922-K-static --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=30 --output=<work_root>/runs/0922-K-static/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 923,
+   "id": "9287555",
+   "owner": "K",
+   "name": "modules",
+   "commit": "614b7bf2e8a45824b77f441785a5970f81559a04",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.5,
+   "ntasks": 4,
+   "tasks": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh modules lane",
+   "out": "<work_root>/runs/0923-K-modules",
+   "again": false,
+   "charged": 1.4255555555555555,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED"
+   },
+   "since": 1798518663.1244261,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-923-K-modules --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=30 --output=<work_root>/runs/0923-K-modules/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 924,
+   "id": "9288259",
+   "owner": "K",
+   "name": "backends",
+   "commit": "614b7bf2e8a45824b77f441785a5970f81559a04",
+   "cpus": 4,
+   "mem_gb": 32,
+   "hours": 1.2,
+   "ntasks": 2,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh backends",
+   "out": "<work_root>/runs/0924-K-backends",
+   "again": true,
+   "charged": 4.367777777777778,
+   "result": "cancelled",
+   "late": 0,
+   "states": {
+    "0": "CANCELLED"
+   },
+   "since": 1798520849.582023,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-924-K-backends --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=32G --time=72 --output=<work_root>/runs/0924-K-backends/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "first": {
+    "id": "9287556",
+    "states": {
+     "0": "TIMEOUT",
+     "1": "COMPLETED"
+    }
+   },
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 925,
+   "id": "9287557",
+   "owner": "K",
+   "name": "variants",
+   "commit": "614b7bf2e8a45824b77f441785a5970f81559a04",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.5,
+   "ntasks": 8,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "parallel": 24,
+   "command": "source <work_root>/bin/nodeenv.sh && $PY -B docs/dev/hep-ml/lanes/k/studies/broken_variants.py --part $HEPML_TASK --parts $HEPML_NTASKS --out $HEPML_OUT/variants-$HEPML_TASK.json",
+   "out": "<work_root>/runs/0925-K-variants",
+   "again": false,
+   "charged": 1.07,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED"
+   },
+   "since": 1798518663.5323496,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-925-K-variants --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=30 --output=<work_root>/runs/0925-K-variants/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 926,
+   "id": "9287569",
+   "owner": "K",
+   "name": "repeat",
+   "commit": "614b7bf2e8a45824b77f441785a5970f81559a04",
+   "cpus": 4,
+   "mem_gb": 8,
+   "hours": 0.2,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "source <work_root>/bin/nodeenv.sh && cd docs/dev/hep-ml/lanes/k/studies && $PY -B acceptance_study.py sculpting --seed 30105 --runs 100 --amount 0.5 --jobs $HEPML_CPUS --out $HEPML_OUT/r",
+   "out": "<work_root>/runs/0926-K-repeat",
+   "again": false,
+   "charged": 0.16111111111111112,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798518671.3939908,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-926-K-repeat --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=8G --time=12 --output=<work_root>/runs/0926-K-repeat/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 927,
+   "id": "9287766",
+   "owner": "H",
+   "name": "static",
+   "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.5,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh static",
+   "out": "<work_root>/runs/0927-H-static",
+   "again": false,
+   "charged": 0.39222222222222225,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798518719.3402684,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-927-H-static --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=30 --output=<work_root>/runs/0927-H-static/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 928,
+   "id": "9287767",
+   "owner": "H",
+   "name": "modules",
+   "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.5,
+   "ntasks": 4,
+   "tasks": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh modules lane tests.skills.test_cli_robustness tests.skills.test_cli_contract tests.skills.test_no_bytecode tests.tools.test_python_compat tests.tools.test_skill_scripts tests.tools.test_ci_plan",
+   "out": "<work_root>/runs/0928-H-modules",
+   "again": false,
+   "charged": 1.3722222222222222,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED"
+   },
+   "since": 1798518719.5509403,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-928-H-modules --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=30 --output=<work_root>/runs/0928-H-modules/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 929,
+   "id": "9287768",
+   "owner": "H",
+   "name": "backends",
+   "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.2,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 10,
+   "command": "bash <work_root>/bin/gates.sh backends",
+   "out": "<work_root>/runs/0929-H-backends",
+   "again": false,
+   "charged": 3.238888888888889,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED"
+   },
+   "since": 1798518719.9865499,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-929-H-backends --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=72 --output=<work_root>/runs/0929-H-backends/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%10 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 930,
+   "id": "9287785",
+   "owner": "H",
+   "name": "readers",
+   "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.4,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 16,
+   "command": "source <work_root>/bin/nodeenv.sh && $PY tools/run_required_backends.py --require pyarrow,uproot,awkward,pyhf --modules tests.skills.hep_ml.test_table_reader,tests.skills.hep_ml.test_table_reader_columnar,tests.skills.hep_ml.test_apply_bdt_formats,tests.skills.hep_ml.test_training_data_columnar,tests.skills.hep_ml.test_score_systematics --out $HEPML_OUT/readers.json",
+   "out": "<work_root>/runs/0930-H-readers",
+   "again": false,
+   "charged": 0.03333333333333333,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798518831.015838,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-930-H-readers --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=24 --output=<work_root>/runs/0930-H-readers/slurm-%A_%a.log --export=ALL --no-requeue --array=0%16 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 931,
+   "id": "9287806",
+   "owner": "K",
+   "name": "readers",
+   "commit": "614b7bf2e8a45824b77f441785a5970f81559a04",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.3,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "source <work_root>/bin/nodeenv.sh && p=tests.skills.hep_ml; $PY tools/run_required_backends.py --require pyarrow,uproot,awkward,pyhf --modules $p.test_table_reader,$p.test_table_reader_columnar,$p.test_apply_bdt_formats,$p.test_training_data_columnar,$p.test_score_systematics,$p.test_weak_supervision_tests --out $HEPML_OUT/readers.json",
+   "out": "<work_root>/runs/0931-K-readers",
+   "again": false,
+   "charged": 0.058888888888888886,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798519054.5368512,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-931-K-readers --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=18 --output=<work_root>/runs/0931-K-readers/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 932,
+   "id": "9287846",
+   "owner": "K",
+   "name": "static",
+   "commit": "cd4d5aa055d32dbbce4b956316b8f32dbfcecf67",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.4,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh static",
+   "out": "<work_root>/runs/0932-K-static",
+   "again": false,
+   "charged": 0.3811111111111111,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798519091.495724,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-932-K-static --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=24 --output=<work_root>/runs/0932-K-static/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 933,
+   "id": "9287861",
+   "owner": "L",
+   "name": "gates",
+   "commit": "786523be2e03c598dca6312424add089066a47d4",
+   "cpus": 2,
+   "mem_gb": 16,
+   "hours": 0.9,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/bin/gates.sh static > $HEPML_OUT/static.txt 2>&1; a=$?; echo static $a; bash <work_root>/bin/gates.sh modules lane tests.contracts.test_ml_contract tests.contracts.test_ml_mutation_probe; b=$?; echo modules $b; exit $((a+b))",
+   "out": "<work_root>/runs/0933-L-gates",
+   "again": false,
+   "charged": 1.0505555555555555,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798519154.3444848,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-933-L-gates --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=16G --time=54 --output=<work_root>/runs/0933-L-gates/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 934,
+   "id": "9287862",
+   "owner": "L",
+   "name": "torch",
+   "commit": "786523be2e03c598dca6312424add089066a47d4",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.7,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "export HEPML_TASK=1; bash <work_root>/bin/gates.sh backends",
+   "out": "<work_root>/runs/0934-L-torch",
+   "again": false,
+   "charged": 1.8655555555555556,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798519154.515708,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-934-L-torch --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=42 --output=<work_root>/runs/0934-L-torch/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 935,
+   "id": "9288044",
+   "owner": "FIX-5",
+   "name": "static3",
+   "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.3,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh train 27e173696ccfc0bae0f86921f6f4e8c708d0df51 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0935-FIX-5-static3",
+   "again": false,
+   "charged": 0.3933333333333333,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798519636.010429,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-935-FIX-5-static3 --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=18 --output=<work_root>/runs/0935-FIX-5-static3/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 936,
+   "id": "9288045",
+   "owner": "FIX-5",
+   "name": "tests3",
+   "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+   "cpus": 2,
+   "mem_gb": 12,
+   "hours": 0.6,
+   "ntasks": 6,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/lanes/fix-5/gates2.sh 27e173696ccfc0bae0f86921f6f4e8c708d0df51 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0936-FIX-5-tests3",
+   "again": false,
+   "charged": 2.0055555555555555,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED"
+   },
+   "since": 1798519636.1742415,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-936-FIX-5-tests3 --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=12G --time=36 --output=<work_root>/runs/0936-FIX-5-tests3/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 937,
+   "id": "9288183",
+   "owner": "K",
+   "name": "bdt",
+   "commit": "614b7bf2e8a45824b77f441785a5970f81559a04",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.35,
+   "ntasks": 4,
+   "tasks": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "parallel": 12,
+   "command": "source <work_root>/bin/nodeenv.sh; W=<work_root>; k=$HEPML_TASK; c=$($PY $W/bin/backend_shard.py bdt-backend $k 4) || exit 1; echo \"$c\" > $HEPML_OUT/bdt.$k.cmd; eval \"$PY $c $HEPML_OUT/bdt.$k.json\"",
+   "out": "<work_root>/runs/0937-K-bdt",
+   "again": false,
+   "charged": 1.7655555555555555,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED"
+   },
+   "since": 1798520410.411313,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-937-K-bdt --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=21 --output=<work_root>/runs/0937-K-bdt/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 938,
+   "id": "9288417",
+   "owner": "TRAIN-30",
+   "name": "gates",
+   "commit": "ea9aa7e9b12776917acb7549bcc605ead29f07cb",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.0,
+   "ntasks": 12,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh train 3583459cde64c7a702eeb4dab168cf8e7b36093e 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0938-TRAIN-30-gates",
+   "again": false,
+   "charged": 4.9944444444444445,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED",
+    "8": "COMPLETED",
+    "9": "COMPLETED",
+    "10": "COMPLETED",
+    "11": "COMPLETED"
+   },
+   "since": 1798521230.7657757,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-938-TRAIN-30-gates --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=60 --output=<work_root>/runs/0938-TRAIN-30-gates/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7,8,9,10,11%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 939,
+   "id": "9289601",
+   "owner": "H",
+   "name": "study-2",
+   "commit": "05dcac6ff2f22717e523306e139ca77b5fcfa241",
+   "cpus": 4,
+   "mem_gb": 24,
+   "hours": 1.0,
+   "ntasks": 5,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "parallel": 12,
+   "command": "source <work_root>/bin/nodeenv.sh && bash docs/dev/hep-ml/lanes/h/studies/run_study.sh $HEPML_TASK $HEPML_OUT",
+   "out": "<work_root>/runs/0939-H-study-2",
+   "again": false,
+   "charged": 2.6266666666666665,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED"
+   },
+   "since": 1798522782.722234,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-939-H-study-2 --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=24G --time=60 --output=<work_root>/runs/0939-H-study-2/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    4
+   ]
+  },
+  {
+   "k": 940,
+   "id": "9289602",
+   "owner": "H",
+   "name": "support",
+   "commit": "05dcac6ff2f22717e523306e139ca77b5fcfa241",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 2.0,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 12,
+   "command": "source <work_root>/bin/nodeenv.sh && bash docs/dev/hep-ml/lanes/h/studies/run_study.sh $((HEPML_TASK+6)) $HEPML_OUT",
+   "out": "<work_root>/runs/0940-H-support",
+   "again": false,
    "charged": 0.0,
    "result": null,
    "late": 0,
    "states": {
-    "0": "RUNNING"
+    "0": "RUNNING",
+    "1": "COMPLETED"
    },
-   "since": 1798512291.6599417,
+   "since": 1798522783.1598465,
    "tree": "",
-   "sbatch": "sbatch --parsable --job-name=hepml-885-T2-p0r3-steps-2 --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=6G --time=60 --output=<work_root>/runs/0885-T2-p0r3-steps-2/slurm-%A_%a.log --export=ALL --no-requeue --array=0%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23"
+   "sbatch": "sbatch --parsable --job-name=hepml-940-H-support --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=120 --output=<work_root>/runs/0940-H-support/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23"
+  },
+  {
+   "k": 941,
+   "id": "9289603",
+   "owner": "H",
+   "name": "variants-3",
+   "commit": "05dcac6ff2f22717e523306e139ca77b5fcfa241",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.5,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "source <work_root>/bin/nodeenv.sh && $PY -B docs/dev/hep-ml/lanes/h/studies/broken_variants.py $HEPML_OUT/broken_variants.json 4",
+   "out": "<work_root>/runs/0941-H-variants-3",
+   "again": false,
+   "charged": 0.7833333333333333,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798522783.3550441,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-941-H-variants-3 --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=90 --output=<work_root>/runs/0941-H-variants-3/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 942,
+   "id": "9289639",
+   "owner": "TRAIN-31",
+   "name": "gates",
+   "commit": "8e9dec7d4a8f8b142319d0a1c761ede1a000cf7d",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.0,
+   "ntasks": 12,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh train 821aec1eac4bff2d384b26766be954c5b336f274 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/0942-TRAIN-31-gates",
+   "again": false,
+   "charged": 7.835555555555556,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED",
+    "8": "COMPLETED",
+    "9": "COMPLETED",
+    "10": "COMPLETED",
+    "11": "COMPLETED"
+   },
+   "since": 1798522893.073729,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-942-TRAIN-31-gates --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=60 --output=<work_root>/runs/0942-TRAIN-31-gates/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7,8,9,10,11%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 943,
+   "id": "9290570",
+   "owner": "H",
+   "name": "variants-4",
+   "commit": "19926b0dd765822f039b3a9e72a23b760aa3fa4f",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.5,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "source <work_root>/bin/nodeenv.sh && $PY -B docs/dev/hep-ml/lanes/h/studies/broken_variants.py $HEPML_OUT/broken_variants.json 4",
+   "out": "<work_root>/runs/0943-H-variants-4",
+   "again": false,
+   "charged": 0.9011111111111111,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798523851.5575664,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-943-H-variants-4 --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=90 --output=<work_root>/runs/0943-H-variants-4/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 944,
+   "id": "9290571",
+   "owner": "H",
+   "name": "f1",
+   "commit": "19926b0dd765822f039b3a9e72a23b760aa3fa4f",
+   "cpus": 4,
+   "mem_gb": 24,
+   "hours": 0.7,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "source <work_root>/bin/nodeenv.sh && bash docs/dev/hep-ml/lanes/h/studies/run_study.sh 4 $HEPML_OUT",
+   "out": "<work_root>/runs/0944-H-f1",
+   "again": false,
+   "charged": 0.33444444444444443,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798523851.7750442,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-944-H-f1 --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=24G --time=42 --output=<work_root>/runs/0944-H-f1/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
   }
  ],
- "next_job": 886,
+ "next_job": 945,
  "trains": [
   {
    "n": 1,
@@ -30735,6 +32736,51 @@
    "conflicts": {},
    "result": "pass",
    "head": "08125514168d618b7cb484035b5713b852277341"
+  },
+  {
+   "n": 29,
+   "branch": "task/hep-ml-train-29",
+   "path": "<integration_worktree>-train-29",
+   "base": "2a2cee4c09785a561ba9d17b9cacad619d5f7435",
+   "lanes": [
+    "FIX-2"
+   ],
+   "merges": {
+    "FIX-2": "bac8365c97e13c39d98a2a1b866fff7ef47e60f6"
+   },
+   "conflicts": {},
+   "result": "pass",
+   "head": "27e173696ccfc0bae0f86921f6f4e8c708d0df51"
+  },
+  {
+   "n": 30,
+   "branch": "task/hep-ml-train-30",
+   "path": "<integration_worktree>-train-30",
+   "base": "3583459cde64c7a702eeb4dab168cf8e7b36093e",
+   "lanes": [
+    "FIX-5"
+   ],
+   "merges": {
+    "FIX-5": "c1af275672d8950474d635e013086dc10b571c96"
+   },
+   "conflicts": {},
+   "result": "pass",
+   "head": "ea9aa7e9b12776917acb7549bcc605ead29f07cb"
+  },
+  {
+   "n": 31,
+   "branch": "task/hep-ml-train-31",
+   "path": "<integration_worktree>-train-31",
+   "base": "821aec1eac4bff2d384b26766be954c5b336f274",
+   "lanes": [
+    "L"
+   ],
+   "merges": {
+    "L": "84722ddb1f066966f2025f4234304d851ab172fb"
+   },
+   "conflicts": {},
+   "result": "pass",
+   "head": "8e9dec7d4a8f8b142319d0a1c761ede1a000cf7d"
   }
  ],
  "log": [
@@ -32044,11 +34090,101 @@
   "2026-12-29 02:51 FIX-2 G8 pass at 7676093c by hand",
   "2026-12-29 02:51 FIX-2 G9 pass at 7676093c no quoted publication",
   "2026-12-29 02:51 FIX-2 ACC pass at 7676093c all rows of port-card.md with a limit met",
-  "2026-12-29 02:53 train 28: ['FIX-3'] pass"
+  "2026-12-29 02:53 train 28: ['FIX-3'] pass",
+  "2026-12-29 03:03 FIX-2 REVIEW pass at 7676093c G2 complete only at 4e9f9e5c0, full bdt set not run on the unit: rest on train 29",
+  "2026-12-29 03:03 FIX-2: ready at 7676093c",
+  "2026-12-29 03:03 FIX-5: follow-up of FIX-2: whole-group permutation in check_training_inputs.py, default kind of groups in generative_report.py",
+  "2026-12-29 03:06 train 29: ['FIX-2'] open",
+  "2026-12-29 03:13 L: parked -> building author, 2026-12-29: do the three packages L, K, H",
+  "2026-12-29 03:13 H: parked -> building author, 2026-12-29: do the three packages L, K, H",
+  "2026-12-29 03:13 K: parked -> building author, 2026-12-29: do the three packages L, K, H",
+  "2026-12-29 03:13 FIX-6: bring back the places of lanes H, K, L that FIX-3 removed (author, 2026-12-29: do L, K, H)",
+  "2026-12-29 03:13 FIX-6: waiting -> dropped not needed: each lane brings its own places back",
+  "2026-12-29 03:21 train 29: ['FIX-2'] pass",
+  "2026-12-29 04:09 FIX-5 G1 pass at 0187b303 run 897: 31 passed, 2 skipped (need a command-line client)",
+  "2026-12-29 04:09 FIX-5 G2 pass at 0187b303 run 898: all lane modules and the examples, integration and contract tests of the trains; evals 126 tests on the login node",
+  "2026-12-29 04:09 FIX-5 G3 pass at 0187b303 run 898: whole bdt and torch lists of tests.yml, readers",
+  "2026-12-29 04:09 FIX-5 G4 pass at 0187b303 run 897, against 27e173696",
+  "2026-12-29 04:09 FIX-5 G5 pass at 0187b303 part of G1",
+  "2026-12-29 04:09 FIX-5 G6 pass at 0187b303 part of G1",
+  "2026-12-29 04:09 FIX-5 G7 pass at 0187b303 8998 and 16886 bytes",
+  "2026-12-29 04:09 FIX-5 G8 pass at 0187b303 test_cli_robustness and the tests of the changed scripts in G2; check_training_inputs and generative_report by hand; a wrong same_group_kind gives exit 2",
+  "2026-12-29 04:09 FIX-5 G9 na at 0187b303 no statement from a publication",
+  "2026-12-29 04:09 FIX-5 ACC pass at 0187b303 21 of 21 rows with a limit met",
+  "2026-12-29 04:10 FIX-5: waiting -> building ",
+  "2026-12-29 04:10 FIX-5: building -> review ",
+  "2026-12-29 04:22 FIX-5: review -> building review 1: 1 major (rate for unequal run sizes on the page)",
+  "2026-12-29 05:01 H G4 pass at a0a2a347 check_wiring --since 27e173696 at this head, no finding",
+  "2026-12-29 05:01 H G7 pass at a0a2a347 SKILL.md 8998, with ml-analysis.md 16953 bytes; training page 17545",
+  "2026-12-29 05:01 H G9 pass at a0a2a347 three papers read in full on 2026-12-29, statements on the page checked at the place",
+  "2026-12-29 05:01 H ACC pass at a0a2a347 all rows of the card met; study at 765bd36ee, rows C1 and D4 at fdbeb58f9; the script and core did not change since",
+  "2026-12-29 05:01 H G1 pass at a0a2a347 static part at this head: 31 pass, 0 fail, 2 skipped by --no-cli",
+  "2026-12-29 05:01 H G2 pass at a0a2a347 lane level at this head, out.0 to out.3, 126 modules, 0 failing ids",
+  "2026-12-29 05:01 H G3 pass at a0a2a347 bdt 742 and torch 502 tests (out.1) at this head; readers 120 tests at this head in runs/0930-H-readers",
+  "2026-12-29 05:01 H G5 pass at a0a2a347 layering, ownership, packaging, routing and naming are checks of the static part",
+  "2026-12-29 05:01 H G6 pass at a0a2a347 reference inventory regenerated, check passes in the static part",
+  "2026-12-29 05:01 H G8 pass at a0a2a347 exit codes, missing backend, inconclusive, interruption and damaged input are tests of test_omnifold_train at this head",
+  "2026-12-29 05:01 H G9 pass at a0a2a347 three papers read in full on 2026-12-29, statements on the page checked at the place",
+  "2026-12-29 05:01 H ACC pass at a0a2a347 all rows of the card met; study at 765bd36ee, rows C1 and D4 at fdbeb58f9; the script and core did not change since",
+  "2026-12-29 05:02 H: building -> review ",
+  "2026-12-29 05:06 FIX-5 G1 pass at 64e5fdc7 run 935: 31 passed, 2 skipped (need a command-line client)",
+  "2026-12-29 05:06 FIX-5 G2 pass at 64e5fdc7 run 936: 143 lane, example, integration and contract modules; evals 126 tests on the login node",
+  "2026-12-29 05:06 FIX-5 G3 pass at 64e5fdc7 run 936: whole bdt and torch lists of tests.yml, readers",
+  "2026-12-29 05:06 FIX-5 G4 pass at 64e5fdc7 run 935, against 27e173696",
+  "2026-12-29 05:06 FIX-5 G5 pass at 64e5fdc7 part of G1",
+  "2026-12-29 05:06 FIX-5 G6 pass at 64e5fdc7 part of G1",
+  "2026-12-29 05:06 FIX-5 G7 pass at 64e5fdc7 sizes in the evidence",
+  "2026-12-29 05:06 FIX-5 G8 pass at 64e5fdc7 test_cli_robustness and the tests of the changed scripts in G2; the note of the finding is tested through the tool",
+  "2026-12-29 05:06 FIX-5 G9 na at 64e5fdc7 no statement from a publication",
+  "2026-12-29 05:06 FIX-5 ACC pass at 64e5fdc7 round 2 of card.md",
+  "2026-12-29 05:07 FIX-5: building -> review ",
+  "2026-12-29 05:07 hepml-924-K-backends: resubmitted as 9288259 after ['TIMEOUT']",
+  "2026-12-29 05:11 FIX-5 REVIEW pass at 64e5fdc7 ",
+  "2026-12-29 05:11 L G1 pass at 786523be ",
+  "2026-12-29 05:11 FIX-5: ready at 64e5fdc7",
+  "2026-12-29 05:11 L G2 pass at 786523be ",
+  "2026-12-29 05:11 L G3 pass at 786523be ",
+  "2026-12-29 05:11 L G4 pass at 786523be ",
+  "2026-12-29 05:11 L G5 pass at 786523be ",
+  "2026-12-29 05:11 L G6 pass at 786523be ",
+  "2026-12-29 05:11 L G7 pass at 786523be ",
+  "2026-12-29 05:11 L G8 pass at 786523be ",
+  "2026-12-29 05:11 L G9 pass at 786523be ",
+  "2026-12-29 05:11 L ACC pass at 786523be ",
+  "2026-12-29 05:13 train 30: ['FIX-5'] open",
+  "2026-12-29 05:13 K G1 pass at cd4d5aa0 run 932 at this head: 31 passed, 2 skipped (need a command-line client)",
+  "2026-12-29 05:13 K G2 pass at cd4d5aa0 run 923, tasks 0 to 3: 126 lane modules, 2315 tests, no failure; ran at 614b7bf2e; the head adds only two record files in lanes/k",
+  "2026-12-29 05:13 K G3 pass at cd4d5aa0 whole bdt list in four parts (run 937), torch list (run 924 task 1), readers (run 931); the unsplit bdt job 924 task 0 ran into its time limit; ran at 614b7bf2e; the head adds only two record files in lanes/k",
+  "2026-12-29 05:13 K G4 pass at cd4d5aa0 at this head, against 27e173696",
+  "2026-12-29 05:13 K G5 pass at cd4d5aa0 part of G1, run 932 at this head",
+  "2026-12-29 05:13 K G6 pass at cd4d5aa0 part of G1, run 932 at this head",
+  "2026-12-29 05:13 L: building -> review ",
+  "2026-12-29 05:13 K G7 pass at cd4d5aa0 8998 bytes; 16915 with ml-analysis.md",
+  "2026-12-29 05:13 H: review -> building review 1: 1 critical (ok for measured events outside the simulation), 2 major",
+  "2026-12-29 05:13 K G8 pass at cd4d5aa0 bad input, two missing packages, inconclusive; exit 1 in run 926; ran at 614b7bf2e; the head adds only two record files in lanes/k",
+  "2026-12-29 05:13 K G9 na at cd4d5aa0 the diff has no statement from a publication",
+  "2026-12-29 05:13 K ACC pass at cd4d5aa0 10 counted rows met (run 889, 890 at 1527a14ae; row S repeated at 614b7bf2e with the same numbers, the others not); duplicates in the test module; 40 of 40 broken variants caught at 614b7bf2e",
+  "2026-12-29 05:14 K: building -> review ",
+  "2026-12-29 05:25 L REVIEW pass at d6efa4ee ",
+  "2026-12-29 05:26 L may edit plugins/hep-research/CHANGELOG.md: references to and shared tests of L's own tool, put back after L was parked; one CHANGELOG line and the README count; review 2 found no fault",
+  "2026-12-29 05:26 L may edit plugins/hep-research/skills/hep-ml/README.md: references to and shared tests of L's own tool, put back after L was parked; one CHANGELOG line and the README count; review 2 found no fault",
+  "2026-12-29 05:26 L may edit plugins/hep-research/skills/hep-ml/assets/inference.py: references to and shared tests of L's own tool, put back after L was parked; one CHANGELOG line and the README count; review 2 found no fault",
+  "2026-12-29 05:26 L may edit plugins/hep-research/skills/hep-ml/references/detector-signal-ml.md: references to and shared tests of L's own tool, put back after L was parked; one CHANGELOG line and the README count; review 2 found no fault",
+  "2026-12-29 05:26 L may edit plugins/hep-research/skills/hep-ml/references/ml-analysis.md: references to and shared tests of L's own tool, put back after L was parked; one CHANGELOG line and the README count; review 2 found no fault",
+  "2026-12-29 05:26 L may edit plugins/hep-research/tests/skills/hep_ml/fixtures/interfaces/scored_sample_other_tool.csv: references to and shared tests of L's own tool, put back after L was parked; one CHANGELOG line and the README count; review 2 found no fault",
+  "2026-12-29 05:26 L may edit plugins/hep-research/tests/skills/hep_ml/interface_checks.py: references to and shared tests of L's own tool, put back after L was parked; one CHANGELOG line and the README count; review 2 found no fault",
+  "2026-12-29 05:26 L may edit plugins/hep-research/tests/skills/hep_ml/test_interfaces.py: references to and shared tests of L's own tool, put back after L was parked; one CHANGELOG line and the README count; review 2 found no fault",
+  "2026-12-29 05:26 L may edit plugins/hep-research/tests/skills/hep_ml/test_lane_p1.py: references to and shared tests of L's own tool, put back after L was parked; one CHANGELOG line and the README count; review 2 found no fault",
+  "2026-12-29 05:26 L may edit plugins/hep-research/tests/skills/test_cli_robustness.py: references to and shared tests of L's own tool, put back after L was parked; one CHANGELOG line and the README count; review 2 found no fault",
+  "2026-12-29 05:26 L: ready at d6efa4ee",
+  "2026-12-29 05:33 train 30: ['FIX-5'] pass",
+  "2026-12-29 05:41 train 31: ['L'] open",
+  "2026-12-29 05:57 K: review -> building review 1: 1 major (pooled cut sometimes called sculpting), 6 minor",
+  "2026-12-29 06:12 train 31: ['L'] pass"
  ],
  "session": {
   "id": "orch-1",
-  "time": 1798512825.5825946
+  "time": 1798524882.9981759
  },
  "units": {
   "T0": {
@@ -33263,9 +35399,70 @@
    "rows_not_run": []
   },
   "H": {
-   "status": "parked",
-   "gates": {},
-   "why": "budget: not started, the hours left for lanes do not cover it"
+   "status": "building",
+   "gates": {
+    "G4": {
+     "result": "pass",
+     "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+     "evidence": "<work_root>/lanes/h/evidence/wiring.json",
+     "why": "check_wiring --since 27e173696 at this head, no finding"
+    },
+    "G7": {
+     "result": "pass",
+     "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+     "evidence": "<work_root>/lanes/h/evidence/sizes.txt",
+     "why": "SKILL.md 8998, with ml-analysis.md 16953 bytes; training page 17545"
+    },
+    "G9": {
+     "result": "pass",
+     "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+     "evidence": "<integration_worktree>-h/plugins/hep-research/docs/dev/hep-ml/lanes/h/sources.md",
+     "why": "three papers read in full on 2026-12-29, statements on the page checked at the place"
+    },
+    "ACC": {
+     "result": "pass",
+     "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+     "evidence": "<integration_worktree>-h/plugins/hep-research/docs/dev/hep-ml/lanes/h/studies/result.json",
+     "why": "all rows of the card met; study at 765bd36ee, rows C1 and D4 at fdbeb58f9; the script and core did not change since"
+    },
+    "G1": {
+     "result": "pass",
+     "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+     "evidence": "<work_root>/runs/0927-H-static/out.0",
+     "why": "static part at this head: 31 pass, 0 fail, 2 skipped by --no-cli"
+    },
+    "G2": {
+     "result": "pass",
+     "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+     "evidence": "<work_root>/runs/0928-H-modules/out.0",
+     "why": "lane level at this head, out.0 to out.3, 126 modules, 0 failing ids"
+    },
+    "G3": {
+     "result": "pass",
+     "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+     "evidence": "<work_root>/runs/0929-H-backends/out.0",
+     "why": "bdt 742 and torch 502 tests (out.1) at this head; readers 120 tests at this head in runs/0930-H-readers"
+    },
+    "G5": {
+     "result": "pass",
+     "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+     "evidence": "<work_root>/runs/0927-H-static/out.0",
+     "why": "layering, ownership, packaging, routing and naming are checks of the static part"
+    },
+    "G6": {
+     "result": "pass",
+     "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+     "evidence": "<work_root>/runs/0927-H-static/out.0",
+     "why": "reference inventory regenerated, check passes in the static part"
+    },
+    "G8": {
+     "result": "pass",
+     "commit": "a0a2a34713ddd0acce4eb7e55741986544495859",
+     "evidence": "<work_root>/runs/0929-H-backends/out.0",
+     "why": "exit codes, missing backend, inconclusive, interruption and damaged input are tests of test_omnifold_train at this head"
+    }
+   },
+   "why": "review 1: 1 critical (ok for measured events outside the simulation), 2 major"
   },
   "I": {
    "status": "done",
@@ -33422,75 +35619,159 @@
    "rows_not_run": []
   },
   "K": {
-   "status": "parked",
-   "gates": {},
-   "why": "budget: not started, the hours left for lanes do not cover it"
+   "status": "building",
+   "gates": {
+    "G1": {
+     "result": "pass",
+     "commit": "cd4d5aa055d32dbbce4b956316b8f32dbfcecf67",
+     "evidence": "<work_root>/runs/0932-K-static/check-run-2026-12-29T044354Z.json",
+     "why": "run 932 at this head: 31 passed, 2 skipped (need a command-line client)"
+    },
+    "G2": {
+     "result": "pass",
+     "commit": "cd4d5aa055d32dbbce4b956316b8f32dbfcecf67",
+     "evidence": "<work_root>/runs/0923-K-modules/modules.0.json",
+     "why": "run 923, tasks 0 to 3: 126 lane modules, 2315 tests, no failure; ran at 614b7bf2e; the head adds only two record files in lanes/k"
+    },
+    "G3": {
+     "result": "pass",
+     "commit": "cd4d5aa055d32dbbce4b956316b8f32dbfcecf67",
+     "evidence": "<work_root>/runs/0937-K-bdt/bdt.0.json",
+     "why": "whole bdt list in four parts (run 937), torch list (run 924 task 1), readers (run 931); the unsplit bdt job 924 task 0 ran into its time limit; ran at 614b7bf2e; the head adds only two record files in lanes/k"
+    },
+    "G4": {
+     "result": "pass",
+     "commit": "cd4d5aa055d32dbbce4b956316b8f32dbfcecf67",
+     "evidence": "<work_root>/lanes/k/evidence/G4-wiring.txt",
+     "why": "at this head, against 27e173696"
+    },
+    "G5": {
+     "result": "pass",
+     "commit": "cd4d5aa055d32dbbce4b956316b8f32dbfcecf67",
+     "evidence": "<work_root>/runs/0932-K-static/check-run-2026-12-29T044354Z.json",
+     "why": "part of G1, run 932 at this head"
+    },
+    "G6": {
+     "result": "pass",
+     "commit": "cd4d5aa055d32dbbce4b956316b8f32dbfcecf67",
+     "evidence": "<work_root>/runs/0932-K-static/check-run-2026-12-29T044354Z.json",
+     "why": "part of G1, run 932 at this head"
+    },
+    "G7": {
+     "result": "pass",
+     "commit": "cd4d5aa055d32dbbce4b956316b8f32dbfcecf67",
+     "evidence": "<work_root>/lanes/k/evidence/G7-sizes.txt",
+     "why": "8998 bytes; 16915 with ml-analysis.md"
+    },
+    "G8": {
+     "result": "pass",
+     "commit": "cd4d5aa055d32dbbce4b956316b8f32dbfcecf67",
+     "evidence": "<work_root>/lanes/k/evidence/G8-contract.txt",
+     "why": "bad input, two missing packages, inconclusive; exit 1 in run 926; ran at 614b7bf2e; the head adds only two record files in lanes/k"
+    },
+    "G9": {
+     "result": "na",
+     "commit": "cd4d5aa055d32dbbce4b956316b8f32dbfcecf67",
+     "evidence": null,
+     "why": "the diff has no statement from a publication"
+    },
+    "ACC": {
+     "result": "pass",
+     "commit": "cd4d5aa055d32dbbce4b956316b8f32dbfcecf67",
+     "evidence": "<integration_worktree>-k/plugins/hep-research/docs/dev/hep-ml/lanes/k/studies/rows-result.json",
+     "why": "10 counted rows met (run 889, 890 at 1527a14ae; row S repeated at 614b7bf2e with the same numbers, the others not); duplicates in the test module; 40 of 40 broken variants caught at 614b7bf2e"
+    }
+   },
+   "why": "review 1: 1 major (pooled cut sometimes called sculpting), 6 minor"
   },
   "L": {
-   "status": "parked",
+   "status": "done",
    "gates": {
     "G4": {
      "result": "pass",
-     "commit": "3ae820745e6bd645275dde97f2ad55ac92cdd250",
+     "commit": "786523be2e03c598dca6312424add089066a47d4",
      "evidence": "<work_root>/lanes/l/evidence/wiring.json",
      "why": ""
     },
     "G8": {
      "result": "pass",
-     "commit": "3ae820745e6bd645275dde97f2ad55ac92cdd250",
+     "commit": "786523be2e03c598dca6312424add089066a47d4",
      "evidence": "<work_root>/lanes/l/evidence/G8-exit-codes.json",
      "why": ""
     },
     "G1": {
      "result": "pass",
-     "commit": "3ae820745e6bd645275dde97f2ad55ac92cdd250",
+     "commit": "786523be2e03c598dca6312424add089066a47d4",
      "evidence": "<work_root>/lanes/l/evidence/G1-static.txt",
      "why": ""
     },
     "G2": {
      "result": "pass",
-     "commit": "3ae820745e6bd645275dde97f2ad55ac92cdd250",
+     "commit": "786523be2e03c598dca6312424add089066a47d4",
      "evidence": "<work_root>/lanes/l/evidence/G2-modules.json",
      "why": ""
     },
     "G3": {
-     "result": "na",
-     "commit": "3ae820745e6bd645275dde97f2ad55ac92cdd250",
-     "evidence": null,
-     "why": "no BDT training, PyTorch or backend file in the diff of the lane; the script needs only NumPy"
+     "result": "pass",
+     "commit": "786523be2e03c598dca6312424add089066a47d4",
+     "evidence": "<work_root>/lanes/l/evidence/G3-torch.json",
+     "why": ""
     },
     "G5": {
      "result": "pass",
-     "commit": "3ae820745e6bd645275dde97f2ad55ac92cdd250",
+     "commit": "786523be2e03c598dca6312424add089066a47d4",
      "evidence": "<work_root>/lanes/l/evidence/G5-G6.json",
      "why": ""
     },
     "G6": {
      "result": "pass",
-     "commit": "3ae820745e6bd645275dde97f2ad55ac92cdd250",
+     "commit": "786523be2e03c598dca6312424add089066a47d4",
      "evidence": "<work_root>/lanes/l/evidence/G5-G6.json",
      "why": ""
     },
     "G7": {
      "result": "pass",
-     "commit": "3ae820745e6bd645275dde97f2ad55ac92cdd250",
+     "commit": "786523be2e03c598dca6312424add089066a47d4",
      "evidence": "<work_root>/lanes/l/evidence/G7.json",
      "why": ""
     },
     "G9": {
      "result": "pass",
-     "commit": "3ae820745e6bd645275dde97f2ad55ac92cdd250",
+     "commit": "786523be2e03c598dca6312424add089066a47d4",
      "evidence": "<work_root>/lanes/l/evidence/G9.json",
      "why": ""
     },
     "ACC": {
      "result": "pass",
-     "commit": "3ae820745e6bd645275dde97f2ad55ac92cdd250",
+     "commit": "786523be2e03c598dca6312424add089066a47d4",
      "evidence": "<work_root>/lanes/l/evidence/ACC.json",
      "why": ""
+    },
+    "REVIEW": {
+     "result": "pass",
+     "commit": "d6efa4ee2f2852379ed170fc92187171fc8d341f",
+     "evidence": "<work_root>/lanes/l/review-2/review.json",
+     "why": "",
+     "own": "2854469affaf495e4afe9cd30267ddd476ef123134847e8193f5c076faff7b9a"
     }
    },
-   "why": "budget rule 3.9: declared 4 core-hours, limit 6, used 7.6; review 1 has 1 critical and 2 major open (lanes/l/review-1); branch task/hep-ml-l is kept"
+   "why": "",
+   "allowed": [
+    "plugins/hep-research/CHANGELOG.md",
+    "plugins/hep-research/skills/hep-ml/README.md",
+    "plugins/hep-research/skills/hep-ml/assets/inference.py",
+    "plugins/hep-research/skills/hep-ml/references/detector-signal-ml.md",
+    "plugins/hep-research/skills/hep-ml/references/ml-analysis.md",
+    "plugins/hep-research/tests/skills/hep_ml/fixtures/interfaces/scored_sample_other_tool.csv",
+    "plugins/hep-research/tests/skills/hep_ml/interface_checks.py",
+    "plugins/hep-research/tests/skills/hep_ml/test_interfaces.py",
+    "plugins/hep-research/tests/skills/hep_ml/test_lane_p1.py",
+    "plugins/hep-research/tests/skills/test_cli_robustness.py"
+   ],
+   "head": "d6efa4ee2f2852379ed170fc92187171fc8d341f",
+   "merge": "8e9dec7d4a8f8b142319d0a1c761ede1a000cf7d",
+   "merge_commit": "84722ddb1f066966f2025f4234304d851ab172fb",
+   "rows_not_run": []
   },
   "O1": {
    "status": "done",
@@ -34739,7 +37020,7 @@
    "merge_commit": "b0db74a3cd174df7a8c2600379ede6f13ae6dd9a"
   },
   "FIX-2": {
-   "status": "review",
+   "status": "done",
    "gates": {
     "G1": {
      "result": "pass",
@@ -34803,13 +37084,16 @@
     },
     "REVIEW": {
      "result": "pass",
-     "commit": "6b68a7bdb886e5c9e2d46a49532cc22b1d5162cc",
-     "evidence": "<work_root>/lanes/n1/fix-2/review-3/review.json",
-     "why": "",
-     "own": "54bcda85ae047f58aa9a6f7a2c869e7b39b52a317badf4b17ff2b5cc6bc84f72"
+     "commit": "7676093c1a50c4536837f11820427a05845c8f5f",
+     "evidence": "<work_root>/lanes/n1/fix-2/review-port/review.json",
+     "why": "G2 complete only at 4e9f9e5c0, full bdt set not run on the unit: rest on train 29",
+     "own": "d8c3eb0ab912ad7a9ad1e6eaa136521ea13598250d041270457a3689add1e1ce"
     }
    },
-   "why": ""
+   "why": "",
+   "head": "7676093c1a50c4536837f11820427a05845c8f5f",
+   "merge": "27e173696ccfc0bae0f86921f6f4e8c708d0df51",
+   "merge_commit": "bac8365c97e13c39d98a2a1b866fff7ef47e60f6"
   },
   "FIX-3": {
    "status": "done",
@@ -34891,6 +37175,87 @@
    "status": "building",
    "gates": {},
    "why": ""
+  },
+  "FIX-5": {
+   "status": "done",
+   "gates": {
+    "G1": {
+     "result": "pass",
+     "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+     "evidence": "<work_root>/lanes/fix-5/evidence/gates-2.txt",
+     "why": "run 935: 31 passed, 2 skipped (need a command-line client)"
+    },
+    "G2": {
+     "result": "pass",
+     "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+     "evidence": "<work_root>/lanes/fix-5/evidence/gates-2.txt",
+     "why": "run 936: 143 lane, example, integration and contract modules; evals 126 tests on the login node"
+    },
+    "G3": {
+     "result": "pass",
+     "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+     "evidence": "<work_root>/lanes/fix-5/evidence/gates-2.txt",
+     "why": "run 936: whole bdt and torch lists of tests.yml, readers"
+    },
+    "G4": {
+     "result": "pass",
+     "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+     "evidence": "<work_root>/lanes/fix-5/evidence/gates-2.txt",
+     "why": "run 935, against 27e173696"
+    },
+    "G5": {
+     "result": "pass",
+     "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+     "evidence": "<work_root>/lanes/fix-5/evidence/gates-2.txt",
+     "why": "part of G1"
+    },
+    "G6": {
+     "result": "pass",
+     "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+     "evidence": "<work_root>/lanes/fix-5/evidence/gates-2.txt",
+     "why": "part of G1"
+    },
+    "G7": {
+     "result": "pass",
+     "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+     "evidence": "<work_root>/lanes/fix-5/evidence/gates-2.txt",
+     "why": "sizes in the evidence"
+    },
+    "G8": {
+     "result": "pass",
+     "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+     "evidence": "<work_root>/lanes/fix-5/evidence/gates-2.txt",
+     "why": "test_cli_robustness and the tests of the changed scripts in G2; the note of the finding is tested through the tool"
+    },
+    "G9": {
+     "result": "na",
+     "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+     "evidence": "<work_root>/lanes/fix-5/evidence/gates-2.txt",
+     "why": "no statement from a publication"
+    },
+    "ACC": {
+     "result": "pass",
+     "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+     "evidence": "<work_root>/lanes/fix-5/evidence/acc-2.txt",
+     "why": "round 2 of card.md"
+    },
+    "REVIEW": {
+     "result": "pass",
+     "commit": "64e5fdc791e95efc90be993060feaad9764aa955",
+     "evidence": "<work_root>/lanes/fix-5/review-2/review.json",
+     "why": "",
+     "own": "9817f36102f269f5f362c672edc07691b9475c2d79f58df13b01f9b61ab8deed"
+    }
+   },
+   "why": "",
+   "head": "64e5fdc791e95efc90be993060feaad9764aa955",
+   "merge": "ea9aa7e9b12776917acb7549bcc605ead29f07cb",
+   "merge_commit": "c1af275672d8950474d635e013086dc10b571c96"
+  },
+  "FIX-6": {
+   "status": "dropped",
+   "gates": {},
+   "why": "not needed: each lane brings its own places back"
   }
  }
 }

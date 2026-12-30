@@ -137,10 +137,20 @@ was found; 3: nothing was found, but a check could not run or covers a part of t
   not enter the verdict, since files of different processes differ for good reason.
 - **Declare the group for the split and source tests.** With rows as units, the offsets of single runs look like a difference between the
   splits. A file that is itself the group cannot be judged.
-- **A split needs enough groups.** If the others together have 1.5 times as many, it can miss a value that whole groups share, and
-  a difference that this could explain is not decided (`too-few-groups`, exit 3). In 20 toys per case with 100 rows per run and small run
-  offsets, a feature moved by 1 standard deviation was found in none for 10 runs beside 50, in all for 20 beside 40; a move of 0.3
-  in none for 20 beside 100, 3 for 30 beside 150, 16 for 40 beside 200. 10 runs beside 50 did show a move of 3 in all.
+- **A split needs enough groups.** If the others together have 1.5 times as many, it can miss a value that whole groups share. A difference is
+  then a finding only if it is also larger than when the whole groups of the table are dealt out again at random
+  (`condition_for_few_groups`: `permutation`). At a level of 5% a flag shared by 10% of the runs was a false finding for 10 runs
+  beside 50 in 4.2% of 2,000 toys (14% without this condition). With 100 rows per run, small run offsets and a level of 1%, a move of 1
+  standard deviation was found in 100 of 100 toys, one of 0.3 in 78 for 10 runs beside 50 and in 99 for 20 beside 40.
+  - Below 8 effective groups in a part nothing is decided (`too-few-groups`, exit 3): 5 runs show no difference, however large.
+  - It assumes that nothing but chance decided which group went where. Folds and fractions of `make_grouped_splits.py` keep the level: 0.2% to 4.5% false
+    findings at 5% in 11 cases; their balancing makes the test find less, not more.
+  - Parts whose groups differ much in size (files with long and short runs, a split by time) can exceed the level if whole runs share a value. With a flag in
+    10% of the runs and no difference, 12 runs of 120 rows beside 60 of 30 were a false finding in 10% of 2,000 toys at a level of 5%, 12 of 200 beside 60 of 15
+    in 13%, as many as without this condition; 12 of 30 beside 60 of 120 in 3%. From a ratio of 2 of the mean sizes on, `group_size_ratio` and
+    a note say so: look for a value shared by the few largest runs before you act on the finding.
+  - Above 2,000 held-out groups, or a level per test below 0.00025, a wider condition is used (`missed-groups`), which ends as `too-few-groups` more often.
+    Near these limits a test takes up to a minute if it finds something or the table has more than a million rows.
 - **What the permuted labels do not see:** a copy under another id. It gets a label of its own, so the AUC stays 0.5 even for a table given
   twice. Exact copies under other ids are found by the check `duplicates`.
 - **One file for a class and process** cannot be compared with anything; `not_in_verdict` names it. If that holds for all of them, a comparison

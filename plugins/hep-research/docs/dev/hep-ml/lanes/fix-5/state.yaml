@@ -1,0 +1,13 @@
+unit: FIX-5
+status: round 2 built after review 1, waits for the look at the changes
+branch: task/hep-ml-fix-5
+base: 27e173696   # head of train 29, holds FIX-2 and FIX-3
+card_sha256: 822c18c79f2ebaac6476e396e8607a2b650d9a100ce444bab0c0bdb45bf59014   # limits fixed before the counted run; the word on "null" (E1) was made exact after the equality check found a change for groups in one file
+study: {run: 888, commit: 2028d45c2, results: dealt-groups-results.json, rows_with_a_limit: 21, met: 21}
+equal_outputs: {domain_shift_report: "3160 of 3160 (same_output.py, run 888)", split_test_and_generative_report: "504 of 504 (same_defaults.py, login node)"}
+broken_variants: {variants: 36, caught: 36, note: "three survived the first run and got tests"}
+review_1: {critical: 0, major: 1, minor: 2, fixed: [F5-1, F5-2, F5-3]}
+round_2: {sizes: different-sizes-results.json, equal_verdicts: "6460 of 6460, 1102 of them with fewer draws (same-verdicts-results.json)", broken_variants: "47 of 47 caught"}
+gates: "in the ledger of the driver, run on the head of this branch"
+core_hours: {study: 0.64, round_1: 4.32, limit_of_the_unit: 7.5}
+next_action: look at the changes of round 2

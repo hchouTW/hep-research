@@ -17,7 +17,7 @@ Configuration (JSON). Required:
                an energy, is left in place by shift and width.
                scan: further strengths for the smallest one found (default: strength times 1/4, 1/2, 2, 4)
 Optional, with the default: group_column (null; a name, or {"reference": a, "generated": b}): rows that are not independent, for example the
-  showers of one particle; same_group_kind (true; false: the groups of the two samples are different things, such as files beside runs); error_rate (0.05); minimum_power (0.8); power_repeats (200 at most, fewer when
+  showers of one particle; same_group_kind (null: false if the two columns have different names; false: the groups of the two samples are different things, such as files beside runs); error_rate (0.05); minimum_power (0.8); power_repeats (200 at most, fewer when
   the power is clearly above or below the required one); power_rows (20000);
   bins (20); tail_fraction (0.01); classifier ("logistic", or "bdt" with the extra bdt); pairs ("all", or a list of [a, b]);
   distance_scale ("reference-sd", "reference-max" or "none"); seed (1; set it before the first report and do not choose among seeds).
@@ -39,7 +39,7 @@ of both files are dealt out at random to two samples of the present sizes, and o
 cannot be exchanged: there is no power, and a report without findings is inconclusive.
 
 Output: one JSON object on stdout, also in --out: status, status_label, verdict (difference-found, no-difference-found, inconclusive),
-reasons, notes, findings, cells, power, not_seen, defaults_used, and generative_validation for write_ml_artifact.py.
+reasons, notes, findings, cells, power, not_seen, same_group_kind (the value used, null without groups in both files), defaults_used, and generative_validation for write_ml_artifact.py.
 Exit codes: 0 every test ran, found nothing and had the power in the bins where the feature varies; 1 difference found; 2 bad input; 3 inconclusive, or a package is missing.
 Run: python3 <plugin root>/skills/hep-ml/scripts/generative_report.py --reference FILE --generated FILE --config FILE
 """
@@ -105,7 +105,7 @@ LACKING_UNITS = 20         # if this concerns more units than this
 EARLY_REPEATS = 50         # after every 50 injections it is checked whether more are needed
 EARLY_LEVEL = 0.998        # confidence of the interval used for that
 MAX_CELLS = 2000
-DEFAULTS = {"group_column": None, "same_group_kind": True, "error_rate": 0.05, "minimum_power": 0.8, "power_repeats": 200,
+DEFAULTS = {"group_column": None, "same_group_kind": None, "error_rate": 0.05, "minimum_power": 0.8, "power_repeats": 200,
             "power_rows": 20_000, "bins": 20, "tail_fraction": 0.01, "classifier": "logistic", "pairs": "all",
             "distance_scale": "reference-sd", "seed": 1}
 NOT_SEEN = [
@@ -202,8 +202,8 @@ def checked_config(given) -> dict:
     for key, least, most in (("power_repeats", 20, 100_000), ("power_rows", 100, 10_000_000), ("bins", 2, 200), ("seed", 0, 2**63 - 1)):
         if not isinstance(config[key], int) or isinstance(config[key], bool) or not least <= config[key] <= most:
             raise InputError(f"{key}: a whole number from {least} to {most} is needed, not {config[key]!r}")
-    if not isinstance(config["same_group_kind"], bool):
-        raise InputError("same_group_kind: true or false")
+    if config["same_group_kind"] is not None and not isinstance(config["same_group_kind"], bool):
+        raise InputError("same_group_kind: null, true or false")
     for key, allowed in (("classifier", shift_report.CLASSIFIERS), ("distance_scale", ("reference-sd", "reference-max", "none"))):
         if config[key] not in allowed:
             raise InputError(f"{key}: one of {', '.join(allowed)}, not {config[key]!r}")
@@ -223,6 +223,9 @@ def checked_config(given) -> dict:
     if any(g in names for g in group):
         raise InputError("group_column: a feature cannot name the groups")
     config["group_column"] = group
+    config["kind_from_names"] = config["same_group_kind"] is None
+    if config["kind_from_names"]:
+        config["same_group_kind"] = None in group or group[0] == group[1]
     return config
 
 
@@ -1151,9 +1154,9 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
         notes.append(f"{copies['repeated_generated']:.1%} of the generated rows occur more than once in the generated file ({copies['repeated_reference']:.1%} in full "
                      "simulation): a generator that repeats itself, or a resampled file, whose rows are not independent")
     names_of_groups = config["group_column"]
-    if None not in names_of_groups and names_of_groups[0] != names_of_groups[1] and any(d.startswith("same_group_kind") for d in config["defaults_used"]):
-        notes.append(f"the groups of the two samples ({' and '.join(names_of_groups)}) count as of one kind; set same_group_kind to false if they are different things, such as "
-                     "files and runs, or equal samples can look different")
+    if None not in names_of_groups and names_of_groups[0] != names_of_groups[1] and config["kind_from_names"]:
+        notes.append(f"the groups of the two samples ({' and '.join(names_of_groups)}) count as of different kinds, because the columns have different names. That "
+                     "costs power. If they are one kind of thing, such as runs in both files, set same_group_kind to true")
     if any(outside.values()):
         notes.append(f"outside every condition bin and not compared: {outside['reference']} rows of full simulation, {outside['generated']} generated rows")
     if not config["conditions"]:
@@ -1185,6 +1188,7 @@ def compare(config: dict, reference: dict, generated: dict, with_power: bool = T
         "power": power, "cells": entries, "outside": outside, "shared_events": copies, "not_seen": not_seen,
         "assumption": "independent rows or groups; full simulation that the generator was not trained on",
         "generative_validation": validation_block(config, verdict, reasons, findings, entries, power, not_seen, fixed),
+        "same_group_kind": None if reference["groups"] is None or generated["groups"] is None else config["same_group_kind"],
         "defaults_used": config["defaults_used"], "seed": config["seed"]}
 
 
