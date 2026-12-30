@@ -12583,3 +12583,43 @@ public suite. The two statistics evaluations do not use the verification step.
 
 Reports: `docs/dev/hep-review/g4-report.md`, `docs/dev/review-precision/phase-1-report.md`, `docs/dev/review-precision/er2-report.md`. Passing checks show
 software consistency, not physical validity.
+
+## REVIEW-PRECISION-2: equation check and narrower verification (2026-12-30, Slurm)
+
+Changes after E-R2, on branch `task/review-precision-2`: card row `ms-eq`, verification of the central claim, abstract and conclusions only, and a scorer that credits a finding with every
+planted defect it names. `manuscript-review` is `needs-reassessment` for this reason; the section above describes the version before.
+
+Development check, 12 papers (6 with one equation error planted by the author of the check, 6 unmodified development papers), limits fixed before the first review:
+
+| Quantity | Result | Limit |
+|---|---|---|
+| planted equation errors found | 5 of 6 | at least 5 |
+| findings and queries without consequence, per unmodified paper | 8.33 | at most 9.83 |
+| material findings, per unmodified paper | 30.83 | at least 18.47 |
+| rejected major findings, per unmodified paper | 0 | at most 0.375 |
+| observations and missing inputs, per unmodified paper | 33.5 | at most 46.4 |
+| reviewer dispatches per review | 4.92 | at most 6 |
+| cost per review | USD 8.02 | at most 7: **failed**; accepted by the maintainer |
+
+It supports no claim: the papers are few and exposed, and the errors are not natural ones. Record: `docs/dev/review-precision/STATE.md`.
+
+Passing checks show software consistency, not physical validity.
+
+## 0.99.0 release check (2026-12-30, CI, Slurm and login node)
+
+Released from the branch of PR #550, with main `4f8fbd2e` (0.98.0) merged in. Minor release, approved by the maintainer on 2026-12-30: sections REVIEW-PRECISION and REVIEW-PRECISION-2. Contracts
+3.41.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged; no ledger entry and no advisory.
+
+What the release adds: version 0.99.0 in the same 15 files as 0.98.0; a CHANGELOG `0.99.0` section made from the former `Unreleased` entries; the manifest window of the plugin's `.gitattributes`
+moves to 0.75.0..0.99.0. No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| full run with `--no-cli` on the commit before the result and the manifest: 6 unit parts, 2 slow parts and the static part on Slurm | @RESULT@ |
+| 19 test modules of the evaluation tools (`evals/research_communication/authoring-items/infra/tests`) | @INFRA@ |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.99.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.

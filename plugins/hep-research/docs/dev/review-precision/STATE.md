@@ -212,4 +212,5 @@ next_action: "None. Push, PR, merge and release only on the request of the user"
 2026-12-30 full suite on 54f63864e (Slurm 9325294, --no-cli): 8 of 9 parts at once; part 3 failed one test, test_g4sim_digi_assess (a measured time saving must be positive, got -0.18 core minutes; code unchanged by this branch) and passed on a second run of the same commit (9325500). Not run: the two checks that need the CLI. Only this log line was added since
 2026-12-30 origin/main merged twice at the user's request: 0.97.0 (400cd75aa), then 753ffe5bc with the hep-ml corrections (d2270c438). Full suite, --no-cli: e4ede12ab 9 of 9 parts (Slurm 9327483), 6a64f6044 9 of 9 parts (9327673), both at once. The 19 infra test modules pass on e4ede12ab; their files did not change after it
 2026-12-30 user: "push the branch and open a draft PR when the suite passes". Merge and release are not approved; no merge into main before the hep-ml corrections are released
+2026-12-30 user: merge #550 and release it, directly after the trigger rules. 0.98.0 (4f8fbd2eb) is public and merged in; this work is released as 0.99.0 from the branch of PR #550
 ```
