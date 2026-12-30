@@ -9267,6 +9267,36 @@ All samples are SYNTHETIC. Environment: Linux (EL9) shared cluster, Python 3.13,
 pyhf 0.7.6, pyarrow 27.0.0, uproot 5.7.9, awkward 2.16.0. Conditions stand in the cards, results and seeds in the folders below `docs/dev/hep-ml/lanes/` of the
 repository. A condition was not edited after its result; where the card changed for another reason, the folder says so. The scientific fixes of the same task have sections of their own.
 
+### What was built
+
+- Ten new scripts: `apply_bdt.py`, `score_systematics.py`, `check_training_inputs.py`, `search_hyperparameters.py`, `correct_inputs.py`, `generative_report.py`, `sbi_diagnostics.py`,
+  `compare_quantized_scores.py`, `weak_supervision_tests.py` and `omnifold_train.py`. One worked example, `waveform_regressor.py`. Pages on detector signals, hyperparameter search and OmniFold.
+- More functions in `train_bdt.py`, `train_classifier.py`, `inference.py`, `calibration.py` and `make_grouped_splits.py`; shared modules for reading tables, folds and weights, and for handing labels and warnings on.
+- 24 behaviour cases, 12 decisions in two languages. The CHANGELOG describes each part with its limits.
+
+### How it was checked
+
+- **Gates.** Each lane, join and repair unit (jn-7 together with f2; fix-7: open, see below) has a record of: static checks (G1), tests (G2), tests with the real backends (G3), wiring, structure and inventory (G4 to G6), size of the first pages (G7), exit
+  codes and output of the scripts (G8), sources (G9), and the acceptance rows of its card, fixed before the counted run. A gate that does not apply is recorded as such with its reason. "Passed" for the
+  acceptance rows includes rows that are not met by a recorded ruling; all of them are listed below.
+- **Joins.** Seven joins ran the tools on each other's real output: splits to BDT to scores (jn-1), scores to templates (jn-2), the network chain (jn-3), the search with both trainers (jn-4), pulses (jn-5), the split
+  test with tables and sentinels (jn-6), and the inputs of the BDT trainer (jn-7).
+- **Merging.** Units were merged one after another on a local integration branch, with the static part and the tests of the hep-ml tools, both trainers and the readers run again on the merged commit: 35 runs, of which the first
+  failed and was corrected.
+- **Broken variants.** Each lane changed its code on purpose and ran its tests, see below the table.
+- **Reviews.** Every unit was reviewed by a reviewer who had not written it, and again after repairs, until no critical or major finding was open. Authors and reviewers were agents of the same
+  kind, so their errors are not independent. The records hold no review of the tools by a person.
+- **Final review.** Four reviewers looked at the whole branch (BDT chain, network chain, statistics, documentation): 0 critical, 6 major and 15 minor findings. The major ones were lost calibration warnings, lost status
+  labels, exports with the rounds after the best one, a cut applied to another score than the one it was made for, scores in bf16 applied in fp32, and a bias after calibration that was not named. They are repaired in fix-7
+  and fix-8, and the last review of each repair has no open finding.
+
+Results that were not there when this was written:
+
+- TO FILL: gates of the repair unit fix-7 at its last commit (tests, both backends, acceptance rows).
+- TO FILL: result of the merge of fix-7 and of the second part of jn-5 into the integration branch.
+- TO FILL: complete gates on the final integration commit, with the relocated run (step T8).
+- TO FILL: gates after the merge with `main` (step T10).
+
 ### What was checked
 
 | Part (folder) | Study | Result |
@@ -9292,11 +9322,13 @@ repository. A condition was not edited after its result; where the card changed 
 | `check_training_inputs.py`, parts with few groups (fix-5) | 21 conditions fixed before the run, seed 20262001, 2,000 toys for most rows; groups of different size, seed 20263001, 2,000 toys per case | 21 of 21 met: 10 runs beside 50, false findings 3.25% (level 5%), a move of one standard deviation found in 100 of 100. Runs of 120 rows beside 30 that share a value: 9.5%; 200 beside 15: 12.8% (limit of the method, named in the output) |
 | `compare_quantized_scores.py` (l) | coverage and verdicts in 48 toy cases, base seed 20261228 plus the task; 16 held-out models; 1,000,000 events | 48 of 48 and 16 of 16 met; 10.0 s, 643 MB. Repaired after the last review: weights near the ends of double precision; a test gives them units from about 1e-301 to 1e304 and gets the same report |
 | `weak_supervision_tests.py` (k) | good chain with the installed trainer, 500 runs, seed 30101; error rates: 400 tests of 100 runs with random scores (seed 33000), 250 independent tests of 500 runs with a linear classifier (seed 34000); sculpting with random sign, 5 seeds | passed, mean z of the null runs -0.06 (0.05); 6 of 400 and 0 of 250 called `failed` (limits 11 and 8); 5 of 5 `failed` as they must. 5,000,000 events, 100 runs: 214 s, 0.89 GB per process |
-| `omnifold_train.py` (h) | against references: Gaussians in closed form, D'Agostini iterations in the binned limit, integration with fakes, lost events and background | rows A1 to F1 met, row D1 at the second try: the study had stopped at the first run that was not `ok` and now compares every finished run, with the same tolerance. 1,000,000 events, 4 features, 50 trainings: 187 s, 1.2 GB; this run is `inconclusive`, because 5 iterations leave the width at detector level 0.5% too large, which so many events show |
+| `omnifold_train.py` (h) | against references: Gaussians in closed form, D'Agostini iterations in the binned limit, integration with fakes, lost events and background | rows A1 to F1 met, row D1 at the second try: the study had stopped at the first run that was not `ok` and now compares every finished run, with the same tolerance. 1,000,000 events, 4 features, 50 trainings: 187 s, 1.2 GB; this run is `inconclusive`, because 5 iterations leave the width at detector level 0.5% too large, which so many events show. With the PyTorch classifier the closure, the Gaussians and, in jn-5, fakes and lost events (6 cases, seeds 455,000 to 455,004) are met too |
 | the same, blind search (h) | 400 settings with 1 to 5 features, base seed 920,000; 400 with random settings of the training, base seed 940,000; "wrong" is a mean off by more than 0.05 widths or a yield by more than 3%, plus 3 standard errors of the data | 153 `ok`, 0 of them wrong; 85 `ok`, 0 wrong. Before the rule on small simulations (review 4) 7 of 298 and 3 of 180; both conditions on wrong results were met then too. Many good results are `inconclusive`, see "Not met" |
 | the same, tests at detector level (h) | 2,400 pairs of independent samples; 200 closure toys | false alarms 4.5% (5% wanted), the stated smallest shift found in 91%; 200 of 200 `ok` |
 | Labels from data (q3) | contaminated samples, sWeights, tag and probe; seeds 20261228 to 20261237, 20262228 to 20262237, 20263228 to 20263237 | conditions met; 30 numbers and 15 phrases of the page equal the records. For row R6 (varying purity) the commits do not show that the tolerance was fixed before the first computation |
 | Split test, tables and sentinels in the BDT tools (jn-6) | time stamps in bursts, cut to milliseconds or tenths, 40 seeds a case; training names with noise; 200,000 rows in 5 formats against the code before | 0 honest samples refused (before up to 38 of 40); noisy names alone refused in 40 of 40, among 100,000 new events of 3 rows each 0 of 40 (before 36), only a warning; time 0.99 to 1.01, memory 0.99 to 1.00 |
+| Labels, warnings and exports of the BDT chain (fix-7) | exported JSON and UBJSON files against the scores of the run, a model trained for exactly that many rounds, and the scikit-learn interface of xgboost; labels and warnings from the training to the artifact | at most 1e-6 apart, before the repair up to 0.26; every label and warning arrives. Exactly calibrated scores are called biased in 3 of 400 cases |
+| Precision, ids and particle inputs of the network chain (fix-8) | cuts recorded by a bf16 training applied to its scores; ids in other spellings; lists against padded arrays | the same events pass every cut; before, the signal efficiency was lower by 1.37% of its value at 0.05 and 0.50% at 0.5. Files of an fp32 training are byte-identical. 21 of 21 broken variants caught |
 | Behaviour cases (m1) | 24 cases against written right and wrong answers | the graders separate them, but the one for training settings accepts 76 of 2,304 settings that stay just below its bar (AUC 0.727 to 0.75); no model has answered |
 
 
@@ -9319,6 +9351,9 @@ The conditions were left as they stand in the cards.
 | q2: `biased` in at most 10% after a Platt map of calibrated scores | about 15% to 85% in 16 of 192 cases | judged a wrong condition: these maps are wrong. The tool warns |
 | h: at least 70% `ok` in each fixed case (X1) | 13 of 20 for one feature, 5,000 events and a shift of 1 width; the nine other cases met | judged a wrong condition (review 4): all 20 results were good, most losses come from the support test at the edge of the simulation. Code unchanged |
 | h: at most 35% of the good results of the blind search are `inconclusive` (X2), 20% with 4 or more iterations | 218 of 371 (59%) and 157 of 297 (53%) | only because of the rule added after the run: half of the settings have a simulation smaller than the data and none has replicas. Before the rule 80 of 371 (22%) and 33 of 297 (11%), met. The numbers with the rule come from the stored toys, without a new run |
+| fix-2, `domain_shift_report.py`: a flag in 4% of the single rows and 1% of the rows of 40 groups is a shift in at least 180 of 200 | 1 of 200, the other 199 without a decision | judged a wrong condition: 40 groups miss 3% of all groups with a probability of 30%, so no valid test finds it in more than 17% |
+| n1: at most 10% false shifts with both samples weighted alike, a flag in rows 50 and 100 times heavier | 12.5% and 13.0% of 400 | limit stated on the page |
+| n1: at most 10% false shifts when a weighted sample lacks a flag with rows 20 to 200 times heavier, beside an unweighted one | 0% to 81% of 400 | not covered by the method; a remark in the output when the distances see it |
 | k: 1% `failed` in 2,000 tests of 500 runs drawn again from one pool (row E2, limit 34) | 42 (30 with 100 and with 200 runs) | judged a wrong condition: the tests share the chance deviations of one pool, and 15% of perfectly good pools give 42 or more. Replaced by the 250 independent tests above, with a linear classifier; not repeated with the BDT |
 
 Limits found on the way: the stated power of `generative_report.py` is about 0.03 above the one found (0.924 against 0.890, and 0.745 against 0.710). The predicted uncertainty of the pulse network covers 59% to
@@ -9337,7 +9372,10 @@ a spread of z 1.4 times that of the reference (19% of redrawn tests passed for s
 - No run of the 24 behaviour cases with a model, and no live rerun of the routing cases: both cost money and need the author.
 - No public benchmark (WP-M2), no recorded data, no detector pulses from an instrument.
 - No scores of a real firmware emulation, no weights that depend strongly on the score, for `compare_quantized_scores.py`.
-- The rows of `weak_supervision_tests.py` in the join of the trainers (jn-5); the lane ran the same two cases, a good chain and sculpting, with the installed trainer.
+- ONNX and TMVA files of `export_bdt.py` against the scores of the run (fix-7, row E5): onnxmltools, onnxruntime and ROOT were not installed. Stand-ins show which model the converters get.
+- No training in fp16, which needs a GPU; the rule is tested with a checkpoint that names fp16, on the CPU.
+- Two rows of `omnifold_train.py` with the PyTorch classifier in jn-5: the binned limit, whose row defines its classifier by trees, and the coverage study, which is a record without a claim. Both ran with xgboost.
+  The rows of `weak_supervision_tests.py` were not repeated in jn-5; the counted rows of its lane, a good chain and sculpting with the installed trainer, stand for them.
 - No recorded data and no detector simulation for `omnifold_train.py`, no use of its weights in a measurement, and no coverage study beyond one toy model. The runs after the last change of its verdict are unit tests; the studies ran before it.
 - No recorded sidebands, no network and no background template for `weak_supervision_tests.py`.
 - The pyhf half of the template check with real BDT scores passes on the cluster and never runs in CI, because no CI job has xgboost and pyhf together.

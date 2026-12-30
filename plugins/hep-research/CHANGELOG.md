@@ -171,7 +171,7 @@ Software checks establish contract consistency only, not physical validity.
 - hep-ml: `scripts/train_bdt.py --negative-weights resample` trains on cell-resampled weights, class by class and separately in the training and the
   validation part of each fold; evaluation keeps the signed weights. `resample_scale` is required, `resample_missing` declares missing values; a negative weight that is left gives `incomplete`.
 - hep-ml: `scripts/train_bdt.py` takes folds from a manifest of `make_grouped_splits.py --folds K` (`fold_manifest`, `fold_group_columns`); validation parts hold whole groups. Leaky, incomplete or
-  foreign manifests, and parts with fewer than two groups or without a class, are refused.
+  foreign manifests, and parts with fewer than two groups or without a class, are refused. Without a manifest, event numbers in a type that has lost digits, or one number written in two ways, give a warning.
 - hep-ml: `scripts/train_bdt.py` writes what a later scoring needs: `domain_models`, `id_column`, `rounds_per_fold`, `training_sample_kind`, `missing_rates`, the salts and the assignment of the folds.
   A domain model describes the whole training sample, from at most `domain_events` rows (default 10,000; 0 for none), without event weights; a pattern of missing features with fewer than 400 rows has none.
   Write new events with at least 9 digits, or as float32 or float64: with 6 digits 42% to 75% of good events were flagged when features have an exact relation. After a small training sample
@@ -187,7 +187,8 @@ Software checks establish contract consistency only, not physical validity.
   JSON with `status`. Its parts `training_data.py`, `training_models.py` and `training_loop.py` serve other code that trains its own model class.
 - hep-ml: `assets/inference.py` scores every model that `train_classifier.py` writes. `--scored-sample FILE` with `--keep-columns` writes scores, domain flag and kept columns
   with a sidecar for `score_systematics.py`; `--calibration` takes maps of more than two classes; `--sample-kind` and `--region` declare data. It counts the rows that the model was trained on, and passes on
-  every warning of a calibration file, also when the map is biased or undecided.
+  every warning of a calibration file, also when the map is biased or undecided. Declared missing values are filled as in the training. A row with a parameter outside the training range of a parameterized model is scored and
+  flagged `outside:parameter:<name>`. A set model that was trained on lists of particles without a mask refuses padded arrays, because padding would count as particles.
 - hep-ml: `assets/calibration.py` calibrates more than two classes (`--method temperature` or `vector`, `--class-prior-change`, `--working-point`) and judges rare signals on the log-odds, with the verdict
   `biased`, `compatible` or `inconclusive` and the largest error that could have been missed. `--group-col` names correlated events. **Limits**: a rare signal with good separation often lacks the events for a
   verdict; a Platt map of scores that were already right can bring a bias in, and is then called `biased`. When the
@@ -196,16 +197,17 @@ Software checks establish contract consistency only, not physical validity.
   their inputs as `input_status_labels` (`status_labels` in the last one), and a `--status` that differs from them gives a warning. `write_ml_artifact.py` adds the label of the calibration. The label `observed`
   of a run or a calibration goes into its `notes`, because the contract takes that status only from an input artifact; such a run summary was refused before.
 - hep-ml: `scripts/make_grouped_splits.py --mode hash --salt TEXT` makes the split of a group depend on the group and the salt only, so groups that come later move no other group; `--extend OLD_MANIFEST`
-  keeps the splits of any manifest. Every manifest holds the record `assignment`, which `check_split_integrity.py` verifies for the mode `hash`. `.npz`, `.parquet` and `.root` (`--tree`) tables are read too.
+  keeps the splits of any manifest. Every manifest holds the record `assignment`, which `check_split_integrity.py` verifies for the mode `hash`; a group in another split than the rule gives fails the check, and
+  `ids_without_group` counts the ids that cannot be verified. `.npz`, `.parquet` and `.root` (`--tree`) tables are read too.
 - hep-ml: the help of `compare_model_runs.py` and the page on ablations say how far the interval is too narrow when scores are skewed from seed to seed.
 - hep-ml: the shared readers and rules are `assets/table_reader.py` (CSV, `.npz`, Parquet, ROOT with TTree and RNTuple; ids keep their last digit) and `assets/fold_rules.py`; `train_bdt.py` rests on
   `bdt_inputs.py`, `bdt_folds.py`, `bdt_weights.py`, `bdt_backends.py`, `bdt_evaluation.py` and `bdt_records.py`.
-- hep-ml, security: `train_bdt.py` no longer evaluates formulas (aliases) that a ROOT file holds. Earlier releases read a TTree with `arrays()` of uproot, which can evaluate them as Python,
-  so do not train with them on ROOT files from others. The shared reader takes each branch by its name, for `apply_bdt.py` too, and a colon in a path names no object in the file.
+- hep-ml, security: the readers take each branch of a TTree by its name, so no formula (alias) that a ROOT file holds is evaluated, in `train_bdt.py`, `apply_bdt.py` and the other tools with the shared reader; a colon in a
+  path names no object in the file. Releases 0.14.0 to 0.99.0 read a TTree in `train_bdt.py` with `arrays()` of uproot, which can evaluate aliases as Python: do not train with them on ROOT files from others.
 - `examples/analysis-to-paper/run.py --with-bdt` applies the BDT to simulated events that it was not trained on and writes templates of its score with a moved background scale to `bdt_templates/`. The default run is unchanged.
 - Behaviour evaluation: 24 cases on decisions in machine learning (12, each in English and Traditional Chinese). The user proposes a wrong step; the graders `json_answer` and `boosting_settings` check
   the answer. Graded offline only: **no model has answered them yet**.
-- CI: the required PyTorch job also installs pyarrow, uproot and awkward, so the tests of particle lists from Parquet and ROOT run there; its time limit is 60 minutes, that of the BDT job 90.
+- CI: the required PyTorch and BDT jobs also install pyarrow, uproot and awkward, so their tests on Parquet and ROOT files run there; the time limits are 60 and 90 minutes.
 - hep-ml, **Changes of behavior for users of 0.93.0**. In addition, the scientific fixes BDT-WEIGHT-SCALE, BDT-ASIMOV-TIED-SCORES and
   BDT-EVENT-KEY-FORM of `train_bdt.py`, DOMAIN-SHIFT-CORRELATION-BLIND and DOMAIN-SHIFT-GROUPS-AS-ROWS of `domain_shift_report.py`,
   and MODEL-COMPARISON-TEST-SAMPLE of `compare_model_runs.py` change results; each has an entry of its own in this file.
@@ -225,10 +227,12 @@ Software checks establish contract consistency only, not physical validity.
   - `scripts/train_bdt.py --status LABEL` is written into the run summary too; only `--label` was. The artifact then carries it, and with both options it has both labels. `observed` together with `synthetic` or `asimov`, which no artifact can carry, is refused before the training.
   - `scripts/train_bdt.py`, exit 2 and a message instead of a traceback: a class whose physical weights sum to 0, NaN or infinity in the configuration, infinite features with xgboost, damaged files. Taken now:
     a null in a feature, a byte-order mark, a repeated column that is not needed. A run without a result removes the files that it added.
+  - `scripts/train_bdt.py`, new warnings: ids, labels or keys that are stored as bytes; a feature that has values in one class only, when chance does not explain it; a field that was added to an RNTuple after its first rows.
   - `assets/train_classifier.py`, other numbers: `--num-workers` is 0 by default (it was 2), and the order of the batches no longer depends on the workers. A run with the old default gets another order
     from the second epoch on and so other numbers for the same seed; the mean AUC over five seeds differed by 0.00006, the spread between seeds was 0.0043. A run with `--num-workers 0` keeps its numbers.
   - `assets/train_classifier.py`, **refused now**: a class label that is no whole number (1.7 was read as 1), a CSV file with blank lines inside or repeated column names, a feature named twice, the id or label
     column among the features, sizes of 0, a dropout outside 0 to 1, an unknown `--device`, `--status observed` beside `synthetic` (the built-in sample has this label) or `asimov`. In a `--config` file a single text or number for `status` or `working_points` is one value now; `status: observed` was split into letters. When a training starts, summary, scores and log of an earlier run in the same folder are removed.
+    The run summary of a sample with unit weights says `loss` in `weights.used_in`; it was empty, and `write_ml_artifact.py` refused such a run.
   - `assets/inference.py`: scores of present checkpoints trained in fp32 do not change (up to 4,096 rows exactly, beyond that and with a calibration within 1e-6). **Refused now** (exit 2, nothing written):
 
     | Refused | Remedy |

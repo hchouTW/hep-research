@@ -227,7 +227,8 @@ Oracle rules:
   `torch-backend` (the hep-ml modules with PyTorch tests, torch pinned; `tests/tools/test_pyproject.py` checks that
   every such module is listed) and `bdt-backend` (the modules with xgboost or scikit-learn tests: `train_bdt.py`,
   `export_bdt.py` and the analysis-to-paper BDT path, with the `bdt` extra pinned, xgboost 3.4.1 and scikit-learn
-  1.9.1 plus scikit-learn's joblib, narwhals and threadpoolctl; `tests/tools/test_pyproject.py` checks that every such
+  1.9.1 plus scikit-learn's joblib, narwhals and threadpoolctl, and with the table packages pyarrow 27.0.0, uproot 5.7.9
+  and awkward 2.16.0, pinned as in `torch-backend`; `tests/tools/test_pyproject.py` checks that every such
   module is listed and that the pins lie in the extra's ranges; a scikit-learn skip reason names `sklearn`, the import
   name the gate matches). The unpinned `optional (torch-cpu)` job is an early warning for new PyTorch releases: when
   it passes on a newer one, bump the `torch-backend` pins.
