@@ -73,6 +73,19 @@ All tolerances are fixed here, before the first run. sigma_F: standard deviation
   - WP-H with PyTorch: X1-torch met (18 of 20 `ok`, all 20 within tolerance), W1-torch, A2-torch and B1-torch met.
   - After the merge the modules of both lanes ran in train 34 (all parts passed).
 
+- 2026-12-30, row D1-torch, asked for by review 3 (JN5-3-M1): WP-H "Acceptance effects" with the PyTorch classifier. **Everything in this entry was written and committed before the first run of it, and is not changed afterwards.**
+  - Toys: those of row D1 of lane H (`omnifold_study.py`, `unmatched`) with `backend` torch. 5 toys, seeds 455,000 to 455,004, never used before. Per toy 20,000 simulated events of N(0, 1) and 20,000 of the truth N(0.3, 0.9), smearing 0.5,
+    efficiency 0.5 to 0.9; fakes "learned" (a fixed number per matched event at equal r) or "prior" (a fixed density). Six cases: both kinds of fakes, each with the lost events declared "learned", "prior", and with lost and fake events left out.
+  - Network: the settings of A2-torch and B1-torch, which are the defaults of the tool: hidden_dim 64, epochs 30, learning_rate 0.002, batch_size 1024, weight_decay 0.0001, patience 5, validation_fraction 0.2; 5 folds, 1 member, 5 iterations, no closure run.
+  - Expected: yield and mean of the unfolded sample after each of the 5 iterations from the update rule integrated on a grid (`density_iterations`), as in D1.
+  - Condition 1, all cases and iterations: |mean over the toys - expected| at most 0.02 + 3.5 errors of five toys. 0.02 is what B1-torch allows, twice the allowance of the trees, as A2-torch (0.01) allows twice that of A2 (0.005).
+    The errors are twice those that the 20 toys of D1 gave (`h/studies/result.json`), fixed in advance, since five toys give their own scatter only to 35%. The limits are 0.025 to 0.032 for the yield and 0.029 to 0.041 for the mean.
+  - Condition 2, lost and fake events left out: the yield after 5 iterations is wrong by at least 0.08, as in D1 (expected 0.13 and 0.11).
+  - Condition 3, all declared and the lost events "learned": after 5 iterations the yield is within 0.03 and the mean within 0.04 of the truth. D1 has 0.02 and 0.03; the difference is the larger allowance. Expected from the integration: at most 0.008 and 0.018.
+  - What it can see: `acceptance_torch.py check` puts the integration of a wrong treatment in the place of the toys. Fakes exchanged, lost events exchanged, and effects left out are each refused in all four declared cases.
+  - Runs whose verdict is not `ok` are compared too, as in D1, and counted. A run that does not finish makes the row not met. One run only: if it is not met, that is the result.
+  - Hours: one toy with seed 455,900, which is not part of the row, is timed first and its numbers are not printed. Above 0.7 core-hours for the row nothing is run.
+
 ## Open Questions
 - None that blocks.
 
