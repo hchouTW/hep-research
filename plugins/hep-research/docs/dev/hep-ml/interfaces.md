@@ -1,4 +1,6 @@
-# Interfaces, version 7
+# Interfaces, version 8
+
+Version 8 (FIX-8, all optional): the precision of the scores (I3, I7), `stored_as` of a set table (I7), `assignment` in every mode of `make_grouped_splits.py` (I4).
 
 Version 7: lane H is merged. It is a consumer of I1, I4, I7 and I9; `omnifold_train.py` adds no interface and needs none of the parts that version 5 took out.
 
@@ -260,6 +262,7 @@ One CSV file, one row per event, and a sidecar JSON file whose name is the CSV n
 | `domain` | object | `{"checked": n, "out_of_domain": n, "not_checked": n}`, numbers of rows. Optional (C1, D2): `"full_model": {"checked": n, "flagged": n}` and `"range_failures": n`; only `flagged / checked` of the full model compares with the quantile of the domain model (1%) |
 | `status_label` | string | Artifact label of the inputs (`--status`) |
 | `training_events` | object | Optional (JN-3), written by `inference.py` for the fold rule `single-model` only. `{"status": "checked" or "not-checked", "train": n, "val": n, "test": n, "unlisted": n, "reason": null or text}`. Number of rows of the CSV file, over all of them (also those without a score or out of domain), whose id is in the training, validation or test part of the split that the model was trained with, and in none of the three; the four add up to `rows`. Ids are compared in the form of `canonical_key` (1, 1.0, "1" and "1.0" are one id; "1e0", "01" and "+1" are others) and without case. "checked" with `unlisted` equal to `rows` does not show that the file has no training events: its ids may be spelled in another way. "not-checked": all four numbers are null and `reason` says why. An absent key means not checked. Readers accept a record without `test` and `unlisted` |
+| `scoring_precision` | object | Optional (FIX-8), written by `inference.py` for a network: `{"used": ..., "recorded": ... or null, "training": ... or null}`. Absent: single precision |
 
 **Fallback.** With the method `manifest`, a group that the manifest does not know has no fold. Its events then get
 `event_fold(event_key, K)` with the event key as text, in the recorded `folds.key_forms`, so always hashed, also for one integer column.
@@ -274,7 +277,7 @@ two null if the run lacks them.
 
 | Use | Must be equal | May differ | Check |
 | --- | --- | --- | --- |
-| One template set (E) | `model_hash`, `calibration`, `fold_rule` | The events | `template_set_problems(paths)` |
+| One template set (E) | `model_hash`, `calibration`, `fold_rule`; `scoring_precision.used`, with absent equal to fp32 (FIX-8) | The events | `template_set_problems(paths)`; the precision is checked by `score_systematics.py` |
 | A model and its quantized version, event by event (L) | The ids, as sets of text; with two sidecars also `score_kind`, `score_columns` and `fold_rule` | `model_hash` and `calibration`, which L reports; the order of the rows | `score_pair_problems(first, second)` |
 
 L also takes a file of another tool, without a sidecar. That file needs the columns `id` (unique) and `score`; an empty score is a missing
@@ -301,6 +304,8 @@ trains on such a manifest, because new samples are later assigned by the rule. T
 | `case_sensitive` | bool | The case rule: how group values are normalized with `canonical_key` |
 | `tool_version` | string | Plugin version |
 
+- `make_grouped_splits.py` writes `assignment` in every mode (FIX-8), so only manifests of earlier versions and of other tools lack it. `inference.py --external-scores` takes the case rule from it; without the
+  record, a manifest that lists ids which differ in case only is read with case, any other without.
 - With a known `mode` and `case_sensitive: true` the check compares ids and groups with case, also without the option; the report then has
   `normalization.case_sensitive_from: "assignment"`. `assignment_check.verified` is true only if every id has a group; otherwise
   `ids_without_group` gives their number (JN-1).
@@ -363,6 +368,7 @@ save_checkpoint(path, state, metadata, config)        load_model(path, device="c
 
 After `fit` the model holds the weights of the best epoch, unless `keep_best=False`. Optional settings may be added (early stopping, resume).
 Errors: `InputError` of `training_data` and `ValueError` (exit 2); `FitError` when nothing can be selected (the script decides).
+Resume (FIX-8): a `last.pt` whose scores were not made in fp32 is refused.
 
 **Checkpoint:** a dictionary of plain types and tensors, loaded with `weights_only=True`. Keys: `epoch`, `model_state_dict`,
 `optimizer_state_dict`, `scheduler_state_dict`, `best_metric`, `best_metric_name`, `best_epoch`, `config`, and `metadata`:
@@ -375,7 +381,8 @@ Errors: `InputError` of `training_data` and `ValueError` (exit 2); `FitError` wh
 | `preprocessing` | list of steps, applied in order | `{"step": "missing-values", "features": {name: [sentinels]}, "fill": {name: number}, "indicators": [names]}` (D1) `{"step": "standardize", "features", "mean", "std"}` and, for sets, `{"step": "standardize-particles", "features", "mean", "std"}`. In this order, each at most once |
 | `training_domain` | object | As `domain_record` writes it; its columns are the `domain_features` |
 | `weights`, `seeds`, `precision`, `grouping_key`, `split_manifest`, `split_manifest_sha256` | as today | |
-| `inputs` | object, optional (D1) | `{"kind": "table"}`, or `{"kind": "sets", "particle_features": [...], "mask": name or null, "event_features": [...], "max_particles": n, "truncated_fraction": x}`, see "Set models". Absent: a table |
+| `scoring_precision` | `"fp32"`, `"bf16"` or `"fp16"`, optional (FIX-8) | Precision of the scores from which epoch, working points and score files were made; the trainer writes `"fp32"` whatever `precision` says. Absent: the scores were made in `precision`. Same key at the top level of `run_summary.json`. A checkpoint with neither key says nothing about precision: `inference.py` takes fp32 and warns |
+| `inputs` | object, optional (D1) | `{"kind": "table"}`, or `{"kind": "sets", "particle_features": [...], "mask": name or null, "event_features": [...], "max_particles": n, "truncated_fraction": x}`, see "Set models". Absent: a table. Optional (FIX-8): `"stored_as": "arrays"` or `"lists"` of the training table. After `"lists"` padded arrays are refused; absent: not known, arrays are taken. A table of lists needs no column for `mask` |
 | `domain_features` | list of strings, optional for a table, required for sets (D1) | Columns of the domain check, in order. Table: names of `features`; absent: `features`. Sets: names of the closed list below |
 
 An indicator column is 1.0 where the value was a sentinel and 0.0 elsewhere. The indicators follow the features in the order of the
