@@ -3,27 +3,32 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+**Changed results:** none for existing trigger designs (contracts 3.40), except the new warning for a path that never fires.
+
+- Trigger-design rules, known gaps of 0.94.0 (contracts 3.41.0). A path whose cuts, vetoes and seeds exclude each other gets the new error
+  `trigger_design.td0_path_never_fires` (a warning in a design of contracts 3.40). A reference is `td1_reference_not_looser` also when the seeds imply what the path
+  adds, so that its efficiency would be 1 by construction; one that is looser only where a veto stops it is that error or unresolved (`td1_chain_not_decided`).
+  A bootstrap whose path asks for more channels than its reference in the same window is no longer unresolved. Cuts on one variable name in several terms of a
+  majority or coincidence count as cuts on several objects (two muons, a prompt and a delayed pulse). Known limit: with several objects under one name some
+  references that are not looser are now unresolved instead of an error; two variable names settle it. All limits: `docs/dev/trigger-selection/rule-inputs.md`.
+
 ## 0.97.0 (2026-12-30)
 
-Minor release (PR #546, #544, #545): the known gaps of the trigger-design rules of 0.94.0, the routing of trigger questions, errors on both sides for template fits, and one science
-correction (S1, signed off by the maintainer; advisory SFA-2026-260). Contracts 3.41.0; `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
+Minor release (PR #544, #545, #548): errors on both sides for template fits, the routing of trigger questions, and one science correction (S1, signed off by the maintainer; advisory
+SFA-2026-260). Contracts 3.40.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
 
-**Changed results:** intervals of `efficiency.py weighted --max-weight` at `--cl 0.95` with unequal weights become wider. Repeat such a result of 0.96.0. Existing trigger designs keep their
-result (a path that never fires gets a warning). New output: `mu_errors` in `syst_templates.py fit`.
+**Changed results:** intervals of `efficiency.py weighted --max-weight` at `--cl 0.95` with unequal weights become wider. Repeat such a result of 0.96.0. New output: `mu_errors` in
+`syst_templates.py fit`.
 
-Known limits: a short dead-time question is still answered without a skill, and a turn-on fit can go to hep-detector instead of hep-statistics. The new trigger-design rules were checked
-with brute-force tests, without an independent review.
+Known limits: the trigger-design rules still do not notice three kinds of wrong design, as since 0.94.0: a path that can never fire; a reference that is efficient by construction and
+states an `implied_reference`; a reference that is looser only where it cannot fire. New rules for them were tried and held back, since a review found right designs that they refuse.
 
-- trigger-design rules, known gaps of 0.94.0 (contracts 3.41.0). A path whose cuts, vetoes and seeds exclude each other gets the new error
-  `trigger_design.td0_path_never_fires`. A reference is `td1_reference_not_looser` also when the seeds imply what the path adds, so that its efficiency
-  would be 1 by construction. One that is looser only where a veto stops it is that error or unresolved (`td1_chain_not_decided`). A bootstrap whose path
-  asks for more channels than its reference in the same window is no longer unresolved. **Existing files:** a design of contracts 3.40 keeps its
-  result; a path that never fires is then a warning. A veto with a window of its own, and terms of a coincidence that exclude each other by one variable name, get no
-  such error: the design does not say when the veto looks, and the terms must be about two objects. What the rules still cannot prove is in `docs/dev/trigger-selection/rule-inputs.md`.
-- hep-ml hands a cut on a trained score under a trigger-rate or bandwidth budget to hep-measurement.
 - The descriptions of hep-measurement, hep-detector and hep-statistics name more trigger topics: thresholds, score cuts and what to discard within a rate or
   bandwidth limit (hep-measurement); accidentals, dead time and prescale size (hep-detector); trigger turn-on fits (hep-statistics). In live runs 23 of 32
-  trigger questions reached the right skill before; with the final text all 32 that were run did. Eight new routing cases.
+  trigger questions reached the right skill before, and all 32 with the final text. Eight new routing cases.
+- hep-ml hands a cut on a trained score under a trigger-rate or bandwidth budget to hep-measurement.
 - sci-fix MAX-WEIGHT-ONE-END-COVERAGE (S1, advisory SFA-2026-260; affected: 0.96.0): `efficiency.py weighted --max-weight` uses its wider limits from the level 0.95 on, not only
   above it. **Changed results**: intervals at `--cl 0.95` with unequal weights, 5 to 8 % wider in the median and at most 24 % with 1e4 to 1e8 events, at most 13 % with up to 3000.
   Before, one end alone missed in up to 0.030 of the cases with 1e4 events and 0.048 with 1e8 (nominal 0.025). One end can now be quoted from 0.95 on. Other levels do not change.

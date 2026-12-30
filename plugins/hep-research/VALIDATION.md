@@ -12271,79 +12271,66 @@ HEPSTATS-WEIGHTED-EFFICIENCY-MAX-WEIGHT-HIGH-LEVEL, which computed both forms at
 
 The wider limits have no published source or proof. Passing checks show software consistency, not physical validity.
 
-## TRIGSEL-GAPS (2026-12-29): the known gaps of the trigger-design rules, contracts 3.41.0
+## TRIGSEL-ROUTING (2026-12-30): trigger questions reach the right skill
 
-TD0 and TD1 deduce what a veto rejects and what a coincidence implies (`contracts/trigger_design.py`, from `DEDUCTIONS_FROM` on). An answer is given only where
-the stated logic proves it; `docs/dev/trigger-selection/rule-inputs.md` lists what stays open.
+The descriptions of hep-measurement, hep-detector and hep-statistics name more trigger topics, and hep-ml has one more hand-over row. Live runs, claude-sonnet-5-5, isolation
+`setting-sources`, records `evals/routing/results/trigsel-*.json`; USD 7.21 before the change, USD 5.85 after a first change of two descriptions, USD 11.86 for the second one.
 
-| Check | Result |
+| Cases | Before | First change | Final text |
+|---|---|---|---|
+| 32 trigger cases, first try, strict | 23 | 29 | 32 |
+| `ts-score-1`, `ts-score-nat-1`, `ts-stream-nb-1`, `ts-burst-nat-1`, three tries each | 0 of 12 | 12 of 12 | in the 32 above |
+| `ts-live-nb-1`, three tries | 0 of 3 | 0 of 3 | 3 of 3 |
+| `ts-size-1`, `ts-recorded-nb-1`, `ts-recorded-nat-1`, three tries each | | | 9 of 9 |
+
+| Cases, second change | Result |
 |---|---|
-| `tests/contracts/test_trigger_design_hit_times.py`: 250 random pairs of coincidences and 250 coincidences with a veto against 6,859 enumerated hit patterns each | no wrong conclusion; everything that is true is found, except vetoes that may look back in time (corrected on 2026-12-30, see below) |
-| `tests/contracts/test_trigger_design_oracle.py`: random menus against enumerated events, the new deductions on | pass |
-| 10,000 random menus with counts, coincidences and vetoes, read as contracts 3.40.0, against the rules of the release 0.94.0 (run once, not in the tree) | the same findings in all, beside the new warning `td0_path_never_fires` |
-| the three designs that T4 and T6 recorded as unnoticed, each with a right design next to it (`test_conditions_that_depend_on_each_other`) | noticed; the right designs have no finding |
-| host checks that the runs of the phase T6 skipped, on 0.94.0: `claude plugin validate --strict`, load in Codex, `measure_entrypoints.py` | pass |
-
-The two runs on main after 0.94.0 failed in the job `optional-selection`, which pull requests skip: `tests.skills.hep_detector.test_trigger_rate` has a test that
-needs uproot and was not in `tools/optional_modules.json`. No test failed. It is listed now for `columnar` and `root-uproot`.
-
-Live routing, claude-sonnet-5-5, isolation `setting-sources`, records `evals/routing/results/trigsel-*.json` (USD 7.21 before and USD 5.85 after the change of the two
-descriptions; the runs after it were made on the uncommitted text that this branch then committed):
-
-| Cases | Before | After |
-|---|---|---|
-| 32 trigger cases, first try, strict | 23 | 29 |
-| `ts-score-1`, `ts-score-nat-1`, `ts-stream-nb-1`, `ts-burst-nat-1`, three tries each | 0 of 12 | 12 of 12 |
-| `ts-live-nb-1` (live fraction with dead time), three tries | 0 of 3 | 0 of 3, answered without a skill |
-| neighbours from hep-detector, hep-measurement, hep-ml | 27 of 27 | 22 of 22 (the first 22 of them; the budget ended there) |
-
-After the change two more cases missed, one try each: `ts-turnon-nb-1` (before: 1 of 3 right) and `ts-size-1`, which had passed before and now went to hep-measurement. One try
-does not tell chance from a side effect; it is open. The four repaired cases also chose the wording, so their result is no independent test.
-
-A first version also compared path and reference where a condition of the path holds. The oracle refuted it, since such a condition can depend on the measured
-variable, so it was taken out: these designs are unresolved, not errors. Passing checks show software consistency, not physical validity.
-
-**Review of 2026-12-30, before the release.** A reviewer who had not written the rules found right designs that they refused, although 0.94.0 accepts most of them; all were
-reproduced. A veto with a window of its own was taken as a veto on the hits that the path counts, but the design does not say when it looks. Terms of a majority or coincidence
-with one variable name (two muons, a prompt and a delayed pulse) and the scores of two models were taken as cuts on one quantity. A first correction left close variants
-(a second review found them); the second one treats terms that exclude each other as one condition without a threshold.
-
-| Check | Result |
-|---|---|
-| `test_right_designs_that_a_review_found_rejected`: twelve designs, each with a bootstrap and an implied reference, two scores in one chain, a pair in the reference only | pass; on the rules before the correction 25 fail |
-| `test_terms_of_several_objects_elsewhere_change_nothing`: three paths that never fire, alone and beside a pair in another path | found in all |
-| `test_two_objects_under_one_name`: 3,000 random menus against events with up to two muons | no wrong verdict; fails on the rules before the correction |
-| `test_trigger_design_hit_times.py`: vetoes on the whole event and with a window, 250 random designs, 6,859 patterns with one hit and 10,648 with up to two hits per channel | the answer is right in all; a veto with a window gets none |
-| the other parts of `test_trigger_design_oracle.py`, whose events have one value of each variable, now without menus in which two terms of a majority exclude each other | pass |
-| third review, by the same reviewer | major findings remain (Y2, Z4); work in progress |
-
-Descriptions, second change (hep-detector: accidentals, dead time, prescale size, "a quick estimate"; hep-statistics: trigger turn-on fits); live runs of 2026-12-30, USD 11.86:
-
-| Cases, final text | Result |
-|---|---|
-| the 32 trigger cases of the first run | 32 of 32; `ts-live-nb-1`, `ts-size-1`, `ts-recorded-nb-1` and `ts-recorded-nat-1` three times each, all right |
 | eight new phrasings, written before the runs | 8 of 8 on a draft (`prescales` for `prescale size`, `calculation` for `estimate`); of them only `ts-pre-1` again on the final text: right |
 | 51 cases of hep-detector, hep-measurement, hep-ml, hep-statistics, hep-theory and hep-computing, on the draft | 49 right; `j11` and `d-cc-pairs-2` without a skill |
 
+The missed cases also chose the wording, so the 32 are no independent test; the eight new phrasings are one, on the draft. The 51 neighbours were not repeated on the final text.
+
+New trigger-design rules (contracts 3.41.0, PR #546) were developed for this release and are not in it: three reviews each found right designs that they refuse.
+Contracts and rules are those of 0.96.0.
+
 ## 0.97.0 release check (2026-12-30, CI, Slurm and login node)
 
-Release branch `release/0.97.0`, based on `a2097891`, the head of PR #546 with main `881b32b4` merged in. Minor release, approved by the maintainer on 2026-12-30:
-- PR #546: known gaps of the trigger-design rules (contracts 3.41.0), routing of trigger questions (section TRIGSEL-GAPS); PR #544: errors on both sides in `syst_templates.py fit`;
-- PR #545: one new ledger entry, MAX-WEIGHT-ONE-END-COVERAGE (S1, signed off by the maintainer), advisory SFA-2026-260;
-- `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
+Release branch `release/0.97.0-routing`, based on main `881b32b4`. Minor release, approved by the maintainer on 2026-12-30:
+- PR #544: errors on both sides in `syst_templates.py fit`; PR #545: one new ledger entry, MAX-WEIGHT-ONE-END-COVERAGE (S1, signed off by the maintainer), advisory SFA-2026-260;
+- routing of trigger questions (section TRIGSEL-ROUTING), on the release branch itself;
+- contracts 3.40.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
 
-What changed on the release branch: version 0.97.0 in the same 15 files as 0.96.0; a CHANGELOG `0.97.0` section made from the former `Unreleased` entries; the ledger
-entry and its advisory name the release; the manifest window of the plugin's
-`.gitattributes` moves to 0.73.1..0.97.0 (0.73.0 dropped). No committed output is regenerated.
+What the release adds: version 0.97.0 in the same 15 files as 0.96.0; a CHANGELOG `0.97.0` section made from the former `Unreleased` entries; the ledger entry and its
+advisory name the release; the manifest window of the plugin's `.gitattributes` moves to 0.73.1..0.97.0 (0.73.0 dropped). No committed output is regenerated.
 
 | Check | Result |
 |---|---|
-| full run at `a2097891` (PR #546 with main): 4 unit parts and 23 slow modules on Slurm, static part on the login node | pass (1070 modules, 23 slow modules, static, naming) |
-| CI on PR #546 at its final head | required to pass before its merge |
-| version, manifest, documentation and routing checks on the release branch | pass |
+| full run at `25af0353` (this branch before this result and the manifest): 4 unit parts and 23 slow modules on Slurm, static part on the login node | pass (23 slow modules, 4 unit parts, static, naming) |
 | CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
 
 Passing checks show software consistency, not physical validity.
 
 Release manifest: `release-manifests/0.97.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
+
+## TRIGSEL-GAPS (2026-12-30): the known gaps of the trigger-design rules, contracts 3.41.0
+
+TD0 and TD1 deduce what a veto rejects, what a coincidence or count implies, and which objects a cut is about (`contracts/trigger_design.py`).
+`docs/dev/trigger-selection/rule-inputs.md` lists what stays open. The rules were redesigned after reviews: a first form took cuts on two objects with one variable
+name (two muons, a prompt and a delayed pulse) as cuts on one number and refused right designs. A reviewer who had not written the rules did all passes.
+
+| Pass | Major findings, all reproduced and corrected |
+|---|---|
+| 1 to 3, first form | right designs refused: vetoes with a window, majorities over one name, scores of two models, close variants of them |
+| 4, redesign | a veto on one object in a window took a right path for one that never fires; right errors lost for paths with two muons |
+| 5 | a veto on one hard forward jet beside cuts on two jets, the same error; an equal muon threshold no longer noticed beside a pair of jets. Also slow: 21 s for one menu, now below 0.5 s |
+
+| Check | Result |
+|---|---|
+| `test_trigger_design_hit_times.py`: random coincidences and vetoes against enumerated hit patterns | no wrong conclusion |
+| `test_trigger_design_oracle.py`, one value for each variable: random menus against enumerated events | pass |
+| the same file, `test_two_objects_under_one_name`: 6,000 random menus against events with up to four muons; with 20 other seeds, 120,000 menus (run once) | no wrong verdict |
+| `test_trigger_design_accepted_designs.py`: right designs of the reviews, and wrong references that must be found | pass |
+| 1,560 designs read as contracts 3.40.0 against the rules of the release 0.94.0 (run once, not in the tree) | the same findings, beside the new warning `td0_path_never_fires` |
+
+Passing checks show software consistency, not physical validity.

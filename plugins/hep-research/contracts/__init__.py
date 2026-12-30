@@ -239,7 +239,8 @@ CONTRACTS_VERSION = "3.41.0"
 # implies. New error trigger_design.td0_path_never_fires: the cuts, vetoes and seeds of a path exclude each other. A
 # reference that is efficient by construction, because the seeds imply what the path adds, is td1_reference_not_looser; one that
 # is looser only where a veto stops it is that error or td1_chain_not_decided. A chain that a coincidence of more channels
-# implies is no longer td1_chain_not_decided. Gated by the version: a design of contracts 3.40 keeps its outcome and gets
+# implies is no longer td1_chain_not_decided. Cuts on one variable name in several terms of a majority or coincidence are cuts on
+# several objects; some of these references change from td1_reference_not_looser to td1_chain_not_decided. Gated by the version: a design of contracts 3.40 keeps its outcome and gets
 # td0_path_never_fires as a warning. No field, vocabulary term or capability changes; a 3.40 reader reads a 3.41 design with the
 # warning of a newer minor and without these findings.
 # 3.40.0 (minor; trigger-selection task, phase T0; released with hep-research 0.94.0):

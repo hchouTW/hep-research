@@ -5,7 +5,7 @@
  "hash_algorithm": "sha256",
  "path_order": "UTF-8 bytes, ascending",
  "file_count": 3550,
- "digest": "2c75d691a7377fd3a93e055b210b3ee420e40b664362c4262b1b70c9702220cf",
+ "digest": "1f75d7144da85daebf83907f88d714409dc23a8715325a5d6df9cfe27cb132a5",
  "files": [
   {
    "path": ".claude-plugin/plugin.json",
@@ -33,8 +33,8 @@
   },
   {
    "path": "CHANGELOG.md",
-   "sha256": "dd801e57de9305011bd7cd0be2bd36c9f14ce97127c7326e51a6e34947a18103",
-   "size": 1225251,
+   "sha256": "3594bf84b769e578413f11966f97ab23fe17ffd0394ea148a3e9a5e3198de13c",
+   "size": 1224554,
    "mode": "100644"
   },
   {
@@ -51,8 +51,8 @@
   },
   {
    "path": "VALIDATION.md",
-   "sha256": "10a7ae0589dc7a9032601e62b29b9e485ceddba627a3db871c4ca7588ef9d8c8",
-   "size": 1077557,
+   "sha256": "a0a3b4c02b9770d6a39a1c6cf6721d8bdcdf2f36eceea078afbdf0c9d84d5820",
+   "size": 1076028,
    "mode": "100644"
   },
   {
@@ -2055,8 +2055,8 @@
   },
   {
    "path": "contracts/__init__.py",
-   "sha256": "2237ce122f7406aed9f9d9662bd264d1c89824d48b0c6b12ff7efc02be9f74fd",
-   "size": 48594,
+   "sha256": "ce007e2357a6b2f46403e2750c4ff79b4e18584b4baea296f31f7abebb7e7b20",
+   "size": 47832,
    "mode": "100644"
   },
   {
@@ -3693,8 +3693,8 @@
   },
   {
    "path": "contracts/trigger_design.py",
-   "sha256": "90922c034a723219a83698d41c487de6f0ba96c8af04cc12331b0ea477aa3ef1",
-   "size": 258204,
+   "sha256": "585f9fcfef42baa2f60ee78d2af9e43a8eea91f614393564cfbf460ea0b3feae",
+   "size": 251734,
    "mode": "100644"
   },
   {
@@ -3717,7 +3717,7 @@
   },
   {
    "path": "contracts/vocab/core.json",
-   "sha256": "27d7d4aafb70a94a59dc44bfefb62a0eef4b3e8251a3279f3c89b1def6002c91",
+   "sha256": "bdb46304cb4be821460b57ca97316cfbb30b48a0d524bacb5f4a487d1abf6b61",
    "size": 17403,
    "mode": "100644"
   },
@@ -6093,13 +6093,13 @@
   },
   {
    "path": "docs/reference-inventory.json",
-   "sha256": "1f4008b99acf9dbfb73b6d59a523b1ba34f09f34a5e19507d552cf2fbb79b749",
+   "sha256": "3eced67f112243a7baf7aa66c60a1a182fa2e2f5532f8128a5badb111dc553b8",
    "size": 299812,
    "mode": "100644"
   },
   {
    "path": "docs/reference-inventory.md",
-   "sha256": "792eabf7a2504e593af2cf9438dfa2cecc434341398560e829b86e4938d19c2f",
+   "sha256": "d247463aa36281c4c58c4a1743c4dddadbbf05aec85849180a997e2fcfbae3c7",
    "size": 42031,
    "mode": "100644"
   },
@@ -14421,7 +14421,7 @@
   },
   {
    "path": "profiles/theory/cr-positron-phenomenology/scripts/make_artifacts.py",
-   "sha256": "7a328a31251219c758405a59284185304356f73e6fc3bfa519e9ccafaf60a826",
+   "sha256": "07af2d1583e01b962d553c0a49ff81ca729a1d03c453ab76c21c3fdcbe0f3a73",
    "size": 11843,
    "mode": "100644"
   },
@@ -14607,7 +14607,7 @@
   },
   {
    "path": "profiles/theory/cr-secondary-antiprotons/scripts/make_artifacts.py",
-   "sha256": "7ea5f368ea9ecee3888839a43b8691313dd52fc9222d7aa3140a696a660f13ae",
+   "sha256": "fbdf2d5008aee1d9f6b0fd5963cc059b9e4d371ecf6ead53cca5d4e7e7926787",
    "size": 14076,
    "mode": "100644"
   },
@@ -14817,7 +14817,7 @@
   },
   {
    "path": "profiles/theory/cr-secondary-ratio/scripts/make_artifacts.py",
-   "sha256": "af0d741035a9b98da57b4658345a8e91e33f31ed60a5d40615c02581340f8928",
+   "sha256": "a88e2a4e4014dae0e92f43552321e0bcbc12b8113aa550b153741621f60d9eb0",
    "size": 13232,
    "mode": "100644"
   },
@@ -14979,7 +14979,7 @@
   },
   {
    "path": "profiles/theory/dis-parton-model/scripts/make_artifacts.py",
-   "sha256": "ecf7563dd9018c418c54d41ac433508f8ec1dcdbfd80cf63cce3a8b66e8aad73",
+   "sha256": "22932537f574a84ee0ee966e460b37c3093b0acc5c5eaa89adf40ec3f39c73da",
    "size": 15149,
    "mode": "100644"
   },
@@ -15111,7 +15111,7 @@
   },
   {
    "path": "profiles/theory/drell-yan-lo/scripts/make_artifacts.py",
-   "sha256": "0a8b8f83d914c961d04a9d9167752132d6d12061bac3b0d3afc8ac7377b71905",
+   "sha256": "c324c99df7ddef0bbc9da3627f5cf6f688a13641a426d0d3c9535af82ddb64d1",
    "size": 15751,
    "mode": "100644"
   },
@@ -15255,7 +15255,7 @@
   },
   {
    "path": "profiles/theory/heliospheric-modulation/scripts/make_artifacts.py",
-   "sha256": "a709e8ad30ca9026012096751fc2b82a3ff63d52f4bbe30bb15c97080d754ded",
+   "sha256": "3e4e7f70f90e9da2dcb28edc57a27cdf1a3109635336b6b87724bfe4dbea5b86",
    "size": 7917,
    "mode": "100644"
   },
@@ -15705,7 +15705,7 @@
   },
   {
    "path": "profiles/theory/tmd-gaussian-lo/scripts/make_artifacts.py",
-   "sha256": "5760c94006f75e8f8eabf539289c642e75a12d998686010b8c2eb13a5bec31fc",
+   "sha256": "c49024e657a7330a9bf9cacc6f1a2bfd9d86b045292ead0dbe29e8db2181e558",
    "size": 19094,
    "mode": "100644"
   },
@@ -15795,7 +15795,7 @@
   },
   {
    "path": "skills/hep-authoring/assets/communication-traceability-example.json",
-   "sha256": "2995f225a6763b733a6b47b465d36061ebdb8205f1c052b46c9a4d20f00048cf",
+   "sha256": "eaa03950c45f2ebea31c4a4af59e7b2bdb064fb55fcd6b9071cc137ff16988b8",
    "size": 5234,
    "mode": "100644"
   },
@@ -16833,7 +16833,7 @@
   },
   {
    "path": "skills/hep-citations/assets/reading-notes-record-template.json",
-   "sha256": "4fff039fd9091b6114a0ff63ff05ddb49d936642ca0324c0cd8ac7be6925c658",
+   "sha256": "1c7a5fdb51ec35855fa7771cc6726d147054342da577dc70fa2d90fd7971ea7c",
    "size": 1038,
    "mode": "100644"
   },
@@ -17655,7 +17655,7 @@
   },
   {
    "path": "skills/hep-detector/SKILL.md",
-   "sha256": "adac419dae58a3ff0cb43af8da973e8087b6231f310b89657a0eab06f2d662df",
+   "sha256": "fb29ff32710efcfb0f6f0e8b1f8c35f2f6473d42a5711dbbd4c2ff3ec2741c99",
    "size": 10791,
    "mode": "100644"
   },
@@ -17835,7 +17835,7 @@
   },
   {
    "path": "skills/hep-detector/assets/response-synthetic.example.json",
-   "sha256": "878cbd63052ebc32ddb65b97d604f1db4cd3f84fffd50b57d4b6b7550fa83a3e",
+   "sha256": "d5910a8e66f0cd0e761dbb0e387906ce0b18d4dccc01b1546405f2ca738580d0",
    "size": 3604,
    "mode": "100644"
   },
@@ -18891,7 +18891,7 @@
   },
   {
    "path": "skills/hep-measurement/assets/measurement_spec.template.json",
-   "sha256": "f1b887d8dd3d6c0d536b495387a846766f490ad338f4700834e6e9759d0b478e",
+   "sha256": "883de7e5a502152e3c2c96a6783c1b8054f4c14769d51b37b904e6b4e5c78402",
    "size": 3641,
    "mode": "100644"
   },
@@ -19815,8 +19815,8 @@
   },
   {
    "path": "skills/hep-statistics/SKILL.md",
-   "sha256": "5906cabe6f9eb0e611ee2854c422bec88e47439793dc2f6ea3c4b1de0a9157ec",
-   "size": 11703,
+   "sha256": "8451894ab860290ba588a5d9677856af5438f370eb2d4055c1df2ffd9bf63fbc",
+   "size": 11725,
    "mode": "100644"
   },
   {
@@ -21195,8 +21195,8 @@
   },
   {
    "path": "tools/module_timings.json",
-   "sha256": "b6104426617e1762931c9cbf78804b0af6ff8d7b0416fd500eeed5e3890cf200",
-   "size": 58466,
+   "sha256": "cf0d8e760a287827137c85a11445d11e8c2487acda8880ceee904db98ed53191",
+   "size": 58410,
    "mode": "100644"
   },
   {

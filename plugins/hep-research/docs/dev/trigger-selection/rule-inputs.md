@@ -122,6 +122,18 @@ seeds unite, k-of-n is the union of its combinations; one threshold shared by n 
   unknown prescales the settings are counted anew for each on and off, up to 16 times for a column: 14 s for one column with 4 unknown prescales and 40 objects. More than
   4 unknown prescales among the path, the reference and their seeds in one column: U.
 
+Contracts 3.41.0 also read which objects a cut is about, and what one condition says about another:
+
+- One variable name is one number per event ("the highest jet ET"), and cuts on it from both sides are a window. The name stands for several objects
+  when two terms of one majority or coincidence cut on it (two muons, a prompt and a delayed pulse), or when it is the score of two models. Then a lower limit is
+  on the largest value and an upper limit on the smallest, so the two do not exclude each other. That several objects pass at once is a condition of its
+  own, and so are cuts from both sides in one `and`: one object in the window.
+- What a veto rejects and what a coincidence or a count implies is used in both answers. An error is given only where it holds for every reading of the
+  stated logic; where the readings differ the answer is U or, for a path that may never fire, no finding.
+- A veto that joins cuts on several variables may mean one object with all these properties (a hard forward jet), while the path asks for them of two objects.
+  Such a veto never proves that a path accepts nothing.
+- Of ordered thresholds in one majority only the loosest combinations are compared, since they contain the others.
+
 `tests/contracts/test_trigger_design_oracle.py` compares the rule with a direct evaluation of random menus on a grid.
 
 ## Measurement-spec
@@ -256,10 +268,10 @@ The rules could judge these better; they do not yet.
 - TD1, a veto that another veto or a seed contains: with a veto on C in the path and one on "C or D" in the shared seed, a reference without the veto
   on C accepts no further events, but is taken as looser. Leave out the veto that the other one contains; then the finding comes.
 - TD0, a path that accepts nothing gets E `path_never_fires` (contracts 3.41.0; W before) where the stated logic proves it: thresholds that exclude each
-  other, and a veto on the whole event that holds whenever the cuts and seeds do ("at least 2 of 8" and a veto on "at least 1 of 8" without a window). Not
-  found: a veto with a window of its own, since the design does not say when it looks (it may ask for an earlier hit or burst); cuts that
-  exclude each other in two terms of a majority or coincidence ("a muon with eta above 1 and one below -1"), which count as one condition without a threshold
-  since they must be about two objects; a veto on a variable that several terms of the path name; the scores of two models under one name; a veto whose counters are
+  other, and a veto on the whole event that holds whenever the cuts and seeds do ("at least 2 of 8" and a veto on "at least 1 of 8" without a window). Plain
+  cuts "jet ET above 50" and "jet ET below 30" are about one number and exclude each other: give two jets two names, or write them as two terms of a
+  majority. Not found: a veto with a window of its own, since the design does not say when it looks (it may ask for an earlier hit or burst); a veto that joins
+  cuts on several variables; a veto on a variable of several objects when another object can pass it; a veto whose counters are
   stated in other `subsystems` than those of the seed; a veto that only two conditions together imply; logic with more alternatives than TD1 compares.
 - TD1, a reference with a veto on the counters that the path asks for never fires together with the path. A bootstrap gets E `reference_not_looser`, an
   `implied_reference` only U `implication_not_decided`. If only one alternative of the reference has the veto, and only that one is looser, a bootstrap gets U
@@ -270,6 +282,9 @@ The rules could judge these better; they do not yet.
   coincidence" after A, B and C in the same window, "2 of 3 within 200 ns" after "3 of 3 within 300 ns" (contracts 3.41.0). A reference without it then gets E
   `reference_not_looser`. Not found: a coincidence with a threshold beside one with a lower threshold and a separate cut, and what only two conditions
   together imply; there an `implied_reference` gives no finding and a bootstrap U `chain_not_decided`. Leave out of the path what its seed implies.
+- TD1 bootstrap, several objects under one variable name: "one muon above 28" as the reference for "muons above 28 and 24" measures the second
+  muon but not the first. Whether it is looser depends on which muon the chain variable means: U `chain_not_decided`. "One muon above 24" is looser and has no finding.
+  Contracts 3.40 gave E `reference_not_looser` in some of these cases. Give the two objects two variables, as "leading" and "second muon"; then all is decided.
 - TD1 bootstrap, a parameter that is left out of an external or window-multiplicity node counts as equal in both paths: the
   only trace is W `logic_parameter_not_stated`. State the signal, or the multiplicity and the window, of every such node. The model and
   working point of a score are not affected.
