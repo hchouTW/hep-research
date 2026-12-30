@@ -16,7 +16,7 @@ case $1 in
   7) for row in V3 V4; do $support $row "$2" --processes 4; done; exit ;;
   8) $drift W1 "$2" --processes 4; exit ;;
   9) $drift W1-torch "$2" --processes 4; exit ;;
-  10) $drift W4 "$2" --processes 4; exit ;;
+  10) $drift W4b "$2" --processes 4; exit ;;
   5) rows="C1 D4" ;;  # repeated after a fault in the reference of C1, which had also stopped D4
 esac
 for row in $rows; do

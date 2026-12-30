@@ -30,9 +30,10 @@ SELECTIONS = {"id": "id", "group": "id", "particle_selection": "pass_particle", 
 
 
 def configuration(**changes) -> dict:
+    """Few iterations, compared with the expected state after each of them: stopping is declared early."""
     return {**{"particle_features": ["t"], "detector_features": ["r"], "iterations": 3, "fakes": "none", "inefficiency": "none", "background": "none",
                "negative_weights": "none", "simulation": {"id": "id", "group": "id"}, "measured": {"id": "id", "group": "id", "kind": "simulation"},
-               "folds": 3, "members": 1, "closure": False, "histograms": {"t": {"column": "t", "edges": EDGES}}}, **changes}
+               "folds": 3, "members": 1, "closure": False, "stopping": "early", "histograms": {"t": {"column": "t", "edges": EDGES}}}, **changes}
 
 
 def events(seed: int, number: int, mean: float = 0.0, width: float = 1.0, first_id: int = 0) -> dict:
@@ -45,12 +46,12 @@ def measured_part(sample: dict, *more) -> dict:
     return {k: sample[k] for k in ("id", "r", *more)}
 
 
-def closed_form(iterations: int) -> np.ndarray:
-    """Mean and width for the truth N(0.2, 0.8) and the prior N(0, 1): everything stays Gaussian."""
+def closed_form(iterations: int, truth_mean: float = 0.2, truth_width: float = 0.8) -> np.ndarray:
+    """Mean and width for a Gaussian truth and the prior N(0, 1): everything stays Gaussian."""
     mean, variance, found = 0.0, 1.0, []
     for _ in range(iterations):
         k = variance / (variance + SMEARING ** 2)
-        mean, variance = mean + k * (0.2 - mean), k ** 2 * (0.8 ** 2 + SMEARING ** 2) + k * SMEARING ** 2
+        mean, variance = mean + k * (truth_mean - mean), k ** 2 * (truth_width ** 2 + SMEARING ** 2) + k * SMEARING ** 2
         found.append((mean, variance ** 0.5))
     return np.array(found)
 
@@ -420,9 +421,50 @@ class NothingBehindItTests(ToolCase):
         for seed, number in ((60, 10_000), (62, 10_000), (64, 5_000)):
             with self.subTest(seed=seed):
                 sample, seen = events(seed, number), events(seed + 1, number, 1.0, 1.0, 10 ** 6)
-                weights, summary, _ = self.unfold(sample, measured_part(seen), self.quick(iterations=5, folds=5))
+                weights, summary, _ = self.unfold(sample, measured_part(seen), self.quick(iterations=5, folds=5, stopping="converged"))
                 self.assertAlmostEqual(moments(weights["weight"], sample["t"])[-1, 0], seen["t"].mean(), delta=0.06)
                 self.assertLess(summary["refolding"]["r"]["after"][-1], 3 * summary["refolding"]["r"]["error"])
+
+    def test_a_result_that_still_moves_is_not_converged(self):
+        sample, seen = events(82, 10_000), measured_part(events(83, 10_000, 0.8, 1.0, 10 ** 6))
+        config = self.quick(folds=5, limits={"refolding_distance": 9}, stopping="converged")
+        report = inconclusive(self, sample, seen, config, "not-converged: iteration 2 still changed the mean of t by", "Use more iterations")
+        self.assertEqual(len(report["reasons"]), 1, report["reasons"])
+        entry = report["convergence"]
+        steps = np.abs(np.diff(closed_form(2, 0.8, 1.0), axis=0)) / closed_form(2, 0.8, 1.0)[1, 1]
+        self.assertAlmostEqual(entry["features"]["t"]["mean"][1], steps[0, 0], delta=0.03)
+        self.assertEqual((entry["moving"], entry["limit"], len(entry["largest_change"])), (True, 0.02, 2))
+        _, summary, _ = self.unfold(sample, seen, {**config, "stopping": "early"})
+        self.assertIn("not-converged: iteration 2 still changed the mean of t", " ".join(summary["warnings"]))
+        _, summary, _ = self.unfold(sample, seen, {**config, "iterations": 6})
+        self.assertFalse(summary["convergence"]["moving"])
+        wide = {**sample, "v": np.exp(-0.4 * (sample["t"] - 1) ** 2)}  # only this prior still moves
+        code, report = self.call(wide, measured_part(events(84, 10_000, 0.0, 1.0, 10 ** 6)), config, "--prior-weights", "v")
+        self.assertEqual(code, 3, report)
+        self.assertTrue(all(reason.startswith("prior weights v: ") for reason in report["reasons"]), report["reasons"])
+        self.assertIn("not-converged", " ".join(report["reasons"]))
+
+    def test_the_change_per_iteration(self):
+        """By hand: mean, width and yield, each one alone."""
+        t = np.array([-1.0, 1.0] * 5000)
+        ones, passed = np.ones(10_000), np.ones(10_000, dtype=bool)
+        one = tool.Sample(None, np.arange(10_000), None, ones, passed, passed, np.column_stack([t, 0 * t]), None)
+        config = {"limits": tool.LIMITS, "particle_features": ["t", "flat"]}
+        tilted = np.where(t > 0, 1.1, 0.9)  # mean 0.1, width sqrt(0.99)
+        record, reason = tool.convergence(np, config, one, ones, [ones, tilted], 10_000.0)
+        self.assertAlmostEqual(record["features"]["t"]["mean"][1], 0.1 / 0.99 ** 0.5)
+        self.assertNotIn("flat", record["features"])
+        self.assertIn("the mean of t by 0.101", reason)
+        self.assertIsNone(tool.convergence(np, config, one, ones, [tilted, tilted], 10_000.0)[1])
+        self.assertIn("the yield by 0.05", tool.convergence(np, config, one, ones, [ones, 1.05 * ones], 10_000.0)[1])
+        self.assertIsNone(tool.convergence(np, config, one, ones, [1.05 * ones], 10_000.0)[1])  # the luminosity alone
+        spread = np.where(np.arange(10_000) < 5000, 1.0, 3.0) * t
+        one.X_particle = spread[:, None]
+        outer = np.where(np.abs(spread) > 2, 1.1, 0.9)
+        self.assertIn("the width of t", tool.convergence(np, {**config, "particle_features": ["t"]}, one, ones, [ones, outer], 10_000.0)[1])
+        record, reason = tool.convergence(np, config | {"particle_features": ["t"]}, one, ones, [ones, 1.05 * ones], 50.0)  # half an error is 0.07
+        self.assertGreater(record["limit"], 0.07)
+        self.assertIsNone(reason)
 
     def test_iterations_that_move_away_from_the_data(self):
         sample, seen = events(60, 10_000), measured_part(events(61, 10_000, 1.0, 1.0, 10 ** 6))

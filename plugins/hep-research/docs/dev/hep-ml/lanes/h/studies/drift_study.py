@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Rows W1 and W4 of the card: is an `ok` near the truth? Whole tool, default training.
+"""Rows W1 and W4b of the card (W4 is the same search with other seeds, before the check for convergence: git show bd54bca9d): is an `ok` near the truth? Whole tool, default training.
 
-  drift_study.py run W1|W1-torch|W4 OUT_FOLDER [--toys FIRST STOP] [--processes N]
+  drift_study.py run W1|W1-torch|W4b OUT_FOLDER [--toys FIRST STOP] [--processes N]
   drift_study.py judge FOLDER --out FILE
-W1: shifts of a Gaussian. W4: random settings, each drawn from the seed of its toy. An `ok` result is wrong if the mean of the unfolded particle
+W1: shifts of a Gaussian. W4b: random settings, each drawn from the seed of its toy. An `ok` result is wrong if the mean of the unfolded particle
 level is off by more than 0.05 widths of the truth plus 3 standard errors of the measured mean, or the yield by more than 0.03 plus 3 relative
 standard errors. The reference is the truth of the measured sample itself.
 """
@@ -18,9 +18,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import omnifold_toys as toys  # noqa: E402
 
-BASE_SEED = {"W1": 800_000, "W1-torch": 810_000, "W4": 820_000}
+BASE_SEED = {"W1": 800_000, "W1-torch": 810_000, "W4b": 840_000}
 CASES = [(shift, events) for shift in (0.5, 0.7, 1.0, 1.5) for events in (5_000, 10_000, 40_000)]
-TOYS = {"W1": 20 * len(CASES), "W1-torch": 5 * len(CASES), "W4": 400}
+TOYS = {"W1": 20 * len(CASES), "W1-torch": 5 * len(CASES), "W4b": 400}
 SELECTIONS = {"id": "id", "group": "id", "particle_selection": "pass_particle", "detector_selection": "pass_detector"}
 SEEN = 10 ** 6
 
@@ -64,7 +64,7 @@ def shifted(number: int, backend: str) -> dict:
 
 def random_setting(number: int) -> dict:
     """One draw of everything; the setting is part of the output."""
-    rng = np.random.default_rng([BASE_SEED["W4"], number])
+    rng = np.random.default_rng([BASE_SEED["W4b"], number])
     shape = str(rng.choice(["gauss", "exponential", "two peaks", "long tails"]))
     s = {"shape": shape, "shift": float(rng.uniform(-1.2, 1.2)), "width": float(rng.uniform(0.6, 1.3)), "smearing": float(rng.uniform(0.1, 1.0)),
          "simulated": int(10 ** rng.uniform(3.3, 4.6)), "measured": int(10 ** rng.uniform(3.3, 4.6)), "iterations": int(rng.integers(2, 9)),
@@ -106,7 +106,7 @@ def random_setting(number: int) -> dict:
 
 def one_toy(job) -> dict:
     row, number = job
-    return {"toy": number, **(random_setting(number) if row == "W4" else shifted(number, "xgboost" if row == "W1" else "torch"))}
+    return {"toy": number, **(random_setting(number) if row == "W4b" else shifted(number, "xgboost" if row == "W1" else "torch"))}
 
 
 def summary(results: list) -> dict:
@@ -123,10 +123,14 @@ def judge(folder: Path) -> dict:
         if sorted(t["toy"] for t in results) != list(range(wanted)):
             raise SystemExit(f"{row}: need the toys 0 to {wanted - 1} once each, got {len(results)}")
         entry = out[row] = {"all": summary(results)}
-        passed = entry["all"]["ok"] > 0 and entry["all"]["share"] <= 0.05
-        if row == "W4":
+        passed = entry["all"]["ok"] > 0 and entry["all"]["share"] <= (0.03 if row == "W4b" else 0.05)
+        if row == "W4b":
             wrong = [t for t in results if t["verdict"] == "ok" and t["wrong"]]
             entry["wrong"] = sorted(wrong, key=lambda t: -max(abs(t["mean_error"][-1]), abs(t["yield_error"][-1])))
+            only = [t for t in results if t["reasons"] and all(r.startswith("not-converged") for r in t["reasons"])]
+            entry["not_converged_only"] = {"toys": len(only), "beyond": sum(t["wrong"] for t in only), "within": sum(not t["wrong"] for t in only),
+                                           "within_by_iterations": {n: sum(not t["wrong"] and t["setting"]["iterations"] == n for t in only) for n in range(2, 9)},
+                                           "toys_by_iterations": {n: sum(t["setting"]["iterations"] == n for t in results) for n in range(2, 9)}}
             entry["not_ok"] = [t["reasons"][:1] or t["code"] for t in results if t["verdict"] != "ok"]
         else:
             for shift, events in CASES:

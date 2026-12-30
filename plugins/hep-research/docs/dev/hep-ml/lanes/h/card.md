@@ -83,6 +83,13 @@ Cause of H2-C1, from `studies/drift_cause.py` (pilot seeds, one change at a time
 | W5 | A1 to F1 and V4 again at the final code | as before | as above |
 
 - Undeclared events with a repeated value that is no usual default: `inconclusive` above 1% of the weight, a warning below, `ok` when the value is listed as real. Reason: the yield is wrong by just that share, and a real spike costs the user one line.
+- **Check for convergence** (added after W1 to W5, before the counted runs of W4b). W4 stays as recorded: 18 of 375 `ok` beyond the stated error (4.8%). Measure: the largest change by the last iteration of the yield (relative), and of mean and width of each particle feature (in units of the width); limit 0.02, at least half a statistical error. Chosen on 400 pilot settings with other seeds (base 860,000): there 19 of 373 `ok` lay beyond; with the check 1 of 297, and 58 good runs became `inconclusive`. An extrapolation of the remaining change was no better. The error that the simulation alone gives to the unfolded mean does not mark the cases with long tails (0.005 to 0.033 there, up to 0.032 in good runs), so no such check was added.
+
+| Id | Check | Expected value and tolerance | Basis |
+| --- | --- | --- | --- |
+| W4b | Blind search again, 400 new settings and seeds (base 840,000), same definition of "beyond", stopping `converged` | at most 3% of the `ok` results beyond the stated error; number of good runs that become `inconclusive` reported by number of iterations | known truth |
+| W1, A1 to F1 | Again with the check and the default stopping `converged`: exit 0 in every toy of A1 to F1 | as before | as before |
+
 - C1 was **not met** at a59d29f9e: the first form of the check for a rise gave `inconclusive` for a distance that went from 0.0006 to 0.0077 at an error of 0.010. Changed before any toy of W1, W3 or W4 had run: a rise is counted from one error at least. Weights are not touched by it.
 - If W1 misses its limit, it is reported; the defaults are not tuned on the counted seeds.
 - Hours of this round: at most 20 without gates.

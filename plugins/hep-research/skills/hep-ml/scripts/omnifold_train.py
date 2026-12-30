@@ -35,11 +35,12 @@ A ratio is exp(classifier margin) times the ratio of the class sums, so that a p
                     id: column with unique ids. group: a column or a list, the unit that carries the correlation (event, run); or instead
                     "fold_manifest", a manifest of make_grouped_splits.py --folds K. Selections: columns of 0 and 1; without one all pass
 Optional, with defaults: folds 5 (1: no cross-fitting), fold_salt "omnifold", members 5 (trainings with other seeds), combine "mean" or
-  "median", seed 0, backend "xgboost" or "torch", training {} (below), step_two "full" or "incremental", renormalize true,
+  "median", seed 0, backend "xgboost" or "torch", training {} (below), step_two "full" or "incremental", stopping "converged" or "early" (below),
+  renormalize true,
   closure true (an extra run: one half of the simulation unfolds the other), bootstrap {"replicas": 0, "sources": ["measured",
   "simulation"], "members": 1}, histograms {name: {"column": particle-level column, "edges": [...]}}, limits {"effective_events": 100,
   "effective_fraction": 0.01, "largest_share": 0.05, "unsupported_share": 0.01, "unmatched_share": 0.05,
-  "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5, "repeated_share": 0.01}, missing_quantity_values [] (values that mark a missing
+  "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5, "repeated_share": 0.01, "last_change": 0.02}, missing_quantity_values [] (values that mark a missing
   quantity in a selected event, or that are real although they repeat, such as exact zeros)
   training, xgboost: rounds 50, max_depth 3, learning_rate 0.1, min_child_weight 10 (in effective events: it grows with the spread of the
                      weights), subsample 0.8, reg_lambda 1
@@ -55,7 +56,10 @@ Verdict "inconclusive" (the reasons say which one): too few effective groups, or
   sample at detector level, stays more than refolding_distance errors away after the last iteration, or moves away again by more than
   refolding_rise errors after an earlier iteration, counted from one error at least ("refolding" in the output: the largest difference of the cumulative distributions
   per iteration, and the iteration where it is smallest, which is no recommendation); more than repeated_share of the weight on one
-  repeated value in every feature of a level, not listed in missing_quantity_values (events without that level that are not declared?). The same holds for each --prior-weights.
+  repeated value in every feature of a level, not listed in missing_quantity_values (events without that level that are not declared?);
+  not-converged: the last iteration still changed the yield, or the mean or width of a particle-level feature, by more than last_change (relative,
+  or in units of that width; at least half a statistical error; "convergence" in the output has the change per iteration). Use more iterations, or
+  declare stopping "early" if you stop on purpose: this is then a warning, and the bias toward the simulation is yours to estimate. The same holds for each --prior-weights.
 Output in --out-dir (a new folder, written at the end in one step; an interrupted run leaves nothing):
   weights.npz       one row per simulated event, in the order of the table: id, in_particle_selection, simulation_weight and weight
                     [events, iterations], the weight that describes the unfolded particle level (0 outside its selection); if there are
@@ -122,9 +126,10 @@ TRAINING = {"xgboost": {"rounds": 50, "max_depth": 3, "learning_rate": 0.1, "min
 WHOLE = ("rounds", "max_depth", "hidden_dim", "epochs", "batch_size", "patience")
 # [Proposal] all of them. Below 100 effective events the relative error of a yield is above 10% from the simulation alone.
 LIMITS = {"effective_events": 100, "effective_fraction": 0.01, "largest_share": 0.05, "unsupported_share": 0.01, "unmatched_share": 0.05,
-          "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5, "repeated_share": 0.01}
+          "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5, "repeated_share": 0.01, "last_change": 0.02}
+STOPPING = ("converged", "early")
 DEFAULTS = {"folds": 5, "fold_salt": "omnifold", "members": 5, "combine": "mean", "seed": 0, "backend": "xgboost", "training": {},
-            "step_two": "full", "renormalize": True, "closure": True, "histograms": {}, "limits": LIMITS, "missing_quantity_values": [],
+            "step_two": "full", "stopping": "converged", "renormalize": True, "closure": True, "histograms": {}, "limits": LIMITS, "missing_quantity_values": [],
             "bootstrap": {"replicas": 0, "sources": list(SOURCES), "members": 1}}
 SUPPORT_NEIGHBOURS, SUPPORT_RATIO = 40, 20  # [Proposal] at equal densities 2 events or fewer in such a ball have a probability below 1e-9
 VANISHING = 1 / 1000  # [Proposal] weights below this part of the expected ones count as none, however many events carry them
@@ -285,6 +290,7 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
     chosen(config["combine"], "combine", ("mean", "median"))
     chosen(config["backend"], "backend", tuple(TRAINING))
     chosen(config["step_two"], "step_two", ("full", "incremental"))
+    chosen(config["stopping"], "stopping", STOPPING)
     for name in ("renormalize", "closure"):
         if not isinstance(config[name], bool):
             raise InputError(f"{name}: need true or false, got {config[name]!r}")
@@ -1076,6 +1082,31 @@ def refolding(np, config: dict, simulation: Sample, w, measured: Sample, backgro
     return record, reasons
 
 
+def convergence(np, config: dict, simulation: Sample, w, nominal, effective: float) -> tuple[dict, str | None]:
+    """How much each iteration changed the yield (relative) and the mean and width of every particle-level feature (in units of the width).
+    The first entry is the change from the simulation; for the yield it is 0, because there only the luminosity changes. effective: the effective number of the measured sample."""
+    rows = simulation.particle
+    weights = [w[rows], *((w * nu)[rows] for nu in nominal)]
+    sums = np.array([v.sum() for v in weights])
+    record: dict = {"yield": [0.0, *np.abs(np.diff(sums) / sums[:-1])[1:].tolist()], "features": {}}
+    for j, name in enumerate(config["particle_features"]):
+        values = simulation.X_particle[rows, j].astype(float)
+        mean = np.array([(v * values).sum() for v in weights]) / sums
+        variance = np.array([(v * (values - m) ** 2).sum() for v, m in zip(weights, mean)]) / sums
+        if (variance > 0).all():
+            width = np.sqrt(variance)
+            record["features"][name] = {"mean": (np.abs(np.diff(mean)) / width[1:]).tolist(), "width": (np.abs(np.diff(width)) / width[1:]).tolist()}
+    changes = {"the yield": record["yield"], **{f"the {kind} of {name}": v for name, entry in record["features"].items() for kind, v in entry.items()}}
+    name = max(changes, key=lambda key: changes[key][-1])
+    error = math.sqrt(1 / max(1.0, effective) + 1 / max(1.0, concentration(np, weights[0], simulation.groups[rows])[0]))
+    limit = max(config["limits"]["last_change"], 0.5 * error)
+    record.update(largest_change=[max(v[i] for v in changes.values()) for i in range(len(nominal))], limit=limit, moving=changes[name][-1] > limit)
+    if not record["moving"]:
+        return record, None
+    return record, (f"not-converged: iteration {len(nominal)} still changed {name} by {changes[name][-1]:.3g} (limit {limit:.3g}; relative, or in units of the "
+                    "width of the feature)")
+
+
 def outside_range(np, measured: Sample, simulation: Sample, background: Sample | None, names: list[str]) -> dict:
     """Per detector-level feature the share of the measured weight outside the range of the simulation (and of the background)."""
     simulated, weight = simulation.X_detector[simulation.detector & (simulation.weight != 0)], np.abs(measured.weight)
@@ -1206,6 +1237,11 @@ def run(args) -> tuple[str, dict]:
     checks, found = judge(np, config, simulation, w, nominal, records)
     refolded, not_closer = refolding(np, config, simulation, w, measured, background, nominal, inputs["measured"]["effective_events"])
     reasons += found + not_closer
+    converged, moving = convergence(np, config, simulation, w, nominal, inputs["measured"]["effective_events"])
+    if moving and config["stopping"] == "early":
+        notes.append(f"{moving}. Stopping is declared \"early\": the bias toward the simulation belongs to the uncertainty (hep-statistics)")
+    elif moving:
+        reasons.append(f"{moving}. Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose")
     print(f"nominal run done: {unfolding.trainings} trainings", file=sys.stderr)
     replica_runs = []
     for r in range(replicas):
@@ -1238,6 +1274,11 @@ def run(args) -> tuple[str, dict]:
         found += judge(np, config, simulation, varied, prior_runs[name][1], prior_records)[1]
         found += judge_support(np, config, simulation, varied, measured, background)[1]
         found += refolding(np, config, simulation, varied, measured, background, prior_runs[name][1], inputs["measured"]["effective_events"])[1]
+        moving = convergence(np, config, simulation, varied, prior_runs[name][1], inputs["measured"]["effective_events"])[1]
+        if moving and config["stopping"] == "early":
+            notes.append(f"prior weights {name}: {moving}")
+        elif moving:
+            found.append(moving)
         reasons += [f"prior weights {name}: {text}" for text in found]
     closure = {"status": "not-run", "reason": "closure is false in --config"}
     if config["closure"]:
@@ -1271,7 +1312,8 @@ def run(args) -> tuple[str, dict]:
         reasons.append(f"{outside[most]:.3g} of the measured weight has {most} outside the range of the simulation, above unsupported_share "
                        f"{config['limits']['unsupported_share']:g}")
     status, verdict = ("incomplete", "inconclusive") if reasons else ("ok", "ok")
-    report = {"verdict": verdict, "reasons": reasons, "checks": checks, "input_events": inputs, "support": support, "refolding": refolded, "warnings": notes}
+    report = {"verdict": verdict, "reasons": reasons, "checks": checks, "input_events": inputs, "support": support, "refolding": refolded, "convergence": converged,
+              "warnings": notes}
     used = {"simulation": rows | simulation.detector}
     domain = {name: [float(X[mask, j].min()), float(X[mask, j].max())] for names, X, mask in (
         (config["particle_features"], simulation.X_particle, rows), (config["detector_features"], simulation.X_detector, simulation.detector))

@@ -75,6 +75,7 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 | Relation of the levels | If the samples differed clearly at the start, the last iteration brings the simulation at least 10% closer (`refolding`) in the detector feature that differed most |
 | Description of the data | After the last iteration the largest difference of the cumulative distributions is below `refolding_distance` errors in every detector feature. It shows a training or a number of iterations that is too small, and some wrong responses |
 | No drift | No iteration is farther from the data than an earlier one by more than `refolding_rise` errors, counted from a distance of one error at least. `smallest_at_iteration` names the nearest iteration; it is no recommendation, because a choice made on the data needs its own study |
+| Convergence | The last iteration changes the yield, and mean and width of each particle feature, by at most `last_change` (2%, or 0.02 widths; at least half a statistical error). `convergence` has the change per iteration |
 | Alternative priors | All of this, and no part of the unfolded yield where the factor removes the simulation |
 
 - **Support test.** An event has no counterpart if the ball around it that holds its 40 nearest events of its own sample holds at most 2 of the other one. It runs
@@ -112,7 +113,17 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 
 ## Iterations
 
-`iterations` has no default and the tool gives results for all of them. [G] (Section III.B.1.a): most measurements used about 5 and one neutrino study 20 to
+`iterations` has no default and the tool gives results for all of them.
+
+- **Too few iterations look good at detector level.** The refolded distance can be within its error while the mean at particle level is still off by several
+  statistical errors. So a result that still moves at the last iteration is `inconclusive` (`not-converged`). Use more
+  iterations and watch the refolded distance: when it rises, noise takes over. Settle the number in a study with a known target.
+- **Stopping early on purpose** is a legitimate regularization: less variance for more bias toward the simulation. Declare it with `stopping: early`. The
+  verdict can then be `ok`, with a warning that names the last change. That change is not the bias, which can be several times larger. Its size
+  and its place in the uncertainty belong to hep-statistics.
+- A small last change is no proof either: with strong smearing or long tails the steps are small and the bias is not.
+
+[G] (Section III.B.1.a): most measurements used about 5 and one neutrino study 20 to
 40; the number was chosen in studies with a known target. Make that choice before looking at the unfolded data, with
 hep-statistics.
 

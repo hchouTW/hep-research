@@ -69,6 +69,8 @@ VARIANTS = {
     "leaves count weight, not events": (" * self.weight_of_an_event(weight, label)", ""),
     "rise of the distance ignored": ("        if risen:\n", "        if False:\n"),
     "a rise within the error counts": ("max(after[best - 1], first) +", "after[best - 1] +"),
+    "a moving result is ok": ("limit=limit, moving=changes[name][-1] > limit)", "limit=limit, moving=False)"),
+    "width not looked at": ("for kind, v in entry.items()}}", "for kind, v in entry.items() if kind == \"mean\"}}"),
     "distance to the data ignored": ("        if after[-1] > max(", "        if False and after[-1] > max("),
     "cell of a value from its own sample only": ("np.minimum.at(lower, at, low)", "lower[at] = low"),
     "the edge of a group forgotten in the stated share": ("limit + 1.5 * self.neighbours / self.size, ", ""),
