@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 385629,
+   "bytes": 386991,
    "uncited": 0
   },
   "hep-review": {
@@ -4570,8 +4570,8 @@
   {
    "path": "skills/hep-ml/references/checkpointing.md",
    "owner": "hep-ml",
-   "bytes": 6038,
-   "lines": 130,
+   "bytes": 6298,
+   "lines": 133,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/deep-learning-guide.md",
@@ -4581,7 +4581,7 @@
     "skills/hep-ml/references/training-at-scale.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "a004d387a 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/custom-autograd-and-hooks.md",
@@ -4869,8 +4869,8 @@
   {
    "path": "skills/hep-ml/references/mixed-precision.md",
    "owner": "hep-ml",
-   "bytes": 3981,
-   "lines": 77,
+   "bytes": 4391,
+   "lines": 81,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/checkpointing.md",
@@ -4881,13 +4881,13 @@
     "skills/hep-ml/references/performance-memory.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "673c8c2e2 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
    "owner": "hep-ml",
-   "bytes": 29840,
-   "lines": 329,
+   "bytes": 30174,
+   "lines": 332,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
@@ -4902,12 +4902,12 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "7676093c1 2026-12-29"
+   "last_commit": "a004d387a 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 26807,
+   "bytes": 26866,
    "lines": 271,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -4922,7 +4922,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "20e555dca 2026-12-30"
+   "last_commit": "a004d387a 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -5080,8 +5080,8 @@
   {
    "path": "skills/hep-ml/references/particle-and-jet-architectures.md",
    "owner": "hep-ml",
-   "bytes": 8493,
-   "lines": 133,
+   "bytes": 8792,
+   "lines": 137,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5094,7 +5094,7 @@
     "skills/hep-ml/references/transformer-architectures.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "a004d387a 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/performance-memory.md",

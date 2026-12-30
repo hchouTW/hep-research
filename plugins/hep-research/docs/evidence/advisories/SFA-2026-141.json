@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-141",
+ "published": "2026-12-30T00:00:00Z",
+ "modified": "2026-12-30T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "EXTERNAL-SCORES-ID-SPELLING"
+ ],
+ "summary": "The leakage check of external scores missed training events whose ids are spelled in another way in the score file and the manifest.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/assets/inference.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3398e5c329529783e4dc8e4b9c666163f1773420",
+    "fixed_commit": "57de9b0ddcf1cfbfdb75956ab3e05bf6be5fb9d0",
+    "introduced_basis": "first release with --external-scores; the check compared stored text from its first version on"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "status and leakage_check of inference.py --external-scores"
+  ],
+  "bias": "scores on training events accepted with status ok: every efficiency, template or calibration made from them is too optimistic",
+  "trigger": "ids written differently in the scores and in the split manifest, for example 7.0 for 7, another case, or integers in the JSON manifest"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/assets/inference.py"
+   ],
+   "how_to_recognize": "output of inference.py --external-scores whose leakage_check.ids_not_in_manifest is not 0 although the events belong to the split sample"
+  }
+ },
+ "remedy": "Run the command again with the fixed version, or run it on ids written as in the manifest.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/57de9b0ddcf1cfbfdb75956ab3e05bf6be5fb9d0"
+ ]
+}

@@ -1,0 +1,16 @@
+{"variant": "none", "failed": []}
+{"variant": "revert: the trainer scores in the training precision", "file": "skills/hep-ml/assets/train_classifier.py", "failed": ["test_both_files_hold_the_double_precision_scores", "test_every_cut_passes_the_same_events", "test_records_and_warning_of_another_precision", "test_regression_and_its_unit"]}
+{"variant": "a run selected in bf16 is resumed", "file": "skills/hep-ml/assets/train_classifier.py", "failed": ["test_checkpoints_of_the_earlier_trainer"]}
+{"variant": "arrays accepted after a training on lists", "file": "skills/hep-ml/assets/inference.py", "failed": ["test_a_mask_that_nobody_names", "test_padded_arrays_and_lists_exchanged_after_the_training"]}
+{"variant": "every column with mask in its name is named", "file": "skills/hep-ml/assets/training_data.py", "failed": ["test_a_mask_that_nobody_names"]}
+{"variant": "inference.py ignores the recorded precision", "file": "skills/hep-ml/assets/inference.py", "failed": ["test_checkpoints_of_the_earlier_trainer"]}
+{"variant": "revert: ids compared as stored", "file": "skills/hep-ml/assets/inference.py", "failed": ["test_every_spelling_of_every_part", "test_folds_in_another_spelling_and_ids_with_case"]}
+{"variant": "revert: the mask asked for beside lists", "file": "skills/hep-ml/assets/inference.py", "failed": ["test_padded_arrays_and_lists_exchanged_after_the_training"]}
+{"variant": "closure arrays beside training lists accepted", "file": "skills/hep-ml/assets/train_classifier.py", "failed": ["test_closure_arrays_beside_training_lists"]}
+{"variant": "an older checkpoint counts as scored in fp32", "file": "skills/hep-ml/assets/inference.py", "failed": ["test_checkpoints_of_the_earlier_trainer"]}
+{"variant": "the case rule of the manifest is ignored", "file": "skills/hep-ml/assets/inference.py", "failed": ["test_folds_in_another_spelling_and_ids_with_case"]}
+{"variant": "arrays without the mask of the training accepted", "file": "skills/hep-ml/assets/inference.py", "failed": ["test_a_mask_that_nobody_names"]}
+{"variant": "templates from two precisions", "file": "skills/hep-ml/scripts/score_systematics.py", "failed": ["test_scores_in_another_precision"]}
+{"variant": "no warning for another precision", "file": "skills/hep-ml/assets/inference.py", "failed": ["test_checkpoints_of_the_earlier_trainer", "test_records_and_warning_of_another_precision"]}
+{"variant": "folds compared as text", "file": "skills/hep-ml/assets/inference.py", "failed": ["test_folds_in_another_spelling_and_ids_with_case"]}
+{"variant": "an unused mask is not named", "file": "skills/hep-ml/assets/training_data.py", "failed": ["test_a_mask_that_nobody_names"]}

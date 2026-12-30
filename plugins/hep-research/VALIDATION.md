@@ -9195,6 +9195,43 @@ there, which the help and the page state; with 2 seeds the output says it too.
 
 Passing checks show software consistency, not physical validity.
 
+## NETWORK-SCORING-PRECISION (2026-12-30, E6): sci-fix, train_classifier.py and inference.py, precision of the scores
+
+Parent `08a4bd18b`, fix `673c8c2e2`; the test file of the fix was copied into the parent tree. SYNTHETIC data only, CPU only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_both_files_hold_the_double_precision_scores` | independent-implementation | fail (AssertionError: 0.00155 not less than 2e-06 : test_scores.csv) | pass | no | E6 |
+| `tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_same_events` | exhaustive | fail (AssertionError: other events pass) | pass | no | E6 |
+| `tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_regression_and_its_unit` | invariant or behavioral | fail (AssertionError: 0.067 not less than 0.0001) | pass | no | E6 |
+
+- mutant (revert), scores in the precision of the training steps: killed by 4 test(s)
+- mutant (other), inference.py ignores the recorded precision: killed by 1 test(s)
+- mutant (other), a checkpoint without the record counts as scored in fp32: killed by 1 test(s)
+- mutant (other), no warning for another precision: killed by 2 test(s)
+- mutant (other), a run selected in bf16 is resumed: killed by 1 test(s)
+
+Toy, once, not in CI: 48,000 events, three Gaussian features, 2 epochs. In bf16 the 12,000 test events had 1,385 distinct scores; at the three recorded
+cuts the summary gave the signal efficiencies 0.2970, 0.5003 and 0.6982, `inference.py` 0.2948, 0.4978 and 0.6970. After the fix both files are equal. The
+same training in fp32 before and after the fix: score files byte-identical, weights and training log equal.
+
+Cuts fixed on bf16 scores and applied to fp32 scores of the same 400,000 new events per class (seed 20268001; script and result in
+`docs/dev/hep-ml/lanes/fix-8/`): signal efficiency lower by 1.37%, 0.88%, 0.77%, 0.50%, 0.14% and 0.01% of its value at 0.05, 0.2, 0.3, 0.5, 0.7 and 0.9;
+background 4,010 instead of 4,039 events at 0.01, 393 instead of 405 at 0.001, 40 and 40 at 0.0001. One training, so no spread is given.
+
+## EXTERNAL-SCORES-ID-SPELLING (2026-12-30, E6): sci-fix, inference.py --external-scores, leakage check
+
+Parent `673c8c2e2`, fix `57de9b0dd`; the test file of the fix was copied into the parent tree. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_every_spelling_of_every_part` | exhaustive | fail (AssertionError: 12 of 15 manifests with a wrong count) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_folds_in_another_spelling_and_ids_with_case` | invariant or behavioral | fail (AssertionError: (0, 3) != (0, 0)) | pass | no | E6 |
+
+- mutant (revert), ids compared as stored: killed by 2 test(s)
+- mutant (other), the case rule of the manifest is ignored: killed by 1 test(s)
+- mutant (other), folds compared as text: killed by 1 test(s)
+
 ## HEP-ML-STRENGTHENING (2026-12-28, E6): new tools and wider trainers of hep-ml
 
 All samples are SYNTHETIC. Environment: Linux (EL9) shared cluster, Python 3.13, NumPy 2.4.6, SciPy 1.17.1, xgboost 3.4.1, scikit-learn 1.9.1, PyTorch 2.14.1 on CPU,
