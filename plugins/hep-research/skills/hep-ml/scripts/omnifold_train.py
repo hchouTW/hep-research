@@ -120,13 +120,15 @@ UNMATCHED = ("none", "learned", "prior")
 BACKGROUNDS = ("add-to-simulation", "subtract-from-data")
 REGIONS = ("control", "sideband", "unblinded")
 SOURCES = ("measured", "simulation")
-TRAINING = {"xgboost": {"rounds": 50, "max_depth": 3, "learning_rate": 0.1, "min_child_weight": 10, "subsample": 0.8, "reg_lambda": 1},
+TRAINING = {"xgboost": {"rounds": 1000, "patience": 20, "validation_fraction": 0.2, "rounds_of_averages": 100, "max_depth": 3, "learning_rate": 0.1,
+                        "min_child_weight": 10, "subsample": 0.8, "reg_lambda": 1},
             "torch": {"hidden_dim": 64, "epochs": 30, "learning_rate": 0.002, "batch_size": 1024, "weight_decay": 1e-4, "patience": 5,
                       "validation_fraction": 0.2}}
-WHOLE = ("rounds", "max_depth", "hidden_dim", "epochs", "batch_size", "patience")
+WHOLE = ("rounds", "rounds_of_averages", "max_depth", "hidden_dim", "epochs", "batch_size", "patience")
 # [Proposal] all of them. Below 100 effective events the relative error of a yield is above 10% from the simulation alone.
 LIMITS = {"effective_events": 100, "effective_fraction": 0.01, "largest_share": 0.05, "unsupported_share": 0.01, "unmatched_share": 0.05,
-          "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5, "repeated_share": 0.01, "last_change": 0.02}
+          "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5, "repeated_share": 0.01, "last_change": 0.02,
+          "detector_error_rate": 0.05, "detector_resolution": 0.2}
 STOPPING = ("converged", "early")
 DEFAULTS = {"folds": 5, "fold_salt": "omnifold", "members": 5, "combine": "mean", "seed": 0, "backend": "xgboost", "training": {},
             "step_two": "full", "stopping": "converged", "renormalize": True, "closure": True, "histograms": {}, "limits": LIMITS, "missing_quantity_values": [],
@@ -316,7 +318,7 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
         raise InputError(f"bootstrap.sources: need some of {', '.join(SOURCES)}")
     for name, value in config["training"].items():
         low, high = {"validation_fraction": (0.01, 0.9), "subsample": (0.01, 1), "learning_rate": (1e-9, 10)}.get(
-            name, (1 if name in WHOLE else 0, 1e9))
+            name, (1 if name in WHOLE and (name, config["backend"]) != ("patience", "xgboost") else 0, 1e9))
         number(value, f"training.{name}", low, high, whole=name in WHOLE)
     config["histograms"] = check_histograms(config["histograms"])
     return config, sorted(defaults)
@@ -518,29 +520,56 @@ class XgboostTrainer:
         classes = [part[part > 0] for part in (np.abs(weight * label), np.abs(weight * (1 - label)))]
         return max([1.0, *(float((part ** 2).sum() * len(part) / part.sum() ** 2) for part in classes if len(part))])
 
-    def fit(self, X, label, weight, groups, seed: int):
+    def fit(self, X, label, weight, groups, seed: int, start=None, average: bool = False):
+        """The model and its number of trees. start: a margin per row from which the trees go on. average: a conditional mean, learned with a
+        fixed number of trees. Otherwise the loss on held-out groups ends the training, at 0 trees if none lowers it."""
         import numpy as np
-        settings = self.settings
+        settings, xgboost = self.settings, self.xgboost
+        rounds, patience = (settings["rounds_of_averages"], 0) if average else (settings["rounds"], settings["patience"])
+        held = np.zeros(len(label), dtype=bool)
+        if patience:
+            units = np.unique(groups)
+            drawn = np.random.default_rng(seed).permutation(units)[:max(1, round(settings["validation_fraction"] * len(units)))]
+            held = np.isin(groups, drawn)
+            if held.all():
+                raise Unfinished("incomplete", verdict="inconclusive", reason="too-few-groups", detail="stopping needs groups for training and for validation")
+        signed = (weight < 0).any()
         options = {"max_depth": settings["max_depth"], "eta": settings["learning_rate"],
-                   "min_child_weight": settings["min_child_weight"] * self.weight_of_an_event(weight, label),
+                   "min_child_weight": settings["min_child_weight"] * self.weight_of_an_event(weight[~held], label[~held]),
                    "subsample": settings["subsample"], "lambda": settings["reg_lambda"], "tree_method": "hist", "nthread": self.threads,
-                   "seed": seed % 2 ** 31, "verbosity": 0}
-        if (weight >= 0).all():
-            return self.xgboost.train({**options, "objective": "binary:logistic", "base_score": 0.5},
-                                      self.xgboost.DMatrix(X, label=label, weight=weight, nthread=self.threads), settings["rounds"])
+                   "seed": seed % 2 ** 31, "verbosity": 0, "base_score": 0.0 if signed else 0.5,
+                   **({"disable_default_eval_metric": 1} if signed else {"objective": "binary:logistic", "eval_metric": "logloss"})}
+
+        def matrix(rows):
+            return xgboost.DMatrix(X[rows], label=label[rows], weight=None if signed else weight[rows], nthread=self.threads,
+                                   base_margin=None if start is None else start[rows])
 
         def signed_logistic(margin, _):  # xgboost refuses negative weights, so they enter through the gradient
             p = 1 / (1 + np.exp(-margin))
-            return weight * (p - label), weight * p * (1 - p)
-        return self.xgboost.train({**options, "base_score": 0.0, "disable_default_eval_metric": 1}, self.xgboost.DMatrix(X, label=label, nthread=self.threads),
-                                  settings["rounds"], obj=signed_logistic)
+            return weight[~held] * (p - label[~held]), weight[~held] * p * (1 - p)
 
-    def margin(self, model, X):
-        return model.predict(self.xgboost.DMatrix(X, nthread=self.threads), output_margin=True).astype(float)
+        def loss(margin, _=None):
+            return "loss", float((weight[held] * (np.logaddexp(0, margin) - label[held] * margin)).sum() / abs(weight[held].sum()))
+        more = {"obj": signed_logistic} if signed else {}
+        if not patience:
+            return xgboost.train(options, matrix(~held), rounds, **more), rounds
+        before = loss(np.zeros(int(held.sum())) if start is None else start[held])[1]
+        history: dict = {}
+        model = xgboost.train(options, matrix(~held), rounds, evals=[(matrix(held), "held")], early_stopping_rounds=patience, verbose_eval=False,
+                              evals_result=history, **more, **({"custom_metric": loss} if signed else {}))
+        best = min(next(iter(history["held"].values())))
+        return model, model.best_iteration + 1 if best < before else 0
+
+    def margin(self, model, X, start=None):
+        import numpy as np
+        booster, trees = model
+        if not trees:
+            return np.zeros(len(X)) if start is None else start.astype(float)
+        return booster.predict(self.xgboost.DMatrix(X, nthread=self.threads, base_margin=start), output_margin=True, iteration_range=(0, trees)).astype(float)
 
     @staticmethod
     def content(model) -> bytes:
-        return bytes(model.save_raw("ubj"))
+        return bytes(model[0].save_raw("ubj")) + str(model[1]).encode()
 
 
 class TorchTrainer:
@@ -554,7 +583,8 @@ class TorchTrainer:
         torch.set_num_threads(threads)
         self.versions = {"torch": torch.__version__}
 
-    def fit(self, X, label, weight, groups, seed: int):
+    def fit(self, X, label, weight, groups, seed: int, start=None, average: bool = False):
+        """Every network starts anew; start and average are for the trees, which would need many more of them without."""
         import numpy as np
         settings, loop = self.settings, self.loop
         loop.seed_everything(seed % 2 ** 31)
@@ -584,7 +614,7 @@ class TorchTrainer:
             raise Unfinished("incomplete", verdict="inconclusive", reason="training-failed", detail=str(exc)) from None
         return network, mean, spread
 
-    def margin(self, model, X):
+    def margin(self, model, X, start=None):
         network, mean, spread = model
         return self.loop.predict(network, ((X - mean) / spread).astype("float32"), output_kind="raw")[:, 0]
 
@@ -596,6 +626,11 @@ class TorchTrainer:
 
 # ---------------------------------------------------------------- the iterations
 
+def log_of(values):
+    import numpy as np
+    return np.log(np.maximum(values, 1e-300))
+
+
 class Unfolding:
     """One configuration; run() gives the push weights of all iterations for one set of event weights."""
 
@@ -603,9 +638,10 @@ class Unfolding:
         self.config, self.trainer = config, trainer
         self.trainings, self.hash = 0, hashlib.sha256()
 
-    def ratio(self, X, label, weight, fold, groups, targets, first, second, seed: tuple, keep: bool):
-        """The cross-fitted ratio first/second for every target (X, fold). label and weight describe the balanced training events;
-        first and second are the weights of each training row in the two classes, before balancing."""
+    def ratio(self, X, label, fold, groups, targets, first, second, seed: tuple, keep: bool, start=None):
+        """The cross-fitted ratio first/second for every target (X, fold, start). label is None if both classes are the same rows;
+        first and second are the weights of each training row in the two classes, before balancing. start: log ratios of the training rows from
+        which the training goes on, or None; each target has its own."""
         import numpy as np
         K = self.config["folds"]
         found = [np.zeros(len(target[1])) for target in targets]
@@ -619,19 +655,17 @@ class Unfolding:
                                         f"{sums[1]:g}; both must be positive. Use fewer folds, more events, or check the normalization of a background")
             rows = np.flatnonzero(train)
             a, b = first[rows] * (0.5 * len(rows) / sums[0]), second[rows] * (0.5 * len(rows) / sums[1])
-            if label is None:  # both classes are the same rows: one row with a label between 0 and 1
-                total = a + b
-                y = np.divide(a, total, out=np.full(len(rows), 0.5), where=total != 0)
-                model = self.trainer.fit(X[rows], y, total, groups[rows], self.number(seed, k))
-            else:
-                model = self.trainer.fit(X[rows], label[rows], a + b, groups[rows], self.number(seed, k))
+            total, shift = a + b, math.log(sums[0] / sums[1])
+            # both classes are the same rows: one row with a label between 0 and 1
+            y = label[rows] if label is not None else np.divide(a, total, out=np.full(len(rows), 0.5), where=total != 0)
+            model = self.trainer.fit(X[rows], y, total, groups[rows], self.number(seed, k), None if start is None else start[rows] - shift, label is None)
             self.trainings += 1
             if keep:
                 self.hash.update(hashlib.sha256(self.trainer.content(model)).digest())
-            for values, (X_target, fold_target) in zip(found, targets):
+            for values, (X_target, fold_target, start_target) in zip(found, targets):
                 mine = np.flatnonzero(fold_target == k) if K > 1 else np.arange(len(fold_target))
                 if len(mine):
-                    values[mine] = self.trainer.margin(model, X_target[mine]) + math.log(sums[0] / sums[1])
+                    values[mine] = self.trainer.margin(model, X_target[mine], None if start_target is None else start_target[mine] - shift) + shift
         if not all(np.isfinite(values).all() and (values < 600).all() for values in found):
             raise Unfinished("incomplete", verdict="inconclusive", reason="ratio-not-finite",
                              detail=f"{seed[-1]}, iteration {seed[-2] + 1}: the classifier separates some events completely "
@@ -651,9 +685,14 @@ class Unfolding:
         record[step] = {"reached_over_wanted": reached / wanted, "applied": self.config["renormalize"]}
         return wanted / reached if self.config["renormalize"] else 1.0
 
-    def average(self, X, weight, factor, fold, groups, seed, record, others, keep):
-        """The mean of factor at equal X, as a ratio of the same events with and without it; for the rows and for others."""
-        own, *rest = self.ratio(X, None, weight, fold, groups, [(X, fold), *others], weight * factor, weight, seed, keep)
+    def average(self, X, weight, factor, fold, groups, seed, record, others, keep, before):
+        """The mean of factor at equal X, as a ratio of the same events with and without it; for the rows and for others (X, fold, before).
+        before: this mean in the last iteration. The training goes on from there, so what it did not learn then is learned later. Starting anew,
+        a training that is too short stops at the same wrong mean in every iteration."""
+        reached = float((weight * before).sum())
+        level = float((weight * factor).sum()) / reached if reached > 0 else 1.0  # the trees learn a shape, not the ratio of the sums
+        targets = [(X_all, fold_all, log_of(b * max(level, 1e-300))) for X_all, fold_all, b in ((X, fold, before), *others)]
+        own, *rest = self.ratio(X, None, fold, groups, targets, weight * factor, weight, seed, keep, targets[0][2])
         scale = self.scale(float((weight * factor).sum()), float((weight * own).sum()), record, seed[-1])
         return [values * scale for values in (own, *rest)]
 
@@ -673,7 +712,9 @@ class Unfolding:
         groups_1 = np.concatenate([groups[detector], *(s.groups for s, _, _ in parts)])
         label = np.concatenate([np.zeros(int(detector.sum())), *(np.full(len(s), float(c)) for s, _, c in parts)])
         fixed = np.concatenate([np.zeros(int(detector.sum())), *(v for _, v, _ in parts)])
-        targets = [(X_d[detector], fold[detector]), *([(background.X_detector, background.fold)] if background is not None and not subtract else [])]
+        targets = [(X_d[detector], fold[detector], None),
+                   *([(background.X_detector, background.fold, None)] if background is not None and not subtract else [])]
+        at_detector = np.ones(int(both.sum()))  # the mean push weight at equal detector-level features, for step 2b
         result, records = [], []
         for iteration in range(config["iterations"]):
             record: dict = {}
@@ -681,7 +722,7 @@ class Unfolding:
             current = fixed.copy()
             current[:int(detector.sum())] = (w * push)[detector]
             first, second = np.where(label == 1, current, 0.0), np.where(label == 0, current, 0.0)
-            ratio, *at_background = self.ratio(X, label, None, fold_1, groups_1, targets, first, second, (*step, "step 1"), keep)
+            ratio, *at_background = self.ratio(X, label, fold_1, groups_1, targets, first, second, (*step, "step 1"), keep)
             reached = float((current[:len(ratio)] * ratio).sum()) + sum(float((w_background * r).sum()) for r in at_background)
             scale = self.scale(float(first.sum()), reached, record, "step 1")
             record["step 1"].update(measured_over_simulated=float(first.sum() / second.sum()), largest_ratio=float(ratio.max() * scale))
@@ -690,17 +731,18 @@ class Unfolding:
             if lost.any():
                 if config["inefficiency"] == "learned":
                     _, omega[lost] = self.average(X_p[both], w[both], omega[both], fold[both], groups[both], (*step, "step 1b"), record,
-                                                  [(X_p[lost], fold[lost])], keep)
+                                                  [(X_p[lost], fold[lost], push[lost])], keep, push[both])
                 else:
                     omega[lost] = push[lost]
-            start = push[particle] if config["step_two"] == "incremental" else np.ones(int(particle.sum()))
+            anew = np.ones(int(particle.sum()))
+            start, before = (push[particle], anew) if config["step_two"] == "incremental" else (anew, push[particle])
             pulled = np.divide(omega[particle], start, out=np.zeros(len(start)), where=start > 0)
-            (change,) = self.average(X_p[particle], w[particle] * start, pulled, fold[particle], groups[particle], (*step, "step 2"), record, [], keep)
+            (change,) = self.average(X_p[particle], w[particle] * start, pulled, fold[particle], groups[particle], (*step, "step 2"), record, [], keep, before)
             push = push.copy()
             push[particle] = start * change
             if fake.any() and config["fakes"] == "learned":
-                _, push[fake] = self.average(X_d[both], w[both], push[both], fold[both], groups[both], (*step, "step 2b"), record,
-                                             [(X_d[fake], fold[fake])], keep)
+                at_detector, push[fake] = self.average(X_d[both], w[both], push[both], fold[both], groups[both], (*step, "step 2b"), record,
+                                                       [(X_d[fake], fold[fake], push[fake])], keep, at_detector)
             result.append(push)
             records.append(record)
         return np.array(result), records
@@ -1082,6 +1124,103 @@ def refolding(np, config: dict, simulation: Sample, w, measured: Sample, backgro
     return record, reasons
 
 
+def moments_of(np, parts: list):
+    """Means, widths and covariances of the pairs of one sample, and their squared errors from the scatter of the groups.
+    parts: (features, weight, groups), one after the other; weights may be negative, a group belongs to one part."""
+    X, weight = (np.concatenate([part[i] for part in parts]) for i in (0, 1))
+    shift = np.cumsum([0, *(int(part[2].max()) + 1 for part in parts)])
+    groups = np.concatenate([part[2] + offset for part, offset in zip(parts, shift)])
+    share, d = weight / weight.sum(), X.shape[1]
+
+    def error(influence) -> float:
+        return float((np.bincount(groups, share * influence) ** 2).sum())
+    mean = share @ X
+    centered = X - mean
+    variance = share @ centered ** 2
+    width = np.sqrt(np.maximum(variance, 1e-300))
+    found = {"mean": (mean, np.array([error(centered[:, j]) for j in range(d)])),
+             "width": (width, np.array([error((centered[:, j] ** 2 - variance[j]) / (2 * width[j])) for j in range(d)]))}
+    pairs = [(i, j) for i in range(d) for j in range(i)][::-1][:SUPPORT_PAIRS]
+    products = [centered[:, i] * centered[:, j] for i, j in pairs]
+    values = [float(share @ product) for product in products]
+    found["covariance"] = np.array(values), np.array([error(product - value) for product, value in zip(products, values)])
+    return found, pairs, (X, share, groups)
+
+
+def cells_of(np, sample: tuple, edges: list, columns: list):
+    """The shares of the cells of a grid in one or two features, and their covariance from the scatter of the groups."""
+    from scipy.sparse import csr_matrix
+    X, share, groups = sample
+    place, count = np.zeros(len(X), dtype=np.int64), 1
+    for column in columns:
+        inner = edges[column]
+        place, count = place * (len(inner) + 1) + np.searchsorted(inner, X[:, column], side="right"), count * (len(inner) + 1)
+    table = csr_matrix((share, (groups, place)), shape=(int(groups.max()) + 1, count))
+    shares, sums = np.asarray(table.sum(axis=0)).ravel(), np.asarray(table.sum(axis=1)).ravel()
+    mixed = np.outer(table.T @ sums, shares)
+    return shares, (table.T @ table).toarray() - mixed - mixed.T + np.outer(shares, shares) * float((sums ** 2).sum())
+
+
+def detector_tests(np, config: dict, simulation: Sample, weight, measured: Sample, background: Sample | None) -> tuple[dict, list[str]]:
+    """Does the reweighted simulation describe the measured sample at detector level? No classifier and no number of trees is involved.
+
+    Per feature the mean, the width and the shares of 10 quantile bins; per pair the covariance and a grid of 4 by 4 cells. The errors are those of two
+    independent samples. The simulation was fitted to these data, so they are too large and false alarms rarer than detector_error_rate.
+    Half of that rate is for the means, half for the rest, each divided by the number of tests."""
+    from scipy.stats import chi2, norm
+    limits, names, rows = config["limits"], config["detector_features"], simulation.detector
+    seen, simulated = [(measured.X_detector.astype(float), measured.weight, measured.groups)], [(simulation.X_detector[rows].astype(float), weight[rows], simulation.groups[rows])]
+    if background is not None:
+        extra = (background.X_detector.astype(float), background.weight, background.groups)
+        if config["background"]["treatment"] == "add-to-simulation":
+            wanted, reached = float(measured.weight.sum() - background.weight.sum()), float(simulated[0][1].sum())
+            simulated = [(simulated[0][0], simulated[0][1] * (wanted / reached), simulated[0][2]), extra]
+        else:
+            seen.append((extra[0], -extra[1], extra[2]))
+    (first, pairs, sample), (second, _, other) = moments_of(np, seen), moments_of(np, simulated)
+    d, found = len(names), []
+    labels = {"mean": [f"the mean of {n}" for n in names], "width": [f"the width of {n}" for n in names],
+              "covariance": [f"the covariance of {names[i]} and {names[j]}" for i, j in pairs]}
+    for kind, texts in labels.items():
+        for text, a, b, x, y in zip(texts, first[kind][0], second[kind][0], first[kind][1], second[kind][1]):
+            error = math.sqrt(x + y)
+            if error > 0:
+                found.append({"test": text, "difference": float(b - a), "error": error, "probability": float(2 * norm.sf(abs(b - a) / error))})
+    cells: dict = {}
+    for parts in (10, 4):
+        cells[parts] = [np.unique(np.quantile(measured.X_detector[:, j].astype(float), np.linspace(0, 1, parts + 1)[1:-1])) for j in range(d)]
+    for parts, columns in [*((10, [j]) for j in range(d)), *((4, [i, j]) for i, j in pairs)]:
+        (p, C), (q, D) = cells_of(np, sample, cells[parts], columns), cells_of(np, other, cells[parts], columns)
+        used = (np.diag(C) + np.diag(D) > 0) & (p + q > 0)
+        if used.sum() > 1:
+            difference, values, vectors = (q - p)[used], *np.linalg.eigh((C + D)[np.ix_(used, used)])
+            large = values > 1e-6 * values.max()
+            size = float(((vectors.T @ difference)[large] ** 2 / values[large]).sum())
+            found.append({"test": f"the shares in cells of {' and '.join(names[j] for j in columns)}", "chi_square": size, "degrees_of_freedom": int(large.sum()),
+                          "probability": float(chi2.sf(size, int(large.sum())))})
+    means = sum(entry["test"].startswith("the mean of") for entry in found)
+    for entry in found:
+        entry["limit"] = 0.5 * limits["detector_error_rate"] / (means if entry["test"].startswith("the mean of") else len(found) - means)
+    if not found:
+        return {"status": "not-run", "reason": "no feature varies"}, ["the detector level cannot be compared: no feature varies"]
+    z = float(norm.isf(0.25 * limits["detector_error_rate"] / max(means, 1)))
+    errors = {entry["test"]: entry["error"] for entry in found if "error" in entry}
+    smallest = {name: (z + 1.28) * errors[text] / float(width) for name, text, width in zip(names, labels["mean"], first["width"][0]) if text in errors and width > 0}
+    failed = sorted((entry for entry in found if entry["probability"] < entry["limit"]), key=lambda entry: entry["probability"] / entry["limit"])
+    reasons = []
+    if failed:
+        worst = failed[0]
+        size = f"{worst['difference'] / worst['error']:+.1f} errors" if "error" in worst else f"chi-square {worst['chi_square']:.0f} for {worst['degrees_of_freedom']}"
+        reasons.append(f"after the last iteration the reweighted simulation does not describe the measured sample: {len(failed)} of {len(found)} tests, first "
+                       f"{worst['test']} ({size}, probability {worst['probability']:.2g}, limit {worst['limit']:.2g} from detector_error_rate {limits['detector_error_rate']:g}). "
+                       "Too few iterations, a training that is too short, or a response that does not fit the data?")
+    coarse = max(smallest.values(), default=0.0)
+    if coarse > limits["detector_resolution"]:
+        reasons.append(f"the samples are too small to check the result at detector level: only a shift of {coarse:.2g} widths would be found (limit "
+                       f"detector_resolution {limits['detector_resolution']:g})")
+    return {"status": "ran", "tests": len(found), "failed": len(failed), "smallest_shift_found": smallest, "results": found}, reasons
+
+
 def convergence(np, config: dict, simulation: Sample, w, nominal, effective: float) -> tuple[dict, str | None]:
     """How much each iteration changed the yield (relative) and the mean and width of every particle-level feature (in units of the width).
     The first entry is the change from the simulation; for the yield it is 0, because there only the luminosity changes. effective: the effective number of the measured sample."""
@@ -1236,7 +1375,8 @@ def run(args) -> tuple[str, dict]:
     nominal = combined(np, all_members, config["combine"])
     checks, found = judge(np, config, simulation, w, nominal, records)
     refolded, not_closer = refolding(np, config, simulation, w, measured, background, nominal, inputs["measured"]["effective_events"])
-    reasons += found + not_closer
+    described, not_described = detector_tests(np, config, simulation, w * nominal[-1], measured, background)
+    reasons += found + not_closer + not_described
     converged, moving = convergence(np, config, simulation, w, nominal, inputs["measured"]["effective_events"])
     if moving and config["stopping"] == "early":
         notes.append(f"{moving}. Stopping is declared \"early\": the bias toward the simulation belongs to the uncertainty (hep-statistics)")
@@ -1274,6 +1414,7 @@ def run(args) -> tuple[str, dict]:
         found += judge(np, config, simulation, varied, prior_runs[name][1], prior_records)[1]
         found += judge_support(np, config, simulation, varied, measured, background)[1]
         found += refolding(np, config, simulation, varied, measured, background, prior_runs[name][1], inputs["measured"]["effective_events"])[1]
+        found += detector_tests(np, config, simulation, varied * prior_runs[name][1][-1], measured, background)[1]
         moving = convergence(np, config, simulation, varied, prior_runs[name][1], inputs["measured"]["effective_events"])[1]
         if moving and config["stopping"] == "early":
             notes.append(f"prior weights {name}: {moving}")
@@ -1312,7 +1453,7 @@ def run(args) -> tuple[str, dict]:
         reasons.append(f"{outside[most]:.3g} of the measured weight has {most} outside the range of the simulation, above unsupported_share "
                        f"{config['limits']['unsupported_share']:g}")
     status, verdict = ("incomplete", "inconclusive") if reasons else ("ok", "ok")
-    report = {"verdict": verdict, "reasons": reasons, "checks": checks, "input_events": inputs, "support": support, "refolding": refolded, "convergence": converged,
+    report = {"verdict": verdict, "reasons": reasons, "checks": checks, "input_events": inputs, "support": support, "refolding": refolded, "detector_tests": described, "convergence": converged,
               "warnings": notes}
     used = {"simulation": rows | simulation.detector}
     domain = {name: [float(X[mask, j].min()), float(X[mask, j].max())] for names, X, mask in (
