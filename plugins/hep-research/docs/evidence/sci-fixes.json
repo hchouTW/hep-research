@@ -41224,7 +41224,7 @@
    ],
    "advisory_waiver": {
     "reason": "no released result was wrong: input that was refused gave no result, and the fold assignments of the other cases were valid cross-training splits too",
-    "decided": "2026-12-28, proposed with the P0 sign-off pack of the hep-ml task; not decided yet, for the maintainer's decision"
+    "decided": "2026-12-30, by the maintainer with the sign-off of the hep-ml P0 fixes"
    }
   },
   {
