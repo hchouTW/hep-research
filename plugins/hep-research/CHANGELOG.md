@@ -3,6 +3,15 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## 0.99.1 (2026-12-30)
+
+Patch release: one security correction of `train_bdt.py`. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+- hep-ml, security: `train_bdt.py` no longer evaluates formulas (aliases) that a ROOT file holds. Since 0.14.0 it read a TTree with `arrays()` of
+  uproot, which can evaluate stored aliases as Python code: do not train with those releases on ROOT files from others. Each branch is now read by
+  itself. Results change only where a stored alias had taken the place of a branch. A config `tree` that names a branch, a field or a histogram is
+  refused (exit 2).
+
 ## 0.99.0 (2026-12-30)
 
 Minor release (PR #550): recorded manuscript reviews of hep-review report fewer findings without consequence, and a new check asks whether printed equations are right.
