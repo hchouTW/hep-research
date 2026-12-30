@@ -15,6 +15,7 @@ venv/
 *.swo
 *~
 *.root
+!/plugins/hep-research/tests/skills/hep_ml/fixtures/root_tree_entries/trees.root
 dist/
 # raw transcripts of live eval runs (scored summaries in evals/*/results/ are committed)
 evals/routing/runs/
