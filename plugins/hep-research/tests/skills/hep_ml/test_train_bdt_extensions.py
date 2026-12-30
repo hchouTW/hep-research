@@ -487,6 +487,20 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
             np.testing.assert_allclose(score, self.by_xgboost(out, fold, x, float(np.float32(marker))), rtol=0, atol=1e-6, err_msg=str(marker))
             self.assertTrue(any("single precision" in w for w in said["warnings"]), said["warnings"])
 
+    def test_the_precision_of_the_column_does_not_matter(self):
+        """Invariant: the same single-precision values and marker, stored in single or in double precision."""
+        np = self.np
+        label, x = self.events(2, seed=4)
+        gone = np.random.default_rng(5).random(600) < 0.3
+        for marker in (-999.1, 999.1):
+            found = {}
+            for kind in ("f4", "f8"):
+                column = np.where(gone, marker, x[:, 0].astype("f4")).astype(kind)
+                code, said, score, *_ = self.train(self.table("p.npz", label, {"f0": column, "f1": x[:, 1]}), ["f0", "f1"], missing_values={"f0": marker})
+                self.assertEqual(code, 0, said)
+                found[kind] = score.tolist()
+            self.assertEqual(found["f4"], found["f8"], marker)
+
     # missing_values that is no map
 
     def test_missing_values_of_every_other_kind_is_refused(self):
@@ -516,6 +530,20 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
                     self.assertEqual(code, 0 if isinstance(value, dict) else code, said)
                     if code == 0:
                         np.testing.assert_allclose(score, self.by_xgboost(out, fold, x, marker), rtol=0, atol=1e-6)
+
+    def test_the_number_that_marks_a_missing_value_does_not_matter(self):
+        """Invariant: another marker in the table and in the configuration changes no score, in every form that a run accepts."""
+        np = self.np
+        label, x = self.events(2, seed=9)
+        gone = np.random.default_rng(10).random(600) < 0.3
+        for form in (lambda m: {"f0": m}, lambda m: [m], lambda m: [["f0", m]]):
+            found = []
+            for marker in (-999.0, 999.0):
+                data = self.table("m.npz", label, {"f0": np.where(gone, marker, x[:, 0]), "f1": x[:, 1]})
+                code, _, score, *_ = self.train(data, ["f0", "f1"], missing_values=form(marker))
+                found.append(score.tolist() if code == 0 else code)
+            with self.subTest(form=form(0)):
+                self.assertEqual(found[0], found[1])
 
     # a Parquet folder whose parts store a column in different types
 
@@ -551,6 +579,24 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
                         self.assertEqual(code, 2, said)
                         self.assertRegex(said["error"], "part1.parquet stores column 'f0' as|cannot read .* was truncated")
         self.assertLessEqual({(a, a) for a in names} | {("f8", "f2"), ("f8", "f4"), ("f8", "i2"), ("f4", "f2"), ("i8", "i2")}, set(taken))
+
+    @unittest.skipUnless(importlib.util.find_spec("pyarrow"), "pyarrow is not installed")
+    def test_the_order_of_the_parts_does_not_matter(self):
+        """Invariant: the same two files in the other order give every event the same score, unless the run is refused."""
+        np = self.np
+        rng, label = np.random.default_rng(11), np.arange(600) // 2 % 2
+        column = 1000.0 + 0.2 * label + rng.normal(0, 0.05, 600)
+        for types in (("f2", "f8"), ("f4", "f2"), ("f8", "f8")):
+            folder, found = self.parts("_".join(("o", *types)), label, column, *types), []
+            for turned in (False, True):
+                if turned:
+                    (folder / "part0.parquet").rename(folder / "part2.parquet")
+                code, said, score, *_ = self.train(folder, ["f0"])
+                self.assertIn(code, (0, 2), said)
+                if code == 0:
+                    found.append(np.concatenate([score[300:], score[:300]]) if turned else score)
+            self.assertTrue(found, types)
+            np.testing.assert_allclose(found[0], found[-1], rtol=0, atol=1e-5, err_msg=str(types))
 
     @unittest.skipUnless(importlib.util.find_spec("pyarrow"), "pyarrow is not installed")
     def test_scores_belong_to_the_stored_values(self):

@@ -86,6 +86,14 @@ class SmallSeedComparisonTests(unittest.TestCase):
                 with self.subTest(df=df, q=q):
                     self.assertAlmostEqual(cmr.student_t_quantile(p, df) / stats.t.isf(1.0 - p, df), 1.0, delta=1e-8)
 
+    def test_student_t_quantile_scales_like_its_tail(self):
+        """Invariant of a power-law tail: with df degrees of freedom a tail 100 times smaller lies 100^(1/df) times further out."""
+        for df, q in ((1, 1e-5), (1, 1e-7), (2, 1e-7), (2, 1e-9)):
+            for sign in (1, -1):
+                near, far = (cmr.student_t_quantile(1.0 - tail if sign > 0 else tail, df) for tail in (q, q / 100))
+                with self.subTest(df=df, q=q, sign=sign):
+                    self.assertAlmostEqual(far / near / 100 ** (1 / df), 1.0, delta=1e-3)
+
     def test_a_level_that_a_float_cannot_hold_is_refused(self):
         for p in (1.0 - 1e-13, 1.0, 0.0, 1e-13, 1.5, float("nan")):
             with self.subTest(p), self.assertRaisesRegex(ValueError, "too close to one"):
