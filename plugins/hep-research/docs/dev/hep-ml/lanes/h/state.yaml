@@ -39,9 +39,9 @@ round_2:
   H2-C1: {cause: "cross-fitting in step 1 with few simulated events of large weight; studies/drift_cause.py, pilot toys", change: "min_child_weight counts effective events, rounds 50; verdict on the refolded distance per iteration", evidence_for_the_defaults: "8 pilot toys of one shift and one size only; W1 decides"}
   H2-M1: {change: one cell per repeated value for all samples, tests: yes, counted: no}
   H2-M2: {change: "stated share max(1.5 limit, limit + 60/n, 80/n)", tests: "7 sizes, 10 toys each", counted: no}
-  H2-M3: {change: warning for a repeated value, list on the page completed, tests: yes}
+  H2-M3: {change: a repeated value is inconclusive above 1% of the weight and a warning below, list on the page completed, tests: yes}
   H2-m1: {change: sentence on the page}
   H2-m2: {change: reference dropped}
   counted_rows: {W1: not-run, W2: not-run, W3: not-run, W4: not-run, W5: not-run}
   broken_variants: "70 listed, not run"
-  jobs: "none submitted: the permission check of the session blocked the submission; it needs the word of the user"
+  jobs: "allowed by the user on 2026-12-30: study parts and broken variants, at most 20 core-hours, no gates"

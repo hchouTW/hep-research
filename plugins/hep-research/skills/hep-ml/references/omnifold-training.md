@@ -39,7 +39,7 @@ The tool refuses a configuration that lacks one of these, and one that the table
 | `negative_weights` | `none`, `signed` | `signed` trains and evaluates with the sign |
 
 - **The table must hold the unmatched events**, with a column of 0 and 1 for each selection. With `none` the tool refuses events that fail one of these columns, nan, and
-  events with only default values at one level (-999, 9999, -1 below a positive feature). Another value that repeats in every feature of a level gives a warning. If they were removed before, `none` passes and the result is wrong: in the toy of the tests
+  events with only default values at one level (-999, 9999, -1 below a positive feature). Another value that repeats in every feature of a level gives `inconclusive` above `repeated_share` (1% of the weight), below it a warning: the yield is wrong by that share if these events have no such level. If the value is real, for example exact zeros, list it in `missing_quantity_values`. If they were removed before, `none` passes and the result is wrong: in the toy of the tests
   (efficiency 0.5 to 0.9, 15% fakes) the yield is off by about 11%. Declared, it comes back.
 - [S] (Section 2) gives the average weight or a weight of 1 as the two choices for unmatched events. [G] (Section III.D.b) quotes better convergence for the
   average weight than for including these events directly.
@@ -85,8 +85,8 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 - A simulation that is much broader than the data is allowed, but it exceeds `unmatched_share`: raise that limit after a look at the feature that is named.
 - **What gives `ok` although the result is wrong**, because one pair of samples cannot show it: a detector response that differs between data and simulation
   (scale, shift, resolution, sign), a wrong luminosity where absolute numbers count, background or lost events that were removed before without a
-  declaration, truth events where the simulation is empty at particle level, a selection that differs slightly, repeated events with new ids. With a warning only: fakes or lost
-  events that hold an unusual repeated value and are not declared. A bias smaller than `refolding_distance` errors at detector level is not seen either, and it
+  declaration, truth events where the simulation is empty at particle level, a selection that differs slightly, repeated events with new ids. With a warning only: undeclared
+  fakes or lost events that hold a repeated value, below `repeated_share`. A bias smaller than `refolding_distance` errors at detector level is not seen either, and it
   can be larger at particle level.
 
 ## Cross-fitting, ensembles, replicas, priors

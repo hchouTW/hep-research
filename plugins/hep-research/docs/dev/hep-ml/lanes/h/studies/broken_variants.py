@@ -71,6 +71,7 @@ VARIANTS = {
     "distance to the data ignored": ("        if after[-1] > max(", "        if False and after[-1] > max("),
     "cell of a value from its own sample only": ("np.minimum.at(lower, at, low)", "lower[at] = low"),
     "the edge of a group forgotten in the stated share": ("limit + 1.5 * self.neighbours / self.size, ", ""),
+    "share of a repeated value ignored": ("(reasons if above else notes)", "notes"),
     "repeated value without a warning": ("if repeated.any() and not marked.any():", "if False:"),
     "a ratio without a bound accepted": ("(values < 600).all()", "True"),
     "covariance about zero": ("np.cov(table, rowvar=False, ddof=1)", "table.T @ table / len(table)"),

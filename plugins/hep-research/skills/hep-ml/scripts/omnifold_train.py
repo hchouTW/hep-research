@@ -39,7 +39,8 @@ Optional, with defaults: folds 5 (1: no cross-fitting), fold_salt "omnifold", me
   closure true (an extra run: one half of the simulation unfolds the other), bootstrap {"replicas": 0, "sources": ["measured",
   "simulation"], "members": 1}, histograms {name: {"column": particle-level column, "edges": [...]}}, limits {"effective_events": 100,
   "effective_fraction": 0.01, "largest_share": 0.05, "unsupported_share": 0.01, "unmatched_share": 0.05,
-  "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5}, missing_quantity_values [] (values that mark a missing quantity in a selected event)
+  "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5, "repeated_share": 0.01}, missing_quantity_values [] (values that mark a missing
+  quantity in a selected event, or that are real although they repeat, such as exact zeros)
   training, xgboost: rounds 50, max_depth 3, learning_rate 0.1, min_child_weight 10 (in effective events: it grows with the spread of the
                      weights), subsample 0.8, reg_lambda 1
   training, torch:   hidden_dim 64, epochs 30, learning_rate 0.002, batch_size 1024, weight_decay 0.0001, patience 5,
@@ -53,7 +54,8 @@ Verdict "inconclusive" (the reasons say which one): too few effective groups, or
   together; "support" in the output gives the smallest share that is found); a reweighted simulation that comes no closer to the measured
   sample at detector level, stays more than refolding_distance errors away after the last iteration, or moves away again by more than
   refolding_rise errors after an earlier iteration ("refolding" in the output: the largest difference of the cumulative distributions
-  per iteration, and the iteration where it is smallest, which is no recommendation). The same holds for each --prior-weights.
+  per iteration, and the iteration where it is smallest, which is no recommendation); more than repeated_share of the weight on one
+  repeated value in every feature of a level, not listed in missing_quantity_values (events without that level that are not declared?). The same holds for each --prior-weights.
 Output in --out-dir (a new folder, written at the end in one step; an interrupted run leaves nothing):
   weights.npz       one row per simulated event, in the order of the table: id, in_particle_selection, simulation_weight and weight
                     [events, iterations], the weight that describes the unfolded particle level (0 outside its selection); if there are
@@ -120,7 +122,7 @@ TRAINING = {"xgboost": {"rounds": 50, "max_depth": 3, "learning_rate": 0.1, "min
 WHOLE = ("rounds", "max_depth", "hidden_dim", "epochs", "batch_size", "patience")
 # [Proposal] all of them. Below 100 effective events the relative error of a yield is above 10% from the simulation alone.
 LIMITS = {"effective_events": 100, "effective_fraction": 0.01, "largest_share": 0.05, "unsupported_share": 0.01, "unmatched_share": 0.05,
-          "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5}
+          "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5, "repeated_share": 0.01}
 DEFAULTS = {"folds": 5, "fold_salt": "omnifold", "members": 5, "combine": "mean", "seed": 0, "backend": "xgboost", "training": {},
             "step_two": "full", "renormalize": True, "closure": True, "histograms": {}, "limits": LIMITS, "missing_quantity_values": [],
             "bootstrap": {"replicas": 0, "sources": list(SOURCES), "members": 1}}
@@ -434,12 +436,14 @@ def read_sample(np, path, entry: dict, config: dict, folder: Path, role: str, pr
                   feature_matrix(np, path, table, config["detector_features"], detector, "detector"), extra), groups
 
 
-def check_placeholders(np, simulation: Sample, measured: Sample, config: dict, notes: list[str]) -> None:
+def check_placeholders(np, simulation: Sample, measured: Sample, config: dict, notes: list[str]) -> list[str]:
     """Refuse simulated events that pass a selection but hold only usual default values (-999, 9999, -1 below a positive feature) at that level.
 
-    Another value that repeats in an otherwise continuous feature gives a warning: it can be real, for example many exact zeros. At detector
+    Another value that repeats in an otherwise continuous feature can be real, for example many exact zeros: a warning, or above the limit
+    repeated_share a reason against the verdict, because the yield is wrong by that share if it is not. At detector
     level a value that the measured sample holds as well is no mark. Rules: sentinel_values of check_training_inputs.py."""
     from check_training_inputs import sentinel_values
+    reasons = []
     for level, rows, X, names, seen in (("detector", simulation.detector, simulation.X_detector, config["detector_features"], measured.X_detector),
                                         ("particle", simulation.particle, simulation.X_particle, config["particle_features"], None)):
         marked, repeated, values, frequent = rows.copy(), rows.copy(), [], []
@@ -454,15 +458,18 @@ def check_placeholders(np, simulation: Sample, measured: Sample, config: dict, n
             frequent += [f"{name} = {v:g}" for v in sorted(found)]
         selection_name, declaration = ("detector_selection", "inefficiency") if level == "detector" else ("particle_selection", "fakes")
         if repeated.any() and not marked.any():
-            notes.append(f"{int(repeated.sum())} simulated event(s), {float(simulation.weight[repeated].sum() / simulation.weight[rows].sum()):.3g} of the "
+            share = float(np.abs(simulation.weight[repeated]).sum() / np.abs(simulation.weight[rows]).sum())
+            above = share > config["limits"]["repeated_share"]
+            (reasons if above else notes).append(f"{int(repeated.sum())} simulated event(s), {share:.3g} of the "
                          f"weight, hold one repeated value in every {level}-level feature ({', '.join(frequent)}). If they have no {level} level, the yield is "
                          f"wrong by them: name a column in simulation.{selection_name} and declare {declaration}. If the value is real, list it in "
-                         "missing_quantity_values")
+                         "missing_quantity_values" + (f" (limit repeated_share {config['limits']['repeated_share']:g})" if above else ""))
         if marked.any():
             raise InputError(f"{int(marked.sum())} simulated event(s) count as passing the {level}-level selection, but hold only default values there "
                              f"({', '.join(values)}). If these events have no {level} level, name a column of 0 and 1 in "
                              f"simulation.{selection_name} and declare {declaration}. If the values mark a missing quantity of a "
                              f"selected event, list them in missing_quantity_values")
+    return reasons
 
 
 def check_unmatched(np, simulation: Sample, config: dict, notes: list[str]) -> dict:
@@ -1171,11 +1178,11 @@ def run(args) -> tuple[str, dict]:
     notes: list[str] = []
     simulation, measured, background, texts = read_all(np, args, config, folder, notes)
     unmatched = check_unmatched(np, simulation, config, notes)
-    check_placeholders(np, simulation, measured, config, notes)
+    repeated = check_placeholders(np, simulation, measured, config, notes)
     note_features(np, simulation, measured, config, notes)
     inputs, reasons = judge_inputs(np, config, simulation, measured, background)
     support, found = judge_support(np, config, simulation, simulation.weight, measured, background)
-    reasons += found
+    reasons += repeated + found
     members, iterations, bootstrap = config["members"], config["iterations"], config["bootstrap"]
     replicas, priors = bootstrap["replicas"], args.prior_weights
     size = len(simulation) * iterations * (8 + 4 * ((members if members > 1 else 0) + replicas + len(priors))) / 1e9

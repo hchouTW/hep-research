@@ -470,17 +470,20 @@ class NothingBehindItTests(ToolCase):
                 found += bool(reasons)
             self.assertGreaterEqual(found, 9, number)
 
-    def test_a_repeated_value_at_particle_level_gives_a_warning(self):
+    def test_a_repeated_value_at_particle_level_must_be_declared(self):
         sample, seen = events(70, 10_000), measured_part(events(71, 12_000, first_id=10 ** 6))
         fakes = events(72, 2000, first_id=10_000)
         for value in (-5.0, 0.0):  # events without a particle level, none declared
             table = {k: np.r_[sample[k], fakes[k]] for k in sample}
             table["t"][10_000:] = value
-            _, summary, _ = self.unfold(table, seen, self.quick())
+            report = inconclusive(self, table, seen, self.quick())
             self.assertIn(f"2000 simulated event(s), 0.167 of the weight, hold one repeated value in every particle-level feature (t = {value:g})",
-                          " ".join(summary["warnings"]))
+                          " ".join(report["reasons"]))
             _, summary, _ = self.unfold(table, seen, self.quick(missing_quantity_values=[value]))
             self.assertNotIn("repeated value", " ".join(summary["warnings"]))
+        few = {**sample, "t": np.where(np.arange(10_000) < 60, -5.0, sample["t"])}  # 0.6%, below repeated_share
+        _, summary, _ = self.unfold(few, measured_part(events(71, 10_000, first_id=10 ** 6)), self.quick())
+        self.assertIn("60 simulated event(s)", " ".join(summary["warnings"]))
         rng = np.random.default_rng(73)
         for t in (rng.poisson(6, 10_000), rng.integers(0, 3, 10_000), np.round(rng.normal(size=10_000), 1)):  # counts, codes, rounded numbers
             tables = [{"id": np.arange(10_000) + k * 10 ** 6, "t": t.astype(float), "r": t + rng.normal(0, 0.5, 10_000)} for k in (0, 1)]

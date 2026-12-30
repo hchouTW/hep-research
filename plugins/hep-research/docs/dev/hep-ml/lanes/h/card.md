@@ -82,6 +82,8 @@ Cause of H2-C1, from `studies/drift_cause.py` (pilot seeds, one change at a time
 | W4 | Blind search: 400 random settings (shape, shift, width, size, smearing, efficiency, fakes, background, iterations), seeds not looked at before | reported as a table: share of `ok` with a yield or mean beyond the error stated in the script, and the worst case. Condition: at most 5% of the `ok` results | known truth |
 | W5 | A1 to F1 and V4 again at the final code | as before | as above |
 
+- Undeclared events with a repeated value that is no usual default: `inconclusive` above 1% of the weight, a warning below, `ok` when the value is listed as real. Reason: the yield is wrong by just that share, and a real spike costs the user one line.
+- If W1 misses its limit, it is reported; the defaults are not tuned on the counted seeds.
 - Hours of this round: at most 20 without gates.
 
 - Broken variants that must be caught by a test: listed in `studies/broken_variants.py`.
