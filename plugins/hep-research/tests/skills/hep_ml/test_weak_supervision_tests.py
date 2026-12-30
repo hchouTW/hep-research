@@ -375,6 +375,16 @@ class SampleTests(Case):
         self.assertIn("event_column", report["error"])
         self.assert_nothing_left()
 
+    def test_a_weight_column_is_named(self):
+        """Also in a report that ends early, and in the block for the ml-artifact; the numbers do not change."""
+        table = toys(17, 3000)
+        plain = self.call(background=table)[1]
+        code, report, _ = self.call(background={**table, "mcWeight": np.full(3000, 0.5)})
+        added = [n for n in report["notes"] if n not in plain.get("notes", [])]
+        self.assertEqual(added, ["--background, not used: column mcWeight; every row counts once"])
+        self.assertIn(added[0], report["anomaly_validation"]["background_only"]["notes"])
+        self.assertEqual((report["verdict"], report["reason"], report["samples"]), (plain["verdict"], plain["reason"], plain["samples"]))
+
     def test_copies_stay_together_with_an_event_column(self):
         table = {**toys(16, 6000), "number": np.arange(6000)}
         rows = np.random.default_rng(16).integers(0, 6000, 6000)

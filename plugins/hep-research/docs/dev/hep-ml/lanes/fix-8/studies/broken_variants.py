@@ -13,6 +13,7 @@ from pathlib import Path
 
 TRAINER, INFERENCE = "skills/hep-ml/assets/train_classifier.py", "skills/hep-ml/assets/inference.py"
 READER, TEMPLATES = "skills/hep-ml/assets/training_data.py", "skills/hep-ml/scripts/score_systematics.py"
+SHIFT, WEAK = "skills/hep-ml/scripts/domain_shift_report.py", "skills/hep-ml/scripts/weak_supervision_tests.py"
 PRECISION = "test_training_pipeline.ScoringPrecisionTests"
 SPELLING = "test_train_bdt_extensions.ExternalScores"
 SETS, TASKS = "test_inference_set_models.SetModelTests", "test_train_classifier_tasks"
@@ -34,6 +35,10 @@ VARIANTS = [
     ("an unused mask is not named", READER, "and holds_flags(c)]", "and False]", f"{SETS} {TASKS}.RefusalTests"),
     ("every column with mask in its name is named", READER, "and holds_flags(c)]", "]", SETS),
     ("closure arrays beside training lists accepted", TRAINER, '== ("lists", "arrays"):', '== ("none", "none"):', TASKS),
+    ("no note on unused weights, domain shift", SHIFT, "        if unused:", "        if False:", "test_domain_shift_report.DomainShiftReport"),
+    ("a used column is called unused", SHIFT, " and c not in used]", "]", "test_domain_shift_report.DomainShiftReport"),
+    ("no critical AUC in the artifact block", SHIFT, '"classifier_critical_auc": clf["critical_auc"]', '"classifier_critical_auc": None', "test_domain_shift_report.DomainShiftReport"),
+    ("no note on unused weights, weak supervision", WEAK, "        if unused:", "        if False:", "test_weak_supervision_tests.SampleTests"),
     ("templates from two precisions", TEMPLATES, "if used_precision(side) != used_precision(wanted):", "if False:", "test_score_systematics.RefusalTests"),
 ]
 

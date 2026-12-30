@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 386991,
+   "bytes": 387896,
    "uncited": 0
   },
   "hep-review": {
@@ -4775,7 +4775,7 @@
   {
    "path": "skills/hep-ml/references/fast-simulation-validation.md",
    "owner": "hep-ml",
-   "bytes": 14587,
+   "bytes": 14701,
    "lines": 187,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -4907,8 +4907,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 26866,
-   "lines": 271,
+   "bytes": 27024,
+   "lines": 273,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
@@ -4969,7 +4969,7 @@
   {
    "path": "skills/hep-ml/references/ml-analysis.md",
    "owner": "hep-ml",
-   "bytes": 8078,
+   "bytes": 8060,
    "lines": 90,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5137,8 +5137,8 @@
   {
    "path": "skills/hep-ml/references/robustness-and-distribution-shift.md",
    "owner": "hep-ml",
-   "bytes": 27257,
-   "lines": 286,
+   "bytes": 27326,
+   "lines": 287,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5165,8 +5165,8 @@
   {
    "path": "skills/hep-ml/references/sbi-training.md",
    "owner": "hep-ml",
-   "bytes": 10802,
-   "lines": 122,
+   "bytes": 11384,
+   "lines": 126,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-ml/SKILL.md",
@@ -5175,7 +5175,8 @@
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/scientific-machine-learning.md",
     "skills/hep-ml/scripts/sbi_diagnostics.py",
-    "skills/hep-statistics/references/matrix-element-method.md"
+    "skills/hep-statistics/references/matrix-element-method.md",
+    "tests/skills/hep_ml/test_sbi_diagnostics.py"
    ],
    "cited_by_other_skills": [
     "hep-statistics"

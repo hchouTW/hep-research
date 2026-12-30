@@ -10,6 +10,7 @@ A cut or calibration made from the files of `train_classifier.py` holds for the 
 
 ### In Scope
 - M1: precision of the scores. m1: pages that lead to the options of the trainer. m2: leakage check of `--external-scores`. m3: lists, padded arrays and masks of set models.
+- Added later: weights that nobody declared and the critical AUC (T8-3-m2 to m4), the way of a validation block into the `ml-artifact` and the routing part of `ml-analysis.md` (T8-4-1, T8-4-2).
 - One look for the same kind of fault at neighbouring places.
 
 ### Out of Scope

@@ -164,6 +164,25 @@ class PosteriorReport(unittest.TestCase):
         self.assertEqual(block["handoff"], "hep-statistics")
         self.assertTrue(block["coverage"] and block["sbc"] and block["tarp"])
 
+    def test_block_in_the_artifact(self):
+        """The steps of references/sbi-training.md: the block in the run summary, and a calibration record for task inference."""
+        report = call(normal(4, 3000, 100), *BINNED)[1]
+        coverage = report["sbi_validation"]["coverage"]["intervals"]["truth"][0]["observed"]
+        summary = {"task": "inference", "features": ["x"], "labels": ["truth"], "grouping_key": "simulation", "training_domain": {"x": [-4, 4]},
+                   "model_hash": "sha256:" + "0" * 64, "status": "synthetic", "sbi_validation": report["sbi_validation"]}
+        calibration = {"calibration": {"method": "none, posterior as trained", "fit_sample": "training simulations",
+                                       "validation": {"metric": "coverage of the 68% interval", "sample": "test simulations", "after": coverage}}}
+        with tempfile.TemporaryDirectory() as folder:
+            for name, content in (("summary", summary), ("calibration", calibration)):
+                (Path(folder) / f"{name}.json").write_text(json.dumps(content))
+            command = [sys.executable, "-B", str(SCRIPT.parent / "write_ml_artifact.py"), "--run-summary", "summary.json", "--output-semantics", "density-ratio",
+                       "--status", "synthetic", "--out", "artifact.json"]
+            for more, code in (([], 1), (["--calibration", "calibration.json"], 0)):
+                done = subprocess.run([*command, *more], cwd=folder, capture_output=True, text=True)
+                self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+                self.assertEqual("ml.calibration_missing" in done.stdout, code == 1)
+            self.assertIn("coverage", json.loads((Path(folder) / "artifact.json").read_text())["extension"]["sbi_validation"])
+
     def test_local_fault_and_prior(self):
         """Draws of the prior are correct on average, and wrong in bins of the data."""
         d = {**normal(5, 3000, 1), "draws": np.random.default_rng(6).standard_normal((3000, 100))}

@@ -80,6 +80,8 @@ Software checks establish contract consistency only, not physical validity.
   tools do (7, 7.0 and "7" are one id, and case does not count unless the manifest says so). **Changed verdicts**: a score on a training event with its id in another
   spelling is refused; before, it was written with a warning about ids that the manifest does not list.
 <!-- HEP-ML-STRENGTHENING begin -->
+- hep-ml: `scripts/domain_shift_report.py` names a column that looks like event weights when `--weight-column` is not given (`notes`), and the block for the `ml-artifact` holds
+  `classifier_critical_auc`. Verdicts and numbers do not change.
 - hep-ml: nine new scripts, a worked example on detector pulses, one new page on it, one on searches, and more functions in the trainers. Every check ran on
   synthetic samples; no result is a physics validation. What was checked, what was not met and what was not run stands in
   [VALIDATION.md](VALIDATION.md), HEP-ML-STRENGTHENING. What a user of 0.93.0 gets differently is in the list "Changes of behavior" below.

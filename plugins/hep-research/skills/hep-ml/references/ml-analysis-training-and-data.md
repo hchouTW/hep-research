@@ -121,6 +121,8 @@ without a shell.
 scored the row. Folds that depend on the resonant variable are refused, because they hide a bump. Other wrong labels, for example shuffled ones, cannot be seen: the offset stays, and may be called `sculpting` or pass. For a score that was trained on
 other data, any label with several values will do, for example `event` modulo 5.
 
+**Record.** Copy the block `anomaly_validation` of the output into the run summary of the training under this name, then run `scripts/write_ml_artifact.py`.
+
 **What one run does.** Train signal region against sidebands, score each event by a model that has not seen it, keep the same fraction of events in
 each fold, fit the sidebands and compare the signal region with them. The local z is the signed root of the likelihood ratio.
 

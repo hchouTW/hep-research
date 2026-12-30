@@ -1132,6 +1132,18 @@ def _load(path: Path, columns: list[str]) -> dict:
     return out
 
 
+def _weight_names(path: Path, used: set) -> list[str]:
+    """Columns that look like event weights and that the call does not use."""
+    import numpy as np
+    if path.suffix == ".npz":
+        with np.load(path, allow_pickle=False) as z:
+            names = z.files
+    else:
+        with path.open(encoding="utf-8", newline="") as fh:
+            names = next(csv.reader(line for line in fh if not line.startswith("#")))
+    return [c for c in names if "weight" in c.lower() and c not in used]
+
+
 def _num(values, name):
     import numpy as np
     try:
@@ -1175,6 +1187,7 @@ def analyse(args) -> dict:
     clf = out["classifier_test"]
     clf["folds"], clf["folds_used"] = args.folds, False
     result = {"shift_detected": out["shift_detected"], "classifier_auc": clf["auc"], "classifier_z": clf["z"],
+              "classifier_critical_auc": clf["critical_auc"],
               "drivers": out["drivers"], "pair_drivers": out["pair_drivers"], "not_run": out["not_run"], "groups": out["groups"],
               "per_feature": {f: {"ks_d": v["ks"]["d"], "ks_p": v["ks"]["p"], "ks_critical_d": v["ks"]["critical_d"],
                                   "ks_p_ties": v["ks"]["p_ties"], "ks_decided_by": v["ks"]["decided_by"], "few_values": v["few_values"],
@@ -1182,6 +1195,11 @@ def analyse(args) -> dict:
                               for f, v in out["features"].items()}}
     if "remark" in out:
         result["remark"] = out["remark"]
+    if not args.weight_column:
+        used = {*feats, column_r, column_t, args.period_column}
+        unused = dict.fromkeys(c for path in (args.reference, args.target) for c in _weight_names(path, used))
+        if unused:
+            out["notes"] = result["notes"] = [f"not used: column {', '.join(unused)}; every row counts once (--weight-column)"]
     if args.outcome == "no-shift" and out["shift_detected"] is None:
         out["remark"] = result["remark"] = ("the outcome no-shift is a declaration of the analyst; this report could not decide "
                                             "(not_run) and does not support it")
@@ -1453,6 +1471,8 @@ def main(argv=None) -> int:
         defaults.append("group_column (each row its own group)")
     elif args.resamples is None:
         defaults.append("resamples")
+    if not args.weight_column:
+        defaults.append("weight_column (each row counts once)")
     inputs = {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items() if k != "status"}
     head = {"status_label": args.status, "inputs": inputs, "defaults_used": defaults}
     try:
