@@ -4581,7 +4581,7 @@
     "skills/hep-ml/references/training-at-scale.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "a004d387a 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/custom-autograd-and-hooks.md",
@@ -4791,7 +4791,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "2028d45c2 2026-12-29"
+   "last_commit": "8a25f7547 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/generative-models.md",
@@ -4881,7 +4881,7 @@
     "skills/hep-ml/references/performance-memory.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "673c8c2e2 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
@@ -4902,7 +4902,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a567d4c0b 2026-12-30"
+   "last_commit": "7d498bf6c 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
@@ -4922,7 +4922,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "20e555dca 2026-12-30"
+   "last_commit": "e01b1d524 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -5007,7 +5007,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "20e555dca 2026-12-30"
+   "last_commit": "e01b1d524 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/monitoring-and-lifecycle.md",
@@ -5049,7 +5049,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "a567d4c0b 2026-12-30"
+   "last_commit": "7d498bf6c 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/omnifold-training.md",
@@ -5064,7 +5064,7 @@
     "skills/hep-ml/scripts/omnifold_train.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "e1ab65cae 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
@@ -5111,7 +5111,7 @@
     "skills/hep-ml/references/transformer-architectures.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "a004d387a 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/performance-memory.md",
@@ -5177,7 +5177,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "a840d3753 2026-12-30"
+   "last_commit": "8a25f7547 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",
@@ -5198,7 +5198,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "dbd133fef 2026-12-28"
+   "last_commit": "8a25f7547 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/scientific-machine-learning.md",
