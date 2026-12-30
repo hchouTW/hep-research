@@ -72,7 +72,7 @@ Software checks establish contract consistency only, not physical validity.
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
 <!-- HEP-ML-P0 end -->
 <!-- HEP-ML-STRENGTHENING begin -->
-- hep-ml: nine new scripts, a worked example on detector pulses, one new page on it, one on searches, and more functions in the trainers. Every check ran on
+- hep-ml: ten new scripts, a worked example on detector pulses, one new page on it, one on searches, one on the training of OmniFold, and more functions in the trainers. Every check ran on
   synthetic samples; no result is a physics validation. What was checked, what was not met and what was not run stands in
   [VALIDATION.md](VALIDATION.md), HEP-ML-STRENGTHENING. What a user of 0.93.0 gets differently is in the list "Changes of behavior" below.
 - hep-ml, new `scripts/apply_bdt.py` scores data, further backgrounds or variations with the fold models of a `train_bdt.py` run, each event by the
@@ -134,6 +134,13 @@ Software checks establish contract consistency only, not physical validity.
   a run that finds nothing with a power below 0.8 is inconclusive. Copies of events in different folds are refused. It has no option for data of a signal region, and all significances are local.
   **Limits**: a pass needs about 90 runs with the defaults, and a pass with 100 runs does not exclude a spread of z 1.4 times that of the reference. Write the column `fold`: without it even a good chain mostly ends as
   `fold-offset` with up to 200 runs. Shuffled fold labels are not detected. No event weights. Tested on synthetic samples only, not on recorded sidebands.
+- hep-ml, new `scripts/omnifold_train.py` trains the reweighting steps of an unbinned unfolding (OmniFold) with XGBoost or the network trainer and writes a weight per event for every iteration, member,
+  bootstrap replica and alternative prior, with binned summaries and their replica covariance; page `references/omnifold-training.md`. Fakes, inefficiency, background and negative weights are required
+  declarations; one that is missing, or that the table contradicts, is refused. The verdict is `ok` or `inconclusive` (exit 3, the files are written). It is inconclusive when the simulation has fewer effective
+  events than the data and there are no replicas of the simulation, when measured events have no simulated counterpart, when tests without a classifier find that the unfolded simulation does not describe the data
+  at detector level (means, widths, pairs, cells), when it moves away from the data again, and when the last iteration still changed the result (unless stopping early is declared). **Limits**: `ok` speaks of means and
+  yield, not of widths, tails and correlations; a wrong detector response, a bias that the smearing hides and a structure of three features that no pair shows are not seen. It prefers no number of iterations and claims no
+  coverage; both belong to hep-statistics. Tested on synthetic samples only.
 - hep-ml, new page `references/detector-signal-ml.md` (waveforms, cluster and hit splitting, learned particle identification, digitization, deployment), linked from seven pages of hep-detector, with the
   asset `assets/waveform_regressor.py`: a small network with a predicted uncertainty on synthetic pulses, against the optimal filter, a template fit and the posterior mean. The page says where the
   filter is as good. **Limit**: outside the training domain and on channels that were not in training the predicted uncertainty is too small (coverage 59% to 62% for one sigma); the tool warns.
