@@ -9195,6 +9195,30 @@ there, which the help and the page state; with 2 seeds the output says it too.
 
 Passing checks show software consistency, not physical validity.
 
+## BDT-EXPORT-ROUNDS-AFTER-BEST (2026-12-30, E6): sci-fix, export_bdt.py, rounds after the best one
+
+Parent `0f7232bf6`, fix `e4c1a01b5`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_every_best_round_against_a_model_trained_for_that_long` | exhaustive | fail (AssertionError: np.float32(0.26147333) not less than 1e-06 : 0) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_against_the_scikit_learn_interface_of_xgboost` | independent-implementation | fail (AssertionError: np.float32(0.213112) not less than 1e-06 : 0) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_stopped_run_is_exported_with_the_trees_of_its_scores` | behavioral, with negative control | fail (AssertionError: np.float64(0.16453814506530762) not less than 1e-06 : (0, 'json')) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_the_converters_get_the_shortened_model` | behavioral | fail (AssertionError: 15 != 5 : ('stopped', 'onnx')) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_best_round_that_does_not_fit_is_refused` | behavioral | fail (AssertionError: 0 != 2) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_an_export_exported_again_is_unchanged` | invariant | error (KeyError: 'rounds'; the output field is new) | pass | no | E6 |
+
+- mutant (revert), every round of the file is exported: killed by 5 test(s)
+- mutant (other), one round too few: killed by 5 test(s)
+- mutant (other), a best round beyond the last one is not refused: killed by 1 test(s)
+- mutant (other), the TMVA converter gets the source file: killed by 1 test(s)
+- mutant (other), a linear model is shortened: killed by 1 test(s)
+
+Not run: the exported ONNX and TMVA files against the scores of the run. onnxmltools, onnxruntime and ROOT were not installed; the two tests are skipped without them.
+The run and `apply_bdt.py` always used the rounds up to the best one; their outputs did not change.
+
+Passing checks show software consistency, not physical validity.
+
 ## HEP-ML-STRENGTHENING (2026-12-28, E6): new tools and wider trainers of hep-ml
 
 All samples are SYNTHETIC. Environment: Linux (EL9) shared cluster, Python 3.13, NumPy 2.4.6, SciPy 1.17.1, xgboost 3.4.1, scikit-learn 1.9.1, PyTorch 2.14.1 on CPU,

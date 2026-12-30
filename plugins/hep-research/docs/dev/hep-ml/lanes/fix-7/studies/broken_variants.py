@@ -36,7 +36,7 @@ VARIANTS = [
     ("map: not in the sidecar", WARNINGS, APPLY, '**({"calibration_warnings": calibration.warnings} if calibration else {})', "**{}"),
     ("map: the fit sample is not looked at", WARNINGS, SHARED, 'if isinstance(check, dict) and check.get("disjoint") is False:', "if False:"),
     ("map: a remaining bias is not named", WARNINGS, SHARED, "*bias_warnings(doc, texts), ", ""),
-    ("map: warnings of the map fit are left out", WARNINGS, SHARED, ', doc.get("map_warnings")):', "):"),
+    ("map: warnings of the map fit are left out", TESTS + "test_inference_set_models", SHARED, ', doc.get("map_warnings")):', "):"),
     ("map: templates say nothing", WARNINGS, TEMPLATES, "            self.note_calibration(path, side)\n", "            pass\n"),
     ("map: templates on raw scores warn too", WARNINGS, TEMPLATES, 'if {score, cut} & set(side["calibrated_score_columns"]):', 'if side["calibrated_score_columns"]:'),
     ("map: an older sidecar passes in silence", OLD, TEMPLATES, "if isinstance(texts, list) else [\n", "if True else [\n"),
@@ -68,6 +68,7 @@ VARIANTS = [
     ("label: older checkpoints are not read", CHAIN, NETWORK, 'else config.get("status") if isinstance(config, dict) else None)', "else None)"),
     ("label: inference.py forgets the calibration", CHAIN, NETWORK, "dict.fromkeys([*run_labels, *calibration_labels(calibration)])", "dict.fromkeys(run_labels)"),
     ("label: inference.py says nothing", CHAIN, NETWORK, '    warnings += label_warnings(args.named_status, run_labels, "the training run")\n', ""),
+    ("label: scores of another tool, not in the run summary", OF_MAP, NETWORK, '              **({"status": [args.named_status]} if args.named_status else {}),\n', ""),
     ("label: not in the sidecar of inference.py", CHAIN, NETWORK, '"input_status_labels": summary["input_status_labels"], ', '"input_status_labels": [], '),
 ]
 PARTS = ("core", "contracts", ".claude-plugin", "adapters/hepdata", "examples/analysis-to-paper", "tests/__init__.py", "tests/_outputs.py",

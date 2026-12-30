@@ -22735,6 +22735,229 @@
      ]
     }
    ]
+  },
+  {
+   "id": "BDT-EXPORT-ROUNDS-AFTER-BEST",
+   "title": "export_bdt.py wrote every boosting round of a model that was trained with early stopping. The run and its scores use the rounds up to the best one only, so a program that evaluates the exported file gave other scores than the run. The export holds the rounds in use now",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "export_bdt.py, models with early stopping"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_best_round_that_does_not_fit_is_refused",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_stopped_run_is_exported_with_the_trees_of_its_scores",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_against_the_scikit_learn_interface_of_xgboost",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_an_export_exported_again_is_unchanged",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_every_best_round_against_a_model_trained_for_that_long",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_the_converters_get_the_shortened_model"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "the ONNX and TMVA files were not evaluated: the packages were not installed; stand-ins show that the converters are given the shortened model",
+    "the finite domain is one small model with 12 rounds and 30 inputs"
+   ],
+   "note": "Present since the script exists (3398e5c32, 0.14.0). Only models with early_stopping_rounds are affected; the model files of the run, scores.csv, metrics and apply_bdt.py were right. A model without the attribute best_iteration is exported whole, as before. The invariant (an export exported again is byte-identical) reads the new output field and is an error on the parent. VALIDATION BDT-EXPORT-ROUNDS-AFTER-BEST. Advisory SFA-2026-140.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_every_best_round_against_a_model_trained_for_that_long",
+     "basis": "exhaustive",
+     "detail": "every best round of a model with 12 rounds, on all 30 inputs of its grid, against a model that XGBoost trained for exactly that many rounds",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_against_the_scikit_learn_interface_of_xgboost",
+     "basis": "third-party",
+     "detail": "XGBClassifier and XGBRegressor of XGBoost, which apply best_iteration themselves: two and three classes, parallel trees and a regression",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn",
+       "xgboost"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "0f7232bf68bf2347b002c2952f2dab64433674d0",
+    "fix": "e4c1a01b5dd24694145897dd8a6c3d6e18bc80f6",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_every_best_round_against_a_model_trained_for_that_long",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-EXPORT-ROUNDS-AFTER-BEST",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_against_the_scikit_learn_interface_of_xgboost",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-EXPORT-ROUNDS-AFTER-BEST",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "sklearn",
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_stopped_run_is_exported_with_the_trees_of_its_scores",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-EXPORT-ROUNDS-AFTER-BEST",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_the_converters_get_the_shortened_model",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-EXPORT-ROUNDS-AFTER-BEST",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_best_round_that_does_not_fit_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-EXPORT-ROUNDS-AFTER-BEST",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_an_export_exported_again_is_unchanged",
+     "parent": "error",
+     "fix": "pass",
+     "failure": "error",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-EXPORT-ROUNDS-AFTER-BEST",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/scripts/export_bdt.py::export",
+     "mutation": "revert",
+     "detail": "every round of the file is exported",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_stopped_run_is_exported_with_the_trees_of_its_scores",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_against_the_scikit_learn_interface_of_xgboost",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_an_export_exported_again_is_unchanged",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_every_best_round_against_a_model_trained_for_that_long",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_the_converters_get_the_shortened_model"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/export_bdt.py::used_rounds",
+     "mutation": "other",
+     "detail": "one round too few",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_stopped_run_is_exported_with_the_trees_of_its_scores",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_against_the_scikit_learn_interface_of_xgboost",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_every_best_round_against_a_model_trained_for_that_long",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_the_converters_get_the_shortened_model",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_the_output_gives_the_number_of_rounds"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/export_bdt.py::used_rounds",
+     "mutation": "other",
+     "detail": "a best round beyond the last one is not refused",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_best_round_that_does_not_fit_is_refused"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/export_bdt.py::export",
+     "mutation": "other",
+     "detail": "the TMVA converter gets the source file",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_the_converters_get_the_shortened_model"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/export_bdt.py::used_rounds",
+     "mutation": "other",
+     "detail": "a linear model is shortened",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_linear_model_is_exported_whole"
+     ]
+    }
+   ]
   }
  ],
  "documentation_fixes": [

@@ -1,0 +1,18 @@
+unit: FIX-7
+status: built, waits for the review; G1 to G8 follow after it
+branch: task/hep-ml-fix-7
+base: 08a4bd18b
+card_sha256: d8726f8c4e74354d2e92c97f763d7068e7b9d83aef2df8b6c272784801efff2b   # limits fixed before the first run
+answers:
+  M1: {done: "assets/hand_over.py, not calibration.py as the card says: the artifact writer uses it too and has no NumPy"}
+  M2: {done: "input_status_labels in every later output, a warning when --status differs, nothing dropped"}
+  M3: {done: "sci-fix e4c1a01b5, ledger BDT-EXPORT-ROUNDS-AFTER-BEST, advisory SFA-2026-140; not signed off"}
+  M4: {done: "working_point cuts on the raw score; working_point_column names another column"}
+  m1: {done: "help and page; numbers unchanged"}
+  m2: {done: "Run line and the message"}
+  m4: {done: "label in checkpoint metadata, calibration.py --run-summary, inference.py"}
+  m5: {done: "help"}
+found_beside_them: ["compare_quantized_scores.py and write_ml_artifact.py dropped labels or warnings of the calibration", "inference.py --run-summary-out had no label"]
+acceptance: {E1: met, E2: met, E3: met, E4: met, E5: not run (packages missing), W1: met, L1: met, L2: met, C1: met, N1: met on the score files of the review, V: "all caught, after two tests were made sharper"}
+not_run: [ONNX and TMVA with the real packages]
+next_action: review

@@ -1037,6 +1037,7 @@ def run_external(args) -> int:
     if args.run_summary_out:
         finite = np.isfinite(x_train)
         rs = {"task": "classification", "features": features,
+              **({"status": [args.named_status]} if args.named_status else {}),
               "labels": [t.strip() for t in args.labels.split(",") if t.strip()], "grouping_key": args.grouping_key,
               "training_domain": {f: [float(np.min(x_train[finite[:, j], j])), float(np.max(x_train[finite[:, j], j]))]
                                   for j, f in enumerate(features) if finite[:, j].any()},

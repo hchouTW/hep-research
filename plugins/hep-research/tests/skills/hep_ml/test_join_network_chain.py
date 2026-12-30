@@ -389,7 +389,8 @@ class NetworkChain(base.Workdir):
                     samples=[{"name": c, "kind": "signal" if c == "signal" else "background", "labels": [str(i)]} for i, c in enumerate(CLASSES[classes])],
                     score_column=f"calibrated_{names[-1]}", score_edges=edges)
                 report, out = self.run_tool(files["nominal"], config)
-                self.assertFalse([w for w in report["warnings"] if "training" in w], report["warnings"])
+                said = [w for w in report["warnings"] if not w.startswith("calibration of the scores: ")]
+                self.assertFalse([w for w in said if "training" in w], said)
                 found = {s["name"]: s for s in checks.strict_json(out / "workspace.json")["channels"][0]["samples"]}
                 changed = 0
                 for i, c in enumerate(CLASSES[classes]):

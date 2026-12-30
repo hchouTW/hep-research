@@ -419,7 +419,7 @@ class HandOvers(RealScores):
                           self.OWN: (*self.calibrate("own", first, None, "--allow-same-sample"), ["judged on its own fit sample"])}
         return self._maps
 
-    def external(self, calibration):
+    def external(self, calibration, *more):
         """The warnings that inference.py gives about the same file; the external model is the model files in a row, which has their hash."""
         summary, model = checks.strict_json(self.run_file), self.folder / "models.bin"
         model.write_bytes(b"".join(Path(p).read_bytes() for p in summary["models"]))
@@ -427,7 +427,7 @@ class HandOvers(RealScores):
         scores = write_table(self.folder / "external.csv", {"id": self.tables["nominal"]["id"][:50], "score": np.full(50, 0.4)})
         res = subprocess.run([sys.executable, "-B", str(checks.ML / "assets" / "inference.py"), "--external-scores", str(scores), "--external-tool", "other",
                               "--model-file", str(model), "--training-features", str(table), "--input", str(table), "--calibration",
-                              str(calibration)], capture_output=True, text=True, timeout=300)
+                              str(calibration), *map(str, more)], capture_output=True, text=True, timeout=300)
         self.assertEqual(res.returncode, 0, res.stdout[-2000:] + res.stderr[-2000:])
         return [w for w in json.loads(res.stdout)["warnings"] if w.startswith(f"{calibration}: ")]
 
@@ -489,7 +489,8 @@ class HandOvers(RealScores):
             passed = sum(float(r["weight"]) for r in chosen if float(r["calibrated_score"]) >= 0.2)
             self.assertAlmostEqual(value, passed / sum(float(r["weight"]) for r in chosen), delta=1e-9)
         self.assertFalse([w for w in report["warnings"] if "raw column" in w])
-        for wrong in ({"working_point": 0.2, "working_point_column": "score_top"}, {"working_point_column": "score"},
+        for wrong in ({"working_point": 0.2, "working_point_column": "score_top"}, {"working_point": 0.2, "working_point_column": "label"},
+                      {"working_point_column": "score"},
                       {"working_point": 0.2, "working_point_column": 3}):
             self.run_tool(out, self.config(pileup, **wrong), code=2)
 
@@ -559,6 +560,8 @@ class HandOvers(RealScores):
         self.assertTrue(any(phrases[0] in w for w in found["extension"]["calibration"]["warnings"]))
         self.assertEqual(found["status"], ["synthetic"])  # the default label of calibration.py says nothing
         self.assertEqual(self.artifact(self.run_file, "--calibration", path)["status"], ["synthetic", "preliminary"])
+        self.external(few, "--status", "asimov", "--run-summary-out", self.folder / "external.json", "--labels", "0,1", "--grouping-key", "id")
+        self.assertEqual(checks.strict_json(self.folder / "external.json")["status"], ["asimov"])
         path, _ = self.calibrate("control", *[self.rows()[k::2] for k in (0, 1)], "--status", "observed")
         found = self.artifact(self.run_file, "--calibration", path)  # simulation in the training, data in the calibration
         self.assertEqual(found["status"], ["synthetic"])
