@@ -86,7 +86,7 @@ def binned_limit(seed: int) -> dict:
     return found
 
 
-def unmatched(seed: int) -> dict:
+def unmatched(seed: int, backend: str = "xgboost") -> dict:
     events, found = 20_000, {}
     for kind in ("learned", "prior"):
         rng = np.random.default_rng([seed, ("learned", "prior").index(kind)])
@@ -96,7 +96,7 @@ def unmatched(seed: int) -> dict:
         for inefficiency in ("learned", "prior", "left out"):
             left = inefficiency == "left out"
             table = {k: v[matched] for k, v in simulation.items()} if left else simulation
-            config = toys.configuration(fakes="none" if left else kind, inefficiency="none" if left else inefficiency, simulation=SELECTIONS, seed=seed)
+            config = toys.configuration(fakes="none" if left else kind, inefficiency="none" if left else inefficiency, simulation=SELECTIONS, backend=backend, seed=seed)
             result = checked(toys.run_tool(table, measured, config))
             yields, mean, _ = moments(result["arrays"]["weight"], table["t"])
             found[f"fakes {kind}, inefficiency {inefficiency}"] = [(np.array(yields) / events).tolist(), mean]
