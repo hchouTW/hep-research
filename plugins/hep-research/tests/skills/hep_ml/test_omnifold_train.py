@@ -614,11 +614,11 @@ class NothingBehindItTests(ToolCase):
         size = weighted["w"].sum() ** 2 / (weighted["w"] ** 2).sum()
         config = self.quick(simulation={"id": "id", "group": "id", "weight": "w"})
         for number, small in ((int(size) - 50, False), (int(size) + 50, True)):
-            data = measured_part(events(113, number, first_id=10 ** 6))
+            partner = measured_part(events(113, number, first_id=10 ** 6))
             if small:
-                inconclusive(self, weighted, data, config, text)
+                inconclusive(self, weighted, partner, config, text)
             else:
-                self.unfold(weighted, data, config)
+                self.unfold(weighted, partner, config)
 
     def test_a_prior_that_does_not_reach_the_data_is_named(self):
         sample, seen = events(100, 10_000), measured_part(events(101, 10_000, first_id=10 ** 6))
