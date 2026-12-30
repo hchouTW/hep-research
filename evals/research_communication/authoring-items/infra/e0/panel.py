@@ -18,7 +18,8 @@ import stat
 from collections import Counter
 from pathlib import Path
 
-from .cli import prepare_dest, summary
+from . import window
+from .cli import held, prepare_dest, summary
 from .common import InputError, load_json
 from .sandbox import Spec, default_forbidden
 from .session import claude_cmd, execute, new_run_dir
@@ -142,6 +143,10 @@ def run_grader(*, a, r: dict, slot: str, gid: str, dest: Path, prompt: str, ro: 
                meta: dict, case: str | None = None) -> dict:
     """One fresh-context grader session (Claude, or Codex for slot x1/x1r) in the E0 sandbox: RO binds only, one
     writable /out, no plugin snapshot. Returns the summary (or a skip record)."""
+    finished = (dest / "record.json").exists() and not {"infra_evidence", "interrupted"} & set(load_json(dest / "record.json", "record"))
+    wait = None if finished else held(a, r, gid)
+    if wait:
+        return wait
     state = prepare_dest(dest)
     if state != "run":
         return {"run_id": gid, "status": "done-before" if state == "done" else state}
@@ -161,6 +166,7 @@ def run_grader(*, a, r: dict, slot: str, gid: str, dest: Path, prompt: str, ro: 
                   python_inside=r["python_inside"], wall_s=a.wall_s, plugin_expected=False, expect_init=not codex,
                   meta={**meta, "slot": slot, "engine": "codex" if codex else "claude",
                         "model_requested": a.codex_model if codex else a.model})
+    window.note(r["wr"], (rec.get("facts") or {}).get("rate_limits") or [])
     return summary(rec)
 
 

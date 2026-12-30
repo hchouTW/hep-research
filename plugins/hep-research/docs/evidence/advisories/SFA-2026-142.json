@@ -1,53 +1,57 @@
 {
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-142",
- "published": "2026-12-30T00:00:00Z",
- "modified": "2026-12-30T00:00:00Z",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
  "severity": "S1",
  "ledger": [
-  "BDT-EXPORT-ROUNDS-AFTER-BEST"
+  "GEANT4-HADRONIC-EM-SCALE-OWN-RESPONSE"
  ],
- "summary": "The export of a BDT trained with early stopping held the boosting rounds after the best one, so programs that evaluate the exported file gave other scores than the training run.",
+ "summary": "The calibration part (em_scale) of the tolerance of the Geant4 hadronic-response benchmark with a power-law reference was relative to the run's own response, but it is added to a tolerance on a difference in units of the reference.",
  "affected": [
   {
    "paths": [
-    "skills/hep-ml/scripts/export_bdt.py"
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
    ],
    "ranges": [
     {
      "type": "SEMVER",
      "events": [
       {
-       "introduced": "0.14.0"
+       "introduced": "0.71.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
    ],
    "database_specific": {
-    "introduced_commit": "3398e5c329529783e4dc8e4b9c666163f1773420",
-    "fixed_commit": "e4c1a01b5dd24694145897dd8a6c3d6e18bc80f6",
-    "introduced_basis": "the script's first release: it wrote the whole model from the start"
+    "introduced_commit": "897050a79fa5502a18da026ac63567bb8fa72b20",
+    "fixed_commit": "cd585bb88de52230c3f6f469c9c1a73bc02cadc5",
+    "introduced_basis": "the commit that adds the hadronic-response benchmark",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],
  "impact": {
   "observables": [
-   "scores computed from an exported JSON, UBJSON, ONNX or TMVA file, and every efficiency, template or working point made from them"
+   "tolerance.parts.em_scale, tolerance.total and, near the edge, the verdict of the hadronic-response benchmark with a power-law/1 reference; detection_limit_relative through the tolerance"
   ],
-  "bias": "no fixed sign; the scores are those of a model trained too long. In the synthetic samples of the evidence tests a probability moved by up to 0.16 (run of train_bdt.py) and 0.26 (small model with 12 rounds). Cuts from the training run then have other efficiencies",
-  "trigger": "model trained with early_stopping_rounds above 0, and an exported file evaluated by a program that does not apply best_iteration itself (Booster.predict with its defaults, ONNX, TMVA). XGBClassifier.load_model on an exported JSON or UBJSON file applies it and was right. Not run: ONNX and TMVA files, before and after the fix, because onnxmltools and ROOT were not installed; stand-ins show which model the converters are given. Some versions of onnxmltools may leave these rounds out themselves"
+  "bias": "calibration part of the tolerance too small by 1 / (1 + x) for a response a fraction x above the reference, too large below",
+  "trigger": "a hadronic-response benchmark with published.form power-law/1 whose response is off the reference"
  },
  "applies_to": {
   "artifact_types": [],
   "outputs": {
    "producer": [
-    "skills/hep-ml/scripts/export_bdt.py"
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
    ],
-   "how_to_recognize": "an output without the field rounds, for a source model whose file has the attribute best_iteration smaller than its number of rounds minus one"
+   "how_to_recognize": "published_fit.form is power-law/1, geant4 differs from reference_value and the result was made by an affected version; with one section em_scale equals the relative uncertainty of gev_per_mip"
   }
  },
- "remedy": "Export the model again and repeat what was computed with the exported file. The source model, scores.csv and the metrics of the run stay valid. Until then pass iteration_range=(0, best_iteration + 1) where the program allows it.",
+ "remedy": "Run geant4_benchmarks.py again on the stored summaries or crossings with the fixed version; no Geant4 run is needed.",
  "references": [
-  "https://github.com/hchouTW/hep-research/commit/e4c1a01b5dd24694145897dd8a6c3d6e18bc80f6"
+  "https://github.com/hchouTW/hep-research/commit/cd585bb88de52230c3f6f469c9c1a73bc02cadc5"
  ]
 }

@@ -1,0 +1,17 @@
+{
+ "record_version": "1.0.0",
+ "decision_id": "objective",
+ "analysis": "synthetic-collider-two-level",
+ "category": "selection",
+ "decision": "largest mean Asimov significance of the two signals, weights light 0.5, heavy 0.5, with every budget held in every pileup column",
+ "actor": {
+  "kind": "agent",
+  "id": "example script"
+ },
+ "time": "2026-12-27T08:00:00Z",
+ "seen": {
+  "through_seq": 1,
+  "entries_sha256": "47d05711603acac81eebc12cb4c377e7359a169d3b5ee03bd4c98d663ab0b526"
+ },
+ "artifacts": []
+}

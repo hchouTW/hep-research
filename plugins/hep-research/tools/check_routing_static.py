@@ -7,7 +7,11 @@ For each case in tests/routing/cases.json:
   the expected skill, so the description itself routes the request away;
 - an underspecified case expects "ask"; a limited-support (out-of-v1) case expects a core owner whose SKILL.md
   carries the "no validated domain profile" notice, and so does every skill in its optional "also_accept" list;
-- handoff chains use real skills, end, and contain at most one round trip between two skills.
+- "handover_from" (a skill that may open first when the expected owner is opened after it) names another core skill, never
+  the excluded one, and one line of that skill's SKILL.md holds "handover_text" and the name of the expected owner;
+- handoff chains use real skills, end, and contain at most one round trip between two skills;
+- the chain of a journey is the same in the chain block of docs/routing-contract.md, in the journey table and in its case
+  (chain_errors; a case may start later in the chain when its note says "chain starts at").
 Coverage: at least one direct, one neighboring and one negative case per skill (direct and negative counted for
 the skill the case is about), one case per journey listed in docs/researcher-journeys.md, English, Traditional and Simplified Chinese, Japanese and
 German, the special categories (AMS-mentioning computing, theory without experiment, recasting, out-of-v1,
@@ -64,6 +68,61 @@ def description_topics() -> dict:
         cells = [c.strip() for c in line.strip("|").split("|")]
         out[cells[0]] = [t.strip() for t in cells[1].split(";") if t.strip()]
     return out
+
+
+def contract_chains(text: str) -> dict:
+    """{id: [skill or arrow, ...]} from the block under "## Handoff chains" of docs/routing-contract.md."""
+    block = text.split("## Handoff chains", 1)[-1].split("```text", 1)[-1].split("```", 1)[0]
+    rows = re.findall(r"^([A-Z]+\d+)\s+(.*?)\s*\(ends:", block, re.M)
+    return {cid: re.findall(r"hep-[a-z]+|<->|->", chain) for cid, chain in rows}
+
+
+def table_chains(text: str) -> dict:
+    """{journey: [skill or arrow, ...]} from the second column of docs/researcher-journeys.md; [] when the row names no
+    single chain ("any", "closest owner"). A bracket is a remark, except one that opens with a double arrow."""
+    out = {}
+    for jid, cell in re.findall(r"^\| (J\d+) [^|]*\|([^|]*)\|", text, re.M):
+        cell = re.sub(r"\((?!\u2194)[^)]*\)", "", cell).replace("\u2194", "<->").replace("\u2192", "->")
+        out[jid] = re.findall(r"hep-[a-z]+|<->|->", cell) if cell.strip().startswith("hep-") else []
+    return out
+
+
+def _walks(chain: list) -> list[list]:
+    """The orders of skills that a written chain allows: "a <-> b" is a, b, a or, without the way back, a, b."""
+    skills = [x for x in chain if x not in ("->", "<->")]
+    if "<->" not in chain:
+        return [skills]
+    k = chain[:chain.index("<->")].count("->")
+    return [skills, skills[:k + 2] + [skills[k]] + skills[k + 2:]]
+
+
+def chain_errors(contract: str, journeys: str, cases: list) -> list[str]:
+    """Differences between the chains of the contract, of the journey table and of the journey cases."""
+    errs, block, table = [], contract_chains(contract), table_chains(journeys)
+    if not block:
+        errs.append("no handoff chain found in docs/routing-contract.md")
+    for jid, chain in block.items():
+        if not jid.startswith("J"):
+            continue
+        if jid not in table:
+            errs.append(f"{jid}: in the chain block of the contract but not in the journey table")
+        elif table[jid] != chain:
+            errs.append(f"{jid}: the contract says {' '.join(chain)}, the journey table {' '.join(table[jid])}")
+    for c in cases:
+        jid, chain = c.get("journey"), c.get("chain")
+        if not jid:
+            continue
+        if jid not in table:
+            errs.append(f"{jid}: case {c['id']} names a journey that is not in the journey table")
+        for name, written in (("contract", block.get(jid)), ("journey table", table.get(jid))):
+            if not written or not chain:
+                continue
+            walks = _walks(written)
+            if "chain starts at" in c.get("note", ""):
+                walks = [w[k:] for w in walks for k in range(len(w))]
+            if chain not in walks:
+                errs.append(f"{jid}: case {c['id']} has the chain {chain}, the {name} says {' '.join(written)}")
+    return errs
 
 
 def scope_errors(cmap: dict, cases: list) -> list[str]:
@@ -148,6 +207,17 @@ def chain_ok(chain) -> list[str]:
     return errs
 
 
+def handover_errors(c: dict, d: dict) -> list[str]:
+    """The skill that may open first must hand the topic to the expected owner in its own text."""
+    first, text, exp = c["handover_from"], c.get("handover_text"), c["expected_primary"]
+    if first not in d or first in (exp, c.get("not")):
+        return [f"handover_from names {first!r}, not another core skill that the case allows"]
+    body = d[first]["body"].split("\n---", 1)[-1]  # the description is no hand-over
+    if not text or not any(text in line and exp in line for line in body.splitlines()):
+        return [f"no line of the {first} SKILL.md holds {text!r} and {exp}"]
+    return []
+
+
 def main() -> int:
     d = descriptions()
     cases = json.loads((ROOT / "tests" / "routing" / "cases.json").read_text(encoding="utf-8"))["cases"]
@@ -183,6 +253,8 @@ def main() -> int:
                     errs.append(f"also_accept names {o!r}, not another core skill")
                 elif not LIMITED.search(d[o]["body"]):
                     errs.append(f"{o} SKILL.md lacks the limited-support notice")
+            if "handover_from" in c:
+                errs += handover_errors(c, d)
         if c["kind"] in ("neighboring", "negative", "ams-computing"):
             ns = c.get("not")
             if ns not in SKILLS:
@@ -230,12 +302,14 @@ def main() -> int:
     dispatch = [s for s in SKILLS if DISPATCH.search(d[s]["body"])]
     scope = (scope_errors(json.loads(CAPABILITY_MAP.read_text(encoding="utf-8")), cases)
              if CAPABILITY_MAP.exists() else ["docs/capability-map.json is missing"])
+    chains = chain_errors(*((ROOT / "docs" / f).read_text(encoding="utf-8")
+                            for f in ("routing-contract.md", "researcher-journeys.md")), cases)
     rep = {"cases": len(cases), "failed": [r for r in results if not r["ok"]], "coverage_errors": coverage_errors,
-           "topic_errors": topic_errors, "scope_errors": scope, "natural_cases": sum(1 for c in cases if c.get("natural")),
+           "topic_errors": topic_errors, "scope_errors": scope, "chain_errors": chains, "natural_cases": sum(1 for c in cases if c.get("natural")),
            "dispatch_api_mentions": dispatch, "languages": sorted(langs),
            "unpinned_phrases": unpinned_phrases(d, cases, topics_table),
            "note": "static check only: descriptions cover the cases; a live routing run needs approval (paid model calls)"}
-    rep["ok"] = not rep["failed"] and not coverage_errors and not dispatch and not topic_errors and not scope
+    rep["ok"] = not rep["failed"] and not coverage_errors and not dispatch and not topic_errors and not scope and not chains
     print(json.dumps(rep, indent=1, ensure_ascii=False))
     return 0 if rep["ok"] else 1
 

@@ -131,7 +131,8 @@ def covariance(cov_table: dict, n: int, comps: list[dict], uses: list[str]) -> t
         raise ValueError(f"dependent variable '{dep['header']['name']}' is neither a covariance nor a correlation")
     for i in range(n):
         for j in range(n):
-            if abs(m[i][j] - m[j][i]) > 1e-9 * max(1.0, abs(m[i][j])):
+            # relative to the errors of the two bins, so the test does not depend on the unit of the observable
+            if abs(m[i][j] - m[j][i]) > 1e-9 * max(math.sqrt(abs(m[i][i] * m[j][j])), abs(m[i][j])):
                 raise ValueError("covariance is not symmetric")
     _require_psd(m)
     return m, how

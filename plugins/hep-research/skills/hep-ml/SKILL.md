@@ -66,6 +66,7 @@ Pipeline (scripts in `<plugin root>/skills/hep-ml/scripts/`, assets in `assets/`
 | Physics assumptions or validity domain of a surrogate | hep-theory | `prediction` |
 | Inference using the model (coverage, systematics) | hep-statistics | `ml-artifact` |
 | Selection design, normalization, systematics plan around a score | hep-measurement | `ml-artifact` |
+| A cut on a trained score under a trigger-rate or bandwidth budget | hep-measurement | `ml-artifact` |
 | Scale factors, tag-and-probe, fast-simulation validation against full simulation | hep-detector | `ml-artifact` |
 | Pipeline, I/O, batch training jobs | hep-computing | `computational-run` |
 | Writing up results and figures | hep-authoring | `ml-artifact` |

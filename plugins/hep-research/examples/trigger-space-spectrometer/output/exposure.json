@@ -1,0 +1,63 @@
+{
+ "analysis": "trigger-space-spectrometer",
+ "entries": [
+  {
+   "actor": "synthetic example",
+   "release_id": "synthetic-rate_optimization",
+   "seen": [
+    "synthetic"
+   ],
+   "seq": 1,
+   "time": "2026-12-27T11:00:00Z",
+   "via": {
+    "id": "synthetic-session",
+    "kind": "session"
+   }
+  },
+  {
+   "actor": "synthetic example",
+   "release_id": "synthetic-signal_optimization",
+   "seen": [
+    "synthetic"
+   ],
+   "seq": 2,
+   "time": "2026-12-27T11:00:00Z",
+   "via": {
+    "id": "synthetic-session",
+    "kind": "session"
+   }
+  },
+  {
+   "actor": "synthetic example",
+   "release_id": "synthetic-rate_evaluation",
+   "seen": [
+    "synthetic"
+   ],
+   "seq": 3,
+   "time": "2026-12-27T11:00:00Z",
+   "via": {
+    "id": "synthetic-session",
+    "kind": "session"
+   }
+  },
+  {
+   "actor": "synthetic example",
+   "release_id": "synthetic-signal_evaluation",
+   "seen": [
+    "synthetic"
+   ],
+   "seq": 4,
+   "time": "2026-12-27T11:00:00Z",
+   "via": {
+    "id": "synthetic-session",
+    "kind": "session"
+   }
+  }
+ ],
+ "previous_sha256": null,
+ "record_version": "1.0.0",
+ "source": {
+  "sha256": "11518ab03c5176a85a5e84d782feab3290595601ff92da7bba1dc1f3863545a3",
+  "snapshot_id": "SAMPLE_SEED of run.py"
+ }
+}

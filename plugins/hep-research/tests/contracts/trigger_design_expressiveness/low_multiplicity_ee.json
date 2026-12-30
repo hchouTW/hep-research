@@ -1,0 +1,920 @@
+{
+ "contract_version": "3.41.0",
+ "artifact_id": "low-multiplicity-ee-structure",
+ "artifact_type": "trigger-design",
+ "objective": "Structure-only encoding of the published low-multiplicity triggers of an electron-positron experiment and of how their efficiency is measured; not a design and not a result.",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.92.0",
+  "contracts": "3.41.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-measurement",
+  "created": "2026-12-27",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "illustrative"
+ ],
+ "unresolved_inputs": [
+  "prescale_columns[2].prescales.ecl_two_cluster_bhabha: the source says that every trigger bit has a prescale factor and gives no value",
+  "graph.stages[0].budget.headroom: the source gives maximum rates, but no reserved fraction",
+  "graph.stages[1].budget.headroom: the source gives maximum rates, but no reserved fraction",
+  "graph.streams[0].event_content: the source does not describe what is recorded",
+  "paths[0].prescale: the source says that every trigger bit has a prescale factor and gives no value",
+  "paths[2].prescale: the source says that every trigger bit has a prescale factor and gives no value",
+  "paths[3].prescale: the source says that every trigger bit has a prescale factor and gives no value; its remark that reference triggers have factors other than one follows the software references, and may not cover this hardware reference (gap B11)",
+  "paths[3].budget_share: the source gives no rate or share of the reference triggers",
+  "paths[4].prescale: the source says that every trigger bit has a prescale factor and gives no value",
+  "paths[5].prescale: the source says that every trigger bit has a prescale factor and gives no value",
+  "paths[6].prescale: the source says that every trigger bit has a prescale factor and gives no value",
+  "paths[7].logic.cut_variables[0]: the source says only that the criteria are looser than those of the analysis",
+  "paths[7].prescale: stated only as different from one (gap B11)",
+  "paths[7].budget_share: the source gives no rate or share of the reference triggers",
+  "efficiency_plan[3].combination.independence_test: the source multiplies the factors of the two levels and reports no test",
+  "efficiency_plan[4].combination.independence_test: the source multiplies the factors of the two levels and reports no test",
+  "efficiency_plan[5].combination.independence_test: the source multiplies the factors of the two levels and reports no test"
+ ],
+ "extension": {
+  "schema": "trigger-design/1",
+  "mode": "new",
+  "conditions": {
+   "variables": [
+    {
+     "name": "data_taking_period",
+     "values": [
+      "before_august_2020",
+      "august_2020_to_may_2021",
+      "after_may_2021"
+     ]
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2407.00965"
+   ],
+   "notes": "The periods in which the source gives separate efficiencies of the hardware level."
+  },
+  "prescale_columns": [
+   {
+    "id": "before_august_2020",
+    "intervals": {
+     "data_taking_period": {
+      "values": [
+       "before_august_2020"
+      ]
+     }
+    },
+    "prescales": {
+     "ecl_two_cluster_bhabha": 0
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ]
+   },
+   {
+    "id": "august_2020_to_may_2021",
+    "intervals": {
+     "data_taking_period": {
+      "values": [
+       "august_2020_to_may_2021"
+      ]
+     }
+    },
+    "prescales": {
+     "ecl_two_cluster_bhabha": 0
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ]
+   },
+   {
+    "id": "after_may_2021",
+    "intervals": {
+     "data_taking_period": {
+      "values": [
+       "after_may_2021"
+      ]
+     }
+    },
+    "prescales": {
+     "ecl_two_cluster_bhabha": "unknown"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ]
+   }
+  ],
+  "graph": {
+   "evidence_ids": [
+    "arxiv:2407.00965"
+   ],
+   "stages": [
+    {
+     "id": "hardware_level",
+     "kind": "hardware",
+     "after": [],
+     "inputs": [
+      {
+       "name": "calorimeter clusters",
+       "kind": "primitive"
+      },
+      {
+       "name": "drift-chamber tracks",
+       "kind": "primitive"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "rate_hz": 30000.0,
+      "latency_s": 4.4e-06,
+      "evidence_ids": [
+       "arxiv:2407.00965"
+      ],
+      "notes": "Maximum output rate and fixed latency."
+     }
+    },
+    {
+     "id": "software_level",
+     "kind": "software",
+     "streaming": false,
+     "after": [
+      "hardware_level"
+     ],
+     "inputs": [
+      {
+       "name": "reconstructed tracks",
+       "kind": "object"
+      },
+      {
+       "name": "reconstructed calorimeter clusters",
+       "kind": "object"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "rate_hz": 10000.0,
+      "evidence_ids": [
+       "arxiv:2407.00965"
+      ],
+      "notes": "Maximum output rate."
+     }
+    }
+   ],
+   "streams": [
+    {
+     "id": "recorded_events",
+     "event_content": "unknown",
+     "evidence_ids": [
+      "arxiv:2407.00965"
+     ]
+    }
+   ]
+  },
+  "paths": [
+   {
+    "id": "ecl_single_cluster",
+    "stage": "hardware_level",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "cluster_energy_cm",
+       "comparison": ">=",
+       "value": 2,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "cluster_theta_lab",
+       "comparison": ">=",
+       "value": 32.2,
+       "unit": "deg"
+      },
+      {
+       "op": "threshold",
+       "variable": "cluster_theta_lab",
+       "comparison": "<=",
+       "value": 124.6,
+       "unit": "deg"
+      }
+     ]
+    },
+    "prescale": "unknown",
+    "probed_variables": [
+     "cluster_energy_cm",
+     "cluster_theta_lab"
+    ],
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "notes": "At least one cluster meets all three cuts."
+   },
+   {
+    "id": "ecl_two_cluster_bhabha",
+    "stage": "hardware_level",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "cluster_theta_sum_deviation_cm",
+       "comparison": "<=",
+       "value": 20,
+       "unit": "deg"
+      },
+      {
+       "op": "threshold",
+       "variable": "cluster_phi_difference_deviation_cm",
+       "comparison": "<=",
+       "value": 40,
+       "unit": "deg"
+      },
+      {
+       "op": "threshold",
+       "variable": "subleading_cluster_energy",
+       "comparison": ">=",
+       "value": 2.5,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "leading_cluster_energy",
+       "comparison": ">=",
+       "value": 4,
+       "unit": "GeV"
+      }
+     ]
+    },
+    "probed_variables": [
+     "cluster_theta_sum_deviation_cm",
+     "cluster_phi_difference_deviation_cm",
+     "subleading_cluster_energy",
+     "leading_cluster_energy"
+    ],
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "notes": "Introduced after May 2021; prescale 0 in the earlier columns states that the path did not exist. The frame of the energies is not stated."
+   },
+   {
+    "id": "ecl_two_cluster_dimuon",
+    "stage": "hardware_level",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "leading_cluster_energy",
+       "comparison": "<=",
+       "value": 2,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "cluster_theta_sum",
+       "comparison": ">=",
+       "value": 165,
+       "unit": "deg"
+      },
+      {
+       "op": "threshold",
+       "variable": "cluster_theta_sum",
+       "comparison": "<=",
+       "value": 190,
+       "unit": "deg"
+      },
+      {
+       "op": "threshold",
+       "variable": "cluster_phi_difference",
+       "comparison": ">=",
+       "value": 160,
+       "unit": "deg"
+      },
+      {
+       "op": "threshold",
+       "variable": "cluster_phi_difference",
+       "comparison": "<=",
+       "value": 200,
+       "unit": "deg"
+      }
+     ]
+    },
+    "prescale": "unknown",
+    "probed_variables": [
+     "leading_cluster_energy",
+     "cluster_theta_sum",
+     "cluster_phi_difference"
+    ],
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "notes": "Intended logic; a misconfiguration changed the logic in data, in a way that the source does not give. Both clusters are below the energy limit, so the leading one is."
+   },
+   {
+    "id": "cdc_track_reference",
+    "stage": "hardware_level",
+    "class": "event",
+    "role": "reference",
+    "logic": {
+     "op": "external",
+     "signal": "trigger bits that use drift-chamber information only",
+     "cut_variables": [
+      "drift_chamber_track"
+     ]
+    },
+    "prescale": "unknown",
+    "budget_share": "unknown",
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "notes": "The source does not name the bits."
+   },
+   {
+    "id": "software_bhabha",
+    "stage": "software_level",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "electron_theta_lab",
+       "comparison": ">=",
+       "value": 30,
+       "unit": "deg"
+      },
+      {
+       "op": "threshold",
+       "variable": "electron_theta_lab",
+       "comparison": "<=",
+       "value": 180,
+       "unit": "deg"
+      }
+     ]
+    },
+    "seeds": [],
+    "prescale": "unknown",
+    "streams": [
+     "recorded_events"
+    ],
+    "probed_variables": [
+     "electron_theta_lab"
+    ],
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ]
+   },
+   {
+    "id": "software_digamma",
+    "stage": "software_level",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "leading_cluster_energy_cm",
+       "comparison": ">=",
+       "value": 4,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "subleading_cluster_energy_cm",
+       "comparison": ">=",
+       "value": 2,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "leading_cluster_theta_lab",
+       "comparison": ">=",
+       "value": 32,
+       "unit": "deg"
+      },
+      {
+       "op": "threshold",
+       "variable": "leading_cluster_theta_lab",
+       "comparison": "<=",
+       "value": 130,
+       "unit": "deg"
+      },
+      {
+       "op": "threshold",
+       "variable": "subleading_cluster_theta_lab",
+       "comparison": ">=",
+       "value": 32,
+       "unit": "deg"
+      },
+      {
+       "op": "threshold",
+       "variable": "subleading_cluster_theta_lab",
+       "comparison": "<=",
+       "value": 130,
+       "unit": "deg"
+      },
+      {
+       "op": "threshold",
+       "variable": "cluster_phi_difference_deviation_cm",
+       "comparison": "<=",
+       "value": 3,
+       "unit": "deg"
+      }
+     ]
+    },
+    "seeds": [],
+    "prescale": "unknown",
+    "streams": [
+     "recorded_events"
+    ],
+    "probed_variables": [
+     "leading_cluster_energy_cm",
+     "subleading_cluster_energy_cm",
+     "leading_cluster_theta_lab",
+     "subleading_cluster_theta_lab",
+     "cluster_phi_difference_deviation_cm"
+    ],
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ]
+   },
+   {
+    "id": "software_dimuon",
+    "stage": "software_level",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "leading_track_momentum_cm",
+       "comparison": ">=",
+       "value": 3,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "subleading_track_momentum_cm",
+       "comparison": ">=",
+       "value": 2.5,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "muon_calorimeter_energy",
+       "comparison": ">=",
+       "value": 0,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "muon_calorimeter_energy",
+       "comparison": "<=",
+       "value": 1,
+       "unit": "GeV"
+      }
+     ]
+    },
+    "seeds": [],
+    "prescale": "unknown",
+    "streams": [
+     "recorded_events"
+    ],
+    "probed_variables": [
+     "leading_track_momentum_cm",
+     "subleading_track_momentum_cm",
+     "muon_calorimeter_energy"
+    ],
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ]
+   },
+   {
+    "id": "software_looser_reference",
+    "stage": "software_level",
+    "class": "event",
+    "role": "reference",
+    "logic": {
+     "op": "external",
+     "signal": "trigger bits with looser criteria than the offline selection",
+     "cut_variables": [
+      "unknown"
+     ]
+    },
+    "seeds": [],
+    "prescale": "unknown",
+    "budget_share": "unknown",
+    "streams": [
+     "recorded_events"
+    ],
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "notes": "The source does not name the bits or their criteria."
+   }
+  ],
+  "efficiency_plan": [
+   {
+    "id": "ecl_single_cluster_against_tracks",
+    "path": "ecl_single_cluster",
+    "method": "subsystem-orthogonal",
+    "reference_path": "cdc_track_reference",
+    "both_fired_rule": "efficiency = events that fire both the tested and the reference trigger, divided by the events that fire the reference trigger",
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "notes": "Measured with Bhabha events; the same result is used for digamma events.",
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ]
+   },
+   {
+    "id": "ecl_two_cluster_bhabha_against_tracks",
+    "path": "ecl_two_cluster_bhabha",
+    "method": "subsystem-orthogonal",
+    "reference_path": "cdc_track_reference",
+    "both_fired_rule": "efficiency = events that fire both the tested and the reference trigger, divided by the events that fire the reference trigger",
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ]
+   },
+   {
+    "id": "ecl_two_cluster_dimuon_against_tracks",
+    "path": "ecl_two_cluster_dimuon",
+    "method": "subsystem-orthogonal",
+    "reference_path": "cdc_track_reference",
+    "both_fired_rule": "efficiency = events that fire both the tested and the reference trigger, divided by the events that fire the reference trigger",
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ]
+   },
+   {
+    "id": "software_bhabha_against_looser_reference",
+    "path": "software_bhabha",
+    "method": "orthogonal-reference",
+    "reference_path": "software_looser_reference",
+    "both_fired_rule": "efficiency = events that fire both the tested and the reference trigger, divided by the events that fire the reference trigger",
+    "combination": {
+     "built_from": "per-path-factors",
+     "independence_assumption": "the correction factors of the two trigger levels are multiplied; the source states no test of this product",
+     "independence_test": "unknown"
+    },
+    "notes": "The source requires that tested and reference triggers are independent, and that the reference is fully efficient for the offline selection.",
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ]
+   },
+   {
+    "id": "software_digamma_against_looser_reference",
+    "path": "software_digamma",
+    "method": "orthogonal-reference",
+    "reference_path": "software_looser_reference",
+    "both_fired_rule": "efficiency = events that fire both the tested and the reference trigger, divided by the events that fire the reference trigger",
+    "combination": {
+     "built_from": "per-path-factors",
+     "independence_assumption": "the correction factors of the two trigger levels are multiplied; the source states no test of this product",
+     "independence_test": "unknown"
+    },
+    "notes": "The source requires that tested and reference triggers are independent, and that the reference is fully efficient for the offline selection.",
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "required_seeds": {
+     "software_digamma": [
+      "ecl_single_cluster"
+     ]
+    }
+   },
+   {
+    "id": "software_dimuon_against_looser_reference",
+    "path": "software_dimuon",
+    "method": "orthogonal-reference",
+    "reference_path": "software_looser_reference",
+    "both_fired_rule": "efficiency = events that fire both the tested and the reference trigger, divided by the events that fire the reference trigger",
+    "combination": {
+     "built_from": "per-path-factors",
+     "independence_assumption": "the correction factors of the two trigger levels are multiplied; the source states no test of this product",
+     "independence_test": "unknown"
+    },
+    "notes": "The source requires that tested and reference triggers are independent, and that the reference is fully efficient for the offline selection.",
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "required_seeds": {
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
+   }
+  ],
+  "offline_binding": [
+   {
+    "id": "electron_or_photon_energy",
+    "variable": "offline_leading_energy_cm",
+    "unit": "GeV",
+    "trigger_variables": [
+     "cluster_energy_cm",
+     "leading_cluster_energy_cm",
+     "leading_cluster_energy"
+    ],
+    "paths": [
+     "ecl_single_cluster",
+     "ecl_two_cluster_bhabha",
+     "software_digamma",
+     "software_bhabha"
+    ],
+    "analysis_range": {
+     "low": 2.5,
+     "high": 5.82
+    },
+    "cut": {
+     "low": 4
+    },
+    "object_multiplicity": 1,
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "required_seeds": {
+     "software_digamma": [
+      "ecl_single_cluster"
+     ]
+    }
+   },
+   {
+    "id": "muon_energy",
+    "variable": "offline_leading_energy_cm",
+    "unit": "GeV",
+    "trigger_variables": [
+     "leading_track_momentum_cm"
+    ],
+    "paths": [
+     "software_dimuon"
+    ],
+    "analysis_range": {
+     "low": 2.5,
+     "high": 5.82
+    },
+    "cut": {
+     "low": 3
+    },
+    "object_multiplicity": 1,
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "required_seeds": {
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
+   },
+   {
+    "id": "muon_calorimeter_deposit",
+    "variable": "offline_muon_calorimeter_energy",
+    "unit": "GeV",
+    "trigger_variables": [
+     "leading_cluster_energy",
+     "muon_calorimeter_energy"
+    ],
+    "paths": [
+     "ecl_two_cluster_dimuon",
+     "software_dimuon"
+    ],
+    "cut": {
+     "high": 0.5
+    },
+    "object_multiplicity": 2,
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "required_seeds": {
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
+   },
+   {
+    "id": "cluster_polar_angle",
+    "variable": "offline_cluster_theta_lab",
+    "unit": "deg",
+    "trigger_variables": [
+     "cluster_theta_lab",
+     "leading_cluster_theta_lab",
+     "subleading_cluster_theta_lab",
+     "electron_theta_lab"
+    ],
+    "paths": [
+     "ecl_single_cluster",
+     "software_digamma",
+     "software_bhabha",
+     "software_dimuon"
+    ],
+    "cut": {
+     "low": 37.8,
+     "high": 120.5
+    },
+    "object_multiplicity": 2,
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "required_seeds": {
+     "software_digamma": [
+      "ecl_single_cluster"
+     ],
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
+   },
+   {
+    "id": "polar_opening_angle",
+    "variable": "offline_theta_sum_deviation_cm",
+    "unit": "deg",
+    "trigger_variables": [
+     "cluster_theta_sum_deviation_cm",
+     "cluster_theta_sum"
+    ],
+    "paths": [
+     "ecl_two_cluster_bhabha",
+     "ecl_two_cluster_dimuon",
+     "software_bhabha",
+     "software_dimuon",
+     "software_digamma"
+    ],
+    "cut": {
+     "high": 5
+    },
+    "object_multiplicity": 2,
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "required_seeds": {
+     "software_digamma": [
+      "ecl_single_cluster"
+     ],
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
+   },
+   {
+    "id": "azimuthal_opening_angle",
+    "variable": "offline_phi_difference_deviation_cm",
+    "unit": "deg",
+    "trigger_variables": [
+     "cluster_phi_difference_deviation_cm",
+     "cluster_phi_difference"
+    ],
+    "paths": [
+     "ecl_two_cluster_bhabha",
+     "ecl_two_cluster_dimuon",
+     "software_bhabha",
+     "software_dimuon"
+    ],
+    "cut": {
+     "high": 5
+    },
+    "object_multiplicity": 2,
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "required_seeds": {
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
+   },
+   {
+    "id": "azimuthal_opening_angle_digamma",
+    "variable": "offline_phi_difference_deviation_cm",
+    "unit": "deg",
+    "trigger_variables": [
+     "cluster_phi_difference_deviation_cm"
+    ],
+    "paths": [
+     "software_digamma"
+    ],
+    "cut": {
+     "high": 2.5
+    },
+    "object_multiplicity": 2,
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "required_seeds": {
+     "software_digamma": [
+      "ecl_single_cluster"
+     ]
+    }
+   },
+   {
+    "id": "subleading_energy",
+    "variable": "offline_subleading_energy_cm",
+    "unit": "GeV",
+    "trigger_variables": [
+     "subleading_cluster_energy",
+     "subleading_cluster_energy_cm",
+     "subleading_track_momentum_cm"
+    ],
+    "paths": [
+     "ecl_two_cluster_bhabha",
+     "software_bhabha",
+     "software_digamma",
+     "software_dimuon"
+    ],
+    "analysis_range": {
+     "low": 2.5,
+     "high": 5.82
+    },
+    "cut": {
+     "low": 2.5,
+     "high": 5.82
+    },
+    "object_multiplicity": 2,
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "notes": "The offline range starts at the threshold of ecl_two_cluster_bhabha and of software_dimuon.",
+    "required_seeds": {
+     "software_digamma": [
+      "ecl_single_cluster"
+     ],
+     "software_dimuon": [
+      "ecl_two_cluster_dimuon"
+     ]
+    }
+   },
+   {
+    "id": "matched_cluster_energy_bhabha",
+    "variable": "offline_matched_cluster_energy",
+    "unit": "GeV",
+    "trigger_variables": [
+     "cluster_energy_cm",
+     "leading_cluster_energy",
+     "subleading_cluster_energy"
+    ],
+    "paths": [
+     "ecl_single_cluster",
+     "ecl_two_cluster_bhabha",
+     "software_bhabha"
+    ],
+    "cut": {
+     "low": 1
+    },
+    "object_multiplicity": 2,
+    "combination": {
+     "built_from": "event-level-measurement"
+    },
+    "evidence_ids": [
+     "arxiv:2407.00965"
+    ],
+    "notes": "Clusters matched with the two tracks. This cut alone is looser than the hardware thresholds; the energy cuts of the other bindings use the energy from the track momentum. The frame is not stated."
+   }
+  ]
+ }
+}

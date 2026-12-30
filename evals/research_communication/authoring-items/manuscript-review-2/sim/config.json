@@ -1,0 +1,207 @@
+{
+ "controls": 14,
+ "trials_a": 2,
+ "trials_b": 3,
+ "both_arm_defects": 8,
+ "burden": [
+  18,
+  15,
+  11,
+  23,
+  22,
+  14,
+  21,
+  7
+ ],
+ "majors": 0.375,
+ "rejected": 3.5,
+ "mc_instances": 11,
+ "defects": [
+  1,
+  2,
+  2,
+  3
+ ],
+ "ratio_sd": 0.35,
+ "n_sim": 2000,
+ "seed": 20261226,
+ "grid": {
+  "ratio": [
+   1.0,
+   0.8,
+   0.7,
+   0.6,
+   0.5
+  ],
+  "cv": [
+   0.0,
+   0.2
+  ],
+  "d_b": [
+   0.9,
+   0.95,
+   0.97
+  ],
+  "spread": [
+   4.0,
+   20.0
+  ]
+ },
+ "target": {
+  "ratio": 0.6,
+  "cv": 0.2,
+  "d_b": 0.95,
+  "spread": 20.0
+ },
+ "empty_queries": [
+  0.4
+ ],
+ "material": [
+  26,
+  14,
+  45,
+  33,
+  17,
+  31,
+  18,
+  13
+ ],
+ "material_ratio": 0.86,
+ "trial_failure": 0.002,
+ "extra_cells": [
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "ratio_sd": 0.6
+  },
+  {
+   "ratio": 0.6,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "ratio_sd": 0.6
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "ratio_sd": 0.8
+  },
+  {
+   "ratio": 0.75,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.4,
+   "d_b": 0.95,
+   "spread": 20.0
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.98,
+   "spread": 20.0
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.9,
+   "spread": 20.0
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.8,
+   "spread": 20.0
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "empty_queries": [
+    2.0
+   ]
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "trial_failure": 0.01
+  },
+  {
+   "ratio": 1.0,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "ratio_sd": 0.6
+  },
+  {
+   "ratio": 1.0,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "ratio_sd": 0.8
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "trial_failure": 0.005
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "trial_failure": 0.02
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "trial_failure": 0.002,
+   "max_failed": 0
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "trial_failure": 0.005,
+   "max_failed": 0
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "trial_failure": 0.01,
+   "max_failed": 0
+  },
+  {
+   "ratio": 0.45,
+   "cv": 0.2,
+   "d_b": 0.95,
+   "spread": 20.0,
+   "trial_failure": 0.02,
+   "max_failed": 0
+  }
+ ],
+ "max_failed": 2
+}

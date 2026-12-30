@@ -17,7 +17,8 @@ The generator is seeded (HEP_G4SIM_DIGI_FUZZ_SEED, else random; printed): a vali
 perturbed with the fixed probability PERTURB_P, plus a fixed set of deliberate jobs every run (each C++-stricter class,
 each canonical refusal, and NaN, +-inf, subnormal, huge, negative and huge int literals in every numeric field). Tiers:
 the fast tier (default) runs FAST_N jobs; HEP_SLOW_TESTS=1 runs SLOW_N within SLOW_BUDGET_S, asserted here;
-HEP_G4SIM_DIGI_FUZZ_N sets the count. Skipped without a C++ compiler, and on hosts other than Linux x86_64.
+HEP_G4SIM_DIGI_FUZZ_N sets the count. Skipped without a C++ compiler, and on hosts other than Linux x86_64
+(HEP_G4SIM_DIGI_TEST_ANY_HOST=1 runs it there).
 
 Halves: the WP1a half above, and the WP1b half (coupled_digitize, the normative quantile coupling, against the hybrid of
 WP1b through the evaluator's coupling quantile), with its own generator (QUANTILE_TIMING_OFF of its base jobs with timing
@@ -786,6 +787,11 @@ def deliberate_cases(r: random.Random) -> list:
         _with(_single(r, ly=1.0, large=6e18, bins=2), "(b) photoelectrons sum beyond int64", lambda c: None, B),
         _with(_single(r, ly=1.0, large=float(2 ** 63 - 1024)), "(b) photoelectrons plus dark counts beyond int64",
               lambda c: c.job["sensor"].update(dark_rate_per_ns=1.0, gate_ns=1e4), B),
+        # the largest dark-count mean that is drawn (rng.POISSON_MEAN_LIMIT), and one above it, refused by check_job
+        _with(base_case(r, "off"), "dark counts at the limit",
+              lambda c: c.job["sensor"].update(dark_rate_per_ns=1e10, gate_ns=100), (BOTH_SUCCEED, "")),
+        _with(base_case(r, "off"), "dark counts above the limit",
+              lambda c: c.job["sensor"].update(dark_rate_per_ns=0.05, gate_ns=2 ** 53), (REFUSED, "check_job: DigiError: dark counts")),
         # canonical refusals (item 3 and item 5's list) and eligibility (item 7)
         _with(base_case(r, "off"), "key outside int64",
               lambda c: c.job["efficiencies"].update({"9223372036854775808": [0.0] * len(c.job["channels"])}),
@@ -971,6 +977,11 @@ def coupled_deliberate(r: random.Random) -> list:
         _with(_single(r, ly=1.0, large=7e18, bins=3), "(b) sum past 2^63, positive after wrapping", lambda c: None, B),
         _with(_single(r, ly=1.0, large=float(2 ** 63 - 1024)), "(b) photoelectrons plus dark counts beyond int64",
               lambda c: c.job["sensor"].update(dark_rate_per_ns=1.0, gate_ns=1e4), B),
+        # the largest dark-count mean that is drawn (rng.POISSON_MEAN_LIMIT), and one above it, refused by check_job
+        _with(base_case(r, "off"), "dark counts at the limit",
+              lambda c: c.job["sensor"].update(dark_rate_per_ns=1e10, gate_ns=100), (BOTH_SUCCEED, "")),
+        _with(base_case(r, "off"), "dark counts above the limit",
+              lambda c: c.job["sensor"].update(dark_rate_per_ns=0.05, gate_ns=2 ** 53), (REFUSED, "check_job: DigiError: dark counts")),
         _with(_single(r, ly=100.0, large=1e18), "photon draw >= 2^63 (np.asarray raises)", lambda c: None,
               (BOTH_FAIL, "OverflowError")),
         _with(_single(r, ly=1000.0, large=1.0), "lsb subnormal",  # far above the noise: never below threshold 0
@@ -1108,9 +1119,9 @@ def run_half(half: Half, binary: Path, folder: Path, seed: int, total: int) -> d
             "redrawn": redrawn, "labels": labels}
 
 
-# Identical rows are promised on Linux x86_64 only: elsewhere Python's math.lgamma rounds differently, and at a huge mean
-# (sensor.gate_ns = 2**53) the Poisson rejection step then accepts another draw (macOS arm64, seed 3417218870)
-@unittest.skipIf(E.platform_reason() is not None, "g4sim_digi is validated only on Linux x86_64 (G4SIM-DIGI-PLATFORM)")
+# Identical rows are promised on Linux x86_64 only. macOS arm64 failed at seed 3417218870, because Python's math.lgamma there
+# rounds differently (fused multiply-adds); rng.log_gamma removes that cause, but no run there has confirmed it yet
+@unittest.skipUnless(GS.equivalence_runs_here(), f"g4sim_digi is validated only on Linux x86_64 ({GS.ANY_HOST_ENV}=1 runs this anyway)")
 @unittest.skipIf(GS.COMPILER is None, "no C++ compiler: g4sim_digi is not built")
 class DifferentialFuzz(unittest.TestCase):
     @classmethod

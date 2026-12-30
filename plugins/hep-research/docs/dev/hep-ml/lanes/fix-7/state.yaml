@@ -6,7 +6,7 @@ card_sha256: d8726f8c4e74354d2e92c97f763d7068e7b9d83aef2df8b6c272784801efff2b   
 answers:
   M1: {done: "assets/hand_over.py, not calibration.py as the card says: the artifact writer uses it too and has no NumPy"}
   M2: {done: "input_status_labels in every later output, a warning when --status differs, nothing dropped"}
-  M3: {done: "sci-fix e4c1a01b5, ledger BDT-EXPORT-ROUNDS-AFTER-BEST, advisory SFA-2026-142 (140 before the merge with FIX-8); not signed off"}
+  M3: {done: "sci-fix e4c1a01b5, ledger BDT-EXPORT-ROUNDS-AFTER-BEST, advisory SFA-2026-215 (140 before the merge with FIX-8, 142 before the merge of main); not signed off"}
   M4: {done: "working_point cuts on the raw score; working_point_column names another column"}
   m1: {done: "help and page; numbers unchanged"}
   m2: {done: "Run line and the message"}
@@ -22,7 +22,7 @@ answers:
   FIX7-S2-m1: {done: "the page names the maps for which the size of the offset error was measured", evidence: "<work root>/lanes/fix-7/review-2-stat"}
 review_3: {FIX7-R3-m1: "done: follow-ups of FIX-8, label check of train_classifier.py"}
 review_4: {FIX7-R4-m1: "done: --config of train_classifier.py, a single value for an option with several is a list of one"}
-merge_of_fix_8: {commit: 4d9ece6c3, by_hand: "ledger, advisories 140 and 141 of FIX-8 first, then 142 of FIX-7; the sidecar of inference.py holds the entries of both units"}
+merge_of_fix_8: {commit: 4d9ece6c3, by_hand: "ledger, advisories 140 and 141 of FIX-8 first, then 142 of FIX-7 (213, 214 and 215 since the merge of main); the sidecar of inference.py holds the entries of both units"}
 gates_first_run:
   head: c8714ee28
   G2: {run: 1042, result: failed, causes: ["test_join_bdt_chain_formats was not in the bdt-backend job of the workflow", "the committed artifact of examples/ml-classifier-to-inference lacked the warning about the calibration that is passed on now, and hand_over.py and core/status.py in code_paths"]}

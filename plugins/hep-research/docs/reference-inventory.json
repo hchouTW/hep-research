@@ -5,12 +5,12 @@
  "by_skill": {
   "hep-authoring": {
    "references": 51,
-   "bytes": 414910,
+   "bytes": 415200,
    "uncited": 0
   },
   "hep-citations": {
    "references": 11,
-   "bytes": 96565,
+   "bytes": 96855,
    "uncited": 0
   },
   "hep-computing": {
@@ -19,13 +19,13 @@
    "uncited": 0
   },
   "hep-detector": {
-   "references": 87,
-   "bytes": 1505998,
+   "references": 88,
+   "bytes": 1535392,
    "uncited": 0
   },
   "hep-measurement": {
-   "references": 14,
-   "bytes": 217565,
+   "references": 15,
+   "bytes": 245854,
    "uncited": 0
   },
   "hep-ml": {
@@ -35,12 +35,12 @@
   },
   "hep-review": {
    "references": 12,
-   "bytes": 59487,
+   "bytes": 79124,
    "uncited": 0
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 630084,
+   "bytes": 644383,
    "uncited": 0
   },
   "hep-theory": {
@@ -825,8 +825,8 @@
   {
    "path": "skills/hep-authoring/references/reviewer-style-assessment.md",
    "owner": "hep-authoring",
-   "bytes": 9280,
-   "lines": 129,
+   "bytes": 9570,
+   "lines": 131,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/README.md",
@@ -1018,8 +1018,8 @@
   {
    "path": "skills/hep-citations/references/citation-verification.md",
    "owner": "hep-citations",
-   "bytes": 12618,
-   "lines": 178,
+   "bytes": 12908,
+   "lines": 182,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/naming/surfaces.json",
@@ -1987,7 +1987,7 @@
   {
    "path": "skills/hep-detector/references/beam-test-measurements.md",
    "owner": "hep-detector",
-   "bytes": 24576,
+   "bytes": 24571,
    "lines": 318,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -2336,13 +2336,14 @@
   {
    "path": "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
    "owner": "hep-detector",
-   "bytes": 21832,
-   "lines": 268,
+   "bytes": 22001,
+   "lines": 269,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
     "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
     "skills/hep-detector/references/space-based-direct-detection.md",
+    "skills/hep-detector/references/trigger-system-design.md",
     "skills/hep-measurement/references/rare-signal-efficiency.md",
     "tests/skills/hep_detector/test_absolute_measurement_relations.py",
     "tools/skill_scripts.json"
@@ -2854,8 +2855,8 @@
   {
    "path": "skills/hep-detector/references/geant4-study-protocol.md",
    "owner": "hep-detector",
-   "bytes": 51640,
-   "lines": 495,
+   "bytes": 54008,
+   "lines": 517,
    "linked_from_skill_md": false,
    "cited_by": [
     "examples/design-minimal-spectrometer/README.md",
@@ -3208,11 +3209,12 @@
   {
    "path": "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
    "owner": "hep-detector",
-   "bytes": 16683,
-   "lines": 200,
+   "bytes": 16804,
+   "lines": 202,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
+    "skills/hep-detector/references/trigger-system-design.md",
     "tests/skills/hep_detector/test_operating_condition_relations.py"
    ],
    "cited_by_other_skills": [],
@@ -4029,10 +4031,29 @@
    "last_commit": "71331ec60 2026-11-29"
   },
   {
+   "path": "skills/hep-detector/references/trigger-system-design.md",
+   "owner": "hep-detector",
+   "bytes": 26603,
+   "lines": 330,
+   "linked_from_skill_md": true,
+   "cited_by": [
+    "skills/hep-detector/SKILL.md",
+    "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md",
+    "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
+    "skills/hep-detector/references/triggers-luminosity-pileup.md",
+    "skills/hep-measurement/references/trigger-and-selection-design.md",
+    "tests/skills/hep_detector/test_trigger_emulation_check.py"
+   ],
+   "cited_by_other_skills": [
+    "hep-measurement"
+   ],
+   "last_commit": "untracked"
+  },
+  {
    "path": "skills/hep-detector/references/triggers-luminosity-pileup.md",
    "owner": "hep-detector",
-   "bytes": 16512,
-   "lines": 241,
+   "bytes": 16650,
+   "lines": 242,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/eic/modules/detector/epic-far-forward-backward.md",
@@ -4052,6 +4073,7 @@
     "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
     "skills/hep-detector/references/signal-formation-and-readout.md",
     "skills/hep-detector/references/timing-detectors.md",
+    "skills/hep-detector/references/trigger-system-design.md",
     "skills/hep-detector/scripts/pileup_reweight.py",
     "skills/hep-detector/scripts/tag_and_probe_efficiency.py",
     "skills/hep-measurement/references/histograms-efficiencies.md",
@@ -4067,8 +4089,8 @@
   {
    "path": "skills/hep-measurement/references/analysis-design.md",
    "owner": "hep-measurement",
-   "bytes": 16722,
-   "lines": 186,
+   "bytes": 16936,
+   "lines": 188,
    "linked_from_skill_md": true,
    "cited_by": [
     "contracts/naming/surfaces.json",
@@ -4080,6 +4102,7 @@
     "skills/hep-detector/references/noble-liquid-neutrino-and-rare-event-detectors.md",
     "skills/hep-detector/references/operating-conditions-and-environmental-corrections.md",
     "skills/hep-detector/references/physics-objects-jets-btagging-met.md",
+    "skills/hep-detector/references/trigger-system-design.md",
     "skills/hep-detector/references/triggers-luminosity-pileup.md",
     "skills/hep-measurement/SKILL.md",
     "skills/hep-measurement/assets/measurement_spec.template.md",
@@ -4090,6 +4113,7 @@
     "skills/hep-measurement/references/measurements-and-unfolding.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-measurement/references/review-and-artifacts.md",
+    "skills/hep-measurement/references/trigger-and-selection-design.md",
     "skills/hep-measurement/references/weights-normalization.md",
     "skills/hep-review/references/domains/manuscript.md",
     "skills/hep-statistics/references/core-stats-commands.md",
@@ -4201,6 +4225,7 @@
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-measurement/references/rare-signal-efficiency.md",
     "skills/hep-measurement/references/systematics.md",
+    "skills/hep-measurement/references/trigger-and-selection-design.md",
     "skills/hep-measurement/references/weights-normalization.md",
     "skills/hep-measurement/scripts/acceptance_from_generation.py",
     "skills/hep-measurement/scripts/collection_time.py",
@@ -4277,8 +4302,8 @@
   {
    "path": "skills/hep-measurement/references/hep-measurement-guide.md",
    "owner": "hep-measurement",
-   "bytes": 16058,
-   "lines": 115,
+   "bytes": 15726,
+   "lines": 114,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",
@@ -4302,8 +4327,8 @@
   {
    "path": "skills/hep-measurement/references/histograms-efficiencies.md",
    "owner": "hep-measurement",
-   "bytes": 9765,
-   "lines": 94,
+   "bytes": 13066,
+   "lines": 133,
    "linked_from_skill_md": true,
    "cited_by": [
     "profiles/experiments/ams-02/modules/subsystems/instrument-overview.md",
@@ -4317,6 +4342,7 @@
     "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
     "skills/hep-measurement/SKILL.md",
     "skills/hep-measurement/references/hep-measurement-guide.md",
+    "skills/hep-measurement/references/trigger-and-selection-design.md",
     "skills/hep-measurement/references/weights-normalization.md",
     "skills/hep-statistics/references/core-stats-commands.md",
     "skills/hep-statistics/scripts/efficiency.py",
@@ -4498,6 +4524,28 @@
    "last_commit": "61b14e2cc 2026-12-24"
   },
   {
+   "path": "skills/hep-measurement/references/trigger-and-selection-design.md",
+   "owner": "hep-measurement",
+   "bytes": 25106,
+   "lines": 288,
+   "linked_from_skill_md": true,
+   "cited_by": [
+    "examples/trigger-space-spectrometer/README.md",
+    "profiles/experiments/eic/modules/detector/epic-readout-and-daq.md",
+    "skills/hep-detector/references/trigger-system-design.md",
+    "skills/hep-measurement/README.md",
+    "skills/hep-measurement/SKILL.md",
+    "skills/hep-measurement/references/analysis-design.md",
+    "skills/hep-measurement/references/hep-measurement-guide.md",
+    "tests/skills/hep_measurement/test_trigger_and_selection_design.py",
+    "tools/skill_scripts.json"
+   ],
+   "cited_by_other_skills": [
+    "hep-detector"
+   ],
+   "last_commit": "untracked"
+  },
+  {
    "path": "skills/hep-measurement/references/weights-normalization.md",
    "owner": "hep-measurement",
    "bytes": 9917,
@@ -4517,6 +4565,7 @@
     "skills/hep-statistics/references/likelihood-fitting.md",
     "skills/hep-statistics/references/nuisance-modeling.md",
     "skills/hep-theory/references/event-generation.md",
+    "tests/routing/test_routing_static.py",
     "tests/skills/hep_measurement/test_weight_references.py"
    ],
    "cited_by_other_skills": [
@@ -5375,8 +5424,8 @@
   {
    "path": "skills/hep-review/references/domains/citations.md",
    "owner": "hep-review",
-   "bytes": 4929,
-   "lines": 66,
+   "bytes": 6147,
+   "lines": 82,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/reviewer-style-assessment.md",
@@ -5568,8 +5617,8 @@
   {
    "path": "skills/hep-review/references/domains/manuscript.md",
    "owner": "hep-review",
-   "bytes": 13685,
-   "lines": 123,
+   "bytes": 20904,
+   "lines": 171,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-authoring/references/astroparticle-and-cosmic-ray-papers.md",
@@ -5582,7 +5631,8 @@
     "skills/hep-review/references/domains/index.md",
     "skills/hep-review/references/support-matrix.md",
     "tests/skills/hep_authoring/test_manuscript_review_route.py",
-    "tests/skills/hep_review/test_domain_cards.py"
+    "tests/skills/hep_review/test_domain_cards.py",
+    "tests/skills/hep_review/test_precision_rules.py"
    ],
    "cited_by_other_skills": [
     "hep-authoring"
@@ -5645,12 +5695,14 @@
   {
    "path": "skills/hep-review/references/evaluation-and-claims.md",
    "owner": "hep-review",
-   "bytes": 3563,
-   "lines": 52,
+   "bytes": 4952,
+   "lines": 67,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-review/README.md",
-    "skills/hep-review/SKILL.md"
+    "skills/hep-review/SKILL.md",
+    "skills/hep-review/references/support-matrix.md",
+    "tests/skills/hep_review/test_claim_requirements.py"
    ],
    "cited_by_other_skills": [],
    "last_commit": "0d25b5538 2026-12-08"
@@ -5658,14 +5710,25 @@
   {
    "path": "skills/hep-review/references/evidence-and-adjudication.md",
    "owner": "hep-review",
-   "bytes": 3445,
-   "lines": 51,
+   "bytes": 9691,
+   "lines": 119,
    "linked_from_skill_md": true,
    "cited_by": [
+    "skills/hep-authoring/references/reviewer-style-assessment.md",
+    "skills/hep-citations/references/citation-verification.md",
     "skills/hep-review/README.md",
-    "skills/hep-review/SKILL.md"
+    "skills/hep-review/SKILL.md",
+    "skills/hep-review/references/domains/citations.md",
+    "skills/hep-review/references/domains/manuscript.md",
+    "skills/hep-review/references/workflow-and-tiers.md",
+    "tests/skills/hep_review/test_domain_cards.py",
+    "tests/skills/hep_review/test_precision_rules.py",
+    "tests/skills/hep_review/test_verification.py"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-authoring",
+    "hep-citations"
+   ],
    "last_commit": "dbebc92ce 2026-10-29"
   },
   {
@@ -5697,8 +5760,8 @@
   {
    "path": "skills/hep-review/references/support-matrix.md",
    "owner": "hep-review",
-   "bytes": 6298,
-   "lines": 47,
+   "bytes": 7042,
+   "lines": 49,
    "linked_from_skill_md": true,
    "cited_by": [
     "README.md",
@@ -5708,6 +5771,7 @@
     "skills/hep-review/SKILL.md",
     "skills/hep-review/references/evaluation-and-claims.md",
     "skills/hep-review/references/workflow-and-tiers.md",
+    "tests/skills/hep_review/test_claim_requirements.py",
     "tests/skills/hep_review/test_claim_statements.py"
    ],
    "cited_by_other_skills": [
@@ -5718,15 +5782,26 @@
   {
    "path": "skills/hep-review/references/workflow-and-tiers.md",
    "owner": "hep-review",
-   "bytes": 6776,
-   "lines": 77,
+   "bytes": 9597,
+   "lines": 113,
    "linked_from_skill_md": true,
    "cited_by": [
+    "skills/hep-authoring/references/reviewer-style-assessment.md",
+    "skills/hep-citations/references/citation-verification.md",
     "skills/hep-review/README.md",
     "skills/hep-review/SKILL.md",
-    "tests/skills/hep_review/test_g1_review_fixes.py"
+    "skills/hep-review/references/domains/citations.md",
+    "skills/hep-review/references/domains/manuscript.md",
+    "skills/hep-review/scripts/hep_review_support/report_layers.py",
+    "tests/skills/hep_review/test_domain_cards.py",
+    "tests/skills/hep_review/test_g1_review_fixes.py",
+    "tests/skills/hep_review/test_precision_rules.py",
+    "tests/skills/hep_review/test_report_layers.py"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-authoring",
+    "hep-citations"
+   ],
    "last_commit": "0d25b5538 2026-12-08"
   },
   {
@@ -5922,8 +5997,8 @@
   {
    "path": "skills/hep-statistics/references/core-stats-commands.md",
    "owner": "hep-statistics",
-   "bytes": 244992,
-   "lines": 2513,
+   "bytes": 259291,
+   "lines": 2635,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/_caps.py",
@@ -5931,6 +6006,7 @@
     "skills/hep-detector/references/resolution-shape-models.md",
     "skills/hep-detector/references/response-and-forward-folding.md",
     "skills/hep-detector/references/system-design-workflow.md",
+    "skills/hep-detector/references/trigger-system-design.md",
     "skills/hep-measurement/references/analysis-design.md",
     "skills/hep-measurement/references/backgrounds.md",
     "skills/hep-measurement/references/correction-chain.md",
@@ -5938,6 +6014,7 @@
     "skills/hep-measurement/references/hep-measurement-guide.md",
     "skills/hep-measurement/references/histograms-efficiencies.md",
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
+    "skills/hep-measurement/references/trigger-and-selection-design.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/applicability.md",
@@ -5960,6 +6037,7 @@
     "skills/hep-statistics/scripts/data_driven_background.py",
     "skills/hep-theory/references/neutrino-oscillations.md",
     "skills/hep-theory/references/recasting-toolchain.md",
+    "tests/core/test_several_minima.py",
     "tests/skills/hep_statistics/test_bootstrap_covariance_corrections.py",
     "tests/skills/hep_statistics/test_cap_override_s7.py",
     "tests/skills/hep_statistics/test_core_stats_guide.py",
@@ -7444,12 +7522,6 @@
    "skills/hep-authoring/references/reviewer-style-assessment.md",
    "skills/hep-authoring/references/scientific-style.md"
   ],
-  "system": [
-   "skills/hep-detector/references/detector-principles-bibliography-muon-systems.md",
-   "skills/hep-detector/references/detector-systems-overview.md",
-   "skills/hep-detector/references/muon-systems.md",
-   "skills/hep-detector/references/system-design-workflow.md"
-  ],
   "task": [
    "skills/hep-computing/references/task-authoring-guide.md",
    "skills/hep-computing/references/task-quality-checklist.md"
@@ -7471,6 +7543,10 @@
    "skills/hep-detector/references/detector-principles-bibliography-transition-radiation.md",
    "skills/hep-detector/references/transition-radiation-detectors.md",
    "skills/hep-detector/references/transition-radiation-physics-and-design.md"
+  ],
+  "trigger": [
+   "skills/hep-detector/references/trigger-system-design.md",
+   "skills/hep-detector/references/triggers-luminosity-pileup.md"
   ],
   "validation": [
    "skills/hep-detector/references/data-mc-validation-and-detector-systematics.md",

@@ -17,7 +17,9 @@ fit, not a minimizer). Models (--model): a single power law; a continuous broken
 (J = A (E/E_b)^-g1 below E_b, A (E/E_b)^-g2 above) or smooth (J = A (E/E_b)^-g1 [(1 + (E/E_b)^(1/s)) / 2]^-(g2-g1) s,
 --smoothness s; A = J(E_b) in both), the plugin's one parametrization (<plugin root>/core/stats/broken_power_law.py,
 shared with hep-statistics covariance_fit.py), with the break fixed (--break-energy) or free (--free-break:
-profiled on a grid with golden-section refinement; its uncertainty from the linearized covariance). Both broken
+profiled between the second lowest and the second highest energy on a grid with golden-section refinement; its
+uncertainty from the linearized covariance; a best break at an end of that range is not determined by the data:
+break_at_search_limit, the break and the index beyond it null, exit 3). Both broken
 models are linear in (log A, g1, g2) at a fixed break, so each break is a generalized least-squares solve. The output
 gives chi2/ndf and the chi2 p-value (weighted fits), accepts a full flux covariance (--covariance) or asymmetric
 errors, takes bin edges ("edges") with log-centre or Lafferty-Wyatt point energies, and reports the normalization at a
@@ -68,7 +70,7 @@ from core.stats.statistical_toys import chi2_sf  # noqa: E402
 
 STATUSES = ('failed', 'unvalidated', 'preliminary', 'synthetic', 'asimov', 'observed', 'user-supplied',
             'validated-in-scope', 'projection', 'outside-validated-range',
-            'optimization-biased', 'component-unclosed')  # contracts/vocab/core.json artifact_statuses
+            'optimization-biased', 'component-unclosed', 'illustrative', 'provisional')  # contracts/vocab/core.json artifact_statuses
 
 
 def _reject_constant(token):
@@ -251,6 +253,35 @@ def _weights(points, model_logs, cov_log, asym):
     return solve(cov_log, ident, error=ValueError, what='covariance')
 
 
+def lafferty_wyatt_centre(log_flux, lo, hi):
+    """The energy where a flux model equals its mean over the bin [lo, hi] (Lafferty and Wyatt 1995), for a falling, a
+    rising or a flat model. Several solutions (a maximum inside the bin): the one nearest to the logarithmic centre. A
+    flat model (ln J changes by less than 1e-5 in the bin) equals its mean everywhere: the limit of a power law of index
+    -> 0, ln x = mean of ln E over the bin, is used."""
+    n = 200
+    logs = [math.log(lo) + math.log(hi / lo) * k / n for k in range(n + 1)]
+    lj = [log_flux(lo * (hi / lo) ** (k / n)) for k in range(n + 1)]
+    if max(lj) - min(lj) < 1e-5:
+        return math.exp((hi * math.log(hi) - lo * math.log(lo)) / (hi - lo) - 1.0)
+    vals = [math.exp(v) * lo * (hi / lo) ** (k / n) for k, v in enumerate(lj)]  # integrate in log E: dE = E dlogE
+    mean = math.log(hi / lo) / n / 3 * (vals[0] + vals[-1] + 4 * sum(vals[1:-1:2]) + 2 * sum(vals[2:-1:2])) / (hi - lo)
+    above = [math.exp(v) > mean for v in lj]
+    cross = [k for k in range(n) if above[k] != above[k + 1]]
+    if len(cross) == 1:
+        a, b = lo, hi
+    else:
+        k = min(cross, key=lambda c: abs(c + 0.5 - n / 2))
+        a, b = math.exp(logs[k]), math.exp(logs[k + 1])
+        above = above[k:k + 2]
+    for _ in range(100):  # bisection for J(x) = mean
+        mid = math.sqrt(a * b)
+        if (math.exp(log_flux(mid)) > mean) == above[0]:
+            a = mid
+        else:
+            b = mid
+    return math.sqrt(a * b)
+
+
 def fit_spectrum(points, model='broken', break_energy=None, smoothness=None, covariance=None, pivot=None,
                  edges=None, bin_centre='log-centre'):
     """Fit a single or continuous broken power law (sharp or smooth) to (E, J) points.
@@ -338,24 +369,33 @@ def fit_spectrum(points, model='broken', break_energy=None, smoothness=None, cov
         model_logs = [logj(p[0]) for p in raw]
         if edges is not None and bin_centre == 'lafferty-wyatt':
             for i, (lo, hi) in enumerate(edges):
-                xs = [lo * (hi / lo) ** (k / 200) for k in range(201)]
-                vals = [math.exp(logj(x)) * x for x in xs]  # integrate in log E: dE = E dlogE
-                h = math.log(hi / lo) / 200
-                mean = h / 3 * (vals[0] + vals[-1] + 4 * sum(vals[1:-1:2]) + 2 * sum(vals[2:-1:2])) / (hi - lo)
-                a, b = lo, hi
-                for _ in range(100):  # the model falls with E: bisection for J(x) = mean
-                    mid = math.sqrt(a * b)
-                    if math.exp(logj(mid)) > mean:
-                        a = mid
-                    else:
-                        b = mid
-                raw[i][0] = math.sqrt(a * b)
+                raw[i][0] = lafferty_wyatt_centre(logj, lo, hi)
             positions = [p[0] for p in raw]
             model_logs = [logj(p[0]) for p in raw]
     ndf = len(raw) - n_par
     w = _weights(raw, model_logs, cov_log, asym)
-    # full linearized covariance including the break (column d logJ / d log E_b by finite difference)
+    # A break at an end of the search range is not a fitted break: beyond the end only one point lies on that side of it,
+    # so the index there and the break are degenerate (a sharp break anywhere between the last two points gives the same
+    # chi2). The break, its error and the index of that side are then not reported.
+    limit, notes = None, []
     if model != 'single' and break_energy is None:
+        lo_eb, hi_eb = log_es[1], log_es[-2]
+        near = 1e-6 * (hi_eb - lo_eb)
+        limit = 'lower' if log_eb - lo_eb <= near else 'upper' if hi_eb - log_eb <= near else None
+        search = [math.exp(lo_eb), math.exp(hi_eb)]
+        if limit:
+            notes.append(f'the best break lies at the {limit} limit of the search range [{search[0]:g}, {search[1]:g}] '
+                         '(second lowest to second highest energy): the data do not determine a break; the break and the '
+                         f"index {'below' if limit == 'lower' else 'above'} it are not reported")
+        elif weighted:
+            open_ends = [name for name, end in (('lower', lo_eb), ('upper', hi_eb))
+                         if solve_at(end, model_logs)[2] - chi2 < 1.0]
+            if open_ends:
+                notes.append(f"chi2 rises by less than 1 up to the {' and the '.join(open_ends)} limit of the search range "
+                             f'[{search[0]:g}, {search[1]:g}]: the 1 sigma interval of the break is open there and '
+                             'log_break_energy_uncertainty (linearized) does not describe it')
+    # full linearized covariance including the break (column d logJ / d log E_b by finite difference)
+    if model != 'single' and break_energy is None and not limit:
         jac = []
         for p in raw:
             u1, u2 = _basis(math.log(p[0]) - log_eb, s)
@@ -382,8 +422,15 @@ def fit_spectrum(points, model='broken', break_energy=None, smoothness=None, cov
                    index_above_uncertainty=err[2], break_energy=math.exp(log_eb), smoothness=s,
                    break_free=break_energy is None)
         if break_energy is None:
-            out['log_break_energy_uncertainty'] = err[3]
+            out['log_break_energy_uncertainty'] = err[3] if not limit else None
         out['normalization_at_break'] = math.exp(theta[0])
+        if limit:
+            side = 'below' if limit == 'lower' else 'above'
+            out.update({f'index_{side}': None, f'index_{side}_uncertainty': None, 'break_energy': None,
+                        'log_break_energy_uncertainty': None, 'normalization_at_break': None,
+                        'break_at_search_limit': limit})
+        if notes:
+            out.update(break_search_range=search, warnings=notes)
         single = fit_spectrum([p[:2] + ([p[2]] if p[2] is not None and not asym else []) for p in raw] if not asym else
                               [[p[0], p[1], p[3][0], p[3][1]] for p in raw], 'single', covariance=covariance)
         if weighted:
@@ -408,6 +455,8 @@ def fit_spectrum(points, model='broken', break_energy=None, smoothness=None, cov
                           - broken_log_flux(pivot, *theta, math.exp(log_eb - h), s)) / (2 * h))
         var = sum(g[r] * cov[r][c] * g[c] for r in range(len(g)) for c in range(len(g))) * scale
         out['pivot'] = {'energy': pivot, 'flux': math.exp(lj), 'flux_relative_uncertainty': math.sqrt(max(var, 0.0))}
+        if limit and (pivot < search[0] if limit == 'lower' else pivot > search[1]):
+            out['pivot'].update(flux=None, flux_relative_uncertainty=None)
     return out
 
 
@@ -459,6 +508,9 @@ def main():
         sys.exit(2)
 
     print(json.dumps({'status': args.status, 'method': method, **result}, indent=2))
+    if result.get('break_at_search_limit'):
+        print(f"{parser.prog}: {result['warnings'][0]}", file=sys.stderr)
+        sys.exit(3)
 
 
 if __name__ == '__main__':

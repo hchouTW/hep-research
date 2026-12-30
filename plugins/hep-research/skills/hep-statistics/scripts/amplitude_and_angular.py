@@ -69,7 +69,8 @@ labelled [General method]):
                  "C", "A_dg"}, "free": [names], "resolution": {"sigma_t", "bias"?}, "acceptance"?,
                  "weights"?}. The mistag calibration is fixed at its central
                  values in the fit and propagated: V_cal = J C_p J^T, J = -H_theta^-1 H_theta,p (total = statistical
-                 + calibration).
+                 + calibration). With dm and S or C free, dm is scanned over the start +- 3 / tau, the lowest minimum
+                 is given, and dm_search lists the others.
 
 Event weights ("weights", every subcommand except tagging): {"kind": "none"} (default), {"kind": "known", "values":
 [...]} (acceptance or efficiency weights treated as known: covariance H^-1 (sum w^2 s s^T) H^-1, Langenbruch 2022) or
@@ -287,7 +288,42 @@ def _steps(f, x):
         sig = np.sqrt(np.clip(np.diag(np.linalg.inv(H0)), 0, None))
     except np.linalg.LinAlgError:
         return h0
-    return np.where((sig > 0) & np.isfinite(sig), 0.05 * sig, h0)
+    curvature = np.diag(H0)        # without a variance (degenerate parameters): the error with the others held
+    held = np.where(curvature > 0, 0.05 / np.sqrt(np.where(curvature > 0, curvature, 1.0)), h0)
+    return np.where((sig > 0) & np.isfinite(sig), 0.05 * sig, held)
+
+
+def _polished(f, r):
+    """A converged FitResult refined in coordinates scaled by the estimated errors (newton_fit's steps are absolute)."""
+    from core.stats import fit_diagnostics as fd
+    np = _np()
+    if not r.ok:
+        return r
+    x = np.asarray(r.x)
+    s = _steps(f, x) * 20.0
+    g = fd.newton_fit(lambda u: f(x + s * np.asarray(u)), [0.0] * x.size)
+    if g.ok and g.fval <= r.fval:
+        r = fd.FitResult(list(x + s * np.asarray(g.x)), g.fval, g.status, g.reasons, r.iterations + g.iterations,
+                         g.edm, g.stop, g.warnings, g.hessian)
+    return r
+
+
+def _refined(f, x0, units=None):
+    """newton_fit from x0 in x / units (the size of each parameter; None: 1), then _polished: a FitResult in x."""
+    from core.stats import fit_diagnostics as fd
+    np = _np()
+    units = np.ones(len(x0)) if units is None else units
+
+    def scaled(z):
+        return f(np.asarray(z) * units)
+    r = _polished(scaled, fd.newton_fit(scaled, list(np.asarray(x0) / units)))
+    r.x = [float(v) for v in np.asarray(r.x) * units]
+    return r
+
+
+def _check_fit(ctx, r) -> None:
+    ctx.check("fit-converged", bool(r.ok), evidence={"status": r.status, "reasons": list(r.reasons)},
+              message=f"the fit did not converge ({', '.join(r.reasons)})")
 
 
 def _fit(f, x0, ctx, starts=None):
@@ -299,25 +335,35 @@ def _fit(f, x0, ctx, starts=None):
     if starts:
         res = fd.multistart(lambda z: f(np.asarray(z)), [list(s) for s in starts])
         ms = {k: v for k, v in res.as_dict().items() if k != "best"}
-        r = res.best
+        r = _polished(lambda z: f(np.asarray(z)), res.best)
     else:
-        r = fd.newton_fit(lambda z: f(np.asarray(z)), list(x0))
-    if r.ok:
-        # refine in coordinates scaled by the estimated errors (newton_fit's steps are absolute)
-        x = np.asarray(r.x)
-        s = _steps(f, x) * 20.0
-        g = fd.newton_fit(lambda u: f(x + s * np.asarray(u)), [0.0] * x.size)
-        if g.ok and g.fval <= r.fval:
-            r = fd.FitResult(list(x + s * np.asarray(g.x)), g.fval, g.status, g.reasons, r.iterations + g.iterations,
-                             g.edm, g.stop, g.warnings, g.hessian)
-    ctx.check("fit-converged", bool(r.ok), evidence={"status": r.status, "reasons": list(r.reasons)},
-              message=f"the fit did not converge ({', '.join(r.reasons)})")
+        r = _refined(f, x0)
+    _check_fit(ctx, r)
     return r, ms
 
 
 def _errors(cov):
+    """Square roots of the variances; None for a negative one (the covariance is then no covariance)."""
+    d = [float(v) for v in _np().diag(cov)]
+    rounding = 1e-12 * max(map(abs, d), default=0.0)
+    return [math.sqrt(max(v, 0.0)) if v >= -rounding else None for v in d]
+
+
+def _check_covariance(ctx, cov) -> bool:
+    """The statistical covariance must be positive definite in units of its own errors: with degenerate parameters its
+    numerical inverse has a variance of either sign, which is no uncertainty. Recorded as fit-converged."""
     np = _np()
-    return [float(v) for v in np.sqrt(np.clip(np.diag(cov), 0, None))]
+    d = np.diag(cov)
+    ok = bool(np.all(np.isfinite(cov)) and np.all(d > 0))
+    low = None
+    if ok:
+        low = float(np.linalg.eigvalsh(cov / np.sqrt(np.outer(d, d))).min())
+        ok = low > 1e-12
+    if not ok:
+        ctx.check("fit-converged", False, evidence={"covariance_positive_definite": False, "min_eigenvalue": low},
+                  message="the covariance at the estimate is not positive definite: some parameters are degenerate and "
+                          "have no error")
+    return ok
 
 
 def _matrix(m):
@@ -473,6 +519,7 @@ def op_amplitude_fit(doc: dict, options=None) -> dict:
                                              "expansion, so no first-order correction is made")}
     names_err = {"statistical": _errors(res["stat_mle"]), "mc_integration": _errors(res["mc_mle"]),
                  "total": _errors(res["stat_mle"] + res["mc_mle"])}
+    _check_covariance(ctx, res["stat_mle"])
     share = float(np.max(np.diag(res["mc_mle"]) / np.diag(res["stat_mle"])))
     ctx.check("mc-integration-share", share, evidence={"max_mc_over_stat_variance": share},
               message=f"the MC-integration variance reaches {share:.3g} of the statistical variance of a parameter "
@@ -1001,6 +1048,8 @@ def _kernel_integral(np, z, x, sigma):
     return res
 
 
+
+
 class DecayModel:
     """Tagged decay-time model (module docstring, time-fit). theta: the free physics parameters in PHYSICS order."""
 
@@ -1011,6 +1060,8 @@ class DecayModel:
         self.sigma, self.bias, self.acc = sigma, bias, acc_shape
         self.u = t - bias
         self.tagged = q != 0
+        scale = self.phys["tau"]               # sizes of the free parameters: times count in lifetimes
+        self.units = _np().array([{"tau": scale, "dm": 1 / scale, "dgamma": 1 / scale}.get(n, 1.0) for n in self.free])
         self._norm_cache: dict = {}
         self._acc_kind = (acc_shape.fam.opts.get("acceptance") or {"kind": "none"})["kind"] if acc_shape else "none"
 
@@ -1139,6 +1190,92 @@ class DecayModel:
         return float(-np.sum(self.w * lp))
 
 
+DM_WINDOW, DM_POINTS = 3.0, 25      # dm - start in 1 / tau searched for other minima on each side, points in all
+DM_RIDGE = 1e-2                     # smallest |dm| of the scan in 1 / tau when S is free
+DM_KEPT = 5.0                       # -ln L above the lowest point of the scan up to which a dip is fitted
+DM_TIE = 1e-4                       # -ln L by which another minimum must be lower than the start's to replace it
+
+
+def _dm_search(nll, model: DecayModel, x0, first):
+    """Other minima in dm. With S or C free, -ln L of a finite sample has several minima in dm, about pi / (the time
+    range covered) apart, and a fit from one start ends in the nearest. Scan dm over the start +- DM_WINDOW / tau with S
+    and C fitted at each point, fit all parameters from every dip, keep the lowest minimum. dm -> -dm, S -> -S leaves
+    the likelihood unchanged: with S free the scan stays on the side of the start and the result is given there.
+    If -ln L is lower where no fit converges (dm towards 0 with S beyond all bounds), there is no best fit: the result
+    is then not converged.
+    Returns (FitResult, record)."""
+    from core.stats import fit_diagnostics as fd
+    np = _np()
+    free, i = model.free, model.free.index("dm")
+    tau, start = model.phys["tau"], float(x0[i])
+    inner = [j for j, n in enumerate(free) if n in ("S", "C")]
+    side = -1.0 if start < 0 else 1.0
+    mirror = "S" in free
+
+    def turned(x):
+        x = [float(v) for v in x]
+        if mirror and x[i] * side < 0:
+            x[i], x[free.index("S")] = -x[i], -x[free.index("S")]
+        return x
+    base = turned(first.x) if first.ok else [float(v) for v in x0]
+    grid = start + np.linspace(-DM_WINDOW, DM_WINDOW, DM_POINTS) / tau
+    if mirror:
+        # near dm = 0 only the product dm S is measured: the first point shows whether -ln L is lowest there
+        grid = np.abs(grid)
+    record: dict = {"window": sorted(side * float(v) if mirror else float(v) for v in (min(grid), max(grid)))}
+    if mirror:
+        grid = np.unique(np.append(grid, DM_RIDGE / tau)) * side
+        grid.sort()
+        record["point_near_zero"] = side * DM_RIDGE / tau
+    points = []
+    for g in grid:
+        x = list(base)
+        x[i] = float(g)
+
+        def at(z, x=x):
+            y = list(x)
+            for j, v in zip(inner, z):
+                y[j] = float(v)
+            return nll(y)
+        if inner:
+            # S = C = 0 is allowed at every dm. The S of a first fit at dm near 0 can be far beyond 1: elsewhere the density is
+            # negative there, and the scan would see no other minimum
+            seed = min([0.0] * len(inner), [base[j] for j in inner], key=at)
+            r = fd.newton_fit(at, seed, max_iter=8)
+            for j, v in zip(inner, r.x):
+                x[j] = float(v)
+        points.append((nll(x), x))
+    low = min((v for v, _ in points if math.isfinite(v)), default=math.inf)
+    dips = [x for k, (v, x) in enumerate(points) if v <= low + DM_KEPT
+            and v <= min([points[q][0] for q in (k - 1, k + 1) if 0 <= q < len(points)])]
+    found = [first] if first.ok else []
+    open_end = None
+    for x in dips:
+        r = _refined(nll, x, model.units)
+        found.append(r)
+        if not r.ok and math.isfinite(r.fval) and (open_end is None or r.fval < open_end.fval):
+            open_end = r
+    minima: list = []
+    for r in (r for r in found if r.ok):
+        r.x = turned(r.x)
+        if all(abs(r.x[i] - m.x[i]) > 1e-3 / tau for m in minima):
+            minima.append(r)
+    record["points"] = len(points)
+    if not minima:
+        return first, {**record, "minima": []}
+    best = min(minima, key=lambda r: r.fval)
+    if open_end is not None and open_end.fval < best.fval - DM_TIE:
+        record["lower_without_minimum"] = {"dm": float(open_end.x[i]), "delta_nll": float(open_end.fval - best.fval)}
+    if first.ok and minima[0].fval <= best.fval + DM_TIE:
+        best = minima[0]
+    record["minima"] = [{"dm": float(m.x[i]), "delta_nll": float(m.fval - best.fval)}
+                        for m in sorted(minima, key=lambda r: r.fval)]
+    if "lower_without_minimum" in record:
+        best = fd.FitResult(best.x, best.fval, "failed", [*best.reasons, "lower_nll_without_minimum"], best.iterations, best.edm,
+                            best.stop, best.warnings, best.hessian)
+    return best, record
+
+
 def _decay_inputs(doc, ctx):
     """Validate the time-fit input; returns the DecayModel arguments."""
     np = _np()
@@ -1211,11 +1348,18 @@ def op_time_fit(doc: dict, options=None) -> dict:
               message=f"the decay-time normalization differs from its quadrature check by {rel:.3g} (relative)")
     spec = _bind(model_spec_document("time-fit", decay_parts(doc, model)))
     x0 = [phys[f] for f in free]
-    r, _ = _fit(lambda th: spec.nll(list(th)), x0, ctx)
+    def nll(th):
+        return spec.nll([float(v) for v in th])
+    r = _refined(nll, x0, model.units)
+    search = None
+    if "dm" in free and ("S" in free or "C" in free):
+        r, search = _dm_search(nll, model, x0, r)
+    _check_fit(ctx, r)
     out = {"label": LABEL, "status": "ok", "operation": "time-fit", "events": int(t.size),
            "tagged": int(np.sum(q != 0)), "free": free, "fit": r.as_dict(),
            "weights": {"kind": wts.kind, "sum": wts.total, "kish_effective": wts.kish()},
-           "normalization": {"method": method, "relative_difference": rel}}
+           "normalization": {"method": method, "relative_difference": rel},
+           **({"dm_search": search} if search else {})}
     if not r.ok:
         return ctx.finish(out)
     th = np.asarray(r.x)
@@ -1223,28 +1367,37 @@ def op_time_fit(doc: dict, options=None) -> dict:
     rel2, _ = model.verify_norm(v)
     ctx.check("normalization-verified", rel2, evidence={"relative_difference": rel2, "at": "fitted point"})
     res = decay_uncertainties(model, wts, th)
+    known = _check_covariance(ctx, res["stat"])
     if "S" in free or "C" in free:
         s2c2 = v["S"] ** 2 + v["C"] ** 2
         ctx.check("physical-boundary", s2c2 <= 1.0, evidence={"S2_plus_C2": float(s2c2)},
                   message=f"S^2 + C^2 = {s2c2:.4g} > 1 at the estimate; its errors are a local approximation")
-    out.update({"parameters": dict(zip(free, map(float, th))),
-                "fixed": {k: phys[k] for k in PHYSICS if k not in free},
+    out.update({"parameters": dict(zip(free, map(float, th))), "nll": float(r.fval),
+                "fixed": {k: phys[k] for k in PHYSICS if k not in free}})
+    if not known:
+        out["uncertainty"] = {k: dict.fromkeys(free) for k in ("statistical", "calibration", "total")}
+        return ctx.finish(out)
+    out.update({
                 "uncertainty": {"statistical": dict(zip(free, _errors(res["stat"]))),
                                 "calibration": dict(zip(free, _errors(res["cal"]))),
                                 "total": dict(zip(free, _errors(res["total"])))},
                 "covariance": {"parameters": free, "statistical": _matrix(res["stat"]),
                                "calibration": _matrix(res["cal"]), "total": _matrix(res["total"]),
-                               "statistical_method": res["method"]},
-                "nll": float(r.fval)})
+                               "statistical_method": res["method"]}})
     return ctx.finish(out)
 
 
 def decay_uncertainties(model: DecayModel, wts: Weights, th) -> dict:
+    """Covariances at th, computed in th / model.units and returned in the user's units."""
     np = _np()
-    f = model.nll
+    units = model.units
+    th = np.asarray(th, float) / units
+
+    def f(x, *args):
+        return model.nll(x * units, *args)
     h = _steps(f, th)
     H = _hessian(f, th, h)
-    S = _scores(model.logp, th, h)
+    S = _scores(lambda x: model.logp(x * units), th, h)
     stat, method = wts.covariance(th, S, H)
     p = model.p_cal
     hp = np.array([1e-4 * max(1e-2, abs(x)) for x in p])
@@ -1259,7 +1412,9 @@ def decay_uncertainties(model: DecayModel, wts: Weights, th) -> dict:
         cross[:, j] = (grad(p + e) - grad(p - e)) / (2 * hp[j])
     J = -np.linalg.solve(H, cross)
     cal = J @ model.cov_cal @ J.T
-    return {"stat": stat, "cal": cal, "total": stat + cal, "method": method, "jacobian": J}
+    square = np.outer(units, units)
+    return {"stat": stat * square, "cal": cal * square, "total": (stat + cal) * square, "method": method,
+            "jacobian": J * units[:, None]}
 
 
 def decay_parts(doc, model: DecayModel) -> dict:

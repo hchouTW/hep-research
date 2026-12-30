@@ -29,7 +29,7 @@ control, insufficient information, a correct but different solution) before its 
 ## Capability claims
 
 States: experimental, pilot-checked-scope, evaluated-scope, needs-reassessment, retired. The state of every claim,
-with its scope, host and evidence, is listed in the [support matrix](support-matrix.md), which follows
+with its scope, requirements and evidence, is listed in the [support matrix](support-matrix.md), which follows
 `assets/claims.json`; this file does not repeat it. 0.x records stay experimental. R3 needs a committed claim-binding object with the evaluation chain
 segment from the checkpoint the plan states, and the plan's capability fingerprint; layer 2 re-checks that the claim's
 current state equals the bound state.
@@ -41,11 +41,26 @@ Claims are written and checked only through the lifecycle in `scripts/hep_review
   experimental claim directly.
 - **Reassessment.** A changed fingerprint or a new failure type moves a claim to needs-reassessment. It comes back
   no higher than it was, with new evidence and, after a fingerprint change, the new fingerprint. The fingerprint is
-  taken at the commit the claim was measured on. It covers the host capabilities (values and basis, not notes),
-  the packet text, the validator, the code that reads material and submissions, the hash profiles, and the model
+  taken at the commit the claim was measured on. It covers the host capabilities the claim requires (not a host), the
+  packet texts, the validator, the code that reads material and submissions, the hash profiles, and the model
   alias with its date. The registry check replays every history through the state machine; it cannot observe a
   model change, which has to be declared.
+- **A claim is scoped by the capabilities it needs, never by a host or an operating system.** `REQUIRED_CAPABILITIES`
+  names them per tier with the value and basis needed; a test fails when the code reads a capability that is neither
+  there nor marked as disclosure only. Rewording a profile, or changing a capability no claim needs, never stales a
+  claim; a changed requirement does.
+- **Each evidence step carries its own results**, binding, limitations, commit and the hosts it was measured on. The
+  claim shows those of its latest step. A step can add limits to the scope and never widen it.
+- **On a host** a claim is `measured` (its current evidence comes from this unchanged profile), `applies by capability`
+  (every requirement is observed there) or `does not apply` (the unmet requirement is named). `applicability` computes
+  it and every report states it beside the claim's state. Evidence from before a fingerprint change is not `measured`.
+- **A live claim keeps at least one measured host that meets its requirements**; otherwise it needs reassessment.
+- **R3 binding does not check applicability**: the fingerprint no longer names a host, so a bound claim matches on any
+  host. No measured host reaches R3.
 - **Retired** is final.
 
 The shipped claims are in `assets/claims.json`. What each scope supports, on what evidence, is in the
 [support matrix](support-matrix.md).
+
+**Done when** `check_registry` with `current=True` lists nothing, and each claim is quoted with its state and whether it
+applies on the host in use.

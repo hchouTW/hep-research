@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "tools" / "run_required_backends.py"
 MODULE = "tests.core.test_published_tables"
+WORKFLOWS = ROOT.parents[1] / ".github" / "workflows"
 
 
 def run(*extra, module=MODULE):
@@ -105,6 +107,22 @@ class FromLedgerTests(unittest.TestCase):
         self.assertIn("tests.skills.hep_detector.test_hep_detector_audit", {node_module(n) for n in nodes} - set(MODULES))
         self.assertEqual(nodes["tests/core/test_constants.py::PdgPackageTests::test_pid_tool_masses_equal_the_package"]
                          ["backend"], ["pdg"])
+
+    @unittest.skipUnless((WORKFLOWS / "statistics-validation.yml").is_file(),
+                         "repository checkout only (an installed plugin tree has no .github)")
+    def test_the_ledger_job_installs_every_backend_the_records_require(self):
+        # the job runs on release tags and weekly only: a missing backend is not seen in a pull request
+        sys.path.insert(0, str(ROOT / "tools"))
+        from run_required_backends import LEDGER, ledger_nodes, parse_require
+        needed = {b for info in ledger_nodes(LEDGER).values() for b in info["backend"]}
+        job = re.split(r"(?m)^  (?=[a-z][\w-]*:$)", (WORKFLOWS / "statistics-validation.yml").read_text(encoding="utf-8"))
+        job = next(part for part in job if part.startswith("ledger-evidence:"))
+        required = parse_require(re.search(r"--from-ledger --require (\S+)", job).group(1))
+        self.assertEqual(needed - set(required), set())
+        for name, version in required.items():
+            package = {"sklearn": "scikit-learn"}.get(name, name)  # the import name is not the name to install
+            self.assertIn(f'"{package}=={version}"', job)
+        self.assertIn(f'"torch=={required["torch"]}"', (WORKFLOWS / "tests.yml").read_text(encoding="utf-8"))
 
 
 class VersionMatchTests(unittest.TestCase):

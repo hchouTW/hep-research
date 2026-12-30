@@ -89,7 +89,7 @@ T_POWER_FACTOR = {
 
 STATUSES = ("synthetic", "asimov", "observed", "preliminary", "failed", "unvalidated", "user-supplied",
             "validated-in-scope", "projection", "outside-validated-range",
-            "optimization-biased", "component-unclosed")  # contracts/vocab/core.json artifact_statuses
+            "optimization-biased", "component-unclosed", "illustrative", "provisional")  # contracts/vocab/core.json artifact_statuses
 
 def _scores(values, name):
     if not isinstance(values, (list, tuple)) or len(values) < 2:

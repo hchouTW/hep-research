@@ -1,0 +1,17 @@
+{
+ "actor": {
+  "id": "synthetic example",
+  "kind": "agent"
+ },
+ "analysis": "trigger-space-spectrometer",
+ "artifacts": [],
+ "category": "selection",
+ "decision": "SYNTHETIC: maximize the yield of the negative signal, the sum over cutoff bins of efficiency x live fraction of the input rate x signal rate per second of live time x wall-clock time, within every budget in every bin; take the design with the largest value",
+ "decision_id": "objective",
+ "record_version": "1.0.0",
+ "seen": {
+  "entries_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "through_seq": 0
+ },
+ "time": "2026-12-27T10:00:00Z"
+}

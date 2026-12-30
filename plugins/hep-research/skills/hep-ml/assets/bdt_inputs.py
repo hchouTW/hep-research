@@ -376,7 +376,10 @@ def _arrow_values(column):
 def _root_parts(path, names, tree):
     import uproot
     source = uproot.open({str(path.absolute()): None})[tree]  # a mapping: a colon in the path is no separator
-    ntuple = source.classname == "ROOT::RNTuple"
+    kind = getattr(source, "classname", type(source).__name__)
+    ntuple = kind == "ROOT::RNTuple"
+    if not (ntuple or isinstance(source, uproot.behaviors.TTree.TTree)):  # classes derived from TTree are taken; a branch would pass for a table
+        raise InputError(f"config 'tree': {tree!r} is a {kind}, not a TTree or an RNTuple")
     header = list(source.keys(recursive=False)) if ntuple else [k for k, b in source.iteritems(recursive=True, full_paths=True) if not b.branches]
     _refuse_repeated(path, header, names)
     leaves = table_reader.leaf_names(path, header, names)

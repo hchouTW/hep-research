@@ -75,6 +75,8 @@ from typing import Any
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from contracts.hidden_value import (  # noqa: E402
+    NAMES_WITH_DIGITS, amounts, gives_hidden_value, gives_number_in_words, names_hidden_value, without_exempt_numbers)
 from contracts.schema import Report, load_schema, validate  # noqa: E402
 from contracts.semver import parse  # noqa: E402
 from contracts.vocab import NAMESPACED, Vocabulary  # noqa: E402
@@ -90,11 +92,12 @@ EXTENSION_SCHEMAS = {
     "communication": "ext_communication.json", "dataset-record": "ext_dataset_record.json",
     "literature-record": "ext_literature_record.json",
     "design-spec": "ext_design_spec.json", "design-candidate": "ext_design_candidate.json",
-    "design-evaluation": "ext_design_evaluation.json",
+    "design-evaluation": "ext_design_evaluation.json", "trigger-design": "ext_trigger_design.json",
 }
 # Statuses that must survive every handoff: a consumer of such an input carries the label.
 STICKY_STATUSES = ["failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied",
-                   "optimization-biased", "component-unclosed"]  # the last two since contracts 3.32.0 (R6b), appended
+                   "optimization-biased", "component-unclosed",  # these two since contracts 3.32.0 (R6b), appended
+                   "illustrative"]  # since contracts 3.40.0: a structure-only encoding; no evidence clears it
 # The two labels of contracts 3.32.0 may be dropped by a consumer only beside the matching evidence item of its
 # assumption_ledger (result pass, action none, a resolvable evidence_ref; the publication gate checks the file).
 LABEL_EVIDENCE = {"optimization-biased": "optimization-bias", "component-unclosed": "component-closure"}
@@ -254,6 +257,8 @@ def _rules(doc: dict, ext: dict, vocab: Vocabulary, rep: Report, strict: bool = 
             rep.add("error", "$.status", "status.not_propagated", f"an input carries '{s}' but this artifact does not")
     if "observed" in status and ({"synthetic", "asimov"} & status):
         rep.add("error", "$.status", "status.conflict", "'observed' cannot be combined with 'synthetic' or 'asimov'")
+    if "illustrative" in status and (UPGRADED & status):  # contracts 3.40.0
+        rep.add("error", "$.status", "status.conflict", "'illustrative' cannot be combined with 'observed' or 'validated-in-scope'")
 
     if isinstance(ext.get("observable"), dict):
         check_observable(ext["observable"], vocab, rep, "$.extension.observable")
@@ -264,6 +269,7 @@ def _rules(doc: dict, ext: dict, vocab: Vocabulary, rep: Report, strict: bool = 
             rep.add("error", "$.extension.corrections", "measurement.duplicate_correction", f"effect '{dup}' applied twice")
         if strict or _at_least(doc.get("contract_version"), MEASUREMENT_SEMANTICS_FROM):
             _measurement_semantics(doc, ext, vocab, rep)
+        _trigger_binding(doc, ext, rep)
     elif t == "response":
         both = set(ext.get("includes", [])) & set(ext.get("applied_separately", []))
         for x in sorted(both):
@@ -373,6 +379,9 @@ def _rules(doc: dict, ext: dict, vocab: Vocabulary, rep: Report, strict: bool = 
         validate_extension(doc, vocab, rep)
     elif t == "literature-record":
         _literature_semantics(ext, rep)
+    elif t == "trigger-design":  # contracts 3.40.0: rules TD0 to TD13
+        from contracts.trigger_design import validate_extension as validate_trigger_design
+        validate_trigger_design(doc, rep)
 
 
 def _literature_semantics(ext: dict, rep: Report) -> None:
@@ -1999,6 +2008,9 @@ CORRECTION_KEYS_CAPABILITY = "measurement:correction-keys-v1"
 CORRECTION_KEY_PATTERNS = {"target_scope": r"[A-Za-z0-9][A-Za-z0-9_.:/+-]{0,127}", "calibration_digest": r"[0-9a-f]{64}|none",
                            "variation_id": r"[a-z0-9][a-z0-9_-]{0,63}", "stage": r"[a-z0-9][a-z0-9_-]{0,63}",
                            "application_id": r"[a-z0-9][a-z0-9_-]{0,63}"}
+# contracts 3.40.0: the binding of a measurement-spec to a trigger-design, known only with the capability. Without it the
+# keys are an error (not a warning, as for the correction keys), so no reader ignores the binding.
+TRIGGER_DESIGN_CAPABILITY = "measurement:trigger-design-v1"
 _ISO_DATE = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?([T ].*)?$")
 
 
@@ -2082,43 +2094,47 @@ def _mask_names_something(mask: dict) -> bool:
         any(isinstance(iv, dict) and not _blank(iv.get("variable")) for iv in (intervals if isinstance(intervals, list) else []))
 
 
+def _trigger_binding(doc: dict, ext: dict, rep: Report) -> None:
+    """contracts 3.40.0: trigger_design_ref (the trigger-design file, relative to the project root) and
+    corrections[].trigger_plan_ref (the efficiency_plan entry that measures the correction). They need the capability
+    measurement:trigger-design-v1. All of this holds whatever contract version the spec names. A bound spec lists the design
+    in inputs[] with its sha256, and each trigger_efficiency correction, at least one, names its plan entry; a plan entry
+    without a design is an error.
+    contracts/trigger_design.py check resolves both."""
+    x = "$.extension"
+    corrections = [c for c in ext.get("corrections", []) if isinstance(c, dict)] if isinstance(ext.get("corrections"), list) else []
+    used = [(f"{x}.trigger_design_ref", ext["trigger_design_ref"])] if "trigger_design_ref" in ext else []
+    used += [(f"{x}.corrections[{i}].trigger_plan_ref", c["trigger_plan_ref"])
+             for i, c in enumerate(corrections) if "trigger_plan_ref" in c]
+    for path, value in used:
+        if TRIGGER_DESIGN_CAPABILITY not in (doc.get("required_capabilities") or []):
+            rep.add("error", path, "measurement.trigger_design_capability_missing",
+                    f"declare '{TRIGGER_DESIGN_CAPABILITY}' in required_capabilities, so that a reader without it refuses the spec")
+        if _blank(value) or not isinstance(value, str):
+            rep.add("error", path, "measurement.bad_trigger_design_ref", f"{value!r} is not a reference")
+    ref = ext.get("trigger_design_ref")
+    if ref is None and used:
+        rep.add("error", f"{x}.corrections", "measurement.trigger_design_ref_missing",
+                "trigger_plan_ref names a plan of the design in trigger_design_ref: give both")
+    if ref is None:
+        return
+    if not any(i.get("ref") == ref and i.get("artifact_type") == "trigger-design" and i.get("sha256") for i in doc.get("inputs", [])):
+        rep.add("error", "$.inputs", "measurement.trigger_design_input_missing",
+                f"list the trigger-design '{ref}' in inputs[] with artifact_type trigger-design and its sha256")
+    triggers = [c for c in corrections if _norm_id(str(c.get("category", "")).split(":", 1)[-1]) == "triggerefficiency"]
+    if not triggers or any("trigger_plan_ref" not in c for c in triggers):
+        rep.add("error", f"{x}.corrections", "measurement.trigger_plan_ref_missing",
+                "a spec bound to a trigger-design has a trigger_efficiency correction whose trigger_plan_ref names the "
+                "efficiency plan entry that measures it")
+
+
 # blinding.mode (contracts 3.39.0). A hidden value (offset, seed, salt) is looked for only while the spec is blinded and
-# states a mode other than region. The search is by pattern and partial: numbers written in words, for example, are not found.
+# states a mode other than region. The search is by pattern and partial: the rules for a text are in contracts/hidden_value.py.
 _OFFSET_WORD = re.compile(r"offset|shift", re.I)
-_UNIT = r"(?:[munpfkMGT]?eV|%|per ?cent|[munpf]?s|[mcku]?m)(?![A-Za-z])"
-# digits that belong to a name, a date or a pointer. Order matters: the general word with digits comes last.
-_NAME_WITH_DIGITS = re.compile(
-    r"\b\d{4}-\d\d-\d\d\b|\b(?:in|since) (?:19|20)\d\d\b"
-    r"|\b(?:[Ss]ec(?:tion|\.)?|[Rr]un|[Pp]eriod|[Ee]ra|[Pp]hase|[Tt]able|[Ff]ig(?:ure|\.)?|[Ee]q\.?|[Pp]age|[Vv]ersion) ?\d+\b"
-    r"|\(g ?[-−] ?2\)/2\b|\bg ?[-−] ?2\b|\bT_?1/2\b|\b[A-Za-z]+_?\{\d/\d\}"                                             # g-2, T_1/2, tau_{1/2}
-    r"|(?<![\w.+−-])[02] ?(?:ν|nu|v)(?:ββ|bb|betabeta)?(?!\w)"                                       # 0vbb, 2nubb
-    r"|(?<![\w.+−-])\d ?(?:theta|beta|phi|gamma)(?:_\{?\w+\}?)?(?![A-Za-z])"                         # 2theta_13, 2 gamma
-    r"|(?<![\w.])[A-Z][a-z]?-\d{1,3}m?\b(?!\.\d)|\b3 ?\+ ?[123]\b(?= (?:sterile|neutrino|flavou?r|model|scheme))"    # Xe-136, 3+1
-    r"|\bat \d+(?:\.\d+)? ?TeV\b|\b\d+(?:\.\d+)? ?TeV(?= (?:data|collisions|run)\b)"                   # at 13 TeV
-    r"|(?<![\w.+−-])\d[- ](?:lepton|muon|electron|photon|neutrino|pion|kaon|jet|prong|track|body|flavou?r)s?\b"
-    r"|(?<![\w.+−-])(?<![=:] )\^?\{?\d{1,3}m?\}?(?!Hz|Pa)(?:[A-Z][a-z]|[HBCNOFPSK])(?![A-Za-z])"     # 76Ge, ^{136}Xe, 14C
-    r"|(?<![\w.+−-])\d+(?:\.\d+)? ?[MGT]eV (?:Higgs|scalar|boson|resonance)\b"                       # 125 GeV Higgs
-    r"|[^\W\d_][\w*']*(?:\(\d+[A-Za-z]*\)\d*)?(?:\^\{?\d\}?)?|_\{?\w+\}?")                           # X(3872), m^2_{21}
+_NAME_WITH_DIGITS = re.compile(NAMES_WITH_DIGITS + r"|[^\W\d_][\w*']*(?:\(\d+[A-Za-z]*\)\d*)?(?:\^\{?\d\}?)?|_\{?\w+\}?")  # X(3872), m^2_{21}
 _DESIGN_KEYS = ("procedure", "custodians", "unblinding_criteria")  # their numbers belong to the design, unless tied to the value
 _BOUNDS = ("low", "high", "min", "max", "range", "edges")
 _WORD_THEN_NUMBER = re.compile(r"(?:offset|shift|value|scale|seed|salt)s?[\W_]*\d", re.I)
-_VALUE_ASSIGNED = re.compile(r"(?:offset|shift|value|seed|salt)s?(?:\s*(?:=|:|\bis\b|\bof\b)\s*|\s+)[+−-]?\.?\d"
-                             r"|\d\s+(?:salt|fake|injected)\s+(?:signal\s+)?events?\b", re.I)
-# Outside the blinding block (white space and '_' collapsed to one blank first, so that no run of blanks is searched twice)
-_HIDDEN_NAME = (r"(?:(?<![A-Za-z])(?:blind(?:ing|ed)?|hidden|secret)[ -](?:[A-Za-z0-9]+[ -]){0,2}?(?:offset|shift|seed|value)s?(?![A-Za-z])"
-                r"|(?<![A-Za-z])salt(?:ed)? events?(?![A-Za-z]))")
-_NUMBER = r"[+−-]? ?\.?\d"
-_NUMBER_AS_VALUE = r"[+−-]? ?(?:\d+\.\d|\.\d|\d{1,30} ?" + _UNIT + ")"
-_HIDDEN_VALUE_NAME = re.compile(_HIDDEN_NAME, re.I)
-_HIDDEN_VALUE = re.compile(
-    _HIDDEN_NAME + r"(?: ?(?:(?:[=:~≈±]|of|by|is|was|are|were|equals?|about|approximately|around) ?){1,4}" + _NUMBER
-    + r"| ?[(,]? ?" + _NUMBER_AS_VALUE + "| " + _NUMBER + r"\d{0,30}(?=$|[.,;)])"
-    + r"|[^.;\d]{0,60}(?:=| is| was| equals) ?" + _NUMBER + r"|[^.;\d]{0,60} (?:of|by|to) (?:about )?" + _NUMBER_AS_VALUE + ")"
-    r"|\d (?:(?:injected|fake|hidden|added|synthetic) )?salt(?:ed)? events?\b", re.I)
-
-
-def _one_blank(text: str) -> str:
-    return re.sub(r"[\s_]+", " ", text)
 
 
 def _leaves(value, path: str, key: str = ""):
@@ -2140,7 +2156,9 @@ def _is_number(v) -> bool:
 def _gives_number(v) -> bool:
     """A number, or a text with a number that is not part of a name such as X(3872)."""
     if isinstance(v, str):
-        return bool(_WORD_THEN_NUMBER.search(v) or re.search(r"\d", _NAME_WITH_DIGITS.sub(" ", v)))
+        rest = without_exempt_numbers(v)
+        return bool(_WORD_THEN_NUMBER.search(rest) or re.search(r"\d", _NAME_WITH_DIGITS.sub(" ", rest))
+                    or gives_number_in_words(v) or gives_hidden_value(v, in_block=True))
     return _is_number(v)
 
 
@@ -2168,7 +2186,7 @@ def _hidden_values(doc: dict, bl: dict):
             continue
         for path, last, leaf in _leaves(block, f"{x}.{key}", key):
             if key in _DESIGN_KEYS or last.endswith(("_ref", "_ids")):  # a reference has digits of its own
-                found = isinstance(leaf, str) and bool(_VALUE_ASSIGNED.search(leaf))
+                found = isinstance(leaf, str) and gives_hidden_value(leaf, in_block=True)
             else:
                 found = _gives_number(leaf)
             if found:
@@ -2181,27 +2199,27 @@ def _hidden_values(doc: dict, bl: dict):
                 if about_offset or (_is_number(leaf) and last not in _BOUNDS):
                     found = _gives_number(leaf)
                 else:
-                    found = isinstance(leaf, str) and bool(_VALUE_ASSIGNED.search(leaf))
+                    found = isinstance(leaf, str) and gives_hidden_value(leaf, in_block=True)
                 if found:
                     yield path, str(leaf)
 
     def walk(value, path, named=False):
         """named: a key or name above says that the numbers here are those of a hidden value."""
         if isinstance(value, dict):
-            own = any(isinstance(value.get(k), str) and _HIDDEN_VALUE_NAME.search(_one_blank(value[k]))
+            own = any(isinstance(value.get(k), str) and names_hidden_value(value[k])
                       for k in ("name", "id", "effect_id", "source", "parameter"))
             for k, v in value.items():
                 if path == "$.extension" and k == "blinding":
                     continue
-                key = _one_blank(str(k))
-                if _HIDDEN_VALUE.search(key):
-                    yield path, str(k)
-                yield from walk(v, f"{path}.{k}", named or bool(_HIDDEN_VALUE_NAME.search(key))
+                key = str(k)
+                if gives_hidden_value(key):
+                    yield path, key
+                yield from walk(v, f"{path}.{k}", named or names_hidden_value(key)
                                 or (own and k in ("value", "magnitude", "offset", "shift")))
         elif isinstance(value, list):
             for i, v in enumerate(value):
                 yield from walk(v, f"{path}[{i}]", named)
-        elif (named and _gives_number(value)) or (isinstance(value, str) and _HIDDEN_VALUE.search(_one_blank(value))):
+        elif (named and _gives_number(value)) or (isinstance(value, str) and gives_hidden_value(value)):
             yield path, str(value)
     yield from walk(doc, "$")
 
@@ -2238,12 +2256,20 @@ def without_hidden_values(doc, findings: list[tuple]) -> list[tuple]:
         for token in _NUMBER_TOKEN.findall(text):
             if len(token) > 1 or text.strip(" +−-") == token:
                 numbers.update(_number_forms(token))
+    spellings: set[str] = set()  # 'three MeV', '3 MeV', '4x10^-3'
+    for text in texts:
+        for _, forms, digits in amounts(text):
+            spellings |= forms
+            if len(digits) > 1:
+                numbers.update(_number_forms(digits))
     phrases = [text for text in texts if not _NUMBER_TOKEN.fullmatch(text.strip(" +−-"))]
 
     def first(text: str) -> int:
         """Where the first hidden text or number starts, -1 without one. Numbers are compared by value."""
         hits = [text.find(phrase) for phrase in phrases if phrase in text]
         hits += [m.start() for m in _NUMBER_TOKEN.finditer(text) if _same_number(m.group()) in numbers][:1]
+        hits += [start for start, forms, digits in amounts(text)
+                 if forms & spellings or (len(digits) > 1 and _same_number(digits) in numbers)][:1]
         return min(hits, default=-1)
     out = []
     for severity, code, path, message in findings:
@@ -2262,6 +2288,13 @@ def _names_something(v) -> bool:
         _blank(v) or _placeholder(v) or v.strip().lower() in ("not-applicable", *MISSING_MARKERS)))
 
 
+def _blinding_value_rule(doc: dict, bl: dict, rep: Report) -> None:
+    for path in sorted({path for path, _ in _hidden_values(doc, bl)}):  # the message never repeats the value
+        rep.add("error", path, "measurement.blinding_value_given",
+                "this entry looks like the value that the blinding hides (offset, seed or salt): remove it from the "
+                "spec, keep only the name, and report that it was seen")
+
+
 def _blinding_mode_rules(doc: dict, bl: dict, rep: Report) -> None:
     """Rules of a blinded spec with a mode other than region, next to the mask rule and the 'observed' rule."""
     x, mode = "$.extension.blinding", bl.get("mode")
@@ -2271,10 +2304,7 @@ def _blinding_mode_rules(doc: dict, bl: dict, rep: Report) -> None:
     if mode == "salting" and not _names_something(bl.get("procedure_ref")):
         rep.add("error", f"{x}.procedure_ref", "measurement.blinding_procedure_missing",
                 "salting needs a reference to the collaboration's procedure (injection, population, removal)")
-    for path in sorted({path for path, _ in _hidden_values(doc, bl)}):  # the message never repeats the value
-        rep.add("error", path, "measurement.blinding_value_given",
-                "this entry looks like the value that the blinding hides (offset, seed or salt): remove it from the "
-                "spec, keep only the name, and report that it was seen")
+    _blinding_value_rule(doc, bl, rep)
     _key_checks(bl, MEASUREMENT_KEYS["blinding"], x, rep)
 
 
@@ -2409,7 +2439,7 @@ def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report)
             rep.add("error", f"{x}.corrections[{i}].value", "measurement.zero_value",
                     f"correction '{c.get('effect_id')}' has value 0 without \"exact_zero\": true")
         keyed = CORRECTION_KEYS_CAPABILITY in (doc.get("required_capabilities") or [])
-        _key_checks(c, MEASUREMENT_KEYS["corrections"] | (set(CORRECTION_KEY_PATTERNS) if keyed else set()),
+        _key_checks(c, MEASUREMENT_KEYS["corrections"] | {"trigger_plan_ref"} | (set(CORRECTION_KEY_PATTERNS) if keyed else set()),
                     f"{x}.corrections[{i}]", rep)
         _key_checks(c.get("extrapolation"), MEASUREMENT_KEYS["extrapolation"], f"{x}.corrections[{i}].extrapolation", rep)
         if keyed:
@@ -2485,7 +2515,7 @@ def _measurement_semantics(doc: dict, ext: dict, vocab: Vocabulary, rep: Report)
                 and per["end"][:10] < per["start"][:10]:
             rep.add("error", f"{x}.period", "measurement.period_reversed",
                     f"period {i}: end {per['end']} is before start {per['start']}")
-    _key_checks(ext, MEASUREMENT_KEYS["extension"], x, rep)
+    _key_checks(ext, MEASUREMENT_KEYS["extension"] | {"trigger_design_ref"}, x, rep)
     for i, era in enumerate(ext.get("eras") or []):  # M3: the era rules themselves are review rules
         _key_checks(era, MEASUREMENT_KEYS["eras"], f"{x}.eras[{i}]", rep)
     for i, cb in enumerate(ext.get("coupled_backgrounds") or []):  # M4: coupled.fixed_subtraction is a review rule
@@ -3184,7 +3214,7 @@ def publication_gate(doc: dict, vocab: Vocabulary | None = None, base_dir=None) 
 
     failed: the artifact has errors under strict validation, carries the 'failed' status, carries 'synthetic' or
     'asimov' (gate.not_observed_data, contracts 2.6.0: nothing makes such a result publishable as data) or 'projection'
-    (gate.projection, upgrade plan S2) or 'outside-validated-range' without a valid inline extension.validation_record
+    (gate.projection, upgrade plan S2) or 'illustrative' (gate.illustrative, contracts 3.40.0) or 'outside-validated-range' without a valid inline extension.validation_record
     (gate.outside_validated_range, gate.validation_record_invalid, S7), its fit failed
     or was not run, its fit diagnostics failed, or toy coverage is short: the upper end of the 68.27% Clopper-Pearson
     interval of round(coverage x n_toys) of n_toys lies below the nominal level by more than 0.01 (gate.undercoverage;
@@ -3248,6 +3278,9 @@ def publication_gate(doc: dict, vocab: Vocabulary | None = None, base_dir=None) 
             if vr is None or any(f.severity == "error" for f in vr.findings):
                 add("failed", "gate.validation_record_invalid", "extension.validation_record must be an inline "
                     "validation record (contracts/schemas/validation_record.json)")
+    if "illustrative" in status:
+        add("failed", "gate.illustrative", "the artifact carries 'illustrative': a structure-only encoding, or a result that "
+                                           "uses one, is never a result")
     for s in ("unvalidated", "preliminary"):
         if s in status:
             add("unresolved", "gate.status_label", f"the artifact carries '{s}': an archival artifact, not a validated result")
@@ -3591,6 +3624,9 @@ def validate_artifact(doc, vocab: Vocabulary | None = None, protected: bool = Fa
                         _ledger_rules(ext, rep)
                     if strict or _at_least(doc.get("contract_version"), ML_SEMANTICS_V2_FROM):
                         _observable_source(doc, ext, rep)
+        elif at == "measurement-spec" and _hides_a_value(ext.get("blinding")) and (
+                strict or _at_least(doc.get("contract_version"), MEASUREMENT_SEMANTICS_FROM)):
+            _blinding_value_rule(doc, ext["blinding"], rep)  # needs no other field: a type error elsewhere must not hide the value
     if any(f.code == "ml.handoff_unknown" for f in rep.findings):  # the ml rule already reports the unknown handoff
         rep.findings = [f for f in rep.findings if f.code != skill_names.HANDOFF_CODE]
     if at == "measurement-spec":

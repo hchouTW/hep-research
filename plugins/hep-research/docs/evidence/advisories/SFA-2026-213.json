@@ -1,0 +1,56 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-213",
+ "published": "2026-12-30T00:00:00Z",
+ "modified": "2026-12-30T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "NETWORK-SCORING-PRECISION"
+ ],
+ "summary": "A network trained with --precision bf16 or fp16 was validated in that precision and applied in fp32 without a message; the efficiencies at the recorded cuts are lower than recorded.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/assets/train_classifier.py",
+    "skills/hep-ml/assets/inference.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.6.17"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "700402fa3c95b5539a33f247d93f8c725168863a",
+    "fixed_commit": "673c8c2e22d2be61fd341056590b53140bb79ba9",
+    "introduced_basis": "first release with the option bf16; the trainer scored under autocast and inference.py did not from the first version on"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "efficiencies and yields after a cut taken from run_summary.json, val_scores.csv or test_scores.csv and applied to scores of inference.py",
+   "calibrations fitted on val_scores.csv and applied by inference.py"
+  ],
+  "bias": "fewer events pass a cut than recorded. In a toy with 400,000 events per class the signal efficiency was too low by 1.4% of its value at an efficiency of 0.05, 0.5% at 0.5 and 0.01% at 0.9; the background efficiency by 0.7% at 0.01 and 3% at 0.001 (393 instead of 405 events). The metrics in run_summary.json are right for scores in the training precision",
+  "trigger": "--precision bf16 or fp16 (not the default); a cut or calibration made from the scores of the trainer"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/assets/train_classifier.py",
+    "skills/hep-ml/assets/inference.py"
+   ],
+   "how_to_recognize": "run_summary.json with environment.precision bf16 or fp16 and without scoring_precision"
+  }
+ },
+ "remedy": "Score again with the fixed inference.py, which uses the precision of the training scores for such a checkpoint, or fix the cuts and the calibration on fp32 scores of the validation part. Results from fp32 trainings are not affected.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/673c8c2e22d2be61fd341056590b53140bb79ba9"
+ ]
+}

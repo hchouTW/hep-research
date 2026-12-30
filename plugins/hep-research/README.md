@@ -2,7 +2,7 @@
 
 Claude Code and Codex plugin for experimental and theoretical high-energy and astroparticle physics research.
 
-Version 0.92.1, licensed under Apache-2.0 (see [LICENSE](LICENSE)). Not endorsed by AMS or any collaboration. Example data is synthetic and labeled synthetic in file names and metadata.
+Version 0.99.1, licensed under Apache-2.0 (see [LICENSE](LICENSE)). Not endorsed by AMS or any collaboration. Example data is synthetic and labeled synthetic in file names and metadata.
 Validation status: [docs/capability-matrix.md](docs/capability-matrix.md). Test evidence: [VALIDATION.md](VALIDATION.md).
 
 ## Core capabilities
@@ -18,7 +18,7 @@ Validation status: [docs/capability-matrix.md](docs/capability-matrix.md). Test 
   backtracing, HEPData, literature lookup, pyhf/Combine, recasting, ROOT/uproot, unbinned fit, unfolding; and five
   detector-reconstruction adapters on synthetic data (ACTS tracking, calorimeter clustering, photon likelihood, timing
   and PID, destriping; see [Detector reconstruction](#detector-reconstruction)).
-- **Worked examples** (`examples/`): 30 examples on synthetic data, most with a `run.py` and committed outputs.
+- **Worked examples** (`examples/`): 36 examples on synthetic data, most with a `run.py` and committed outputs.
 - **Bilingual routing**: requests in Traditional Chinese are routed the same way; answers come in the language of the
   request.
 
@@ -29,8 +29,8 @@ host routes on.
 
 | Skill | Use it when the deliverable is |
 |---|---|
-| `hep-measurement` | the design or review of a measurement: estimand, selection, backgrounds, corrections, systematics, blinding |
-| `hep-detector` | detector response: reconstruction, calibration, resolution, efficiency, response matrices and forward folding, simulation |
+| `hep-measurement` | the design or review of a measurement: estimand, selection, joint trigger and selection design, backgrounds, corrections, systematics, blinding |
+| `hep-detector` | detector response: reconstruction, calibration, resolution, efficiency, trigger rates and logic, response matrices and forward folding, simulation |
 | `hep-theory` | a theory or phenomenology result: model, conventions, derivation, predictions, recasting |
 | `hep-statistics` | an inference: likelihoods, fits, intervals, limits, unfolding, combinations, comparisons with data |
 | `hep-computing` | working, reproducible software and its execution, including task files for coding agents |
@@ -91,7 +91,7 @@ is the folder that holds this README (in an install, the host's copy of the plug
 {
  "schema_version": "1.0.0",
  "plugin_version": ">=0.3,<1.0",
- "experiments": [{"profile": "experiment:ams-02", "version": "2.3.0"}],
+ "experiments": [{"profile": "experiment:ams-02", "version": "2.5.0"}],
  "theory": [{"profile": "theory:qed-benchmark", "version": "1.0.1"}]
 }
 ```

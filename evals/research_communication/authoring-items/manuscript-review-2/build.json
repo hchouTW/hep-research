@@ -1,0 +1,45 @@
+{
+ "window": [
+  "2026-07-01",
+  "2026-12-20"
+ ],
+ "quota": "hep-ex=100,astro-ph.HE=90,physics.ins-det=50,hep-ph=160",
+ "max_tries": 1500,
+ "literature": 80,
+ "latex": {},
+ "zh": {
+  "defect": 2,
+  "control": 2,
+  "missing": 0,
+  "pairs": 0,
+  "single": 0,
+  "figure_only": 0,
+  "control_reserve": 0,
+  "long_min": 0,
+  "defect_reserve": 0
+ },
+ "genres": [
+  "對撞機上的稀有衰變搜尋",
+  "宇宙射線能譜測量",
+  "微中子振盪或稀有事件實驗",
+  "偵測器性能研究",
+  "對撞機上的截面測量",
+  "共振態搜尋（說明局部與全域顯著性，以及單側或雙側檢定）"
+ ],
+ "vetter": "claude-sonnet-5-5",
+ "auditor": "claude-opus-5-5",
+ "writer": "claude-opus-5-5",
+ "cards": "~/.local/state/hep-research/review-precision/snap/base-cards",
+ "calibration": "~/.local/state/hep-research/review-precision/dev/cal2/private",
+ "calibration_sha256": "998f42948a2347e70a204360f9aa81b2646fe5d63894aaf0a7f6cf9af6ead65e",
+ "jobs": 8,
+ "both_arm_defects": 8,
+ "cards_sha256": {
+  "citations.md": "bd2d8b0541778b159c2aa6ffff15293bde8b5cd6b3ed79e49483f2eba8120ca0",
+  "computing.md": "faa54a07e8781e415bae5231a32837decf0a05d2775cac6e12e87d5af88b4d59",
+  "detector.md": "ffbc055bf5c3c0cad91d68dd48b40668351b0063bdd7a357d97ee07a98aa0634",
+  "index.md": "fa4b6f46bee778eebfe4eaa5aba801cd0285e30bb2ab1d5d4b5f6ba016b50e37",
+  "manuscript.md": "b8042b9aff0ec09c694088f7dbd6a4ed5018fe6b9abe60910fe3265c0efbb662",
+  "statistics.md": "ae6d09a5a3af315fe5896399cf4c979a439f5d31b64d3e32f1f1fbdabbb16042"
+ }
+}

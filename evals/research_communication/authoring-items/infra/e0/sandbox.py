@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .common import InputError, sha256_bytes, write_json
+from .netgate import BRIDGE_INSIDE, SOCK_INSIDE
 
 SYSTEM = ("/usr", "/lib", "/lib64", "/bin", "/sbin", "/etc")
 MASKED = ("/run/munge", "/var/run/munge", "/etc/slurm")
@@ -120,6 +121,7 @@ class Spec:
     env_forbidden: list = field(default_factory=list)  # strings no environment value may contain
     chdir: str = OUT
     masks_inside: list = field(default_factory=list)  # inside paths hidden by an empty tmpfs (after the binds)
+    network: str = "host"  # or "api-only": no network but the gate's socket (netgate.py)
 
     @property
     def cli_inside(self) -> str | None:
@@ -143,12 +145,17 @@ class Spec:
         out += [(str(h), i, False) for h, i in self.extra_ro]
         out += [(str(h), i, True) for i, h in self.own_dirs().items()]
         out += [(str(h), i, True) for h, i in self.extra_rw]
+        if self.network == "api-only":
+            out += [(str(self.run_dir / "side" / "bridge.py"), BRIDGE_INSIDE, False),
+                    (str(self.run_dir / "side" / "net.sock"), SOCK_INSIDE, True)]
         return out
 
 
 def bwrap_args(spec: Spec) -> tuple[list, list]:
     """bwrap arguments (before `--`) and the masked folders."""
     args = ["--unshare-pid", "--die-with-parent", "--new-session", "--proc", "/proc", "--dev", "/dev"]
+    if spec.network == "api-only":
+        args.insert(0, "--unshare-net")
     system = []
     for p in SYSTEM:
         if os.path.islink(p):
@@ -295,6 +302,11 @@ if c.get("plugin"):
 for k, v in os.environ.items():
     if any(f and f in v for f in c["env_forbidden"]):
         probs.append("environment variable %s names a forbidden path" % k)
+if c["api_only"]:
+    nets = sorted(x.split(":")[0].strip() for x in open("/proc/net/dev") if ":" in x)
+    checks["interfaces"] = nets
+    if nets != ["lo"]:
+        probs.append("a network interface besides loopback is visible")
 for d in c["fresh"]:
     if os.listdir(d):
         probs.append("%s is not empty at start" % d)
@@ -325,7 +337,7 @@ def selftest(spec: Spec, env: dict, python_inside: str) -> dict:
     payload = {"absent": absent_paths(spec, masked), "plugin": PLUGIN if spec.plugin else None,
                "plugin_files": spec.plugin["files"] if spec.plugin else [], "excluded": list(EXCLUDED),
                "env_forbidden": spec.env_forbidden, "fresh": [OUT, CONFIG, HOME, TMP, *spec.masks_inside],
-               "readonly": ro, "out": OUT}
+               "readonly": ro, "out": OUT, "api_only": spec.network == "api-only"}
     try:
         p = subprocess.run([spec.bwrap, *args, "--", python_inside, "-I", "-c", SELFTEST], input=json.dumps(payload),
                            capture_output=True, text=True, timeout=180, env=env)
@@ -346,24 +358,31 @@ class CredentialBlocked(Exception):
     """No usable credential at launch (missing, malformed or expiring too soon): the run is blocked."""
 
 
+SECRET_FILES = {"api-key": ("anthropic-api-key", "ANTHROPIC_API_KEY"),
+                "token-file": ("claude-token", "CLAUDE_CODE_OAUTH_TOKEN")}
+
+
 def read_credential(source: str, wr: Path, creds_file: Path, min_minutes: int, now_s: float | None = None):
     """(variable name, value) for the session environment. Never logged, printed or written.
 
     source "oauth": from the CLI login file (default ~/.claude/.credentials.json) take ONLY claudeAiOauth.accessToken
     and claudeAiOauth.expiresAt (the refresh token is never read into the result, passed or stored; the file is
     never copied or bound); refuse when the token expires in less than MIN_MINUTES. source "api-key": the one-line
-    file WR/secrets/anthropic-api-key (mode 600) as ANTHROPIC_API_KEY."""
+    file WR/secrets/anthropic-api-key (mode 600) as ANTHROPIC_API_KEY. source "token-file": the one-line file
+    WR/secrets/claude-token (mode 600), a long-lived token of `claude setup-token`, as CLAUDE_CODE_OAUTH_TOKEN; its
+    expiry is not in the file, so an expired token shows as an authentication error before the first turn."""
     import time
-    if source == "api-key":
-        p = Path(wr) / "secrets" / "anthropic-api-key"
+    if source in SECRET_FILES:
+        name, variable = SECRET_FILES[source]
+        p = Path(wr) / "secrets" / name
         if not p.exists():
-            raise CredentialBlocked("secrets/anthropic-api-key is missing")
+            raise CredentialBlocked(f"secrets/{name} is missing")
         if stat.S_IMODE(p.stat().st_mode) & 0o077:
-            raise CredentialBlocked("secrets/anthropic-api-key must be mode 600")
+            raise CredentialBlocked(f"secrets/{name} must be mode 600")
         value = p.read_text(encoding="utf-8").strip()
         if not value or "\n" in value:
-            raise CredentialBlocked("secrets/anthropic-api-key must hold one line")
-        return "ANTHROPIC_API_KEY", value
+            raise CredentialBlocked(f"secrets/{name} must hold one line")
+        return variable, value
     if source != "oauth":
         raise CredentialBlocked(f"unknown credential source {source!r}")
     try:

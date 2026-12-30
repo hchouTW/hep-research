@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.41.0",
  "artifact_id": "synthetic-j9-signal-strength",
  "artifact_type": "statistical-result",
  "required_capabilities": [
@@ -16,8 +16,8 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.92.1",
-  "contracts": "3.39.0",
+  "plugin": "0.99.1",
+  "contracts": "3.41.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -36,8 +36,8 @@
    "ref": "artifacts/ml_artifact.json",
    "artifact_type": "ml-artifact",
    "artifact_id": "synthetic-j9-classifier",
-   "sha256": "2792f3564826de2f1836675e6ca5caee70f09c622198139d36d189efffc21023",
-   "version": "3.39.0",
+   "sha256": "a87b6251f3c8846c81105372f7289850ce21cd0120b896f7eac41cc34a377b48",
+   "version": "3.41.0",
    "status": [
     "synthetic"
    ]
@@ -91,7 +91,7 @@
   },
   "fit_status": "converged",
   "results": {
-   "mu_hat": 1.33103557009,
+   "mu_hat": 1.33103556812,
    "interval_68": [
     1.05398445954,
     1.62432870477

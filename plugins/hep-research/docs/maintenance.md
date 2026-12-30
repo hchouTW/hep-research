@@ -17,7 +17,7 @@ Feldman-Cousins tables, the 10,000-mutation contract fuzz and the full theory-co
 runs each test module in its own process with a time limit (`--module-timeout`, default 600 s, or the
 `HEP_MODULE_TIMEOUT` environment variable) and records every module's duration. The slow tier needs more:
 `tests.examples.test_stats_benchmarks` alone takes about 525-545 s there and timed out under parallel load, so the
-weekly `latest` CI job, which runs the slow tier, sets `HEP_MODULE_TIMEOUT=5400` (beside other modules on 4 cores some need more than 1800 s) and runs in ten parallel jobs; the AMS-optional rerun has its own limit, 1200 s or `HEP_AMS_OPTIONAL_TIMEOUT` (2400 s in the hostile-paths relocated run, 5400 s in `latest`); do the same for a local slow-tier
+weekly `latest` CI job, which runs the slow tier, sets `HEP_MODULE_TIMEOUT=5400` (beside other modules on 4 cores some need more than 1800 s) and runs in ten parallel jobs; the AMS-optional rerun has its own limit, 1200 s or `HEP_AMS_OPTIONAL_TIMEOUT` (2400 s in the checks legs and in the hostile-paths relocated run, 5400 s in `latest`); do the same for a local slow-tier
 run (`HEP_SLOW_TESTS=1 HEP_MODULE_TIMEOUT=5400 python3 tools/run_all_checks.py`) rather than reducing toys, seeds or
 tolerances. A fast-tier module listed under `slow_modules` (over 60 s) belongs in the slow tier. Modules start
 slowest first, using the durations recorded in `tools/module_timings.json`. CI splits the run into parallel jobs:
@@ -72,8 +72,8 @@ has a timeout (`tests/tools/test_subprocess_timeouts.py`).
   which is the safe default.
 
 `check_ams_optional.py` has its own limit (`AMS_OPTIONAL_TIMEOUT`, 1200 s). It took about 190 s locally and 7–10 min
-on CI runners when it got its limit, about 15–20 min on the full plan of PR #411 and main; CI sets 1800 s for each of
-its two shards (2400 s relocated), kept from the unsharded run until shard times are measured.
+on CI runners when it got its limit, about 15–20 min on the full plan of PR #411 and main; CI sets 2400 s for each of
+its two shards, relocated or not (17-19 min on main, over 30 min on PR #542, 2026-12-29).
 
 Software checks show contract consistency only, not physical validity. Report pass, fail, skip and unverified
 separately; a skipped test (missing tool) is unverified, never passing.
@@ -312,7 +312,7 @@ that code writes, or says that no field can show it. Artifacts older than 3.5.0 
 ## Rerunning comparisons and examples
 
 Each example writes reproducible output with its seed and tolerances; run `python3 examples/<name>/run.py`
-from the plugin root (each takes `--help`; the seeds are in each `output/report.md`). The researcher journey each one exercises:
+from the plugin root (each takes `--help`; where an example draws random numbers, the seeds are in its `run.py` or in the specifications or records that it reads, and some reports repeat them). The researcher journey each one exercises:
 
 | Example | Journey |
 |---|---|
@@ -336,6 +336,9 @@ from the plugin root (each takes `--help`; the seeds are in each `output/report.
 | `examples/geant4-thin-silicon/` (offline replay of recorded Geant4 11.4.3 runs; `--live` reruns them) | J14 |
 | `examples/design-minimal-spectrometer/` (offline replay of the recorded J15 campaign; `live.py` reruns it; exit 2, refused, when `recorded/` lacks F4 study records) | J15 |
 | `examples/design-search-j16/` (searches on Examples A and B; offline replay of the recorded Example A confirmation; `live.py` reruns it) | J16 |
+| `examples/trigger-space-spectrometer/` (3-of-4 coincidence with a veto, live time per orbit bin, two wrong objectives as mutations; `--with-samples` also writes the event samples) | J17 |
+| `examples/trigger-collider-two-level/` (joint against sequential design of a two-level menu and the offline cuts, incremental path) | J17 |
+| `examples/trigger-streaming-reduction/` (software reduction of a self-triggered readout, efficiency from unreduced slices and from injection, burst monitor) | J17 |
 | `examples/reconstruction-tracking/` (T07: generate, find and refit through the ACTS wrapper; offline replay of a recording made by the T07 build job on its Slurm node, not on E2, where ACTS is not installed; `--live` with the built programs reruns it) | - |
 | `examples/reconstruction-calorimetry/` (T08: generate a few t08-grid/1 events, reconstruct with the calo-cluster development binding, check the product; offline replay of a recording made by the T08 job, since the frozen generator is outside the repository; `--live --generator` reruns it; its expected readings are stated in `run.py`'s module text) | - |
 | `examples/reconstruction-photon-likelihood/` (T09: generate a few t09-sphere/1 events, fit them with the photon-likelihood development binding (multistart, then topology), check the product; offline replay of a recording made by the T09 job, since the frozen generator is outside the repository; `--live --generator` reruns it; its expected readings are stated in `run.py`'s module text) | - |
@@ -486,7 +489,7 @@ A topic is a reference page, a script, or both, in a skill. `tools/check_wiring.
 without `--since`) checks the hand-kept lists it must enter: every page one step from the `SKILL.md` Resources table
 or the entry reference's routing part, or two steps through a hub registered in `tools/wiring_known_gaps.json` (R1);
 the CLI dictionaries of `tests/skills/test_cli_robustness.py` (R2); the counts in each skill README (R3); and, with
-`--since`, the CHANGELOG (R4). It exits 1 only on a gap that file does not list; the file only shrinks.
+`--since`, the CHANGELOG and the capability-matrix row of each new capability id (R4). It exits 1 only on a gap that file does not list; the file only shrinks.
 
 1. Add the page or script.
 2. Run `python3 tools/check_wiring.py --since <base>` (the commit you started from).
@@ -494,7 +497,7 @@ the CLI dictionaries of `tests/skills/test_cli_robustness.py` (R2); the counts i
    reference counts towards the 25,600-byte quick-load budget, and its routing part towards the 4 KB soft limit;
    never change the first row of a Resources table), the README count, the script's entry in `MISSING_FILE_ARGS` or
    `NO_INPUT_FILE`, and a CHANGELOG line under `## Unreleased` (a capability-matrix row only for a new id in
-   `docs/capability-map.json`). A page that routes one topic may be registered as a hub when it is itself one step
+   `docs/capability-map.json`; the row names the id in back-ticks). A page that routes one topic may be registered as a hub when it is itself one step
    away. A moved page leaves a pointer titled "... (moved)" for one minor release; record the release that removes it
    under `pointers`.
 4. Regenerate: `python3 tools/reference_inventory.py`, `python3 tests/routing/make_cases.py`, and

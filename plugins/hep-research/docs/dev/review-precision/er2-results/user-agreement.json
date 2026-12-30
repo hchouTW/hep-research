@@ -1,0 +1,39 @@
+{
+ "agreement": 0.9074585635359116,
+ "by_arm": {
+  "A": 0.8920780711825488,
+  "B": 0.9217252396166135
+ },
+ "by_cell": {
+  "A/immaterial": {
+   "agree": 3,
+   "n": 4,
+   "of": 376
+  },
+  "A/material": {
+   "agree": 4,
+   "n": 4,
+   "of": 415
+  },
+  "A/rejected": {
+   "agree": 4,
+   "n": 4,
+   "of": 80
+  },
+  "B/immaterial": {
+   "agree": 3,
+   "n": 4,
+   "of": 294
+  },
+  "B/material": {
+   "agree": 4,
+   "n": 4,
+   "of": 596
+  },
+  "B/rejected": {
+   "agree": 4,
+   "n": 4,
+   "of": 49
+  }
+ }
+}

@@ -6051,7 +6051,9 @@
     "Cherenkov/RICH"
    ],
    "set": "SIMCAL",
-   "note": "as st-simcal-nat-2: which parameters a detector type exposes belongs to hep-detector"
+   "handover_from": "hep-statistics",
+   "handover_text": "detector types and their parameters: load hep-detector",
+   "note": "as st-simcal-nat-2: which parameters a detector type exposes belongs to hep-detector; the simcal row of hep-statistics hands detector types over"
   },
   {
    "id": "st-simcal-ml-1",
@@ -6085,7 +6087,10 @@
    "expected_primary": "hep-statistics",
    "trigger_terms": [],
    "set": "SIMCAL",
-   "natural": true
+   "natural": true,
+   "handover_from": "hep-detector",
+   "handover_text": "Tuning simulator parameters to data",
+   "note": "the fit belongs to hep-statistics (simcal.md, table of owners); the hand-off table of hep-detector sends it there before the fit is planned"
   },
   {
    "id": "st-simcal-nat-3",
@@ -6973,6 +6978,386 @@
    "trigger_terms": [],
    "set": "PRACTICE",
    "natural": true
+  },
+  {
+   "id": "j17",
+   "lang": "en",
+   "kind": "journey",
+   "prompt": "Design the trigger menu and the offline selection of our search together, within 100 kHz at the first level and 2 GB/s to storage, and plan how each trigger efficiency will be measured.",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "journey": "J17",
+   "set": "TRIGSEL",
+   "chain": [
+    "hep-measurement",
+    "hep-detector",
+    "hep-measurement"
+   ],
+   "note": "hep-detector supplies rates and sizing and runs the optimizer; hep-statistics fits turn-ons; the trigger-design stays with hep-measurement"
+  },
+  {
+   "id": "ts-joint-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "設計 trigger 和 selection，頻寬不超過 2 GB/s。",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-joint-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Choose the online thresholds, the prescales and the offline cuts at the same time, so that the search keeps its sensitivity inside the storage budget.",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-acc-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "What accidental rate does a 3-of-4 time-of-flight coincidence have with 5 kHz of noise per plane and 100 ns pulses?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "trigger rates and logic"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-acc-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "3-of-4 TOF coincidence 的 accidental rate 怎麼算？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-size-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "How large may the prescale of our unbiased trigger be if I need the trigger efficiency to 0.5% in every bin?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "trigger rates and logic"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-size-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "unbiased trigger 要多大 prescale 才能把效率量到 0.5%？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-rate-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Ten trigger paths share events. What total rate and bandwidth do they give after prescales, and what does each path cost on its own?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "trigger rates and logic"
+   ],
+   "not": "hep-measurement",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-burst-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "背景擊中隨機湊在一起，也會讓「10 秒內至少 8 個擊中」的爆發觸發誤報，一年大約會有幾次？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-turnon-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Fit the turn-on curve of this trigger and give the 95% efficiency point with its interval.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "intervals and limits"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-turnon-nb-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "trigger turn-on 曲線怎麼擬合？",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "not": "hep-detector",
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-anomaly-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "We want a trigger that keeps unusual events without assuming a signal model. How do I train the network for it on zero-bias data?",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [
+    "weak supervision"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-anomaly-nb-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "anomaly trigger 模型怎麼訓練？",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [],
+   "not": "hep-detector",
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-menu-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our offline selection is frozen. Which thresholds and prescales should the trigger menu have so that we keep the most signal with 1 kHz of recording rate?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-menu-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "離線選擇已經固定，只想調整觸發選單：門檻和預縮比例要怎麼定，才能在 1 kHz 的記錄率內保留最多訊號？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-stream-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our detector is read out without a hardware trigger. What should the software throw away so that the stream fits into 5 GB/s of storage and our physics loses the least?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-stream-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我們的讀出沒有硬體觸發，儲存上限是 5 GB/s。軟體該丟掉哪些資料，物理上的損失才最小？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-score-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Our software trigger has a neural-network score. Where do we cut on it if that path may use at most 50 Hz and should keep as much signal as possible?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "set": "TRIGSEL",
+   "note": "a working point from the ROC curve alone, without a rate budget, is hep-ml's"
+  },
+  {
+   "id": "ts-score-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "軟體觸發用一個已經訓練好的神經網路分數，這條路徑最多只能用 50 Hz，分數該切在哪裡才能留下最多訊號？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-emul-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "觸發模擬算出的判定有些和線上記錄的不一樣，要怎麼查出是哪個輸入量造成的？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-live-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our readout is busy for 120 microseconds after every accepted event and the trigger fires at 3 kHz. What fraction of the time can we still take events?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "trigger rates and logic"
+   ],
+   "not": "hep-measurement",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-crash-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "trigger_rate.py stops with a traceback as soon as it reads my event file. Can you find out why?",
+   "expected_primary": "hep-computing",
+   "trigger_terms": [
+    "crashes",
+    "debugging"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-nu-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "海底的微中子望遠鏡要 1 微秒內有 8 根光電管亮才觸發，海水裡鉀-40 的光每秒會造成多少次假觸發？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-recorded-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our low-threshold trigger was prescaled and the high-threshold one was not. How do I put both samples into one spectrum without counting events twice?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "correction chains"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-recorded-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "資料裡低門檻的觸發有預縮、高門檻的沒有，合成同一個能譜時每個事件的權重該怎麼給，才不會重複計算？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-network-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My trained network has to run in the trigger FPGA within one microsecond. How do I convert it, and how do I check that the firmware gives the same score?",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [
+    "export"
+   ],
+   "not": "hep-computing",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-live-nb-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "With 80 microseconds of dead time per trigger and 5 kHz of incoming triggers, how many events do we lose?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "dead time"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-live-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "每次讀出要花 200 微秒，這段時間不能收新事件；觸發率 1 kHz 時，實際能記錄多少比例？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-acc-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Two scintillator planes each count 20 kHz of noise. How often do they fire together by chance within 50 ns?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "accidentals"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-turnon-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "I have pass and total counts per pT bin for our jet trigger. Which function should I fit, and from which pT is it 99% efficient?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "trigger turn-on fits"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-turnon-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我有每個能量區間通過和全部的事件數，想擬合觸發效率曲線並求出平台開始的能量和誤差。",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-size-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "We keep one in 5000 minimum-bias events. Is that enough to know the efficiency of the electron trigger to 1%?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "prescale size"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-size-nat-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "想用每 1000 個事件留 1 個的樣本來量觸發效率，要跑多久才能到 1% 的精度？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-pre-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "A path fires at 40 kHz and we may record 100 Hz of it. Which prescale do I set?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "prescale size"
+   ],
+   "set": "TRIGSEL"
   },
   {
    "id": "pr-op-nb-1",

@@ -18,6 +18,7 @@ from contracts import hep_review as H  # noqa: E402
 from hep_review_support import continuity as C  # noqa: E402
 from hep_review_support import export as X  # noqa: E402
 from hep_review_support import store as S  # noqa: E402
+from hep_review_support import coordinator as K  # noqa: E402
 import store_fixtures as F  # noqa: E402
 
 CLI = ROOT / "skills" / "hep-review" / "scripts" / "review.py"
@@ -63,6 +64,22 @@ class Cli(unittest.TestCase):
         self.assertEqual((code, out["status"]), (1, "refused"))
         code, out = cli("verify-export", str(self.d / "missing.json"))
         self.assertEqual((code, out["status"]), (2, "rejected"))
+
+    def test_append_refuses_a_plan_whose_qualification_no_assignment_can_carry(self):
+        """`assign` records no qualification, so nothing in such a review could ever be adopted, and the store lets no
+        later revision loosen the policy: the plan is stopped before it is committed."""
+        plan = F.plan(1, [F.obligation("O1")])
+        plan["obligations"][0]["adoption_policy"]["qualifications"] = ["physics-referee"]
+        (self.d / "plan.json").write_bytes(H.encode([plan]))
+        code, out = cli("--store", str(self.d / "store"), "append", "--context", "ctx-1", "--state",
+                        str(self.d / "state.json"), "--objects", str(self.d / "plan.json"), "--operation-id", "op-1")
+        self.assertEqual((code, out["status"]), (2, "rejected"))
+        self.assertIn("O1", out["message"])
+        self.assertIn("physics-referee", out["message"])
+        self.assertFalse((self.d / "store").exists())
+        K.check_qualifications([plan], [plan])  # an older context that has it can still be revised
+        for bad in (None, ["x"], [{"id": "O1", "adoption_policy": "text"}], [{"id": "O1", "adoption_policy": {"qualifications": "expert"}}]):
+            K.check_qualifications([plan | {"obligations": bad}])  # left to the store's own checks
 
     def test_checkpoint_command_prints_the_handover_line(self):
         s = S.Store(self.d / "store", location=F.TEMP_LOCATION)

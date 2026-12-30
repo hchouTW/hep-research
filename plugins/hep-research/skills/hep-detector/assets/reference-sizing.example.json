@@ -1,0 +1,8 @@
+{
+ "note": "SYNTHETIC: tag-and-probe reference path, background from a sideband twice as wide as the signal region",
+ "width": "standard-deviation",
+ "weight_inflation": 1,
+ "background": {"estimate": "sideband", "sideband_width_ratio": 2},
+ "columns": [{"column": "nominal", "prescale": "search"}],
+ "bins": [{"bin": "plateau", "efficiency": 0.98, "target_sigma": 0.004, "columns": [{"column": "nominal", "signal_probes": 200000, "background_pass": 6000, "background_fail": 2000}]}, {"bin": "near_threshold", "efficiency": 0.6, "target_sigma": 0.02, "columns": [{"column": "nominal", "signal_probes": 15000, "background_pass": 1500, "background_fail": 1200}]}]
+}

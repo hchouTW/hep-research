@@ -142,17 +142,20 @@ class ConditionalToys(unittest.TestCase):
                     self.assertAlmostEqual(np.mean([t[1][1] for t in toys]), nu, delta=4.0 * math.sqrt(nu / len(toys)))
 
     def test_allowed_value_next_to_the_nominal_bound(self):
-        """nu = 10 F + g^2 - 7 g vanishes at g = 2 for F = 1: 1e-6 below it the generator of core/stats did not
-        converge, although the best fit is an ordinary minimum away from the bound."""
-        doc = {**ONE_BIN, "background": [10.0], "observed": [6], "g_range": [-2.0, 2.0 - 1e-6]}
-        code, out = call(doc, toys=20, points=3)
+        """nu = 10 F + g^2 - 7 g vanishes at g = 2 for F = 1: 1e-6 below it the generator of core/stats did not converge up
+        to 0.93.0, although the best fit is an ordinary minimum away from the bound; its steps now follow the width."""
+        doc, seen = {**ONE_BIN, "background": [10.0], "observed": [6], "g_range": [-2.0, 2.0 - 1e-6]}, Toys()
+        with mock.patch.object(rs._intervals(), "toy_dataset", seen):
+            code, out = call(doc, toys=20, points=3)
         self.assertEqual(code, 0, out.get("error"))
         g = doc["g_range"][1]
-        (row,) = [r for r in out["rows"] if "theta_gen" in r]
-        self.assertAlmostEqual(row["g"], g, delta=1e-15)                    # rounded to the allowed side
+        self.assertAlmostEqual(out["rows"][-1]["g"], g, delta=1e-15)        # rounded to the allowed side
+        toys = seen.at(out["rows"][-1]["g"])
+        self.assertEqual(len(toys), 20)
         theta = scipy_profile(doc, g)[1]
         self.assertGreater(counts(doc, g, theta)[0], 1.0)
-        self.assertAlmostEqual(row["theta_gen"]["k"], theta, delta=2e-5)
+        for toy in toys:
+            self.assertAlmostEqual(toy[0][1], theta, delta=2e-5)
 
     def test_failed_fit_at_an_allowed_value_is_named(self):
         doc = {**ONE_BIN, "observed": [0], "g_range": [-3.0, 3.0]}

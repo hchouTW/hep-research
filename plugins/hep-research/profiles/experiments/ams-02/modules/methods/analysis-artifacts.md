@@ -48,9 +48,26 @@ Top-level keys (all present unless marked *if applicable*). The complete minimal
 | `validation` | `name`, `kind` (`closure`, `stress`, `stability`, `control`), `metric`, `threshold`, `action` |
 | `parameters` | `name`, `value`, `unit`, `provenance`, `claim_ids` |
 | `ams_claims` | statements about AMS practice: `text`, `label` (`Documented`, `General method`, `Proposal`, `Unknown/needs input`), `claim_ids` |
+| `trigger_design_ref` *(with a trigger design)* | `ref` (path of the `trigger-design` artifact) and `sha256` of that file, or `"unknown"`; the auditor reads the file given with `--trigger-design` and compares the hash |
 | `unresolved_inputs` | list of strings |
 
 Rules that the schema encodes: a correction appears once (`effect_id` is unique across categories); `response.includes` and `estimator.applies` must not overlap; `tail_estimates` may not use `gaussian_core`; a scale or resolution systematic is applied through `migration` (or a nuisance/alternate sample), never `final_value`; a ratio lists each effect it assumes to cancel with a correlation model.
+
+With `--trigger-design FILE` the auditor also refuses a design that does not validate (`<plugin root>/contracts/validate.py`), that is not the one `trigger_design_ref` names, whose physics-trigger efficiency is not measured with `unbiased-stream` on a path of role `unbiased`, or whose plan states no `both_fired_rule`: how an event that fires both the physics and the unbiased trigger is counted, and with which prescale.
+
+- **No rule** (error `trigger_design.no_both_fired_rule`): `both_fired_rule` is missing, has no letter or digit, or contains one of these markers for later work. The finding names the marker and quotes the rule. Case, hyphens, dashes and extra spaces do not matter, and English markers count as whole words:
+  - TBD, TBC, TBA, TODO, to do, FIXME, XXX, placeholder, undecided, decide later, decided later;
+  - "to be", "not yet" or "yet to be" directly before decided, defined, determined, agreed, confirmed, specified or discussed;
+  - 待定, 待決定, 待確認, 待討論, 尚未決定, 稍後決定, 稍後再決定, 未定 (but not 未定義), in traditional and simplified characters;
+  - n/a, none, unknown, only as the whole text.
+- A marker counts wherever it stands. A real rule that contains one ("events whose charge is not yet defined are counted once") is refused, too: reword it.
+- **Every other rule** that the audit reads is an open item (`trigger_design.both_fired_rule_to_confirm`, unresolved) with its full text and both paths. A reader must answer: how is such an event counted, with which weight or prescale? The audit does not judge the text: in two reviews undecided rules in new words passed a longer word list, and only a reader can tell whether a rule is right. No field closes the item, so a correct specification with such a plan is at best "acceptable with open inputs".
+- **Not read**: some rules get neither an error nor an open item of their own. These are every rule of a design that breaks the schema (except by an empty text) or has an error in its structure, such as an unknown or repeated id or a gap between the prescale columns (error `trigger_design.invalid`, also for a `both_fired_rule` that is no text, such as `null` or a list; repair the design and run the audit again, which can then find more), the rules of a physics path that is off in every prescale column, and the rules of plans of other methods.
+- Every physics path that runs needs such a plan; other methods may stay as cross-checks (public AMS case: C255, unbiased events weighted with their prescale). A path with the logic `accept` needs its own plan or one for each physics path that feeds it and cuts; `accept` in the first stage loses nothing. An own plan of such a path measures the physics paths that feed it: count an event as passed when one of these fired, not when the `accept` path did, which fires for every unbiased event that reaches it.
+- A physics path that is off in every prescale column is a warning of the audit. The contract still asks for its efficiency plan: without one the design does not validate (`td1_plan_missing`), which is an error. Leave the path out, or give it a plan.
+- Two unbiased paths that can fire together are a warning, unless `both_fired_rule` names the other path by its id together with the prescale of such events, in one sentence and with the word "prescale" (預縮放 in Chinese), and has no marker. The audit only sees that a prescale is mentioned, not whether it is stated or right. C256 is a case where that prescale was undefined. The audit does not compare the logic of the two paths: it asks also when they are meant to be exclusive.
+- The warnings of the contract are not findings of the audit. The report gives their number in `trigger_design.contract_warnings`; `<plugin root>/contracts/validate.py` on the design lists them.
+- The audit does not open the files that the design names; `<plugin root>/contracts/trigger_design.py` `check` does.
 
 ## Artifact templates
 
@@ -94,7 +111,7 @@ Run from the skill directory. Exit codes: 0 no errors, 1 diagnostics reported er
 | `<plugin root>/core/stats/validate_response.py` | Axes and edges, normalization under the declared convention, lost probability, empty bins, transpose, double counting, identifiability, optional closure pulls |
 | `<plugin root>/core/evidence/ledger.py` | IDs, references, states, supersession, over-strong claims, stale verification |
 | `<plugin root>/core/evidence/render_index.py` | Render or check the tables in `evidence/index.md` from the JSON ledger |
-| `<plugin root>/profiles/experiments/ams-02/scripts/audit_analysis_spec.py` | Audit a specification (JSON, or YAML by `.yaml`/`.yml` suffix); classify findings as error, warning, proposal, or unresolved; optional verdict-first markdown |
+| `<plugin root>/profiles/experiments/ams-02/scripts/audit_analysis_spec.py` | Audit a specification (JSON, or YAML by `.yaml`/`.yml` suffix); classify findings as error, warning, proposal, or unresolved; optional verdict-first markdown; `--trigger-design FILE` checks the trigger design with it |
 | `<plugin root>/profiles/experiments/ams-02/scripts/yaml_subset.py` | Strict YAML-subset reader used for YAML specifications (`<plugin root>/profiles/experiments/ams-02/tests/fixtures/spec_valid.yaml` is the worked example); `python3 <plugin root>/profiles/experiments/ams-02/scripts/yaml_subset.py FILE.yaml` prints the parsed JSON |
 
 A YAML specification is read with a strict subset: mappings, lists, quoted or plain scalars, comments, one-line `[ ]` and `{ }`, and `|`/`>` block scalars. Anchors, aliases, tags, multiple documents, multi-line flow or quoted scalars, tab indentation and duplicate keys are rejected with a line number (exit 2), never guessed; dates stay strings and `yes`/`no` stay strings, so write booleans as `true`/`false` and quote any plain text containing `: `.

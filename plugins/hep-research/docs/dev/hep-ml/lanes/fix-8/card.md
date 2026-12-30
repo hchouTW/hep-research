@@ -28,7 +28,7 @@ A cut or calibration made from the files of `train_classifier.py` holds for the 
   An unused column that looks like a mask is named, not used: the tool cannot know that it is one.
 
 ## Deliverables
-- Code, tests, two entries of the science-correction ledger with advisories SFA-2026-140 and -141, sections in `VALIDATION.md`, page texts, records in this folder.
+- Code, tests, two entries of the science-correction ledger with advisories SFA-2026-213 and -214 (140 and 141 before the merge of main), sections in `VALIDATION.md`, page texts, records in this folder.
 
 ## Acceptance Criteria
 - [x] The scores of a bf16 checkpoint agree with `test_scores.csv` on the CPU, and the same events pass every cut.

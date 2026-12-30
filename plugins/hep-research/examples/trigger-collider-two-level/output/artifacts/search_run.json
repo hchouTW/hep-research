@@ -1,0 +1,61 @@
+{
+ "contract_version": "3.40.0",
+ "artifact_id": "synthetic-collider-two-level-search",
+ "artifact_type": "computational-run",
+ "objective": "SYNTHETIC: invented numbers, no experiment: search",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.93.0",
+  "contracts": "3.40.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-computing",
+  "created": "2026-12-27T11:00:00Z",
+  "evidence_ids": []
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "synthetic",
+  "unvalidated"
+ ],
+ "unresolved_inputs": [],
+ "extension": {
+  "input_manifest": [
+   {
+    "path": "samples/optimization.json",
+    "sha256": "2914884c650747540e9813bbeedded2740b55522fb1c36276787af36df1b2d73"
+   },
+   {
+    "path": "samples/evaluation.json",
+    "sha256": "399fa8a17faf2449c3ae4fceac8fba53b72e14c4475fe9e3bd04285278066fd0"
+   }
+  ],
+  "tools": [
+   {
+    "name": "trigger_selection_optimize.py",
+    "version": "3.40.0"
+   }
+  ],
+  "commands": [
+   "python3 examples/trigger-collider-two-level/run.py"
+  ],
+  "environment": {
+   "python": "3",
+   "platform": "reproducible run (not recorded)"
+  },
+  "seeds": {
+   "study": 20261227,
+   "single_lepton_efficiency": 641001
+  },
+  "tolerances": {},
+  "exit_status": 0,
+  "output_hashes": {
+   "results.json": "90ade24a8e39495657273ff8202fe1dd586b765f1193fe8d0634888bdc561c22"
+  }
+ }
+}

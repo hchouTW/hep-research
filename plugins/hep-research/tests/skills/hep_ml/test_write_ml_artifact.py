@@ -54,6 +54,15 @@ class WriteMlArtifactTests(unittest.TestCase):
         path.write_text(json.dumps(obj), encoding="utf-8")
         return str(path)
 
+    def test_an_illustrative_run_keeps_its_label(self):
+        """Contracts 3.40.0: from the run summary and from --status."""
+        self.assertEqual(wma.statuses({"status": "illustrative"}, None), ["illustrative"])
+        self.assertEqual(wma.statuses({}, ["illustrative"]), ["illustrative"])
+        code, out = self.run_main("--run-summary", self.write("run.json", {**SUMMARY, "status": ["synthetic"]}), "--artifact-id", "synthetic-label",
+                                  "--output-semantics", "score", "--status", "illustrative")
+        self.assertEqual((code, out["status"]), (0, "written"), out)
+        self.assertEqual(json.loads((self.tmp / "ml.json").read_text(encoding="utf-8"))["status"], ["synthetic", "illustrative"])
+
     def run_main(self, *args):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):

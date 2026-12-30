@@ -105,7 +105,7 @@ from check_split_integrity import canonical_key, check, load_asset, parse_timest
 
 STATUSES = ("synthetic", "asimov", "observed", "preliminary", "failed", "unvalidated", "user-supplied",
             "validated-in-scope", "projection", "outside-validated-range",
-            "optimization-biased", "component-unclosed")  # contracts/vocab/core.json artifact_statuses
+            "optimization-biased", "component-unclosed", "illustrative", "provisional")  # contracts/vocab/core.json artifact_statuses
 SPLITS = ("train", "val", "test")
 NULL_MARKERS = {"", "nan", "null", "none", "na"}
 DEFAULT_FRACTIONS = (0.6, 0.2, 0.2)

@@ -1,0 +1,58 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-180",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "UNBINNED-SWEIGHTS-YIELDS-UNDAMPED-NEWTON"
+ ],
+ "summary": "The yield fit behind the sWeights of unbinned_fit.py weighted-fit could end at a stationary point with a negative yield. The sum of the weights, the fitted yields and shapes and their errors were then wrong, with exit 0 when the other checks passed.",
+ "affected": [
+  {
+   "paths": [
+    "adapters/unbinned-fit/assets/unbinned_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "4d07e598568ce1f78b1eef2db5b47b2c3b4d115b",
+    "introduced_basis": "the affected code was added in this commit, by search of the history; the code before 0.93.0 was not run for this advisory",
+    "fixed_commit": "9af89820bce685d449154b01dee902e59d2daba2",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "parameters and errors of a weighted-fit with weights.kind sweights",
+   "sum_w, sum_w2 and kish_effective_events of that fit"
+  ],
+  "bias": "any size; with two components a wrong yield exceeds the number of events",
+  "trigger": "two or more components of unequal yields, for example a narrow signal with 10 % of the events"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "adapters/unbinned-fit/assets/unbinned_fit.py"
+   ],
+   "how_to_recognize": "weights.kind sweights: with two components, sum_w is greater than the number of events; with three or more components the output does not show it"
+  }
+ },
+ "remedy": "Repeat every sWeights fit with three or more components, and one with two components whose sum_w is greater than the number of events. Runs refused with \"did not converge\", \"Singular matrix\" or \"the sum of weights must be positive\" can be repeated.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/9af89820bce685d449154b01dee902e59d2daba2"
+ ]
+}

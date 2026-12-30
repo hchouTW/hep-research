@@ -1,0 +1,815 @@
+{
+ "contract_version": "3.41.0",
+ "artifact_id": "self-triggered-xenon-structure",
+ "artifact_type": "trigger-design",
+ "objective": "Structure-only encoding of the published trigger architecture of a dual-phase xenon detector with self-triggered channels and a software event builder; not a design and not a result.",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.92.0",
+  "contracts": "3.41.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-measurement",
+  "created": "2026-12-27",
+  "evidence_ids": [
+   "arxiv:1906.00819",
+   "arxiv:2212.11032"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "illustrative"
+ ],
+ "unresolved_inputs": [
+  "graph.stages[0].budget.headroom: the source states no headroom",
+  "graph.stages[1].budget.headroom: the source states no headroom",
+  "graph.stages[1].budget.rate_hz: the source states no limit of this readout",
+  "graph.stages[1].budget.bandwidth_Bps: the source states no limit of this readout",
+  "graph.stages[1].dead_time.model: the source makes no statement on dead time of this stage",
+  "graph.stages[2].budget.headroom: the source states no headroom",
+  "graph.stages[2].budget.buffer_bytes: the source gives sizes for one machine and by type of storage, not in total",
+  "graph.stages[2].dead_time.model: the source makes no statement on dead time of this stage",
+  "graph.stages[3].budget.headroom: the source states no headroom",
+  "graph.stages[3].budget.cpu_s_per_event: the source says that the trigger is a single thread and gives no time",
+  "graph.stages[3].budget.storage_or_downlink_Bps: the source gives the output data stream, not a limit",
+  "graph.stages[3].dead_time.model: the source describes the truncation of very long events, which is none of the models of the schema",
+  "graph.stages[4].budget.headroom: the source states no headroom",
+  "graph.stages[4].budget.storage_or_downlink_Bps: the source gives the output data stream, not a limit",
+  "graph.stages[4].dead_time.model: the source makes no statement on dead time of this stage",
+  "graph.streams[1].event_size_bytes: the source gives no size for this stream",
+  "graph.streams[3].event_size_bytes: the source gives no size for this stream",
+  "paths[2].logic.k: the source names a coincidence module and not its setting",
+  "paths[2].logic.n: the source gives the number of photomultipliers, not of trigger channels",
+  "paths[2].logic.window_s: the source names a coincidence module and not its setting",
+  "paths[4].logic.window_s: the source gives the length of such signals, not a window",
+  "paths[5].budget_share: the source reserves no share of a rate budget for this run mode",
+  "rate_estimate.source_class: the source reports rates and not the kind of sample",
+  "rate_estimate.columns[0].stages[0].pattern_table: the source gives no overlap of the paths",
+  "rate_estimate.columns[1].stages[0].bandwidth_Bps: the source gives two values, with and without the high-energy veto, whose state this column does not hold",
+  "rate_estimate.columns[1].stages[0].pattern_table: the source gives no overlap of the paths",
+  "rate_estimate.columns[2].stages[0].bandwidth_Bps: the source gives the average event size and the largest event rate, not the bandwidth",
+  "rate_estimate.columns[2].stages[0].pattern_table: the source gives no overlap of the paths",
+  "rate_estimate.columns[3].stages[0].bandwidth_Bps: the source gives the average event size and the largest event rate, not the bandwidth",
+  "rate_estimate.columns[3].stages[0].pattern_table: the source gives no overlap of the paths",
+  "rate_estimate.columns[4].stages[0].bandwidth_Bps: the source gives the average event size and the largest event rate, not the bandwidth",
+  "rate_estimate.columns[4].stages[0].pattern_table: the source gives no overlap of the paths",
+  "rate_estimate.columns[5].stages[0].bandwidth_Bps: the source gives the average event size and the largest event rate, not the bandwidth",
+  "rate_estimate.columns[5].stages[0].pattern_table: one path runs, but its bandwidth is not stated",
+  "efficiency_plan[0].bias_check.result.difference: shown in a figure, not given as a number",
+  "efficiency_plan[0].bias_check.result.uncertainty: shown in a figure, not given as a number",
+  "efficiency_plan[0].bias_check.file: the source is a paper and names no file",
+  "efficiency_plan[2].method: the source does not say that an efficiency is measured with this sample",
+  "offline_binding[0].analysis_range.high: the source states no upper end"
+ ],
+ "extension": {
+  "schema": "trigger-design/1",
+  "mode": "new",
+  "conditions": {
+   "variables": [
+    {
+     "name": "operating_mode",
+     "values": [
+      "dark-matter-search",
+      "radon-220",
+      "krypton-83m",
+      "americium-beryllium",
+      "neutron-generator",
+      "led",
+      "trigger-disabled"
+     ]
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:1906.00819"
+   ]
+  },
+  "prescale_columns": [
+   {
+    "id": "dark_matter_search",
+    "intervals": {
+     "operating_mode": {
+      "values": [
+       "dark-matter-search"
+      ]
+     }
+    },
+    "prescales": {
+     "channel_self_trigger": 1,
+     "led_external_trigger": 0,
+     "s1_trigger": 1,
+     "s2_trigger": 1,
+     "all_pulses": 0
+    },
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ],
+    "notes": "0 and 1 state which paths this operating mode uses; the source has no prescales."
+   },
+   {
+    "id": "radon_220_calibration",
+    "intervals": {
+     "operating_mode": {
+      "values": [
+       "radon-220"
+      ]
+     }
+    },
+    "prescales": {
+     "channel_self_trigger": 1,
+     "led_external_trigger": 0,
+     "s1_trigger": 1,
+     "s2_trigger": 1,
+     "all_pulses": 0
+    },
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ],
+    "notes": "0 and 1 state which paths this operating mode uses; the source has no prescales."
+   },
+   {
+    "id": "krypton_83m_calibration",
+    "intervals": {
+     "operating_mode": {
+      "values": [
+       "krypton-83m"
+      ]
+     }
+    },
+    "prescales": {
+     "channel_self_trigger": 1,
+     "led_external_trigger": 0,
+     "s1_trigger": 1,
+     "s2_trigger": 1,
+     "all_pulses": 0
+    },
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ],
+    "notes": "0 and 1 state which paths this operating mode uses; the source has no prescales."
+   },
+   {
+    "id": "americium_beryllium_calibration",
+    "intervals": {
+     "operating_mode": {
+      "values": [
+       "americium-beryllium"
+      ]
+     }
+    },
+    "prescales": {
+     "channel_self_trigger": 1,
+     "led_external_trigger": 0,
+     "s1_trigger": 1,
+     "s2_trigger": 1,
+     "all_pulses": 0
+    },
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ],
+    "notes": "0 and 1 state which paths this operating mode uses; the source has no prescales."
+   },
+   {
+    "id": "neutron_generator_calibration",
+    "intervals": {
+     "operating_mode": {
+      "values": [
+       "neutron-generator"
+      ]
+     }
+    },
+    "prescales": {
+     "channel_self_trigger": 1,
+     "led_external_trigger": 0,
+     "s1_trigger": 1,
+     "s2_trigger": 1,
+     "all_pulses": 0
+    },
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ],
+    "notes": "0 and 1 state which paths this operating mode uses; the source has no prescales."
+   },
+   {
+    "id": "led_calibration",
+    "intervals": {
+     "operating_mode": {
+      "values": [
+       "led"
+      ]
+     }
+    },
+    "prescales": {
+     "channel_self_trigger": 0,
+     "led_external_trigger": 1
+    },
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ],
+    "notes": "0 and 1 state which paths this operating mode uses; the source has no prescales."
+   },
+   {
+    "id": "trigger_disabled",
+    "intervals": {
+     "operating_mode": {
+      "values": [
+       "trigger-disabled"
+      ]
+     }
+    },
+    "prescales": {
+     "channel_self_trigger": 1,
+     "led_external_trigger": 0,
+     "s1_trigger": 0,
+     "s2_trigger": 0,
+     "all_pulses": 1
+    },
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ],
+    "notes": "0 and 1 state which paths this operating mode uses; the source has no prescales."
+   }
+  ],
+  "graph": {
+   "evidence_ids": [
+    "arxiv:1906.00819"
+   ],
+   "notes": "Every channel triggers itself, all pulses go to a database, and a software trigger finds events there. The successor system in arXiv:2212.11032 has no software trigger and is not encoded here.",
+   "stages": [
+    {
+     "id": "channel_digitization",
+     "kind": "front-end-self-trigger",
+     "streaming": true,
+     "after": [],
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ],
+     "inputs": [
+      {
+       "name": "amplified photomultiplier waveforms",
+       "kind": "primitive"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "bandwidth_Bps": 300000000.0,
+      "latency_s": 1.022e-05,
+      "evidence_ids": [
+       "arxiv:1906.00819"
+      ],
+      "notes": "bandwidth_Bps: largest readout rate of the complete system. latency_s: input delay of the digitizers, within which the high-energy veto must decide."
+     },
+     "dead_time": {
+      "model": "throttled",
+      "evidence_ids": [
+       "arxiv:1906.00819"
+      ],
+      "notes": "A full digitizer memory inhibits all boards until it is read; in some calibration modes a high-energy veto inhibits them for a fixed time."
+     }
+    },
+    {
+     "id": "muon_veto_trigger",
+     "kind": "hardware",
+     "after": [],
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ],
+     "inputs": [
+      {
+       "name": "photomultiplier signals of the water Cherenkov detector",
+       "kind": "primitive"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "rate_hz": "unknown",
+      "bandwidth_Bps": "unknown",
+      "evidence_ids": [
+       "arxiv:1906.00819"
+      ]
+     },
+     "dead_time": {
+      "model": "unknown",
+      "evidence_ids": [
+       "arxiv:1906.00819"
+      ]
+     },
+     "notes": "Separate readout; the data of the two detectors are combined in the analysis."
+    },
+    {
+     "id": "pulse_database",
+     "kind": "buffer",
+     "after": [
+      "channel_digitization"
+     ],
+     "evidence_ids": [
+      "arxiv:1906.00819",
+      "arxiv:2212.11032"
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "buffer_s": 21600,
+      "buffer_bytes": "unknown",
+      "evidence_ids": [
+       "arxiv:1906.00819"
+      ],
+      "notes": "buffer_s: time for which data are kept in dark matter data taking; in calibration they are dropped once processed. An early warning of a supernova stops the deletion."
+     },
+     "dead_time": {
+      "model": "unknown",
+      "evidence_ids": [
+       "arxiv:1906.00819"
+      ]
+     }
+    },
+    {
+     "id": "software_trigger",
+     "kind": "software",
+     "streaming": true,
+     "after": [
+      "pulse_database"
+     ],
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ],
+     "inputs": [
+      {
+       "name": "time stamp and channel number of each pulse",
+       "kind": "primitive"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "cpu_s_per_event": "unknown",
+      "storage_or_downlink_Bps": "unknown",
+      "evidence_ids": [
+       "arxiv:1906.00819"
+      ]
+     },
+     "dead_time": {
+      "model": "unknown",
+      "evidence_ids": [
+       "arxiv:1906.00819"
+      ],
+      "notes": "Only the truncation of very long events gives dead time."
+     },
+     "unreduced_sample": {
+      "kind": "unreduced",
+      "sizing_plan": "trigger_disabled_sample",
+      "evidence_ids": [
+       "arxiv:1906.00819"
+      ],
+      "columns": [
+       {
+        "column": "dark_matter_search",
+        "fraction": 0,
+        "evidence_ids": [
+         "arxiv:1906.00819"
+        ]
+       },
+       {
+        "column": "radon_220_calibration",
+        "fraction": 0,
+        "evidence_ids": [
+         "arxiv:1906.00819"
+        ]
+       },
+       {
+        "column": "krypton_83m_calibration",
+        "fraction": 0,
+        "evidence_ids": [
+         "arxiv:1906.00819"
+        ]
+       },
+       {
+        "column": "americium_beryllium_calibration",
+        "fraction": 0,
+        "evidence_ids": [
+         "arxiv:1906.00819"
+        ]
+       },
+       {
+        "column": "neutron_generator_calibration",
+        "fraction": 0,
+        "evidence_ids": [
+         "arxiv:1906.00819"
+        ]
+       },
+       {
+        "column": "trigger_disabled",
+        "fraction": 1,
+        "evidence_ids": [
+         "arxiv:1906.00819"
+        ]
+       }
+      ],
+      "notes": "In the other modes the data between events are discarded."
+     },
+     "notes": "Never reads the waveforms."
+    },
+    {
+     "id": "event_file_building",
+     "kind": "software",
+     "after": [
+      "software_trigger",
+      "pulse_database"
+     ],
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ],
+     "inputs": [
+      {
+       "name": "start and end time of each event",
+       "kind": "object"
+      },
+      {
+       "name": "all pulses inside the event times, read from the pulse database",
+       "kind": "primitive"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "storage_or_downlink_Bps": "unknown",
+      "evidence_ids": [
+       "arxiv:1906.00819"
+      ]
+     },
+     "dead_time": {
+      "model": "unknown",
+      "evidence_ids": [
+       "arxiv:1906.00819"
+      ]
+     }
+    }
+   ],
+   "streams": [
+    {
+     "id": "events",
+     "event_content": "digitized waveforms of all pulses in the event window",
+     "event_size_bytes": 1680000.0,
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ],
+     "notes": "Average in dark matter search mode; the source gives other sizes for the other modes."
+    },
+    {
+     "id": "continuous_pulses",
+     "event_content": "all self-triggered pulses, without event building",
+     "event_size_bytes": "unknown",
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ]
+    },
+    {
+     "id": "led_waveforms",
+     "event_content": "externally triggered waveforms of all channels",
+     "event_size_bytes": 300000.0,
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ]
+    },
+    {
+     "id": "muon_veto_records",
+     "event_content": "waveforms of the muon veto photomultipliers",
+     "event_size_bytes": "unknown",
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ]
+    }
+   ]
+  },
+  "paths": [
+   {
+    "id": "channel_self_trigger",
+    "stage": "channel_digitization",
+    "class": "self-trigger-channel",
+    "role": "physics",
+    "seeds": [],
+    "logic": {
+     "op": "threshold",
+     "variable": "channel_pulse_height",
+     "comparison": ">=",
+     "value": 15,
+     "unit": "ADC counts",
+     "notes": "Value of the majority of the channels; noisy channels have a higher one.",
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ]
+    },
+    "probed_variables": [
+     "channel_pulse_height"
+    ],
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ]
+   },
+   {
+    "id": "led_external_trigger",
+    "stage": "channel_digitization",
+    "class": "external",
+    "role": "calibration",
+    "seeds": [],
+    "streams": [
+     "led_waveforms"
+    ],
+    "logic": {
+     "op": "external",
+     "signal": "periodic trigger from the crate controller",
+     "cut_variables": []
+    },
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ]
+   },
+   {
+    "id": "muon_veto_coincidence",
+    "stage": "muon_veto_trigger",
+    "class": "time-window-multiplicity",
+    "role": "monitoring",
+    "seeds": [],
+    "streams": [
+     "muon_veto_records"
+    ],
+    "logic": {
+     "op": "k-of-n",
+     "k": "unknown",
+     "n": "unknown",
+     "window_s": "unknown",
+     "cut_variables": [
+      "muon_veto_pulse_height"
+     ]
+    },
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ]
+   },
+   {
+    "id": "s1_trigger",
+    "stage": "software_trigger",
+    "class": "time-window-multiplicity",
+    "role": "physics",
+    "seeds": [
+     "channel_self_trigger"
+    ],
+    "streams": [
+     "events"
+    ],
+    "logic": {
+     "op": "window-multiplicity",
+     "minimum_multiplicity": 50,
+     "window_s": 1e-07,
+     "cut_variables": [
+      "s1_pulse_count"
+     ],
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ]
+    },
+    "probed_variables": [
+     "s1_pulse_count"
+    ],
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ]
+   },
+   {
+    "id": "s2_trigger",
+    "stage": "software_trigger",
+    "class": "time-window-multiplicity",
+    "role": "physics",
+    "seeds": [
+     "channel_self_trigger"
+    ],
+    "streams": [
+     "events"
+    ],
+    "logic": {
+     "op": "window-multiplicity",
+     "minimum_multiplicity": 60,
+     "window_s": "unknown",
+     "cut_variables": [
+      "s2_pulse_count"
+     ],
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ],
+     "notes": "The source says that such a signal can last several microseconds."
+    },
+    "probed_variables": [
+     "s2_pulse_count"
+    ],
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ]
+   },
+   {
+    "id": "all_pulses",
+    "stage": "software_trigger",
+    "class": "event",
+    "role": "unbiased",
+    "seeds": [
+     "channel_self_trigger"
+    ],
+    "streams": [
+     "continuous_pulses"
+    ],
+    "logic": {
+     "op": "accept"
+    },
+    "budget_share": "unknown",
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ],
+    "notes": "Special run mode with the software trigger disabled: everything is kept."
+   }
+  ],
+  "rate_estimate": {
+   "source_class": "unknown",
+   "columns": [
+    {
+     "column": "dark_matter_search",
+     "stages": [
+      {
+       "stage": "software_trigger",
+       "or_rate_hz": 5,
+       "bandwidth_Bps": 8333333.333333333,
+       "pattern_table": "unknown",
+       "evidence_ids": [
+        "arxiv:1906.00819"
+       ],
+       "notes": "Background event rate and output data stream, both approximate."
+      }
+     ]
+    },
+    {
+     "column": "radon_220_calibration",
+     "stages": [
+      {
+       "stage": "software_trigger",
+       "or_rate_hz": 100,
+       "bandwidth_Bps": "unknown",
+       "pattern_table": "unknown",
+       "evidence_ids": [
+        "arxiv:1906.00819"
+       ],
+       "notes": "Largest event rate of this operating mode."
+      }
+     ]
+    },
+    {
+     "column": "krypton_83m_calibration",
+     "stages": [
+      {
+       "stage": "software_trigger",
+       "or_rate_hz": 200,
+       "bandwidth_Bps": "unknown",
+       "pattern_table": "unknown",
+       "evidence_ids": [
+        "arxiv:1906.00819"
+       ],
+       "notes": "Largest event rate of this operating mode."
+      }
+     ]
+    },
+    {
+     "column": "americium_beryllium_calibration",
+     "stages": [
+      {
+       "stage": "software_trigger",
+       "or_rate_hz": 11,
+       "bandwidth_Bps": "unknown",
+       "pattern_table": "unknown",
+       "evidence_ids": [
+        "arxiv:1906.00819"
+       ],
+       "notes": "Largest event rate of this operating mode."
+      }
+     ]
+    },
+    {
+     "column": "neutron_generator_calibration",
+     "stages": [
+      {
+       "stage": "software_trigger",
+       "or_rate_hz": 30,
+       "bandwidth_Bps": "unknown",
+       "pattern_table": "unknown",
+       "evidence_ids": [
+        "arxiv:1906.00819"
+       ],
+       "notes": "Largest event rate of this operating mode."
+      }
+     ]
+    },
+    {
+     "column": "led_calibration",
+     "stages": [
+      {
+       "stage": "channel_digitization",
+       "or_rate_hz": 450,
+       "bandwidth_Bps": "unknown",
+       "pattern_table": "unknown",
+       "evidence_ids": [
+        "arxiv:1906.00819"
+       ],
+       "notes": "Largest event rate of this operating mode."
+      }
+     ]
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:1906.00819"
+   ],
+   "notes": "Event rates that the source reports for each operating mode."
+  },
+  "efficiency_plan": [
+   {
+    "id": "s2_efficiency_from_simulated_waveforms",
+    "path": "s2_trigger",
+    "method": "waveform-injection",
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ],
+    "injection": {
+     "what": "simulated waveforms of the delayed signal at several depths",
+     "where": "input of the software trigger, in simulation",
+     "rate_hz": "not-applicable",
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ],
+     "notes": "Nothing is injected into live data, so a rate does not apply."
+    },
+    "bias_check": {
+     "status": "done",
+     "method": "difference to the efficiency measured with a radon-220 source near the cathode",
+     "result": {
+      "difference": "unknown",
+      "uncertainty": "unknown",
+      "evidence_ids": [
+       "arxiv:1906.00819"
+      ]
+     },
+     "file": "unknown",
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ]
+    }
+   },
+   {
+    "id": "s2_efficiency_in_s1_triggered_events",
+    "path": "s2_trigger",
+    "method": "orthogonal-reference",
+    "reference_path": "s1_trigger",
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ],
+    "both_fired_rule": "fraction of the events with a prompt-signal trigger in which the delayed signal also triggered",
+    "notes": "Radon-220 calibration events near the cathode."
+   },
+   {
+    "id": "trigger_disabled_sample",
+    "path": "s2_trigger",
+    "method": "unknown",
+    "reference_path": "all_pulses",
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ],
+    "notes": "The source keeps this sample to study signals below the threshold. It does not say that the trigger efficiency is measured with it and gives no sizing."
+   }
+  ],
+  "offline_binding": [
+   {
+    "id": "s2_analysis_threshold",
+    "variable": "offline_s2_area",
+    "unit": "photoelectrons",
+    "trigger_variables": [
+     "s2_pulse_count"
+    ],
+    "paths": [
+     "s2_trigger"
+    ],
+    "analysis_range": {
+     "low": 200,
+     "high": "unknown",
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ]
+    },
+    "cut": {
+     "low": 200,
+     "evidence_ids": [
+      "arxiv:1906.00819"
+     ]
+    },
+    "evidence_ids": [
+     "arxiv:1906.00819"
+    ],
+    "notes": "The source gives the turn-on as a figure and a lower bound of the efficiency at the cut."
+   }
+  ]
+ }
+}

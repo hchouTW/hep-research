@@ -1,0 +1,223 @@
+{
+ "optimism_mean": 2.777777777772846e-06,
+ "optimism_spread": 0.0025177560534770287,
+ "optimism_uncertainty_reported": 0.002507592672718738,
+ "repetitions": [
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": 0.0003055555555555589,
+   "optimism_uncertainty": 0.002507033164740185,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8800768419489007
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": 0.002083333333333326,
+   "optimism_uncertainty": 0.002507935483602626,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8774231654783125
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": 0.00426111111111116,
+   "optimism_uncertainty": 0.0025068436121927257,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8688393419489007
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": 0.0006055555555555259,
+   "optimism_uncertainty": 0.0025078656639259058,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8754827243018419
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": 0.0026222222222221925,
+   "optimism_uncertainty": 0.0025076628048461705,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8822459595959595
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": 0.0030222222222222594,
+   "optimism_uncertainty": 0.0025061987714475693,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8699761066547831
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": 0.003461111111111026,
+   "optimism_uncertainty": 0.00250836926494955,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8743511066547831
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -0.0010000000000000009,
+   "optimism_uncertainty": 0.0025071932908429257,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8802496360665477
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -0.0005833333333332691,
+   "optimism_uncertainty": 0.0025078076457813172,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8884584595959595
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -0.0018444444444445374,
+   "optimism_uncertainty": 0.0025077124365785563,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8730371360665478
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -0.0006611111111111123,
+   "optimism_uncertainty": 0.00250800573617704,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.879388606654783
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": 0.0020111111111110747,
+   "optimism_uncertainty": 0.0025077194306327524,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8847981654783125
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -0.004466666666666619,
+   "optimism_uncertainty": 0.0025079638159380274,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8791481654783124
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -0.0030222222222222594,
+   "optimism_uncertainty": 0.0025082562832145286,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8594503713606654
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -0.0038277777777777633,
+   "optimism_uncertainty": 0.002508252441786402,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8820878713606654
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -0.0037222222222222934,
+   "optimism_uncertainty": 0.0025079575605206025,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8903672831253713
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -0.0005888888888889721,
+   "optimism_uncertainty": 0.0025066270165348954,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8864040478312536
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": 0.0013555555555556653,
+   "optimism_uncertainty": 0.0025075582806568615,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8808643419489007
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": 0.0004444444444444695,
+   "optimism_uncertainty": 0.0025079175230584894,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8745334595959595
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": 0.004122222222222249,
+   "optimism_uncertainty": 0.0025067118030778295,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.884251106654783
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -0.0023499999999999632,
+   "optimism_uncertainty": 0.0025074630213599066,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8815547831253713
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -0.0017388888888889564,
+   "optimism_uncertainty": 0.002507139222956495,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.888453312537136
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -9.444444444439704e-05,
+   "optimism_uncertainty": 0.0025084335505611405,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8791702243018419
+  },
+  {
+   "threshold_gev": 1.65,
+   "content": "regional",
+   "feasible": true,
+   "optimism": -0.0003277777777778157,
+   "optimism_uncertainty": 0.002507596319867202,
+   "variations_hold": true,
+   "largest_use_of_the_allowed_value": 0.8733062537136066
+  }
+ ]
+}

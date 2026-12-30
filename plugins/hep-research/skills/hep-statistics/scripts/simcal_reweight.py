@@ -115,13 +115,15 @@ def required_points_missing(ev, contract, plan, points) -> list:
     from core.simcal import kernel_check
     from core.simulator_inference.engine import emulator
     out = []
-    spots = kernel_check.missing_spot_checks(points, kernel_check.required_spot_checks(contract, plan), "P0")
+    bounds = kernel_check.sampling_bounds(contract)
+    spots = kernel_check.missing_spot_checks(points, kernel_check.required_spot_checks(contract, plan), "P0",
+                                             bounds)
     if spots:
         out.append({"code": "g4l.spot_checks_missing", "message": f"the section 5.4 spot checks {spots} are not among "
                     "--points (section 8.2 note 1; they cannot be omitted)"})
         return out
     worst = kernel_check.default_points(ev, contract, plan)[0]
-    if not any(emulator._same_point(p, worst, list(worst)) for p in points):
+    if not any(emulator._same_point(p, worst, list(worst), bounds) for p in points):
         out.append({"code": "g4l.worst_ess_missing", "message": f"the worst-ESS point {worst} of P0's scan is not among "
                     "--points (section 8.2 note 1: >= 3 theta' including the worst-ESS point within the prior)"})
     return out

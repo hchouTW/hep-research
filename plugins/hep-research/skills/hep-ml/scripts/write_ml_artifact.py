@@ -87,7 +87,8 @@ from core.status import ARTIFACT_LABELS, DEFAULT_LABEL  # noqa: E402
 sys.path.insert(0, str(PLUGIN / "skills" / "hep-ml" / "assets"))
 from hand_over import calibration_labels, calibration_warnings  # noqa: E402  standard library only
 
-LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied", "failed")
+LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied", "failed",
+          "illustrative")  # the last since contracts 3.40.0
 OUTPUT_SEMANTICS = ("probability", "score", "density-ratio", "regression-value", "generated-sample")
 SPLIT_STATUS = {"passed": "pass", "failed": "fail", "incomplete": "not-run"}
 REQUIRED = ("task", "features", "labels", "grouping_key", "training_domain", "model_hash")

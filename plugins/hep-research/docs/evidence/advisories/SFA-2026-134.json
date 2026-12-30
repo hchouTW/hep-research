@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.39.0"
+      },
+      {
+       "fixed": "0.93.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "3710ac62e694706fb68e93c30e094b54a987864e",
     "fixed_commit": "d82f0113bd89fa792f861643f5c9520b32aeeeeb",
-    "introduced_basis": "the commit that computes the limit from the combined standard error of the shift; first release that contains it"
+    "introduced_basis": "the commit that computes the limit from the combined standard error of the shift; first release that contains it",
+    "fixed_basis": "fixed on evidence/raise-weak-records (PR #536), released in 0.93.0"
    }
   }
  ],
@@ -43,7 +47,7 @@
    "producer": [
     "skills/hep-detector/scripts/geant4_benchmarks.py"
    ],
-   "how_to_recognize": "the results of a stopping-power benchmark where relative_se differs from geant4_se / reference_value"
+   "how_to_recognize": "the results of a stopping-power benchmark made with a release before 0.93.0 where relative_se differs from geant4_se / reference_value, and there is no key loss_ratio_response (with that key the output is corrected and the two differ by design)"
   }
  },
  "remedy": "Run geant4_benchmarks.py again on the stored summaries with the fixed version; no Geant4 run is needed.",

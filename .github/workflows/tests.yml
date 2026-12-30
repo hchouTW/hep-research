@@ -113,9 +113,9 @@ jobs:
     # tests/_platform.recording_erfc() holds (glibc 2.34 / 2.39), so on ubuntu-26.04 it would be skipped silently.
     runs-on: ubuntu-24.04
     # AMS optional: check_ams_optional.py on the full plan took 1189 s and over 1200 s on main (runs 43657072905,
-    # 43653363099); its legs allow 1800 s for the check and 40 min for the job (main full-run fix round). Each of the
-    # two shards should take about half; the limits stay until shard times are measured here.
-    timeout-minutes: ${{ startsWith(matrix.part.key, 'ams-optional') && 40 || 30 }}
+    # 43653363099). Its two shards took 17 and 19 min on main (run 52472415787), 27 and over 30 min on PR #542 (run
+    # 52484326603, 41 test modules more), so each has 2400 s, as the relocated legs, and 50 min for the job.
+    timeout-minutes: ${{ startsWith(matrix.part.key, 'ams-optional') && 50 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -147,7 +147,7 @@ jobs:
         run: python -m pip install -r requirements-ci.lock
       - name: ${{ matrix.part.name }}
         env:
-          HEP_AMS_OPTIONAL_TIMEOUT: ${{ startsWith(matrix.part.key, 'ams-optional') && '1800' || '1200' }}
+          HEP_AMS_OPTIONAL_TIMEOUT: ${{ startsWith(matrix.part.key, 'ams-optional') && '2400' || '1200' }}
         run: python tools/run_all_checks.py --no-cli --jobs 4 ${{ matrix.part.args }} --plan ../../ci-plan/plan.json --out ../../check-runs --summary "$GITHUB_STEP_SUMMARY"
       - name: Tool-contract scopes (every scoped operation has a passing contract, task P5.4)
         if: matrix.part.key == 'static' && steps.sel.outputs.run == 'true'

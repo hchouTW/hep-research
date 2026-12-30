@@ -227,8 +227,11 @@ class Robustness(Base):
         self.assertTrue((dest / "out" / "partial.md").exists())
         self.assertFalse((dest / "infra-evidence.json").exists())
         self.assertEqual([p.name for p in self.work.iterdir() if p.name.startswith("run-")], [])
-        code, doc, _ = self.run_plan([("c1", "baseline", 1)])  # a started run is never repeated
-        self.assertEqual(doc["runs"][0]["status"], "done-before")
+        self.assertTrue(rec["interrupted"])  # stopped from outside: repeated once, and the first attempt is kept
+        code, doc, _ = self.run_plan([("c1", "baseline", 1)])
+        self.assertEqual(doc["runs"][0]["status"], "ok")
+        self.assertTrue((self.outputs / "c1__baseline__r1.interrupted-1/record.json").exists())
+        self.assertEqual(self.run_plan([("c1", "baseline", 1)])[1]["runs"][0]["status"], "done-before")
         # killed before the first model turn: infrastructure evidence, retryable
         proc = self.start([("c3", "baseline", 1)])
         self.wait_for(self.outputs / "c3__baseline__r1" / "selftest.json")
@@ -347,6 +350,22 @@ class Plan(Tmp):
             read_credential("api-key", self.wr, creds, 60)
         os.chmod(key, 0o600)
         self.assertEqual(read_credential("api-key", self.wr, creds, 60), ("ANTHROPIC_API_KEY", "k1"))
+
+    def test_token_file_credential(self):
+        """A long-lived setup-token in WR/secrets/claude-token (mode 600), passed as CLAUDE_CODE_OAUTH_TOKEN; no
+        message ever holds the value."""
+        tok, none = self.wr / "secrets" / "claude-token", self.tmp / "absent.json"
+        with self.assertRaisesRegex(CredentialBlocked, "missing"):
+            read_credential("token-file", self.wr, none, 60)
+        tok.parent.mkdir(parents=True)
+        for text, mode, why in (("t-secret", 0o640, "mode 600"), ("t-secret\nx", 0o600, "one line"), ("", 0o600, "one line")):
+            tok.write_text(text)
+            os.chmod(tok, mode)
+            with self.assertRaisesRegex(CredentialBlocked, why) as cm:
+                read_credential("token-file", self.wr, none, 60)
+            self.assertNotIn("t-secret", str(cm.exception))
+        tok.write_text("t-secret\n")
+        self.assertEqual(read_credential("token-file", self.wr, none, 60), ("CLAUDE_CODE_OAUTH_TOKEN", "t-secret"))
 
     def test_auth_classifier_is_explicit(self):
         from e0.stream import Facts

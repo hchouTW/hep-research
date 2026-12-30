@@ -14,7 +14,8 @@
       this command never sees a passphrase and encrypts nothing itself. It refuses (exit 1) while the calibration
       material graders read states the masked key's verdicts (see `disclosures`), unless allowed explicitly
   seal.py check-calibration AUTHOR_EVAL
-      the calibration-disclosure check alone (exit 1 on findings)
+      the calibration-disclosure check alone, and that one constant verdict per class of item scores at most 0.6 (the
+      pass mark is 0.85); exit 1 on findings
 
 Exit codes: 0 ok; 1 verification failed; 2 bad input.
 """
@@ -155,10 +156,25 @@ def disclosures(priv: Path) -> list:
     return out
 
 
+def constant_score(priv: Path) -> float | None:
+    """The best calibration score of a grader that gives every item of a class (finding, query, observation) one verdict."""
+    keyf, by = priv / "calibration-key" / "expected.json", {}
+    if not keyf.is_file() or not (priv / "calibration" / "items").is_dir():
+        return None
+    key = {g["item"]: str(g.get("verdict")) for g in json.loads(keyf.read_text(encoding="utf-8")).get("grades") or [] if isinstance(g, dict) and "item" in g}
+    for f in (priv / "calibration" / "items").glob("*.json"):
+        d = load_json(f, "calibration item")
+        if d.get("item") in key:
+            by.setdefault(d.get("cls", "finding"), []).append(key[d["item"]])
+    n = sum(map(len, by.values()))
+    return round(sum(max(v.count(x) for x in v) for v in by.values()) / n, 3) if n else None
+
+
 def cmd_check_calibration(a) -> int:
-    _, priv = parts(Path(a.eval))
-    found = disclosures(priv)
-    return emit({"status": "findings" if found else "ok", "disclosures": found}, FAIL if found else OK)
+    priv = parts(Path(a.eval))[1]
+    found, best = disclosures(priv), constant_score(priv)
+    bad = bool(found) or (best is not None and best > 0.6)
+    return emit({"status": "findings" if bad else "ok", "disclosures": found, "best_constant_score": best}, FAIL if bad else OK)
 
 
 def strays(ev: Path) -> list:

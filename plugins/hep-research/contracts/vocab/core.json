@@ -1,5 +1,5 @@
 {
- "contracts_version": "3.39.0",
+ "contracts_version": "3.41.0",
  "note": "Core vocabularies. Profiles extend them only with namespaced terms '<namespace>:<term>' declared in profile.json vocabulary_extensions. Unknown un-namespaced terms are rejected.",
  "vocabularies": {
   "levels": {
@@ -53,7 +53,9 @@
    "projection": "A projection to another exposure or data set (S2), never a result; fails the publication gate",
    "outside-validated-range": "Produced beyond a tool's validated-range cap with --allow-outside-validated-range (S7); fails the publication gate without a validation record",
    "optimization-biased": "A result whose selection or binning was optimized on the same data it is evaluated on, without held-out or full-procedure calibration; unresolved at the publication gate until the calibration is attached (contracts 3.32.0)",
-   "component-unclosed": "Produced with a user-defined model, prior, statistic or other registered component whose injection-and-recovery closure is not attached; unresolved at the publication gate (contracts 3.32.0)"
+   "component-unclosed": "Produced with a user-defined model, prior, statistic or other registered component whose injection-and-recovery closure is not attached; unresolved at the publication gate (contracts 3.32.0)",
+   "illustrative": "A structure-only encoding, never a result; sticky, fails the publication gate (contracts 3.40.0)",
+   "provisional": "A trigger design or rate table whose rates come from simulation; not sticky, no gate (contracts 3.40.0)"
   },
   "dataset_statuses": {
    "published": "Formally published",

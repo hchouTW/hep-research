@@ -1,5 +1,5 @@
 {
- "contract_version": "3.39.0",
+ "contract_version": "3.41.0",
  "artifact_id": "fixture-synthetic-design-spec",
  "artifact_type": "design-spec",
  "objective": "SYNTHETIC structural fixture; values are placeholders, not physics",
@@ -9,7 +9,7 @@
  },
  "versions": {
   "plugin": "0.36.0",
-  "contracts": "3.39.0",
+  "contracts": "3.41.0",
   "profiles": {}
  },
  "provenance": {

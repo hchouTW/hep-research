@@ -1,0 +1,83 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-204",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "CLS-ASYMPTOTIC-TAIL"
+ ],
+ "summary": "The observed asymptotic CLs limit could be wrong when, at a signal strength inside the search, the data lie more than about 7 sigma below the background-only Asimov data set. This holds for data far below the background and, with shared nuisance parameters, for ordinary data: intervals.py cls, likelihood_limits.py multibin-limit and shape-limit and expected_bands.py asymptotic-limit-bands printed a limit too low or much too high, with exit 0. Expected limits, CLs+b limits, pcl and toy limits are not affected.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/likelihood_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.5.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "30cc4df5267bd69bb7ad4a01fae82c1bfeaa1072",
+    "introduced_basis": "the asymptotic CLs was added in this commit; 0.5.0 and 0.93.0 were run and print the same wrong number",
+    "fixed_commit": "8c55a85ecd4a4219bff33e99286b23aa24d15fbf",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/intervals.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
+    "introduced_basis": "the command cls was added in this commit; 0.81.0 and 0.93.0 were run and print the same wrong number",
+    "fixed_commit": "8c55a85ecd4a4219bff33e99286b23aa24d15fbf",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "observed asymptotic CLs upper limits"
+  ],
+  "bias": "in both directions: for counts, up to 2 % from 7 to 8 sigma, from almost 0 to 5 times the limit from 8 to 9 sigma, and up to several hundred times the limit beyond; for ordinary data with shared nuisances 3.6 to 6.3 times too high in the three cards found",
+  "trigger": "(q - q_A) / (2 sqrt(q_A)) above about 7 at a signal strength inside the search range, q and q_A being q-tilde on the data and on the Asimov data set: a deep deficit with a well-known background, or several templates that share nuisance parameters"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py",
+    "core/stats/likelihood_limits.py",
+    "skills/hep-statistics/scripts/expected_bands.py"
+   ],
+   "how_to_recognize": "an observed asymptotic CLs limit whose CLs+b limit lies below the median expected CLs+b limit: clsb_upper_limit below expected_clsb.median (intervals.py cls), asymptotic_observed_upper_limit below asymptotic_expected_limits.clsb.median (likelihood_limits.py); the other results are right. An observed CLs limit above its expected median is then almost certainly wrong"
+  }
+ },
+ "remedy": "Repeat the command with the fixed version. If the data lie more than 7 sigma below the background, check the background estimate first.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/8c55a85ecd4a4219bff33e99286b23aa24d15fbf"
+ ]
+}

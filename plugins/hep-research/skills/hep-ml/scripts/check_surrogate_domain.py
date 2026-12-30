@@ -69,7 +69,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # plugin root: cor
 
 STATUSES = ("synthetic", "asimov", "observed", "preliminary", "failed", "unvalidated", "user-supplied",
             "validated-in-scope", "projection", "outside-validated-range",
-            "optimization-biased", "component-unclosed")  # contracts/vocab/core.json artifact_statuses
+            "optimization-biased", "component-unclosed", "illustrative", "provisional")  # contracts/vocab/core.json artifact_statuses
 MIN_HELD_OUT = 10
 EIGEN_RTOL = 1e-10  # eigenvalues below this fraction of the largest are treated as zero variance
 CONSTANT_RTOL = 1e-12  # a feature whose spread is below this (relative to its magnitude) is constant

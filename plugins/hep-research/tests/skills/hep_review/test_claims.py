@@ -20,15 +20,17 @@ sys.path.insert(0, str(ROOT / "skills" / "hep-review" / "scripts"))
 from hep_review_support import coordinator as K  # noqa: E402
 from hep_review_support import evaluation as E  # noqa: E402
 
-SCOPE = {"domain": "statistics", "method": "assumption-check+recompute", "format": "text+json", "host":
-         "claude-code-cli-macos", "tier": "R2", "material": "single page, up to 3 planted defects"}
+SCOPE = {"domain": "statistics", "method": "assumption-check+recompute", "format": "text+json",
+         "requires": E.requirements("R2"), "tier": "R2", "material": "single page, up to 3 planted defects"}
 BINDING = {"policy": "frozen-protocol g2x", "rubric": "grader-instructions g2x", "gold": "commitments a1201a0a",
            "suite": "g2x", "case_distribution": {"C01": 8, "C02": 4, "C03": 2, "C04": 2},
            "trial_plan": "3 per instance, 48"}
 
 
 def gate(report: str, kind: str = "pilot", **changes) -> dict:
-    return {"engineering_gate": True, "graders_calibrated": True, "report": report, "kind": kind} | changes
+    return {"engineering_gate": True, "graders_calibrated": True, "report": report, "kind": kind,
+            "results": {"defect_detection": "37/39"}, "binding": BINDING, "limitations": ["one suite"],
+            "measured_at": "9c499a24", "measured_on": [E.measured_on(K.load_host_profile())]} | changes
 
 
 def parts(**changes):
@@ -51,7 +53,7 @@ def claim(state="experimental"):
 class Fingerprint(unittest.TestCase):
     def test_parts_name_what_the_capability_depends_on(self):
         p = parts()
-        for key in ("host_capabilities_digest", "packet_template_digest", "validator_version", "reader_digest",
+        for key in ("host_requirements_digest", "packet_template_digest", "validator_version", "reader_digest",
                     "hash_profile", "model"):
             self.assertIn(key, p)
         self.assertEqual(p["model"], {"alias": "opus", "pinned": "unknown", "date": "2026-10-29"})
@@ -59,12 +61,12 @@ class Fingerprint(unittest.TestCase):
     def test_every_part_change_changes_the_fingerprint(self):
         base = E.fingerprint(parts())
         self.assertEqual(base, E.fingerprint(parts()))
-        for key, value in (("host_capabilities_digest", "1" * 64), ("packet_template_digest", "0" * 64),
+        for key, value in (("host_requirements_digest", "1" * 64), ("packet_template_digest", "0" * 64),
                            ("validator_version", "9.9.9"), ("reader_digest", "2" * 64),
                            ("hash_profile", ["other/1"]), ("model", {"alias": "x", "pinned": True, "date": "d"})):
             self.assertNotEqual(base, E.fingerprint(parts(**{key: value})), key)
 
-    def test_host_notes_do_not_move_the_fingerprint_but_capabilities_do(self):
+    def test_host_notes_do_not_move_the_profile_digest_but_capabilities_do(self):
         host = K.load_host_profile()
         noted = copy.deepcopy(host)
         noted["note"] = "reworded"

@@ -42,6 +42,23 @@ class Digitize(unittest.TestCase):
                 expected[at] += count
         self.assertEqual([row[3] for row in channels], expected)
 
+    def test_dark_counts_above_the_sampler_limit_are_refused_by_the_job_check(self):
+        """rate x gate above rng.POISSON_MEAN_LIMIT: refused by check_job, which every digitizer runs before it draws or calls g4sim_digi."""
+        at_limit, above = copy.deepcopy(JOB), copy.deepcopy(JOB)
+        at_limit["sensor"].update(dark_rate_per_ns=1e4, gate_ns=1e8)
+        above["sensor"].update(dark_rate_per_ns=0.05, gate_ns=2 ** 53)
+        digitize.check_job(at_limit)
+        for run in (digitize.check_job, lambda job: digitize.digitize(job, ROWS)):
+            with self.assertRaises(digitize.DigiError) as caught:
+                run(above)
+            self.assertEqual(caught.exception.code, "dark-counts")
+            self.assertIn("dark_rate_per_ns x gate_ns", str(caught.exception))
+            self.assertIn("1e+12", str(caught.exception))
+        for rate, gate in (("0.05", 2 ** 53), (None, 1e300), (float("inf"), 1.0), (float("nan"), 1e300), (10 ** 400, 0.5), (-1.0, 1e300)):
+            other = copy.deepcopy(JOB)  # not a finite product: left to the checks that already refuse it
+            other["sensor"].update(dark_rate_per_ns=rate, gate_ns=gate)
+            digitize.check_job(other)
+
     def test_refusals(self):
         for change, code in ((lambda j: j.update(schema="x"), "schema"), (lambda j: j.update(channels=["a", "a"]), "channels"),
                              (lambda j: j["efficiencies"].update({"0": [0.7, 0.6]}), "efficiencies"),

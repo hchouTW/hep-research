@@ -3,6 +3,9 @@
 
     make_claims.py pilot     the pilot-checked-scope claim from G2, g2h and g2x
     make_claims.py g3        both claims: the pilot one and the evaluated-scope claim measured by G3
+    make_claims.py migrate DATE
+                             replace scope.host of the shipped claims by the capabilities their tier requires
+                             (evaluation.migrate_scope); the host they were measured on is kept in the event
     make_claims.py reassess DATE
                              keep the shipped claims and pass each through evaluation.reassess_if_changed against the
                              present code and host (a live claim whose fingerprint changed moves to
@@ -44,12 +47,15 @@ def parts_at(commit: str) -> dict:
     """The fingerprint parts of the tree a claim was measured on, read from the repository history."""
     sup = "skills/hep-review/scripts/hep_review_support/"
     names = _reader_files_at(commit)
-    return E.fingerprint_parts(
-        **MODEL, host=json.loads(_show(commit, "skills/hep-review/assets/host_profile.json")),
-        packet=_constant(_show(commit, sup + "coordinator.py"), "PACKET"),
+    parts = E.fingerprint_parts(
+        **MODEL, packet=_constant(_show(commit, sup + "coordinator.py"), "PACKET"),
         validator_version=_constant(_show(commit, "contracts/hep_review.py"), "LATEST_VALIDATOR"),
         reader=E.reader_digest({name: _show(commit, sup + name) for name in names},
                                names=names))
+    # until 2026-12-25 the host part was the digest of the whole profile
+    del parts["host_requirements_digest"]
+    host = json.loads(_show(commit, "skills/hep-review/assets/host_profile.json"))
+    return parts | {"host_capabilities_digest": E.host_capabilities_digest(host)}
     # the reader files of that commit, not of today (a reader module added later did not exist then)
 
 
@@ -84,8 +90,7 @@ def pilot_claim() -> dict:
                    "reviewers and two of three grader runs are the same model family",
                    "Claude wrote the G2/g2h oracles and every authoring brief; Codex gold is author self-assessment",
                    "3 trials per instance with identical packets: 141 trials are 47 cases"]
-    c = E.make_claim("hep-review/statistics-single-page", scope, binding, results=results, limitations=limitations,
-                     parts=parts_at(SINGLE_PAGE_MEASURED_AT), measured_at=SINGLE_PAGE_MEASURED_AT)
+    c = E._new_claim("hep-review/statistics-single-page", scope, binding, results, limitations, parts_at(SINGLE_PAGE_MEASURED_AT), SINGLE_PAGE_MEASURED_AT)
     c = E.transition(c, "pilot-checked-scope", at="2026-10-29",
                      evidence={"engineering_gate": True, "graders_calibrated": True, "kind": "pilot",
                                "report": "docs/dev/hep-review/g2h-report.md (and g2-report.md, g2x-report.md)"})
@@ -115,8 +120,7 @@ def g3_claim() -> dict:
                    "Codex gold is author self-assessment carried by executable oracles; Claude wrote the brief",
                    "reviewers share a scratch folder: one reviewer's scratch file was overwritten by another's "
                    "(noticed and discarded); no-other-evaluations-seen is advisory"]
-    c = E.make_claim("hep-review/statistics-multi-step", scope, binding, results=results, limitations=limitations,
-                     parts=parts_at(G3_MEASURED_AT), measured_at=G3_MEASURED_AT)
+    c = E._new_claim("hep-review/statistics-multi-step", scope, binding, results, limitations, parts_at(G3_MEASURED_AT), G3_MEASURED_AT)
     evidence = {"engineering_gate": True, "graders_calibrated": True, "kind": "held-out-evaluation",
                 "report": "docs/dev/hep-review/g3-report.md"}
     return E.reassess_if_changed(E.transition(c, "evaluated-scope", evidence=evidence, at="2026-10-29"),
@@ -130,18 +134,21 @@ def reassessed(at: str) -> list[dict]:
     for c in json.loads(REGISTRY.read_text(encoding="utf-8"))["claims"]:
         m = c["fingerprint_parts"]["model"]
         now = E.fingerprint_parts(model_alias=m["alias"], model_pinned=m["pinned"] is True, date=m["date"],
-                                  host=E.host_for_claim(c))
+                                  tier=c["scope"]["tier"])
         out.append(E.reassess_if_changed(c, now, at=at))
     return out
 
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    if argv not in (["pilot"], ["g3"]) and not (len(argv) == 2 and argv[0] == "reassess"):
+    if argv not in (["pilot"], ["g3"]) and not (len(argv) == 2 and argv[0] in ("reassess", "migrate")):
         print(__doc__)
         return 2
     if argv[0] == "reassess":
         claims = reassessed(argv[1])
+    elif argv[0] == "migrate":
+        claims = [E.migrate_scope(c, [E.K.load_host_profile(profile_id=c["scope"]["host"])], at=argv[1])
+                  for c in json.loads(REGISTRY.read_text(encoding="utf-8"))["claims"]]
     else:
         claims = [pilot_claim()] + ([g3_claim()] if argv == ["g3"] else [])
     REGISTRY.write_text(json.dumps({"note": "written by docs/dev/hep-review/g3/make_claims.py through the claim "
