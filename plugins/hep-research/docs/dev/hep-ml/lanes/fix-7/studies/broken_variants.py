@@ -50,6 +50,7 @@ VARIANTS = [
     ("root: a TTree is read with arrays()", FORMULAS, READER, 'if found.classname == "ROOT::RNTuple" and set(name)', "if set(name)"),
     ("root: a TTree is read with arrays(), both tools", TOOLS, READER, "    return found[name].array(**place)", "    return found.arrays(filter_name=name, **place)[name]"),
     ("root: a colon ends the path of the file", COLON, READER, "uproot.open({str(Path(path).absolute()): None})", "uproot.open(str(path))"),
+    ("root: a colon ends the path in train_bdt.py", COLON, ML + "assets/bdt_inputs.py", "uproot.open({str(path.absolute()): None})", "uproot.open(str(path.absolute()))"),
     # T8-3-M1
     ("bias: not in the calibration block", LEFT, MAPS, "    warnings.extend(text for text in found if text not in warnings)\n", ""),
     ("bias: not on stderr", LEFT, MAPS, '[*out["bias_warnings"], *out["map_warnings"]]', 'out["map_warnings"]'),

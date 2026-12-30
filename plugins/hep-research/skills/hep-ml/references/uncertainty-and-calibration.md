@@ -35,8 +35,8 @@ in the calibration block and on stderr, whatever the top level says.
 What to do with that warning: read the size. Exactly calibrated scores get it in about 1 % of the calls, but a fitted map has the statistical error of its
 fit sample, and the test can find it. With fit and evaluation samples of equal size good maps got the warning in up to 11 % of toy samples
 (temperature, Platt, vector scaling) and in 12 % to 32 % (isotonic); with a rare signal in 8 % (temperature) and 24 % (Platt). So compare the bias with
-the accuracy that the analysis needs, and with the error that the fit sample gives: for an offset about the printed uncertainty times
-the square root of evaluation over fit events. A bias of that size is the noise of the fit, and a larger fit sample makes it go away (Platt: 10 of 300 maps, 1 of
+the accuracy that the analysis needs, and with the error that the fit sample gives: for the offset of a Platt or isotonic map about the
+printed uncertainty times the square root of evaluation over fit events, for a temperature less, because it fits no offset (not measured for a vector map). A bias of that size is the noise of the fit, and a larger fit sample makes it go away (Platt: 10 of 300 maps, 1 of
 100 with ten times the fit events). A much larger one is an error of the scores that the map cannot describe, or another class fraction.
 
 - `inconclusive`: too few events carry the test, or it could not have found a common factor of 1.25 or a factor of 2 in

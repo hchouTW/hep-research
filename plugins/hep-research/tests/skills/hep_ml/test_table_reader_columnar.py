@@ -426,6 +426,8 @@ class RootTests(Folder):
         self.assertEqual(reader.read_table(self.root({"x": [1.0]}, "run.root:7.root"))["x"].tolist(), [1.0])
         self.root({"x": [2.0]}, "good.root", tree="events")
         self.assertEqual(reader.read_table(self.root({"x": [3.0]}, "good.root:events.root"))["x"].tolist(), [3.0])
+        _, parts = bdt_inputs._root_parts(self.dir / "good.root:events.root", ["x"], "events")      # the reader of train_bdt.py opens files itself
+        self.assertEqual([np.asarray(part["x"]).tolist() for part in parts], [[3.0]])
         for name in ("good.root:events", "good.root::events", "good.root::x.root"):     # never good.root and an object in it
             for read in (reader.read_table, reader.table_columns):
                 with self.subTest(name=name, read=read.__name__), self.assertRaises(reader.TableError):

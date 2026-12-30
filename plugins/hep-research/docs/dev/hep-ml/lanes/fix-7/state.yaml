@@ -18,6 +18,8 @@ answers:
   FIX7-R1-m2: {done: "the recorded numbers 0.16 and 0.26; the advisory says that ONNX and TMVA were not run"}
   FIX7-S-M1: {done: "texts give the rates for fitted maps, and what to do with the warning", evidence: "<work root>/lanes/fix-7/review-1-stat"}
   ROOT-ALIASES: {done: "branch confirmed safe; tests and a CHANGELOG line; no ledger entry (follow-ups.md)"}
+  FIX7-R2-m1: {done: "the colon test reads through bdt_inputs too; variant caught"}
+  FIX7-S2-m1: {done: "the page names the maps for which the size of the offset error was measured", evidence: "<work root>/lanes/fix-7/review-2-stat"}
 found_beside_them: ["compare_quantized_scores.py and write_ml_artifact.py dropped labels or warnings of the calibration", "inference.py --run-summary-out had no label"]
 acceptance: {E1: met, E2: met, E3: met, E4: met, E5: not run (packages missing), W1: met, L1: met, L2: met, C1: met, N1: met on the score files of the review, V: "all caught, after two tests were made sharper"}
 not_run: [ONNX and TMVA with the real packages]
