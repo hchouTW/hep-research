@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.14.0"
+      },
+      {
+       "fixed": "0.98.0"
       }
      ]
     }
@@ -26,6 +29,7 @@
    "database_specific": {
     "introduced_commit": "1a844ba0dba7c5f7b4507fcebc856ab958c9f7f4",
     "fixed_commit": "b4d2a292004812db396e107cc28a413dab25e331",
+    "fixed_basis": "released in 0.98.0 (PR #549)",
     "introduced_basis": "the commit that added the script; first release that contains it"
    }
   }

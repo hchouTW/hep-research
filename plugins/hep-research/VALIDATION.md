@@ -12535,3 +12535,23 @@ name (two muons, a prompt and a delayed pulse) as cuts on one number and refused
 | 1,560 designs read as contracts 3.40.0 against the rules of the release 0.94.0 (run once, not in the tree) | the same findings, beside the new warning `td0_path_never_fires` |
 
 Passing checks show software consistency, not physical validity.
+
+## 0.98.0 release check (2026-12-30, CI, Slurm and login node)
+
+Released from the branch of PR #546, with main `753ffe5b` merged in. Minor release, approved by the maintainer on 2026-12-30:
+- PR #546: known gaps of the trigger-design rules (contracts 3.41.0), section TRIGSEL-GAPS;
+- PR #549: eight ledger entries of three hep-ml scripts (two S1, signed off by the maintainer), advisories SFA-2026-135 to SFA-2026-139;
+- `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
+
+What the release adds: version 0.98.0 in the same 15 files as 0.97.0; a CHANGELOG `0.98.0` section made from the former `Unreleased` entries; the ledger entries and the
+advisories name the release; the manifest window of the plugin's `.gitattributes` moves to 0.74.0..0.98.0. No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| full run at `@RUN@` (this branch before the result and the manifest): 4 unit parts and 23 slow modules on Slurm, static part on the login node | @RESULT@ |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.98.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
