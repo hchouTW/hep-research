@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 46,
-   "bytes": 406691,
+   "bytes": 406817,
    "uncited": 0
   },
   "hep-review": {
@@ -4692,7 +4692,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "16d25efa7 2026-12-28"
+   "last_commit": "a840d3753 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/distributed-training.md",
@@ -4770,7 +4770,7 @@
     "skills/hep-ml/references/serving-architecture.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "485e96cb0 2026-10-17"
+   "last_commit": "6b9a88edc 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/fast-simulation-validation.md",
@@ -4791,7 +4791,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "bac8365c9 2026-12-29"
+   "last_commit": "2028d45c2 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/generative-models.md",
@@ -4922,7 +4922,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "765bd36ee 2026-12-29"
+   "last_commit": "342d7920e 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -4940,7 +4940,7 @@
     "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "16d25efa7 2026-12-28"
+   "last_commit": "6b9a88edc 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-weights.md",
@@ -4965,7 +4965,7 @@
     "tests/skills/hep_ml/test_training_pipeline.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "083c616bf 2026-12-28"
+   "last_commit": "5de1c57a4 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis.md",
@@ -5007,7 +5007,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "765bd36ee 2026-12-29"
+   "last_commit": "342d7920e 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/monitoring-and-lifecycle.md",
@@ -5049,12 +5049,12 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "985d8c493 2026-12-28"
+   "last_commit": "5de1c57a4 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/omnifold-training.md",
    "owner": "hep-ml",
-   "bytes": 20549,
+   "bytes": 20675,
    "lines": 178,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -5177,7 +5177,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "6b68a7bdb 2026-12-29"
+   "last_commit": "a840d3753 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",

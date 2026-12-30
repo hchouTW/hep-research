@@ -146,6 +146,9 @@ Verdict: tests at detector level after the last iteration that do not involve a 
   | W4b | 296 / 1 / 82 of 377 | 165 / 0 / 212 of 377 | met |
 
   Half of the settings of X2 have a small simulation and none has replicas, so the loss is what the rule asks for. The row is not changed. A1 to F1 and V4 have samples of the same size, the verdict of the toys is not a condition there or they are `inconclusive` anyway.
+- Ruling of review 5 on X2 with the rule: the condition is at fault, not the rule. It was written for a verdict without it, and half of the settings have a small simulation without replicas, which the rule refuses by design.
+  Where the simulation is at least as large, 37 of 190 good results are lost (19.5%). The row stays recorded as not met, unchanged. X1 as ruled in review 4.
+- Ruling of review 5 on equal sizes: accepted without a margin. Samples of the same size can fall on either side of the rule by chance; a margin would only move the edge, and both ways out (more events, replicas) do not depend on chance.
 - Results X3, X4, X5 and X6: met, after the first try of D1 above. F1 (1,000,000 events) is `inconclusive`: the width at detector level is 0.5% too large after 5 iterations, 5.4 errors. The closed form has this difference too, so the verdict is right.
 - Tried against the own result, 3 toys each and not counted: smearing of 1.5 widths (`inconclusive`), correlation 0.95, a correlation that only the data have, 6 features, integers, exact zeros, a narrow peak, a steep spectrum, a small simulation,
   100,000 events, 1 and 2 folds, 20 iterations, `incremental`, no renormalization: no `ok` mean beyond 0.05. A structure in the product of three features passed with `ok` and a tenth of the true effect; it is on the page.

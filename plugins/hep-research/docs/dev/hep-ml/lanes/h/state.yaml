@@ -1,5 +1,5 @@
 unit: H
-status: review 4 clean (0 critical, 0 major, 2 minor), both minor points done; NOT GATED
+status: reviews 4 and 5 clean (0 critical, 0 major), all minor points done; gates run at the head of this commit, results with the orchestrator
 head_with_gates: a0a2a34713ddd0acce4eb7e55741986544495859  # before review 1; the tool has changed since
 head_of_the_tool_in_round_1: 05dcac6ff2f22717e523306e139ca77b5fcfa241  # all counted runs so far used it; the tool and its defaults have changed since
 base: 27e173696ccfc0bae0f86921f6f4e8c708d0df51
@@ -54,6 +54,7 @@ after_review_4:
   H4-m1: {change: "a simulation with fewer effective events than the data is inconclusive without replicas of the simulation", result: studies/size-rule-result.json, X2: "NOT MET with this rule and only because of it: 218 of 371 good results lost (59%, limit 35%), 0 of 153 ok beyond", X5: met, W4b: met, others: no toy changes}
   H4-m2: {change: "field ok_covers in the report, sentence in the help"}
   X1: {ruling: "condition at fault, not the tool; stays recorded as not met"}
+  review_5: {commit: 8ee0b33c4, H5-m1: "warning, help and page name how uncertain the scatter of few replicas is", X2: "condition at fault, stays recorded as not met", equal_sizes: "accepted without a margin"}
   broken_variants: "the 6 new ones caught (login node), control passes; the 92 others not again"
   take_in: "integration branch after train 33; the driver stopped at tests.yml, CHANGELOG.md and the README of the skill, merged by hand: present text, lane H added. Lists and names in lanes/fix-4/studies adapted"
 open_points:

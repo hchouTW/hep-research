@@ -118,5 +118,7 @@
  {"text": "false alarms 4.5% (5% wanted), the stated smallest shift found in 91%", "record": "h/state.yaml", "record_text": "false_alarms: 0.045, stated_shift_found: 0.91"},
  {"text": "23 of 298 `ok` results", "record": "h/studies/feature-result.json", "record_text": "\"ok_with_width_off_by_more_than_8_percent\": 23"},
  {"text": "at most by 31%", "record": "h/studies/feature-result.json", "record_text": "\"largest_width_error_of_ok\": 0.30543"},
- {"text": "187 s, 1.2 GB", "record": "h/studies/result.json", "record_text": "\"seconds\": 186.7"}
+ {"text": "187 s, 1.2 GB", "record": "h/studies/result.json", "record_text": "\"seconds\": 186.7"},
+ {"text": "400 settings with 1 to 5 features, base seed 920,000", "record": "h/studies/feature_study.py", "record_text": "\"X2\": 920_000"},
+ {"text": "400 with random settings of the training, base seed 940,000", "record": "h/studies/feature_study.py", "record_text": "\"X5\": 940_000"}
 ]

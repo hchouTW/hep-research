@@ -57,7 +57,8 @@ Verdict "ok" speaks of the means of the particle-level features and of the yield
   those separately with a known target.
 Verdict "inconclusive" (the reasons say which one): too few effective groups, or one group with too large a share, in the measured sample less
   background and fakes, in the simulation with both levels, or in the unfolded weights; fewer effective groups in the simulation with both levels than in the measured
-  sample less background and fakes (weights of the tables), without replicas that have the source "simulation" (with them it is a warning: only they contain this error); more than unsupported_share of the measured weight where the
+  sample less background and fakes (weights of the tables), without replicas that have the source "simulation" (with them it is a warning: only they contain this error. The scatter of n replicas is
+  itself uncertain by about 1/sqrt(2(n-1)): 71% with 2, 16% with 20); more than unsupported_share of the measured weight where the
   simulation has almost no event, or more than unmatched_share of the simulation where almost nothing was measured (one feature, two, or all
   together; "support" in the output gives the smallest share that is found); a reweighted simulation that comes no closer to the measured
   sample at detector level, stays more than refolding_distance errors away after the last iteration, or moves away again by more than
@@ -1415,7 +1416,8 @@ def run(args) -> tuple[str, dict]:
         small = (f"the simulation has fewer effective events ({inputs['simulation_with_both_levels']['effective_events']:.6g}) than the measured sample "
                  f"({inputs['measured']['effective_events']:.6g}): its fluctuations dominate the error, and no check of the verdict covers them")
         if replicas and "simulation" in bootstrap["sources"]:
-            notes.append(f"{small}. The replicas contain them: use their scatter as the error")
+            notes.append(f"{small}. The replicas contain them: use their scatter as the error. With {replicas} replicas this scatter is itself uncertain by "
+                         f"about {100 / math.sqrt(2 * (replicas - 1)):.0f}%")
         else:
             reasons.append(f"{small}. Use more simulated events, or set bootstrap.replicas with the source \"simulation\", which gives the size of this error")
     converged, moving = convergence(np, config, simulation, w, nominal, inputs["measured"]["effective_events"])

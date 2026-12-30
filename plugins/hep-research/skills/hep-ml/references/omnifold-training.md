@@ -76,7 +76,7 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 | Check | What it needs |
 | --- | --- |
 | Enough events | `effective_events` = (sum W)^2 / sum W^2 over the **groups**, and the largest share of one group: for the measured sample less background and fakes, for the simulation with both levels, and for the unfolded weights of each iteration |
-| Size of the simulation | At least as many effective events in the simulation with both levels as in the measured sample less background and fakes, or `bootstrap` replicas with the source `simulation`. With such replicas it is a warning |
+| Size of the simulation | At least as many effective events in the simulation with both levels as in the measured sample less background and fakes, or `bootstrap` replicas with the source `simulation`. With such replicas it is a warning: their scatter is the error. For n replicas that scatter is itself uncertain by about 1/sqrt(2(n-1)): 71% with 2, 16% with 20 |
 | Support | At most `unsupported_share` of the measured weight where the simulation has almost no event, and at most `unmatched_share` of the simulation where almost nothing was measured |
 | Relation of the levels | If the samples differed clearly at the start, the last iteration brings the simulation at least 10% closer (`refolding`) in the detector feature that differed most |
 | Description of the data | After the last iteration the largest difference of the cumulative distributions is below `refolding_distance` errors in every detector feature. It shows a training or a number of iterations that is too small, and some wrong responses |

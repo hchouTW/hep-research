@@ -609,6 +609,7 @@ class NothingBehindItTests(ToolCase):
         for sources in (["simulation"], ["measured", "simulation"]):
             _, summary, _ = self.unfold(fewer, seen, self.quick(bootstrap={"replicas": 2, "sources": sources}))
             self.assertIn(text, " ".join(summary["warnings"]))
+            self.assertIn("With 2 replicas this scatter is itself uncertain by about 71%", " ".join(summary["warnings"]))
         # the weights count, not the rows: 6,000 rows of 3,600 effective events
         weighted = {**events(112, 6000), "w": np.tile([0.1, 1.1, 0.6], 2000) ** 2}
         size = weighted["w"].sum() ** 2 / (weighted["w"] ** 2).sum()
