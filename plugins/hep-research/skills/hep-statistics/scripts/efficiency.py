@@ -20,9 +20,9 @@ weighted           weighted events (--input JSON {"passed": [0/1 ...], "weights"
                    [Proposal]: the sample may then miss large weights, and no interval from it can show that.
                    With --max-weight W, the largest weight any event of the population can have (from the generator or the
                    weight formula, not from the sample), the method is gamma-max-weight, which allows for one unseen event
-                   of weight W on either side. Studied at the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973 (wider limits above 0.95); above
-                   0.9973 the run is refused, with the numbers under not_used. At 0.95 one end alone can miss in up to
-                   about 0.05 of the cases (twice the nominal 0.025). Without --max-weight every run of weighted and
+                   of weight W on either side. Studied at the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973 (wider limits from 0.95 on); above
+                   0.9973 the run is refused, with the numbers under not_used. From 0.95 on one end alone can be
+                   quoted at the level (1 + cl)/2; below 0.95 do not quote one end alone. Without --max-weight every run of weighted and
                    weighted-bootstrap warns that classes missing from the sample are not covered.
 weighted-bootstrap event-level Poisson bootstrap percentile interval (signed weights allowed; never clipped to [0, 1]).
 turn-on            binomial maximum-likelihood fit of eps(x) = A Phi((x - mu)/sigma) to points {"x", "k", "n"}
@@ -112,7 +112,7 @@ METHODS = ("wilson", "jeffreys", "clopper-pearson", "wald")
 WEIGHTED_METHODS = ("ess-clopper-pearson", "ess-wilson", "ess-jeffreys", "normal")  # the first is the default
 MAX_WEIGHT_METHOD = "gamma-max-weight"  # the method with a declared largest weight; only with --max-weight
 MAX_WEIGHT_LEVEL = 0.9973  # no interval of that method above this level; the contract holds the same threshold
-MAX_WEIGHT_LEVEL_PLAIN = 0.95  # above this level the limits of that method also use the shifted gamma
+MAX_WEIGHT_LEVEL_WIDER = 0.95  # from this level on the limits of that method also use the shifted gamma
 
 
 class EfficiencyError(ValueError):
@@ -403,10 +403,10 @@ def gamma_max_weight(p, w, cl: float, max_weight: float, shifted: bool | None = 
     Each end of the efficiency combines the lower gamma of one sum with the upper gamma of the other (melding, Fay and
     Hunsberger, arXiv:1904.05416, section 7). With all weights equal to W this is Clopper-Pearson. No proof of
     coverage is known for unequal weights. Studied at the levels 0.6827 and 0.95, and in a second study
-    at 0.97, 0.99 and 0.9973; nothing is known above 0.9973. Above 0.95 the plain limits cover less than their level (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100). At 0.95 one end alone can miss in up
-    to about 0.05 of the cases, twice the nominal 0.025: 0.0445 with 1e6 events (two-sided coverage 0.955), 0.049 with 1e8
-    (0.951). The two-sided coverage falls slightly below 0.95 with 1e7 events or more (lowest found 0.949, 0.946 with 1e10).
-    Above 0.95 the sum that pulls an end outwards is also taken as y - v/W + W Gamma(v/W^2 + 1), which has the same mean and
+    at 0.97, 0.99 and 0.9973; nothing is known above 0.9973. From 0.95 on these plain limits are not enough: at 0.9973 they cover 0.9954 for 3000 events of
+    weight 1 and on average 5 of weight 100, and at 0.95 one end alone misses in up to 0.030 of the cases with 1e4 events and 0.048 with 1e8
+    (nominal 0.025), with a two-sided coverage of 0.949 there and 0.946 with 1e10. They were the limits at 0.95 up to version 0.96.0.
+    From 0.95 on the sum that pulls an end outwards is also taken as y - v/W + W Gamma(v/W^2 + 1), which has the same mean and
     variance and the longer tail of a Poisson number of events of weight W, and the wider limit is used. This step is ours,
     without a published source or proof. Its study (30 to 1e8 events) found no point below the level, two-sided or for one end
     alone. shifted: True or False forces this step on or off (for studies)."""
@@ -419,7 +419,7 @@ def gamma_max_weight(p, w, cl: float, max_weight: float, shifted: bool | None = 
     y_pass, shape_pass, y_fail, shape_fail = *_gamma_of(w[p], max_weight), *_gamma_of(w[~p], max_weight)
     v_pass, v_fail = (y ** 2 / shape if y > 0 else 0.0 for y, shape in ((y_pass, shape_pass), (y_fail, shape_fail)))
     if shifted is None:
-        shifted = cl > MAX_WEIGHT_LEVEL_PLAIN
+        shifted = cl >= MAX_WEIGHT_LEVEL_WIDER
     tail = (1 - cl) / 2
     return (_max_weight_low(y_pass, shape_pass, y_fail, v_fail, tail, shifted),
             1 - _max_weight_low(y_fail, shape_fail, y_pass, v_pass, tail, shifted))
@@ -438,9 +438,9 @@ def weighted(p, w, cl: float = DEFAULT_CL, method: str | None = None, max_weight
         usable = cl <= MAX_WEIGHT_LEVEL
         given = {"interval": ends} if usable else {"interval": None, "not_used": {
             "interval": ends, "reason": f"no interval is given above the level {MAX_WEIGHT_LEVEL}: the coverage was not studied there"}}
-        one_end = ("At 0.95 one end alone can miss in up to about 0.05 of the cases (twice the nominal 0.025), so do not quote one end as "
-                   "a limit" if cl <= MAX_WEIGHT_LEVEL_PLAIN else
-                   "At 0.97, 0.99 and 0.9973 each end alone missed no more often than (1 - level)/2 in the study")
+        one_end = ("Below 0.95 one end alone was not judged and the limits are the narrower ones, so do not quote one end as a limit"
+                   if cl < MAX_WEIGHT_LEVEL_WIDER else
+                   "At 0.95, 0.97, 0.99 and 0.9973 each end alone missed no more often than (1 - level)/2 in the study")
         return {"label": LABEL, "cl": cl, **weighted_summary(p, w), "method": method, "n_eff_used": None, **given,
                 "max_weight": {"declared": float(max_weight), "largest_in_sample": float(w.max())}, "binomial_likelihood": False,
                 "method_note": "gamma limits of the passing and failing weight sums, one unseen event of the declared largest "
