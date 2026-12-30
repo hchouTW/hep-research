@@ -8,11 +8,14 @@ feature's range and still be far from all training data, while a typical trainin
 one coordinate.
 
 What it does: splits the training points (seeded) into a fit part and a held-out calibration part. On the fit part it
-whitens the features (mean and covariance, eigen-decomposition; directions with near-zero variance are dropped and
-reported, constant features are set aside and reported without dividing by zero). For every point it computes
+whitens the features (mean and covariance of the features divided by their standard deviations, eigen-decomposition;
+directions with near-zero variance, which are linear relations that the training points obey, are dropped and named in
+"warnings"; constant features are set aside and reported without dividing by zero). The units of the features do not matter:
+every verdict is the same in MeV and in TeV. For every point it computes
   (a) the Mahalanobis distance (norm in whitened space): far from the bulk of the training cloud;
   (b) the distance to the k-th nearest fit point in whitened space (scipy.spatial.cKDTree): in a hole of the cloud;
-  (c) the residual along the dropped near-zero-variance directions: off a linear constraint the training obeys.
+  (c) the residual along the dropped near-zero-variance directions, in standard deviations of the features: off a linear
+      constraint the training obeys.
 Thresholds are empirical quantiles of these statistics on the held-out training points (split-conformal ranks), each
 at 1 - (1 - q)/2 so that the combined in-distribution false-positive rate is about 1 - q; the report gives a
 two-fold cross-fitted estimate of that rate on the held-out part. Status per query:
@@ -31,7 +34,8 @@ Input JSON: {"features": ["a", "b"], "training": [[...], ...], "queries": [[...]
   one seen in training; they are not whitened).
 The fitted method is the importable class DomainModel (fit, classify, to_dict, from_dict), which
 assets/train_classifier.py stores in its checkpoint and assets/inference.py applies: one domain method for training,
-inference and surrogates. The false-positive estimate comes with a Clopper-Pearson 68.27% interval.
+inference and surrogates. A model stored by an earlier version keeps its verdicts: it dropped directions in the units of the
+table and can be nearly blind to features of small spread, and DomainModel.warnings names them; fit it again. The false-positive estimate comes with a Clopper-Pearson 68.27% interval.
 Output: JSON report (strict JSON, no NaN or Infinity) on stdout, with "status" (passed, failed, rejected, incomplete,
   missing-dependency; core/status.py) and "status_label" (--status, the inputs' artifact label).
 Exit codes: 0 every query inside, 1 any query outside or sparse, 2 bad input (malformed JSON, wrong dimensions,
@@ -71,8 +75,12 @@ STATUSES = ("synthetic", "asimov", "observed", "preliminary", "failed", "unvalid
             "validated-in-scope", "projection", "outside-validated-range",
             "optimization-biased", "component-unclosed")  # contracts/vocab/core.json artifact_statuses
 MIN_HELD_OUT = 10
-EIGEN_RTOL = 1e-10  # eigenvalues below this fraction of the largest are treated as zero variance
-CONSTANT_RTOL = 1e-12  # a feature whose spread is below this (relative to its magnitude) is constant
+EIGEN_RTOL = 1e-10  # eigenvalues of the correlation matrix below this fraction of the largest are treated as zero variance
+CONSTANT_RTOL = 1e-12  # a feature whose spread is below this (relative to its largest value) is constant
+CONSTANT_TOLERANCE = 1e-9  # a query may differ from a constant feature by this fraction of the feature's size
+LISTED = 20  # names of features in a warning
+SMALL_CONSTANT = 1e-6  # earlier versions allowed a difference of 1e-9 whatever the size; below this size that is not small
+IN_A_RELATION = 1e-4  # a feature belongs to the dropped directions when its unit vector has this component along them
 
 
 class NumericalFailure(RuntimeError):
@@ -120,7 +128,11 @@ def _rank_threshold(values, level):
 
 
 class _Whitener:
-    """Mean/covariance whitening fitted on one sample, robust to constant features and rank deficiency."""
+    """Mean/covariance whitening fitted on one sample, robust to constant features and rank deficiency.
+
+    The axes are those of the features divided by their standard deviations; basis and null hold these factors, so they apply to
+    centred values in the units of the table. spread: the standard deviations of the active features, None in a record that does not
+    name them (earlier versions, whose axes are those of the units of the table; and train_bdt.py, which has units of its own)."""
 
     def __init__(self, x=None):
         import numpy as np
@@ -128,18 +140,22 @@ class _Whitener:
         if x is None:  # filled by from_dict
             return
         self.mean = x.mean(axis=0)
-        spread = x.max(axis=0) - x.min(axis=0)
-        magnitude = np.maximum(np.abs(self.mean), 1.0)
-        self.constant = spread <= CONSTANT_RTOL * magnitude
+        magnitude = np.abs(x).max(axis=0)
+        self.constant = x.max(axis=0) - x.min(axis=0) <= CONSTANT_RTOL * magnitude
         self.active = ~self.constant
-        self.constant_tol = 1e-9 * magnitude
+        self.constant_tol = CONSTANT_TOLERANCE * magnitude
+        self.spread = np.zeros(0)
         self.dropped = 0
         self.dim = 0
         self.scale = 1.0
         if not self.active.any():
             return
         xa = x[:, self.active] - self.mean[self.active]
-        cov = np.atleast_2d(np.cov(xa, rowvar=False))
+        if not np.all(np.isfinite(xa.var(axis=0))):
+            raise NumericalFailure("training covariance is not finite")
+        largest = np.abs(xa).max(axis=0)  # divided out first: the squares of very small values would vanish
+        self.spread = largest * (xa / largest).std(axis=0, ddof=1)
+        cov = np.atleast_2d(np.cov(xa / self.spread, rowvar=False))
         if not np.all(np.isfinite(cov)):
             raise NumericalFailure("training covariance is not finite")
         try:
@@ -149,11 +165,11 @@ class _Whitener:
         keep = evals > EIGEN_RTOL * max(float(evals.max()), 0.0)
         if not keep.any():
             raise NumericalFailure("covariance has no direction with positive variance")
-        self.basis = evecs[:, keep] / np.sqrt(evals[keep])
-        self.null = evecs[:, ~keep]
+        self.basis = evecs[:, keep] / np.sqrt(evals[keep]) / self.spread[:, None]
+        self.null = evecs[:, ~keep] / self.spread[:, None]
         self.dim = int(keep.sum())
         self.dropped = int((~keep).sum())
-        self.scale = math.sqrt(float(evals[keep].sum()))  # overall spread, for the residual floor
+        self.scale = math.sqrt(float(evals[keep].sum()))  # overall spread in these units, for the residual floor
 
     def transform(self, x):
         """Whitened coordinates, residual along dropped directions, and constant-feature mismatch per row."""
@@ -167,11 +183,22 @@ class _Whitener:
         resid = np.linalg.norm(xa @ self.null, axis=1) if self.dropped else np.zeros(len(x))
         return z, resid, mismatch
 
+    def in_dropped_directions(self):
+        """Indices of the features that have a part in the dropped directions, among all features of this whitener."""
+        import numpy as np
+
+        if not self.dropped:
+            return []
+        parts = self.null if self.spread is None else self.null * self.spread[:, None]
+        return np.flatnonzero(self.active)[np.linalg.norm(parts, axis=1) > IN_A_RELATION].tolist()
+
     def to_dict(self) -> dict:
         out = {"mean": self.mean.tolist(), "constant": self.constant.tolist(), "constant_tol": self.constant_tol.tolist(),
                "dim": self.dim, "dropped": self.dropped, "scale": self.scale}
         if self.active.any():
             out.update(basis=self.basis.tolist(), null=self.null.tolist())
+        if self.spread is not None:
+            out["spread"] = self.spread.tolist()
         return out
 
     @classmethod
@@ -182,6 +209,7 @@ class _Whitener:
         w.mean, w.constant = np.asarray(d["mean"], float), np.asarray(d["constant"], bool)
         w.active, w.constant_tol = ~w.constant, np.asarray(d["constant_tol"], float)
         w.dim, w.dropped, w.scale = int(d["dim"]), int(d["dropped"]), float(d["scale"])
+        w.spread = None if d.get("spread") is None else np.asarray(d["spread"], float).reshape(int(w.active.sum()))
         if w.active.any():
             n_active = int(w.active.sum())
             w.basis = np.asarray(d["basis"], float).reshape(n_active, w.dim)
@@ -357,6 +385,24 @@ class DomainModel:
     def white_constant_indices(self):
         return [self.continuous[j] for j, c in enumerate(self.white.constant) if c]
 
+    def warnings(self, names) -> list[str]:
+        """What a reader of the verdicts must know, with the names of the features (one per column of the training points)."""
+        def listed(places):
+            texts = [repr(names[self.continuous[j]]) for j in places]
+            return ", ".join(texts[:LISTED]) + (f" and {len(texts) - LISTED} more" if len(texts) > LISTED else "")
+        white, related = self.white, self.white.in_dropped_directions()
+        if white.spread is not None:
+            return [f"the training points obey {white.dropped} linear relation(s) among the features {listed(related)}: a query is compared with "
+                    "the relation(s), not with a spread along them"] if related else []
+        if not self.residual_floor:  # train_bdt.py: axes in units of the rounding of each feature, no limit on the variance
+            return []
+        small = [j for j, constant in enumerate(white.constant) if constant and 0 < abs(white.mean[j]) < SMALL_CONSTANT]
+        return [f"the domain model was stored by an earlier version, which dropped directions by their variance in the units of the table: "
+                f"it is nearly blind to {listed(places)} ({why}), and a query far outside the training in them can be called inside. "
+                "The verdicts are those of that version; train or fit again to repair them"
+                for places, why in ((related, "a small spread beside another feature, or an exact relation between features"),
+                                    (small, "taken for constant because the values are small in their unit")) if places]
+
     def classify(self, queries):
         """(statuses, reasons) per query."""
         rows = self.details(queries)
@@ -484,6 +530,7 @@ def check(payload: dict, quantile: float = 0.99, k: int = 5, holdout_fraction: f
         "training_box": box, "box_strict": box_strict,
         "queries": rows, "counts": _counts(rows),
         "passed": all(r["status"] == "inside" for r in rows),
+        "warnings": model.warnings(feats),
         "note": note,
     }
 

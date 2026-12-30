@@ -172,7 +172,7 @@ from check_surrogate_domain import DomainModel  # noqa: E402  (one domain method
 from hand_over import (JUDGED, calibration_labels, calibration_texts, calibration_warnings, label_list,  # noqa: E402, F401
                        label_warnings, log_odds_after, parse_with_label)
 from table_reader import MissingDependency, iter_table, table_columns  # noqa: E402
-from training_data import (InputError, apply_particle_preprocessing, apply_preprocessing, canonical_key,  # noqa: E402
+from training_data import (InputError, apply_particle_preprocessing, apply_preprocessing, canonical_key, domain_warnings,  # noqa: E402
                            first_particles, is_sentinel, summary_features, unused_masks)
 
 _EXTERNAL = __name__ == "__main__" and "--external-scores" in sys.argv[1:]
@@ -831,12 +831,14 @@ def run(args) -> int:
     inputs = meta.get("inputs") or {"kind": "table"}
     sets = inputs["kind"] == "sets"
     checked = domain_features(meta)
+    with refused_as("the training domain of the checkpoint"):
+        domain_notes = domain_warnings(domain, checked)
     if args.batch_size < 1:
         raise InputError("--batch-size must be positive")
     # the mask is not asked for here: a table with list columns needs none (particle_arrays refuses arrays without it)
     header = input_columns(args.input, [*meta["features"], *(inputs["particle_features"] if sets else [])], args.tree)
     kept = output_requests(args, header)
-    warnings = []
+    warnings = domain_notes
     declared = sample_declaration(args, warnings)
     stored = list(dict.fromkeys([*([args.id_col] if args.id_col in header else []), *kept]))
     summary = {"checkpoint": args.checkpoint, "model_hash": state_dict_hash(ckpt["model_state_dict"]),
@@ -1067,6 +1069,7 @@ def run_external(args) -> int:
         raise InputError(f"{len(absent)} scored id(s) have no feature row in {args.input} (e.g. {absent[:3]})")
     x = x[[pos[i] for i in ids]]
     model = DomainModel.fit(x_train[np.all(np.isfinite(x_train), axis=1)], seed=0)
+    warnings += model.warnings(features)
     status, reasons = model.classify(x)
     reasons = [[] if st == "inside" else [f"{st}:" + "; ".join(why)] for st, why in zip(status, reasons)]
     n_ood = sum(bool(r) for r in reasons)

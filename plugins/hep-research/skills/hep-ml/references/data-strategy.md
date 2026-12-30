@@ -68,9 +68,9 @@ with `bdt.json`:
    the density but can leave negative weights where events repeat in feature space, as with a few integer features: look at the
    number of negative weights left. It is also poor with many features ("sWeights as training weights" below).
 5. **Read the domain flags with their limit.** `apply_bdt.py` compares every event with the range of each feature, but only a part of a
-   large sample with the full model of the training sample; no flag on an event that was not compared says nothing. For the network trainer and
-   `check_surrogate_domain.py`, choose units in which the features have spreads of similar size: a feature with a much smaller spread
-   than the others (1e-9 beside 1) is hardly looked at there.
+   large sample with the full model of the training sample; no flag on an event that was not compared says nothing. The units of the features do not
+   matter for new models. A network checkpoint or emulator of 0.99.1 or earlier can be nearly blind to features whose spread is about 1e5 or more
+   below the largest one; `inference.py` names them in a warning. Train again then.
 6. **Systematic variations** are scored by the same models, never trained again: `score_systematics.py` (decorrelation page,
    "Systematic variations as templates").
 

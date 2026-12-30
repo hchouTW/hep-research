@@ -12,6 +12,7 @@
   fill_missing                  the values that the domain check sees: sentinels replaced by their fill value
   first_particles, fit_particle_standardization, apply_particle_preprocessing, summary_features   for set models
   domain_record                 the training domain stored in the checkpoint
+  domain_warnings               what the verdicts of a stored training domain do not see
 No function takes a command-line namespace, and none needs PyTorch. Bad input raises InputError (exit 2 in a script).
 """
 from __future__ import annotations
@@ -561,3 +562,19 @@ def domain_record(x_train: np.ndarray, groups_train, quantile: float, seed: int)
                 "range_role": "the only check"}
     return {**record, "method": DomainModel.METHOD, "model": model.to_dict(),
             "range_role": "diagnostic (a value outside the training range alone does not flag a row)"}
+
+
+def domain_warnings(record: dict, names: list[str]) -> list[str]:
+    """What a reader of the domain flags must know about a training domain from domain_record or from an earlier trainer: relations between
+    features, and the features to which a record of an earlier version is nearly blind. names: the columns of the domain check."""
+    if record.get("model") is not None:
+        from check_surrogate_domain import DomainModel
+        return DomainModel.from_dict(record["model"]).warnings(names)
+    if "model" in record or record.get("cov") is None:
+        return []
+    cov = np.atleast_2d(np.asarray(record["cov"], dtype=float))  # its reader inverts it with pinv, which leaves out what is below 1e-15 of the largest
+    values, axes = np.linalg.eigh((cov + cov.T) / 2)
+    unseen = np.linalg.norm(axes[:, values <= 1e-15 * values.max()], axis=1) > 1e-4
+    blind = [repr(names[j]) for j in np.flatnonzero(unseen & (np.diag(cov) > 0))]
+    return [f"the training domain was stored by an earlier version, which left out directions by their variance in the units of the table: apart from "
+            f"the range of each feature it is nearly blind to {', '.join(blind)}. Train again to repair it"] if blind else []
