@@ -12324,6 +12324,7 @@ name (two muons, a prompt and a delayed pulse) as cuts on one number and refused
 | 1 to 3, first form | right designs refused: vetoes with a window, majorities over one name, scores of two models, close variants of them |
 | 4, redesign | a veto on one object in a window took a right path for one that never fires; right errors lost for paths with two muons |
 | 5 | a veto on one hard forward jet beside cuts on two jets, the same error; an equal muon threshold no longer noticed beside a pair of jets. Also slow: 21 s for one menu, now below 0.5 s |
+| 6 | none. Minor: eight terms of a majority, each with its own window, take about 7 s |
 
 | Check | Result |
 |---|---|

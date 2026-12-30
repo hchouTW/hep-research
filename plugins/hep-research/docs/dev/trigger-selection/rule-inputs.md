@@ -130,8 +130,8 @@ Contracts 3.41.0 also read which objects a cut is about, and what one condition 
   own, and so are cuts from both sides in one `and`: one object in the window.
 - What a veto rejects and what a coincidence or a count implies is used in both answers. An error is given only where it holds for every reading of the
   stated logic; where the readings differ the answer is U or, for a path that may never fire, no finding.
-- A veto that joins cuts on several variables may mean one object with all these properties (a hard forward jet), while the path asks for them of two objects.
-  Such a veto never proves that a path accepts nothing.
+- A veto that joins cuts on several variables in an `and` may mean one object with all these properties (a hard forward jet), while the path asks for them of two objects.
+  Such a veto never proves that a path accepts nothing. The same cuts as a majority of all terms ("2 of 2") are read as cuts on the event, which can prove it.
 - Of ordered thresholds in one majority only the loosest combinations are compared, since they contain the others.
 
 `tests/contracts/test_trigger_design_oracle.py` compares the rule with a direct evaluation of random menus on a grid.
@@ -271,7 +271,7 @@ The rules could judge these better; they do not yet.
   other, and a veto on the whole event that holds whenever the cuts and seeds do ("at least 2 of 8" and a veto on "at least 1 of 8" without a window). Plain
   cuts "jet ET above 50" and "jet ET below 30" are about one number and exclude each other: give two jets two names, or write them as two terms of a
   majority. Not found: a veto with a window of its own, since the design does not say when it looks (it may ask for an earlier hit or burst); a veto that joins
-  cuts on several variables; a veto on a variable of several objects when another object can pass it; a veto whose counters are
+  cuts on several variables in an `and`; a veto on a variable of several objects when another object can pass it; a veto whose counters are
   stated in other `subsystems` than those of the seed; a veto that only two conditions together imply; logic with more alternatives than TD1 compares.
 - TD1, a reference with a veto on the counters that the path asks for never fires together with the path. A bootstrap gets E `reference_not_looser`, an
   `implied_reference` only U `implication_not_decided`. If only one alternative of the reference has the veto, and only that one is looser, a bootstrap gets U
