@@ -4922,7 +4922,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a840d3753 2026-12-30"
+   "last_commit": "20e555dca 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -5005,7 +5005,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "a840d3753 2026-12-30"
+   "last_commit": "20e555dca 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/monitoring-and-lifecycle.md",
