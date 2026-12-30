@@ -57,6 +57,13 @@ the fold whose model scored it: a score on an event the model was trained on is 
 manifest does not list are kept with a warning, since the check cannot exclude that the model was trained on them),
 --calibration as above, and --run-summary-out (with --labels and --grouping-key) for write_ml_artifact.py.
 
+Precision. A cut fixed on scores of one precision fits scores of that precision only: scores in bf16 have few distinct values,
+many events lie exactly on a cut, and in fp32 a part of them falls below it. --precision recorded (default) uses the one in which
+the trainer made its validation and test scores ("scoring_precision" of the checkpoint; fp32 whatever the training steps used).
+Older checkpoints without this entry were scored in their training precision, so bf16 or fp16 is used for them, with a warning.
+"scoring_precision" in the summary and the sidecar has the precision used, the recorded one and that of the training; a warning
+says when the first two differ or the checkpoint names none.
+
 The checkpoint is loaded with weights_only=True (tensors and plain containers only); --unsafe-full-unpickle runs a
 full unpickle, which can execute arbitrary code: only for files you trust.
 Output: per-row CSV (--output) or, without an output file, the rows inside the JSON summary on stdout. The column is
@@ -110,6 +117,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.status import add_status_argument  # noqa: E402
 
 
+PRECISIONS = ("fp32", "bf16", "fp16")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("checkpoint", nargs="?", help="train_classifier.py checkpoint (not with --external-scores)")
@@ -139,6 +149,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "(split_manifest_sha256 in the checkpoint); a difference is reported. It also tells which rows "
                         "are training events, if the file named in the checkpoint is gone")
     parser.add_argument("--device", default="auto")
+    parser.add_argument("--precision", choices=("recorded", *PRECISIONS), default="recorded", help="precision of the scores "
+                        "(default: the one of the trainer's validation and test scores); fp16 on CUDA only")
     parser.add_argument("--batch-size", type=int, default=4096, help="rows per call of the model (memory only)")
     parser.add_argument("--unsafe-full-unpickle", action="store_true",
                         help="load with weights_only=False (full pickle, can run arbitrary code); only for files you trust")
@@ -298,6 +310,30 @@ def parameter_ranges(meta: dict):
     """Parameter of a parameterized model -> [smallest, largest] value in training."""
     record = meta.get("parameterization")
     return {} if record is None else record.get("range") if isinstance(record, dict) else None
+
+
+def scoring_precision(asked: str, meta: dict, device, warnings: list) -> dict:
+    """{"used", "recorded", "training"}: precision of the scores made here, of the trainer's validation and test scores (null when
+    the checkpoint does not tell) and of the training steps. See Precision in the docstring."""
+    training = meta.get("precision") if meta.get("precision") in PRECISIONS else None
+    recorded = meta.get("scoring_precision", training)
+    if recorded not in (*PRECISIONS, None):
+        raise InputError(f"the checkpoint has the unknown scoring_precision {recorded!r}")
+    if asked == "fp16" and device.type != "cuda":
+        raise InputError("--precision fp16 needs a CUDA device")
+    used = asked if asked != "recorded" else recorded or "fp32"
+    if used == "fp16" and device.type != "cuda":
+        used = "fp32"
+    if recorded is None:
+        warnings.append(f"the checkpoint does not say in which precision its validation and test scores were made; the scores here are in "
+                        f"{used}. If the two differ, cuts and calibrations made from the scores of the training do not fit exactly")
+    elif used != recorded:
+        warnings.append(f"the scores here are in {used}, but the validation and test scores of the training, with its working points, are in "
+                        f"{recorded}: events near a cut move, mostly to one side. Fix the cuts and the calibration again on scores in {used}")
+    elif used != "fp32":
+        warnings.append(f"scores in {used}, as the training made its validation and test scores and working points. Earlier versions of "
+                        "inference.py used fp32 for such a checkpoint: cuts fixed on their scores need --precision fp32")
+    return {"used": used, "recorded": recorded, "training": training}
 
 
 def load_model(ckpt: dict, device) -> "torch.nn.Module":
@@ -795,7 +831,7 @@ def write_scored_sample(path: str, rows: dict, sidecar: dict) -> None:
     Path(f"{path}.json").write_text(json.dumps(sidecar, indent=1, allow_nan=False) + "\n", encoding="utf-8")
 
 
-def score_table(model, device, meta: dict, args, stored: list[str]) -> dict:
+def score_table(model, device, meta: dict, args, stored: list[str], precision: str = "fp32") -> dict:
     """Every row of the input: ids, values [N, C] (NaN without a score), reasons, cells of the stored columns, counts.
     stored: the kept columns, and the id column if the table has it."""
     inputs = meta.get("inputs") or {"kind": "table"}
@@ -810,7 +846,8 @@ def score_table(model, device, meta: dict, args, stored: list[str]) -> dict:
         part = model_inputs(numbers, cells, rows, meta)
         usable = part["usable"]
         with refused_as("the model does not take these inputs"):
-            scores = predict(model, part["inputs"], device=device, batch_size=args.batch_size, output_kind=kind)
+            scores = predict(model, part["inputs"], device=device, precision=precision, batch_size=args.batch_size,
+                             output_kind=kind)
         values = np.full((rows, 1 if scores.ndim == 1 else scores.shape[1]), np.nan)
         values[usable] = scores.reshape(len(scores), values.shape[1])
         by_domain = domain_flags(part["domain"], checked, domain) if usable.any() else []
@@ -883,7 +920,8 @@ def run(args) -> int:
         calibration = read_calibration(args.calibration, summary["model_hash"], labels if len(labels) > 2 else None,
                                        summary["warnings"])
     device = get_device(args.device)
-    scored = score_table(load_model(ckpt, device), device, meta, args, stored)
+    precision = summary["scoring_precision"] = scoring_precision(args.precision, meta, device, summary["warnings"])
+    scored = score_table(load_model(ckpt, device), device, meta, args, stored, precision["used"])
 
     ids, values, usable, reasons = scored["ids"], scored["values"], scored["usable"], scored["reasons"]
     if values.shape[1] != len(labels) and not (values.shape[1] == 1 and task == "classification" and len(labels) == 2):
@@ -967,7 +1005,7 @@ def run(args) -> int:
                             "method": calibration["calibration"]["method"]} if calibration else None,
             "fold_rule": {"rule": "single-model", "k": None, "method": None, "salt": None, "reason": None, "fallback": None},
             **declared, "domain": {"checked": len(ids), "out_of_domain": n_ood, "not_checked": 0, **both},
-            "training_events": trained,
+            "training_events": trained, "scoring_precision": precision,
             "status_label": args.status})
         summary["scored_sample"] = {"file": args.scored_sample, "sidecar": f"{args.scored_sample}.json"}
     summary["status"] = "ok"

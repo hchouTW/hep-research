@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3] / "skills" / "hep-ml"
 ASSETS = ROOT / "assets"
@@ -27,7 +28,7 @@ YAML = importlib.util.find_spec("yaml") is not None
 
 SUMMARY_KEYS = {"task", "features", "units", "labels", "grouping_key", "split_manifest", "split_manifest_sha256", "split_check",
                 "training_domain", "preprocessing", "weights", "model_hash", "checkpoint", "environment", "metrics",
-                "scores"}
+                "scores", "scoring_precision"}
 FEATURES = ["pt", "eta", "mass", "iso"]
 
 
@@ -408,6 +409,136 @@ class TrainClassifierSyntheticTests(unittest.TestCase):
         summary = json.loads((out / "run_summary.json").read_text())
         self.assertEqual(summary["environment"]["precision"], "bf16")
         self.assertEqual(len(summary["metrics"]["test"]["auc_weighted_one_vs_rest"]), 3)
+
+
+@unittest.skipUnless(TORCH, "PyTorch not installed")
+class ScoringPrecisionTests(unittest.TestCase):
+    """A network trained with --precision bf16: what the trainer writes, and fixes its cuts on, is what inference.py gives."""
+
+    @classmethod
+    def setUpClass(cls):
+        holder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(holder.cleanup)
+        cls.dir = Path(holder.name)
+        cls.data, rows, groups = write_events(cls.dir, n_groups=600)
+        cls.manifest_path, manifest = write_manifest(cls.dir, rows, groups)
+        test = set(manifest["test"])
+        cls.held_out = cls.dir / "held_out.csv"  # the test part in the order of the table, as the trainer scores it
+        with open(cls.data, newline="") as source, open(cls.held_out, "w", newline="") as target:
+            reader = csv.DictReader(source)
+            writer = csv.DictWriter(target, fieldnames=reader.fieldnames)
+            writer.writeheader()
+            writer.writerows(row for row in reader if row["id"] in test)
+        cls.runs = {}
+        for name, options in (("classes", ()), ("target", ("--task", "regression", "--label-col", "mass", "--features", "pt,eta,iso"))):
+            cls.runs[name] = cls.dir / name
+            done = run(train_cmd(cls.data, cls.manifest_path, cls.runs[name], "--precision", "bf16", *options), cls.dir)
+            assert done.returncode == 0, done.stderr
+
+    def infer(self, checkpoint, *options, code=0):
+        done = run([sys.executable, ASSETS / "inference.py", checkpoint, "--input", self.held_out, "--device", "cpu",
+                    "--sample-kind", "simulation", *options], self.dir)
+        self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+        return json.loads(done.stdout)
+
+    def written(self, folder):
+        with open(folder / "test_scores.csv", newline="") as handle:
+            return list(csv.DictReader(handle))
+
+    def largest_difference(self, folder, report):
+        served = {r["id"]: r["score"] for r in report["rows"]}
+        written = {r["id"]: float(r["score"]) for r in self.written(folder)}
+        self.assertEqual(set(served), set(written))
+        return max(abs(served[i] - written[i]) for i in served)
+
+    def test_both_files_hold_the_double_precision_scores(self):
+        """Oracle: the layers of the checkpoint in torch's float64 kernels, put together here. 2e-6 is about 16 roundings in fp32."""
+        import torch
+        folder = self.runs["classes"]
+        stored = torch.load(folder / "best.pt", weights_only=True)
+        weights, meta = stored["model_state_dict"], stored["metadata"]
+        step = meta["preprocessing"][0]
+        with open(self.held_out, newline="") as handle:
+            events = list(csv.DictReader(handle))
+        x = torch.tensor([[float(e[f]) for f in meta["features"]] for e in events], dtype=torch.float64)
+        x = (x - torch.tensor(step["mean"], dtype=torch.float64)) / torch.tensor(step["std"], dtype=torch.float64)
+        for layer in ("net.0", "net.3", "net.6"):
+            x = torch.nn.functional.linear(x, weights[f"{layer}.weight"].double(), weights[f"{layer}.bias"].double())
+            x = torch.relu(x) if layer != "net.6" else torch.sigmoid(x)
+        exact = dict(zip((e["id"] for e in events), x[:, 0].tolist()))
+        served = {r["id"]: r["score"] for r in self.infer(folder / "best.pt")["rows"]}
+        written = {r["id"]: float(r["score"]) for r in self.written(folder)}
+        for name, found in (("inference.py", served), ("test_scores.csv", written)):
+            self.assertLess(max(abs(found[i] - exact[i]) for i in exact), 2e-6, name)
+
+    def test_every_cut_passes_the_same_events(self):
+        """Every distinct score of the test part as a cut, and the recorded working points: the same events pass in both files."""
+        folder = self.runs["classes"]
+        served = {r["id"]: r["score"] for r in self.infer(folder / "best.pt")["rows"]}
+        rows = self.written(folder)
+        for cut in sorted({float(r["score"]) for r in rows}):
+            self.assertEqual([r["id"] for r in rows if served[r["id"]] >= cut], [r["id"] for r in rows if float(r["score"]) >= cut])
+        points = json.loads((folder / "run_summary.json").read_text())["metrics"]["test"]["working_points"]
+        signal = [(served[r["id"]], float(r["weight"])) for r in rows if r["label"] == "1"]
+        for point in points:
+            share = sum(w for s, w in signal if s >= point["threshold"]) / sum(w for _, w in signal)
+            self.assertAlmostEqual(share, point["eff_s"], delta=1e-9)
+
+    def test_regression_and_its_unit(self):
+        folder = self.runs["target"]
+        self.assertLess(self.largest_difference(folder, self.infer(folder / "best.pt")), 1e-4)  # values near 100, bf16 steps of 0.1
+
+    def test_records_and_warning_of_another_precision(self):
+        """Negative control: scores in bf16 are other scores, and the report says so."""
+        folder = self.runs["classes"]
+        summary = json.loads((folder / "run_summary.json").read_text())
+        self.assertEqual((summary["environment"]["precision"], summary["scoring_precision"]), ("bf16", "fp32"))
+        report = self.infer(folder / "best.pt")
+        self.assertEqual(report["scoring_precision"], {"used": "fp32", "recorded": "fp32", "training": "bf16"})
+        self.assertFalse([w for w in report["warnings"] if "fp32" in w])
+        sample = self.dir / "scored.csv"
+        coarse = self.infer(folder / "best.pt", "--precision", "bf16", "--output", self.dir / "o.csv", "--scored-sample", sample)
+        self.assertTrue([w for w in coarse["warnings"] if "are in bf16" in w and "in fp32" in w])
+        self.assertEqual(json.loads(Path(f"{sample}.json").read_text())["scoring_precision"], coarse["scoring_precision"])
+        coarse = self.infer(folder / "best.pt", "--precision", "bf16")
+        self.assertGreater(self.largest_difference(folder, coarse), 1e-4)
+        self.assertLess(len({r["score"] for r in coarse["rows"]}), 0.8 * len(coarse["rows"]))
+        self.assertIn("CUDA", self.infer(folder / "best.pt", "--precision", "fp16", code=2)["error"])
+
+    def test_checkpoints_of_the_earlier_trainer(self):
+        """Made by the trainer with its earlier rule: its scores come back in bf16, with a warning; its run is not resumed."""
+        import torch
+        sys.path.insert(0, str(ASSETS))
+        self.addCleanup(sys.path.remove, str(ASSETS))
+        import train_classifier
+        folder = self.dir / "earlier"
+        command = [str(a) for a in train_cmd(self.data, self.manifest_path, folder, "--precision", "bf16")[2:]]
+        with mock.patch.object(train_classifier, "SCORING_PRECISION", "bf16"), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(train_classifier.main(command), 0)
+        for name in ("best.pt", "last.pt"):
+            stored = torch.load(folder / name, weights_only=True)
+            del stored["metadata"]["scoring_precision"]
+            torch.save(stored, folder / name)
+        report = self.infer(folder / "best.pt")
+        self.assertEqual(report["scoring_precision"], {"used": "bf16", "recorded": "bf16", "training": "bf16"})
+        self.assertLess(self.largest_difference(folder, report), 1e-9)
+        self.assertTrue([w for w in report["warnings"] if "need --precision fp32" in w])
+        fine = self.infer(folder / "best.pt", "--precision", "fp32")
+        self.assertGreater(self.largest_difference(folder, fine), 1e-4)
+        self.assertTrue([w for w in fine["warnings"] if "are in fp32" in w and "in bf16" in w])
+        done = run([sys.executable, ASSETS / "train_classifier.py", *command, "--resume", folder / "last.pt"], self.dir)
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn("scores in bf16", json.loads(done.stdout.splitlines()[-1])["error"])
+        self.assertTrue((folder / "run_summary.json").exists())
+        for key, words in (("precision", "does not say"), ("scoring_precision", None)):
+            stored["metadata"].update(precision="fp32", scoring_precision="fp32")
+            del stored["metadata"][key]
+            if key == "precision":
+                del stored["metadata"]["scoring_precision"]
+            torch.save(stored, folder / "changed.pt")
+            report = self.infer(folder / "changed.pt")
+            self.assertEqual(report["scoring_precision"]["used"], "fp32")
+            self.assertEqual(any("does not say" in w for w in report["warnings"]), words is not None)
 
 
 @unittest.skipUnless(TORCH, "PyTorch not installed")
