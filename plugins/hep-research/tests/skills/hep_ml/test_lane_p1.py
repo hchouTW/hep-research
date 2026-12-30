@@ -44,6 +44,7 @@ HANDOFFS = (
     ("silicon-hit-reconstruction.md", "splitting or charge networks", "cluster-and-hit-splitting"),
     ("simulation-calibration/index.md", "calibration of ML model outputs", None),
     ("transition-radiation-detectors.md", "training networks is hep-ml's", "learned-particle-identification"),
+    ("trigger-system-design.md", "training: hep-ml", None),
 )
 # what WP-P asks each section to treat: (least number of words, terms)
 TREATED = {
