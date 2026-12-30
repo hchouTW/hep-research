@@ -179,6 +179,34 @@ class RootFiles(unittest.TestCase):
         tree._lookup = {"a": tree.branches[0], "b": tree.branches[1], "x": z}
         self.same(tree, {"x": [100.0, 200.0], "y": [10.0, 20.0]})
 
+    def test_a_branch_with_other_entries_than_the_tree(self):
+        """TBranch::Fill on one branch: the tree says how many entries count, as with arrays(), in one piece and in chunks of any size."""
+        import numpy as np
+        import uproot
+        path = self.write("split.root", {"x": np.arange(6.0), "event": np.arange(6)})
+        with uproot.update(path) as handle:
+            handle.mktree("more", {"x": "f8", "event": "i8"})
+            for first, last in ((0, 6), (6, 9), (9, 15)):                # baskets that end before, at and after the last row of the tree
+                handle["more"].extend({"x": np.arange(float(first), last), "event": np.arange(first, last)})
+        for entries in (8, 9, 10, 14):                                  # both branches hold more
+            tree = uproot.open(path)["more"]
+            tree._members["fEntries"] = entries
+            expected = {"x": list(range(entries)), "event": list(range(entries))}
+            self.same(tree, expected)
+            for rows in (1, 2, 4, 7, 9, 10, 12, None):
+                with self.subTest(entries=entries, rows=rows), self.opened(tree) as file:
+                    chunks = list(table_reader.iter_table(file, ["x", "event"], as_stored=["event"], tree="events", chunk_rows=rows))
+                    self.assertEqual({name: [v for c in chunks for v in c[name].tolist()] for name in expected}, expected)
+                    with mock.patch.object(bdt_inputs, "CHUNK_ROWS", rows or 100):
+                        self.assertEqual(self.read(file, ["x", "event"]), expected)
+        tree = uproot.open(path)["more"]
+        tree._members["fEntries"] = 20                                  # both hold less: the rows that exist, from the second reader
+        with self.opened(tree) as file:
+            with self.assertRaisesRegex(table_reader.TableError, "differ in their number of rows"):
+                table_reader.read_table(file, ["x", "event"], tree="events")
+            _, chunks = bdt_inputs.read_columns(file, {"tree": "events"}, ["x", "event"], [], [], [])
+            self.assertEqual([c["event"].tolist() for c in chunks], [list(range(15))])
+
     def test_what_is_no_tree_is_refused(self):
         import numpy as np
         import uproot
