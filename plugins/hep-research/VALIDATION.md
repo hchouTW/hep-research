@@ -12641,3 +12641,24 @@ No committed output is regenerated.
 | CI on main after that merge | required to pass before the tag |
 
 Passing checks show software consistency, not physical validity.
+
+## 0.99.2 release check (2026-12-30, CI and login node)
+
+Release commit `e285c2ef` on the branch of the correction, which starts at main `540a00a2` (0.99.1). Patch release, approved by the maintainer on 2026-12-30:
+- `trigger_emulation_check.py`, and `coincidence_logic.py` through the same reader, no longer evaluate the formulas (aliases) that a ROOT file stores; no
+  ledger entry, no advisory, as for 0.99.1;
+- `train_bdt.py` ignores the entries that branches hold beyond the tree, as before 0.99.1. Such files can give a silently wrong training in 0.99.1 only, so
+  this is a science correction; its ledger entry and advisory are open and follow with the next minor release;
+- contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+What the release adds: version 0.99.2 in 15 files; a CHANGELOG `0.99.2` section; the manifest window of the plugin's `.gitattributes` moves by one release.
+No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| the tests of the three scripts with the ROOT cases (`test_trigger_emulation_check`, `test_trigger_emulation_check_root`, `test_coincidence_logic`, `test_train_bdt`, `test_train_bdt_root`, `test_train_bdt_extensions`), login node, XGBoost, scikit-learn and uproot installed | pass |
+| static checks without the two host CLI checks, login node | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+| CI on main after that merge | required to pass before the tag |
+
+Passing checks show software consistency, not physical validity.
