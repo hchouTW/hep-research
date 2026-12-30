@@ -134,6 +134,18 @@ Verdict: tests at detector level after the last iteration that do not involve a 
 - Result X1: NOT MET in one of ten cases: 1 feature, 5,000 events, shift 1 width: 13 of 20 `ok`, 14 were asked for. All 20 were within the tolerance; 5 stopped at the support test or the range of the simulation, 2 at the tests at detector level
   (one toy had both). Nothing was changed for it.
 - Result X2: met, 7 of 298 `ok` beyond (2.3%), but all 7 had a simulation smaller than the data: 7 of 145 there (4.8%), 0 of 153 elsewhere. This split was planned for the report, without a condition.
+- Ruling of review 4 on X1: the condition was at fault, not the tool. The losses come mainly from the support test at the edge of the simulation, and all 20 results were good. The row stays recorded as not met and is not changed.
+- After review 4 (H4-m1): `inconclusive` when the simulation has fewer effective events than the measured sample less background and fakes and there are no replicas of the simulation. What it changes in the stored toys
+  (`studies/size_rule.py`, samples drawn again from their seeds and counted, no training; `ok` / `ok` beyond / good but not `ok`):
+
+  | Row | Without the rule | With it | Condition with it |
+  | --- | --- | --- | --- |
+  | X1, X1-torch, X3, W1, W1-torch | - | no toy changes, the samples have equal sizes | as before |
+  | X2 | 298 / 7 / 80 of 371 | 153 / 0 / 218 of 371 (59%; 4 or more iterations 157 of 297, 53%) | **NOT MET, only because of this rule**: at most 35% and 20% of the good results may be lost. The 3% of `ok` beyond is met |
+  | X5 | 180 / 3 / 89 of 266 | 85 / 0 / 181 of 266 | met |
+  | W4b | 296 / 1 / 82 of 377 | 165 / 0 / 212 of 377 | met |
+
+  Half of the settings of X2 have a small simulation and none has replicas, so the loss is what the rule asks for. The row is not changed. A1 to F1 and V4 have samples of the same size, the verdict of the toys is not a condition there or they are `inconclusive` anyway.
 - Results X3, X4, X5 and X6: met, after the first try of D1 above. F1 (1,000,000 events) is `inconclusive`: the width at detector level is 0.5% too large after 5 iterations, 5.4 errors. The closed form has this difference too, so the verdict is right.
 - Tried against the own result, 3 toys each and not counted: smearing of 1.5 widths (`inconclusive`), correlation 0.95, a correlation that only the data have, 6 features, integers, exact zeros, a narrow peak, a steep spectrum, a small simulation,
   100,000 events, 1 and 2 folds, 20 iterations, `incremental`, no renormalization: no `ok` mean beyond 0.05. A structure in the product of three features passed with `ok` and a tenth of the true effect; it is on the page.

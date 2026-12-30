@@ -1,5 +1,5 @@
 unit: H
-status: second worker, round 1 built and studied, NOT GATED; waits for review 4
+status: review 4 clean (0 critical, 0 major, 2 minor), both minor points done; NOT GATED
 head_with_gates: a0a2a34713ddd0acce4eb7e55741986544495859  # before review 1; the tool has changed since
 head_of_the_tool_in_round_1: 05dcac6ff2f22717e523306e139ca77b5fcfa241  # all counted runs so far used it; the tool and its defaults have changed since
 base: 27e173696ccfc0bae0f86921f6f4e8c708d0df51
@@ -50,8 +50,11 @@ round_3:   # second worker, round 1
     A1_to_F1: {met: true, result: studies/result.json, first_try: "D1 NOT MET at 6062ff428: the study stopped at the first run that was not ok; it now compares every finished run (833dddff1). 22 of 120 runs of D1 and 3 of 16 of A2-torch are not ok"}
   broken_variants: "91 of 92 caught at 833dddff1 (studies/broken-variants-result.json), control passes; the last one (added background with a free scale) caught after a test was completed; not all 92 again"
   runs: {pilots: [972, 974, 975, 978, 984], X_and_W: 988, A_to_E_and_V4: 992, D_and_network: 995, F1: 997, broken_variants: [996]}
+after_review_4:
+  H4-m1: {change: "a simulation with fewer effective events than the data is inconclusive without replicas of the simulation", result: studies/size-rule-result.json, X2: "NOT MET with this rule and only because of it: 218 of 371 good results lost (59%, limit 35%), 0 of 153 ok beyond", X5: met, W4b: met, others: no toy changes}
+  H4-m2: {change: "field ok_covers in the report, sentence in the help"}
+  X1: {ruling: "condition at fault, not the tool; stays recorded as not met"}
 open_points:
-  - a simulation smaller than the data: 4.8% of the ok results beyond the tolerance, with a warning only
   - the coverage study is one toy model at 1, 3 and 5 iterations; no claim
   - see follow-ups.md
 round_2:

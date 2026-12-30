@@ -26,6 +26,7 @@ HAS_XGBOOST = importlib.util.find_spec("xgboost") is not None
 HAS_TORCH = importlib.util.find_spec("torch") is not None
 SMEARING, EDGES = 0.5, [-9.0, -1.0, -0.4, 0.0, 0.4, 1.0, 9.0]
 SMALL = {"effective_events": 1, "support_resolution": 1, "detector_resolution": 1}  # for samples that are too small for a verdict
+FEWER = "the simulation has fewer effective events"
 EARLY = {"detector_error_rate": 1e-12, "detector_resolution": 1}  # compared iteration by iteration with an expected state that does not describe the data yet
 SELECTIONS = {"id": "id", "group": "id", "particle_selection": "pass_particle", "detector_selection": "pass_detector"}
 
@@ -87,10 +88,12 @@ class ToolCase(unittest.TestCase):
         self.assertEqual([p.name for p in self.folder.iterdir() if p.name.startswith(".")], [])
         return code, json.loads(printed.getvalue())
 
-    def unfold(self, simulation, measured, config, *options, code=0, background=None) -> tuple[dict, dict, dict]:
-        """weights.npz, run_summary.json and stdout."""
+    def unfold(self, simulation, measured, config, *options, code=0, background=None, small=False) -> tuple[dict, dict, dict]:
+        """weights.npz, run_summary.json and stdout. small: the simulation is smaller than the data, and this is the only reason against the result."""
         found, report = self.call(simulation, measured, config, *options, background=background)
-        self.assertEqual(found, code, report)
+        self.assertEqual(found, 3 if small else code, report)
+        if small:
+            self.assertEqual([FEWER in reason for reason in report["reasons"]], [True], report)
         with np.load(self.out / "weights.npz") as arrays:
             weights = {k: arrays[k] for k in arrays.files}
         return weights, json.loads((self.out / "run_summary.json").read_text()), report
@@ -216,7 +219,7 @@ class RatioTests(ToolCase):
         generated = np.bincount(bins["t"], weight, 6)
         response = counts / generated
         expected = np.array(_unfold(np.bincount(seen_bin, minlength=6).tolist(), response.tolist(), response.sum(axis=0).tolist(), generated.tolist(), 3))
-        _, summary, _ = self.unfold(table, measured, config)
+        _, summary, _ = self.unfold(table, measured, config, small=True)
         found = np.array([entry["contents"] for entry in self.histograms()["iterations"]])
         np.testing.assert_allclose(found, expected, rtol=0.003)
         self.assertIn("folds is 1", " ".join(summary["warnings"]))
@@ -235,7 +238,7 @@ class RatioTests(ToolCase):
         self.assertEqual((block["fakes"]["events"], block["fakes"]["treatment"]), (3000, "prior"))
         self.assertGreater(block["inefficiency"]["weight_fraction"], 0.2)
         matched = (sample["pass_particle"] == 1) & (sample["pass_detector"] == 1)
-        weights, *_ = self.unfold({k: v[matched] for k, v in sample.items()}, measured, configuration(iterations=5))
+        weights, *_ = self.unfold({k: v[matched] for k, v in sample.items()}, measured, configuration(iterations=5), small=True)
         self.assertLess(weights["weight"][:, -1].sum() / 20_000, 0.92)
 
     def test_learned_fakes_and_prior_inefficiency_in_bins(self):
@@ -248,7 +251,8 @@ class RatioTests(ToolCase):
             with self.subTest(fakes=fakes, inefficiency=inefficiency):
                 weights, _, report = self.unfold(table, measured, configuration(simulation=SELECTIONS, fakes=fakes, inefficiency=inefficiency, iterations=2, folds=1,
                                                                          histograms={}, training={"subsample": 1.0}, limits={"effective_events": 10, "support_resolution": 1}), code=3)
-                self.assertEqual(report["reasons"], ["the detector level cannot be compared: no feature varies"])
+                self.assertEqual(report["reasons"][0], "the detector level cannot be compared: no feature varies")
+                self.assertEqual([FEWER in reason for reason in report["reasons"][1:]], [True] if fakes == "prior" else [])  # 80 against 130, or 80 against 75
                 np.testing.assert_allclose(weights["weight"].sum(axis=0), expected, rtol=1e-4)
 
     def test_background_and_signed_weights(self):
@@ -265,7 +269,7 @@ class RatioTests(ToolCase):
         extra = events(14, 8000, 0.5, 0.7, 2 * 10 ** 6)  # 4,000 events of weight 1 and 4,000 of weight -1 cancel
         signed = {k: np.r_[sample[k], extra[k]] for k in sample}
         signed["w"] = np.r_[np.ones(24_000), -np.ones(4000)]
-        weights, *_ = self.unfold(signed, measured_part(seen), configuration(negative_weights="signed", simulation={"id": "id", "group": "id", "weight": "w"}, limits=EARLY))
+        weights, *_ = self.unfold(signed, measured_part(seen), configuration(negative_weights="signed", simulation={"id": "id", "group": "id", "weight": "w"}, limits=EARLY), small=True)
         self.assertTrue((weights["weight"][24_000:] < 0).all())
         np.testing.assert_allclose(moments(weights["weight"], signed["t"]), closed_form(3), atol=0.05)
 
@@ -584,14 +588,37 @@ class NothingBehindItTests(ToolCase):
         sample, seen = events(98, 4000), measured_part(events(99, 8000, first_id=10 ** 6))
         sample["u"] = rng.normal(size=4000)  # nothing measured follows it
         sample["s"], seen["s"] = 0.25 * sample["t"] + rng.normal(size=4000), rng.normal(0, 1.03, 8000)
-        _, summary, _ = self.unfold(sample, {k: seen[k] for k in ("id", "s")}, self.quick(particle_features=["t", "u"], detector_features=["s"]))
+        _, summary, _ = self.unfold(sample, {k: seen[k] for k in ("id", "s")}, self.quick(particle_features=["t", "u"], detector_features=["s"]), small=True)
         text = " ".join(summary["warnings"])
         self.assertIn("u: none, no detector-level feature follows it", text)
         self.assertIn("t: from 0.", text)
-        self.assertIn("fewer effective events (4e+03) than the measured sample (8e+03)", text)
         shifts = summary["detector_tests"]["smallest_particle_shift_found"]
         self.assertIsNone(shifts["u"])
         self.assertAlmostEqual(shifts["t"], summary["detector_tests"]["smallest_shift_found"]["s"] * 1.03 / 0.25, delta=0.06)
+
+    def test_a_simulation_smaller_than_the_data_needs_replicas(self):
+        text = FEWER
+        sample, seen = events(110, 3000), measured_part(events(111, 3000, first_id=10 ** 6))
+        _, summary, report = self.unfold(sample, seen, self.quick())  # the same number is enough
+        self.assertNotIn(text, " ".join(summary["warnings"]))
+        self.assertEqual((report["ok_covers"], summary["ok_covers"]), (tool.OK_COVERS,) * 2)
+        fewer = {k: v[1:] for k, v in sample.items()}
+        report = inconclusive(self, fewer, seen, self.quick(), text + " (2999) than the measured sample (3000)", "bootstrap.replicas")
+        self.assertEqual(len(report["reasons"]), 1)
+        inconclusive(self, fewer, seen, self.quick(bootstrap={"replicas": 2, "sources": ["measured"]}), text)
+        for sources in (["simulation"], ["measured", "simulation"]):
+            _, summary, _ = self.unfold(fewer, seen, self.quick(bootstrap={"replicas": 2, "sources": sources}))
+            self.assertIn(text, " ".join(summary["warnings"]))
+        # the weights count, not the rows: 6,000 rows of 3,600 effective events
+        weighted = {**events(112, 6000), "w": np.tile([0.1, 1.1, 0.6], 2000) ** 2}
+        size = weighted["w"].sum() ** 2 / (weighted["w"] ** 2).sum()
+        config = self.quick(simulation={"id": "id", "group": "id", "weight": "w"})
+        for number, small in ((int(size) - 50, False), (int(size) + 50, True)):
+            data = measured_part(events(113, number, first_id=10 ** 6))
+            if small:
+                inconclusive(self, weighted, data, config, text)
+            else:
+                self.unfold(weighted, data, config)
 
     def test_a_prior_that_does_not_reach_the_data_is_named(self):
         sample, seen = events(100, 10_000), measured_part(events(101, 10_000, first_id=10 ** 6))
@@ -739,7 +766,7 @@ class RunTests(ToolCase):
                 return super().margin(model, X, start)
         with mock.patch.object(tool, "XgboostTrainer", Recorder):
             self.unfold(sample, measured_part(events(25, 600, first_id=10 ** 6)), configuration(
-                simulation={"id": "id", "group": "run"}, iterations=1, limits=SMALL))
+                simulation={"id": "id", "group": "run"}, iterations=1, limits=SMALL), small=True)
         self.assertTrue(scored)
         group = {np.float32(v): g for level in "tr" for v, g in zip(sample[level], sample["run"])}
         for trained, applied in scored:
@@ -756,11 +783,11 @@ class RunTests(ToolCase):
         subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts/make_grouped_splits.py"), arguments[1], "--id-column", "id", "--group-column",
                         "run", "block", "--folds", "3", "--mode", "hash", "--salt", "omnifold", "--case-sensitive", "--out", str(manifest)], check=True, capture_output=True, timeout=300)
         limits = {**SMALL, "largest_share": 1}
-        first, *_ = self.unfold(sample, measured, configuration(simulation=by_group, limits=limits))
-        second, summary, _ = self.unfold(sample, measured, configuration(simulation={"id": "id", "fold_manifest": "folds.json"}, limits=limits))
+        first, *_ = self.unfold(sample, measured, configuration(simulation=by_group, limits=limits), small=True)
+        second, summary, _ = self.unfold(sample, measured, configuration(simulation={"id": "id", "fold_manifest": "folds.json"}, limits=limits), small=True)
         np.testing.assert_array_equal(first["weight"], second["weight"])
         self.assertEqual(summary["grouping_key"], "groups of the fold manifest")
-        third, *_ = self.unfold(sample, measured, configuration(simulation=by_group, limits=limits, fold_salt="other"))
+        third, *_ = self.unfold(sample, measured, configuration(simulation=by_group, limits=limits, fold_salt="other"), small=True)
         self.assertFalse(np.array_equal(first["weight"], third["weight"]))
         self.refused(configuration(simulation={"id": "id", "fold_manifest": "folds.json"}), "not in folds.json", simulation=events(1, 60, first_id=5000))
         self.refused(configuration(folds=4, simulation={"id": "id", "fold_manifest": "folds.json"}), "folds is 4", simulation=sample)
@@ -917,7 +944,7 @@ class BackendTests(ToolCase):
         table = {k: np.r_[sample[k], extra[k]] for k in sample}
         table["w"] = np.r_[np.ones(10_000), -np.ones(4000)]
         config = configuration(backend="torch", folds=2, iterations=2, limits=EARLY, negative_weights="signed", simulation={"id": "id", "group": "id", "weight": "w"})
-        weights, summary, _ = self.unfold(table, measured_part(events(42, 6000, 0.2, 0.8, 10 ** 6)), config)
+        weights, summary, _ = self.unfold(table, measured_part(events(42, 6000, 0.2, 0.8, 10 ** 6)), config, small=True)
         np.testing.assert_allclose(moments(weights["weight"], table["t"]), closed_form(2), atol=0.12)
         self.assertAlmostEqual(weights["weight"][:, 0].sum(), 6000, delta=1)
         self.assertTrue(summary["environment"]["framework"].startswith("torch 2"))

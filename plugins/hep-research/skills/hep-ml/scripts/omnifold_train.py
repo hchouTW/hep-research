@@ -53,8 +53,11 @@ Optional, with defaults: folds 5 (1: no cross-fitting), fold_salt "omnifold", me
 --prior-weights A B: columns of --simulation with a positive factor per event, a function of the particle-level features. Each one is an
   alternative starting distribution and gives a full run beside the nominal one. The particle-level sum is kept, so only the shape counts.
 
+Verdict "ok" speaks of the means of the particle-level features and of the yield, not of widths, tails and correlations ("ok_covers" in the output): study
+  those separately with a known target.
 Verdict "inconclusive" (the reasons say which one): too few effective groups, or one group with too large a share, in the measured sample less
-  background and fakes, in the simulation with both levels, or in the unfolded weights; more than unsupported_share of the measured weight where the
+  background and fakes, in the simulation with both levels, or in the unfolded weights; fewer effective groups in the simulation with both levels than in the measured
+  sample less background and fakes (weights of the tables), without replicas that have the source "simulation" (with them it is a warning: only they contain this error); more than unsupported_share of the measured weight where the
   simulation has almost no event, or more than unmatched_share of the simulation where almost nothing was measured (one feature, two, or all
   together; "support" in the output gives the smallest share that is found); a reweighted simulation that comes no closer to the measured
   sample at detector level, stays more than refolding_distance errors away after the last iteration, or moves away again by more than
@@ -143,6 +146,7 @@ DEFAULTS = {"folds": 5, "fold_salt": "omnifold", "members": 5, "combine": "mean"
 SUPPORT_NEIGHBOURS, SUPPORT_RATIO = 40, 20  # [Proposal] at equal densities 2 events or fewer in such a ball have a probability below 1e-9
 VANISHING = 1 / 1000  # [Proposal] weights below this part of the expected ones count as none, however many events carry them
 SUPPORT_EVENTS, SUPPORT_QUERIES, SUPPORT_PAIRS = 100_000, 20_000, 300  # at most: events per sample, tested events, pairs of features
+OK_COVERS = "means and yield; study widths, tails and correlations separately"
 STREAMS = {"nominal": 1, "replicas": 2, "closure": 3, "poisson-measured": 4, "poisson-simulation": 5, "poisson-background": 6, "support": 7}
 STEPS = {"step 1": 1, "step 1b": 2, "step 2": 3, "step 2b": 4}
 
@@ -1408,8 +1412,12 @@ def run(args) -> tuple[str, dict]:
         notes.append("the detector level shows only a large error of the mean at particle level: " + ", ".join(
             f"{name}: {'none, no detector-level feature follows it' if size is None else f'from {size:.2g} widths'}" for name, size in hidden.items()))
     if inputs["simulation_with_both_levels"]["effective_events"] < inputs["measured"]["effective_events"]:
-        notes.append(f"the simulation has fewer effective events ({inputs['simulation_with_both_levels']['effective_events']:.3g}) than the measured sample "
-                     f"({inputs['measured']['effective_events']:.3g}): its fluctuations dominate the error, and no check of the verdict covers them")
+        small = (f"the simulation has fewer effective events ({inputs['simulation_with_both_levels']['effective_events']:.6g}) than the measured sample "
+                 f"({inputs['measured']['effective_events']:.6g}): its fluctuations dominate the error, and no check of the verdict covers them")
+        if replicas and "simulation" in bootstrap["sources"]:
+            notes.append(f"{small}. The replicas contain them: use their scatter as the error")
+        else:
+            reasons.append(f"{small}. Use more simulated events, or set bootstrap.replicas with the source \"simulation\", which gives the size of this error")
     converged, moving = convergence(np, config, simulation, w, nominal, inputs["measured"]["effective_events"])
     if moving and config["stopping"] == "early":
         notes.append(f"{moving}. Stopping is declared \"early\": the bias toward the simulation belongs to the uncertainty (hep-statistics)")
@@ -1486,7 +1494,7 @@ def run(args) -> tuple[str, dict]:
         reasons.append(f"{outside[most]:.3g} of the measured weight has {most} outside the range of the simulation, above unsupported_share "
                        f"{config['limits']['unsupported_share']:g}")
     status, verdict = ("incomplete", "inconclusive") if reasons else ("ok", "ok")
-    report = {"verdict": verdict, "reasons": reasons, "checks": checks, "input_events": inputs, "support": support, "refolding": refolded, "detector_tests": described, "convergence": converged,
+    report = {"verdict": verdict, "ok_covers": OK_COVERS, "reasons": reasons, "checks": checks, "input_events": inputs, "support": support, "refolding": refolded, "detector_tests": described, "convergence": converged,
               "warnings": notes}
     used = {"simulation": rows | simulation.detector}
     domain = {name: [float(X[mask, j].min()), float(X[mask, j].max())] for names, X, mask in (

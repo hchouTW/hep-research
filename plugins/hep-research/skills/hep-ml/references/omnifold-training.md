@@ -76,6 +76,7 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 | Check | What it needs |
 | --- | --- |
 | Enough events | `effective_events` = (sum W)^2 / sum W^2 over the **groups**, and the largest share of one group: for the measured sample less background and fakes, for the simulation with both levels, and for the unfolded weights of each iteration |
+| Size of the simulation | At least as many effective events in the simulation with both levels as in the measured sample less background and fakes, or `bootstrap` replicas with the source `simulation`. With such replicas it is a warning |
 | Support | At most `unsupported_share` of the measured weight where the simulation has almost no event, and at most `unmatched_share` of the simulation where almost nothing was measured |
 | Relation of the levels | If the samples differed clearly at the start, the last iteration brings the simulation at least 10% closer (`refolding`) in the detector feature that differed most |
 | Description of the data | After the last iteration the largest difference of the cumulative distributions is below `refolding_distance` errors in every detector feature. It shows a training or a number of iterations that is too small, and some wrong responses |
@@ -102,7 +103,7 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 - **What no check at detector level can see:** a bias that the smearing hides (the particle-level number is then large), the size of the regularization bias, single tails, and a
   structure of three or more features that no pair shows. In a toy where only the sign of a product of three features differed, `ok` came with a tenth of the true effect.
 - **How often `ok` was wrong**, in 400 random toys with 1 to 5 features (four shapes, correlations, equal, lognormal and signed weights, 2,000 to 50,000 events in each sample, lost events, fakes, background, 2 to 10
-  iterations, a tenth with the network). "Off" is a mean by more than 0.05 widths or the yield by more than 3%, plus 3 standard errors:
+  iterations, a tenth with the network). "Off" is a mean by more than 0.05 widths or the yield by more than 3%, plus 3 standard errors of the measured sample; the error of the simulation is left out. The table is without the rule on the size of the simulation:
 
   | Features | Toys | `ok` | `ok` but off |
   | --- | --- | --- | --- |
@@ -113,9 +114,10 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
   | 5 | 74 | 50 | 1 |
   | all | 400 | 298 | 7 (2.3%) |
 
-  The worst `ok` mean was off by 0.10 widths, the worst yield by 8%. **All 7 had fewer simulated than measured events**: 7 of 145 `ok` there (4.8%), 0 of 153 with at least as many. So use at least as many simulated as measured events; the tool warns.
-  Of 371 good results 80 (22%) were `inconclusive`: 47 of 74 with 2 or 3 iterations, 33 of 297 (11%) with 4 or more.
-- **The rate covers means and yield only. Widths and tails are worse:** in 23 of the 298 `ok` results a width was off by more than 8%, at most by 31%, and the content of the upper 5% of a feature was off by up to a fifth in small tries.
+  The worst `ok` mean was off by 0.10 widths, the worst yield by 8%. **All 7 had fewer simulated than measured events**: 7 of 145 `ok` there (4.8%), 0 of 153 with at least as many. Most of these errors have the size of
+  the fluctuation of the simulation, which only replicas show. So such a run without replicas of the simulation is `inconclusive`: of the 298 `ok` results 153 stay, none of them off. The price are good results: without the rule 80 of 371 (22%) were
+  `inconclusive`, 47 of 74 with 2 or 3 iterations and 33 of 297 (11%) with 4 or more; with it 218 (59%), because half of the toys had a small simulation. Simulate more events, or run replicas.
+- **`ok` speaks of means and yield only** (`ok_covers` in the output). **Widths and tails are worse:** in 23 of the 298 `ok` results a width was off by more than 8%, at most by 31%, and the content of the upper 5% of a feature was off by up to a fifth in small tries.
   If the width, a tail or a correlation is the result, study that quantity itself with a known target.
 
 ## Cross-fitting, ensembles, replicas, priors
@@ -145,7 +147,7 @@ Neither replaces the other: rounds decide what one training can learn, iteration
   gave `inconclusive`. This is the bias that 5 iterations leave, not noise; with 300,000 events the same finding was gone after 10 iterations. If such a difference does not matter to you, say so with `detector_error_rate` and give its size.
 - **Test your own setting.** Repeat the run with half and with twice the rounds (both keys) and with two more iterations. If a result moves by more than you can accept, the training is part of the result. Far fewer rounds (3 to 20)
   are mostly caught by the tests at detector level: with random settings of the training (3 to 316 trees, depth 1 to 6, 2 to 10 folds) 3 of 180 `ok` results were off.
-- **When to trust `ok`:** at least as many simulated as measured events, 4 iterations or more, `smallest_particle_shift_found` below the bias that matters to you, stable under the test above, and a closure and a stress test passed. Without these, `ok` only says that nothing was found.
+- **When to trust `ok`:** at least as many effective simulated as measured events (or the scatter of the replicas used as error), 4 iterations or more, `smallest_particle_shift_found` below the bias that matters to you, stable under the test above, and a closure and a stress test passed. Without these, `ok` only says that nothing was found.
 - **Too few iterations look good at detector level.** The refolded distance can be within its error while the mean at particle level is still off by several
   statistical errors. The tests at detector level are sharper but have the same limit. So a result that still moves at the last iteration is `inconclusive` (`not-converged`). Use more
   iterations and watch the refolded distance: when it rises, noise takes over. Settle the number in a study with a known target.
