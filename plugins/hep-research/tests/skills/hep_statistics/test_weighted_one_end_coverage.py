@@ -30,12 +30,17 @@ def interval(numbers, heavy, level=LEVEL, **options):
 
 def one_end_misses(events, heavy, mean, light_efficiency, limits):
     """(P(upper end below the truth), P(lower end above it)). Light events pass with light_efficiency; rare ones of weight heavy, on average
-    mean of them, fail. Both ends rise with the number of light events that pass, so each miss is a binomial tail."""
+    mean of them, fail. All outcomes are summed: both ends rise with the number of light events that pass (checked on a grid), so each miss is a
+    binomial tail; the numbers of rare events left out (probability 1e-9) count as misses of both ends."""
     share = mean / events
     truth = (1 - share) * light_efficiency / (1 - share + share * heavy)
-    below = above = 0.0
-    for rare in range(int(stats.binom.isf(1e-9, events, share)) + 1):
+    last = int(stats.binom.isf(1e-9, events, share))
+    below = above = float(stats.binom.sf(last, events, share))
+    for rare in range(last + 1):
         light, chance = events - rare, float(stats.binom.pmf(rare, events, share))
+        ends = [limits((k, 0, light - k, rare)) for k in np.linspace(0, light, 12).astype(int).tolist()]
+        if not all(a[0] <= b[0] and a[1] <= b[1] for a, b in zip(ends, ends[1:])):
+            raise AssertionError(f"an end falls with the number of passing events, {rare} rare events")
 
         def first(condition, light=light):
             """The smallest number of passing light events for which condition holds (light + 1 without one)."""
