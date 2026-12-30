@@ -226,6 +226,18 @@ def load_config(path) -> tuple[dict, list[str]]:
     return cfg, defaults_used
 
 
+def root_columns(tree) -> dict:
+    """Column name -> array, each branch read by itself. arrays() and iterate() of uproot, and its option `cut`, evaluate
+    the formulas (aliases) that a TTree stores, as Python code of whoever wrote the file; an RNTuple stores none."""
+    if tree.classname == "ROOT::RNTuple":
+        return dict(tree.arrays(library="np"))
+    skip = ("UnknownInterpretation", "AsGrouped")  # not readable, or only the parent of the branches that hold the data
+    names = dict.fromkeys(name for name, branch in tree.iteritems(recursive=True, full_paths=False)
+                          if type(branch.interpretation).__name__ not in skip)
+    # members of split objects can share a name; as with arrays(), a name stands for tree[name], not for the last of them
+    return {name: tree[name].array(library="np") for name in names}
+
+
 def read_table(path: Path, cfg: dict) -> dict[str, list]:
     """Column name -> list of values (strings or numbers)."""
     suffix = path.suffix.lower()
@@ -256,7 +268,10 @@ def read_table(path: Path, cfg: dict) -> dict[str, list]:
         if not cfg.get("tree"):
             raise InputError("ROOT input needs config 'tree'")
         tree = uproot.open(path)[cfg["tree"]]
-        return {k: v.tolist() for k, v in tree.arrays(library="np").items()}
+        kind = getattr(tree, "classname", type(tree).__name__)
+        if not (isinstance(tree, uproot.behaviors.TTree.TTree) or kind == "ROOT::RNTuple"):  # TNtuple, TChain and own classes are TTrees
+            raise InputError(f"config 'tree': {cfg['tree']!r} is a {kind}, not a TTree or an RNTuple")
+        return {k: v.tolist() for k, v in root_columns(tree).items()}
     raise InputError(f"unsupported input format {suffix!r} (csv, npz, parquet, root)")
 
 
