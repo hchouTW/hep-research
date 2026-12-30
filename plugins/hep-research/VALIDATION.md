@@ -9191,38 +9191,6 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.94.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
 
-## TRIGSEL-GAPS (2026-12-29): the known gaps of the trigger-design rules, contracts 3.41.0
-
-TD0 and TD1 deduce what a veto rejects and what a coincidence implies (`contracts/trigger_design.py`, from `DEDUCTIONS_FROM` on). An answer is given only where
-the stated logic proves it; `docs/dev/trigger-selection/rule-inputs.md` lists what stays open.
-
-| Check | Result |
-|---|---|
-| `tests/contracts/test_trigger_design_hit_times.py`: 250 random pairs of coincidences and 250 coincidences with a veto against 6,859 enumerated hit patterns each | no wrong conclusion; everything that is true is found, except vetoes that may look back in time |
-| `tests/contracts/test_trigger_design_oracle.py`: random menus against enumerated events, the new deductions on | pass |
-| 10,000 random menus with counts, coincidences and vetoes, read as contracts 3.40.0, against the rules of the release 0.94.0 (run once, not in the tree) | the same findings in all, beside the new warning `td0_path_never_fires` |
-| the three designs that T4 and T6 recorded as unnoticed, each with a right design next to it (`test_conditions_that_depend_on_each_other`) | noticed; the right designs have no finding |
-| host checks that the runs of the phase T6 skipped, on 0.94.0: `claude plugin validate --strict`, load in Codex, `measure_entrypoints.py` | pass |
-
-The two runs on main after 0.94.0 failed in the job `optional-selection`, which pull requests skip: `tests.skills.hep_detector.test_trigger_rate` has a test that
-needs uproot and was not in `tools/optional_modules.json`. No test failed. It is listed now for `columnar` and `root-uproot`.
-
-Live routing, claude-sonnet-5-5, isolation `setting-sources`, records `evals/routing/results/trigsel-*.json` (USD 7.21 before and USD 5.85 after the change of the two
-descriptions; the runs after it were made on the uncommitted text that this branch then committed):
-
-| Cases | Before | After |
-|---|---|---|
-| 32 trigger cases, first try, strict | 23 | 29 |
-| `ts-score-1`, `ts-score-nat-1`, `ts-stream-nb-1`, `ts-burst-nat-1`, three tries each | 0 of 12 | 12 of 12 |
-| `ts-live-nb-1` (live fraction with dead time), three tries | 0 of 3 | 0 of 3, answered without a skill |
-| neighbours from hep-detector, hep-measurement, hep-ml | 27 of 27 | 22 of 22 (the first 22 of them; the budget ended there) |
-
-After the change two more cases missed, one try each: `ts-turnon-nb-1` (before: 1 of 3 right) and `ts-size-1`, which had passed before and now went to hep-measurement. One try
-does not tell chance from a side effect; it is open. The four repaired cases also chose the wording, so their result is no independent test.
-
-A first version also compared path and reference where a condition of the path holds. The oracle refuted it, since such a condition can depend on the measured
-variable, so it was taken out: these designs are unresolved, not errors. Passing checks show software consistency, not physical validity.
-
 ## 0.96.0 release check (2026-12-29, CI, Slurm and login node)
 
 Release branch `release/0.96.0`, based on `ce292b8d`, the merge of PR #542. Minor release, approved by the maintainer on 2026-12-29:
@@ -12278,3 +12246,35 @@ Limits: synthetic sets with at most five nuisances; eight were only timed. The j
 
 Repeat with the final code (`5c80c050`), 8 of the 32 seeds, 15,044 random sets: 26,492 ends given and 2,463 lower bounds reached first, none wrong; 33 ends not given; no traceback; largest time 81 s.
 Full run of `5c80c050` on Slurm: 12 of 12 test parts pass, static part 31 pass, 0 fail, 2 skip.
+
+## TRIGSEL-GAPS (2026-12-29): the known gaps of the trigger-design rules, contracts 3.41.0
+
+TD0 and TD1 deduce what a veto rejects and what a coincidence implies (`contracts/trigger_design.py`, from `DEDUCTIONS_FROM` on). An answer is given only where
+the stated logic proves it; `docs/dev/trigger-selection/rule-inputs.md` lists what stays open.
+
+| Check | Result |
+|---|---|
+| `tests/contracts/test_trigger_design_hit_times.py`: 250 random pairs of coincidences and 250 coincidences with a veto against 6,859 enumerated hit patterns each | no wrong conclusion; everything that is true is found, except vetoes that may look back in time |
+| `tests/contracts/test_trigger_design_oracle.py`: random menus against enumerated events, the new deductions on | pass |
+| 10,000 random menus with counts, coincidences and vetoes, read as contracts 3.40.0, against the rules of the release 0.94.0 (run once, not in the tree) | the same findings in all, beside the new warning `td0_path_never_fires` |
+| the three designs that T4 and T6 recorded as unnoticed, each with a right design next to it (`test_conditions_that_depend_on_each_other`) | noticed; the right designs have no finding |
+| host checks that the runs of the phase T6 skipped, on 0.94.0: `claude plugin validate --strict`, load in Codex, `measure_entrypoints.py` | pass |
+
+The two runs on main after 0.94.0 failed in the job `optional-selection`, which pull requests skip: `tests.skills.hep_detector.test_trigger_rate` has a test that
+needs uproot and was not in `tools/optional_modules.json`. No test failed. It is listed now for `columnar` and `root-uproot`.
+
+Live routing, claude-sonnet-5-5, isolation `setting-sources`, records `evals/routing/results/trigsel-*.json` (USD 7.21 before and USD 5.85 after the change of the two
+descriptions; the runs after it were made on the uncommitted text that this branch then committed):
+
+| Cases | Before | After |
+|---|---|---|
+| 32 trigger cases, first try, strict | 23 | 29 |
+| `ts-score-1`, `ts-score-nat-1`, `ts-stream-nb-1`, `ts-burst-nat-1`, three tries each | 0 of 12 | 12 of 12 |
+| `ts-live-nb-1` (live fraction with dead time), three tries | 0 of 3 | 0 of 3, answered without a skill |
+| neighbours from hep-detector, hep-measurement, hep-ml | 27 of 27 | 22 of 22 (the first 22 of them; the budget ended there) |
+
+After the change two more cases missed, one try each: `ts-turnon-nb-1` (before: 1 of 3 right) and `ts-size-1`, which had passed before and now went to hep-measurement. One try
+does not tell chance from a side effect; it is open. The four repaired cases also chose the wording, so their result is no independent test.
+
+A first version also compared path and reference where a condition of the path holds. The oracle refuted it, since such a condition can depend on the measured
+variable, so it was taken out: these designs are unresolved, not errors. Passing checks show software consistency, not physical validity.
