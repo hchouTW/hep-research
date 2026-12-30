@@ -96,7 +96,7 @@ All tolerances are fixed here, before the first run. sigma_F: standard deviation
   - Condition 2, left out: the yield is wrong by -0.134 (fakes "learned") and -0.113 (fakes "prior"), the mean by +0.088 and -0.106.
   - Condition 3, declared, lost events "learned": yield off by 0.000 and +0.004, mean by -0.004 and -0.017.
   - 15 of 30 runs did not have the verdict `ok`; all finished and were compared. 10 are all runs with the effects left out: there the simulation has fewer events than the measured sample, which the size rule refuses. The other 5, one per toy,
-    are runs with fakes "prior" that fail the tests at detector level; the record does not name which of the two cases with these fakes. With both groups at the weight of the prior the result is off by construction (see D1 of lane H).
+    are runs with fakes "prior" that fail the tests at detector level, two of them also not converged (last change 0.0232 and 0.0202, limit 0.02); the record does not name which of the two cases with these fakes. With both groups at the weight of the prior the result is off by construction (see D1 of lane H).
   - Core-hours: 0.16 for the job, and 0.07 on the login node for the timing toy (240 s).
 
 ## Open Questions
