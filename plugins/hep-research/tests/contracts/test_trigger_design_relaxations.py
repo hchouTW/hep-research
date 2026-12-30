@@ -194,7 +194,7 @@ def without_dead_time(limit: float):
 
 # ---- the reference of a bootstrap has a veto of its own
 def vetoed_reference(variable: str, value: float):
-    """The reference asks for 10 GeV. With a veto from 5 GeV on it accepts no muon, and the veto is a condition the rules do not evaluate."""
+    """The reference asks for 10 GeV. With a veto from 5 GeV on it accepts no muon."""
     def edit(ext: dict) -> None:
         path(ext, "sw_muon_loose")["logic"].update(random_veto_loss=0.01, veto_self_inefficiency=0.01, veto={
             "op": "threshold", "variable": variable, "comparison": ">=", "value": value, "unit": "GeV"})
@@ -288,7 +288,8 @@ CASES = {
         "above the limit while live": (without_dead_time(1600.0), {"unresolved td4_dead_time_not_stated", "unresolved td4_input_unknown"}),
         "within the limit while live": (without_dead_time(1700.0), {"unresolved td4_dead_time_not_stated"})},
     "a veto of the reference may depend on the measured variable": {
-        "it does": (vetoed_reference("online_muon_pt", 5.0), {"unresolved td1_chain_not_decided"}),
+        "it does": (vetoed_reference("online_muon_pt", 5.0), {"error td0_path_never_fires", "error td1_reference_not_looser"}),
+        "it leaves a window above the seed": (vetoed_reference("online_muon_pt", 25.0), {"unresolved td1_chain_not_decided"}),
         "another variable": (vetoed_reference("online_jet_et", 5.0), set())},
     "beside a path that takes every event only the declared rounding may be lost": {
         "0.5 % lost": (lost_events(0.005), {"error td3_passed_rate_differs"}),

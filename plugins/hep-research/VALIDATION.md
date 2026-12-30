@@ -12513,6 +12513,49 @@ there, which the help and the page state; with 2 seeds the output says it too.
 
 Passing checks show software consistency, not physical validity.
 
+## TRIGSEL-GAPS (2026-12-30): the known gaps of the trigger-design rules, contracts 3.41.0
+
+TD0 and TD1 deduce what a veto rejects, what a coincidence or count implies, and which objects a cut is about (`contracts/trigger_design.py`).
+`docs/dev/trigger-selection/rule-inputs.md` lists what stays open. The rules were redesigned after reviews: a first form took cuts on two objects with one variable
+name (two muons, a prompt and a delayed pulse) as cuts on one number and refused right designs. A reviewer who had not written the rules did all passes.
+
+| Pass | Major findings, all reproduced and corrected |
+|---|---|
+| 1 to 3, first form | right designs refused: vetoes with a window, majorities over one name, scores of two models, close variants of them |
+| 4, redesign | a veto on one object in a window took a right path for one that never fires; right errors lost for paths with two muons |
+| 5 | a veto on one hard forward jet beside cuts on two jets, the same error; an equal muon threshold no longer noticed beside a pair of jets. Also slow: 21 s for one menu, now below 0.5 s |
+| 6 | none. Minor: eight terms of a majority, each with its own window, take about 7 s |
+
+| Check | Result |
+|---|---|
+| `test_trigger_design_hit_times.py`: random coincidences and vetoes against enumerated hit patterns | no wrong conclusion |
+| `test_trigger_design_oracle.py`, one value for each variable: random menus against enumerated events | pass |
+| the same file, `test_two_objects_under_one_name`: 6,000 random menus against events with up to four muons; with 20 other seeds, 120,000 menus (run once) | no wrong verdict |
+| `test_trigger_design_accepted_designs.py`: right designs of the reviews, and wrong references that must be found | pass |
+| 1,560 designs read as contracts 3.40.0 against the rules of the release 0.94.0 (run once, not in the tree) | the same findings, beside the new warning `td0_path_never_fires` |
+
+Passing checks show software consistency, not physical validity.
+
+## 0.98.0 release check (2026-12-30, CI, Slurm and login node)
+
+Released from the branch of PR #546, with main `753ffe5b` merged in. Minor release, approved by the maintainer on 2026-12-30:
+- PR #546: known gaps of the trigger-design rules (contracts 3.41.0), section TRIGSEL-GAPS;
+- PR #549: eight ledger entries of three hep-ml scripts (two S1, signed off by the maintainer), advisories SFA-2026-135 to SFA-2026-139;
+- `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
+
+What the release adds: version 0.98.0 in the same 15 files as 0.97.0; a CHANGELOG `0.98.0` section made from the former `Unreleased` entries; the ledger entries and the
+advisories name the release; the manifest window of the plugin's `.gitattributes` moves to 0.74.0..0.98.0. No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| full run at `a3660abd` (this branch before the result and the manifest): 4 unit parts and 23 slow modules on Slurm, static part on the login node | pass (23 slow modules, 4 unit parts, static, naming) |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.98.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
 ## REVIEW-PRECISION: precision of recorded manuscript review (2026-12-30, login node and Slurm)
 
 Branch `task/review-precision`, based on 0.87.0 (`0a581a062`); evaluated version `96a9ca554`. Nothing here is a release check.

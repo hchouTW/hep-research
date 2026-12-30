@@ -1,5 +1,5 @@
 {
- "contract_version": "3.40.0",
+ "contract_version": "3.41.0",
  "artifact_id": "synthetic-response-example",
  "artifact_type": "response",
  "objective": "SYNTHETIC response built from assets/response-events.example.csv",
@@ -8,8 +8,8 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.97.0",
-  "contracts": "3.40.0",
+  "plugin": "0.98.0",
+  "contracts": "3.41.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"

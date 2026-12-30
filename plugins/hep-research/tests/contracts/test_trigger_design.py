@@ -262,7 +262,7 @@ class StatusAndBinding(unittest.TestCase):
     def test_the_binding_rule_holds_whatever_version_the_specification_names(self):
         from make_fixtures import measurement_bound
         missing = {"measurement.trigger_design_input_missing", "measurement.trigger_plan_ref_missing"}
-        for version in ("2.6.0", "3.39.0", "3.40.0"):
+        for version in ("2.6.0", "3.39.0", "3.40.0", "3.41.0"):
             for wrong in (False, True):
                 def edit(doc, ext):
                     doc["contract_version"] = doc["versions"]["contracts"] = version

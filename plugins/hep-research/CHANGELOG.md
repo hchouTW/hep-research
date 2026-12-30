@@ -5,6 +5,31 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- hep-review, manuscripts, after E-R2: a new card row asks whether printed equations (signs, indices, factors, limits) and names are
+  right, appendices included; verification covers the central claim, abstract and conclusions only, which takes one verifier
+  instead of two. Not measured yet, so the `manuscript-review` claim described below is `needs-reassessment`.
+- hep-review, manuscripts: findings, queries to the authors and observations are separate classes, and only findings count as
+  defects; a fresh reviewer checks findings before they are adopted, and refuted ones stay in the report with the reason; reports
+  are ordered by weight. On 14 held-out unmodified papers the findings without consequence fell from 16.3 to 8.4 per review, with
+  as many material ones. **The new path is not shown to be better than 0.87.0**: the registered rule on kept detection failed
+  (0.864, lower 95 % bound 0.727, limit 0.80). Defects that authors later corrected were found in 2 of 9 reviews. A review costs
+  about 46 % more.
+- hep-review, claims: a claim names the host capabilities it requires instead of one host. `manuscript-review` is new and
+  `evaluated-scope` for English LaTeX papers of 2,000 to 6,000 words, with usage warnings for rejected findings and natural
+  defects. `statistics-multi-step` is measured again on Linux and returns to `evaluated-scope`: 100 of 102 planted defects found,
+  with a warning for false alarms (5 of 15). `statistics-single-page` stays `needs-reassessment`.
+
+## 0.98.0 (2026-12-30)
+
+Minor release (PR #546, #549): new trigger-design rules, and science corrections of three hep-ml scripts (two S1 entries signed off by the maintainer; advisories
+SFA-2026-135 to SFA-2026-139). Contracts 3.41.0; `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
+
+**Changed results:** `train_bdt.py`, `domain_shift_report.py` and `compare_model_runs.py`; the entries say which results to repeat. Existing trigger designs keep
+theirs, except the new warning for a path that never fires.
+
+Known limits: the trigger-design rules leave some references undecided when several objects share one variable name, and do not notice every unsuitable one. They read
+what the design states and do not replace a review of the trigger.
+
 - sci-fix BDT-WEIGHT-SCALE (S1, advisory SFA-2026-135; affected since 0.14.0): `train_bdt.py` divides the training weights of each fold by their
   mean |w| (`training_weight_scale`: `mean-one`, the default, or `none`). Before, small weights fell below the absolute split limits of XGBoost and
   scikit-learn, and the run ended with `ok` and an AUC near 0.5. **Changed results**: every run whose mean |w| is not 1. A selected fold model without a
@@ -69,19 +94,12 @@ Software checks establish contract consistency only, not physical validity.
   give an interval that covers the test sample and the seeds; only these can give "Supported". Every report has the new fields
   `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
-- hep-review, manuscripts, after E-R2: a new card row asks whether printed equations (signs, indices, factors, limits) and names are
-  right, appendices included; verification covers the central claim, abstract and conclusions only, which takes one verifier
-  instead of two. Not measured yet, so the `manuscript-review` claim described below is `needs-reassessment`.
-- hep-review, manuscripts: findings, queries to the authors and observations are separate classes, and only findings count as
-  defects; a fresh reviewer checks findings before they are adopted, and refuted ones stay in the report with the reason; reports
-  are ordered by weight. On 14 held-out unmodified papers the findings without consequence fell from 16.3 to 8.4 per review, with
-  as many material ones. **The new path is not shown to be better than 0.87.0**: the registered rule on kept detection failed
-  (0.864, lower 95 % bound 0.727, limit 0.80). Defects that authors later corrected were found in 2 of 9 reviews. A review costs
-  about 46 % more.
-- hep-review, claims: a claim names the host capabilities it requires instead of one host. `manuscript-review` is new and
-  `evaluated-scope` for English LaTeX papers of 2,000 to 6,000 words, with usage warnings for rejected findings and natural
-  defects. `statistics-multi-step` is measured again on Linux and returns to `evaluated-scope`: 100 of 102 planted defects found,
-  with a warning for false alarms (5 of 15). `statistics-single-page` stays `needs-reassessment`.
+- Trigger-design rules, known gaps of 0.94.0 (contracts 3.41.0). A path whose cuts, vetoes and seeds exclude each other gets the new error
+  `trigger_design.td0_path_never_fires` (a warning in a design of contracts 3.40). A reference is `td1_reference_not_looser` also when the seeds imply what the path
+  adds, so that its efficiency would be 1 by construction; one that is looser only where a veto stops it is that error or unresolved (`td1_chain_not_decided`).
+  A bootstrap whose path asks for more channels than its reference in the same window is no longer unresolved. Cuts on one variable name in several terms of a
+  majority or coincidence count as cuts on several objects (two muons, a prompt and a delayed pulse). Known limit: with several objects under one name some
+  references that are not looser are now unresolved instead of an error; two variable names settle it. **Changed results**: none for existing designs of contracts 3.40, except that warning. All limits: `docs/dev/trigger-selection/rule-inputs.md`.
 
 ## 0.97.0 (2026-12-30)
 
