@@ -5,7 +5,9 @@ Serves every model the trainer writes: classifiers and regressions, on a table o
 (checkpoint metadata "inputs"). The model is rebuilt from its configuration (training_models.build_model) and gets the
 stored preprocessing. The input table (CSV, .npz and every other format of table_reader.py) must hold every training
 column by name; order does not matter, extra columns are ignored. For sets it holds one column per particle feature,
-each [rows, particles] with the mask column of the checkpoint (True or 1: a real particle) or one list per row.
+each [rows, particles] with the mask column of the checkpoint (True or 1: a real particle), or one list per row without a mask,
+whichever of the two the training had. Arrays without a mask are refused for a model trained on lists, because padding would
+count as particles. An unused column that looks like a mask gives a warning.
 
 Rows without a score. A row with a non-finite feature that is no declared sentinel, or with a non-finite real particle,
 gets an empty score and counts as out of domain ("outside:non-finite"); the other rows are scored. Declared sentinels
@@ -167,7 +169,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from check_surrogate_domain import DomainModel  # noqa: E402  (one domain method; PML-WP0.7)
 from table_reader import MissingDependency, iter_table, table_columns  # noqa: E402
 from training_data import (InputError, apply_particle_preprocessing, apply_preprocessing, canonical_key,  # noqa: E402
-                           first_particles, is_sentinel, summary_features)
+                           first_particles, is_sentinel, summary_features, unused_masks)
 
 _EXTERNAL = __name__ == "__main__" and "--external-scores" in sys.argv[1:]
 try:
@@ -399,10 +401,17 @@ def read_inputs(path: str, features: list[str], id_col: str, tree: str | None = 
     return ids, np.concatenate(parts)
 
 
-def particle_arrays(numbers: dict, mask, names: list[str]) -> tuple[np.ndarray, np.ndarray]:
+def particle_arrays(numbers: dict, mask, names: list[str], trained: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Particles [N, P, F] and mask [N, P] from one column per particle feature: arrays [N, P] with their mask (None:
-    every entry is a real particle), or one list per row, which is padded here."""
-    columns = [numbers[name] for name in names]
+    every entry is a real particle), or one list per row, which is padded here. trained: "inputs" of the checkpoint."""
+    columns, trained = [numbers[name] for name in names], trained or {}
+    if mask is None and not any(c.dtype == object for c in columns):
+        if trained.get("mask"):
+            raise InputError(f"training feature(s) missing from the input: {[trained['mask']]}, the mask of the particle arrays; only "
+                             "list columns need none")
+        if trained.get("stored_as") == "lists":
+            raise InputError(f"particle features {names} are arrays, but the model was trained on lists and has no mask column: padding "
+                             "would count as particles. Store one list of the real particles per row (Parquet or ROOT)")
     if any(c.dtype == object for c in columns):
         if mask is not None or not all(c.dtype == object for c in columns):
             raise InputError(f"particle features {names}: need list columns without a mask, or arrays only")
@@ -464,7 +473,7 @@ def model_inputs(numbers: dict, cells: dict, rows: int, meta: dict) -> dict:
     sets = kind["kind"] == "sets"
     if sets:
         names = kind["particle_features"]
-        particles, mask = particle_arrays(numbers, cells.get(kind["mask"]), names)
+        particles, mask = particle_arrays(numbers, cells.get(kind["mask"]), names, kind)
         usable &= ~(mask & ~np.isfinite(particles).all(axis=2)).any(axis=1)
         particles, mask = particles[usable], mask[usable]
     x, raw = x[usable], x[~usable]
@@ -832,13 +841,14 @@ def write_scored_sample(path: str, rows: dict, sidecar: dict) -> None:
     Path(f"{path}.json").write_text(json.dumps(sidecar, indent=1, allow_nan=False) + "\n", encoding="utf-8")
 
 
-def score_table(model, device, meta: dict, args, stored: list[str], precision: str = "fp32") -> dict:
+def score_table(model, device, meta: dict, args, stored: list[str], header: list[str],
+                precision: str = "fp32") -> dict:
     """Every row of the input: ids, values [N, C] (NaN without a score), reasons, cells of the stored columns, counts.
-    stored: the kept columns, and the id column if the table has it."""
+    stored: the kept columns, and the id column if the table has it. header: all columns of the table."""
     inputs = meta.get("inputs") or {"kind": "table"}
     sets = inputs["kind"] == "sets"
     numeric = [*meta["features"], *(inputs["particle_features"] if sets else [])]
-    as_stored = list(dict.fromkeys([*stored, *([inputs["mask"]] if sets and inputs["mask"] else [])]))
+    as_stored = list(dict.fromkeys([*stored, *([inputs["mask"]] if sets and inputs["mask"] in header else [])]))
     kind = "raw" if meta.get("task") == "regression" else "probability"
     checked, domain = domain_features(meta), meta["training_domain"]
     out = {"ids": [], "values": [], "usable": [], "reasons": [], "cells": {c: [] for c in stored}, "truncated": 0,
@@ -896,8 +906,8 @@ def run(args) -> int:
     checked = domain_features(meta)
     if args.batch_size < 1:
         raise InputError("--batch-size must be positive")
-    header = input_columns(args.input, [*meta["features"], *(inputs["particle_features"] if sets else []),
-                                        *([inputs["mask"]] if sets and inputs["mask"] else [])], args.tree)
+    # the mask is not asked for here: a table with list columns needs none (particle_arrays refuses arrays without it)
+    header = input_columns(args.input, [*meta["features"], *(inputs["particle_features"] if sets else [])], args.tree)
     kept = output_requests(args, header)
     warnings = []
     declared = sample_declaration(args, warnings)
@@ -914,6 +924,12 @@ def run(args) -> int:
         elif recorded != current:
             summary["warnings"].append(f"split manifest {args.split_manifest} differs from the one the model was "
                                        "trained on: the train/val/test assignment may have changed")
+    ignored = unused_masks(args.input, header, [*meta["features"], *inputs["particle_features"], inputs["mask"]],
+                           args.tree) if sets and inputs["mask"] not in header else []
+    if ignored:
+        summary["warnings"].append(f"the column(s) {ignored} of the input look like a particle mask and are not used (the model "
+                                   f"{'has the mask column ' + repr(inputs['mask']) if inputs['mask'] else 'was trained without one'}): every "
+                                   "entry of the particle columns counts as a real particle")
     calibration = None
     if args.calibration:
         if task != "classification":
@@ -922,7 +938,7 @@ def run(args) -> int:
                                        summary["warnings"])
     device = get_device(args.device)
     precision = summary["scoring_precision"] = scoring_precision(args.precision, meta, device, summary["warnings"])
-    scored = score_table(load_model(ckpt, device), device, meta, args, stored, precision["used"])
+    scored = score_table(load_model(ckpt, device), device, meta, args, stored, header, precision["used"])
 
     ids, values, usable, reasons = scored["ids"], scored["values"], scored["usable"], scored["reasons"]
     if values.shape[1] != len(labels) and not (values.shape[1] == 1 and task == "classification" and len(labels) == 2):

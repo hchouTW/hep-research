@@ -528,6 +528,13 @@ def run(args) -> int:
         data = read_events(args.data, args.split_manifest, features=_names(args.features),
                            protected_column=args.protected_column, parameter_columns=parameters, **columns)
     closure = read_events(args.closure_data, None, features=data["features"], **columns) if args.closure_data else None
+    for path, events in ((args.data, data if args.data else {}), (args.closure_data, closure or {})):
+        if events.get("unused_masks"):
+            print(f"WARNING: --mask-column is not given, and {path} has the column(s) {events['unused_masks']} that look like a mask: "
+                  "every entry of the particle columns is taken as a real particle, padding too", file=sys.stderr)
+    if closure and particle_names and not args.mask_column and (data["particles_stored_as"], closure["particles_stored_as"]) == ("lists", "arrays"):
+        raise InputError(f"{args.closure_data} has arrays of particles without a mask, the training table lists: padding would count as "
+                         "particles. Store both in the same way")
     output_dir.mkdir(parents=True, exist_ok=True)
     configuration = json.dumps(vars(args), indent=2)  # written when the training starts
     if not args.data:
@@ -580,6 +587,7 @@ def run(args) -> int:
         cut, kept = first_particles(data["particles"][tr], data["mask"][tr], max_particles)
         preprocessing.append(fit_particle_standardization(cut, kept, particle_names))
         inputs_record = {"kind": "sets", "particle_features": particle_names, "mask": args.mask_column,
+                         "stored_as": data["particles_stored_as"],
                          "event_features": features, "max_particles": max_particles,
                          "truncated_fraction": float((count > max_particles).mean())}
         clash = [f for f in features if f == "multiplicity" or f.startswith(("sum:", "max:"))]

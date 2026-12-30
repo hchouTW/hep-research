@@ -148,6 +148,7 @@ class SetModelTests(TrainerCase):
                 meta = checkpoint["metadata"]
                 count = columns["real"][:300].sum(axis=1)
                 self.assertEqual(meta["inputs"], {"kind": "sets", "particle_features": ["pt", "eta"], "mask": "real",
+                                                  "stored_as": "arrays",
                                                   "event_features": ["met"], "max_particles": 3,
                                                   "truncated_fraction": float((count > 3).mean())})
                 self.assertEqual(meta["domain_features"], ["multiplicity", "sum:pt", "max:pt", "sum:eta", "max:eta", "met"])
@@ -684,6 +685,29 @@ class RefusalTests(TrainerCase):
         self.refused("between 0 and 1", *sample, "--features", "met", "--dropout", "2")
         self.refused("negative", *sample, "--features", "met", "--num-workers", "-1")
         self.refused("--device foo", *sample, "--features", "met", "--device", "foo")
+
+    def test_a_mask_that_nobody_names(self):
+        columns = set_sample(np.random.default_rng(18), size=120)
+        columns["particle_mask"] = columns.pop("real")
+        without = [word for word in SETS if word not in ("--mask-column", "real")]
+        sample = [*write_sample(self.dir, **columns), "--model", "pfn", *without, "--epochs", "1", "--output-dir", self.dir / "out"]
+        code, _, err = self.call(*sample)
+        self.assertEqual(code, 0, err)
+        self.assertIn("['particle_mask'] that look like a mask", err)
+        self.assertNotIn("look like a mask", self.call(*sample, "--mask-column", "particle_mask")[2])
+
+    @unittest.skipUnless(importlib.util.find_spec("pyarrow"), "pyarrow not installed")
+    def test_closure_arrays_beside_training_lists(self):
+        import pyarrow
+        import pyarrow.parquet
+        columns = set_sample(np.random.default_rng(19), size=120)
+        real, target = columns.pop("real").astype(bool), columns.pop("label").astype(float)
+        sample = write_sample(self.dir, **columns, target=target)
+        lists = {name: [v[r].tolist() for v, r in zip(columns.pop(name), real)] for name in ("pt", "eta")}
+        pyarrow.parquet.write_table(pyarrow.table({"id": np.arange(120), "target": target, **columns, **lists}), self.dir / "events.parquet")
+        without = [word for word in SETS if word not in ("--mask-column", "real")]
+        self.refused("padding would count", "--data", self.dir / "events.parquet", *sample[2:], "--model", "pfn", *without, "--task", "regression",
+                     "--label-col", "target", "--closure-data", self.dir / "events.npz")
 
     def test_closure_sample_is_checked_before_the_training(self):
         rng = np.random.default_rng(17)
