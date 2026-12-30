@@ -23,7 +23,7 @@ Software checks establish contract consistency only, not physical validity.
   `classifier_critical_auc`. Verdicts and numbers do not change.
 - hep-ml: ten new scripts, a worked example on detector pulses, one new page on it, one on searches, one on the training of OmniFold, and more functions in the trainers. Every check ran on
   synthetic samples; no result is a physics validation. What was checked, what was not met and what was not run stands in
-  [VALIDATION.md](VALIDATION.md), HEP-ML-STRENGTHENING. What a user of 0.99.1 gets differently is in the list "Changes of behavior" below.
+  [VALIDATION.md](VALIDATION.md), HEP-ML-STRENGTHENING. What a user of 0.99.2 gets differently is in the list "Changes of behavior" below.
 - hep-ml, new `scripts/apply_bdt.py` scores data, further backgrounds or variations with the fold models of a `train_bdt.py` run, each event by the
   model of its own fold, with the fold rule, key forms and salt that the run recorded. The output is a CSV file and a record beside it, the input of `score_systematics.py`.
   - A training event that would get another fold than in training, found by event key or id, is refused. Key, group and id names that are numbers are compared by
@@ -140,7 +140,7 @@ Software checks establish contract consistency only, not physical validity.
 - Behaviour evaluation: 24 cases on decisions in machine learning (12, each in English and Traditional Chinese). The user proposes a wrong step; the graders `json_answer` and `boosting_settings` check
   the answer. Graded offline only: **no model has answered them yet**.
 - CI: the required PyTorch job also installs pyarrow, uproot and awkward, so the tests of particle lists from Parquet and ROOT run there; its time limit is 60 minutes, that of the BDT job 90.
-- hep-ml, **Changes of behavior for users of 0.99.1**. In addition, the scientific fixes NETWORK-SCORING-PRECISION, EXTERNAL-SCORES-ID-SPELLING and BDT-EXPORT-ROUNDS-AFTER-BEST above change
+- hep-ml, **Changes of behavior for users of 0.99.2**. In addition, the scientific fixes NETWORK-SCORING-PRECISION, EXTERNAL-SCORES-ID-SPELLING and BDT-EXPORT-ROUNDS-AFTER-BEST above change
   results. For users of a release before 0.98.0 the fixes of `train_bdt.py`, `domain_shift_report.py` and `compare_model_runs.py` listed under 0.98.0 do so too.
   - `scripts/train_bdt.py`, other numbers:
     - with more than 20,000 events `importance.tree_shap_mean_abs` comes from a random subsample of 20,000 events, with its error; `"importance_events": "all"` gives the former values.
@@ -185,6 +185,19 @@ Software checks establish contract consistency only, not physical validity.
   - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls hold the record `assignment` now (mode, seed, fractions, group columns, case rule); the rest is byte-identical.
   - `assets/training_data.py`: particle masks of the integers 0 and 1 are taken, other values are refused; `--negative-weights resample` of the network trainer warns when events keep a negative weight.
 <!-- HEP-ML-STRENGTHENING end -->
+
+## 0.99.2 (2026-12-30)
+
+Patch release: corrections of the ROOT reading in `trigger_emulation_check.py`, `coincidence_logic.py` and `train_bdt.py`. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+- hep-detector, security: `trigger_emulation_check.py` and `coincidence_logic.py`, which uses its reader, no longer evaluate formulas (aliases) that a
+  ROOT file holds. Since 0.94.0 the reader used `arrays()` of uproot, which can evaluate stored aliases as Python code: do not use those releases on ROOT
+  files from others. Each branch is now read by itself, as in `train_bdt.py` since 0.99.1. Results change only where a stored alias had taken the place of
+  a branch. A `--tree` that names a branch, a field or a histogram is refused (exit 2).
+- hep-ml: `train_bdt.py` takes from each branch of a TTree as many entries as the tree has, as before 0.99.1. In 0.99.1 the entries that branches hold beyond
+  the tree were read too, against the entry of 0.99.1. If label, weight, event number, mass (if used) and all features held them, the run trained on these
+  extra rows without a warning: repeat it if `scores.csv` has more rows than the tree has entries. If only some of the first four held them, the run
+  stopped.
 
 ## 0.99.1 (2026-12-30)
 

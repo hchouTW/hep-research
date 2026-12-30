@@ -367,6 +367,8 @@ class Bits(Folder):
         self.assertIn("uproot", out["error"])
 
         class Tree:
+            classname = "ROOT::RNTuple"
+
             def arrays(self, library):
                 return {"event": np.array([1, 2]), "A": np.array([True, False])}
 
