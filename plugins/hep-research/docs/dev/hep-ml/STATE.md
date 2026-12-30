@@ -44,3 +44,4 @@ interfaces: {version: 7, changes: ["7: lane H is a consumer of I1, I4, I7, I9", 
 - 2026-12-30 11:48 UTC train 32 landed: K (null and injection tests)
 - 2026-12-30 14:03 UTC train 33 landed: FIX-4 (closing texts)
 - 2026-12-30 16:29 UTC train 34 landed: H (OmniFold)
+- 2026-12-30 18:11 UTC train 35 landed: FIX-8 (network chain repairs of T8)
