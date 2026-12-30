@@ -409,6 +409,166 @@ class ExportedRounds(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_NUMPY, "numpy is not installed")
+@unittest.skipUnless(HAS_XGB, "xgboost is not installed (optional extra bdt)")
+class FaultsOfReleasedTrainers(unittest.TestCase):
+    """Three faults of train_bdt.py up to release 0.99.1 that gave status ok and other scores without a message. Every test goes through
+    the command line and holds: a run is refused, or its scores are those of the values that the files and the configuration name."""
+
+    def setUp(self):
+        import numpy as np
+        self.np, top = np, tempfile.TemporaryDirectory()
+        self.addCleanup(top.cleanup)
+        self.folder, self.runs = Path(top.name), 0
+
+    def events(self, features, seed=0):
+        """A label, and features that show it, as doubles."""
+        rng = self.np.random.default_rng(seed)
+        label = rng.integers(0, 2, 600)
+        return label, 0.5 * label[:, None] + rng.normal(size=(600, features))
+
+    def train(self, data, names, **config):
+        """(exit code, stdout, test scores, fold of each event, folder)"""
+        self.runs += 1
+        out = self.folder / f"run{self.runs}"
+        (self.folder / "c.json").write_text(json.dumps({
+            "features": names, "label": "label", "weight": "w", "event_number": "event", "folds": 2, "backend": "xgboost", "objective": "auc",
+            "hyperparameters": {"max_depth": [3], "learning_rate": [0.3], "n_estimators": [12]}, **config}))
+        code, said, err = run(TRAIN, "--data", data, "--config", self.folder / "c.json", "--negative-weights", "reject", "--status", "synthetic", "--out-dir", out)
+        if code:
+            return code, said, None, None, out
+        with open(out / "scores.csv", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+        return code, said, self.np.array([float(r["score"]) for r in rows]), self.np.array([int(r["fold"]) for r in rows]), out
+
+    def by_xgboost(self, out, fold, matrix, missing=float("nan")):
+        """The scores that XGBoost itself gives with the saved model of each test fold."""
+        import xgboost
+        score = self.np.zeros(len(fold))
+        for k in sorted(set(fold.tolist())):
+            booster = xgboost.Booster(model_file=str(out / f"model_fold{k}.json"))
+            score[fold == k] = booster.predict(xgboost.DMatrix(matrix[fold == k], missing=missing, feature_names=booster.feature_names))
+        return score
+
+    def table(self, name, label, columns):
+        np = self.np
+        np.savez(self.folder / name, label=label, w=np.ones(len(label)), event=np.arange(len(label)), **columns)
+        return self.folder / name
+
+    # a marker that single precision cannot hold
+
+    def test_every_marker_with_one_decimal(self):
+        """Exhaustive: 0.1 to 9.9, of both signs, each the marker of its own feature, in a single and in a double column. By construction
+        the scores are those of a table with NaN in the same places."""
+        np = self.np
+        markers = [sign * k / 10 for k in range(1, 100) for sign in (1, -1)]
+        names = [f"f{j}" for j in range(len(markers))]
+        label, x = self.events(len(markers))
+        x += 20.0 * np.where(np.arange(600) % 2, 1, -1)[:, None]  # no other value is near a marker
+        gone = np.random.default_rng(1).random(x.shape) < 0.3 * (1 + label[:, None]) / 2
+        code, said, expected, *_ = self.train(self.table("nan.npz", label, {f: np.where(gone[:, j], np.nan, x[:, j]).astype("f4") for j, f in enumerate(names)}), names)
+        self.assertEqual(code, 0, said)
+        for kind in ("f4", "f8"):
+            columns = {f: np.where(gone[:, j], markers[j], x[:, j].astype("f4")).astype(kind) for j, f in enumerate(names)}
+            code, said, score, *_ = self.train(self.table(f"{kind}.npz", label, columns), names, missing_values=dict(zip(names, markers)))
+            self.assertEqual(code, 0, said)
+            self.assertEqual(score.tolist(), expected.tolist(), kind)
+
+    def test_markers_against_the_missing_argument_of_xgboost(self):
+        """Third party: DMatrix(missing=...) with the marker as the column holds it. A value next to the marker is a value."""
+        np = self.np
+        for marker in (-999.1, 999.1, -99.9, 0.1):
+            label, x = self.events(3, seed=2)
+            x = x.astype("f4")
+            x[np.random.default_rng(3).random(x.shape) < 0.3] = marker
+            x[::50, 0] = np.nextafter(np.float32(marker), np.float32(0))
+            code, said, score, fold, out = self.train(self.table("m.npz", label, {f"f{j}": x[:, j] for j in range(3)}), ["f0", "f1", "f2"],
+                                                      missing_values={f"f{j}": marker for j in range(3)})
+            self.assertEqual(code, 0, said)
+            np.testing.assert_allclose(score, self.by_xgboost(out, fold, x, float(np.float32(marker))), rtol=0, atol=1e-6, err_msg=str(marker))
+            self.assertTrue(any("single precision" in w for w in said["warnings"]), said["warnings"])
+
+    # missing_values that is no map
+
+    def test_missing_values_of_every_other_kind_is_refused(self):
+        """Exhaustive over the kinds of JSON values: only a map names the feature of a marker. An empty list or text declares none."""
+        label, x = self.events(2)
+        x[::3, 0] = -999
+        data = self.table("m.npz", label, {"f0": x[:, 0], "f1": x[:, 1]})
+        for value in ([-999], [["f0", -999]], [{"f0": -999}], ["f0"], "f0", "-999", -999, 0, 1.5, True, False):
+            with self.subTest(missing_values=value):
+                code, said, *_ , out = self.train(data, ["f0", "f1"], missing_values=value)
+                self.assertEqual(code, 2, said)
+                self.assertIn("missing_values", said["error"])
+                self.assertFalse((out / "scores.csv").exists())
+        self.assertEqual(self.train(data, ["f0", "f1"], missing_values={"f0": -999})[0], 0)
+
+    def test_no_run_scores_a_listed_marker_as_a_number(self):
+        """Third party: a run with status ok has the scores that XGBoost gives with missing=marker."""
+        np = self.np
+        for marker in (-999.0, 999.0):
+            label, x = self.events(2, seed=5)
+            x = x.astype("f4")
+            x[np.random.default_rng(6).random(x.shape) < 0.3] = marker
+            data = self.table("m.npz", label, {"f0": x[:, 0], "f1": x[:, 1]})
+            for value in ({"f0": marker, "f1": marker}, [marker], [["f0", marker], ["f1", marker]], str(marker)):
+                with self.subTest(missing_values=value):
+                    code, said, score, fold, out = self.train(data, ["f0", "f1"], missing_values=value)
+                    self.assertEqual(code, 0 if isinstance(value, dict) else code, said)
+                    if code == 0:
+                        np.testing.assert_allclose(score, self.by_xgboost(out, fold, x, marker), rtol=0, atol=1e-6)
+
+    # a Parquet folder whose parts store a column in different types
+
+    def parts(self, name, label, column, *types):
+        """A folder with one part per type; each part holds its share of the column in that type."""
+        import pyarrow as pa
+        import pyarrow.parquet as parquet
+        np, folder = self.np, self.folder / f"{name}.parquet"
+        folder.mkdir()
+        for k, rows in enumerate(np.array_split(np.arange(len(label)), len(types))):
+            values = column[rows].astype(np.dtype(types[k]))
+            parquet.write_table(pa.table({"f0": pa.array(values), "label": label[rows], "w": np.ones(len(rows)), "event": rows}), folder / f"part{k}.parquet")
+        return folder
+
+    @unittest.skipUnless(importlib.util.find_spec("pyarrow"), "pyarrow is not installed")
+    def test_every_pair_of_number_types(self):
+        """Exhaustive: the first part in one type, the second in another, near 1000, where half precision has steps of 0.5. By construction
+        the scores are those of a folder with the same values in double precision; else the run is refused."""
+        np = self.np
+        rng, label = np.random.default_rng(7), np.arange(600) // 2 % 2
+        column = 1000.3 + label + rng.normal(0, 0.6, 600)
+        names, taken = ("f2", "f4", "f8", "i2", "i8"), []
+        for first in names:
+            for second in names:
+                with self.subTest(first=first, second=second):
+                    code, said, score, *_ = self.train(self.parts(first + second, label, column, first, second), ["f0"])
+                    if code == 0:
+                        taken.append((first, second))
+                        same = np.concatenate([column[:300].astype(first).astype("f8"), column[300:].astype(second).astype("f8")])
+                        _, _, expected, *_ = self.train(self.parts(first + second + "same", label, same, "f8", "f8"), ["f0"])
+                        self.assertEqual(score.tolist(), expected.tolist())
+                    else:
+                        self.assertEqual(code, 2, said)
+                        self.assertRegex(said["error"], "part1.parquet stores column 'f0' as|cannot read .* was truncated")
+        self.assertLessEqual({(a, a) for a in names} | {("f8", "f2"), ("f8", "f4"), ("f8", "i2"), ("f4", "f2"), ("i8", "i2")}, set(taken))
+
+    @unittest.skipUnless(importlib.util.find_spec("pyarrow"), "pyarrow is not installed")
+    def test_scores_belong_to_the_stored_values(self):
+        """Third party: the values as pyarrow reads each part on its own, scored by XGBoost with the saved models."""
+        import pyarrow.parquet as parquet
+        np = self.np
+        rng, label = np.random.default_rng(8), np.arange(600) // 2 % 2
+        column = 1000.0 + 0.2 * label + rng.normal(0, 0.05, 600)
+        for types in (("f2", "f8"), ("f8", "f2"), ("f2", "f4", "f8"), ("f4", "f2")):
+            with self.subTest(types=types):
+                folder = self.parts("_".join(("s", *types)), label, column, *types)
+                code, said, score, fold, out = self.train(folder, ["f0"])
+                self.assertEqual(code, 2 if types[0] == "f2" else 0, said)
+                if code == 0:
+                    stored = np.concatenate([parquet.read_table(p)["f0"].to_numpy().astype("f8") for p in sorted(folder.iterdir())])
+                    np.testing.assert_allclose(score, self.by_xgboost(out, fold, stored[:, None]), rtol=0, atol=1e-6)
+
+
 class ExternalScores(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
