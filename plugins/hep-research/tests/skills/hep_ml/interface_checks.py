@@ -19,6 +19,8 @@ for _folder in (ML / "assets", ML / "scripts"):
     if str(_folder) not in sys.path:
         sys.path.insert(0, str(_folder))
 import fold_rules  # noqa: E402
+import hand_over  # noqa: E402, F401  puts the plugin root on the path
+from core.status import ARTIFACT_LABELS  # noqa: E402
 
 SHA256 = re.compile(r"sha256:[0-9a-f]{64}")
 NULL = type(None)
@@ -181,7 +183,7 @@ def scored_sample_problems(path) -> list[str]:
         "format": str, "scores_sha256": str, "rows": int, "score_columns": list, "calibrated_score_columns": list,
         "kept_columns": list, "score_kind": str, "model_hash": str, "calibration": (dict, NULL), "fold_rule": dict,
         "sample_kind": (str, NULL), "region": (str, NULL), "domain": dict, "status_label": str}, "sidecar",
-        {"fallback_rows": int, "training_events": dict})
+        {"fallback_rows": int, "training_events": dict, "calibration_warnings": list, "input_status_labels": list})
     if problems:
         return problems
     with open(path, newline="", encoding="utf-8") as handle:
@@ -209,6 +211,13 @@ def scored_sample_problems(path) -> list[str]:
     if side["calibration"] is not None and not (SHA256.fullmatch(str(side["calibration"].get("sha256")))
                                                 and isinstance(side["calibration"].get("method"), str)):
         problems.append("calibration: need sha256 and method")
+    for key in ("calibration_warnings", "input_status_labels"):
+        if not all(isinstance(t, str) and t for t in side.get(key, [])):
+            problems.append(f"{key}: {side[key]} is no list of texts")
+    if "calibration_warnings" in side and side["calibration"] is None:
+        problems.append("calibration_warnings without a calibration")
+    if not set(side.get("input_status_labels", [])) <= set(ARTIFACT_LABELS):
+        problems.append(f"input_status_labels: {side['input_status_labels']}")
     problems += fold_rule_problems(side)
     if side["sample_kind"] not in ("simulation", "data", None):
         problems.append(f"sample_kind: {side['sample_kind']!r}")

@@ -71,6 +71,11 @@ Software checks establish contract consistency only, not physical validity.
   `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
 <!-- HEP-ML-P0 end -->
+- sci-fix BDT-EXPORT-ROUNDS-AFTER-BEST (S1, advisory SFA-2026-140; affected since 0.14.0): `export_bdt.py` leaves out the boosting rounds after
+  the best one of early stopping. The run and `apply_bdt.py` do not use them, but the exported file held them, and a program that knows nothing about
+  `best_iteration` used them all. **Changed results**: every export (JSON, UBJSON, ONNX, TMVA) of a model trained with `early_stopping_rounds`; in a synthetic example
+  with 65 of 75 rounds in use the scores differed by up to 0.07. Models without early stopping are exported as before. The output field `rounds` gives the numbers.
+  Export such models again. Not run: conversion by the real onnxmltools and ROOT packages, which were not installed; stand-ins check which model they are given.
 <!-- HEP-ML-STRENGTHENING begin -->
 - hep-ml: nine new scripts, a worked example on detector pulses, one new page on it, one on searches, and more functions in the trainers. Every check ran on
   synthetic samples; no result is a physics validation. What was checked, what was not met and what was not run stands in
@@ -85,12 +90,14 @@ Software checks establish contract consistency only, not physical validity.
     `unknown_groups` and stderr state the events. A wrong group name that is itself a training group cannot be noticed; the output says so.
   - `--fold-rule average` needs a `--reason` and is refused for samples that may hold training events. Data need a declared `--region` (control, sideband, unblinded).
   - Models, manifest and domain models are checked by hash, and a refused run writes no score. `domain_check.models` gives checked and flagged events per pattern of missing features.
+  - It passes on every warning of a calibration file, on stderr and in the record beside the output, as `inference.py` does.
   - It reads the tables that `train_bdt.py` reads, a `.parquet` folder, the short name of a split ROOT leaf and RNTuple fields with a dot in the name included, and takes the same numbers
     as missing, also in single precision.
 - hep-ml, new `scripts/score_systematics.py` turns systematic variations into score templates: a pyhf workspace, the input of
   `syst_templates.py` where that format can hold the set, and a summary. All samples must come from one frozen model. The error of a shift counts shared events once, and rows of one
   collision together. Negative or empty expectations are refused, never clipped; the observations are the Asimov sum, not data. Contents that reach zero for |theta| up to 5 are
-  reported. It warns when files hold training or validation events of a network, or were not checked against the training domain.
+  reported. It warns when files hold training or validation events of a network, or were not checked against the training domain,
+  and repeats the warnings about the calibration when the templates use a calibrated score. `working_point` cuts on the raw score, as `score_cut` of `train_bdt.py` does, unless `working_point_column` names another column.
 - hep-ml, new `scripts/check_training_inputs.py` checks a training table before any training: sentinel values, constant and class-only features, single
   features that are implausibly strong, one event under several ids, groups in several splits, permuted labels, and whether the splits or the source files can be told apart by the
   features. It changes nothing, says which check could not run or covers a part of the table only (exit 3), and lists values that stand out but may be ordinary (-1 of a charge) separately.
@@ -167,6 +174,8 @@ Software checks establish contract consistency only, not physical validity.
 - hep-ml: `assets/calibration.py` calibrates more than two classes (`--method temperature` or `vector`, `--class-prior-change`, `--working-point`) and judges rare signals on the log-odds, with the verdict
   `biased`, `compatible` or `inconclusive` and the largest error that could have been missed. `--group-col` names correlated events. **Limits**: a rare signal with good separation often lacks the events for a
   verdict; a Platt map of scores that were already right can bring a bias in, and is then called `biased`.
+- hep-ml: status labels are carried from the training to the end of the chain. `calibration.py`, `apply_bdt.py`, `inference.py`, `export_bdt.py`, `score_systematics.py` and `compare_quantized_scores.py` list the labels of
+  their inputs as `input_status_labels` (`status_labels` in the last one), and a `--status` that differs from them gives a warning. `write_ml_artifact.py` adds the label of the calibration.
 - hep-ml: `scripts/make_grouped_splits.py --mode hash --salt TEXT` makes the split of a group depend on the group and the salt only, so groups that come later move no other group; `--extend OLD_MANIFEST`
   keeps the splits of any manifest. Manifests made this way hold the record `assignment`, which `check_split_integrity.py` verifies for the mode `hash`. `.npz`, `.parquet` and `.root` (`--tree`) tables are read too.
 - hep-ml: the help of `compare_model_runs.py` and the page on ablations say how far the interval is too narrow when scores are skewed from seed to seed.
@@ -192,6 +201,7 @@ Software checks establish contract consistency only, not physical validity.
       more to half precision); wider types stay allowed. A folder with a link to a file that does not exist: its events were missing without a message.
     - a ROOT branch that was created after the first events: its values stood at the wrong rows.
     - an `--out-dir` in which the run would write over `--data`, `--config` or the manifest, or that lies inside a folder of Parquet parts.
+  - `scripts/train_bdt.py --status LABEL` is written into the run summary too; only `--label` was. The artifact then carries it, and with both options it has both labels.
   - `scripts/train_bdt.py`, exit 2 and a message instead of a traceback: a class whose physical weights sum to 0, NaN or infinity in the configuration, infinite features with xgboost, damaged files. Taken now:
     a null in a feature, a byte-order mark, a repeated column that is not needed. A run without a result removes the files that it added.
   - `assets/train_classifier.py`, other numbers: `--num-workers` is 0 by default (it was 2), and the order of the batches no longer depends on the workers. A run with the old default gets another order

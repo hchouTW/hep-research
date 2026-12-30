@@ -17,7 +17,10 @@ A missing optional package gives status missing-dependency (exit 3) with the ins
 The output records the sha256 of the written file, to pass on as model_hash.
 Usage: export_bdt.py MODEL.json|MODEL.ubj --to json|ubj|onnx|tmva --out PATH [--n-features N] [--key-name NAME]
        [--status LABEL]
-Output JSON: status (ok, rejected, missing-dependency), status_label, inputs, defaults_used, out, sha256, format, rounds.
+Labels. When the run_summary.json beside the model is that of its run (the hash of the models fits), "input_status_labels" has the
+  status labels of the run, otherwise it is null. A --status that is not among them gives a warning on stderr and in "warnings".
+Output JSON: status (ok, rejected, missing-dependency), status_label, inputs, defaults_used, out, sha256, format, rounds,
+  input_status_labels, warnings.
 Exit codes: 0 written; 2 bad input (unreadable model, a best_iteration that does not fit it, missing --n-features); 3 a missing optional package.
 """
 from __future__ import annotations
@@ -43,7 +46,9 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "assets"))
 from core.status import add_status_argument, exit_code  # noqa: E402
+import hand_over  # noqa: E402
 
 INSTALL = {"xgboost": "pip install 'xgboost>=3.4,<4'  (optional extra `bdt`)",
            "onnx": "pip install onnxmltools onnx  (not part of the plugin's extras; check their licenses first)",
@@ -80,6 +85,19 @@ def used_rounds(booster) -> dict:
     if not (best.isdecimal() and int(best) < total):
         raise Stop("rejected", error=f"the model file names best_iteration {best!r} and holds {total} rounds")
     return {"exported": int(best) + 1, "in_file": total, "basis": "best_iteration of the model file (early stopping)"}
+
+
+def labels_of_the_run(model: Path) -> list[str] | None:
+    """The status labels in the run summary beside the model file, None when there is none or it belongs to other files."""
+    try:
+        summary = json.loads((model.parent / "run_summary.json").read_text(encoding="utf-8"))
+        names = [Path(p).name for p in summary["models"]]
+        content = b"".join((model.parent / name).read_bytes() for name in names)
+        if model.name in names and summary["model_hash"] == "sha256:" + hashlib.sha256(content).hexdigest():
+            return hand_over.label_list(summary.get("status"))
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
 
 
 def export(args) -> dict:
@@ -119,7 +137,12 @@ def export(args) -> dict:
     if shortened:
         print(f"exported {rounds['exported']} of {rounds['in_file']} rounds: those up to the best round of early stopping, which the "
               "scores of the training run use", file=sys.stderr)
-    return {"out": str(out), "format": args.to, "rounds": rounds, "sha256": hashlib.sha256(out.read_bytes()).hexdigest(),
+    labels = labels_of_the_run(src)
+    warnings = hand_over.label_warnings(getattr(args, "named_status", None), labels or [], "the training run")
+    for text in warnings:
+        print(f"warning: {text}", file=sys.stderr)
+    return {"out": str(out), "format": args.to, "rounds": rounds, "input_status_labels": labels, "warnings": warnings,
+            "sha256": hashlib.sha256(out.read_bytes()).hexdigest(),
             "source": {"path": str(src), "sha256": hashlib.sha256(src.read_bytes()).hexdigest()},
             "xgboost": xgb.__version__}
 
@@ -139,9 +162,9 @@ def main(argv=None) -> int:
     ap.add_argument("--n-features", type=int)
     ap.add_argument("--key-name", default="bdt", help="object name in the ROOT file (tmva; default bdt)")
     add_status_argument(ap)
-    args = ap.parse_args(argv)
+    args = hand_over.parse_with_label(ap, argv)
     given = {t.split("=")[0] for t in (sys.argv[1:] if argv is None else argv) if t.startswith("--")}
-    head = {"status_label": args.status, "inputs": {k: v for k, v in vars(args).items() if k != "status"},
+    head = {"status_label": args.status, "inputs": {k: v for k, v in vars(args).items() if k not in ("status", "named_status")},
             "defaults_used": [k for k in ("key_name", "status") if f"--{k.replace('_', '-')}" not in given]}
     try:
         out = export(args)

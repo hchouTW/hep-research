@@ -182,7 +182,9 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
   once. Cuts are evaluated only between distinct scores: no cut separates events with equal scores, which a shallow
   model has many of. The run gives the best cut with s, b and the background's effective entries n_eff above it, and
   warns when n_eff < 10, where Z_A follows the fluctuation of the simulated background;
-  `asimov_min_background_neff` excludes such cuts.
+  `asimov_min_background_neff` excludes such cuts. The points are ranked on validation parts, each with about
+  `validation_fraction` (K−1)/K of the yields (16% for 0.2 and 5 folds) and the same `asimov_scale`: `mean_objective` is Z_A at that smaller luminosity,
+  and only `asimov_z_best_cut` has the yields of the whole sample.
 - **Overtraining.** Compare training and test score distributions with a distance and the effective entries
   n_eff = (sum w)^2 / sum w^2. A weighted Kolmogorov-Smirnov p-value is not a valid test with weighted or signed
   events and correlated folds; do not quote one.
@@ -238,7 +240,7 @@ the correction's uncertainty is propagated.
 
 ## Working points per bin
 
-`train_bdt.py` gives, for each target in `working_point_efficiencies`, a cut (`score >= score_cut`), the efficiencies of both
+`train_bdt.py` gives, for each target in `working_point_efficiencies`, a cut on the raw score (`score >= score_cut`, not on `calibrated_score`), the efficiencies of both
 classes there and their uncertainties; with `working_point_bins` also for each bin of a column, with a cut of its own:
 
 ```

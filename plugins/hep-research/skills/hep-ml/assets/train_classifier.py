@@ -637,7 +637,7 @@ def run(args) -> int:
         if per_batch < 100:
             print(f"WARNING: about {per_batch:.0f} background events per batch: the DisCo penalty needs several hundred, and "
                   f"batches with fewer than {min_events} get no penalty at all; raise --batch-size", file=sys.stderr)
-    metadata = {"task": args.task, "features": features, "units": data["units"], "labels": labels,
+    metadata = {"status": status_labels(args), "task": args.task, "features": features, "units": data["units"], "labels": labels,
                 "model": model_config, "preprocessing": preprocessing, "training_domain": domain,
                 "weights": weights_metadata, "seeds": seeds, "precision": args.precision,
                 "grouping_key": data["grouping_key"], "split_manifest": str(Path(data["manifest"]).resolve()),
@@ -800,7 +800,7 @@ def run(args) -> int:
     if particle_names:
         ranges.update({f: [float(cut[kept][:, j].min()), float(cut[kept][:, j].max())]
                        for j, f in enumerate(particle_names)})
-    labels_out = list(dict.fromkeys((["synthetic"] if not args.data else []) + list(args.status or [])))
+    labels_out = status_labels(args)
     summary = {
         **({"status": labels_out} if labels_out else {}),
         "task": args.task, "features": particle_names + features, "units": data["units"], "labels": labels,
@@ -859,8 +859,13 @@ def _finite(o):
     return o
 
 
+def status_labels(args) -> list[str]:
+    """The labels of the run summary and of the checkpoint: --status, and synthetic for the built-in sample."""
+    return list(dict.fromkeys(([] if args.data else ["synthetic"]) + list(args.status or [])))
+
+
 def _label(args) -> str:
-    return ",".join(dict.fromkeys(([] if args.data else ["synthetic"]) + (args.status or []))) or "unvalidated"
+    return ",".join(status_labels(args)) or "unvalidated"
 
 
 def _finished(args, **report) -> int:

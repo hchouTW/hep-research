@@ -37,7 +37,10 @@ Input:
   --downstream   JSON list of downstream validations ({"metric", ...} each)
   --split-report JSON output of check_split_integrity.py --json
   --status       artifact status label, repeatable (synthetic, unvalidated, preliminary, ...); added to the run
-                 summary's own "status"; with neither, the writer refuses (exit 2)
+                 summary's own "status"; with neither, the writer refuses (exit 2). The labels of the calibration file are
+                 added too, except unvalidated, which calibration.py writes when it got no --status. A label that the
+                 contract forbids beside those of the run (observed with synthetic or asimov) is not added; the
+                 warnings of the calibration block name it
   --output-semantics probability|score|density-ratio|regression-value|generated-sample (probability and
                  density-ratio need a calibration)
 Output: the artifact at --out, and a JSON summary on stdout (status written or invalid, findings).
@@ -79,6 +82,9 @@ from contracts import CONTRACTS_VERSION  # noqa: E402
 from contracts import trace  # noqa: E402
 from contracts.identity import plugin_release  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
+from core.status import ARTIFACT_LABELS, DEFAULT_LABEL  # noqa: E402
+sys.path.insert(0, str(PLUGIN / "skills" / "hep-ml" / "assets"))
+from hand_over import calibration_labels, calibration_warnings  # noqa: E402  standard library only
 
 LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied", "failed")
 OUTPUT_SEMANTICS = ("probability", "score", "density-ratio", "regression-value", "generated-sample")
@@ -149,13 +155,28 @@ def statuses(summary: dict, given) -> list:
     --status; with neither there is no basis for a label, and the writer refuses rather than default."""
     own = summary.get("status")
     own = [own] if isinstance(own, str) else list(own or [])
-    bad = [x for x in own if x not in LABELS]
+    bad = [x for x in own if x not in ARTIFACT_LABELS]
     if bad:
         raise ValueError(f"the run summary carries unknown status labels {bad}")
     labels = list(dict.fromkeys(own + list(given or [])))
     if not labels:
         raise ValueError("no status label: pass --status (synthetic, observed, ...) or record 'status' in the run "
                          "summary; the writer no longer defaults to 'unvalidated', which would drop 'synthetic'")
+    return labels
+
+
+def add_calibration(document: dict, block: dict, labels: list) -> list:
+    """The labels with those of the calibration file; its warnings, also those that stand beside the block, go into the block."""
+    texts = calibration_warnings(None, document)
+    more = [x for x in calibration_labels(document) if x in ARTIFACT_LABELS and x != DEFAULT_LABEL and x not in labels]
+    simulated = {"synthetic", "asimov"}
+    for label in more:
+        if (label == "observed" and simulated & set(labels)) or (label in simulated and "observed" in labels):
+            texts.append(f"the calibration carries the label {label!r}, which cannot stand beside {', '.join(labels)}: the status of the artifact lacks it")
+        else:
+            labels = [*labels, label]
+    if texts:
+        block["warnings"] = texts
     return labels
 
 
@@ -220,6 +241,7 @@ def build(a: argparse.Namespace) -> dict:
     semantics = a.output_semantics or summary.get("output_semantics")
     if semantics:
         ext["output_semantics"] = semantics
+    labels = statuses(summary, a.status)
     if a.calibration:
         cal, h = _load(a.calibration)
         if not (isinstance(cal, dict) and isinstance(cal.get("calibration"), dict)):
@@ -227,6 +249,7 @@ def build(a: argparse.Namespace) -> dict:
         ext["calibration"] = dict(cal["calibration"])
         if isinstance(cal.get("sample_check"), dict):  # older calibration.py output keeps it beside the block
             ext["calibration"].setdefault("sample_check", cal["sample_check"])
+        labels = add_calibration(cal, ext["calibration"], labels)
         sources.append({"ref": a.calibration, "sha256": h, "role": "calibration"})
     if a.domain_shift:
         ds, h = _load(a.domain_shift)
@@ -259,7 +282,7 @@ def build(a: argparse.Namespace) -> dict:
             "versions": {"plugin": plugin_version, "contracts": CONTRACTS_VERSION, "plugin_release": plugin_release(),
                          "profiles": {}},
             "provenance": {"producer_skill": "hep-ml", **trace.provenance(), "created": a.created, "evidence_ids": []},
-            "inputs": inputs, "outputs": outputs, "status": statuses(summary, a.status),
+            "inputs": inputs, "outputs": outputs, "status": labels,
             "unresolved_inputs": [], "extension": ext}
 
 

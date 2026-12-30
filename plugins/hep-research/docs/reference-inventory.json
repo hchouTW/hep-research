@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 385629,
+   "bytes": 386812,
    "uncited": 0
   },
   "hep-review": {
@@ -4886,8 +4886,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md",
    "owner": "hep-ml",
-   "bytes": 29840,
-   "lines": 329,
+   "bytes": 30216,
+   "lines": 332,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
@@ -5024,8 +5024,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 37261,
-   "lines": 424,
+   "bytes": 38068,
+   "lines": 430,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
@@ -5047,7 +5047,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "5de1c57a4 2026-12-29"
+   "last_commit": "e4c1a01b5 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",

@@ -29,6 +29,10 @@ Method:
            physical-weight sums above the cut times asimov_scale). Test-fold metrics are reported once, for that point.
            Only distinct scores are cuts, so the row order of the file does not matter. asimov_best_cut gives the cut
            on the out-of-fold scores with s, b and the background's n_eff above it; the run warns when n_eff < 10.
+           The selection sees one validation part at a time, about validation_fraction * (K-1)/K of the sample (16% for 0.2 and 5
+           folds), with the same asimov_scale: mean_objective is the significance at that smaller luminosity, and the points are
+           ranked there, while asimov_z_best_cut has the yields of the whole sample. The two numbers are not comparable, and
+           where the best cut depends strongly on the luminosity the ranking can be another one than at the full yields.
            asimov_min_background_neff leaves out cuts below that n_eff, in the selection and in the report.
   weights  --negative-weights has no default: reject (exit 3 when a negative weight is present; XGBoost refuses
            negative weights since 1.3.0), abs-train-signed-eval (train on |w|, evaluate with signed w) or drop (drop
@@ -83,6 +87,9 @@ Method:
            events of a changed sample, where a check at 1.04% found 57.1%. Relations between features that hold to within the rounding
            of float32 are checked to that precision only. When features have an exact relation, such as c = a + b, store new
            events with at least 9 digits or as float32 or float64: with 6 digits 42 to 75% of good events were flagged.
+  labels   --status and every --label go into the run summary ("status"); calibration.py, apply_bdt.py and write_ml_artifact.py carry
+           them on. Without either the summary has none, and write_ml_artifact.py then asks for one. A --status that is not among the
+           labels given with --label gives a warning; both are kept.
   models   xgboost models are saved with save_model as JSON or UBJSON (model_fold<k>.json|ubj); model_hash is the
            sha256 of those files. scikit-learn has no pickle-free format: its models are not saved, and model_hash is
            the sha256 of the tree node arrays. No pickle is written or read.
@@ -168,6 +175,7 @@ import bdt_folds  # noqa: E402
 import bdt_inputs  # noqa: E402
 import bdt_records  # noqa: E402
 import bdt_weights  # noqa: E402
+import hand_over  # noqa: E402
 from bdt_evaluation import asimov_warnings, asimov_z, best_asimov, best_asimov_cut  # noqa: E402, F401  used by importers
 from bdt_folds import event_keys, is_validation, key_column  # noqa: E402, F401
 from bdt_inputs import InputError, Stop  # noqa: E402
@@ -223,11 +231,12 @@ def main(argv=None) -> int:
     ap.add_argument("--negative-weights", required=True, choices=tuple(bdt_weights.POLICIES),
                     help=f"no default: {bdt_weights.policy_names()}")
     ap.add_argument("--out-dir", required=True)
-    ap.add_argument("--label", action="append", help="artifact status label written into the run summary (repeatable)")
-    add_status_argument(ap)
-    args = ap.parse_args(argv)
+    ap.add_argument("--label", action="append", help="further artifact status label for the run summary (repeatable)")
+    add_status_argument(ap, help_text="status label of the events, echoed as status_label (default unvalidated); when given, also in the "
+                        "run summary, from which the later tools take it")
+    args = hand_over.parse_with_label(ap, argv)
     given = {tok.split("=")[0] for tok in (sys.argv[1:] if argv is None else argv) if tok.startswith("--")}
-    inputs = {k: v for k, v in vars(args).items() if k != "status"}
+    inputs = {k: v for k, v in vars(args).items() if k not in ("status", "named_status")}
     head = {"status_label": args.status, "inputs": inputs}
     try:
         status, out = run(args)

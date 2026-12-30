@@ -58,6 +58,12 @@ samples".
            ("single_precision" in run_summary.json; an older run is followed as it was trained). The rates of missing values
            and the fractions of the folds are compared with those of the training sample; a difference above 0.02 and 3
            standard deviations gives a warning.
+  labels   --status is the label of the sample ("status_label"). The labels of the training run and of the calibration file are
+           "input_status_labels", on stdout and in the sidecar: nothing made from the scores is better than they say. A --status that is
+           not among the labels of the training run gives a warning.
+  calibration  every warning in the file of calibration.py is passed on: a map that is biased, worse than none, undecided, or judged on
+           its own fit sample, and a fit sample that does not determine it. The sidecar has them as "calibration_warnings", and
+           score_systematics.py repeats them for templates of the calibrated score.
   older runs of train_bdt.py lack some fields. The key forms are then taken from the manifest, the number of trees from
            the model files, and "not_checked" lists what could not be compared.
 
@@ -117,6 +123,7 @@ sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "assets"), str(HERE.parents[2])]
 import fold_rules  # noqa: E402
+import hand_over  # noqa: E402
 import table_reader  # noqa: E402
 from check_split_integrity import RESERVED_KEYS, canonical_key, is_null_group  # noqa: E402
 from core.status import add_status_argument, exit_code  # noqa: E402
@@ -526,8 +533,8 @@ class CalibrationMap:
             warnings.append(f"{path} does not name the model it was made for (no model_hash): this cannot be checked")
         elif made_for != run.model_hash:
             raise Refused(f"{path} was made for the model {made_for}, not for {run.model_hash}")
-        if block.get("outcome") == "worse":
-            warnings.append(f"{path} records the outcome 'worse': the map raised the calibration error on its own evaluation sample")
+        warnings += hand_over.calibration_warnings(path, document)
+        self.warnings, self.labels = hand_over.calibration_warnings(None, document), hand_over.calibration_labels(document)
         import calibration
         method, params = block.get("method"), block["params"]
         try:
@@ -1426,7 +1433,13 @@ def run(args) -> tuple[str, dict]:
     if args.fold_rule == "average" and args.sample_kind == "data" and training.sample_kind != "simulation":
         raise Refused(f"the run declares training_sample_kind {training.sample_kind!r}: the data may hold training events, and the average "
                       "of the models would then be biased. Use own-fold, or train with training_sample_kind 'simulation' declared")
+    run_labels = hand_over.label_list(training.summary.get("status"))
+    warnings += hand_over.label_warnings(getattr(args, "named_status", None), run_labels, "the training run")
+    if not run_labels:
+        training.not_checked.append("the run records no status label (train_bdt.py --status or --label)")
     calibration = CalibrationMap(args.calibration, training, warnings) if args.calibration else None
+    if calibration:
+        warnings += hand_over.label_warnings(None, calibration.labels, "the calibration")
     if calibration and args.fold_rule == "average":
         warnings.append("the calibration does not say for which fold rule it was made: one fitted on out-of-fold scores does not "
                         "hold for the average")
@@ -1503,6 +1516,8 @@ def run(args) -> tuple[str, dict]:
             "domain": {"checked": flags["0"] + flags["1"], "out_of_domain": flags["1"], "not_checked": flags[""],
                        "full_model": {"checked": scorer.full_checked, "flagged": scorer.full_flagged},
                        "range_failures": scorer.range_failures},
+            **({"calibration_warnings": calibration.warnings} if calibration else {}),
+            "input_status_labels": list(dict.fromkeys([*run_labels, *(calibration.labels if calibration else [])])),
             "status_label": args.status}
         with open(part_sidecar, "x", encoding="utf-8") as handle:
             handle.write(json.dumps(record, indent=1, allow_nan=False) + "\n")
@@ -1525,8 +1540,6 @@ def run(args) -> tuple[str, dict]:
                             "precision; they were taken as missing, by the rule of the training")
     if scorer.no_score:
         warnings.append(f"{scorer.no_score} event(s) with an infinite input have no score")
-    if "failed" in (training.summary.get("status") or []):
-        warnings.append("the training run carries the label 'failed'")
     return "ok", {
         "scores": str(out), "sidecar": str(sidecar), **{key: v for key, v in record.items() if key != "status_label"},
         "id": sample.id_column or f"event key ({', '.join(sample.key_columns)})",
@@ -1571,7 +1584,7 @@ def main(argv=None) -> int:
     parser.add_argument("--chunk-rows", type=int, metavar="N", help="rows held in memory at once (default 100000)")
     parser.add_argument("--threads", type=int, metavar="N", help="threads of xgboost (default 1)")
     add_status_argument(parser)
-    args = parser.parse_args(argv)
+    args = hand_over.parse_with_label(parser, argv)
     Interrupted.received.clear()  # the record belongs to one run
     earlier = {name: signal.signal(name, interrupt) for name in (signal.SIGTERM, signal.SIGINT)}
     try:

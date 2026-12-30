@@ -85,6 +85,7 @@ from core.status import add_status_argument, exit_code  # noqa: E402
 import bdt_evaluation as evaluation  # noqa: E402
 import fold_rules  # noqa: E402
 import table_reader  # noqa: E402
+from hand_over import label_list  # noqa: E402
 from score_systematics import (FORMAT, InputError, JsonArgumentParser, SampleReader, check_edges, check_keys,  # noqa: E402
                                check_name, check_texts, existing_file, is_number, read_json_object, without_nulls)
 
@@ -413,7 +414,8 @@ def compare_sidecars(first: dict, second: dict, column: str) -> dict:
         report[name] = {"file": str(events["path"]), "sha256": side["scores_sha256"] if side else file_hash(events["path"]),
                         "sidecar": "present" if side else "without a sidecar", "rows": len(events["score"]),
                         "model_hash": side and side["model_hash"], "calibration": side and side["calibration"],
-                        "status_label": side and side["status_label"]}
+                        "status_label": side and side["status_label"],
+                        "input_status_labels": side and label_list(side.get("input_status_labels"))}
     return report
 
 
@@ -502,7 +504,7 @@ def load_events(args, config: dict, warnings: list[str]) -> tuple[dict, dict]:
     events["reference"] = sigmoid(reference) if config["reference_transform"] == "sigmoid" else reference
     events["quantized"] = sigmoid(raw[keep]) if config["quantized_transform"] == "sigmoid" else raw[keep]
     report["compared"] = int(keep.sum())
-    report["status_labels"] = sorted({report[k]["status_label"] for k in ("reference", "quantized") if report[k]["status_label"]})
+    report["status_labels"] = sorted({t for k in ("reference", "quantized") for t in (report[k]["status_label"], *(report[k]["input_status_labels"] or [])) if t})
     return events, report
 
 

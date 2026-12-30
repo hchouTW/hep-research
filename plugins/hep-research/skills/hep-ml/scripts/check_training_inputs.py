@@ -67,8 +67,9 @@ sampled name what was not compared or only in a sample, such as the permuted lab
 input; 3 nothing was found, but a requested check could not run or covers a part of the table only, or a package is missing.
 Run: python3 <plugin root>/skills/hep-ml/scripts/check_training_inputs.py --events FILE --label-column COLUMN
   [--group-column RUN] [--event-column RUN,EVENT] [--weight-column W] [--source-column FILE --process-column PROCESS]
-  [--split-manifest SPLITS.json | --split-column SPLIT] [--missing-values '*=-999'] [--real-values iso=0]
+  [--split-column SPLIT] [--missing-values '*=-999'] [--real-values iso=0]
   [--accept-features FEATURE]
+With --split-manifest SPLITS.json in place of --split-column, --event-column names the id column of make_grouped_splits.py, one column.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -260,7 +261,8 @@ def manifest_split(np, path, event, case_sensitive: bool):
     distinct, codes = np.unique(event, return_inverse=True)
     out = np.array([where.get(k, "") for k in distinct.tolist()], dtype=np.str_)[codes.ravel()]
     if (out == "").all():
-        raise InputError(f"{path}: none of its ids is an event key of the table")
+        raise InputError(f"{path}: none of its ids is an event key of the table: --event-column must name the id column with which the "
+                         "manifest was made (--id-column of make_grouped_splits.py)")
     return out
 
 

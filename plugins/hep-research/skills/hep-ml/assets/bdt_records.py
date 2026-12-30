@@ -29,6 +29,7 @@ for _folder in (_ASSETS, _ASSETS.parent / "scripts"):
 from bdt_folds import folds_record  # noqa: E402
 from bdt_inputs import InputError  # noqa: E402
 from bdt_weights import weights_record  # noqa: E402
+from hand_over import label_warnings  # noqa: E402
 
 DEFAULTS = {"domain_events": 10_000, "domain_max_patterns": 20}
 RESULT_FILES = ("scores.csv", "model_fold*", "domain_model_*.json")  # patterns of the files that only a finished training writes
@@ -331,7 +332,9 @@ def write_summary(args, state: dict) -> None:
     finite = np.isfinite(x)
     domain = {f: [float(np.min(x[finite[:, j], j])), float(np.max(x[finite[:, j], j]))]
               for j, f in enumerate(cfg["features"]) if finite[:, j].any()}
-    status_labels = list(dict.fromkeys(args.label or []))
+    given, named = args.label or [], getattr(args, "named_status", None)
+    status_labels = list(dict.fromkeys([*given, *([named] if named else [])]))
+    state["warnings"] += label_warnings(named, given, "--label")
     summary = {
         **({"status": status_labels} if status_labels else {}),
         "task": cfg["task"], "features": cfg["features"], "units": cfg["units"] or {},
