@@ -468,7 +468,7 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
         code, said, expected, *_ = self.train(self.table("nan.npz", label, {f: np.where(gone[:, j], np.nan, x[:, j]).astype("f4") for j, f in enumerate(names)}), names)
         self.assertEqual(code, 0, said)
         for kind in ("f4", "f8"):
-            columns = {f: np.where(gone[:, j], markers[j], x[:, j].astype("f4")).astype(kind) for j, f in enumerate(names)}
+            columns = {f: np.where(gone[:, j], markers[j], x[:, j].astype("f4").astype("f8")).astype(kind) for j, f in enumerate(names)}
             code, said, score, *_ = self.train(self.table(f"{kind}.npz", label, columns), names, missing_values=dict(zip(names, markers)))
             self.assertEqual(code, 0, said)
             self.assertEqual(score.tolist(), expected.tolist(), kind)
@@ -485,7 +485,7 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
                                                       missing_values={f"f{j}": marker for j in range(3)})
             self.assertEqual(code, 0, said)
             np.testing.assert_allclose(score, self.by_xgboost(out, fold, x, float(np.float32(marker))), rtol=0, atol=1e-6, err_msg=str(marker))
-            self.assertTrue(any("single precision" in w for w in said["warnings"]), said["warnings"])
+            self.assertTrue(any(repr(marker) in w and "precision" in w for w in said["warnings"]), said["warnings"])
 
     def test_the_precision_of_the_column_does_not_matter(self):
         """Invariant: the same single-precision values and marker, stored in single or in double precision."""
@@ -495,7 +495,7 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
         for marker in (-999.1, 999.1):
             found = {}
             for kind in ("f4", "f8"):
-                column = np.where(gone, marker, x[:, 0].astype("f4")).astype(kind)
+                column = np.where(gone, marker, x[:, 0].astype("f4").astype("f8")).astype(kind)
                 code, said, score, *_ = self.train(self.table("p.npz", label, {"f0": column, "f1": x[:, 1]}), ["f0", "f1"], missing_values={"f0": marker})
                 self.assertEqual(code, 0, said)
                 found[kind] = score.tolist()
