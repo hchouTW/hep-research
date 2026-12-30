@@ -1,17 +1,27 @@
 unit: JN-5
-status: gates-passed        # waits for REVIEW
+status: row D1-torch run and met, records of review 3 corrected; waits for REVIEW
 branch: task/hep-ml-jn5
 base: cb5fed83033ee67845141c5c71bb9d764591572e
 taken_in: ed159040ef1dd4e2daba5c926945cb0a98de5de4  # integration branch, before review round 1 was answered
-head: 18efa846ecdcb5965c4bd57ad349a5679e47200b  # commit of the gates; later commits change only this folder
-card_sha256: 78923fa2dcd1e9542cdd869e9a0b5b4983744b7d32f6dc9151c2721c13cad68a
-card_changed: "History, sizes of P1 and P2, stricter P5 and P9, new row P5b; no tolerance changed. First card 68af0e812726fb078e0952e52795c9de6e8926b7197f270b5ecfb9ad712b62e4"
+head: 18efa846ecdcb5965c4bd57ad349a5679e47200b  # commit of the gates of the first part; after it the integration branch with lanes H and K was taken in, see second_part
+card_sha256: e15861e9ec66c9d106feb9a655b0d6da7f7a53ac64d8c828d653b5c9f1b0b9f8
+card_changed: "History, sizes of P1 and P2, stricter P5 and P9, new row P5b; second part with row D1-torch, written before its run; no tolerance changed. First card 68af0e812726fb078e0952e52795c9de6e8926b7197f270b5ecfb9ad712b62e4"
 gates: {G1: pass, G2: pass, G3: "pass (torch half; the BDT half rests on the merge train)", G4: pass, G5: pass, G6: pass, G7: na, G8: pass, G9: pass, ACC: pass}
-rows_not_run: []  # the rows of WP-H and WP-K are recorded in the card (2026-12-30)
+rows_not_run:  # by the ruling of review 3
+  - "WP-H Binned limit with PyTorch: the row defines its classifier by trees"
+  - "WP-H Coverage study with PyTorch: a record without a claim, one backend is enough"
+rows_not_met:  # rows that lane H added, not of the task file; its reviews 4 and 5: conditions at fault
+  - "X1 of lane H"
+  - "X2 of lane H, with the rule for small simulations"
 studies:
+  acceptance_torch: {row: D1-torch, commit: 11b4c4d59, seeds: 455000-455004, cases: 6, met: 6}
   page_numbers: {commit: 7861dc852, seeds: 21-24, numbers: 40, met: 40}
   broken_variants: {code: 17 of 17, page_and_records: 52 of 52}
-core_hours: 8.2  # of at most 9
+core_hours: 8.4  # of at most 9; 0.16 of them for the job of D1-torch, 0.07 for its timing on the login node
 review_rounds:
   1: {commit: bff8fa415, critical: 0, major: 0, minor: 3, answered: [j1, j2, j3]}
-next_action: none
+  3: {commit: 4525bcd59, critical: 0, major: 1, minor: 3, answered: [M1, m1, m2, m3]}
+second_part:  # the rows of WP-H and WP-K, 2026-12-30: records and one study, no product file changed
+  gates: "carried by train 35 (f22ab112f), whose product files are the same as here: static part, module tests, bdt, torch and readers parts passed"
+  acc: "counted rows of lanes H and K, listed in the card"
+next_action: confirmation of the review

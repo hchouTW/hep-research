@@ -14,7 +14,7 @@ The rows of WP-P hold with the installed trainer, the printed numbers of the pag
 - Help of `waveform_regressor.py`: the coverage of the first amplitude when the second pulse can be absent.
 
 ### Out of Scope
-- H and K, which the task file lists for this join, are parked for the budget. **Rows not run: WP-H with both backends; WP-K "Valid method" and "Sculpting".**
+- First part of the join: H and K, which the task file lists for it, were parked for the budget. Both were built and merged later; their rows are in the History, second part (2026-12-30).
 - BDT training files, scoring tools, `inference.py`, `calibration.py`, `training_data.py`; README, capability matrix and CHANGELOG (T9; texts in `texts-for-other-files.md`).
 
 ## Repository Context
@@ -66,12 +66,38 @@ All tolerances are fixed here, before the first run. sigma_F: standard deviation
 - Review round 1 (bff8fa415, three minor findings). j2: P5b added; P5 itself is unchanged. j1: the page says how to train on recorded pulses. j3: the settings of the examples on the page are compared with the asset. The integration branch was taken in first. Core-hours: at most 9 in all (rule 1.5 times 6).
 - P5b in its first run: met. After it, five training seeds each on the same table (login node, nothing changed afterwards): 0.03 to 0.04 with the weights, 0.41 to 0.43 with their square root (closed form 0.40), 0.79 to 0.81 without weights (0.80). In the broken variants only the training loss changes, and the best epoch is still chosen with the right weights: 0.41 and 0.66.
 
-- 2026-12-30, rows of WP-H and WP-K, after both lanes were merged. They are counted rows of those lanes, run with the trainers in use, and are not repeated here; every one was read by the reviewer of its lane:
+- 2026-12-30, rows of WP-H and WP-K, after both lanes were merged. They are counted rows of those lanes, run with the trainers in use, and are not repeated here. Their numbers were compared with the result files in review 3 of this join; the reviews of the two lanes do not name each row as read:
   - WP-K "Valid method" (row V1 of lane K, `train_bdt.py`, 500 null and 500 reference runs, seed 30101): met. KS p of the calibrated p-values 0.158 (at least 0.01 asked), spread before the calibration 1.114, width of the reference 1.097, verdict `passed`.
+    Its second half, a pooled cut at depth 1 is `inconclusive`: row V2 was met with its seed (30102, 500 runs, reason `fold-offset`), but one of five other seeds gave `failed` in review 1 of lane K. V2b and V2c replaced it (`lanes/k/studies/one-cut-result.json`), both met:
+    0 of 6 seeds `failed` or `passed`; of 1,000 redrawn tests each with 100, 200 and 500 runs none was `failed` or `passed`.
   - WP-K "Sculpting" (row S of lane K, 100 runs, seed 30105): met. Verdict `failed`, reason `sculpting`; 22% of the p-values below 0.05, 99% lower limit 13%.
-  - WP-H with XGBoost (rows of `lanes/h/studies/feature-result.json`): met except X1 (13 of 20 `ok` in one of ten cases, 14 asked) and X2 (59% of the good results lost, 35% allowed, through the rule for small simulations). Reviewer: the conditions were at fault. No `ok` beyond tolerance in either.
-  - WP-H with PyTorch: X1-torch met (18 of 20 `ok`, all 20 within tolerance), W1-torch, A2-torch and B1-torch met.
+  - WP-H with XGBoost, the rows of the task file (`lanes/h/studies/result.json`), all met: Closure A1 and A2, Gaussian B1, Binned limit C1, Acceptance effects D1, Coverage study E1 (200 toys at 3 iteration counts, a study without a coverage claim).
+  - WP-H with XGBoost, rows that lane H added: X1 not met (13 of 20 `ok` in one of ten cases, 14 asked; `feature-result.json`); X2 not met with the later rule for small simulations (218 of 371 good results lost, 59%, 35% allowed; 0 of 153 `ok` beyond
+    tolerance; `size-rule-result.json`). Before that rule X2 was met (80 of 371 lost, 22%; 7 of 298 `ok` beyond; `feature-result.json`). Reviews 4 and 5 of lane H: the conditions were at fault. X1 has no `ok` beyond tolerance.
+  - WP-H with PyTorch: Closure A2-torch and Gaussian B1-torch met (`result.json`); Acceptance effects D1-torch below. Of the added rows X1-torch (18 of 20 `ok`, all 20 within tolerance) and W1-torch met.
+  - WP-H with PyTorch, not run, by the ruling of review 3: Binned limit, since the row defines its classifier by trees (200 trees at rate 0.1); Coverage study, since it is a record without a claim and one backend is enough.
   - After the merge the modules of both lanes ran in train 34 (all parts passed).
+
+- 2026-12-30, row D1-torch, asked for by review 3 (JN5-3-M1): WP-H "Acceptance effects" with the PyTorch classifier. **Everything in this entry was written and committed before the first run of it, and is not changed afterwards.**
+  - Toys: those of row D1 of lane H (`omnifold_study.py`, `unmatched`) with `backend` torch. 5 toys, seeds 455,000 to 455,004, never used before. Per toy 20,000 simulated events of N(0, 1) and 20,000 of the truth N(0.3, 0.9), smearing 0.5,
+    efficiency 0.5 to 0.9; fakes "learned" (a fixed number per matched event at equal r) or "prior" (a fixed density). Six cases: both kinds of fakes, each with the lost events declared "learned", "prior", and with lost and fake events left out.
+  - Network: the settings of A2-torch and B1-torch, which are the defaults of the tool: hidden_dim 64, epochs 30, learning_rate 0.002, batch_size 1024, weight_decay 0.0001, patience 5, validation_fraction 0.2; 5 folds, 1 member, 5 iterations, no closure run.
+  - Expected: yield and mean of the unfolded sample after each of the 5 iterations from the update rule integrated on a grid (`density_iterations`), as in D1.
+  - Condition 1, all cases and iterations: |mean over the toys - expected| at most 0.02 + 3.5 errors of five toys. 0.02 is what B1-torch allows, twice the allowance of the trees, as A2-torch (0.01) allows twice that of A2 (0.005).
+    The errors are twice those that the 20 toys of D1 gave (`h/studies/result.json`), fixed in advance, since five toys give their own scatter only to 35%. The limits are 0.025 to 0.032 for the yield and 0.029 to 0.041 for the mean.
+  - Condition 2, lost and fake events left out: the yield after 5 iterations is wrong by at least 0.08, as in D1 (expected 0.13 and 0.11).
+  - Condition 3, all declared and the lost events "learned": after 5 iterations the yield is within 0.03 and the mean within 0.04 of the truth. D1 has 0.02 and 0.03; the difference is the larger allowance. Expected from the integration: at most 0.008 and 0.018.
+  - What it can see: `acceptance_torch.py check` puts the integration of a wrong treatment in the place of the toys. Fakes exchanged, lost events exchanged, and effects left out are each refused in all four declared cases.
+  - Runs whose verdict is not `ok` are compared too, as in D1, and counted. A run that does not finish makes the row not met. One run only: if it is not met, that is the result.
+  - Hours: one toy with seed 455,900, which is not part of the row, is timed first and its numbers are not printed. Above 0.7 core-hours for the row nothing is run.
+
+- Result of D1-torch, one run at 11b4c4d59 (`studies/acceptance-torch-result.json`): **met, all six cases.** Nothing in the entry above was changed after it.
+  - Condition 1: largest difference to the integration 0.007 in the yield (limit there 0.031) and 0.010 in the mean (limit 0.032); no value uses more than 0.32 of its limit.
+  - Condition 2, left out: the yield is wrong by -0.134 (fakes "learned") and -0.113 (fakes "prior"), the mean by +0.088 and -0.106.
+  - Condition 3, declared, lost events "learned": yield off by 0.000 and +0.004, mean by -0.004 and -0.017.
+  - 15 of 30 runs did not have the verdict `ok`; all finished and were compared. 10 are all runs with the effects left out: there the simulation has fewer events than the measured sample, which the size rule refuses. The other 5, one per toy,
+    are runs with fakes "prior" that fail the tests at detector level, two of them also not converged (last change 0.0232 and 0.0202, limit 0.02); the record does not name which of the two cases with these fakes. With both groups at the weight of the prior the result is off by construction (see D1 of lane H).
+  - Core-hours: 0.16 for the job, and 0.07 on the login node for the timing toy (240 s).
 
 ## Open Questions
 - None that blocks.
