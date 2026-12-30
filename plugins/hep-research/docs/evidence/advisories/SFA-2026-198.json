@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "b0d4284427b50101095de711cd716a36e45e8935",
     "introduced_basis": "time-fit was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "1c5d28f881ac5737caac6a76e46db261f21e5dd5"
+    "fixed_commit": "1c5d28f881ac5737caac6a76e46db261f21e5dd5",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

@@ -20,6 +20,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -27,7 +30,8 @@
    "database_specific": {
     "introduced_commit": "01486eed206d36209592bb258c86a5d7ad67dd80",
     "introduced_basis": "the affected code was added in this commit, by search of the history; the releases were not run for this advisory",
-    "fixed_commit": "e7fe078ebba8fce3e669a69c71d160e8603e16e6"
+    "fixed_commit": "e7fe078ebba8fce3e669a69c71d160e8603e16e6",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -40,6 +44,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -47,7 +54,8 @@
    "database_specific": {
     "introduced_commit": "d92263d251c62331fdec2709a13f98cf90c61ed1",
     "introduced_basis": "the affected code was added in this commit, by search of the history; the releases were not run for this advisory",
-    "fixed_commit": "256a41b14f6b493225abe097394052af335aa616"
+    "fixed_commit": "256a41b14f6b493225abe097394052af335aa616",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

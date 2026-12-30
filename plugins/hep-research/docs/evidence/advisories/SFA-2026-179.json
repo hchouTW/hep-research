@@ -21,6 +21,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -28,7 +31,8 @@
    "database_specific": {
     "introduced_commit": "b0d4284427b50101095de711cd716a36e45e8935",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "0564b453ee6edbb72058e78953e44e9e04796b4a"
+    "fixed_commit": "0564b453ee6edbb72058e78953e44e9e04796b4a",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -41,6 +45,9 @@
      "events": [
       {
        "introduced": "0.14.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -48,7 +55,8 @@
    "database_specific": {
     "introduced_commit": "bb2e0465fc5e7518abd153bf486af497b15e379a",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "01b0ef5c770ebe2bb010b5c14fb3631eb71b34e3"
+    "fixed_commit": "01b0ef5c770ebe2bb010b5c14fb3631eb71b34e3",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -61,6 +69,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -68,7 +79,8 @@
    "database_specific": {
     "introduced_commit": "6284adad327c938575b281bd90df83c71b551db8",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "01b0ef5c770ebe2bb010b5c14fb3631eb71b34e3"
+    "fixed_commit": "01b0ef5c770ebe2bb010b5c14fb3631eb71b34e3",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -81,6 +93,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -88,7 +103,8 @@
    "database_specific": {
     "introduced_commit": "021e6546f2000aefee8b452f7cbcfb9d02842a5e",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "bf02db75dbf4039c04611581dcd9cc4ade619ed8"
+    "fixed_commit": "bf02db75dbf4039c04611581dcd9cc4ade619ed8",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -101,6 +117,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -108,7 +127,8 @@
    "database_specific": {
     "introduced_commit": "fee3d379d8784a47a0b206aa60de8fc391cdb844",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "bf02db75dbf4039c04611581dcd9cc4ade619ed8"
+    "fixed_commit": "bf02db75dbf4039c04611581dcd9cc4ade619ed8",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -121,6 +141,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -128,7 +151,8 @@
    "database_specific": {
     "introduced_commit": "fb9bb9c6dba081e87d2d42da8baa02ba735e4c18",
     "introduced_basis": "the code with this step or tolerance was added in this commit; versions before 0.93.0 were not run for this advisory",
-    "fixed_commit": "b5576b47de9a5044a5f06c035107fbff8ea2af2a"
+    "fixed_commit": "b5576b47de9a5044a5f06c035107fbff8ea2af2a",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

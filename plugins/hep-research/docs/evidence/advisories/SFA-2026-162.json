@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "3cbdcb1da28424e7ad5168caf5cc21d06c73611c",
     "introduced_basis": "the permutation test was added in this commit; earlier versions were not run for this advisory",
-    "fixed_commit": "188544471ed111d7cab41937e67a7a1028501416"
+    "fixed_commit": "188544471ed111d7cab41937e67a7a1028501416",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

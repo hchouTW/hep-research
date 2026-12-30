@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.3.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
     "introduced_basis": "shape-limit with one start per fit is in the file from the first release; 0.7.0 was run (observed limit 2.075 instead of 2.037, q0 183.2 instead of 167.5), as was 0.93.0",
-    "fixed_commit": "514c8c0fc47fdf816ea60c4e3bf422e90ff7952f"
+    "fixed_commit": "514c8c0fc47fdf816ea60c4e3bf422e90ff7952f",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -39,6 +43,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -46,7 +53,8 @@
    "database_specific": {
     "introduced_commit": "00060f43262257a1d6c73acb2697ba2ed9ed816c",
     "introduced_basis": "the tool, whose shape limits are those of likelihood_limits.py, was added in this commit; it was not run",
-    "fixed_commit": "514c8c0fc47fdf816ea60c4e3bf422e90ff7952f"
+    "fixed_commit": "514c8c0fc47fdf816ea60c4e3bf422e90ff7952f",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

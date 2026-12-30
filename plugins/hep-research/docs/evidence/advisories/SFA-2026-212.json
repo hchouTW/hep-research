@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "03be35fd96bb0d3d9f6ebf12b83e86a83bfee17a",
     "introduced_basis": "the tool was added in this commit; 0.81.0 and 0.95.0 were run",
-    "fixed_commit": "6fb8f8e00c98bc71bb51b46dc12404653e1d03eb"
+    "fixed_commit": "6fb8f8e00c98bc71bb51b46dc12404653e1d03eb",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

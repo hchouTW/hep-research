@@ -9191,6 +9191,31 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.94.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
 
+## 0.96.0 release check (2026-12-29, CI, Slurm and login node)
+
+Release branch `release/0.96.0`, based on `ce292b8d`, the merge of PR #542. Minor release, approved by the maintainer on 2026-12-29:
+- PR #542: 81 new ledger entries, 63 of them S1, all S1 entries signed off by the maintainer on 2026-12-29; advisories SFA-2026-140 to 149 and 160 to 212;
+- contracts 3.40.0, `CORE_VERSION` 2.7.0 and the profiles unchanged; adapter `geant4` 0.22.1.
+
+What changed on the release branch: version 0.96.0 in the same 15 files as 0.95.0; a CHANGELOG `0.96.0` section made from the former `Unreleased` entries; the 81 entries and their advisories name
+the release; SFA-2026-146, 193 and 194 also name `core/stats/intervals.py` for `point_source.py`, whose own file did not change; the manifest window of the plugin's `.gitattributes` moves to 0.73.0..0.96.0 (0.72.0 dropped). No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| test parts of the full run of `1cb5d5de`, Slurm, 12 parts; later commits change one name in a test and the sign-offs | pass |
+| static part of the full run at `b655fad8`, the head of PR #542, Slurm | pass |
+| ledger evidence with pyhf, arviz, pdg and torch at `1cb5d5de`, Slurm, 390 tests | pass |
+| CI on PR #542 at its final head, with the three macOS parts | pass |
+| ledger, advisory and schema tests, ruff, mypy and the static part on the release branch | pass |
+| CI on main at `ce292b8d` | required to pass before the merge |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+| `macos-g4sim-digi` of `platforms.yml` | not yet run; started by hand once on main |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.96.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
+
 ## 0.95.0 release check (2026-12-29, CI, Slurm and login node)
 
 Release branch `release/0.95.0`, based on `5299474a`, the merge of PR #540. Minor release, approved by the maintainer on 2026-12-29:

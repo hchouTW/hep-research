@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "33dc21362b16ffc08b5203760070fb3f75abbded",
     "introduced_basis": "rolke was added in this commit (as in SFA-2026-105); the code before 0.93.0 was not run for this advisory",
-    "fixed_commit": "58bd550d94e93b41ece7a9b7a9947d9bbab86b0f"
+    "fixed_commit": "58bd550d94e93b41ece7a9b7a9947d9bbab86b0f",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

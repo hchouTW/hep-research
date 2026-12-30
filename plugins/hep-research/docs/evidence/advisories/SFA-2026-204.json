@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.5.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "30cc4df5267bd69bb7ad4a01fae82c1bfeaa1072",
     "introduced_basis": "the asymptotic CLs was added in this commit; 0.5.0 and 0.93.0 were run and print the same wrong number",
-    "fixed_commit": "8c55a85ecd4a4219bff33e99286b23aa24d15fbf"
+    "fixed_commit": "8c55a85ecd4a4219bff33e99286b23aa24d15fbf",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   },
   {
@@ -39,6 +43,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -46,7 +53,8 @@
    "database_specific": {
     "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
     "introduced_basis": "the command cls was added in this commit; 0.81.0 and 0.93.0 were run and print the same wrong number",
-    "fixed_commit": "8c55a85ecd4a4219bff33e99286b23aa24d15fbf"
+    "fixed_commit": "8c55a85ecd4a4219bff33e99286b23aa24d15fbf",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

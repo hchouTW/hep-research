@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.71.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "897050a79fa5502a18da026ac63567bb8fa72b20",
     "fixed_commit": "cd585bb88de52230c3f6f469c9c1a73bc02cadc5",
-    "introduced_basis": "the commit that adds the hadronic-response benchmark"
+    "introduced_basis": "the commit that adds the hadronic-response benchmark",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

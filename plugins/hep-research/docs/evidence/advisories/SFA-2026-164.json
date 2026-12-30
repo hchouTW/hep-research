@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.70.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "7cff047d69552190ea2d946be433dc6b4b9d1d84",
     "introduced_basis": "the REML search was added in this commit; earlier versions were not run for this advisory",
-    "fixed_commit": "c4a65dc3139b12f534a5ee32a84a7ebf73df46ba"
+    "fixed_commit": "c4a65dc3139b12f534a5ee32a84a7ebf73df46ba",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

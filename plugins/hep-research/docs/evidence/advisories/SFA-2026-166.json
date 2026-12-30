@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "d8de43c53725970a1b22d0030c40b3d8fef30661",
     "introduced_basis": "the bound check was added in this commit; earlier versions were not run for this advisory",
-    "fixed_commit": "ad8c3c2897e284852ee4399433233b3acc3f3d3e"
+    "fixed_commit": "ad8c3c2897e284852ee4399433233b3acc3f3d3e",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],

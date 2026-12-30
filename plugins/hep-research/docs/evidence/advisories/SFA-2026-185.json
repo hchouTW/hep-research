@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.11.0"
+      },
+      {
+       "fixed": "0.96.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "9257d7b5d0ea7a7a84bba74113ab32f774cd19e9",
     "introduced_basis": "the affected code was added in this commit, by search of the history; the code before 0.93.0 was not run for this advisory",
-    "fixed_commit": "1acfc255084f109fde6ad178a18b4f49d8893ffa"
+    "fixed_commit": "1acfc255084f109fde6ad178a18b4f49d8893ffa",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
    }
   }
  ],
