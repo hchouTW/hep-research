@@ -196,7 +196,8 @@ def _root_columns(tree):
     names = dict.fromkeys(name for name, branch in tree.iteritems(recursive=True, full_paths=False)
                           if type(branch.interpretation).__name__ not in skip)
     # members of split objects can share a name; as with arrays(), a name stands for tree[name], not for the last of them
-    return {name: tree[name].array(library="np") for name in names}
+    # and has the entries of the tree: a branch that was filled alone can hold more
+    return {name: tree[name].array(library="np", entry_stop=tree.num_entries) for name in names}
 
 
 def _read_root(path, tree):
@@ -208,9 +209,12 @@ def _read_root(path, tree):
     if tree is None:
         raise InputError(f"{path}: name the tree with --tree")
     with uproot.open(path) as handle:
-        if tree not in handle:
+        try:
+            found = handle[tree] if tree in handle else None
+        except AttributeError:  # uproot, for a name below a tree, such as tree/branch
+            found = None
+        if found is None:
             raise InputError(f"{path}: no tree '{tree}'")
-        found = handle[tree]
         kind = getattr(found, "classname", type(found).__name__)
         if not (kind == "ROOT::RNTuple" or isinstance(found, uproot.behaviors.TTree.TTree)):  # TNtuple, TChain and own classes are TTrees
             raise InputError(f"{path}: '{tree}' is a {kind}, not a TTree or an RNTuple")

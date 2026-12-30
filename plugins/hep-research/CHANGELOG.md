@@ -9,6 +9,8 @@ Software checks establish contract consistency only, not physical validity.
   ROOT file holds. Since 0.94.0 the reader used `arrays()` of uproot, which can evaluate stored aliases as Python code: do not use those releases on ROOT
   files from others. Each branch is now read by itself, as in `train_bdt.py` since 0.99.1. Results change only where a stored alias had taken the place of
   a branch. A `--tree` that names a branch, a field or a histogram is refused (exit 2).
+- hep-ml: `train_bdt.py` takes from each branch of a TTree as many entries as the tree has, as before 0.99.1. In 0.99.1 a branch that was filled beyond the
+  tree (`TBranch::Fill` on one branch) gave its further entries too, against the entry of 0.99.1: repeat trainings of 0.99.1 on such files.
 
 ## 0.99.1 (2026-12-30)
 

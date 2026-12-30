@@ -22,13 +22,14 @@ class BranchByBranch(unittest.TestCase):
 
     def columns(self, listed, found=()):
         def branch(kind, values):
-            return SimpleNamespace(interpretation=type(kind, (), {})(), array=lambda library: values)
+            return SimpleNamespace(interpretation=type(kind, (), {})(), array=lambda library, entry_stop: values[:entry_stop] if values else values)
         listed = [(name, branch(kind, values)) for name, kind, values in listed]
         first = {}
         for name, item in listed:
             first.setdefault(name, item)
         first.update({name: branch("AsDtype", values) for name, values in dict(found).items()})
-        tree = mock.MagicMock(spec=["classname", "iteritems", "arrays", "iterate", "aliases", "__getitem__"], classname="TTree")
+        tree = mock.MagicMock(spec=["classname", "iteritems", "arrays", "iterate", "aliases", "num_entries", "__getitem__"], classname="TTree",
+                              num_entries=1)
         tree.iteritems.return_value = listed
         tree.__getitem__.side_effect = first.__getitem__
         columns = train_bdt.root_columns(tree)
@@ -124,6 +125,18 @@ class RootFiles(unittest.TestCase):
         z._members["fName"], z._cache_key = "x", None
         tree._lookup = {"a": tree.branches[0], "b": tree.branches[1], "x": z}
         self.same(tree, {"x": [100.0, 200.0], "y": [10.0, 20.0]})
+
+    def test_a_branch_with_other_entries_than_the_tree(self):
+        """TBranch::Fill on one branch: the tree says how many entries count, as with arrays()"""
+        import numpy as np
+        import uproot
+        path = self.write("events.root", {"x": np.arange(15.0), "event": np.arange(15)})
+        with uproot.open(path) as file:
+            tree = file["events"]
+            tree._members["fEntries"] = 10                      # both branches hold 5 more
+            self.same(tree, {"x": list(range(10)), "event": list(range(10))})
+            tree._members["fEntries"] = 20                      # both branches hold 5 less
+            self.same(tree, {"x": list(range(15)), "event": list(range(15))})
 
     def test_what_is_no_tree_is_refused(self):
         import numpy as np
