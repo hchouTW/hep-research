@@ -1,0 +1,12 @@
+{
+ "events": 5000000,
+ "columns": 6,
+ "events_per_run": 50000,
+ "jobs": 4,
+ "exit_code": 0,
+ "verdict": "passed",
+ "reason": "no-bump-found",
+ "runs": 100,
+ "seconds": 214,
+ "peak_memory_of_one_process_gb": 0.89
+}

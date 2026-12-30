@@ -1,0 +1,7 @@
+pooled --seed 30201 --runs 200 --depth 1
+pooled --seed 30202 --runs 200 --depth 1
+pooled --seed 30203 --runs 200 --depth 1
+pooled --seed 30204 --runs 200 --depth 1
+pooled --seed 30205 --runs 200 --depth 1
+pooled --seed 30206 --runs 200 --depth 1
+pooled-sculpting --seed 30207 --runs 200 --depth 1 --amount 0.5
