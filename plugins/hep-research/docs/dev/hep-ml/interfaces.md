@@ -1,4 +1,6 @@
-# Interfaces, version 8
+# Interfaces, version 9
+
+Version 9 (FIX-7, all optional): labels and calibration warnings in the sidecar (I3), who writes `status` (I2), labels and biases in the calibration file (I8), `working_point_column` of `score_systematics.py`.
 
 Version 8 (FIX-8, all optional): the precision of the scores (I3, I7), `stored_as` of a set table (I7), `assignment` in every mode of `make_grouped_splits.py` (I4).
 
@@ -190,6 +192,7 @@ consumer does then.
 | `training_sample_kind` | `"simulation"`, `"data"`, `"mixed"` or null | As declared in the training configuration; null: not declared | null |
 | `missing_rates` | object, feature to number in [0, 1] | Unweighted fraction of rows without a finite value, after sentinels became NaN; every feature is listed | Not compared |
 | `domain_models` | list | One entry per frequent pattern of missing features; see below | Ranges only (`training_domain`) |
+| `status` | list of strings | As before; in `train_bdt.py` now `--label` and, when it is given, `--status` (FIX-7) | Missing without both |
 
 Only for a run with DisCo, all optional (JN-3; `train` of every epoch in `training_log.json` has `batches_without_penalty` too):
 
@@ -263,6 +266,8 @@ One CSV file, one row per event, and a sidecar JSON file whose name is the CSV n
 | `status_label` | string | Artifact label of the inputs (`--status`) |
 | `training_events` | object | Optional (JN-3), written by `inference.py` for the fold rule `single-model` only. `{"status": "checked" or "not-checked", "train": n, "val": n, "test": n, "unlisted": n, "reason": null or text}`. Number of rows of the CSV file, over all of them (also those without a score or out of domain), whose id is in the training, validation or test part of the split that the model was trained with, and in none of the three; the four add up to `rows`. Ids are compared in the form of `canonical_key` (1, 1.0, "1" and "1.0" are one id; "1e0", "01" and "+1" are others) and without case. "checked" with `unlisted` equal to `rows` does not show that the file has no training events: its ids may be spelled in another way. "not-checked": all four numbers are null and `reason` says why. An absent key means not checked. Readers accept a record without `test` and `unlisted` |
 | `scoring_precision` | object | Optional (FIX-8), written by `inference.py` for a network: `{"used": ..., "recorded": ... or null, "training": ... or null}`. Absent: single precision |
+| `calibration_warnings` | list of strings | Optional (FIX-7), only with a `calibration`. What the file of `calibration.py` says about its map: how it was judged, and every warning; without the path of the file. An empty list means that there was nothing to say. Missing in older files: a reader says that it does not know. Not part of what the samples of one set must share; `calibration` is, as before |
+| `input_status_labels` | list of strings | Optional (FIX-7). Labels of the training run and of the calibration. `status_label` stays the label of the sample. A consumer carries both |
 
 **Fallback.** With the method `manifest`, a group that the manifest does not know has no fold. Its events then get
 `event_fold(event_key, K)` with the event key as text, in the recorded `folds.key_forms`, so always hashed, also for one integer column.
@@ -449,6 +454,15 @@ With z_c = ln p_c (p clipped at 1e-12), the calibrated probabilities are softmax
 `model_hash` stays at the top level. Optional at the top level, `ratio_working_points`: a list of
 `{"numerator": class, "denominator": class, "target_efficiency", "cut", "numerator_efficiency", "denominator_efficiency"}` with the score
 p_i / (p_i + p_j) of the calibrated probabilities and the cut "score ≥ cut".
+
+For any number of classes, optional (FIX-7): `input_status_labels`, the labels of the training run, only with `--run-summary`; `bias_warnings`, the size of every bias of the log-odds after the map, also in
+`warnings` and `calibration.warnings`.
+
+**Checkpoint of `train_classifier.py`** (FIX-7): `metadata.status`, a list of strings with the labels of the run summary. Older checkpoints: `config.status`.
+
+**Configuration of `score_systematics.py`** (FIX-7): `working_point_column`, text or null: the column that `working_point` cuts on. Null: the raw score that belongs to `score_column`.
+
+**A further tool** reads `--status` through `hand_over.parse_with_label`, takes a warning through `label_warnings` and the text of a calibration file through `calibration_warnings`.
 
 ## I9: `assets/fold_rules.py` (S1; frozen)
 
