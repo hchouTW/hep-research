@@ -4922,7 +4922,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "8a25f7547 2026-12-30"
+   "last_commit": "e01b1d524 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -5007,7 +5007,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "8a25f7547 2026-12-30"
+   "last_commit": "e01b1d524 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/monitoring-and-lifecycle.md",
@@ -5064,7 +5064,7 @@
     "skills/hep-ml/scripts/omnifold_train.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "e1ab65cae 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
