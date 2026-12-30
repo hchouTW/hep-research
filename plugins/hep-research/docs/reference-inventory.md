@@ -13,9 +13,9 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 87 | 1506 | 0 |
 | hep-measurement | 14 | 218 | 0 |
-| hep-ml | 46 | 412 | 0 |
+| hep-ml | 46 | 414 | 0 |
 | hep-review | 12 | 59 | 0 |
-| hep-statistics | 29 | 630 | 0 |
+| hep-statistics | 29 | 631 | 0 |
 | hep-theory | 31 | 257 | 0 |
 
 ## Overlapping pairs
@@ -321,7 +321,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `checkpointing.md` | hep-ml | 6.3 | no | 5 | - | a004d387a 2026-12-30 |
 | `custom-autograd-and-hooks.md` | hep-ml | 2.6 | no | 3 | - | 9257d7b5d 2026-10-15 |
 | `data-loading.md` | hep-ml | 1.8 | no | 3 | - | 9257d7b5d 2026-10-15 |
-| `data-strategy.md` | hep-ml | 22.9 | no | 9 | - | 0593b92c7 2026-12-28 |
+| `data-strategy.md` | hep-ml | 22.9 | no | 9 | - | fcbd38a3a 2026-12-30 |
 | `debugging-pytorch.md` | hep-ml | 1.2 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `deep-learning-guide.md` | hep-ml | 11.7 | yes | 10 | hep-computing | 2295bf8b4 2026-12-05 |
 | `detector-signal-ml.md` | hep-ml | 31.8 | yes | 11 | hep-detector | a840d3753 2026-12-30 |
@@ -343,8 +343,8 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `ml-analysis-weights.md` | hep-ml | 7.3 | no | 14 | - | 5de1c57a4 2026-12-29 |
 | `ml-analysis.md` | hep-ml | 8.0 | yes | 28 | hep-detector, hep-measurement | e01b1d524 2026-12-30 |
 | `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | 9257d7b5d 2026-10-15 |
-| `multivariate-analysis-bdt-nn.md` | hep-ml | 38.0 | yes | 15 | hep-detector | 7d498bf6c 2026-12-30 |
-| `omnifold-training.md` | hep-ml | 20.7 | no | 4 | - | e1ab65cae 2026-12-30 |
+| `multivariate-analysis-bdt-nn.md` | hep-ml | 38.3 | yes | 15 | hep-detector | 150842134 2026-12-30 |
+| `omnifold-training.md` | hep-ml | 22.3 | no | 5 | hep-statistics | 7fd14dec3 2026-12-30 |
 | `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | 9257d7b5d 2026-10-15 |
 | `parallelism-strategy.md` | hep-ml | 3.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `particle-and-jet-architectures.md` | hep-ml | 8.8 | yes | 8 | - | a004d387a 2026-12-30 |
@@ -402,7 +402,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | 578c12ffd 2026-10-13 |
 | `time-series-inference.md` | hep-statistics | 24.7 | yes | 19 | hep-detector, hep-measurement | 6eeb36a9e 2026-12-17 |
 | `two-sample.md` | hep-statistics | 16.7 | no | 9 | hep-ml | b88427571 2026-12-08 |
-| `unfolding.md` | hep-statistics | 11.3 | yes | 35 | hep-detector, hep-measurement, hep-ml | 6686eb265 2026-12-10 |
+| `unfolding.md` | hep-statistics | 11.7 | yes | 35 | hep-detector, hep-measurement, hep-ml | 7fd14dec3 2026-12-30 |
 | `amplitudes-and-widths.md` | hep-theory | 8.3 | yes | 6 | hep-statistics | 83ae4f6b3 2026-10-13 |
 | `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 4cedacd82 2026-10-17 |
 | `cosmic-ray-new-physics.md` | hep-theory | 7.8 | no | 4 | - | d03e18b4d 2026-11-29 |

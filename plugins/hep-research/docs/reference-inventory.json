@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 46,
-   "bytes": 411698,
+   "bytes": 413619,
    "uncited": 0
   },
   "hep-review": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 630084,
+   "bytes": 630511,
    "uncited": 0
   },
   "hep-theory": {
@@ -4614,7 +4614,7 @@
   {
    "path": "skills/hep-ml/references/data-strategy.md",
    "owner": "hep-ml",
-   "bytes": 22864,
+   "bytes": 22903,
    "lines": 281,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -4629,7 +4629,7 @@
     "tests/skills/hep_ml/test_lane_q3.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0593b92c7 2026-12-28"
+   "last_commit": "fcbd38a3a 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/debugging-pytorch.md",
@@ -5026,8 +5026,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 38039,
-   "lines": 430,
+   "bytes": 38333,
+   "lines": 432,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
@@ -5049,22 +5049,25 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "7d498bf6c 2026-12-30"
+   "last_commit": "150842134 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/omnifold-training.md",
    "owner": "hep-ml",
-   "bytes": 20675,
-   "lines": 178,
+   "bytes": 22263,
+   "lines": 187,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/README.md",
     "skills/hep-ml/references/ml-analysis-training-and-data.md",
     "skills/hep-ml/references/ml-analysis.md",
-    "skills/hep-ml/scripts/omnifold_train.py"
+    "skills/hep-ml/scripts/omnifold_train.py",
+    "skills/hep-statistics/references/unfolding.md"
    ],
-   "cited_by_other_skills": [],
-   "last_commit": "e1ab65cae 2026-12-30"
+   "cited_by_other_skills": [
+    "hep-statistics"
+   ],
+   "last_commit": "7fd14dec3 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
@@ -6480,8 +6483,8 @@
   {
    "path": "skills/hep-statistics/references/unfolding.md",
    "owner": "hep-statistics",
-   "bytes": 11283,
-   "lines": 141,
+   "bytes": 11710,
+   "lines": 144,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/unfolding_diagnostics.py",
@@ -6525,7 +6528,7 @@
     "hep-measurement",
     "hep-ml"
    ],
-   "last_commit": "6686eb265 2026-12-10"
+   "last_commit": "7fd14dec3 2026-12-30"
   },
   {
    "path": "skills/hep-theory/references/amplitudes-and-widths.md",

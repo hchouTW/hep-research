@@ -208,8 +208,10 @@ class UnitsOfTheFeatures(unittest.TestCase):
         wanted, distances = statistics(csd.DomainModel.fit(train), queries)
         self.assertGreater(wanted[:40].count("inside"), 34)
         self.assertEqual(set(wanted[40:]), {"outside"})  # each of the six changes is seen
-        for number in range(40):
+        for number in range(42):
             units = 2.0 ** rng.integers(-300, 301, train.shape[1])
+            if number >= 40:  # values whose squares are zero in double precision
+                units = 2.0 ** rng.integers(-800, -599, train.shape[1])
             with self.subTest(number=number):
                 found, other = statistics(csd.DomainModel.fit(train * units), queries * units)
                 self.assertEqual(found, wanted)
@@ -309,6 +311,19 @@ class RecordsOfEarlierVersions(unittest.TestCase):
         self.assertEqual(statistics(model, queries)[0], statistics(again, queries)[0])
         self.assertEqual(model.warnings(names(8)), again.warnings(names(8)))
         self.assertIn("'x0', 'x1', 'x2'", again.warnings(names(8))[0])
+
+    def test_a_record_of_train_bdt_is_no_older_record(self):
+        """It has no spread either, but its axes are in units of the rounding of each feature, so it is not blind to a small one."""
+        sys.path.insert(0, str(ROOT / "skills" / "hep-ml" / "assets"))
+        self.addCleanup(sys.path.remove, str(ROOT / "skills" / "hep-ml" / "assets"))
+        import bdt_records
+        from training_data import domain_warnings
+        rng = np.random.default_rng(2)
+        x = np.column_stack([rng.normal(size=(600, 2)), np.zeros(600)]) * [1e6, 1.0, 1.0]
+        x[:, 2] = x[:, 0] + 1e6 * x[:, 1]
+        model, _ = bdt_records.fit_domain_model(np, x, lambda j: (x[:, j].min(), x[:, j].max()), 0)
+        self.assertEqual(model.white.dropped, 1)
+        self.assertEqual(domain_warnings({"model": json.loads(json.dumps(model.to_dict()))}, ["a", "b", "c"]), [])
 
     def test_a_mahalanobis_record_of_an_earlier_trainer(self):
         """Checkpoints from before the shared domain model hold mean and covariance, which inference.py inverts with a limit of 1e-15."""
