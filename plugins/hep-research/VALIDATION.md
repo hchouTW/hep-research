@@ -12243,3 +12243,6 @@ seen at four points before it. Random sets as in HEPSTATS-TEMPLATE-KINK-SIGMA, `
 An end is missing where a fit at fixed mu could not be certified (13 of the 110 looked at); such a result now has the warning `error-side-missing`. The traceback (`-inf + inf in fsum`) came from the
 shared search `core/stats/minima.py`, where a slope near the largest double overflowed; such a point now counts as outside the domain. That fault stopped a run, it gave no wrong number.
 Limits: synthetic sets with at most five nuisances; eight were only timed. The judge shares the assumption that the minima lie near its starts.
+
+Repeat with the final code (`5c80c050`), 8 of the 32 seeds, 15,044 random sets: 26,492 ends given and 2,463 lower bounds reached first, none wrong; 33 ends not given; no traceback; largest time 81 s.
+Full run of `5c80c050` on Slurm: 12 of 12 test parts pass, static part 31 pass, 0 fail, 2 skip.
