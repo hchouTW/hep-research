@@ -433,6 +433,17 @@ class NothingBehindItTests(ToolCase):
         self.assertIn(5, entry["risen_at_iterations"])
         inconclusive(self, sample, seen, self.quick(training={"rounds": 5}), "does not describe the measured r")  # stopped too early
 
+    def test_a_rise_below_one_error_is_no_drift(self):
+        r = np.random.default_rng(80).normal(size=(4000, 1))
+        ones, passed = np.ones(4000), np.ones(4000, dtype=bool)
+        one, other = (tool.Sample(None, np.arange(4000), None, ones, passed, passed, None, r) for _ in range(2))
+        config = {"limits": tool.LIMITS, "detector_features": ["r"], "background": "none"}
+        for size, found in ((0.03, False), (0.12, True)):  # distances of about 0.012 and 0.05; one error is 0.022
+            nominal = [np.ones(4000), 1 + size * np.sign(r[:, 0])]
+            record, reasons = tool.refolding(np, config, one, ones, other, None, nominal, 4000.0)
+            self.assertEqual("risen_at_iterations" in record["r"], found, record)
+            self.assertEqual(any("moves away" in text for text in reasons), found)
+
     def test_the_weight_of_an_event_in_a_leaf(self):
         label = np.array([0.0, 0.0, 0.0, 0.0, 1.0, 1.0])
         self.assertEqual(tool.XgboostTrainer.weight_of_an_event(np.full(6, 3.0), label), 1)

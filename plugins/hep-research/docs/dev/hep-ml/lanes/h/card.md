@@ -83,6 +83,7 @@ Cause of H2-C1, from `studies/drift_cause.py` (pilot seeds, one change at a time
 | W5 | A1 to F1 and V4 again at the final code | as before | as above |
 
 - Undeclared events with a repeated value that is no usual default: `inconclusive` above 1% of the weight, a warning below, `ok` when the value is listed as real. Reason: the yield is wrong by just that share, and a real spike costs the user one line.
+- C1 was **not met** at a59d29f9e: the first form of the check for a rise gave `inconclusive` for a distance that went from 0.0006 to 0.0077 at an error of 0.010. Changed before any toy of W1, W3 or W4 had run: a rise is counted from one error at least. Weights are not touched by it.
 - If W1 misses its limit, it is reported; the defaults are not tuned on the counted seeds.
 - Hours of this round: at most 20 without gates.
 

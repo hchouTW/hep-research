@@ -53,7 +53,7 @@ Verdict "inconclusive" (the reasons say which one): too few effective groups, or
   simulation has almost no event, or more than unmatched_share of the simulation where almost nothing was measured (one feature, two, or all
   together; "support" in the output gives the smallest share that is found); a reweighted simulation that comes no closer to the measured
   sample at detector level, stays more than refolding_distance errors away after the last iteration, or moves away again by more than
-  refolding_rise errors after an earlier iteration ("refolding" in the output: the largest difference of the cumulative distributions
+  refolding_rise errors after an earlier iteration, counted from one error at least ("refolding" in the output: the largest difference of the cumulative distributions
   per iteration, and the iteration where it is smallest, which is no recommendation); more than repeated_share of the weight on one
   repeated value in every feature of a level, not listed in missing_quantity_values (events without that level that are not declared?). The same holds for each --prior-weights.
 Output in --out-dir (a new folder, written at the end in one step; an interrupted run leaves nothing):
@@ -1035,7 +1035,7 @@ def refolding(np, config: dict, simulation: Sample, w, measured: Sample, backgro
 
     Distances are the largest difference of two cumulative distributions, for each detector feature. Their error is that of two samples
     with these effective numbers; effective: that of the measured sample. The iterations use the same events, so a rise is judged against a part
-    of the error at the start, which does not grow with the weights."""
+    of the error at the start, which does not grow with the weights; it counts from the smallest distance or from one error."""
     rows, record, reasons, limits = simulation.detector, {}, [], config["limits"]
     added = config["background"] != "none" and config["background"]["treatment"] == "add-to-simulation"
     for j, name in enumerate(config["detector_features"]):
@@ -1067,7 +1067,7 @@ def refolding(np, config: dict, simulation: Sample, w, measured: Sample, backgro
             reasons.append(f"after the last iteration the reweighted simulation does not describe the measured {name}: distance {after[-1]:.3g}, error {last:.2g} "
                            f"(limit refolding_distance {limits['refolding_distance']:g} errors). More iterations, a longer training, or a response that does "
                            "not fit the data?")
-        risen = [i + 1 for i in range(best, len(after)) if after[i] > after[best - 1] + limits["refolding_rise"] * first]
+        risen = [i + 1 for i in range(best, len(after)) if after[i] > max(after[best - 1], first) + limits["refolding_rise"] * first]  # below one error it is chance
         if risen:
             entry["risen_at_iterations"] = risen
             reasons.append(f"iteration {', '.join(map(str, risen))}: the reweighted simulation moves away from the measured {name} again, distance "

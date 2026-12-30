@@ -68,6 +68,7 @@ VARIANTS = {
     "yield outside the edges not given": ("low, high = self.rows & (values < entry[\"edges\"][0])", "low, high = self.rows & (values < -1e300)"),
     "leaves count weight, not events": (" * self.weight_of_an_event(weight, label)", ""),
     "rise of the distance ignored": ("        if risen:\n", "        if False:\n"),
+    "a rise within the error counts": ("max(after[best - 1], first) +", "after[best - 1] +"),
     "distance to the data ignored": ("        if after[-1] > max(", "        if False and after[-1] > max("),
     "cell of a value from its own sample only": ("np.minimum.at(lower, at, low)", "lower[at] = low"),
     "the edge of a group forgotten in the stated share": ("limit + 1.5 * self.neighbours / self.size, ", ""),

@@ -74,7 +74,7 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 | Support | At most `unsupported_share` of the measured weight where the simulation has almost no event, and at most `unmatched_share` of the simulation where almost nothing was measured |
 | Relation of the levels | If the samples differed clearly at the start, the last iteration brings the simulation at least 10% closer (`refolding`) in the detector feature that differed most |
 | Description of the data | After the last iteration the largest difference of the cumulative distributions is below `refolding_distance` errors in every detector feature. It shows a training or a number of iterations that is too small, and some wrong responses |
-| No drift | No iteration is farther from the data than an earlier one by more than `refolding_rise` errors. `smallest_at_iteration` names the nearest iteration; it is no recommendation, because a choice made on the data needs its own study |
+| No drift | No iteration is farther from the data than an earlier one by more than `refolding_rise` errors, counted from a distance of one error at least. `smallest_at_iteration` names the nearest iteration; it is no recommendation, because a choice made on the data needs its own study |
 | Alternative priors | All of this, and no part of the unfolded yield where the factor removes the simulation |
 
 - **Support test.** An event has no counterpart if the ball around it that holds its 40 nearest events of its own sample holds at most 2 of the other one. It runs
