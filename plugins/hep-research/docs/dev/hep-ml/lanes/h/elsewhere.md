@@ -6,7 +6,8 @@
   member, bootstrap replica and alternative prior, with binned summaries and their replica covariance. Fakes, inefficiency, background and negative weights
   are required declarations; one that is missing, or that the table contradicts, is refused. The verdict is inconclusive when few groups carry the
   measured sample, the simulation or the weights, when a test without the classifier finds measured events where the simulation has almost none (or the other way
-  round), and when the unfolded simulation comes no closer to the measured sample. It prefers no iteration and claims no coverage: `references/omnifold-training.md`.
+  round), when the unfolded
+  simulation does not describe the measured sample or moves away from it again, and when the last iteration still changed the result (unless stopping early is declared). It prefers no iteration and claims no coverage: `references/omnifold-training.md`.
 
 ## skills/hep-ml/README.md
 

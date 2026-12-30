@@ -1,12 +1,12 @@
 {
- "variants": 71,
- "caught": 71,
+ "variants": 73,
+ "caught": 73,
  "missed": [],
  "control": {
   "caught": false,
   "by": [],
   "control_passes": true,
-  "tail": ".............................................\n----------------------------------------------------------------------\nRan 45 tests in 49.028s\n\nOK\n"
+  "tail": "...............................................\n----------------------------------------------------------------------\nRan 47 tests in 52.903s\n\nOK\n"
  },
  "results": {
   "a missing declaration gets a default": {
@@ -42,6 +42,7 @@
   "ratio upside down": {
    "caught": true,
    "by": [
+    "test_a_result_that_still_moves_is_not_converged",
     "test_a_shift_of_one_width_does_not_run_away",
     "test_background_and_signed_weights",
     "test_binned_limit_is_the_iterative_bayesian_unfolding",
@@ -57,6 +58,7 @@
    "caught": true,
    "by": [
     "test_a_probability_near_one_stays_finite",
+    "test_a_result_that_still_moves_is_not_converged",
     "test_a_shift_of_one_width_does_not_run_away",
     "test_background_and_signed_weights",
     "test_binned_limit_is_the_iterative_bayesian_unfolding",
@@ -73,6 +75,7 @@
    "caught": true,
    "by": [
     "test_a_probability_near_one_stays_finite",
+    "test_a_result_that_still_moves_is_not_converged",
     "test_a_shift_of_one_width_does_not_run_away",
     "test_background_and_signed_weights",
     "test_binned_limit_is_the_iterative_bayesian_unfolding",
@@ -89,6 +92,7 @@
    "caught": true,
    "by": [
     "test_a_probability_near_one_stays_finite",
+    "test_a_result_that_still_moves_is_not_converged",
     "test_a_shift_of_one_width_does_not_run_away",
     "test_background_and_signed_weights",
     "test_binned_limit_is_the_iterative_bayesian_unfolding",
@@ -223,6 +227,7 @@
   "prior weights not used": {
    "caught": true,
    "by": [
+    "test_a_result_that_still_moves_is_not_converged",
     "test_members_replicas_and_priors",
     "test_prior_weights_without_support"
    ]
@@ -393,6 +398,19 @@
    "caught": true,
    "by": [
     "test_a_rise_below_one_error_is_no_drift"
+   ]
+  },
+  "a moving result is ok": {
+   "caught": true,
+   "by": [
+    "test_a_result_that_still_moves_is_not_converged",
+    "test_the_change_per_iteration"
+   ]
+  },
+  "width not looked at": {
+   "caught": true,
+   "by": [
+    "test_the_change_per_iteration"
    ]
   },
   "distance to the data ignored": {

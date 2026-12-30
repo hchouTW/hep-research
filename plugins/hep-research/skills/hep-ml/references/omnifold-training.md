@@ -91,10 +91,11 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
   fakes or lost events that hold a repeated value, below `repeated_share`. A bias smaller than `refolding_distance` errors at detector level is not seen either, and it
   can be larger at particle level.
 - **How often `ok` was wrong**, in 400 random toys of one feature (four shapes, shifts up to 1.2, 2,000 to 40,000 events, with and without lost events, fakes and
-  background, 2 to 8 iterations): 375 were `ok`, and in 18 of them (5%) the mean was off by more than 0.05 widths plus 3 standard errors; the worst by 0.25
-  widths. In most of these the mean still moved toward the truth at the last iteration, often after 2 to 4 iterations only; the others had long tails and a
-  small simulation. So look at the change from iteration to iteration too. For a Gaussian shifted by 0.5 to 1 width no `ok` mean was off by more than 0.05; a
-  shift of 1.5 widths was always `inconclusive`.
+  background, 2 to 8 iterations): 307 were `ok`, and in 4 of them (1.3%) mean or yield was off by more than 0.05 widths or 3%, plus 3 standard errors; the worst mean
+  by 0.13 widths, after 8 iterations with a smearing of 1.4 widths of the truth. The other three had 2,000 to 5,000 simulated events against 25,000 or more
+  measured ones. A simulation smaller than a fifth of the data is a hint, no proof: over three such searches 5 of 81 `ok` results
+  were off there, 9 of 797 elsewhere. Use at least as many simulated as measured events. The check for convergence stopped 72 toys alone, 13 of them wrong and 59 good, mostly with 2 to 4
+  iterations. For a Gaussian shifted by 0.5 to 1 width no `ok` mean was off by more than 0.05; a shift of 1.5 widths was always `inconclusive`.
 
 ## Cross-fitting, ensembles, replicas, priors
 
