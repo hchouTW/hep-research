@@ -7306,7 +7306,7 @@
        "proposal": false,
        "overridable": false
       },
-      "reason": "with --max-weight the interval is given up to the level 0.9973 only. Its two registered studies covered the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973; nothing is known above. Without the wider limits used above 0.95 it covered less than its level (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100), so a higher level needs its own study"
+      "reason": "with --max-weight the interval is given up to the level 0.9973 only. Its two registered studies covered the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973; nothing is known above. Without the wider limits used from 0.95 on it covered less than its level (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100), so a higher level needs its own study"
      }
     ],
     "shared": {

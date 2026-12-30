@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-260",
+ "published": "2026-12-30T00:00:00Z",
+ "modified": "2026-12-30T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "MAX-WEIGHT-ONE-END-COVERAGE"
+ ],
+ "summary": "efficiency.py weighted --max-weight at the level 0.95 gave limits that are slightly too narrow in large samples with unequal weights: one end alone misses the true efficiency in up to 0.030 of the cases with 1e4 events and 0.048 with 1e8, instead of 0.025. Both ends together were wrong only marginally (0.0513 instead of 0.05 at one point with 1e8 events). The fixed version uses the wider limits from 0.95 on.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/efficiency.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "6f2e7bc81fd7e086eb2a53c1f9452d3833ef9aa6",
+    "introduced_basis": "--max-weight was added in this commit; 0.96.0 is the first release with it",
+    "fixed_commit": "dcdecbb81a5b68c0244b1346871a24711c0659c3",
+    "fixed_basis": "fixed on the local branch fix/weighted-limits-095, not released"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "interval of weighted with --max-weight at --cl 0.95",
+   "a lower or upper limit on an efficiency read from one end of it"
+  ],
+  "bias": "too narrow: the new intervals are 5 to 8 % wider in the median and at most 24 % with 1e4 to 1e8 events, at most 13 % with up to 3000 events",
+  "trigger": "--max-weight, --cl 0.95 exactly, unequal weights; it matters mainly where one end alone is quoted"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/efficiency.py"
+   ],
+   "how_to_recognize": "method gamma-max-weight with cl 0.95 and a method_note that says 'do not quote one end'"
+  }
+ },
+ "remedy": "Run again with the fixed version. With 0.96.0, --cl 0.950001 gives the wider limits.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/dcdecbb81a5b68c0244b1346871a24711c0659c3"
+ ]
+}

@@ -14,6 +14,9 @@ Software checks establish contract consistency only, not physical validity.
 - The descriptions of hep-measurement and hep-detector name more trigger topics: thresholds, score cuts and what to discard within a rate or bandwidth
   limit (hep-measurement), accidentals and dead time (hep-detector). In live runs, 29 of 32 trigger questions reach the right skill at the first try,
   before 23. A short dead-time question is still answered without a skill.
+- sci-fix MAX-WEIGHT-ONE-END-COVERAGE (S1, advisory SFA-2026-260; affected: 0.96.0): `efficiency.py weighted --max-weight` uses its wider limits from the level 0.95 on, not only
+  above it. **Changed results**: intervals at `--cl 0.95` with unequal weights, 5 to 8 % wider in the median and at most 24 % with 1e4 to 1e8 events, at most 13 % with up to 3000.
+  Before, one end alone missed in up to 0.030 of the cases with 1e4 events and 0.048 with 1e8 (nominal 0.025). One end can now be quoted from 0.95 on. Other levels do not change.
 - `syst_templates.py fit`: a template set with a piecewise interpolation (`code0`, `code1`) also gives `mu_errors`, the lower and upper error of mu where the profile -ln L
   lies 1/2 above its minimum. They exist too where the best fit lies on the kink at theta = 0 and there is no Hessian error. New warning `two-errors` (with
   `sigma_mu_sides`) where the two sides of such a kink have errors that differ by more than 10 %: `sigma_mu` lies between them (+20 % and -1 %: 1.30, the sides
