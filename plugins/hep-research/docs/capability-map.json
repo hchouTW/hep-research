@@ -520,6 +520,16 @@
    ]
   },
   {
+   "id": "ml-quantized-comparison",
+   "capability": "Comparison of a quantized model with its original from two score files",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-L"
+   ]
+  },
+  {
    "id": "ml-detector-signals",
    "capability": "Machine learning on detector signals, with a worked example on synthetic pulses",
    "owner": "hep-ml",

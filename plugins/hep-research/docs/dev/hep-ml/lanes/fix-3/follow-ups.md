@@ -2,7 +2,7 @@
 
 ## How a parked lane comes back
 
-Commit 16d25efa7 took out the stubs, test modules, registrations, page sections and routes of H, K and L together.
+L is back since train 31. Commit 16d25efa7 took out the stubs, test modules, registrations, page sections and routes of H, K and L together.
 
 1. On the branch of the lane (new for H and K; `task/hep-ml-l` for L): `git revert --no-commit 16d25efa7`. Ten files conflict (seven before train 27, which added
    `tests.yml`; FIX-4 added the CHANGELOG and the capability matrix):

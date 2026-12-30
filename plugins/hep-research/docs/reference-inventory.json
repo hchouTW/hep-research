@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 375761,
+   "bytes": 377313,
    "uncited": 0
   },
   "hep-review": {
@@ -4691,7 +4691,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "5de1c57a4 2026-12-29"
+   "last_commit": "a840d3753 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/distributed-training.md",
@@ -4759,7 +4759,7 @@
   {
    "path": "skills/hep-ml/references/export-and-deployment.md",
    "owner": "hep-ml",
-   "bytes": 7880,
+   "bytes": 8013,
    "lines": 140,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -4790,7 +4790,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "bac8365c9 2026-12-29"
+   "last_commit": "2028d45c2 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/generative-models.md",
@@ -4919,13 +4919,13 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "eb4767307 2026-12-29"
+   "last_commit": "a840d3753 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
    "owner": "hep-ml",
-   "bytes": 11739,
-   "lines": 154,
+   "bytes": 13158,
+   "lines": 169,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/detector-signal-ml.md",
@@ -4937,7 +4937,7 @@
     "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "16d25efa7 2026-12-28"
+   "last_commit": "786523be2 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-weights.md",
@@ -5002,7 +5002,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "5de1c57a4 2026-12-29"
+   "last_commit": "a840d3753 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/monitoring-and-lifecycle.md",
@@ -5157,7 +5157,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "eb4767307 2026-12-29"
+   "last_commit": "a840d3753 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",

@@ -62,5 +62,13 @@
  {"text": "seed 20261901", "record": "n1/one-sided/port-results.json", "record_text": "\"seed\": 20261901"},
  {"text": "0 to 2 false alarms in each case (limit 22 of 240, 33 of 400)", "record": "n1/one-sided/port-card.md", "record_text": "0 (5,000 rows), 1 (64 groups), 2 (2,500 groups), 1 (two kinds) of 240"},
  {"text": "100 of 100 found in both cases", "record": "n1/one-sided/port-card.md", "record_text": "100 and 100 of 100"},
- {"text": "found in 49 of 100 beside single rows", "record": "n1/one-sided/port-card.md", "record_text": "49 of 100 beside 5,000 rows"}
+ {"text": "found in 49 of 100 beside single rows", "record": "n1/one-sided/port-card.md", "record_text": "49 of 100 beside 5,000 rows"},
+ {"text": "21 of 21 met", "record": "fix-5/state.yaml", "record_text": "rows_with_a_limit: 21, met: 21"},
+ {"text": "false findings 3.25% (level 5%)", "record": "fix-5/dealt-groups-results.json", "record_text": "\"rate\": 0.0325"},
+ {"text": "found in 100 of 100. Runs", "record": "fix-5/changelog.md", "record_text": "found in 2 of 100 toys, now in 100"},
+ {"text": "share a value: 9.5%; 200 beside 15: 12.8%", "record": "fix-5/follow-ups.md", "record_text": "12 runs of 120 rows beside 60 of 30: 190, 9.5% (269);"},
+ {"text": "200 beside 15: 12.8%", "record": "fix-5/follow-ups.md", "record_text": "12 of 200 beside 60 of 15: 256, 12.8% (259)"},
+ {"text": "48 of 48 and 16 of 16 met", "record": "l/state.yaml", "record_text": "cases: 48, met: 48"},
+ {"text": "16 held-out models", "record": "l/state.yaml", "record_text": "cases: 16, met: 16"},
+ {"text": "10.0 s, 643 MB", "record": "l/state.yaml", "record_text": "seconds: 10.0, peak_memory_mb: 643"}
 ]

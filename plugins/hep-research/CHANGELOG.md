@@ -72,7 +72,7 @@ Software checks establish contract consistency only, not physical validity.
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
 <!-- HEP-ML-P0 end -->
 <!-- HEP-ML-STRENGTHENING begin -->
-- hep-ml: seven new scripts, a worked example on detector pulses, one new page on it, one on searches, and more functions in the trainers. Every check ran on
+- hep-ml: eight new scripts, a worked example on detector pulses, one new page on it, one on searches, and more functions in the trainers. Every check ran on
   synthetic samples; no result is a physics validation. What was checked, what was not met and what was not run stands in
   [VALIDATION.md](VALIDATION.md), HEP-ML-STRENGTHENING. What a user of 0.93.0 gets differently is in the list "Changes of behavior" below.
 - hep-ml, new `scripts/apply_bdt.py` scores data, further backgrounds or variations with the fold models of a `train_bdt.py` run, each event by the
@@ -93,7 +93,11 @@ Software checks establish contract consistency only, not physical validity.
   reported. It warns when files hold training or validation events of a network, or were not checked against the training domain.
 - hep-ml, new `scripts/check_training_inputs.py` checks a training table before any training: sentinel values, constant and class-only features, single
   features that are implausibly strong, one event under several ids, groups in several splits, permuted labels, and whether the splits or the source files can be told apart by the
-  features. It changes nothing, says which check could not run or covers a part of the table only (exit 3), and lists values that stand out but may be ordinary (-1 of a charge) separately. <!-- OPEN-FIX-5: what few groups in one split can show, and the default kind of groups in generative_report.py -->
+  features. It changes nothing, says which check could not run or covers a part of the table only (exit 3), and lists values that stand out but may be ordinary (-1 of a charge) separately.
+  When the numbers of groups differ by 1.5 times or more, a split or source is compared with the rest by dealing the whole groups out again at random: with 10 runs beside 50 a move
+  of one standard deviation is found in 100 of 100 toys. Each test names the condition in `condition_for_few_groups`. **Limits**: a part with fewer than 8 effective groups is never judged. If
+  the groups of the two parts differ much in size and whole groups share a value, false findings exceed the level: 10% (runs of 120 rows beside 30) and 13% (200 beside 15) at a level of 5%.
+  From a ratio of 2 on the result has `group_size_ratio` and a note. Splits of `make_grouped_splits.py` keep the level.
 - hep-ml, new `scripts/search_hyperparameters.py` searches hyperparameters of `train_bdt.py`, `train_classifier.py` or a user command by grid, random
   search or successive halving, with grouped folds and one record per trial, failed ones too: `plan`, `run`, `collect`, `confirm`. A stopped run is resumed, and the trials can run as a
   campaign of the batch adapter. The value of the winner carries the label `optimization-biased`. `confirm` compares it with a reference on events that no trial used and says better, worse, no better or
@@ -112,11 +116,18 @@ Software checks establish contract consistency only, not physical validity.
   be found in some bin with a power below 0.8. It reports the weakest distortion that is found, and Fréchet and kernel distances with errors.
   **Limits**: event weights are not supported; the stated power is about 0.03 too high. When only one sample has groups the power cannot be computed, so such a report ends as `difference-found` or `inconclusive`, never as clean. With
   groups in one sample, or 1.5 times as many in one as in the other, or `same_group_kind: false`, a difference counts only if groups missed by chance cannot explain it; otherwise a reason names the feature.
+  `same_group_kind` is null by default: two different names in `group_column` then mean groups of two kinds, such as files beside runs, as in `domain_shift_report.py` and `correct_inputs.py`. That
+  avoids false differences and costs power; `true` declares one kind. The report states the value used.
 - hep-ml, new `scripts/sbi_diagnostics.py` checks posterior draws (ranks of the true value, distance to random points, bins of a quantity computed
   from the data, width against the prior) and ratio estimates p1/p0 (reliability, normalization, E0[r] = 1 and E1[1/r] = 1) from files of any framework, with one error rate for the report. It is
   inconclusive when a declared fault would be missed at the given sample size, when draws that were called independent are not, or when rare large ratios dominate a mean. A data column that was
   computed from the true value or from the draws is named and not used, as far as this can be recognized. An unused column with one value per draw is named in `notes`, since it may hold weights:
   **weighted draws are not supported**. `references/sbi-training.md` no longer asks for coverage in bins of the true parameter: a correct posterior is not nominal there.
+- hep-ml, new `scripts/compare_quantized_scores.py` compares the scores of a model and of its quantized version for the same events: score differences, migration at declared cuts and at
+  targets for which each model gets its own cut, change of efficiency and rejection per class and bin, reachable efficiencies of tied scores, and scores beyond the range of a declared number format
+  (clipped, wrapped or other). The uncertainties are those of the events that migrate; heavy events and whole groups that did not migrate widen them, and a chosen cut widens them by
+  every pair of cuts that the events do not exclude. The verdict is `pass`, `fail` or `inconclusive` against declared tolerances; none has a default. **Limits**: a target needs many events: a
+  tolerance of 0.01 on the signal efficiency at 1% background needs roughly 30,000 to 60,000 background events, and coarse scores may never pass. Not run with the emulation of a real firmware project. <!-- OPEN-K: null and injection tests of selections trained on data --> <!-- OPEN-H: training side of OmniFold -->
 - hep-ml, new page `references/detector-signal-ml.md` (waveforms, cluster and hit splitting, learned particle identification, digitization, deployment), linked from seven pages of hep-detector, with the
   asset `assets/waveform_regressor.py`: a small network with a predicted uncertainty on synthetic pulses, against the optimal filter, a template fit and the posterior mean. The page says where the
   filter is as good. **Limit**: outside the training domain and on channels that were not in training the predicted uncertainty is too small (coverage 59% to 62% for one sigma); the tool warns.

@@ -564,6 +564,23 @@ class UnequalWeights(ComparisonCase):
         self.assertEqual((code, report["judged"][0]["limits"]), (3, None))
         self.assertIn("a few heavy ones carry it", report["judged"][0]["reason"])
 
+    def test_unit_of_the_weights(self):
+        """L2-1: only ratios of weights count, so another unit, even near the ends of double precision, gives the same report."""
+        scores, moved, weight = self.sample(n=1000)
+        moved[100:140], weight[::7] = np.nextafter(moved[100:140], 0), -weight[::7] / 4
+        reports = []
+        for power in (0, 515, 1010, -1000):                               # factors of about 1e155, 1e304 and 1e-301
+            reports.append(self.compare(scores, moved, {
+                "weight_column": "weight", "group_column": "run",
+                "thresholds": [{"name": "t", "cut": 0.5}, {"name": "u", "class": "all", "efficiency": 0.5, "reach": "at-most"}],
+                "tolerances": [{"quantity": "migrated_fraction", "class": "all", "limit": 0.2, "thresholds": ["t"]},
+                               {"quantity": "efficiency_change", "class": "all", "limit": 0.6}]},
+                more={"weight": np.ldexp(weight, power), "run": np.arange(len(weight)) // 2}))
+            reports[-1][1].pop("inputs")                                  # holds the hash of the file
+        self.assertEqual(reports[0][0], 0, reports[0][1])
+        for found in reports[1:]:
+            self.assertEqual(found, reports[0])
+
     def test_upper_limit_in_toys(self):
         """U5, short: 300 samples with 2% of weight 50 and 5% migration; the upper limit is below the truth in at most 7%."""
         rng, missed = np.random.default_rng(61), 0

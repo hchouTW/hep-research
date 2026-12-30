@@ -1,11 +1,14 @@
 unit: FIX-4
-status: draft          # only OPEN-FIX-5 is open
+status: draft          # only the places of K and H are open
 branch: task/hep-ml-fix-4
 base: 3528b915f        # head of FIX-3 before train 27
-taken_in: 27e173696    # train 29: FIX-3, FIX-2, trains 26 and 27; plain merges, only the two generated reference inventories collided and were written again
-p0_texts: ae6ebad46    # sci-fix/hep-ml-p0: the P0 block of CHANGELOG.md, the page robustness-and-distribution-shift.md, ledger, advisory 138 and the P0 sections of VALIDATION.md are word for word the same
+taken_in: 56dd8dc2a    # trains 30 (FIX-5) and 31 (L); the driver stopped at CHANGELOG.md and the README of the skill, merged by hand: present text, one helper more. Before: 27e173696 (train 29)
+p0_texts: ae6ebad46    # sci-fix/hep-ml-p0: the P0 block of CHANGELOG.md, the page robustness-and-distribution-shift.md, ledger, advisory 138 and the P0 sections of VALIDATION.md are word for word the same, except one item on parts of one table that FIX-5 added to the page
 open_marks:            # python3 studies/check_texts.py --refuse-open-marks refuses them
-  OPEN-FIX-5: [CHANGELOG.md (entry of check_training_inputs.py, for both tools), follow-ups.md]
+  OPEN-K: &places [CHANGELOG.md (entry of compare_quantized_scores.py), skills/hep-ml/README.md (script notes), docs/capability-matrix.md (row of the same tool), "VALIDATION.md (Not merged yet)", follow-ups.md (last line)]
+  OPEN-H: *places
+  no_mark_possible: [docs/capability-map.json (one row for each tool), "counts: eight new scripts and new pages in CHANGELOG.md, twenty-seven helpers, eight around a training and forty-five references in the README"]
+  in_the_checker: "PARKED and MARK in studies/check_texts.py; the variant with the name of a parked tool in studies/broken_variants.py"
 found_in_lane_texts:   # the points on q2 (empty cells), o2 and d1, d2 and jn-7 were repaired in FIX-3; wrong, outdated or without a record; the shared files have the corrected statement
   - "q2: an id column without one id per event is refused: only in JSON samples; empty cells of a CSV file count as one repeated id"
   - "c1: events of unknown groups get the hash of the event key: only when the manifest alone knows the folds; a hash manifest gives them the rule of the group"
@@ -23,9 +26,12 @@ ci:
   torch-backend: pyarrow, uproot and awkward pinned and required, time limit 60 minutes (its modules took 19 to 40 minutes in trains 22 to 26)
   bdt-backend: time limit 60 minutes (20 to 51 minutes in trains 22 to 26)
   not_shown: no run on a GitHub runner; permissions, secrets and module lists unchanged
+review_2_of_l:         # answers in lanes/l/review-dispositions.md
+  L2-1: "code and test_unit_of_the_weights, which fails without the repair (login node). Compared with the version before, by a script that was not kept: 40 of 40 reports byte-identical (seeds 20261230 to 20261269, signed, spread and heavy weights, groups, bins, targets); weights 1e155, 1e300, 5e307, 1e-300 and 1e-307 ended with exit 2 or a crash, now with the report of weight 1"
+  L2-2_to_L2-4: page and help; table from the runs of the reviewer
 broken_variants: {of_the_checker: 9, found: 9, undamaged_copy: accepted}
-local_checks:         # login node, on the draft
-  passed: [check_texts, capability_map, reference_inventory, check_wiring, check_packaging, check_routing_static, check_layering, check_naming, test_pyproject, test_capability_map, test_reference_inventory, test_scifix_ledger, test_interfaces, test_lane_p1, test_doc_consistency, test_documented_output_claims]
+local_checks:         # login node, on the draft with trains 30 and 31
+  passed: [check_texts, capability_map, reference_inventory, check_wiring, check_packaging, check_routing_static, check_layering, check_naming, test_pyproject, test_capability_map, test_reference_inventory, test_scifix_ledger, test_interfaces, test_lane_p1, test_doc_consistency, test_documented_output_claims, test_skill_scripts, test_cli_robustness, test_compare_quantized_scores, test_check_training_inputs, test_generative_report, test_domain_shift_report, test_join_split_test]
   not_run: the rest of tests/tools, G1 and G6 as jobs, the PyTorch job with the table packages
 gates: {}              # after the take-in
 core_hours: 0          # login node only
