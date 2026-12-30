@@ -37,7 +37,7 @@ VARIANTS = [
     ("map: only the outcome worse is passed on", WARNINGS, APPLY, "        warnings += hand_over.calibration_warnings(path, document)\n", ""),
     ("map: not in the sidecar", WARNINGS, APPLY, '**({"calibration_warnings": calibration.warnings} if calibration else {})', "**{}"),
     ("map: the fit sample is not looked at", WARNINGS, SHARED, 'if isinstance(check, dict) and check.get("disjoint") is False:', "if False:"),
-    ("map: a remaining bias is not named", WARNINGS, SHARED, "*bias_warnings(doc, texts), ", ""),
+    ("map: a bias in an older file is not named", TESTS + "test_inference_set_models", SHARED, "*bias_warnings(doc, texts), ", ""),
     ("map: warnings of the map fit are left out", TESTS + "test_inference_set_models", SHARED, ', doc.get("map_warnings")):', "):"),
     ("map: templates say nothing", WARNINGS, TEMPLATES, "            self.note_calibration(path, side)\n", "            pass\n"),
     ("map: templates on raw scores warn too", WARNINGS, TEMPLATES, 'if {score, cut} & set(side["calibrated_score_columns"]):', 'if side["calibrated_score_columns"]:'),

@@ -414,7 +414,7 @@ class HandOvers(RealScores):
             few = [r for r in first if r["label"] == "1"][:60] + [r for r in first if r["label"] == "0"][:60]
             heavy = [{**r, "weight": repr(float(r["weight"]) * (40 if r["label"] == "0" and i % 20 == 0 else 1))} for i, r in enumerate(few)]
             self._maps = {self.GOOD: (*self.calibrate("good", first, second), []),
-                          self.BIASED: (*self.calibrate("biased", first, other), ["still biased after the map"]),
+                          self.BIASED: (*self.calibrate("biased", first, other), ["the calibrated log-odds are biased"]),
                           self.FEW: (*self.calibrate("few", heavy, second), ["the fit sample does not determine the map"]),
                           self.OWN: (*self.calibrate("own", first, None, "--allow-same-sample"), ["judged on its own fit sample"])}
         return self._maps
