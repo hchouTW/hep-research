@@ -131,7 +131,7 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 - **`--prior-weights`** starts from another particle-level distribution. The factor must be a function of the particle-level features; anything else changes the
   response as well. It is scaled to keep the particle-level sum, so only its shape counts. One measurement estimated this uncertainty from a prior reweighted to describe the data with a method other than OmniFold ([G], Section III.F.1).
 - **Cost:** iterations x steps (2 to 4) x folds x (members + replicas x members per replica + priors x members + members for closure) trainings. `trainings` in the
-  output has the number. With 1,000,000 events per sample, 4 features and 4 threads, 50 XGBoost trainings took 2.5 minutes and 1.1 GB.
+  output has the number. With 1,000,000 events per sample, 4 features and 4 threads, a run with 50 XGBoost trainings took 3 minutes and 1.2 GB.
 
 ## Rounds and iterations
 
@@ -141,6 +141,8 @@ Neither replaces the other: rounds decide what one training can learn, iteration
   gave `ok` in only 13 of 20 toys although all 20 were good: events at the edge of the simulation, or a detector test that failed. The mean had an average bias of 0.02 widths there, below 0.001 with 10,000 events.
 - **Several features** share the trees, so each gets fewer of them. Because the averages go on from the last iteration, later iterations make up for it: with 2 to 5 features and 5 iterations the
   means had an average bias of at most 0.01 widths (160 toys), without a change of the rounds. Do not lower the iterations below 4.
+- **Large samples need more iterations.** The tests count statistical errors, so they see ever smaller differences: with 1,000,000 events and 5 iterations a width that was still 0.5% too large
+  gave `inconclusive`. This is the bias that 5 iterations leave, not noise; with 300,000 events the same finding was gone after 10 iterations. If such a difference does not matter to you, say so with `detector_error_rate` and give its size.
 - **Test your own setting.** Repeat the run with half and with twice the rounds (both keys) and with two more iterations. If a result moves by more than you can accept, the training is part of the result. Far fewer rounds (3 to 20)
   are mostly caught by the tests at detector level: with random settings of the training (3 to 316 trees, depth 1 to 6, 2 to 10 folds) 3 of 180 `ok` results were off.
 - **When to trust `ok`:** at least as many simulated as measured events, 4 iterations or more, `smallest_particle_shift_found` below the bias that matters to you, stable under the test above, and a closure and a stress test passed. Without these, `ok` only says that nothing was found.
@@ -166,8 +168,8 @@ hep-statistics.
 | `histograms.json` | Contents, covariance over the replicas for all bins together: input for the coverage study of hep-statistics, which must repeat the whole training in each toy |
 | `weights.npz` | One row per simulated event; every observable of the particle level can be filled later with these weights. Only features that entered step 2 are unfolded |
 
-In a study of one shifted Gaussian (200 toys, 5,000 events per sample, 25 replicas, 6 bins) the replica error was 1.02 to 1.31 times the true scatter.
-One such error covered the truth in 0 to 32% of the toys after 1 iteration, where the bias dominates, in 50 to 75% after 3 and in 62 to 77% after 5. This
+In a study of one shifted Gaussian (200 toys, 5,000 events per sample, 25 replicas, 6 bins) the replica error was 1.02 to 1.30 times the true scatter.
+One such error covered the truth in 0 to 33% of the toys after 1 iteration, where the bias dominates, in 62 to 76% after 3 and in 65 to 78% after 5. This
 is one example, not a statement about coverage.
 
 `write_ml_artifact.py --run-summary <out-dir>/run_summary.json` makes the `ml-artifact` with the task `reweighting`. The models are not kept, only their hash.

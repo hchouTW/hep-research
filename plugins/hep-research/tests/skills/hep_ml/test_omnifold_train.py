@@ -558,7 +558,9 @@ class NothingBehindItTests(ToolCase):
         X, Y = rng.normal(size=(8000, 1)), np.r_[rng.normal(size=(8000, 1)), rng.normal(3, 0.5, (2000, 1))]
         background = self.level_sample(rng.normal(3, 0.5, (8000, 1)), np.full(8000, 0.25))
         for treatment in ("add-to-simulation", "subtract-from-data"):
-            self.assertEqual(self.level_tests(self.level_sample(X), self.level_sample(Y), background, treatment)[1], [], treatment)
+            for scale in (1.0, 3.0):  # the scale of the simulation is free, that of the background is not
+                simulated = self.level_sample(X, np.full(8000, scale))
+                self.assertEqual(self.level_tests(simulated, self.level_sample(Y), background, treatment)[1], [], (treatment, scale))
         self.assertTrue(self.level_tests(self.level_sample(X), self.level_sample(Y))[1])
 
     def test_rates_of_the_tests_at_detector_level(self):

@@ -7,7 +7,7 @@
   are required declarations; one that is missing, or that the table contradicts, is refused. The verdict is inconclusive when few groups carry the
   measured sample, the simulation or the weights, when a test without the classifier finds measured events where the simulation has almost none (or the other way
   round), when the unfolded
-  simulation does not describe the measured sample or moves away from it again, and when the last iteration still changed the result (unless stopping early is declared). It prefers no iteration and claims no coverage: `references/omnifold-training.md`.
+  simulation does not describe the measured sample (also in tests of means, widths, pairs and cells that involve no classifier) or moves away from it again, and when the last iteration still changed the result (unless stopping early is declared). It prefers no iteration and claims no coverage: `references/omnifold-training.md`.
 
 ## skills/hep-ml/README.md
 
@@ -22,7 +22,7 @@
 
 ## VALIDATION.md
 
-- The tables of `studies/result.json` and `studies/support-result.json`, and `studies/drift-result.json`, with the commit named in `state.yaml`.
+- The tables of `studies/result.json` and `studies/support-result.json`, `studies/drift-result.json` and `studies/feature-result.json`, with the commit named in `state.yaml`.
 
 ## docs/dev/hep-ml/interfaces.md
 
