@@ -208,16 +208,15 @@ Software checks establish contract consistency only, not physical validity.
 - Behaviour evaluation: 24 cases on decisions in machine learning (12, each in English and Traditional Chinese). The user proposes a wrong step; the graders `json_answer` and `boosting_settings` check
   the answer. Graded offline only: **no model has answered them yet**.
 - CI: the required PyTorch and BDT jobs also install pyarrow, uproot and awkward, so their tests on Parquet and ROOT files run there; the time limits are 60 and 90 minutes.
-- hep-ml, correction in `train_bdt.py`: two forms of `missing_values` were ignored without a message, so the markers were trained as ordinary numbers and the models and scores were wrong. (1) A number that single
-  precision cannot hold exactly, for a column stored as float32: -999.1 never matched. It is recognized now, and the run warns. (2) A list of numbers, or a text, instead of an object that maps each feature to its number:
-  it is refused now (exit 2). Both are in the released versions up to 0.99.1. Train again if a run had one of them; numbers such as -999, and columns in double precision, are not affected by (1).
 - hep-ml, **Changes of behavior for users of 0.93.0**. In addition, the scientific fixes BDT-WEIGHT-SCALE, BDT-ASIMOV-TIED-SCORES and
   BDT-EVENT-KEY-FORM of `train_bdt.py`, DOMAIN-SHIFT-CORRELATION-BLIND and DOMAIN-SHIFT-GROUPS-AS-ROWS of `domain_shift_report.py`,
   and MODEL-COMPARISON-TEST-SAMPLE of `compare_model_runs.py` change results; each has an entry of its own in this file.
   - `scripts/train_bdt.py`, other numbers:
     - with more than 20,000 events `importance.tree_shap_mean_abs` comes from a random subsample of 20,000 events, with its error; `"importance_events": "all"` gives the former values.
+    - a number in `missing_values` is also recognized as stored in single precision (-999.1 in a float32 column); before, these values were trained as numbers. The run warns.
     - `working_point_bins` is new, so its rules change nothing for old configurations. Models, scores and metrics of other runs stay.
   - `scripts/train_bdt.py`, **refused now** (exit 2), taken before:
+    - `missing_values` that is a list with entries or a text: it was ignored, so the sentinels were used as numbers.
     - a CSV row with more or fewer cells than the header (empty cells after the last column are taken when every row has the same number), and a quote that is not closed in its line.
     - a needed column whose name the table has twice; a needed `.npz` column longer than the label column; a null in the label, the id, a key or the mass.
     - the name of a ROOT leaf that several split branches have: write `vec/pt`. A Parquet folder in which a part lacks the label, the id or a key.

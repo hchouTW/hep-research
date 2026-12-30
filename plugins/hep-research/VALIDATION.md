@@ -9281,7 +9281,7 @@ repository. A condition was not edited after its result; where the card changed 
   acceptance rows includes rows that are not met by a recorded ruling; all of them are listed below.
 - **Joins.** Seven joins ran the tools on each other's real output: splits to BDT to scores (jn-1), scores to templates (jn-2), the network chain (jn-3), the search with both trainers (jn-4), pulses (jn-5), the split
   test with tables and sentinels (jn-6), and the inputs of the BDT trainer (jn-7).
-- **Merging.** Units were merged one after another on a local integration branch, with the static part and the tests of the hep-ml tools, both trainers and the readers run again on the merged commit: 35 runs, of which the first
+- **Merging.** Units were merged one after another on a local integration branch, with the static part and the tests of the hep-ml tools, both trainers and the readers run again on the merged commit: 36 runs, of which the first
   failed and was corrected.
 - **Broken variants.** Each lane changed its code on purpose and ran its tests, see below the table.
 - **Reviews.** Every unit was reviewed by a reviewer who had not written it, and again after repairs, until no critical or major finding was open. Authors and reviewers were agents of the same
@@ -9292,7 +9292,7 @@ repository. A condition was not edited after its result; where the card changed 
 
 Results that were not there when this was written:
 
-- TO FILL: result of the merge of fix-7 and of the second part of jn-5 into the integration branch.
+- TO FILL: the repair unit fix-9 (findings of an audit after the final review and of a separate review of `omnifold_train.py`): what was wrong, its gates and its last review.
 - TO FILL: complete gates on the final integration commit, with the relocated run (step T8).
 - TO FILL: gates after the merge with `main` (step T10).
 
