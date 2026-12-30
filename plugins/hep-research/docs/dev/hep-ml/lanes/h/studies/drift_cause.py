@@ -5,6 +5,7 @@
 For each variant: mean of the unfolded particle level after every iteration, distance at detector level, and in the thin upper tail (t > 2.5) the
 yield over the true one. "Smooth" replaces the trees of a step by a logistic fit with 1, x, x^2, the exact form for Gaussians, on the same
 events and folds.
+A record of round 2: it replaces parts of the tool as it was at f63eb96f4 and does not run with later versions, whose trainers take a start.
 """
 import argparse
 import json
@@ -82,12 +83,12 @@ class Variant(tool.Unfolding):
         found = super().ratio(X, label, weight, fold, groups, targets, first, second, seed, keep)
         if slices:  # out of fold, the reweighted simulation has the sum of the data in every slice of the ratio, as it has within the training
             seen, (mine,) = found.pop(), found
-            data, reached = first[label == 1], second[label == 0] * mine
+            wished, reached = first[label == 1], second[label == 0] * mine
             order = np.argsort(np.r_[seen, mine], kind="stable")
-            mass = np.r_[data / data.sum(), reached / reached.sum()][order].cumsum() / 2
+            mass = np.r_[wished / wished.sum(), reached / reached.sum()][order].cumsum() / 2
             part = np.empty(len(order), dtype=int)
             part[order] = np.minimum((mass * slices).astype(int), slices - 1)
-            wanted, got = np.bincount(part[:len(seen)], data, slices), np.bincount(part[len(seen):], reached, slices)
+            wanted, got = np.bincount(part[:len(seen)], wished, slices), np.bincount(part[len(seen):], reached, slices)
             found = [mine * np.divide(wanted, got, out=np.ones(slices), where=got > 0)[part[len(seen):]]]
         if "cap" in self.change and step == "step 2":
             found = [np.minimum(values, self.change["cap"]) for values in found]
