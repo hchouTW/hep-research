@@ -4,9 +4,11 @@ mass-sculpting report (Jensen-Shannon distance between the background mass shape
 else exit 3 with a hint), and external scores (TMVA or LightGBM score files) through the leakage, domain and
 calibration checks of assets/inference.py and the writer. Backend tests skip without xgboost or scikit-learn; the
 external-score tests need numpy only. All data are SYNTHETIC."""
+import contextlib
 import csv
 import hashlib
 import importlib.util
+import io
 import json
 import random
 import subprocess
@@ -177,6 +179,233 @@ class Export(unittest.TestCase):
         code, out, _ = run(EXPORT, "/nonexistent/m.json", "--to", "ubj", "--out", "/tmp/never.ubj")
         self.assertEqual(code, 2)
         self.assertEqual(out["status"], "rejected")
+
+
+def noisy_events(path, n=900, seed=11):
+    """Classes that overlap strongly: a boosted model is best after a few rounds and then learns the noise."""
+    rng = random.Random(seed)
+    rows = []
+    for i in range(n):
+        label = i % 2
+        rows.append({"id": f"e{i}", "event": i, "label": label, "weight": rng.uniform(0.5, 1.5), "x0": rng.gauss(0.7 * label, 1),
+                     "x1": rng.gauss(0, 1)})
+    write_rows(path, rows, ["id", "event", "label", "weight", "x0", "x1"])
+
+
+STAND_INS = {
+    "onnxmltools/__init__.py": """import os
+class _Written:
+    def __init__(self, booster): self.booster = booster
+    def SerializeToString(self): return bytes(self.booster.save_raw("json"))
+def convert_xgboost(booster, initial_types): return _Written(booster)
+""",
+    "onnxmltools/convert/__init__.py": "", "onnxmltools/convert/common/__init__.py": "",
+    "onnxmltools/convert/common/data_types.py": "class FloatTensorType:\n    def __init__(self, shape): pass\n",
+    "onnx.py": "",
+    "ROOT.py": """class TMVA:
+    class Experimental:
+        @staticmethod
+        def SaveXGBoost(model, key, path, num_inputs): model.get_booster().save_model(path + ".json"); open(path, "w").close()
+"""}
+
+
+@unittest.skipUnless(HAS_XGB, "xgboost is not installed (optional extra bdt)")
+class ExportedRounds(unittest.TestCase):
+    """Early stopping leaves rounds after the best one in the model file; no score of the run uses them."""
+    TOLERANCE = 1e-6  # probabilities in single precision
+
+    @classmethod
+    def setUpClass(cls):
+        holder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(holder.cleanup)
+        cls.folder = Path(holder.name)
+        spec = importlib.util.spec_from_file_location("export_bdt", EXPORT)
+        cls.program = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.program)
+        noisy_events(cls.folder / "events.csv")
+        for name, patience in (("stopped", 10), ("whole", 0)):
+            cfg_file(cls.folder / f"{name}.json", "xgboost", early_stopping_rounds=patience)
+            code, out, err = run(TRAIN, "--data", cls.folder / "events.csv", "--config", cls.folder / f"{name}.json", "--negative-weights",
+                                 "reject", "--out-dir", cls.folder / name)
+            if code:
+                raise AssertionError((out, err))
+
+    def export(self, model, to="json", *more, code=0, env=None):
+        """(output, exported file) of one call."""
+        target = Path(tempfile.mkdtemp(dir=self.folder)) / f"export.{to}"
+        arguments = [str(model), "--to", to, "--out", str(target), *more]
+        if env is None:  # in this process: many calls
+            with contextlib.redirect_stdout(io.StringIO()) as stdout, contextlib.redirect_stderr(io.StringIO()) as stderr:
+                found = self.program.main(arguments)
+            stdout, stderr = stdout.getvalue(), stderr.getvalue()
+        else:
+            p = subprocess.run([sys.executable, "-B", str(EXPORT), *arguments], capture_output=True, text=True, timeout=300, env=env)
+            found, stdout, stderr = p.returncode, p.stdout, p.stderr
+        self.assertEqual(found, code, stdout + stderr)
+        self.assertEqual(target.exists(), code == 0)
+        return json.loads(stdout), target
+
+    def fold(self, name, k):
+        """Features and scores of the events of one test fold, from the table and scores.csv."""
+        import numpy as np
+        with open(self.folder / "events.csv", newline="") as events, open(self.folder / name / "scores.csv", newline="") as scores:
+            pairs = [(a, b) for a, b in zip(csv.DictReader(events), csv.DictReader(scores), strict=True) if b["fold"] == str(k)]
+        self.assertTrue(all(a["id"] == b["id"] for a, b in pairs))
+        return np.array([[float(a["x0"]), float(a["x1"])] for a, _ in pairs]), np.array([float(b["score"]) for _, b in pairs])
+
+    @staticmethod
+    def default_prediction(path, x, names=("x0", "x1")):
+        """What a program gets that knows nothing about best_iteration."""
+        import xgboost as xgb
+        return xgb.Booster(model_file=str(path)).predict(xgb.DMatrix(x, feature_names=list(names) if names else None))
+
+    def test_a_stopped_run_is_exported_with_the_trees_of_its_scores(self):
+        import xgboost as xgb
+        used = json.loads((self.folder / "stopped" / "run_summary.json").read_text())["rounds_per_fold"]
+        for k, rounds in enumerate(used):
+            source = self.folder / "stopped" / f"model_fold{k}.json"
+            x, scores = self.fold("stopped", k)
+            for to in ("json", "ubj"):
+                _, path = self.export(source, to)
+                self.assertLess(abs(self.default_prediction(path, x) - scores).max(), self.TOLERANCE, (k, to))
+                self.assertEqual(xgb.Booster(model_file=str(path)).num_boosted_rounds(), rounds)
+            # negative control: the model file with all its rounds, as it was exported before
+            self.assertGreater(abs(self.default_prediction(source, x) - scores).max(), 1e-3)
+
+    def test_the_output_gives_the_number_of_rounds(self):
+        import xgboost as xgb
+        for name in ("stopped", "whole"):
+            used = json.loads((self.folder / name / "run_summary.json").read_text())["rounds_per_fold"]
+            for k, rounds in enumerate(used):
+                source = self.folder / name / f"model_fold{k}.json"
+                out, _ = self.export(source)
+                self.assertEqual((out["rounds"]["exported"], out["rounds"]["in_file"]),
+                                 (rounds, xgb.Booster(model_file=str(source)).num_boosted_rounds()))
+                self.assertIn("early stopping" if name == "stopped" else "all rounds", out["rounds"]["basis"])
+
+    def test_a_run_without_early_stopping_is_exported_whole(self):
+        import xgboost as xgb
+        for k in range(3):
+            source = self.folder / "whole" / f"model_fold{k}.json"
+            x, scores = self.fold("whole", k)
+            for to in ("json", "ubj"):
+                _, path = self.export(source, to)
+                self.assertLess(abs(self.default_prediction(path, x) - scores).max(), self.TOLERANCE)
+                xgb.Booster(model_file=str(source)).save_model(str(self.folder / f"direct.{to}"))
+                self.assertEqual(path.read_bytes(), (self.folder / f"direct.{to}").read_bytes())
+
+    def test_every_best_round_against_a_model_trained_for_that_long(self):
+        """All 12 possible best rounds and all 30 possible inputs. Boosting adds one tree after the other, so the model of the first n
+        rounds is the model that a training of n rounds gives."""
+        import numpy as np
+        import xgboost as xgb
+        grid = np.array([[a, b] for a in range(6) for b in range(5)], dtype=float)
+        rng = np.random.default_rng(3)
+        x = grid[rng.integers(0, 30, 400)]
+        table = xgb.DMatrix(x, label=(x[:, 0] + rng.normal(0, 3, 400) > 2.5).astype(float))
+        settings = {"objective": "binary:logistic", "max_depth": 3, "eta": 0.4, "seed": 1, "nthread": 1}
+        booster = xgb.train(settings, table, 12)
+        answers = []
+        for best in range(12):
+            booster.set_attr(best_iteration=str(best))
+            booster.save_model(str(self.folder / "marked.json"))
+            expected = xgb.train(settings, table, best + 1).predict(xgb.DMatrix(grid))
+            _, path = self.export(self.folder / "marked.json")
+            self.assertLess(abs(self.default_prediction(path, grid, None) - expected).max(), self.TOLERANCE, best)
+            answers.append(expected)
+        self.assertGreater(min(abs(a - b).max() for a, b in zip(answers, answers[1:])), 1e-3)  # each round changes the answer
+
+    def test_against_the_scikit_learn_interface_of_xgboost(self):
+        """XGBClassifier and XGBRegressor read best_iteration themselves."""
+        import numpy as np
+        import xgboost as xgb
+        if not HAS_SKL:
+            self.skipTest("sklearn is not installed")
+        rng = np.random.default_rng(8)
+        x = rng.normal(size=(900, 3))
+        noise = rng.normal(0, 2, 900)
+        cases = [(xgb.XGBClassifier, (x[:, 0] + noise > 0).astype(int), {}), (xgb.XGBClassifier, (x[:, 0] + noise > 0).astype(int), {"num_parallel_tree": 3, "subsample": 0.7}),
+                 (xgb.XGBClassifier, np.digitize(x[:, 0] + noise, [-1, 1]), {}), (xgb.XGBRegressor, x[:, 0] + noise, {})]
+        for number, (kind, y, more) in enumerate(cases):
+            model = kind(n_estimators=80, learning_rate=0.4, max_depth=4, early_stopping_rounds=5, n_jobs=1, random_state=2, **more)
+            model.fit(x[:500], y[:500], eval_set=[(x[500:700], y[500:700])], verbose=False)
+            source = self.folder / f"interface{number}.json"
+            model.save_model(str(source))
+            expected = model.predict_proba(x[700:]) if hasattr(model, "predict_proba") else model.predict(x[700:])
+            expected = expected[:, 1] if expected.ndim == 2 and expected.shape[1] == 2 else expected
+            _, path = self.export(source)
+            self.assertLess(abs(self.default_prediction(path, x[700:], None) - expected).max(), self.TOLERANCE, number)
+            self.assertGreater(abs(self.default_prediction(source, x[700:], None) - expected).max(), 1e-3)
+
+    def test_an_export_exported_again_is_unchanged(self):
+        _, once = self.export(self.folder / "stopped" / "model_fold0.json")
+        out, twice = self.export(once)
+        self.assertEqual(once.read_bytes(), twice.read_bytes())
+        self.assertEqual(out["rounds"]["exported"], out["rounds"]["in_file"])
+
+    def test_the_converters_get_the_shortened_model(self):
+        """Stand-ins for onnxmltools and ROOT write down the model that they are given. They do not test the packages."""
+        import os
+
+        import xgboost as xgb
+        for name, text in STAND_INS.items():
+            (self.folder / "stand_ins" / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.folder / "stand_ins" / name).write_text(text)
+        env = {**os.environ, "PYTHONPATH": str(self.folder / "stand_ins")}
+        for run_name in ("stopped", "whole"):
+            used = json.loads((self.folder / run_name / "run_summary.json").read_text())["rounds_per_fold"]
+            x, scores = self.fold(run_name, 1)
+            for to in ("onnx", "tmva"):
+                _, path = self.export(self.folder / run_name / "model_fold1.json", to, "--n-features", "2", env=env)
+                given = path if to == "onnx" else Path(f"{path}.json")
+                booster = xgb.Booster()
+                booster.load_model(bytearray(given.read_bytes()))
+                self.assertEqual(booster.num_boosted_rounds(), used[1], (run_name, to))
+                self.assertLess(abs(booster.predict(xgb.DMatrix(x, feature_names=["x0", "x1"])) - scores).max(), self.TOLERANCE)
+
+    @unittest.skipUnless(HAS_ONNX and importlib.util.find_spec("onnxruntime"), "onnxmltools or onnxruntime is not installed")
+    def test_onnx_file_gives_the_scores_of_the_run(self):
+        import numpy as np
+        import onnxruntime
+        import xgboost as xgb
+        booster = xgb.Booster(model_file=str(self.folder / "stopped" / "model_fold0.json"))
+        booster.feature_names = None  # onnxmltools wants names f0, f1
+        booster.save_model(str(self.folder / "unnamed.json"))
+        _, path = self.export(self.folder / "unnamed.json", "onnx", "--n-features", "2")
+        x, scores = self.fold("stopped", 0)
+        session = onnxruntime.InferenceSession(str(path))
+        found = np.asarray(session.run(None, {session.get_inputs()[0].name: x.astype(np.float32)})[1])
+        self.assertLess(abs(found[:, 1] - scores).max(), 1e-5)
+
+    @unittest.skipUnless(HAS_ROOT, "ROOT with TMVA is not installed")
+    def test_tmva_file_gives_the_scores_of_the_run(self):
+        import numpy as np
+        import ROOT
+        _, path = self.export(self.folder / "stopped" / "model_fold0.json", "tmva", "--n-features", "2")
+        x, scores = self.fold("stopped", 0)
+        found = np.array([ROOT.TMVA.Experimental.RBDT("bdt", str(path)).Compute(ROOT.std.vector("float")(row))[0] for row in x[:50].tolist()])
+        self.assertLess(abs(found - scores[:50]).max(), 1e-5)
+
+    def test_a_linear_model_is_exported_whole(self):
+        import numpy as np
+        import xgboost as xgb
+        x = np.random.default_rng(5).normal(size=(300, 2))
+        table = xgb.DMatrix(x, label=(x[:, 0] > 0).astype(float))
+        booster = xgb.train({"booster": "gblinear", "objective": "binary:logistic", "nthread": 1, "verbosity": 0}, table, 4)
+        booster.set_attr(best_iteration="1")
+        booster.save_model(str(self.folder / "linear.json"))
+        out, path = self.export(self.folder / "linear.json")
+        self.assertIn("linear", out["rounds"]["basis"])
+        np.testing.assert_array_equal(self.default_prediction(path, x, None), booster.predict(table))
+
+    def test_a_best_round_that_does_not_fit_is_refused(self):
+        import xgboost as xgb
+        booster = xgb.Booster(model_file=str(self.folder / "whole" / "model_fold0.json"))
+        for best in ("80", "-1", "4.0", "none", ""):
+            booster.set_attr(best_iteration=best)
+            booster.save_model(str(self.folder / "odd.json"))
+            out, _ = self.export(self.folder / "odd.json", code=2)
+            self.assertIn("best_iteration", out["error"])
 
 
 @unittest.skipUnless(HAS_NUMPY, "numpy is not installed")

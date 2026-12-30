@@ -202,6 +202,10 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
 - **Deployment.** `export_bdt.py` converts a fold model between JSON and UBJSON, or to ONNX (`onnxmltools`) or a ROOT
   file for TMVA's RBDT (`ROOT.TMVA.Experimental.SaveXGBoost`); both are optional packages the plugin does not
   install, so without them it exits 3 with the install command. The written file's sha256 is the model_hash to carry.
+  After early stopping it writes only the rounds up to the best one, which the scores, cuts and working points of the run use, and `rounds` gives the
+  number; the fold models of the run hold the later rounds too. When you read such a file directly, limit the prediction yourself
+  (`iteration_range=(0, rounds_per_fold[k])` of `run_summary.json`): `Booster.predict` takes all rounds. Compare the scores of the
+  deployed file with `scores.csv` on a few hundred events of its fold.
 - **Scores from another tool** (TMVA, LightGBM): `assets/inference.py --external-scores` applies the same checks to a
   score file: a leakage check, run only with `--split-manifest`, that refuses scores on events of the manifest's
   training part (or, for k-fold, scored by another fold's model) and keeps scored events absent from the manifest

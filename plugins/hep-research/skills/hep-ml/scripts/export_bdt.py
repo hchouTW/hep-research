@@ -8,12 +8,17 @@ Formats:
              --n-features for the input shape.
   tmva       ROOT.TMVA.Experimental.SaveXGBoost (optional: PyROOT with TMVA and xgboost in the same interpreter; ROOT
              6.x writes a file that TMVA's RBDT reads); needs --n-features. The model is re-read as an XGBClassifier.
+Rounds. A model trained with early stopping also holds the rounds after the best one. train_bdt.py and apply_bdt.py do not use them,
+  and other programs would, so they are left out: the export holds the rounds up to best_iteration, which XGBoost stores in the
+  model file. This holds for any model file, also one that train_bdt.py did not write. A file without best_iteration is exported
+  whole, and so is a linear model (gblinear), which has no rounds to leave out. "rounds" gives exported, in_file and basis (the reason);
+  stderr says when rounds were left out. The source file still holds all of them.
 A missing optional package gives status missing-dependency (exit 3) with the install command; nothing is written.
 The output records the sha256 of the written file, to pass on as model_hash.
 Usage: export_bdt.py MODEL.json|MODEL.ubj --to json|ubj|onnx|tmva --out PATH [--n-features N] [--key-name NAME]
        [--status LABEL]
-Output JSON: status (ok, rejected, missing-dependency), status_label, inputs, defaults_used, out, sha256, format.
-Exit codes: 0 written; 2 bad input (unreadable model, missing --n-features); 3 a missing optional package.
+Output JSON: status (ok, rejected, missing-dependency), status_label, inputs, defaults_used, out, sha256, format, rounds.
+Exit codes: 0 written; 2 bad input (unreadable model, a best_iteration that does not fit it, missing --n-features); 3 a missing optional package.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -60,6 +65,23 @@ def _need(name):
                    install=INSTALL["tmva" if name == "ROOT" else ("onnx" if name.startswith("onnx") else name)]) from exc
 
 
+def used_rounds(booster) -> dict:
+    """How many boosting rounds a prediction with this model uses: those up to the best one of early stopping, as the scikit-learn
+    interface of XGBoost and train_bdt.py take them."""
+    total = booster.num_boosted_rounds()
+    try:
+        best = booster.attr("best_iteration")
+    except AssertionError:  # xgboost does not expect an empty text
+        best = ""
+    if best is None:
+        return {"exported": total, "in_file": total, "basis": "the model file names no best_iteration: all rounds"}
+    if json.loads(booster.save_config())["learner"]["gradient_booster"]["name"] == "gblinear":
+        return {"exported": total, "in_file": total, "basis": "a linear model has no rounds to leave out: exported whole"}
+    if not (best.isdecimal() and int(best) < total):
+        raise Stop("rejected", error=f"the model file names best_iteration {best!r} and holds {total} rounds")
+    return {"exported": int(best) + 1, "in_file": total, "basis": "best_iteration of the model file (early stopping)"}
+
+
 def export(args) -> dict:
     src = Path(args.model)
     if not src.is_file():
@@ -77,6 +99,10 @@ def export(args) -> dict:
         booster.load_model(str(src))
     except Exception as exc:  # xgboost raises XGBoostError for an unreadable file
         raise Stop("rejected", error=f"{src} is not an xgboost model: {exc}") from exc
+    rounds = used_rounds(booster)
+    shortened = rounds["exported"] < rounds["in_file"]
+    if shortened:
+        booster = booster[:rounds["exported"]]  # without the attribute best_iteration: all its rounds count
     out = Path(args.out)
     if args.to in ("json", "ubj"):
         if out.suffix.lstrip(".") != args.to:
@@ -88,9 +114,12 @@ def export(args) -> dict:
         out.write_bytes(model.SerializeToString())
     else:
         clf = xgb.XGBClassifier()
-        clf.load_model(str(src))
+        clf.load_model(booster.save_raw("json") if shortened else str(src))
         ROOT.TMVA.Experimental.SaveXGBoost(clf, args.key_name, str(out), num_inputs=args.n_features)
-    return {"out": str(out), "format": args.to, "sha256": hashlib.sha256(out.read_bytes()).hexdigest(),
+    if shortened:
+        print(f"exported {rounds['exported']} of {rounds['in_file']} rounds: those up to the best round of early stopping, which the "
+              "scores of the training run use", file=sys.stderr)
+    return {"out": str(out), "format": args.to, "rounds": rounds, "sha256": hashlib.sha256(out.read_bytes()).hexdigest(),
             "source": {"path": str(src), "sha256": hashlib.sha256(src.read_bytes()).hexdigest()},
             "xgboost": xgb.__version__}
 
