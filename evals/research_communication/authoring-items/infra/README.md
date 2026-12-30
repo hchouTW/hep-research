@@ -12,6 +12,12 @@ command prints one JSON object with `status`; exit codes 0 ok, 1 findings or fai
 | shared | `e0/stream.py` | facts from the stream-json: init (model, CLI version, plugins), references read, plugin scripts run, figures opened, cost, turns, errors |
 | 1 | `run_answers.py` | E-W answer runner; `plan` writes the interleaved pairing order |
 | 2 | `run_trials.py` | E-R trial runner: Agent tool allowed, own hep-review store on node-local disk at `/store`, export and verify-export after the session |
+| 2 | `er2_plan.py` | the run plan of E-R2: both arms, the round arm A sits out, launch order; held-out plans run with `--network api-only` only |
+| 2 | `author_build.py`, `custody.sh` | the whole case build of E-R2 and E-S2 as stages that go on after a stop; the user's own steps (build, sheets, encrypt, open) |
+| 2 | `launch_trials.py`, `launch_step.py`, `steps.sh` | reviews as one Slurm array in the plan's order; one model step as a job; batches spread, merged and rerun |
+| 2 | `check_run.py` | before grading: every review against the committed digest list and the commit, prompt and model of its arm; the plan and commitment files; the base cards |
+| 2 | `freeze.py` | digests of the frozen files (`FREEZE.sha256` in both evaluation folders) and their check |
+| R6 | `crosscheck.py`, `prompts/problem-grouper.md` | E-R2 checks of the materiality judgements: burden with one judgement per problem, blind sheets for the user |
 | 3 | `seal.py` | manifest, salted commitments (`tools/commit_gold.py`, nonces into `private/_nonces/`), verification (`tools/verify_gold.py`), encryption commands for the user |
 | 4 | `slurm.py` | job scripts in `$WR/slurm/<step>/job-<k>.sh`, afterok chains, start/end JSON, status |
 | 5 | `e0/session.py`, `e0/sandbox.py` | fresh `CLAUDE_CONFIG_DIR`/`CODEX_HOME`, HOME and TMPDIR per run; CLI state moved to the run's destination |
@@ -66,7 +72,9 @@ Infrastructure evidence (retryable once, then `blocked`; §3.2) is only a failur
 credential blocked, self-test failed, isolation stop at init, no init event, an explicit authentication error
 (401/403, expired OAuth token, invalid key) before any model turn, a kill before the first turn. A run whose model
 session started and then failed, timed out or was killed (`killed`, `runner-error`) counts as it is and is never
-repeated. An export error after an E-R session is recorded (`after_error`), the trial's outputs are kept. A
+repeated. Two endings after the first turn are interruptions, rerun once with two attempts in all: a usage limit before the report is whole, a stop
+from outside; with `--rerun-no-response` of `run_trials.py run` and `stats_review.py run` (E-R2, E-S1, E-S2) also a session that ends because the API gave no response,
+whatever it had written. An export error after an E-R session is recorded (`after_error`), the trial's outputs are kept. A
 destination without a record is reported and the plan goes on. Run folders left by a SIGKILL (owner process gone)
 make the runners refuse to start until `--sweep` moves each beside its destination as `<dest>.stale-<hex>` and
 writes the destination's record (`killed`; infrastructure evidence only if no model turn happened).
@@ -83,7 +91,8 @@ is never printed or logged. A token expiring before `max(--min-token-minutes, --
 blocks the run before the session (`status: blocked`, infrastructure evidence). After each run the destination is
 scanned for the token (raw and base64); any copy is replaced by `[REDACTED-CREDENTIAL]` and flagged
 (`token_leak: true` and the files) in the record. `--credential api-key` uses `$WR/secrets/anthropic-api-key`
-(mode 600) as `ANTHROPIC_API_KEY` instead. The session cannot refresh the token, so it cannot rotate the user's login.
+(mode 600) as `ANTHROPIC_API_KEY` instead. `--credential token-file` uses `$WR/secrets/claude-token`
+(mode 600, from `claude setup-token`) as `CLAUDE_CODE_OAUTH_TOKEN`. The session cannot refresh the token, so it cannot rotate the user's login.
 
 ## Case folder and outputs
 

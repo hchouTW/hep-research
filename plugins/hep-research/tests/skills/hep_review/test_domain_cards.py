@@ -133,6 +133,24 @@ class MustState(unittest.TestCase):
         self.assertIn("citation-verification.md#citation-context-audit", c)
         self.assertNotIn("#checking-evidence-against-claim-type", c)
 
+    def test_every_row_says_when_it_is_violated_and_what_is_no_finding(self):
+        t = card("manuscript.md")
+        first, criteria = t.split("| Id | Violated when | Not a finding |", 1)
+        ids = re.findall(r"^\| (ms-[a-z]+) \|", first, re.M)
+        rows = dict(re.findall(r"^\| (ms-[a-z]+) \|(.*)\|$", criteria, re.M))
+        self.assertEqual(sorted(ids), sorted(rows))
+        for name, cells in rows.items():
+            self.assertTrue(all(len(c.split()) >= 8 for c in cells.split("|")), name)
+        for phrase in ("**An unusual choice that is correct, with its reason stated, is not a finding**",
+                       "A pattern is **violated** when", "never judged from its caption",
+                       "Δχ² = 1 for a two-parameter 68 % region stays wrong"):
+            self.assertIn(phrase, t)
+        self.assertIn("A citation is **violated** only when", card("citations.md"))
+        for name in ("manuscript.md", "citations.md"):
+            self.assertIn("## Unusual but correct case (supported)", card(name))
+            self.assertIn("(../evidence-and-adjudication.md#finding-query-or-observation)", card(name))
+            self.assertIn("(../workflow-and-tiers.md#triage-of-the-card-rows-before-step-3)", card(name))
+
     def test_depth_and_missing_inputs_are_stated(self):
         for name in ("manuscript.md", "citations.md"):
             t = card(name)

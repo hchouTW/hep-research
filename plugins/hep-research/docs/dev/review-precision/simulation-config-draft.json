@@ -1,0 +1,4 @@
+{"controls": 14, "trials_a": 2, "trials_b": 3, "both_arm_defects": 8, "burden": [20, 18, 17, 21, 18, 16, 21, 9], "majors": 0.4, "rejected": 3.5,
+ "mc_instances": 11, "defects": [1, 2, 2, 3], "n_sim": 1000, "seed": 20261224,
+ "grid": {"ratio": [1.0, 0.9, 0.8, 0.7, 0.6, 0.5], "cv": [0.0, 0.2, 0.4], "d_b": [0.8, 0.9, 0.95, 0.97], "spread": [4.0, 20.0]},
+ "target": {"ratio": 0.6, "cv": 0.2, "d_b": 0.95, "spread": 20.0}}

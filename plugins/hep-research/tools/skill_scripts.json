@@ -2121,7 +2121,7 @@
   {
    "skill": "hep-authoring",
    "name": "audit_citation_support.py",
-   "source": "skills/hep-authoring/references/reviewer-style-assessment.md:47",
+   "source": "skills/hep-authoring/references/reviewer-style-assessment.md:49",
    "matches": []
   },
   {
@@ -2157,13 +2157,13 @@
   {
    "skill": "hep-citations",
    "name": "check_citations.py",
-   "source": "skills/hep-citations/references/citation-verification.md:103",
+   "source": "skills/hep-citations/references/citation-verification.md:107",
    "matches": []
   },
   {
    "skill": "hep-citations",
    "name": "check_manuscript.py",
-   "source": "skills/hep-citations/references/citation-verification.md:150",
+   "source": "skills/hep-citations/references/citation-verification.md:154",
    "matches": []
   },
   {

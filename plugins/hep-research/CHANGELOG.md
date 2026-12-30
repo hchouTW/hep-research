@@ -3,6 +3,25 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## 0.99.0 (2026-12-30)
+
+Minor release (PR #550): recorded manuscript reviews of hep-review report fewer findings without consequence, and a new check asks whether printed equations are right.
+Contracts 3.41.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged. No science correction.
+
+Known limits: **the new review path is not shown to be better than that of 0.87.0**, and the released version, with the equation check, has had no full evaluation. A review costs about
+USD 8, before 5.4. Defects that authors later corrected were found in 2 of 9 reviews. The status of the claims is in `skills/hep-review/references/support-matrix.md`.
+
+- hep-review, manuscripts: findings, queries to the authors and observations are separate classes, and only findings count as defects. A fresh reviewer checks findings on the central
+  claim, abstract and conclusions before they are adopted; refuted ones stay in the report with the reason. Reports are ordered by weight. In a held-out test of the version
+  before the equation check, findings without consequence fell from 16.3 to 8.4 per unmodified paper (14 papers), with about as many material ones (ratio 0.957). The registered
+  rule on kept detection failed: 0.864 of the injected defects found (0.938 before), lower 95 % bound 0.727, limit 0.80.
+- hep-review, manuscripts: a new card row asks whether printed equations (signs, indices, factors, limits) and names are right, appendices included. In a development check with
+  errors planted by its author it found 5 of 6. That supports no claim.
+- hep-review, claims: a claim names the host capabilities it requires instead of one host. `manuscript-review` is new and `needs-reassessment`, since the review path changed after its
+  evaluation. `statistics-multi-step` is measured again on Linux and returns to `evaluated-scope`: 100 of 102 planted defects found, with a warning for false alarms (5 of
+  15). `statistics-single-page` stays `needs-reassessment`.
+- CI: the path check of `guard.yml` reads plain file names (also in 0.98.0).
+
 ## 0.98.0 (2026-12-30)
 
 Minor release (PR #546, #549): new trigger-design rules, and science corrections of three hep-ml scripts (two S1 entries signed off by the maintainer; advisories

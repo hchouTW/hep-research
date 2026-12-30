@@ -9,15 +9,18 @@ Commands (every one prints JSON with a "status" key; exit 0 ok, 1 negative verdi
                                             commit a JSON list of objects after the store's admission checks
   snapshot --root DIR --paths P [P ...]     controlled reading of materials into store blobs; prints manifest entries
   assign --context ID --state FILE --actor NAME --spec-id ID --plan-revision N --via agent-tool|same-context
-         [--invocation-id ID] [--authors-declared]
-                                            build and commit an assignment from the host profile (never by hand)
+         [--invocation-id ID] [--authors-declared] [--role reviewer|verifier]
+                                            build and commit an assignment from the host profile (never by hand); a
+                                            verifier assesses the findings and positive answers of its spec
   packets --context ID --assignment ID --drop-root DIR --out FILE
                                             write the packet text for an assignment (snapshot paths, drop path)
   supply --context ID --state FILE --assignment ID --source S --reason R [--contains-evaluation]
                                             commit material supplied to a dispatched reviewer
   ingest --context ID --state FILE --assignment ID --drop-root DIR [--digest HEX]
                                             read a drop file by bytes, derive the record and commit it
-  report --context ID --state FILE          layer 1 + layer 2 report, ending with the checkpoint line
+  report --context ID --state FILE [--triage FILE]
+                                            layer 1 + layer 2 report, ending with the checkpoint line; --triage
+                                            {"rows": [{"row", "decision", "reason"}]} adds the card rows' triage
   checkpoint --context ID                   the checkpoint line to hand to the user
   export --context ID --out FILE            export the head segment
   verify-export FILE [--checkpoint LINE]    internal consistency and integrity against a checkpoint
@@ -112,6 +115,7 @@ def parser() -> argparse.ArgumentParser:
     asg.add_argument("--via", required=True, choices=["agent-tool", "same-context", "other"])
     asg.add_argument("--invocation-id", help="the host's dispatch record (Agent-tool invocation id)")
     asg.add_argument("--authors-declared", action="store_true", help="the manifest's author lists are declared")
+    asg.add_argument("--role", choices=["reviewer", "verifier"], default="reviewer")
     pk = sub.add_parser("packets", help="write the packet for an assignment")
     pk.add_argument("--context", required=True)
     pk.add_argument("--assignment", required=True)
@@ -133,6 +137,7 @@ def parser() -> argparse.ArgumentParser:
     r = sub.add_parser("report", help="two-layer report and checkpoint")
     r.add_argument("--context", required=True)
     r.add_argument("--state", required=True)
+    r.add_argument("--triage", help="JSON log of the card rows' triage")
     c = sub.add_parser("checkpoint", help="checkpoint line")
     c.add_argument("--context", required=True)
     e = sub.add_parser("export", help="export a segment")
@@ -171,6 +176,11 @@ def run(args) -> int:
         status = C.head_continuity(st0, st)
         st0.close()
         return emit({"status": "ok", "head_continuity": status}, 0)
+    if cmd == "append":
+        objs = read_json(args.objects)
+        objs = objs if isinstance(objs, list) else [objs]
+        if not (Path(args.store) if args.store else S.default_store_dir()).exists():  # refused before a store is made
+            K.check_qualifications(objs)
     store = open_store(args)
     try:
         if cmd == "start":
@@ -179,9 +189,9 @@ def run(args) -> int:
             save_state(args.state, st)
             return emit({"status": "ok", "start": st.start, "head_continuity": C.head_continuity(store, st)}, 0)
         if cmd == "append":
+            K.check_qualifications(objs, K.committed(store, args.context))
             st = load_state(args.state)
-            objs = read_json(args.objects)
-            res = C.append(store, st, objs if isinstance(objs, list) else [objs], args.operation_id)
+            res = C.append(store, st, objs, args.operation_id)
             save_state(args.state, st)
             return emit({"status": "ok", "result": res.status, "head": res.head}, 0)
         if cmd == "snapshot":
@@ -202,7 +212,7 @@ def run(args) -> int:
             st = load_state(args.state)
             a = K.make_assignment(store, args.context, store.host,
                                   {"via": args.via, "actor": args.actor, "authors_declared": args.authors_declared,
-                                   "invocation_id": args.invocation_id}, spec_id=args.spec_id,
+                                   "invocation_id": args.invocation_id, "role": args.role}, spec_id=args.spec_id,
                                   plan_revision=args.plan_revision)
             res = C.append(store, st, [a], f"op-assign-{a['id']}")
             save_state(args.state, st)
@@ -219,7 +229,8 @@ def run(args) -> int:
             save_state(args.state, st)
             return emit({"status": "ok", "supply": supplied["id"], "head": res.head}, 0)
         if cmd == "report":
-            out = K.report(store, load_state(args.state), args.context)
+            out = K.report(store, load_state(args.state), args.context,
+                           triage=read_json(args.triage) if args.triage else None)
             return emit({"status": "ok", "text": out["text"], "checkpoint": out["checkpoint"],
                          "attestation": out["attestation"]}, 0)
         if cmd == "checkpoint":

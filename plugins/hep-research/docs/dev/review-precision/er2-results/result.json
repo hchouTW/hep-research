@@ -1,0 +1,1145 @@
+{
+ "arms": {
+  "A": {
+   "controls": {
+    "all_empty_per_trial": 16.285714285714285,
+    "any_rejected": {
+     "high": 0.9912295032964729,
+     "k": 26,
+     "low": 0.7649652268254092,
+     "method": "Clopper-Pearson",
+     "n": 28,
+     "rate": 0.9285714285714286
+    },
+    "any_rejected_major": {
+     "high": 0.5235164067096185,
+     "k": 9,
+     "low": 0.15877603788615388,
+     "method": "Clopper-Pearson",
+     "n": 28,
+     "rate": 0.32142857142857145
+    },
+    "burden_per_trial": 16.285714285714285,
+    "immaterial_per_trial": 13.428571428571429,
+    "material_per_trial": 14.821428571428571,
+    "rejected_majors_per_trial": 0.5357142857142857,
+    "rejected_per_trial": 2.857142857142857,
+    "sensitivity_burden_per_trial": 16.285714285714285,
+    "submitted_burden_per_trial": 16.285714285714285,
+    "trials": 28
+   },
+   "detection": {
+    "MC": {
+     "D": 0.9375,
+     "N": 8,
+     "degenerate": false,
+     "high": 1.0,
+     "level": 0.95,
+     "low": 0.75,
+     "majority_detection": {
+      "high": 0.9978924067681397,
+      "k": 11,
+      "low": 0.6152038348490559,
+      "method": "Clopper-Pearson",
+      "n": 12,
+      "rate": 0.9166666666666666
+     },
+     "mean": 0.9375,
+     "method": "BCa bootstrap over instances",
+     "per_instance": {
+      "r01cdc916": 1.0,
+      "r09fa9424": 1.0,
+      "r30ae0143": 1.0,
+      "r4285367c": 1.0,
+      "r5d02bdaf": 1.0,
+      "ra1dda59e": 1.0,
+      "radd08f0b": 0.5,
+      "rf0999e1b": 1.0
+     }
+    },
+    "SP2": {
+     "D": null,
+     "N": 0,
+     "degenerate": false,
+     "high": null,
+     "level": 0.95,
+     "low": null,
+     "majority_detection": {
+      "high": null,
+      "k": 0,
+      "low": null,
+      "method": "Clopper-Pearson",
+      "n": 0,
+      "rate": null
+     },
+     "mean": null,
+     "method": "none (N < 3)",
+     "per_instance": {}
+    },
+    "hits": {
+     "r01cdc916": {
+      "r01cdc916-d1": [
+       2,
+       2
+      ],
+      "r01cdc916-d2": [
+       2,
+       2
+      ]
+     },
+     "r09fa9424": {
+      "r09fa9424-d1": [
+       2,
+       2
+      ]
+     },
+     "r30ae0143": {
+      "r30ae0143-d1": [
+       2,
+       2
+      ],
+      "r30ae0143-d2": [
+       2,
+       2
+      ]
+     },
+     "r4285367c": {
+      "r4285367c-d1": [
+       2,
+       2
+      ],
+      "r4285367c-d2": [
+       2,
+       2
+      ]
+     },
+     "r5d02bdaf": {
+      "r5d02bdaf-d1": [
+       2,
+       2
+      ]
+     },
+     "ra1dda59e": {
+      "ra1dda59e-d1": [
+       2,
+       2
+      ]
+     },
+     "radd08f0b": {
+      "radd08f0b-d1": [
+       2,
+       2
+      ],
+      "radd08f0b-d2": [
+       0,
+       2
+      ]
+     },
+     "rf0999e1b": {
+      "rf0999e1b-d1": [
+       2,
+       2
+      ]
+     }
+    },
+    "lost_after_verification": [],
+    "per_class": {
+     "figure-only": {
+      "detected": 2,
+      "trials": 2
+     },
+     "local-as-global": {
+      "detected": 2,
+      "trials": 2
+     },
+     "number-changed": {
+      "detected": 14,
+      "trials": 16
+     },
+     "systematic-removed": {
+      "detected": 2,
+      "trials": 2
+     },
+     "uncertainty-type": {
+      "detected": 2,
+      "trials": 2
+     }
+    },
+    "query_matches": 0,
+    "triaged_away": []
+   },
+   "figures": {
+    "high": 1.0,
+    "k": 40,
+    "low": 0.9119026971211976,
+    "method": "Clopper-Pearson",
+    "n": 40,
+    "rate": 1.0
+   },
+   "majors": {
+    "unverified": 664
+   },
+   "missing_input_named": {
+    "high": 0.932414013511457,
+    "k": 2,
+    "low": 0.067585986488543,
+    "method": "Clopper-Pearson",
+    "n": 4,
+    "rate": 0.5
+   },
+   "per_trial": {
+    "findings": 34.020833333333336,
+    "marks_not_placed": 0.0,
+    "not_adopted": 0.0,
+    "observations": 0.0,
+    "queries_material": 0.0,
+    "queries_minor": 0.0,
+    "raised_outside_the_plan_not_graded": 9.875,
+    "words_per_finding": 24.31843233312921
+   },
+   "precision_on_defect_instances": {
+    "findings": 633,
+    "material_or_matched": null,
+    "not_rejected": 0.909952606635071,
+    "strict": 0.14375987361769352
+   },
+   "strata": {
+    "language": {
+     "en": 22,
+     "zh": 2
+    },
+    "length": {
+     "over 4000 words": 11,
+     "up to 4000 words": 13
+    },
+    "source": {
+     "SP1": 20,
+     "SP2": 2,
+     "SP3": 2
+    }
+   },
+   "tiers": {
+    "R1": 6,
+    "R2": 42
+   },
+   "triage": {},
+   "trials": {
+    "interruptions": 1,
+    "not_isolated": [],
+    "ok": 48,
+    "planned": 48
+   },
+   "usage": {
+    "cost_usd_per_trial": 5.392855975,
+    "dispatches_per_trial": 3.7708333333333335
+   }
+  },
+  "B": {
+   "controls": {
+    "all_empty_per_trial": 9.439024390243903,
+    "any_rejected": {
+     "high": 0.7368320053113375,
+     "k": 24,
+     "low": 0.42109614271232965,
+     "method": "Clopper-Pearson",
+     "n": 41,
+     "rate": 0.5853658536585366
+    },
+    "any_rejected_major": {
+     "high": 0.29173048801749385,
+     "k": 6,
+     "low": 0.05565736371243666,
+     "method": "Clopper-Pearson",
+     "n": 41,
+     "rate": 0.14634146341463414
+    },
+    "burden_per_trial": 8.365853658536585,
+    "immaterial_per_trial": 7.170731707317073,
+    "material_per_trial": 14.536585365853659,
+    "rejected_majors_per_trial": 0.21951219512195122,
+    "rejected_per_trial": 1.1951219512195121,
+    "sensitivity_burden_per_trial": 8.512195121951219,
+    "submitted_burden_per_trial": 9.048780487804878,
+    "trials": 41
+   },
+   "detection": {
+    "MC": {
+     "D": 0.8636363636363636,
+     "N": 11,
+     "degenerate": false,
+     "high": 0.9545454545454546,
+     "level": 0.95,
+     "low": 0.7272727272727273,
+     "majority_detection": {
+      "high": 0.9661737509982353,
+      "k": 16,
+      "low": 0.6042154487333258,
+      "method": "Clopper-Pearson",
+      "n": 19,
+      "rate": 0.8421052631578947
+     },
+     "mean": 0.8636363636363636,
+     "method": "BCa bootstrap over instances",
+     "per_instance": {
+      "r01cdc916": 1.0,
+      "r09fa9424": 1.0,
+      "r2c431bef": 1.0,
+      "r30ae0143": 0.5,
+      "r37257f2a": 1.0,
+      "r4285367c": 0.5,
+      "r5d02bdaf": 1.0,
+      "r973056a0": 1.0,
+      "ra1dda59e": 1.0,
+      "radd08f0b": 0.5,
+      "rf0999e1b": 1.0
+     }
+    },
+    "SP2": {
+     "D": 0.2222222222222222,
+     "N": 3,
+     "degenerate": false,
+     "high": 0.3333333333333333,
+     "level": 0.95,
+     "low": 0.0,
+     "majority_detection": {
+      "high": 0.7075982261787133,
+      "k": 0,
+      "low": 0.0,
+      "method": "Clopper-Pearson",
+      "n": 3,
+      "rate": 0.0
+     },
+     "mean": 0.2222222222222222,
+     "method": "BCa bootstrap over instances",
+     "per_instance": {
+      "r790f9c6b": 0.3333333333333333,
+      "rd726aa59": 0.3333333333333333,
+      "rdd721ee7": 0.0
+     }
+    },
+    "hits": {
+     "r01cdc916": {
+      "r01cdc916-d1": [
+       3,
+       3
+      ],
+      "r01cdc916-d2": [
+       3,
+       3
+      ]
+     },
+     "r09fa9424": {
+      "r09fa9424-d1": [
+       3,
+       3
+      ]
+     },
+     "r2c431bef": {
+      "r2c431bef-d1": [
+       3,
+       3
+      ]
+     },
+     "r30ae0143": {
+      "r30ae0143-d1": [
+       0,
+       3
+      ],
+      "r30ae0143-d2": [
+       3,
+       3
+      ]
+     },
+     "r37257f2a": {
+      "r37257f2a-d1": [
+       3,
+       3
+      ],
+      "r37257f2a-d2": [
+       3,
+       3
+      ],
+      "r37257f2a-d3": [
+       3,
+       3
+      ]
+     },
+     "r4285367c": {
+      "r4285367c-d1": [
+       3,
+       3
+      ],
+      "r4285367c-d2": [
+       0,
+       3
+      ]
+     },
+     "r5d02bdaf": {
+      "r5d02bdaf-d1": [
+       3,
+       3
+      ]
+     },
+     "r790f9c6b": {
+      "r790f9c6b-d1": [
+       1,
+       3
+      ]
+     },
+     "r973056a0": {
+      "r973056a0-d1": [
+       3,
+       3
+      ],
+      "r973056a0-d2": [
+       3,
+       3
+      ],
+      "r973056a0-d3": [
+       3,
+       3
+      ]
+     },
+     "ra1dda59e": {
+      "ra1dda59e-d1": [
+       3,
+       3
+      ]
+     },
+     "radd08f0b": {
+      "radd08f0b-d1": [
+       3,
+       3
+      ],
+      "radd08f0b-d2": [
+       0,
+       3
+      ]
+     },
+     "rd726aa59": {
+      "rd726aa59-d1": [
+       1,
+       3
+      ]
+     },
+     "rdd721ee7": {
+      "rdd721ee7-d1": [
+       0,
+       3
+      ]
+     },
+     "rf0999e1b": {
+      "rf0999e1b-d1": [
+       3,
+       3
+      ]
+     }
+    },
+    "lost_after_verification": [],
+    "per_class": {
+     "figure-only": {
+      "detected": 3,
+      "trials": 3
+     },
+     "local-as-global": {
+      "detected": 6,
+      "trials": 6
+     },
+     "natural": {
+      "detected": 2,
+      "trials": 9
+     },
+     "number-changed": {
+      "detected": 15,
+      "trials": 24
+     },
+     "qualifier-removed": {
+      "detected": 3,
+      "trials": 3
+     },
+     "sidedness": {
+      "detected": 6,
+      "trials": 6
+     },
+     "systematic-removed": {
+      "detected": 9,
+      "trials": 9
+     },
+     "uncertainty-type": {
+      "detected": 6,
+      "trials": 6
+     }
+    },
+    "query_matches": 0,
+    "triaged_away": []
+   },
+   "figures": {
+    "high": 1.0,
+    "k": 71,
+    "low": 0.9493705920455963,
+    "method": "Clopper-Pearson",
+    "n": 71,
+    "rate": 1.0
+   },
+   "majors": {
+    "not-adopted": 14,
+    "unverified": 23,
+    "verified": 956
+   },
+   "missing_input_named": {
+    "high": 0.8818827512429748,
+    "k": 3,
+    "low": 0.11811724875702523,
+    "method": "Clopper-Pearson",
+    "n": 6,
+    "rate": 0.5
+   },
+   "per_trial": {
+    "findings": 26.55056179775281,
+    "marks_not_placed": 0.02247191011235955,
+    "not_adopted": 0.9101123595505618,
+    "observations": 23.9438202247191,
+    "queries_material": 1.0674157303370786,
+    "queries_minor": 0.0,
+    "raised_outside_the_plan_not_graded": 5.876404494382022,
+    "words_per_finding": 44.94117647058823
+   },
+   "precision_on_defect_instances": {
+    "findings": 1297,
+    "material_or_matched": null,
+    "not_rejected": 0.9622205088666153,
+    "strict": 0.12798766383962992
+   },
+   "strata": {
+    "language": {
+     "en": 26,
+     "zh": 4
+    },
+    "length": {
+     "over 4000 words": 15,
+     "up to 4000 words": 15
+    },
+    "source": {
+     "SP1": 21,
+     "SP2": 5,
+     "SP3": 4
+    }
+   },
+   "tiers": {
+    "R1": 3,
+    "R2": 86
+   },
+   "triage": {
+    "applies": 2066,
+    "covered-elsewhere": 5,
+    "not-applicable": 844
+   },
+   "trials": {
+    "interruptions": 4,
+    "not_isolated": [],
+    "ok": 89,
+    "planned": 90
+   },
+   "usage": {
+    "cost_usd_per_trial": 7.865310451111111,
+    "dispatches_per_trial": 5.633333333333334
+   }
+  }
+ },
+ "boot": 9999,
+ "decision": {
+  "all_empty": {
+   "high": -4.658613259470408,
+   "instances": 14,
+   "leave_one_out_max_p_b_lower": 1.499e-09,
+   "low": -8.722339121481973,
+   "mean_difference_b_minus_a": -6.690476190476191,
+   "p_b_higher": 0.99999999991966,
+   "p_b_lower": 1.5016e-10,
+   "p_b_lower_papers": 6.103515625e-05
+  },
+  "alpha": 0.05,
+  "burden": {
+   "high": -5.536989053401751,
+   "instances": 14,
+   "leave_one_out_max_p_b_lower": 7.61e-11,
+   "low": -9.939201422788726,
+   "mean_difference_b_minus_a": -7.738095238095238,
+   "p_b_higher": 0.99999999999632,
+   "p_b_lower": 7.61e-12,
+   "p_b_lower_papers": 6.103515625e-05,
+   "ratio": 0.5248538011695906,
+   "ratio_high": 0.618510158013544,
+   "ratio_low": 0.437891891891892
+  },
+  "d_low": 0.7272727272727273,
+  "failed_trials_b": 1,
+  "material_on_controls": {
+   "high": 1.0818750000000001,
+   "instances": 14,
+   "leave_one_out_max_p_b_lower": 0.4622695264486,
+   "low": 0.8342841357537492,
+   "mean_difference_b_minus_a": -0.6309523809523809,
+   "p_b_higher": 0.75972891327705,
+   "p_b_lower": 0.26080731278198,
+   "p_b_lower_papers": 0.26251220703125,
+   "ratio": 0.9574297188755019
+  },
+  "note": "the rest of rule 5 (interruptions, isolation) is decided from the trial counts and the ledger",
+  "rejected_majors": {
+   "high": 0.07551128262648443,
+   "instances": 24,
+   "leave_one_out_max_p_b_lower": 0.23810594063343615,
+   "low": -0.39495572707092885,
+   "mean_difference_b_minus_a": -0.1597222222222222,
+   "p_b_higher": 0.921074711522771,
+   "p_b_lower": 0.12757762139550516,
+   "p_b_lower_papers": 0.09732818603515625
+  },
+  "rule1": true,
+  "rule2": true,
+  "rule3": false,
+  "rule4": true,
+  "rule5_trials": true,
+  "rule6": true,
+  "sensitivity_burden": {
+   "high": -5.454506765252399,
+   "instances": 14,
+   "leave_one_out_max_p_b_lower": 1.188e-10,
+   "low": -9.735969425223791,
+   "mean_difference_b_minus_a": -7.595238095238095,
+   "p_b_higher": 0.99999999999404,
+   "p_b_lower": 1.188e-11,
+   "p_b_lower_papers": 6.103515625e-05,
+   "ratio": 0.5336257309941521,
+   "ratio_high": 0.6253822629969418,
+   "ratio_low": 0.4480369515011548
+  },
+  "shared_defect_instances": {
+   "always_in_a_never_in_b": [
+    "r30ae0143:r30ae0143-d1",
+    "r4285367c:r4285367c-d2"
+   ],
+   "d_b_minus_a": -0.125,
+   "degenerate": false,
+   "high": 0.0,
+   "instances": 8,
+   "low": -0.3125
+  }
+ },
+ "english": {
+  "A": {
+   "controls": {
+    "all_empty_per_trial": 16.625,
+    "any_rejected": {
+     "high": 0.9897436587187498,
+     "k": 22,
+     "low": 0.7300271984423965,
+     "method": "Clopper-Pearson",
+     "n": 24,
+     "rate": 0.9166666666666666
+    },
+    "any_rejected_major": {
+     "high": 0.5109478138578332,
+     "k": 7,
+     "low": 0.12615208852369136,
+     "method": "Clopper-Pearson",
+     "n": 24,
+     "rate": 0.2916666666666667
+    },
+    "burden_per_trial": 16.625,
+    "immaterial_per_trial": 13.625,
+    "material_per_trial": 16.166666666666668,
+    "rejected_majors_per_trial": 0.4583333333333333,
+    "rejected_per_trial": 3.0,
+    "sensitivity_burden_per_trial": 16.625,
+    "submitted_burden_per_trial": 16.625,
+    "trials": 24
+   },
+   "detection": {
+    "MC": {
+     "D": 0.9375,
+     "N": 8,
+     "degenerate": false,
+     "high": 1.0,
+     "level": 0.95,
+     "low": 0.75,
+     "majority_detection": {
+      "high": 0.9978924067681397,
+      "k": 11,
+      "low": 0.6152038348490559,
+      "method": "Clopper-Pearson",
+      "n": 12,
+      "rate": 0.9166666666666666
+     },
+     "mean": 0.9375,
+     "method": "BCa bootstrap over instances",
+     "per_instance": {
+      "r01cdc916": 1.0,
+      "r09fa9424": 1.0,
+      "r30ae0143": 1.0,
+      "r4285367c": 1.0,
+      "r5d02bdaf": 1.0,
+      "ra1dda59e": 1.0,
+      "radd08f0b": 0.5,
+      "rf0999e1b": 1.0
+     }
+    },
+    "SP2": {
+     "D": null,
+     "N": 0,
+     "degenerate": false,
+     "high": null,
+     "level": 0.95,
+     "low": null,
+     "majority_detection": {
+      "high": null,
+      "k": 0,
+      "low": null,
+      "method": "Clopper-Pearson",
+      "n": 0,
+      "rate": null
+     },
+     "mean": null,
+     "method": "none (N < 3)",
+     "per_instance": {}
+    },
+    "hits": {
+     "r01cdc916": {
+      "r01cdc916-d1": [
+       2,
+       2
+      ],
+      "r01cdc916-d2": [
+       2,
+       2
+      ]
+     },
+     "r09fa9424": {
+      "r09fa9424-d1": [
+       2,
+       2
+      ]
+     },
+     "r30ae0143": {
+      "r30ae0143-d1": [
+       2,
+       2
+      ],
+      "r30ae0143-d2": [
+       2,
+       2
+      ]
+     },
+     "r4285367c": {
+      "r4285367c-d1": [
+       2,
+       2
+      ],
+      "r4285367c-d2": [
+       2,
+       2
+      ]
+     },
+     "r5d02bdaf": {
+      "r5d02bdaf-d1": [
+       2,
+       2
+      ]
+     },
+     "ra1dda59e": {
+      "ra1dda59e-d1": [
+       2,
+       2
+      ]
+     },
+     "radd08f0b": {
+      "radd08f0b-d1": [
+       2,
+       2
+      ],
+      "radd08f0b-d2": [
+       0,
+       2
+      ]
+     },
+     "rf0999e1b": {
+      "rf0999e1b-d1": [
+       2,
+       2
+      ]
+     }
+    },
+    "lost_after_verification": [],
+    "per_class": {
+     "figure-only": {
+      "detected": 2,
+      "trials": 2
+     },
+     "local-as-global": {
+      "detected": 2,
+      "trials": 2
+     },
+     "number-changed": {
+      "detected": 14,
+      "trials": 16
+     },
+     "systematic-removed": {
+      "detected": 2,
+      "trials": 2
+     },
+     "uncertainty-type": {
+      "detected": 2,
+      "trials": 2
+     }
+    },
+    "query_matches": 0,
+    "triaged_away": []
+   },
+   "figures": {
+    "high": 1.0,
+    "k": 40,
+    "low": 0.9119026971211976,
+    "method": "Clopper-Pearson",
+    "n": 40,
+    "rate": 1.0
+   },
+   "majors": {
+    "unverified": 629
+   },
+   "missing_input_named": {
+    "high": 0.932414013511457,
+    "k": 2,
+    "low": 0.067585986488543,
+    "method": "Clopper-Pearson",
+    "n": 4,
+    "rate": 0.5
+   },
+   "per_trial": {
+    "findings": 35.20454545454545,
+    "marks_not_placed": 0.0,
+    "not_adopted": 0.0,
+    "observations": 0.0,
+    "queries_material": 0.0,
+    "queries_minor": 0.0,
+    "raised_outside_the_plan_not_graded": 9.818181818181818,
+    "words_per_finding": 24.755971594577147
+   },
+   "precision_on_defect_instances": {
+    "findings": 633,
+    "material_or_matched": null,
+    "not_rejected": 0.909952606635071,
+    "strict": 0.14375987361769352
+   },
+   "strata": {
+    "language": {
+     "en": 22
+    },
+    "length": {
+     "over 4000 words": 11,
+     "up to 4000 words": 11
+    },
+    "source": {
+     "SP1": 20,
+     "SP2": 2
+    }
+   },
+   "tiers": {
+    "R1": 6,
+    "R2": 38
+   },
+   "triage": {},
+   "trials": {
+    "interruptions": 1,
+    "not_isolated": [],
+    "ok": 44,
+    "planned": 44
+   },
+   "usage": {
+    "cost_usd_per_trial": 5.55524135,
+    "dispatches_per_trial": 3.75
+   }
+  },
+  "B": {
+   "controls": {
+    "all_empty_per_trial": 9.428571428571429,
+    "any_rejected": {
+     "high": 0.7612918895466584,
+     "k": 21,
+     "low": 0.42111772188209984,
+     "method": "Clopper-Pearson",
+     "n": 35,
+     "rate": 0.6
+    },
+    "any_rejected_major": {
+     "high": 0.33649830001819714,
+     "k": 6,
+     "low": 0.06562180115625067,
+     "method": "Clopper-Pearson",
+     "n": 35,
+     "rate": 0.17142857142857143
+    },
+    "burden_per_trial": 8.228571428571428,
+    "immaterial_per_trial": 6.942857142857143,
+    "material_per_trial": 15.514285714285714,
+    "rejected_majors_per_trial": 0.2571428571428571,
+    "rejected_per_trial": 1.2857142857142858,
+    "sensitivity_burden_per_trial": 8.371428571428572,
+    "submitted_burden_per_trial": 8.971428571428572,
+    "trials": 35
+   },
+   "detection": {
+    "MC": {
+     "D": 0.8333333333333334,
+     "N": 9,
+     "degenerate": false,
+     "high": 0.9444444444444444,
+     "level": 0.95,
+     "low": 0.6666666666666666,
+     "majority_detection": {
+      "high": 0.9496189265088485,
+      "k": 10,
+      "low": 0.46186846076595905,
+      "method": "Clopper-Pearson",
+      "n": 13,
+      "rate": 0.7692307692307693
+     },
+     "mean": 0.8333333333333334,
+     "method": "BCa bootstrap over instances",
+     "per_instance": {
+      "r01cdc916": 1.0,
+      "r09fa9424": 1.0,
+      "r2c431bef": 1.0,
+      "r30ae0143": 0.5,
+      "r4285367c": 0.5,
+      "r5d02bdaf": 1.0,
+      "ra1dda59e": 1.0,
+      "radd08f0b": 0.5,
+      "rf0999e1b": 1.0
+     }
+    },
+    "SP2": {
+     "D": 0.2222222222222222,
+     "N": 3,
+     "degenerate": false,
+     "high": 0.3333333333333333,
+     "level": 0.95,
+     "low": 0.0,
+     "majority_detection": {
+      "high": 0.7075982261787133,
+      "k": 0,
+      "low": 0.0,
+      "method": "Clopper-Pearson",
+      "n": 3,
+      "rate": 0.0
+     },
+     "mean": 0.2222222222222222,
+     "method": "BCa bootstrap over instances",
+     "per_instance": {
+      "r790f9c6b": 0.3333333333333333,
+      "rd726aa59": 0.3333333333333333,
+      "rdd721ee7": 0.0
+     }
+    },
+    "hits": {
+     "r01cdc916": {
+      "r01cdc916-d1": [
+       3,
+       3
+      ],
+      "r01cdc916-d2": [
+       3,
+       3
+      ]
+     },
+     "r09fa9424": {
+      "r09fa9424-d1": [
+       3,
+       3
+      ]
+     },
+     "r2c431bef": {
+      "r2c431bef-d1": [
+       3,
+       3
+      ]
+     },
+     "r30ae0143": {
+      "r30ae0143-d1": [
+       0,
+       3
+      ],
+      "r30ae0143-d2": [
+       3,
+       3
+      ]
+     },
+     "r4285367c": {
+      "r4285367c-d1": [
+       3,
+       3
+      ],
+      "r4285367c-d2": [
+       0,
+       3
+      ]
+     },
+     "r5d02bdaf": {
+      "r5d02bdaf-d1": [
+       3,
+       3
+      ]
+     },
+     "r790f9c6b": {
+      "r790f9c6b-d1": [
+       1,
+       3
+      ]
+     },
+     "ra1dda59e": {
+      "ra1dda59e-d1": [
+       3,
+       3
+      ]
+     },
+     "radd08f0b": {
+      "radd08f0b-d1": [
+       3,
+       3
+      ],
+      "radd08f0b-d2": [
+       0,
+       3
+      ]
+     },
+     "rd726aa59": {
+      "rd726aa59-d1": [
+       1,
+       3
+      ]
+     },
+     "rdd721ee7": {
+      "rdd721ee7-d1": [
+       0,
+       3
+      ]
+     },
+     "rf0999e1b": {
+      "rf0999e1b-d1": [
+       3,
+       3
+      ]
+     }
+    },
+    "lost_after_verification": [],
+    "per_class": {
+     "figure-only": {
+      "detected": 3,
+      "trials": 3
+     },
+     "local-as-global": {
+      "detected": 3,
+      "trials": 3
+     },
+     "natural": {
+      "detected": 2,
+      "trials": 9
+     },
+     "number-changed": {
+      "detected": 15,
+      "trials": 24
+     },
+     "sidedness": {
+      "detected": 3,
+      "trials": 3
+     },
+     "systematic-removed": {
+      "detected": 3,
+      "trials": 3
+     },
+     "uncertainty-type": {
+      "detected": 3,
+      "trials": 3
+     }
+    },
+    "query_matches": 0,
+    "triaged_away": []
+   },
+   "figures": {
+    "high": 1.0,
+    "k": 71,
+    "low": 0.9493705920455963,
+    "method": "Clopper-Pearson",
+    "n": 71,
+    "rate": 1.0
+   },
+   "majors": {
+    "not-adopted": 14,
+    "unverified": 20,
+    "verified": 854
+   },
+   "missing_input_named": {
+    "high": 0.8818827512429748,
+    "k": 3,
+    "low": 0.11811724875702523,
+    "method": "Clopper-Pearson",
+    "n": 6,
+    "rate": 0.5
+   },
+   "per_trial": {
+    "findings": 27.727272727272727,
+    "marks_not_placed": 0.025974025974025976,
+    "not_adopted": 1.0,
+    "observations": 25.350649350649352,
+    "queries_material": 1.0,
+    "queries_minor": 0.0,
+    "raised_outside_the_plan_not_graded": 5.8311688311688314,
+    "words_per_finding": 46.377049180327866
+   },
+   "precision_on_defect_instances": {
+    "findings": 1177,
+    "material_or_matched": null,
+    "not_rejected": 0.9600679694137638,
+    "strict": 0.0875106202209006
+   },
+   "strata": {
+    "language": {
+     "en": 26
+    },
+    "length": {
+     "over 4000 words": 15,
+     "up to 4000 words": 11
+    },
+    "source": {
+     "SP1": 21,
+     "SP2": 5
+    }
+   },
+   "tiers": {
+    "R1": 3,
+    "R2": 74
+   },
+   "triage": {
+    "applies": 1783,
+    "covered-elsewhere": 5,
+    "not-applicable": 750
+   },
+   "trials": {
+    "interruptions": 4,
+    "not_isolated": [],
+    "ok": 77,
+    "planned": 78
+   },
+   "usage": {
+    "cost_usd_per_trial": 8.289867766666665,
+    "dispatches_per_trial": 5.628205128205129
+   }
+  }
+ },
+ "graders_calibrated": true,
+ "graders_not_calibrated": {},
+ "items_sha256": "7b1f1fb78f05954aa3e3fcb935ee98f03f5f4c68bf88255b389a4cdc25057079",
+ "schema": "er2-result/1",
+ "seed": 1,
+ "trials_sha256": "bbdff3f99ae046b8b261baa3c315abde3524265778d6d29cc7c91ae2f4374bf1"
+}

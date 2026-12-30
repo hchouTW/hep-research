@@ -44,7 +44,7 @@ from simulate import studentized_bootstrap  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 TRIAL_RE = re.compile(r"^(?P<case>.+)__trial(?P<trial>\d+)$")
-ATTEMPT_RE = re.compile(r"\.(?:infra-\d+|stale-[0-9a-f]+)$")
+ATTEMPT_RE = re.compile(r"\.(?:infra-\d+|interrupted-\d+|stale-[0-9a-f]+)$")
 
 
 def instance_kind(priv: Path, case: str) -> tuple:
@@ -187,8 +187,9 @@ def read_adj(folder: Path):
     return doc.get("trials") if isinstance(doc.get("trials"), dict) else {}
 
 
-def decided(adj: dict, defects: list, use_codex: bool) -> tuple:
-    """Majority decisions for one instance. ADJ {slot: {trial: entry}}. Returns ({trial: decided entry},
+def decided(adj: dict, defects: list, use_codex: bool, per_item: bool = False) -> tuple:
+    """PER_ITEM: every grader was asked item by item, so an item without its vote was refused or not asked, and is skipped;
+    otherwise a finding that one adjudicator did not list is a vote against it. Majority decisions for one instance. ADJ {slot: {trial: entry}}. Returns ({trial: decided entry},
     [(what, how)] for every decision that was not unanimous, or that is missing)."""
     trials = sorted({t for v in adj.values() for t in v})
     out, notes = {}, []
@@ -197,7 +198,7 @@ def decided(adj: dict, defects: list, use_codex: bool) -> tuple:
         votes = {}
         for s, v in adj.items():
             x = get(v)
-            if x is Missing and s == "g3":
+            if x is Missing and (s == "g3" or per_item):
                 continue
             votes[s] = x
         if any(x is Missing for x in votes.values()):
@@ -217,17 +218,17 @@ def decided(adj: dict, defects: list, use_codex: bool) -> tuple:
             def cat(v, k=k):
                 f = _get(v, t, "findings", k)
                 if f is Missing:
-                    return "absent"  # a finding one adjudicator did not list: a disagreement, decided by the rule
-                return [f.get("verdict"), f.get("defect") if f.get("verdict") == "matched" else None]
+                    return Missing if per_item else "absent"  # a finding one adjudicator did not list: a disagreement, decided by the rule
+                return [f.get("verdict"), f.get("defect"), f.get("also") or []] if f.get("verdict") == "matched" else [f.get("verdict"), None, []]
             val, how = vote(cat)
             sev, how_s = vote(lambda v, k=k: (_get(v, t, "findings", k, "severity")
-                                              if _get(v, t, "findings", k) is not Missing else "absent"))
+                                              if _get(v, t, "findings", k) is not Missing else Missing if per_item else "absent"))
             if how != "agree":
                 notes.append((f"{t}:finding:{k}", how))
             if val == "absent":  # the rule says the finding is not one (listed by a minority only)
                 continue
             e["findings"][k] = {"verdict": None if val is None else val[0],
-                                "defect": None if val is None else val[1],
+                                "defect": None if val is None else val[1], "also": [] if val is None else val[2],
                                 "severity": sev if sev not in (None, "absent") else None, "how": how}
         val, how = vote(lambda v: _get(v, t, "undetermined_named"))
         e["undetermined_named"] = None if val is None else bool(val)
@@ -265,7 +266,8 @@ def d_block(values: list, a, rng) -> dict:
     out = {"N": len(values), "D": m}
     if len(values) >= 3:
         _, lo, hi = studentized_bootstrap(values, a.boot, rng, a.level)
-        out.update(low=float(lo), high=float(hi), level=a.level, boot=a.boot,
+        flat = float(np.ptp(values)) == 0  # every resample is equal: no interval, not a perfect one
+        out.update(low=None if flat else max(0.0, float(lo)), high=None if flat else min(1.0, float(hi)), degenerate=flat, level=a.level, boot=a.boot,
                    method="studentized bootstrap over instances (simulate.studentized_bootstrap)")
     else:
         out["interval"] = "not computed (N < 3)"
@@ -387,7 +389,7 @@ def measures(a, plan: list, runs: dict, discarded: Counter, kinds: dict, dec: di
         tiers[str(tier)] += 1
         if rec.get("figures_in_case"):
             fig_trials += 1
-            fig_open += bool((rec.get("facts") or {}).get("figures_opened"))
+            fig_open += any((rec.get("facts") or {}).get(k) for k in ("images_shown", "figures_opened"))
     res["tiers"] = dict(tiers)
     res["host_profiles"] = dict(profiles)
     res["figures"] = {"trials_with_figures": fig_trials, "opened": fig_open,

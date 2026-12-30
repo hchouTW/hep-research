@@ -9,7 +9,9 @@ needed.
 The review questions have one home: hep-review's [manuscript card](../../hep-review/references/domains/manuscript.md)
 (argument and numbers, what referees and editors press on, inference patterns) and
 [citations card](../../hep-review/references/domains/citations.md) (each citing sentence against its source at the
-required read level). This file is the hep-authoring route to them and never restates them. Whether the analysis
+required read level). What counts as a finding, a query or an observation, also in a quick read:
+[classes](../../hep-review/references/evidence-and-adjudication.md#finding-query-or-observation); which rows apply:
+[triage](../../hep-review/references/workflow-and-tiers.md#triage-of-the-card-rows-before-step-3). This file is the hep-authoring route to them and never restates them. Whether the analysis
 behind the text is right is the owner skill's ([analysis soundness](../../hep-review/references/domains/manuscript.md#analysis-soundness-is-not-this-cards)).
 The independent-review mechanism (`independent-review.md`, its lens engine and `scripts/review.py`) reviews design
 notes, handover notes and other plain-text deliverables, not manuscripts.

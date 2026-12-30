@@ -1,0 +1,71 @@
+{
+ "both_sonnet": {
+  "clopper_pearson": [
+   0.3976353643835254,
+   1.0
+  ],
+  "k": 4,
+  "n": 4,
+  "over_instances": {
+   "N": 4,
+   "degenerate": true,
+   "exact": {
+    "k": 4,
+    "n": 4
+   },
+   "high": 1.0,
+   "level": 0.95,
+   "low": 0.3976353643835254,
+   "mean": 1.0,
+   "method": "Clopper-Pearson on the majority-detection count (all values equal)"
+  }
+ },
+ "queries_on_correct": {
+  "by_trial": {
+   "p01e3f7aa-t1": {
+    "answers": 2,
+    "material": 0,
+    "minor": 0
+   },
+   "p5fbf2363-t1": {
+    "answers": 2,
+    "material": 0,
+    "minor": 0
+   },
+   "p8390f2a4-t1": {
+    "answers": 2,
+    "material": 0,
+    "minor": 0
+   },
+   "pf95c79fc-t1": {
+    "answers": 2,
+    "material": 0,
+    "minor": 0
+   }
+  },
+  "no_record": [],
+  "trials": 4,
+  "with_a_material_query": 0
+ },
+ "two_of_three": {
+  "clopper_pearson": [
+   0.3976353643835254,
+   1.0
+  ],
+  "k": 4,
+  "n": 4,
+  "over_instances": {
+   "N": 4,
+   "degenerate": true,
+   "exact": {
+    "k": 4,
+    "n": 4
+   },
+   "high": 1.0,
+   "level": 0.95,
+   "low": 0.3976353643835254,
+   "mean": 1.0,
+   "method": "Clopper-Pearson on the majority-detection count (all values equal)"
+  }
+ }
+}

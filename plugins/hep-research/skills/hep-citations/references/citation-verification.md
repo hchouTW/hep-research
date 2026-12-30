@@ -93,6 +93,10 @@ items explicitly, including sources available only as abstracts.
 
 ## Citation-context audit
 
+In a manuscript review, hep-review decides which rows are in scope
+([triage](../../hep-review/references/workflow-and-tiers.md#triage-of-the-card-rows-before-step-3)) and what is a
+finding ([classes](../../hep-review/references/evidence-and-adjudication.md#finding-query-or-observation)).
+
 Use when every citing sentence of a draft must be checked, not a sample. `audit_citation_support.py` lists the work;
 the reading is still steps 3-5 above and the [Deliverable](#deliverable), done by a reader.
 
