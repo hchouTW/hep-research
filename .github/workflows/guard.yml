@@ -10,6 +10,6 @@ jobs:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
       - name: Path allowlist over the whole history
-        run: git log --all --name-only --format= | grep -v '^$' | sh .githooks/check-paths.sh
+        run: git log --all -z --name-only --format= | tr '\0' '\n' | grep -v '^$' | sh .githooks/check-paths.sh
       - uses: gitleaks/gitleaks-action@v2
         env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
