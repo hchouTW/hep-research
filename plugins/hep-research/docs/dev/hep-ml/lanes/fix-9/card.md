@@ -45,7 +45,7 @@ Fixed before the first run of the repaired code.
 | R1 | Regression with negative weights of another response | present numbers identical; warning with both values. Without a difference beyond 3 standard deviations: none |
 | R2 | Standard deviation of the difference against the spread of 400 independent samples | at most 15% apart (the spread itself is known to 3.5%) |
 | B1 | Best of n, all pairs of two score lists of length 2 and 3 with values 0 to 3, both directions | equal to the brute-force best |
-| T1 | `student_t_quantile` against SciPy, tail 1e-12 to 0.4, 1 to 60 degrees of freedom; closed forms for 1 and 2 | at most 1e-8 apart (relative); below a tail of 1e-12 refused; values below 1000 unchanged bit by bit |
+| T1 | `student_t_quantile` against SciPy, tail 1e-12 to 0.4, 1 to 60 degrees of freedom; closed forms for 1 and 2 | at most 1e-8 apart (relative); below a tail of 1e-12 refused; values below 1000 for tails from 1e-7 on unchanged bit by bit (closer to 1 the present sum loses digits) |
 | M1 | Markers for missing values in single and double precision, against the same table with NaN and against the `missing` argument of XGBoost | scores identical; at most 1e-6 apart |
 | P1 | Parquet parts, every pair of number types | refused, or every value as stored |
 | L1 | Text as `signal_label` | the scores of the run with labels 0 and 1 |
