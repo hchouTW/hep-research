@@ -27,6 +27,7 @@ HAS_TORCH = importlib.util.find_spec("torch") is not None
 SMEARING, EDGES = 0.5, [-9.0, -1.0, -0.4, 0.0, 0.4, 1.0, 9.0]
 SMALL = {"effective_events": 1, "support_resolution": 1, "detector_resolution": 1}  # for samples that are too small for a verdict
 FEWER = "the simulation has fewer effective events"
+RESULT = ("run_status", "verdict", "ok_covers", "reasons", "warnings")  # also in the block that write_ml_artifact.py copies
 EARLY = {"detector_error_rate": 1e-12, "detector_resolution": 1}  # compared iteration by iteration with an expected state that does not describe the data yet
 SELECTIONS = {"id": "id", "group": "id", "particle_selection": "pass_particle", "detector_selection": "pass_detector"}
 
@@ -742,6 +743,7 @@ class RunTests(ToolCase):
         for word in ("iteration 1", "iteration 3", "effective_events", "largest_share"):
             self.assertIn(word, " ".join(report["reasons"]))
         self.assertTrue((self.out / "weights.npz").is_file())
+        self.assertEqual([entry["enough_events"] for entry in report["checks"]], [False] * 3)
 
     def test_the_effective_number_counts_groups(self):
         """3,000 rows in 30 groups are at most 30 effective events."""
@@ -852,12 +854,41 @@ class RunTests(ToolCase):
             self.assertAlmostEqual(entry["yield_over_truth"], 1, delta=1e-6)
             self.assertLess(entry["largest_relative_difference"], 0.15)
             self.assertGreater(entry["largest_relative_difference"], 0)
-        self.assertEqual(set(summary["reweighting_validation"]), {"closure", "prior_dependence", "unmatched_events"})
-        artifact = self.folder / "artifact.json"
+        self.assertEqual(set(summary["reweighting_validation"]), {*RESULT, "closure", "prior_dependence", "unmatched_events"})
+        block = self.artifact()["extension"]["reweighting_validation"]
+        self.assertEqual((block["closure"]["status"], block["run_status"], block["verdict"], block["reasons"]), ("ran", "ok", "ok", []))
+
+    def artifact(self) -> dict:
+        """The ml-artifact that write_ml_artifact.py makes of the last run; the contract check of the writer must pass."""
+        path = self.folder / "artifact.json"
         done = subprocess.run([sys.executable, "-B", str(ROOT / "skills/hep-ml/scripts/write_ml_artifact.py"), "--run-summary", str(self.out / "run_summary.json"),
-                               "--out", str(artifact)], capture_output=True, text=True, timeout=300)
+                               "--out", str(path)], capture_output=True, text=True, timeout=300)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(json.loads(artifact.read_text())["extension"]["reweighting_validation"]["closure"]["status"], "ran")
+        self.assertEqual([f for f in json.loads(done.stdout)["findings"] if f.get("severity", f.get("level")) == "error"], [])
+        return json.loads(path.read_text())
+
+    def test_the_artifact_of_an_inconclusive_run_says_so(self):
+        """The writer copies the block reweighting_validation only, so the verdict, its reasons and the warnings must stand in it."""
+        sample, seen = events(120, 1500), measured_part(events(121, 3000, 0.2, 0.8, 10 ** 6))
+        report = inconclusive(self, sample, seen, configuration(limits=EARLY), FEWER)
+        self.assertTrue(report["warnings"])  # stopping is declared early
+        block = self.artifact()["extension"]["reweighting_validation"]
+        self.assertEqual({k: block.get(k) for k in RESULT}, {"run_status": "incomplete", **{k: report[k] for k in RESULT if k != "run_status"}})
+        self.assertEqual(json.loads((self.out / "run_summary.json").read_text())["run_status"], "incomplete")
+
+    def test_an_early_iteration_has_no_verdict_of_its_own(self):
+        """Enough events in every iteration says nothing about the result there: a run that ends at the first one is inconclusive."""
+        sample, seen = events(122, 4000), measured_part(events(123, 4000, 1.0, 1.0, 10 ** 6))
+        found = {}
+        for iterations in (4, 1):
+            weights, summary, report = self.unfold(sample, seen, configuration(iterations=iterations), code=3)
+            for checks in (summary["checks"], report["checks"]):
+                self.assertEqual([entry["enough_events"] for entry in checks], [True] * iterations)
+                self.assertFalse(any("verdict" in entry for entry in checks))
+            found[iterations] = weights["weight"][:, 0], " ".join(report["reasons"])
+        np.testing.assert_array_equal(found[4][0], found[1][0])
+        self.assertIn("does not describe the measured sample", found[1][1])
+        self.assertIn("last iteration", tool.OK_COVERS)
 
     def test_a_closure_run_that_fails_keeps_the_result(self):
         sample = events(44, 3000)
