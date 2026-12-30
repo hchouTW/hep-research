@@ -447,7 +447,12 @@ class NothingBehindItTests(ToolCase):
     def test_the_weight_of_an_event_in_a_leaf(self):
         label = np.array([0.0, 0.0, 0.0, 0.0, 1.0, 1.0])
         self.assertEqual(tool.XgboostTrainer.weight_of_an_event(np.full(6, 3.0), label), 1)
-        self.assertAlmostEqual(tool.XgboostTrainer.weight_of_an_event(np.array([1.0, 1.0, 1.0, 5.0, 2.0, 2.0]), label), 28 * 4 / 64)
+        weight = np.array([1.0, 1.0, 1.0, 5.0, 2.0, 2.0])
+        self.assertAlmostEqual(tool.XgboostTrainer.weight_of_an_event(weight, label), 28 * 4 / 64)
+        trainer = tool.XgboostTrainer({**tool.TRAINING["xgboost"], "min_child_weight": 10}, 1)
+        with mock.patch.object(trainer.xgboost, "train") as train:  # the trees get the limit in effective events
+            trainer.fit(np.arange(6.0)[:, None], label, weight, np.arange(6), 0)
+        self.assertAlmostEqual(train.call_args.args[0]["min_child_weight"], 10 * 28 * 4 / 64)
 
     def test_many_equal_values_at_the_edge_are_no_empty_region(self):
         """Exact zeros in both samples; the first other value differs between them."""
@@ -459,6 +464,9 @@ class NothingBehindItTests(ToolCase):
                 with self.subTest(share=share, features=features, seed=seed):
                     self.assertEqual(self.support(zeros(seed, share, features), zeros(seed + 100, share, features))[1], [])
         self.assertTrue(self.support(zeros(1, 0, 1), zeros(2, 0.3, 1))[1])  # in the measured sample only
+        for steps in ((5, 10), (10, 5)):  # rounded to 0.2 in one sample and to 0.1 in the other: the larger cell counts
+            draws = (np.random.default_rng(k).normal(size=(8000, 1)) for k in (5, 6))
+            self.assertEqual(self.support(*(np.round(x * n) / n for x, n in zip(draws, steps)))[1], [])
 
     def support(self, simulated, measured) -> tuple:
         ones = [np.ones(len(X)) for X in (simulated, measured)]

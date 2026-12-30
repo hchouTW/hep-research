@@ -79,7 +79,8 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 
 - **Support test.** An event has no counterpart if the ball around it that holds its 40 nearest events of its own sample holds at most 2 of the other one. It runs
   in ranks, for each feature, each pair and all together. It finds a compact group of events with a share of max(1.5%, 1% + 60 / n, 80 / n), n being the
-  smaller sample (at most 100,000 are used); the output has the number for the run (`smallest_share_found`). Measured on toys: equal densities never failed (100
+  smaller sample (at most 100,000 are used); the output has the number for the run (`smallest_share_found`). Measured on toys: such a group is found in 95% to 100% of
+  them (n = 2,000 to 200,000, up to 5 features), and equal densities never failed (100
   toys per case for n = 1,000 to 20,000, 20 for 100,000; 1 to 10 features without repeated values).
 - Not found: smaller or widely spread groups, and an empty combination of three or more features that no pair shows, unless the ball in all features sees it.
 - A simulation that is much broader than the data is allowed, but it exceeds `unmatched_share`: raise that limit after a look at the feature that is named.
@@ -88,6 +89,11 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
   declaration, truth events where the simulation is empty at particle level, a selection that differs slightly, repeated events with new ids. With a warning only: undeclared
   fakes or lost events that hold a repeated value, below `repeated_share`. A bias smaller than `refolding_distance` errors at detector level is not seen either, and it
   can be larger at particle level.
+- **How often `ok` was wrong**, in 400 random toys of one feature (four shapes, shifts up to 1.2, 2,000 to 40,000 events, with and without lost events, fakes and
+  background, 2 to 8 iterations): 375 were `ok`, and in 18 of them (5%) the mean was off by more than 0.05 widths plus 3 standard errors; the worst by 0.25
+  widths. In most of these the mean still moved toward the truth at the last iteration, often after 2 to 4 iterations only; the others had long tails and a
+  small simulation. So look at the change from iteration to iteration too. For a Gaussian shifted by 0.5 to 1 width no `ok` mean was off by more than 0.05; a
+  shift of 1.5 widths was always `inconclusive`.
 
 ## Cross-fitting, ensembles, replicas, priors
 
@@ -102,7 +108,7 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 - **`--prior-weights`** starts from another particle-level distribution. The factor must be a function of the particle-level features; anything else changes the
   response as well. It is scaled to keep the particle-level sum, so only its shape counts. One measurement estimated this uncertainty from a prior reweighted to describe the data with a method other than OmniFold ([G], Section III.F.1).
 - **Cost:** iterations x steps (2 to 4) x folds x (members + replicas x members per replica + priors x members + members for closure) trainings. `trainings` in the
-  output has the number. With 1,000,000 events per sample, 4 features and 4 threads, 50 XGBoost trainings took 4.3 minutes and 1.2 GB.
+  output has the number. With 1,000,000 events per sample, 4 features and 4 threads, 50 XGBoost trainings took 2.5 minutes and 1.1 GB.
 
 ## Iterations
 
@@ -120,8 +126,8 @@ hep-statistics.
 | `histograms.json` | Contents, covariance over the replicas for all bins together: input for the coverage study of hep-statistics, which must repeat the whole training in each toy |
 | `weights.npz` | One row per simulated event; every observable of the particle level can be filled later with these weights. Only features that entered step 2 are unfolded |
 
-In a study of one shifted Gaussian (200 toys, 5,000 events per sample, 25 replicas, 6 bins) the replica error was 1.03 to 1.30 times the true scatter.
-One such error covered the truth in 0 to 35% of the toys after 1 iteration, where the bias dominates, in 60 to 76% after 3 and in 64 to 76% after 5. This
+In a study of one shifted Gaussian (200 toys, 5,000 events per sample, 25 replicas, 6 bins) the replica error was 1.02 to 1.31 times the true scatter.
+One such error covered the truth in 0 to 32% of the toys after 1 iteration, where the bias dominates, in 50 to 75% after 3 and in 62 to 77% after 5. This
 is one example, not a statement about coverage.
 
 `write_ml_artifact.py --run-summary <out-dir>/run_summary.json` makes the `ml-artifact` with the task `reweighting`. The models are not kept, only their hash.

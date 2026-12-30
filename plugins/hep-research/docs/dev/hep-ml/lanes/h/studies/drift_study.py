@@ -119,7 +119,7 @@ def summary(results: list) -> dict:
 def judge(folder: Path) -> dict:
     out = {}
     for row, wanted in TOYS.items():
-        results = [t for path in sorted(folder.rglob(f"drift-{row}-*.json")) for t in json.loads(path.read_text())]
+        results = [t for path in sorted(folder.rglob(f"drift-{row}-[0-9]*.json")) for t in json.loads(path.read_text())]
         if sorted(t["toy"] for t in results) != list(range(wanted)):
             raise SystemExit(f"{row}: need the toys 0 to {wanted - 1} once each, got {len(results)}")
         entry = out[row] = {"all": summary(results)}
