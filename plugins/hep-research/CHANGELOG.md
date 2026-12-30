@@ -3,7 +3,13 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
-## Unreleased
+## 0.97.0 (2026-12-30)
+
+Minor release (PR #546, #544): the known gaps of the trigger-design rules of 0.94.0, the routing of trigger questions, and errors on both sides for template fits. Contracts 3.41.0;
+`CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged. Existing trigger designs keep their result (a path that never fires gets a warning). No science correction.
+
+Known limits: a short dead-time question is still answered without a skill, and a turn-on fit can go to hep-detector instead of hep-statistics. The new trigger-design rules were checked
+with brute-force tests, without an independent review.
 
 - trigger-design rules, known gaps of 0.94.0 (contracts 3.41.0). A path whose cuts, vetoes and seeds exclude each other gets the new error
   `trigger_design.td0_path_never_fires`. A reference is `td1_reference_not_looser` also when the seeds imply what the path adds, so that its efficiency

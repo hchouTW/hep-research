@@ -12278,3 +12278,24 @@ does not tell chance from a side effect; it is open. The four repaired cases als
 
 A first version also compared path and reference where a condition of the path holds. The oracle refuted it, since such a condition can depend on the measured
 variable, so it was taken out: these designs are unresolved, not errors. Passing checks show software consistency, not physical validity.
+
+## 0.97.0 release check (2026-12-30, CI, Slurm and login node)
+
+Release branch `release/0.97.0`, based on `a0fc2aad`, the head of PR #546. Minor release, approved by the maintainer on 2026-12-30:
+- PR #546: known gaps of the trigger-design rules (contracts 3.41.0), routing of trigger questions (section TRIGSEL-GAPS); PR #544: errors on both sides in `syst_templates.py fit`;
+- `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged; no new ledger entry.
+
+What changed on the release branch: version 0.97.0 in the same 15 files as 0.96.0; a CHANGELOG `0.97.0` section made from the former `Unreleased` entries; the manifest window of the plugin's
+`.gitattributes` moves to 0.73.1..0.97.0 (0.73.0 dropped). No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| full run at `aa12f78a` (PR #546; the later commit moves one section of this file): 4 unit parts and 23 slow modules on Slurm, static part on the login node | pass (1,069 modules, 23 slow modules, static, naming) |
+| CI on PR #546 at its final head | required to pass before its merge |
+| version, manifest, documentation and routing checks on the release branch | pass |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+
+Passing checks show software consistency, not physical validity.
+
+Release manifest: `release-manifests/0.97.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
+the release branch after this section, and verified on that export.
