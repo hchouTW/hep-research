@@ -45,6 +45,8 @@ contribute. Zero migrated events have an upper limit, not a zero error, and so h
 wide) without one: a few heavy events, or whole groups, widen the interval even when none of them migrated. Weights that
 the sample does not contain are not covered. For a target the interval holds for every pair of cuts that these events do not
 exclude; it is conservative. It needs 10 times the largest weight of the target class on each side of the cut.
+The upper limit of relative_efficiency_change is slightly low when the efficiency more than doubles: with 300 events and an
+efficiency that rises from about 0.3 to 0.8 it missed the truth in 8% of 1,500 toys (5% intended); up to 40% change it holds.
 pass: the interval lies inside the tolerance in every cell (class and bin). fail: in one cell it lies outside, at a level
 corrected for the number of cells. Otherwise the verdict is inconclusive, with the reason.
 
@@ -492,6 +494,8 @@ def load_events(args, config: dict, warnings: list[str]) -> tuple[dict, dict]:
     scale_warnings(stored[keep], counts[keep], config, warnings)
     events["reference_stored"] = np.where(keep, np.nan_to_num(stored), 0.0)
     events = {key: None if values is None else values[keep] for key, values in events.items()}
+    # Only ratios of weights are used. Near 1 their squares and sums stay finite; a power of 2 keeps every digit.
+    events["weight"] = np.ldexp(events["weight"], -int(np.frexp(np.abs(events["weight"]).max(initial=0.0))[1]))
     events["quantized_stored"] = raw[keep]
     events["reference_stored"] = on_format_scale(events["reference_stored"], config, warnings)
     reference = stored[keep]

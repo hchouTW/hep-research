@@ -117,7 +117,7 @@ efficiency may be lost, by how much the rate may rise. Declare them before you l
 | --- | --- | --- |
 | `pass` | Every interval lies inside its tolerance, in the whole sample and in every bin | 0 |
 | `fail` | At least one lies outside, at a level corrected for the number of comparisons | 1 |
-| `inconclusive` | Too few events, a few heavy events or groups that carry a cell, an empty bin, or a cut that separates nothing or lets nothing pass; `reason` says which | 3 |
+| `inconclusive` | Too few events, a few heavy events or groups that carry a cell, an empty bin, a cut at which both models accept or both reject every event, or a target that no cut of one model reaches; `reason` says which | 3 |
 
 **How to read it**
 
@@ -132,10 +132,25 @@ efficiency may be lost, by how much the rate may rise. Declare them before you l
 - **Declared cut or target.** With the same cut on both models, a shift of the scores changes the rate. A target gives each model its
   own cut, which is how a trigger is tuned to a rate. Its interval covers every pair of cuts that these events do not exclude; it is conservative, often two
   or more times as wide as needed, and far wider still when the two models hardly differ. The rarer side of the target must hold at least 10 times the largest weight of an event or group of that class:
-  a target of 1% needs 1,000 background events of equal weight, better many more. Compare at a declared cut when that is enough.
+  a target of 1% needs 1,000 background events of equal weight, better many more (table below). Compare at a declared cut when that is enough.
+- **A declared cut that only one model reaches** can `pass`: when the quantized scores end at 0.98 and the cut is 0.99, all of the signal above it is lost, but a loss
+  inside your tolerance is accepted. The report then has the warning `passes: nothing`; read it as a cut that the output format cannot serve.
 - **Discrete scores.** A quantized score has few values and many ties, so not every efficiency can be set. A chosen cut lies between two
   distinct scores; `tighter_cut` and `looser_cut` show the neighbours, `reachable_efficiencies` all of them. If the
   steps are too coarse for the rate, the output needs more fraction bits or the cut belongs on the logit, before the sigmoid.
+- **Events for a target.** The smallest tolerance on the change of the signal efficiency that passes when the cut is chosen on the background, in a few toys
+  per cell with unit weights and scores that are identical or rounded to 10 bits:
+
+  | Background events | Target 1% | Target 10% |
+  | --- | --- | --- |
+  | 2,000 | 0.11 to 0.13 | 0.019 to 0.030 |
+  | 10,000 | 0.018 to 0.030 | 0.003 to 0.005 |
+  | 100,000 | 0.002 to 0.006 | 0.0004 to 0.002 |
+
+  So the example above (0.01 at a target of 1%, in every bin) needs roughly 30,000 to 60,000 background events in each bin (interpolated). Coarse scores may never pass:
+  with 6 bits it was about 0.045 even with 500,000 events, because a neighbouring cut stays possible. The numbers depend on the shape of the scores.
+- **Large relative changes.** The upper limit of `relative_efficiency_change` is slightly low when the efficiency more than doubles: 8% of 1,500 toys missed it instead of
+  5%, with 300 events and an efficiency that rises from about 0.3 to 0.8. Up to 40% change it holds.
 - **Saturation.** `clipped_fraction` judges every event whose reference lies beyond an end of the declared `number_format` by more than one step,
   whatever was stored. The report divides them into `clipped` (stored at that end), `wrapped` (on the other half of the range) and `other_overflow` (elsewhere,
   as after an overflow to zero); the last two give a warning. Events beyond by one step or less are only counted (`up_to_one_step_beyond`): look at them when the step

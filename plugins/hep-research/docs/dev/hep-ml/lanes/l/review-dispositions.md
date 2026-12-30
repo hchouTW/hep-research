@@ -10,4 +10,13 @@
 | L-6 | Fixed: a cut at which nothing passes is no usable cut; `inconclusive` with the reason | `test_target_that_no_cut_reaches` (T2) |
 | L-7 | Card and `state.yaml` say who raised the limit and why | - |
 
+## Review 2 (d6efa4ee2: 4 minor), answered in unit FIX-4
+
+| Finding | Answer | Test |
+| --- | --- | --- |
+| L2-1 | Fixed. The weights are divided by a power of 2 near the largest one after reading, so that every digit stays; reports with ordinary weights do not change | `test_unit_of_the_weights` |
+| L2-2 | The page limits `inconclusive` to targets that no cut reaches, and says that a declared cut that only one model reaches can pass, with a warning | - |
+| L2-3 | The page has a table of the smallest tolerance that passes, and says that coarse scores may never pass | - |
+| L2-4 | Said in the help and on the page. The card keeps its text and its hash | - |
+
 Changed calls: the settings `replicas` and `seed` are refused as unknown keys. The tool was never released, so no call of a user breaks.

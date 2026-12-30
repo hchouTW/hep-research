@@ -318,7 +318,8 @@ positive plus negative and `drop` the positive one.
 - Run the same configuration once with `abs-train-signed-eval` and once with `resample`: the other policies ignore the two
   keys, and the difference is the effect of the distorted density that the warning of the run asks for. It also holds the
   statistical noise of the averaged weights, which dominates with few events or a small net weight: repeat both with other
-  seeds, or with more events, before you call the difference an effect of the density.
+  seeds, or with more events, before you call the difference an effect of the density. With many negative weights and many features the cells become wide
+  and the training loses separation; the numbers are in [ml-analysis-weights.md](ml-analysis-weights.md), "Negative weights", option 2.
 - For a classifier only: in a regression the averaging would mix events with different targets.
 
 **Folds that follow a run, a period or a simulation seed: `fold_manifest`.** By default events are assigned one by one, so events of

@@ -10,8 +10,8 @@ Already in the file: the three tools of the parked lanes are out of the "in prep
 - Parquet folders (`table_reader.py`, and with it all tools that read them): a link to a file that does not exist is **now refused**; pyarrow leaves it out without a
   message, so its events were missing from table and hash. Integers of 16 bits or more in a later part are refused when the first part has half precision, which
   would round them (2049 to 2048).
-- `calibration.py`: an empty cell in the id column is **now refused** (exit 2) with the number of such events. Before, empty cells of a CSV file counted as one
-  repeated id. This makes the sentence "an id column without one id per event" of lane Q2 true for CSV files too.
+- `calibration.py`: an empty cell in the id column is **now refused** (exit 2) with the number of such events. The same holds for an empty or
+  blank string in a JSON sample, which was taken as an ordinary id. Before, empty cells of a CSV file counted as one repeated id. This makes the sentence "an id column without one id per event" of lane Q2 true for CSV files too.
 - `train_bdt.py`: the help gives the numbers of the recorded study of the domain models (0.38%, 53.8%, 1.04%, 57.1%).
 
 ## README and capability matrix

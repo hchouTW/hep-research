@@ -63,6 +63,7 @@ new decision record (`supersedes` the old one), not an edit. Example: `assets/pr
   features of signal and background have the same distribution in both mixtures, the optimal mixed-sample classifier
   is optimal for signal versus background (Metodiev, Nachman, Thaler, JHEP 10 (2017) 174, arXiv:1708.02949; see
   also Komiske et al., PRD 98 (2018) 011502, arXiv:1801.10158). The assumption is the method: test it.
+  Efficiencies from such samples: [data-strategy.md](data-strategy.md), "Contaminated control samples".
 - **Resonant searches:**
   - **CWoLa hunting:** signal region against sidebands in mass (Collins, Howe, Nachman, PRL 121 (2018) 241803,
     arXiv:1805.02664). Requires features independent of mass for the background; otherwise it manufactures a bump.

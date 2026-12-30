@@ -24,6 +24,7 @@ The index of tasks this skill owns that have no row of their own in `SKILL.md`:
 |---|---|
 | Event weights: class balancing and the prior, negative weights (NLO, sWeights, subtraction) | [weights](ml-analysis-weights.md) |
 | Mass sculpting and decorrelation; simulation-to-data differences, corrected inputs (`correct_inputs.py`), templates of variations (`score_systematics.py`) | [decorrelation and systematics](ml-analysis-decorrelation-and-systematics.md) |
+| Which labels to train on, labels from data (control samples, sWeights, tag and probe) | [data-strategy.md](data-strategy.md) |
 | Input validation before training (`check_training_inputs.py`); pre-training freeze, training on data and blinding | [training and data](ml-analysis-training-and-data.md) |
 | Validation (overtraining, device and precision migration); deployment in experiment software and triggers (`compare_quantized_scores.py`) | [validation and deployment](ml-analysis-validation-and-deployment.md) |
 | ML systematics: which ML uncertainty enters the measurement, systematic-aware training | [uncertainty-and-calibration.md](uncertainty-and-calibration.md) ("When an ML uncertainty is a measurement systematic"); [decorrelation and systematics](ml-analysis-decorrelation-and-systematics.md), "Parameterized and systematic-aware training" |
