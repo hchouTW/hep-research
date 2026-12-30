@@ -42151,6 +42151,198 @@
    ]
   },
   {
+   "id": "BDT-ROOT-ENTRIES-BEYOND-TREE",
+   "title": "train_bdt.py read the entries that the branches of a ROOT TTree hold beyond the entries of the tree. When label, weight, event number, mass (if used) and all features held them, the run trained on these extra rows and wrote no warning. A branch gives as many entries as its tree now",
+   "changelog": {
+    "kind": "release",
+    "release": "0.99.2",
+    "detail": "train_bdt.py, entries that branches hold beyond the tree"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_a_longer_label_alone",
+    "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_entries_beyond_the_tree_change_nothing",
+    "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_every_number_of_entries_of_the_tree",
+    "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_the_rows_are_those_that_root_reads"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "the values of ROOT are frozen (ROOT 6.32.10); no CI job runs ROOT on the file again",
+    "the finite domain is one small tree with six flat branches of 40 entries; branches of arrays or split objects were not trained on",
+    "only XGBoost was run; the reader is the same for the scikit-learn backend"
+   ],
+   "note": "Introduced with 0.99.1 (87588e5ae), which read each branch by itself so that stored formulas are not evaluated; releases before it read as many entries as the tree has. The fix shipped in 0.99.2, this entry was written after that release. train_bdt.py has another reader since then (assets/table_reader.py, assets/bdt_inputs.py); the tests go through main() of the script and hold for it, too. A run in which only some of label, weight, event number and mass held further entries stopped and gave no number. VALIDATION BDT-ROOT-ENTRIES-BEYOND-TREE. Advisory SFA-2026-216.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_the_rows_are_those_that_root_reads",
+     "basis": "third-party",
+     "detail": "a file that ROOT 6.32.10 wrote with TBranch::Fill (60 entries in the tree, 90 in each branch): event numbers, labels and weights of scores.csv against what RDataFrame reads from it, and their number against TTree::GetEntries, both frozen in fixtures/root_tree_entries/root_values.json",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "awkward",
+       "uproot",
+       "xgboost"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_every_number_of_entries_of_the_tree",
+     "basis": "exhaustive",
+     "detail": "every number of entries n of the tree from 18, the smallest that this configuration can train on, to 40, with 40 entries in each branch and baskets that end at 10, 20, 30 and 40: the run has exactly the events 0 to n - 1",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "awkward",
+       "uproot",
+       "xgboost"
+      ]
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "1037b77767dda7e7850ae1faa0e14f73c4b29e8d",
+    "fix": "547f31e74104678e4231f486234dac1a5758a0a0",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_the_rows_are_those_that_root_reads",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-ROOT-ENTRIES-BEYOND-TREE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "awkward",
+       "uproot",
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_every_number_of_entries_of_the_tree",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-ROOT-ENTRIES-BEYOND-TREE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "awkward",
+       "uproot",
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_entries_beyond_the_tree_change_nothing",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-ROOT-ENTRIES-BEYOND-TREE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "awkward",
+       "uproot",
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_a_longer_label_alone",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-ROOT-ENTRIES-BEYOND-TREE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "awkward",
+       "uproot",
+       "xgboost"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py",
+     "mutation": "revert",
+     "detail": "each branch gives all the entries it holds",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_a_longer_label_alone",
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_entries_beyond_the_tree_change_nothing",
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_every_number_of_entries_of_the_tree",
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_the_rows_are_those_that_root_reads"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py",
+     "mutation": "other",
+     "detail": "one entry fewer than the tree has",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_a_longer_label_alone",
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_every_number_of_entries_of_the_tree",
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_the_rows_are_those_that_root_reads"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/train_bdt.py",
+     "mutation": "other",
+     "detail": "the entries of the shortest branch instead of those of the tree",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_entries_beyond_the_tree_change_nothing",
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_every_number_of_entries_of_the_tree",
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_the_rows_are_those_that_root_reads"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/table_reader.py",
+     "mutation": "other",
+     "detail": "the later reader of the script takes the entries of the longest branch",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_entries_beyond_the_tree_change_nothing",
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_every_number_of_entries_of_the_tree",
+      "tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_the_rows_are_those_that_root_reads"
+     ]
+    }
+   ]
+  },
+  {
    "id": "NETWORK-SCORING-PRECISION",
    "title": "train_classifier.py made its validation and test scores, and fixed its working points, in the precision of --precision (bf16 or fp16), and inference.py always predicted in fp32 without a message. Events that lay exactly on a cut in bf16 fell below it in fp32, always to one side. The trainer now scores in fp32 whatever the training steps use, records scoring_precision, and inference.py uses the recorded precision and warns when another one is used",
    "changelog": {

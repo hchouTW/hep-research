@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-216",
+ "published": "2026-12-30T00:00:00Z",
+ "modified": "2026-12-30T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "BDT-ROOT-ENTRIES-BEYOND-TREE"
+ ],
+ "summary": "train_bdt.py of 0.99.1 trained on entries that the branches of a ROOT TTree hold beyond the entries of the tree, without a warning, when all columns it used held them.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.99.1"
+      },
+      {
+       "fixed": "0.99.2"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "87588e5ae1fd792128a5106125b5e48049ab5733",
+    "introduced_basis": "this commit reads each branch by itself, without the number of entries of the tree; 0.99.0 trained on the entries of the tree with the same file",
+    "fixed_commit": "547f31e74104678e4231f486234dac1a5758a0a0",
+    "fixed_basis": "released in 0.99.2 (PR #552)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "the fold models, the scores, the weighted AUC, the working points and yields of the run, and everything computed with its models"
+  ],
+  "bias": "no fixed sign; it depends on what the further entries hold. In a synthetic tree with 600 entries and 300 further ones, in which signal and background are exchanged in one feature, the run used 900 rows and gave a weighted AUC of 0.728 instead of 0.673",
+  "trigger": "a .root file with a TTree in which label, weight, event number and mass (if used) hold the same number of entries beyond the tree and every feature holds at least as many. TBranch::Fill on single branches without TTree::SetEntries makes such files; TTree::Fill does not. When only some of the first four hold them, the run stopped. A longer branch that is only a feature or is not used changed nothing. RNTuple, CSV, .npz and .parquet input is not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "how_to_recognize": "scores.csv has more rows (without its header line) than the tree has entries (TTree::GetEntries, or num_entries in uproot)"
+  }
+ },
+ "remedy": "Compare the number of rows of scores.csv with the entries of the tree. If there are more, train again with 0.99.2 or later and repeat what was computed with the models or scores of the run. Check also why the branches hold more entries than the tree.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/547f31e74104678e4231f486234dac1a5758a0a0"
+ ]
+}

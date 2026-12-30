@@ -12663,6 +12663,32 @@ No committed output is regenerated.
 
 Passing checks show software consistency, not physical validity.
 
+## BDT-ROOT-ENTRIES-BEYOND-TREE (2026-12-30, E6): sci-fix, train_bdt.py 0.99.1, entries that branches hold beyond the tree
+
+Parent `1037b7776` (its `train_bdt.py` is that of 0.99.1), fix `547f31e74`, released in 0.99.2. This record closes what the 0.99.2 release check left open. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_the_rows_are_those_that_root_reads` | independent-implementation (ROOT 6.32.10, frozen values) | fail (AssertionError: 90 != 60) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_every_number_of_entries_of_the_tree` | exhaustive | fail (AssertionError in 22 of 23 cases: the run has all 40 events; with 40 entries in the tree there is nothing beyond it) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_entries_beyond_the_tree_change_nothing` | invariant | fail (AssertionError: the two scores.csv differ) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_a_longer_label_alone` | behavioral | fail (AssertionError: 2 != 0; the run stops with "row ids must be unique") | pass | no | E6 |
+
+- negative control `test_the_file_holds_further_entries`: a branch read by itself, as 0.99.1 did, gives 90 entries for a tree with 60, and ROOT counts them, too; it passes on both commits and is no parent record
+- mutant (revert), each branch gives all the entries it holds: killed by 4 test(s)
+- mutant (other), one entry fewer than the tree has: killed by 3 test(s)
+- mutant (other), the entries of the shortest branch instead of those of the tree: killed by 3 test(s)
+- mutant (other), the later reader of the script (`assets/table_reader.py`) takes the entries of the longest branch: killed by 3 test(s)
+
+The first three mutants were run on the fix commit, the last one on the present code, where the five tests pass as well.
+The exhaustive test was first written for 12 to 40 entries. With 12 to 17 the run is refused or learns nothing, on the fix commit, too, because three folds with a validation part need more
+events; the range therefore starts at 18.
+A larger file that ROOT wrote (600 entries in the tree, 900 in each branch, signal and background exchanged in one feature of the further ones): the parent trained on 900 rows with exit 0
+and gave a weighted AUC of 0.7276; the fix commit and the present code used 600 rows and gave 0.6729. That file is not in the repository.
+Not run: the scikit-learn backend, trees with arrays or split objects, and ROOT in CI.
+
+Passing checks show software consistency, not physical validity.
+
 ## NETWORK-SCORING-PRECISION (2026-12-30, E6): sci-fix, train_classifier.py and inference.py, precision of the scores
 
 Parent `08a4bd18b`, fix `673c8c2e2`; the test file of the fix was copied into the parent tree. SYNTHETIC data only, CPU only.
