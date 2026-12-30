@@ -4543,7 +4543,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "9257d7b5d 2026-10-15"
+   "last_commit": "a5896b12e 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/architecture-selection.md",
@@ -4973,7 +4973,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "33bd6464c 2026-10-22"
+   "last_commit": "7dbf9720a 2026-12-28"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
@@ -5084,7 +5084,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "81cf6b4ec 2026-12-09"
+   "last_commit": "89b1bee8b 2026-12-29"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",
