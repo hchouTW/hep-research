@@ -17,7 +17,7 @@ preconditions:
 slurm: {partition: edr1-al9_short_serial, account: ams, qos: normal, max_walltime: 4 h, budget_core_hours: 1000, gpu: none, job_settings: {HEP_MODULE_TIMEOUT: 1800, HEP_AMS_OPTIONAL_TIMEOUT: 2400, HEP_SLOW_TESTS: unset}}
 decisions: {D1 to D8: "adopted 2026-12-28"}
 open_questions: {all: default}
-interfaces: {version: 4, changes: ["4: reader accepts unnamed columns and other suffixes (I1); sentinel rule, indicator names, parameterization (I7)", "3: a hash record in a manifest is verified (I4)", "2: clarifications after the S1 review, before any consumer started (I1 nulls, I2 validation_salt, I3 score_kind, I7 masks, non-finite particles)", "optional: I7 training_missing_rate, values of the domain check"]}
+interfaces: {version: 8, changes: ["8: scoring precision, stored_as, assignment in every mode (FIX-8)", "7: lane H is a consumer of I1, I4, I7, I9", "6: one_population (I5), lanes L and K back", "5: parts of parked lanes out, sentinel_forms", "4: reader accepts unnamed columns and other suffixes (I1); sentinel rule, indicator names, parameterization (I7)", "3: a hash record in a manifest is verified (I4)", "2: clarifications after the S1 review, before any consumer started (I1 nulls, I2 validation_salt, I3 score_kind, I7 masks, non-finite particles)", "optional: I7 training_missing_rate, values of the domain check"]}
 ```
 
 ## Log
@@ -43,3 +43,5 @@ interfaces: {version: 4, changes: ["4: reader accepts unnamed columns and other 
 - 2026-12-29 06:14 UTC train 31 landed: L (comparison of a quantized model)
 - 2026-12-30 11:48 UTC train 32 landed: K (null and injection tests)
 - 2026-12-30 14:03 UTC train 33 landed: FIX-4 (closing texts)
+- 2026-12-30 16:29 UTC train 34 landed: H (OmniFold)
+- 2026-12-30 18:11 UTC train 35 landed: FIX-8 (network chain repairs of T8)

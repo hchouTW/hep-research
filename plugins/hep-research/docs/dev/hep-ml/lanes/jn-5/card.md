@@ -66,6 +66,13 @@ All tolerances are fixed here, before the first run. sigma_F: standard deviation
 - Review round 1 (bff8fa415, three minor findings). j2: P5b added; P5 itself is unchanged. j1: the page says how to train on recorded pulses. j3: the settings of the examples on the page are compared with the asset. The integration branch was taken in first. Core-hours: at most 9 in all (rule 1.5 times 6).
 - P5b in its first run: met. After it, five training seeds each on the same table (login node, nothing changed afterwards): 0.03 to 0.04 with the weights, 0.41 to 0.43 with their square root (closed form 0.40), 0.79 to 0.81 without weights (0.80). In the broken variants only the training loss changes, and the best epoch is still chosen with the right weights: 0.41 and 0.66.
 
+- 2026-12-30, rows of WP-H and WP-K, after both lanes were merged. They are counted rows of those lanes, run with the trainers in use, and are not repeated here; every one was read by the reviewer of its lane:
+  - WP-K "Valid method" (row V1 of lane K, `train_bdt.py`, 500 null and 500 reference runs, seed 30101): met. KS p of the calibrated p-values 0.158 (at least 0.01 asked), spread before the calibration 1.114, width of the reference 1.097, verdict `passed`.
+  - WP-K "Sculpting" (row S of lane K, 100 runs, seed 30105): met. Verdict `failed`, reason `sculpting`; 22% of the p-values below 0.05, 99% lower limit 13%.
+  - WP-H with XGBoost (rows of `lanes/h/studies/feature-result.json`): met except X1 (13 of 20 `ok` in one of ten cases, 14 asked) and X2 (59% of the good results lost, 35% allowed, through the rule for small simulations). Reviewer: the conditions were at fault. No `ok` beyond tolerance in either.
+  - WP-H with PyTorch: X1-torch met (18 of 20 `ok`, all 20 within tolerance), W1-torch, A2-torch and B1-torch met.
+  - After the merge the modules of both lanes ran in train 34 (all parts passed).
+
 ## Open Questions
 - None that blocks.
 

@@ -6,3 +6,4 @@
 | `inference.py` | The checkpoint does not name the device and the PyTorch version of the training, so a change of either gives no message. In fp32 this moves scores in the last digits only |
 | `fp16` | Needs CUDA. No run was made: the rule is tested with a checkpoint that names fp16, on the CPU |
 | `interfaces.md` | [elsewhere.md](elsewhere.md) |
+| `train_classifier.py`, `inference.py` | Without NumPy they end with a traceback and exit 1 instead of `missing-dependency` and exit 3: `import numpy` stands at module level. Existed before, not changed by this unit (found by the G8 check at e01b1d524, same at 282948e8e). NumPy is a requirement of both assets |
