@@ -5,6 +5,70 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix BDT-WEIGHT-SCALE (S1, advisory SFA-2026-135; affected since 0.14.0): `train_bdt.py` divides the training weights of each fold by their
+  mean |w| (`training_weight_scale`: `mean-one`, the default, or `none`). Before, small weights fell below the absolute split limits of XGBoost and
+  scikit-learn, and the run ended with `ok` and an AUC near 0.5. **Changed results**: every run whose mean |w| is not 1. A selected fold model without a
+  split now gives `failed` (exit 1) and leaves no `run_summary.json`; a class with too little training weight gives a warning. An integer weight
+  equals that many copies of an event only with `none`.
+- `train_bdt.py`: new option `class_balancing: equal-sum`, per fold and on training weights only; the factors are in the run summary.
+- sci-fix BDT-ASIMOV-TIED-SCORES (S1, advisory SFA-2026-136; affected since 0.14.0): with `objective: asimov`, `train_bdt.py` evaluates cuts only between
+  distinct scores. **Changed results**: Z and the selected model no longer depend on the row order of the file (example: 10.59 with the signal rows
+  first and 1.71 in mixed order; now 1.71 for both). New output `asimov_best_cut` (cut, s, b, background n_eff), a warning below 10 effective
+  background entries, and the option `asimov_min_background_neff`.
+- sci-fix BDT-EVENT-KEY-FORM (S2; affected since 0.14.0): `train_bdt.py` keeps event numbers above 2^53 exact and gives each key column one form,
+  recorded in `folds.key_forms`. **Changed results**: the folds of event numbers above 2^53 (with 2 or 4 folds such input was refused), of float-typed
+  keys and of text keys with a zero fraction. Integer keys below 2^53 keep their folds.
+- robust-fix BDT-KEY-COLUMN-LENGTH, BDT-KEY-COLUMN-SCALAR: `train_bdt.py` refuses an event-number column whose length differs from the label column
+  (exit 2 instead of a traceback, or of silently ignoring extra rows before) and a `.npz` column that is a single value (exit 2 instead of a traceback).
+  After `failed` it names the files of an earlier run that are still in `--out-dir`.
+- sci-fix DOMAIN-SHIFT-CORRELATION-BLIND (S2, advisory SFA-2026-137; affected since 0.14.0): `domain_shift_report.py` sees a change of the
+  correlation between features. The logistic fit has the products of feature pairs, and its AUC is tested on the held-out half of the groups.
+  **Changed results**: samples that differ in correlations only are a shift now; `classifier_test` holds the AUC of the test half, and its p-value
+  has a valid null. The feature distances and the classifier test get half of `--alpha` each. `shift_detected` is `null` (exit 3,
+  `domain_shift.status: not-checked`) when a test could not run and none rejects; `not_run` names it. `--folds` has no effect any more. New:
+  `--classifier bdt`, `--pairs`, `pair_drivers`, `critical_auc`, `blind_to`, `groups`, `limits`.
+- sci-fix DOMAIN-SHIFT-GROUPS-AS-ROWS (S2, advisory SFA-2026-138; affected since 0.14.0): with a group column the p-values of
+  `domain_shift_report.py` come from a bootstrap of whole groups. **Changed results**: `ks.p`, `binned_chi2.p`, the per-period `ks_p`, `drivers` and
+  the verdict on grouped data; before, samples of one population in 20 runs were called shifted in 25 of 60 cases at 5% nominal, now in 2 of 60.
+  The error rate holds for groups of unequal size too. Every sample, grouped or not, and every period needs 8
+  effective units (1 / sum of the squared weight shares of its groups or rows), the p-value is never below that of independent rows, and a test that
+  cannot reject, with a critical value of 1 or more or too few degrees of freedom to find a shift of 1 sigma, counts as not run: with 20 runs, one of
+  them with 20% or more of the rows, `false` is no longer reported. **Loss of power**: with 8 equal runs a shift of 0.5 sigma is found in 51% of the
+  cases; with 20 runs of which one holds 20% to 30%, a shift of 1 sigma is found in 54% to 62% and is `null` otherwise. New:
+  `--reference-group-column`, `--target-group-column`, `--resamples`, `ks.critical_d`, `not_run.detail`, `remark` beside `--outcome no-shift` with
+  an open verdict. Without groups the distances are unchanged, and their p-values from 8 effective rows on; below, for example
+  3,000 events of which one holds 60% of the weight, the p-values and the verdict are `null` now.
+  **Features with few distinct values** (flags, counts, many zeros) are tested with a reference that is right for ties, with and without groups: a flag
+  in 1% against 4% of 2,000 rows per sample is a shift in 100 of 100 cases, before in 29. Without groups `ks.p` stays and the new `ks.p_ties` decides, so the
+  verdict can change to `shift`. New: `few_values`, which says what change of a fraction would have been found, `row_draws`, `n_eff_train_rows_per_sample`;
+  a period whose rows all have weight zero gives `null` instead of the invalid `NaN`.
+  **Groups in one sample only** (simulation without runs beside data in runs): a rejection also needs a test that allows for groups the sample has missed,
+  because whole runs can share a value and single rows cannot show it. Where only this test does not reject, `shift_detected` is `null` (`too-few-groups`), and the text
+  says which share of missed groups would explain the difference. A flag shared by 2% of 40, 5% of 40 or 1% of 100 whole groups was a false shift in 11, 44 and 2 of 120
+  comparisons in 0.93.0; now in none, with no decision in 50, 24 and 40. **Loss of power**: a sample in groups that holds less of a value than the single rows
+  is undecided unless the missing share is large (about 12% with 40 groups, 5% with 100), and a shift of 0.5 sigma with 8 runs is found in 16% of the cases. The split test
+  has the same rule. The same holds for groups in both samples when one has at least 1.5 times as many (effective) groups, such as events beside runs: a flag shared by 2% and
+  5% of the groups, 2,500 events beside 40 runs, was a false shift in 26 and 93 of 300 comparisons in 0.93.0; with 1.6 to 62.5 times as many groups now in at most 3 of 240 in 61 cases.
+  A shift of 0.3 sigma between runs is found less often there (58% with 64 beside 40 runs, 97% with 56; 3% with 40 beside 20 runs without offsets, 100% with 28), the others without a decision. **Two different names of the group columns** say that the groups are of different kinds
+  (files beside runs); then the condition holds at every ratio: a flag in 2% of the rows of 40 files beside a flag shared by 2% of 40 runs was a false shift in 12 of 240 comparisons in 0.93.0, now in none.
+  Two samples in runs should share one name: with two, 40 beside 40 runs, a shift of 0.3 sigma with offsets of 0.3 is found in 33% instead of 94%, a flag in 1% against 4% in none instead of all, the others mostly
+  without a decision. New: `ks.p_hidden_groups`.
+  **Not covered**: a value with large weights that a weighted sample does not contain, beside an unweighted one, such as weighted simulation beside data in
+  runs. The report says `shift` when a flag of this kind is missing in single weighted rows: false alarms in up to 81% of the comparisons beside single rows and 61% beside 20
+  runs, for rows that weigh 5 to 200 times the others; the earlier version gave 11% to 56% beside single rows and 2% to 4% with runs. The new `remark` names the values, because
+  a real loss looks the same; a shift from the classifier test alone has no remark. With both samples weighted alike, in single rows, and weights of 50 to 100 the rate
+  is 10% to 14%, without a remark. Also not covered: runs in the
+  data without a group column. A flag shared by 2% of 40, 5% of 40 or 1% of 100 runs, beside 5,000 single rows, is then a false shift in 83, 93 and 80 of 120 comparisons, in 0.93.0 in 28, 61 and 21.
+  And similar numbers of groups of different kinds under one column name, such as 40 simulation files that all hold a value beside 40 runs of which 2%
+  share it, 48% false shifts (0.93.0: 7%); give the events of the simulation as groups, or two names. `ks.decided_by` names the p-value that decided.
+- sci-fix MODEL-COMPARISON-TEST-SAMPLE (S2, advisory SFA-2026-139; affected since 0.3.0): `compare_model_runs.py` no longer calls a variant
+  better or worse from seed scores alone. All seeds are scored on one finite test sample, which favours one model by chance: two
+  models of equal true AUC (5 seeds, 2,000 test events) were called different in 57 of 60 trials. **Changed results**: for an
+  interval that excludes zero the verdict starts with `seed-difference-only` and speaks of this test sample; numbers and the
+  "Not supported" text stay. New: per-event scores (`--baseline-events`, `--variant-events`, `--metric auc|rmse`, optional weights and groups)
+  give an interval that covers the test sample and the seeds; only these can give "Supported". Every report has the new fields
+  `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
+  interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
 - hep-review, manuscripts, after E-R2: a new card row asks whether printed equations (signs, indices, factors, limits) and names are
   right, appendices included; verification covers the central claim, abstract and conclusions only, which takes one verifier
   instead of two. Not measured yet, so the `manuscript-review` claim described below is `needs-reassessment`.

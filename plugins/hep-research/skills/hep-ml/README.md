@@ -96,7 +96,7 @@ Script notes:
 - `make_grouped_splits.py`: train/val/test or k-fold assignment by run, period, seed or parameter point, or a composite key such as run and luminosity block; random-groups or temporal; `--stratify-column` splits each class or period on its own and lists strata with too few groups.
 - `check_split_integrity.py`: group leakage between splits; null groups and case or whitespace variants are reported; the coverage of each stratum when the manifest carries one.
 - `check_surrogate_domain.py`: whitened Mahalanobis, k-NN and subspace-residual distances with thresholds calibrated on held-out training points, split by group when given; categorical features; reports the false-positive rate with an interval; its `DomainModel` is the one domain method `train_classifier.py` stores and `inference.py` applies.
-- `domain_shift_report.py`: weighted KS, Wasserstein-1 and binned chi2 per feature, a grouped cross-validated classifier two-sample test, a per-period breakdown and the features that drive the shift; its `--domain-shift-out` file is the `domain_shift` input of the writer.
+- `domain_shift_report.py`: weighted KS, Wasserstein-1 and binned chi2 per feature (p-values from resampled groups on grouped data), a classifier two-sample test on held-out groups with products of feature pairs, a per-period breakdown, the features and pairs that drive the shift, and for features with few distinct values which change could be found; `shift_detected` is null (exit 3) when it cannot decide; its `--domain-shift-out` file is the `domain_shift` input of the writer.
 - `write_ml_artifact.py`: builds and validates an `ml-artifact` from a training run summary, calibration and domain-shift results, and the task's validation block such as a surrogate's `extrapolation_policy`.
 - `train_emulator.py`: Gaussian-process emulator of a vector-valued simulator output on a box of inputs: principal components, one Matern-5/2 GP each with a nugget floor that keeps every kernel matrix's condition number under `--max-condition` (default 1e10, so the model reproduces on other libm/BLAS builds), an error estimate per prediction, the `DomainModel` stored in the model file, a run summary for the writer with task surrogate.
 - `check_pytorch_env.py`: exit 1 when torch cannot be imported, 2 when the smoke test fails, 3 when the build cannot use the GPU.
@@ -109,7 +109,7 @@ Script notes:
 - Standard library first (`write_ml_artifact.py` and the naming extractor are standard library only).
 - NumPy and SciPy (plugin core stack, `requirements-core.txt`): `check_surrogate_domain.py`, `domain_shift_report.py`, `train_emulator.py`, `assets/hep_metrics.py`.
 - PyTorch (optional extra `torch`; CPU wheels are enough for the tests): the PyTorch scripts and assets.
-- XGBoost and scikit-learn (optional extra `bdt`): `train_bdt.py`.
+- XGBoost and scikit-learn (optional extra `bdt`): `train_bdt.py`; `domain_shift_report.py --classifier bdt` needs XGBoost.
 - `export_bdt.py`: `--to onnx` needs onnxmltools and onnx, which the plugin does not install; `--to tmva` needs PyROOT with TMVA and xgboost in the same interpreter; a missing optional package gives status `missing-dependency` (exit 3) and nothing is written.
 - Environment variables: `HEP_TORCH_GPU_TEST=1` enables the GPU test module (tests only).
 
@@ -129,7 +129,7 @@ Script notes:
 
 ## Validation
 
-- `tests/skills/hep_ml/`: 30 test modules, including the pre-training freeze check (`test_pretraining_freeze.py`), analytic checks of the HEP metrics, calibration and the domain check and, with PyTorch, of the losses, the set classifiers and the training pipeline; the GPU module runs only with `HEP_TORCH_GPU_TEST=1` on hardware the maintainer may use.
+- `tests/skills/hep_ml/`: 36 test modules, including the pre-training freeze check (`test_pretraining_freeze.py`), analytic checks of the HEP metrics, calibration and the domain check and, with PyTorch, of the losses, the set classifiers and the training pipeline; the GPU module runs only with `HEP_TORCH_GPU_TEST=1` on hardware the maintainer may use.
 - The `optional (torch-cpu)` CI job.
 - Worked example `examples/ml-classifier-to-inference/` at the plugin root (journey J9, SYNTHETIC): grouped split and leakage check, signed-weight training, calibration on a separate sample, domain-shift check, a validated `ml-artifact`, then a template fit of the signal strength written as a `statistical-result`.
 - What is and is not validated: `docs/capability-matrix.md`; the evidence: `VALIDATION.md`.

@@ -112,7 +112,11 @@ class DomainShiftReport(unittest.TestCase):
         self.assertEqual(json.loads(block.read_text())["domain_shift"]["nuisance"], "ml_shift")
 
     def test_per_period_breakdown(self):
+        """20 runs beside 40: a shift of 0.4 in half of the target could also come from values that 20 runs miss, one of 1.0 not."""
         ref, tgt = self.files(0.4, periods=True)
+        code, out, err = run(*self.args(ref, tgt, "--period-column", "period"))
+        self.assertEqual((code, [t["reason"] for t in out["not_run"]]), (3, ["too-few-groups"] * 2), err)
+        ref, tgt = self.files(1.0, periods=True)
         code, out, err = run(*self.args(ref, tgt, "--period-column", "period"))
         self.assertEqual(code, 1, err)
         per = out["periods"]

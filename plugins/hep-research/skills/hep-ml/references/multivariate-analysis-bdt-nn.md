@@ -147,6 +147,10 @@ unblinding.
 HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip command when missing). Read `--help`.
 - **Cross-training.** Folds come from the event number (mod K) or a hash of a composite key such as (run, event), so
   the fold manifest passes `check_split_integrity.py` and every event is scored by a model whose fit never used it.
+  Integer keys are exact at any size, and a key gives the same fold whether the file stores it as 1, 1.0 or "1"; store
+  numbers above 2^53 as integers, because a float column has already merged neighbours. Text in exponent notation
+  such as `1e3` stays text. The summary records the form
+  of each key column.
   Early stopping uses a validation part inside the training folds, never the test fold; the hyperparameter point is
   chosen on the validation objective averaged over all fold models, so the other folds' validation parts, which
   include test-fold events, inform it (not nested cross-validation).
@@ -159,9 +163,26 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
   the signed physical weights; the run records the negative fraction and sum and keeps training and physical weights
   apart. Resampling (`assets/hep_metrics.py` `cell_resample`) is the alternative that keeps positive weights without
   |w|.
+- **Scale of the training weights.** Both backends compare weight sums with absolute limits (XGBoost `min_child_weight`,
+  default 1; scikit-learn a fixed summed hessian of 10^-3), so small physical weights would stop every split. The
+  training weights of each fold are therefore divided by their mean |w| (`training_weight_scale: mean-one`, the
+  default; `none` keeps them as they are), and the factor is recorded. `min_child_weight` and `reg_lambda` of XGBoost
+  and `reg_lambda` of scikit-learn refer to these normalized weights; with the scikit-learn backend `min_child_weight` is
+  `min_samples_leaf`, a number of rows. Results of runs whose mean |w| was not 1 differ from those before this
+  normalization, and an integer weight no longer equals that many copies of the event (it does with `none`). A run
+  whose selected model has no split in some fold ends as `failed`. A warning names the folds where the lighter class
+  keeps too little weight; the remedy is class balancing. The warning does not see a class held back by a large
+  `reg_lambda`.
+- **Class balancing.** `class_balancing: equal-sum` gives both classes the same sum of training weights in each fold, for
+  a signal whose physical weights are tiny beside the background's. Metrics, yields and working points keep the
+  physical weights. It changes the prior by a factor that differs slightly between folds (recorded), so a probability
+  needs `assets/calibration.py` on out-of-fold scores.
 - **Selection.** The Asimov significance Z_A = sqrt(2((s+b) ln(1+s/b) - s)) at the best cut (`asimov`), or weighted
   AUC (`auc`) only as a proxy when the yields are not set, on the validation parts; test-fold metrics are reported
-  once.
+  once. Cuts are evaluated only between distinct scores: no cut separates events with equal scores, which a shallow
+  model has many of. The run gives the best cut with s, b and the background's effective entries n_eff above it, and
+  warns when n_eff < 10, where Z_A follows the fluctuation of the simulated background;
+  `asimov_min_background_neff` excludes such cuts.
 - **Overtraining.** Compare training and test score distributions with a distance and the effective entries
   n_eff = (sum w)^2 / sum w^2. A weighted Kolmogorov-Smirnov p-value is not a valid test with weighted or signed
   events and correlated folds; do not quote one.

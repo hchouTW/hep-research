@@ -10,7 +10,9 @@ declared policy, and the run summary is the input of write_ml_artifact.py. See
 
 Method:
   folds    each event goes to fold (event number mod K) when the event key is one integer column, else to
-           sha256(key) mod K for a composite key such as (run, event); rows that share a key share a fold. The fold
+           sha256(key) mod K for a composite key such as (run, event); rows that share a key share a fold. Integers are
+           used exactly, also above 2^53. Each key column has one form, integer or text, before it is hashed: 1, 1.0
+           and "1.0" are one key, "007" stays text (folds.key_forms). The fold
            manifest (fold0..foldK-1, groups) is checked with check_split_integrity.py before training.
   training for test fold k the model trains on the other folds; a validation part of those folds (sha256 of the key,
            fraction validation_fraction) drives early stopping, never the test fold.
@@ -20,6 +22,9 @@ Method:
            k's events, inform the choice for fold k; not nested cross-validation): weighted AUC ("auc") or the Asimov
            significance Z_A = sqrt(2((s+b) ln(1+s/b) - s)) maximized over the score cut ("asimov", s and b =
            physical-weight sums above the cut times asimov_scale). Test-fold metrics are reported once, for that point.
+           Only distinct scores are cuts, so the row order of the file does not matter. asimov_best_cut gives the cut
+           on the out-of-fold scores with s, b and the background's n_eff above it; the run warns when n_eff < 10.
+           asimov_min_background_neff leaves out cuts below that n_eff, in the selection and in the report.
   weights  --negative-weights has no default: reject (exit 3 when a negative weight is present; XGBoost refuses
            negative weights since 1.3.0), abs-train-signed-eval (train on |w|, evaluate with signed w) or drop (drop
            negative-weight events from training; evaluation keeps every event with its signed weight). Training and
@@ -27,6 +32,17 @@ Method:
            policies distort the training density (|w|, or the positive-weight events only, instead of the signed
            weights): with negative weights present the output warns, and the effect must be shown against a
            signed-weight or resampled training (references/ml-analysis-weights.md, "Negative weights", options 3-4).
+           class_balancing "equal-sum" (classification) multiplies the training weights of each class, fold by fold, so
+           that both classes have the same sum; it needs a positive sum in each class. It changes the prior, by a
+           slightly different factor in each fold (class_factors_per_fold): use calibration.py on the out-of-fold scores
+           before reading them as probabilities. Evaluation keeps the physical weights.
+           training_weight_scale "mean-one" (default) then divides the training weights of each fold by their mean |w|
+           (recorded per fold) and rounds them to float32, so that a constant factor on all weights changes nothing.
+           Both backends compare weight sums with absolute limits: min_child_weight and reg_lambda (xgboost) and
+           reg_lambda (sklearn) refer to these normalized weights, while min_child_weight of the sklearn backend is
+           min_samples_leaf, a number of rows. An integer weight equals that many copies of the event only with "none".
+           The run warns when the lighter class of a fold keeps too little weight to be split off, and fails when a
+           selected fold model has no split at all.
   checks   overtraining: the weighted Kolmogorov distance between the training and test score distributions per
            class and the effective entries n_eff = (sum w)^2 / sum w^2; a distance, never a p-value. Importance
            (xgboost): gain, cover and TreeSHAP (mean |pred_contribs| on the test folds). Working points: score cuts
@@ -52,15 +68,19 @@ Input:
                   optional: "id" (row id column; default the row index), "missing_values": {feature: sentinel},
                   "mass_column", "seed" (0), "n_threads" (1), "early_stopping_rounds" (0 = off),
                   "validation_fraction" (0.2), "working_point_efficiencies" ([]), "tree_method" (xgboost, "hist"),
-                  "model_format" ("json"|"ubj"), "asimov_scale" (1.0), "units" ({feature: unit}), "tree" (ROOT)}
+                  "model_format" ("json"|"ubj"), "asimov_scale" (1.0), "units" ({feature: unit}), "tree" (ROOT),
+                  "class_balancing" ("none"|"equal-sum"), "training_weight_scale" ("mean-one"|"none"),
+                  "asimov_min_background_neff" (not set)}
 Output (--out-dir): fold_manifest.json, split_report.json, scores.csv (id, fold, label, weight, score), the models,
 run_summary.json (accepted by write_ml_artifact.py); JSON on stdout with "status", "status_label", "inputs",
 "defaults_used", metrics, working points, overtraining, importance, weights and "warnings" (the negative-weight
-policy's training density, when negative weights are present).
+policy's training density, when negative weights are present; a class with too little training weight;
+an Asimov cut with few background events).
 Validity: binary classification; deterministic for a fixed seed and thread count on one machine and library version.
-Exit codes: 0 ok; 2 bad input (missing column, bad config, missing --negative-weights, a fold or all validation
-parts too small); 3 incomplete or a missing dependency (numpy, xgboost or scikit-learn, pyarrow, uproot: the output
-gives the pip command; negative weights under reject; a leaky or incomplete fold manifest).
+Exit codes: 0 ok; 1 failed (a selected fold model has no split; no run_summary.json is left); 2 bad input (missing
+column, bad config, missing --negative-weights, a fold or all validation parts too small); 3 incomplete or a missing
+dependency (numpy, xgboost or scikit-learn, pyarrow, uproot: the output gives the pip command; negative weights under
+reject; a leaky or incomplete fold manifest).
 Run: python3 <plugin root>/skills/hep-ml/scripts/train_bdt.py --data events.csv --config bdt.json \
        --negative-weights abs-train-signed-eval --out-dir bdt_run
 """
@@ -85,16 +105,20 @@ import hashlib
 import itertools
 import json
 import math
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing siblings and plugin packages leaves no __pycache__ (F-10)
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[2]))  # the plugin root
+from check_split_integrity import canonical_key  # noqa: E402  (one normalization of keys for the tools)
 from core.status import add_status_argument, exit_code  # noqa: E402
 from core.stats._poisson import asimov_q0_counting  # noqa: E402  the shared Asimov implementation (hep-statistics R5b)
 
+PLAIN_INTEGER = re.compile(r"-?(?:0|[1-9][0-9]*)")
 POLICIES = ("reject", "abs-train-signed-eval", "drop")
 TRAINING_DENSITY = {"drop": "the positive-weight density (negative-weight events left out of training)",
                     "abs-train-signed-eval": "the |w| density (positive plus negative weights)"}
@@ -106,7 +130,11 @@ INSTALL = {"numpy": "pip install 'numpy>=2.4,<3'",
            "uproot": "pip install uproot awkward  (optional extra `root-uproot`; for ROOT input)"}
 DEFAULTS = {"signal_label": 1, "seed": 0, "n_threads": 1, "early_stopping_rounds": 0, "validation_fraction": 0.2,
             "working_point_efficiencies": [], "tree_method": "hist", "model_format": "json", "asimov_scale": 1.0,
-            "missing_values": {}, "units": {}, "task": "classification", "mass_bins": 20}
+            "missing_values": {}, "units": {}, "task": "classification", "mass_bins": 20, "class_balancing": "none",
+            "training_weight_scale": "mean-one"}
+BALANCING = ("none", "equal-sum")
+WEIGHT_SCALES = ("mean-one", "none")
+ASIMOV_NEFF_WARNING = 10  # effective background entries above the best cut
 REQUIRED = ("features", "label", "weight", "event_number", "folds", "backend", "hyperparameters", "objective")
 
 
@@ -115,7 +143,7 @@ class InputError(ValueError):
 
 
 class Stop(Exception):
-    """A run that cannot finish: status incomplete or missing-dependency (exit 3)."""
+    """A run that ends without a result: status incomplete or missing-dependency (exit 3), or failed (exit 1)."""
 
     def __init__(self, status, **fields):
         super().__init__(fields.get("reason") or fields.get("error"))
@@ -163,6 +191,17 @@ def load_config(path) -> tuple[dict, list[str]]:
             raise InputError("mass_column and working_point_efficiencies apply to a classifier only")
     elif cfg["objective"] not in ("auc", "asimov"):
         raise InputError("objective must be auc or asimov")
+    if (floor := cfg.get("asimov_min_background_neff")) is not None:
+        if isinstance(floor, bool) or not isinstance(floor, (int, float)) or not 0 < floor < math.inf:
+            raise InputError("asimov_min_background_neff must be a positive number")
+        if cfg["objective"] != "asimov":
+            raise InputError("asimov_min_background_neff applies to objective asimov only")
+    if cfg["class_balancing"] not in BALANCING:
+        raise InputError(f"class_balancing must be one of {BALANCING}")
+    if cfg["training_weight_scale"] not in WEIGHT_SCALES:
+        raise InputError(f"training_weight_scale must be one of {WEIGHT_SCALES}")
+    if cfg["class_balancing"] != "none" and cfg["task"] == "regression":
+        raise InputError("class_balancing applies to a classifier only")
     if not isinstance(cfg["mass_bins"], int) or isinstance(cfg["mass_bins"], bool) or cfg["mass_bins"] < 2:
         raise InputError("mass_bins must be an integer >= 2")
     if not isinstance(cfg["folds"], int) or isinstance(cfg["folds"], bool) or cfg["folds"] < 2:
@@ -221,23 +260,49 @@ def read_table(path: Path, cfg: dict) -> dict[str, list]:
     raise InputError(f"unsupported input format {suffix!r} (csv, npz, parquet, root)")
 
 
-def event_keys(cols: dict, cfg: dict, n: int) -> tuple[list[str], str, list[int]]:
+def key_column(values: list) -> tuple[list[str], str]:
+    """One form per key column, so that a key hashes the same however the file stores it: "integer" when every value
+    is an integer, a whole-number float below 2^53, or plain decimal text without leading zeros, else "text". A zero
+    fraction is removed in both ("1.0" is "1", "007.0" is "007"); case is kept. Exponent notation such as "1e3" stays text."""
+    texts = [str(v) if isinstance(v, (bool, list, dict)) else canonical_key(v, case_sensitive=True) for v in values]
+    if all(PLAIN_INTEGER.fullmatch(t) and not (isinstance(v, float) and abs(v) >= 2.0 ** 53)
+           for t, v in zip(texts, values)):
+        return [str(int(t)) for t in texts], "integer"
+    return texts, "text"
+
+
+def whole_number(text: str) -> int:
+    """The integer a key stands for, exact at any size; ValueError or OverflowError when it is not a whole number."""
+    try:
+        return int(text)
+    except ValueError:
+        value = float(text)
+        if value != int(value):
+            raise ValueError(f"{text!r} is not a whole number") from None
+        return int(value)
+
+
+def event_keys(cols: dict, cfg: dict, n: int) -> tuple[list[str], dict, list[int]]:
+    """Per row the event key and its fold; and how the folds were made, for the run summary."""
     key_cols = cfg["event_number"] if isinstance(cfg["event_number"], list) else [cfg["event_number"]]
     for c in key_cols:
         if c not in cols:
             raise InputError(f"event-number column {c!r} is not in the data")
-    parts = [[str(cols[c][i]).strip() for c in key_cols] for i in range(n)]
-    keys = [json.dumps(p) if len(p) > 1 else p[0] for p in parts]
+        if not isinstance(cols[c], list):  # an array without rows in a .npz file
+            raise InputError(f"event-number column {c!r} is a single value; it needs one per row")
+        if len(cols[c]) != n:
+            raise InputError(f"event-number column {c!r} has {len(cols[c])} rows, the label column {n}")
+    columns, forms = zip(*(key_column(cols[c]) for c in key_cols))
+    keys = [json.dumps(list(p)) if len(p) > 1 else p[0] for p in zip(*columns)]
+    how = {"key_columns": key_cols, "key_forms": dict(zip(key_cols, forms))}
     folds_k = cfg["folds"]
     if len(key_cols) == 1:
         try:
-            nums = [int(float(k)) for k in keys]
-            if all(float(k) == int(float(k)) for k in keys):
-                return keys, f"event number mod {folds_k}", [x % folds_k for x in nums]
-        except ValueError:
+            return keys, {"method": f"event number mod {folds_k}", **how}, [whole_number(k) % folds_k for k in keys]
+        except (ValueError, OverflowError):
             pass
     folds = [int(hashlib.sha256(k.encode()).hexdigest()[:16], 16) % folds_k for k in keys]
-    return keys, f"sha256(event key) mod {folds_k}", folds
+    return keys, {"method": f"sha256(event key) mod {folds_k}", **how}, folds
 
 
 def is_validation(key: str, fraction: float) -> bool:
@@ -268,12 +333,57 @@ def asimov_z(s, b):
     return math.sqrt(max(asimov_q0_counting(s, b), 0.0))
 
 
-def best_asimov(np, s, y, w, scale):
-    order = np.argsort(-s, kind="mergesort")
-    ys, ws = y[order], w[order]
-    cs = np.cumsum(np.where(ys == 1, ws, 0.0)) * scale
-    cb = np.cumsum(np.where(ys == 0, ws, 0.0)) * scale
-    return max((asimov_z(float(a), float(b)) for a, b in zip(cs, cb)), default=0.0)
+def best_asimov_cut(np, s, y, w, scale, min_background_neff=None) -> dict:
+    """The cut score >= c with the largest Asimov significance: z, score_cut, signal and background (sums above the cut
+    times scale) and background_n_eff there. Only distinct scores are cuts: events with equal scores stay together.
+    Cuts whose background n_eff is below min_background_neff are not considered. Without a cut of positive
+    significance z is 0 and the rest None."""
+    order = np.lexsort((w, y, -s))  # weight and label order the ties, so the sums do not depend on the row order
+    ss, ys, ws = s[order], y[order], w[order]
+    ends = np.flatnonzero(np.append(ss[1:] != ss[:-1], True)) if len(ss) else np.empty(0, dtype=int)
+    wb = np.where(ys == 0, ws, 0.0)
+    cs = (np.cumsum(np.where(ys == 1, ws, 0.0)) * scale)[ends]
+    cb, cb2 = np.cumsum(wb)[ends], np.cumsum(wb * wb)[ends]
+    neff = np.divide(cb ** 2, cb2, out=np.zeros(len(ends)), where=cb2 > 0)
+    best = {"z": 0.0, "score_cut": None, "signal": None, "background": None, "background_n_eff": None}
+    for i, end in enumerate(ends):
+        if min_background_neff is not None and neff[i] < min_background_neff:
+            continue
+        a, b = float(cs[i]), float(cb[i] * scale)
+        z = asimov_z(a, b)
+        if z > best["z"]:
+            best = {"z": z, "score_cut": float(ss[end]), "signal": a, "background": b, "background_n_eff": float(neff[i])}
+    return best
+
+
+def best_asimov(np, s, y, w, scale, min_background_neff=None) -> float:
+    return best_asimov_cut(np, s, y, w, scale, min_background_neff)["z"]
+
+
+def class_factors(y, w) -> dict[str, float]:
+    """Factors that give both classes the same sum of training weights and keep the total (class_balancing equal-sum)."""
+    sums = {name: math.fsum(w[y == cls].tolist()) for cls, name in ((1, "signal"), (0, "background"))}
+    for name, total in sums.items():
+        if not total > 0:
+            raise InputError(f"the {name} training weights sum to {total:g}; class_balancing equal-sum needs a positive sum")
+    factors = {name: 0.5 * (sums["signal"] + sums["background"]) / total for name, total in sums.items()}
+    if not all(0 < f < math.inf for f in factors.values()):
+        raise InputError(f"class_balancing equal-sum is not possible with the training weight sums {sums}")
+    return factors
+
+
+def mean_one_weights(np, w, rows) -> tuple:
+    """All weights divided by the mean |w| of the training rows, and that mean. The sum is exactly rounded (math.fsum)
+    and the result rounded to float32, so equal weights become exactly 1 whatever their size: a last-bit difference
+    would let the backend break ties between equal splits in another way."""
+    values = np.abs(w[rows]).tolist()
+    try:
+        mean = math.fsum(values) / len(values)
+    except OverflowError:
+        mean = math.inf
+    if not 0 < mean < math.inf:
+        raise InputError(f"the mean |training weight| of a fold is {mean:g}; it must be positive and finite")
+    return (w / mean).astype(np.float32).astype(float), mean
 
 
 def n_eff(np, w):
@@ -390,6 +500,16 @@ class Xgb:
         d = self.xgb.DMatrix(x, missing=np.nan, feature_names=self.features)
         return np.asarray(model["booster"].predict(d, iteration_range=(0, model["rounds"])), dtype=float)
 
+    def has_split(self, model) -> bool:
+        """Whether any tree that the prediction uses has a split."""
+        return model["rounds"] > 0 and bool(model["booster"][:model["rounds"]].get_score(importance_type="weight"))
+
+    def minimum_class_weight(self, hp) -> float:
+        """Below this sum of training weights a class can be too light to be split off: 10 min_child_weight, the
+        smallest summed hessian of a leaf, which is at most a quarter of the summed weight. A large reg_lambda also
+        holds back a light class; this limit does not cover that."""
+        return 10.0 * float(hp.get("min_child_weight", 1))
+
     def save(self, model, path: Path) -> Path:
         out = path.with_suffix("." + self.cfg["model_format"])
         model["booster"].save_model(str(out))
@@ -474,6 +594,14 @@ class Skl:
             return np.asarray(model["est"].predict(x), dtype=float)
         return np.asarray(model["est"].predict_proba(x)[:, 1], dtype=float)
 
+    def has_split(self, model) -> bool:
+        """Whether any tree that the prediction uses has a split."""
+        return any(len(tree.nodes) > 1 for it in model["est"]._predictors for tree in it)
+
+    def minimum_class_weight(self, hp) -> float:
+        """The same for scikit-learn, whose limit is a fixed summed hessian of 1e-3 (min_hessian_to_split)."""
+        return 0.02
+
     def save(self, model, path: Path):
         return None  # scikit-learn has no pickle-free model format: not saved
 
@@ -504,6 +632,36 @@ def negative_weight_warning(policy: str, n_negative: int) -> str | None:
             "one; show the effect against a signed-weight or resampled training (compare weighted output "
             "distributions or the downstream sensitivity) before using the result (references/ml-analysis-weights.md, "
             '"Negative weights", options 3 and 4); evaluation uses the signed weights')
+
+
+def light_class_warnings(backend, hp, class_sums: list[dict], balancing: str) -> list[str]:
+    """One warning when, in some fold, the training weights of the lighter class sum to less than the backend needs."""
+    limit = backend.minimum_class_weight(hp)
+    light = [(k, min(sums, key=sums.get), min(sums.values())) for k, sums in enumerate(class_sums)
+             if min(sums.values()) < limit]
+    if not light:
+        return []
+    remedy = ("use class_balancing: equal-sum" if balancing == "none" else
+              "class_balancing: equal-sum is already set, so use more events or a smaller min_child_weight")
+    where = ", ".join(f"fold {k}: {name} {total:.3g}" for k, name, total in light)
+    return [f"the training weights of the lighter class sum to less than {limit:g} ({where}); the {backend.name} backend "
+            f"may not be able to split that class off, and the separation is then lost; {remedy}"]
+
+
+def asimov_warnings(cut: dict, objective: list[float], min_neff) -> list[str]:
+    """Warnings on the chosen cut of the out-of-fold scores and on a selection that compared nothing."""
+    out = []
+    asked = f" (asimov_min_background_neff {min_neff:g})" if min_neff else ""
+    if not any(o > 0 for o in objective):
+        out.append("the Asimov significance is 0 at every hyperparameter point on the validation parts, so the first "
+                   f"point was kept without a comparison{asked}")
+    if cut["score_cut"] is None:
+        out.append(f"no cut on the out-of-fold scores has a positive Asimov significance{asked}")
+    elif cut["background_n_eff"] < ASIMOV_NEFF_WARNING:
+        out.append(f"the best Asimov cut keeps a background of only {cut['background_n_eff']:.3g} effective entries (below "
+                   f"{ASIMOV_NEFF_WARNING}): its significance is dominated by the fluctuation of the simulated background; "
+                   "set asimov_min_background_neff, or use more background events")
+    return out
 
 
 def run(args) -> tuple[str, dict]:
@@ -559,12 +717,13 @@ def run(args) -> tuple[str, dict]:
                                        "drop": "physical weights; negative-weight events left out of training",
                                        "reject": "physical weights (none negative)"}[args.negative_weights]
 
-    keys, fold_method, fold = event_keys(cols, cfg, n)
+    keys, fold_how, fold = event_keys(cols, cfg, n)
     fold = np.array(fold)
     is_val = np.array([is_validation(k, float(cfg["validation_fraction"])) for k in keys])
     out_dir = Path(args.out_dir)
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "run_summary.json").unlink(missing_ok=True)  # it would name files of an earlier run
     except OSError as exc:
         raise InputError(f"cannot create {out_dir}: {exc}") from exc
     K = cfg["folds"]
@@ -593,8 +752,28 @@ def run(args) -> tuple[str, dict]:
                          f"event_number keys ({len(set(keys))} here) go to validation, so raise "
                          "validation_fraction, use fewer folds, a finer key or more events")
 
+    # the training weights of each fold; the early-stopping weights take the same factors, the evaluation never does
+    fold_weights, factors_per_fold, scale_per_fold, class_sums = [], [], [], []
+    for k in range(K):
+        tr = (fold != k) & ~is_val & train_ok
+        if not reg and len(np.unique(y[tr])) < 2:
+            raise InputError(f"the training part of fold {k} lacks a class")
+        wk = w_train
+        if cfg["class_balancing"] == "equal-sum":
+            factors = class_factors(y[tr], wk[tr])
+            factors_per_fold.append(factors)
+            wk = wk * np.where(y == 1, factors["signal"], factors["background"])
+        scale_per_fold.append(1.0)
+        if cfg["training_weight_scale"] == "mean-one":  # the backends compare weight sums with absolute limits
+            wk, scale_per_fold[k] = mean_one_weights(np, wk, tr)
+        fold_weights.append(wk)
+        class_sums.append({name: float(wk[tr & (y == cls)].sum()) for cls, name in ((1, "signal"), (0, "background"))})
+    weights_out.update(class_balancing=cfg["class_balancing"], class_factors_per_fold=factors_per_fold or None,
+                       training_weight_scale={"option": cfg["training_weight_scale"], "factor_per_fold": scale_per_fold})
+
     grid_names = sorted(cfg["hyperparameters"])
     grid = [dict(zip(grid_names, combo)) for combo in itertools.product(*(cfg["hyperparameters"][g] for g in grid_names))]
+    min_neff = cfg.get("asimov_min_background_neff")
     trained: dict = {}
     objective = []
     for gi, hp in enumerate(grid):
@@ -602,10 +781,8 @@ def run(args) -> tuple[str, dict]:
         for k in range(K):
             tr = (fold != k) & ~is_val & train_ok
             va = (fold != k) & is_val
-            if not reg and len(np.unique(y[tr])) < 2:
-                raise InputError(f"the training part of fold {k} lacks a class")
-            model = backend.fit(np, x[tr], y[tr], w_train[tr], x[va & train_ok], y[va & train_ok],
-                                w_train[va & train_ok], hp)
+            model = backend.fit(np, x[tr], y[tr], fold_weights[k][tr], x[va & train_ok], y[va & train_ok],
+                                fold_weights[k][va & train_ok], hp)
             trained[(gi, k)] = model
             if not usable[k]:  # nothing to score (scikit-learn refuses an empty array); nanmean skips it
                 vals.append(float("nan"))
@@ -616,13 +793,26 @@ def run(args) -> tuple[str, dict]:
             elif cfg["objective"] == "auc":
                 vals.append(weighted_auc(np, sv, y[va], w[va]))
             else:
-                vals.append(best_asimov(np, sv, y[va], w[va], float(cfg["asimov_scale"])))
+                vals.append(best_asimov(np, sv, y[va], w[va], float(cfg["asimov_scale"]), min_neff))
         objective.append(float(np.nanmean(vals)) if len(vals) else float("nan"))
     if not any(math.isfinite(o) for o in objective):
         raise InputError("no hyperparameter point has a finite validation objective (validation parts without "
                          "weight or separable events); raise validation_fraction, use fewer folds or more events")
     best = max(range(len(grid)), key=lambda i: (objective[i] if math.isfinite(objective[i]) else -math.inf, -i))
     models = [trained[(best, k)] for k in range(K)]
+    blind = [k for k in range(K) if not backend.has_split(models[k])]
+    if blind:
+        leftovers = sorted(p.name for pattern in ("scores.csv", "model_fold*") for p in out_dir.glob(pattern))
+        raise Stop("failed", reason=(f"the selected model of fold {', '.join(map(str, blind))} has no split in any tree: "
+                                     "nothing was learned, and every event of the fold would get the same score. Check that "
+                                     "the features separate the target, the size of the fold against min_child_weight, and "
+                                     "the training weights (training_weight_scale, class_balancing)"
+                                     + (f". {', '.join(leftovers)} in {out_dir} are from an earlier run" if leftovers else "")),
+                   files_of_an_earlier_run=leftovers,
+                   folds_without_a_split=blind, hyperparameters={"selected": grid[best]}, weights=weights_out)
+    warnings = [t for t in (negative_weight_warning(args.negative_weights, int(neg.sum())),) if t]
+    if not reg:
+        warnings += light_class_warnings(backend, grid[best], class_sums, cfg["class_balancing"])
 
     score = np.empty(n)
     train_s, train_w, train_y = [], [], []
@@ -663,7 +853,10 @@ def run(args) -> tuple[str, dict]:
                         "n_eff": {"signal": n_eff(np, w[y == 1]), "background": n_eff(np, w[y == 0])},
                         "evaluated_on": "out-of-fold scores of every event, signed physical weights"}
         if cfg["objective"] == "asimov":
-            test_metrics["asimov_z_best_cut"] = best_asimov(np, score, y, w, float(cfg["asimov_scale"]))
+            cut = best_asimov_cut(np, score, y, w, float(cfg["asimov_scale"]), min_neff)
+            test_metrics["asimov_z_best_cut"] = cut.pop("z")
+            test_metrics["asimov_best_cut"] = {**cut, "min_background_n_eff": min_neff}
+            warnings += asimov_warnings(cut, objective, min_neff)
         weights_out["evaluated_weight_sum"] = {"signal": float(w[y == 1].sum()), "background": float(w[y == 0].sum())}
 
         overtraining = {"train_test_distance": {}, "note": ("weighted Kolmogorov distance between the training-fold and "
@@ -728,13 +921,15 @@ def run(args) -> tuple[str, dict]:
         "training_domain": domain,
         "preprocessing": ([{"step": "missing-value sentinels to NaN", "features": cfg["missing_values"]}]
                           if cfg["missing_values"] else []),
-        "weights": {"source": cfg["weight"], "negative_weight_treatment": treatment, "class_balancing": "none",
+        "weights": {"source": cfg["weight"], "negative_weight_treatment": treatment, "class_balancing": cfg["class_balancing"],
                     "used_in": ["loss", "metrics"],
                     "training": {"negative_weight_treatment": ({"abs-train-signed-eval": "abs", "drop": "dropped",
                                                                 "reject": "signed"}[args.negative_weights]
                                                                if neg.any() else "none-present"),
                                  "n_negative": int(neg.sum()) if args.negative_weights != "drop" else 0,
-                                 "description": weights_out["training_weights"]},
+                                 "description": weights_out["training_weights"],
+                                 "scale": weights_out["training_weight_scale"],
+                                 "class_factors_per_fold": weights_out["class_factors_per_fold"]},
                     "evaluation": {"weights": "signed physical weights", "n_negative": int(neg.sum()),
                                    "negative_sum": weights_out["negative_sum"]}},
         "model_hash": model_hash, "models": model_files,
@@ -744,7 +939,7 @@ def run(args) -> tuple[str, dict]:
                                                                     for g, o in zip(grid, objective)]},
                     "test": test_metrics},
         "scores": {"test": str((out_dir / "scores.csv").resolve())},
-        "folds": {"k": K, "method": fold_method, "rows_per_fold": [int((fold == k).sum()) for k in range(K)]},
+        "folds": {"k": K, **fold_how, "rows_per_fold": [int((fold == k).sum()) for k in range(K)]},
     }
     (out_dir / "run_summary.json").write_text(json.dumps(summary, indent=1, allow_nan=False), encoding="utf-8")
     result = {"backend": f"{backend.name} {backend.version()}",
@@ -755,7 +950,7 @@ def run(args) -> tuple[str, dict]:
               "rounds_per_fold": [m["rounds"] for m in models],
               "metrics": {"test": test_metrics}, "working_points": wps, "overtraining": overtraining,
               "importance": importance, "weights": weights_out, "model_hash": model_hash,
-              "warnings": [t for t in (negative_weight_warning(args.negative_weights, int(neg.sum())),) if t],
+              "warnings": warnings,
               **({"mass_sculpting": sculpting} if sculpting else {}),
               "run_summary": str((out_dir / "run_summary.json").resolve()), "defaults_used_config": defaults_used}
     return "ok", result

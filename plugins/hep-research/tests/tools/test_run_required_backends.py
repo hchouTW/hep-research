@@ -120,7 +120,8 @@ class FromLedgerTests(unittest.TestCase):
         required = parse_require(re.search(r"--from-ledger --require (\S+)", job).group(1))
         self.assertEqual(needed - set(required), set())
         for name, version in required.items():
-            self.assertIn(f'"{name}=={version}"', job)
+            package = {"sklearn": "scikit-learn"}.get(name, name)  # the import name is not the name to install
+            self.assertIn(f'"{package}=={version}"', job)
         self.assertIn(f'"torch=={required["torch"]}"', (WORKFLOWS / "tests.yml").read_text(encoding="utf-8"))
 
 
