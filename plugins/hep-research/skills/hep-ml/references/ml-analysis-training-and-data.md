@@ -112,8 +112,12 @@ python3 <plugin root>/skills/hep-ml/scripts/weak_supervision_tests.py --backgrou
 ```
 
 **Your own selection** goes in as `"classifier": {"command": "python3 train.py {events} {scores}"}`. It reads a table with `row`, `event`, the features, the
-resonant variable and `in_signal_region`, and writes `row`, `score` and `fold`. Make the folds from `event`. Without `fold`, or with one fold only, a bump is still found, but a pass needs many runs (often more than 200).
-For a score that was trained on other data, any label with several values will do, for example `event` modulo 5. The command runs without a shell.
+resonant variable and `in_signal_region`, and writes `row`, `score` and `fold`. Make the folds from `event`. The command runs
+without a shell.
+
+**Always write the column `fold`.** Without it, or with one fold only, even a good chain mostly ends as `fold-offset` with up to 200 runs (in normal toys without any offset 88% of the tests with 100 runs,
+71% with 200, 19% with 500): the tool can only make one cut on all scores, and it passes this only when the runs exclude an offset between the folds. A bump is still found. To avoid it, add the column. For a score that was trained on
+other data, any label with several values will do, for example `event` modulo 5.
 
 **What one run does.** Train signal region against sidebands, score each event by a model that has not seen it, keep the same fraction of events in
 each fold, fit the sidebands and compare the signal region with them. The local z is the signed root of the likelihood ratio.
@@ -147,7 +151,10 @@ each fold, fit the sidebands and compare the signal region with them. The local 
   | Case | Runs | Result |
   | --- | --- | --- |
   | Features independent of the mass, depth 3 | 500 | passed; mean z -0.06 +- 0.05 |
-  | The same, depth 1, one cut on all scores | 500 | inconclusive, `fold-offset`: -0.23 +- 0.05, close to the limit of -0.2 |
+  | The same, depth 1, with the column `fold` | 500 | passed; mean z -0.01 +- 0.05 |
+  | The same, depth 1, one cut on all scores, 6 seeds | 200 each | 6 of 6 inconclusive, `fold-offset`; reference -0.29, -0.46, -0.35, -0.40, -0.27, -0.21 (+- 0.08) |
+  | The same, two more seeds | 500 each | `fold-offset`; reference -0.23 and -0.15 (+- 0.05). An earlier version of the tool called the second one `sculpting`; its null runs had -0.24 +- 0.05 |
+  | One cut on all scores, and one feature follows the mass (slope 0.5) | 200 | failed, `sculpting`: mean +0.67; found in 95% of redrawn tests with 50 runs |
   | Spectrum with a turn-on, first-order exponential | 200 | inconclusive, `background-model`: +1.7 for random events |
   | One feature follows the mass with a slope of 0.5 sd per sd | 100 | failed, `sculpting`: mean +0.95, 22% of the p-values below 0.05 |
   | The same with a slope of 0.2 | 100 | not found |

@@ -16,6 +16,14 @@
   "as_wanted": true
  },
  {
+  "variant": "bump of one cut not looked for",
+  "failed": true,
+  "by": [
+   "test_one_cut_on_all_folds"
+  ],
+  "as_wanted": true
+ },
+ {
   "variant": "command sees the injection",
   "failed": true,
   "by": [
@@ -52,6 +60,30 @@
   "failed": true,
   "by": [
    "test_false_alarms_and_power"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "equal runs not seen",
+  "failed": true,
+  "by": [
+   "test_a_generator_that_ignores_the_seed"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "equal scores never counted",
+  "failed": true,
+  "by": [
+   "test_constant_scores_are_named"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "equal scores not seen",
+  "failed": true,
+  "by": [
+   "test_constant_scores_are_named"
   ],
   "as_wanted": true
  },
@@ -107,12 +139,36 @@
   "variant": "fold offset without the limit",
   "failed": true,
   "by": [
-   "test_a_small_fold_offset_is_no_reason"
+   "test_a_hole_with_folds"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "hole of one cut called sculpting",
+  "failed": true,
+  "by": [
+   "test_one_cut_on_all_folds"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "hole that passes not named",
+  "failed": true,
+  "by": [
+   "test_a_hole_with_folds"
   ],
   "as_wanted": true
  },
  {
   "variant": "injected rows at the end",
+  "failed": true,
+  "by": [
+   "test_good_chain_injection_and_jobs"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "injected z not calibrated",
   "failed": true,
   "by": [
    "test_good_chain_injection_and_jobs"
@@ -171,7 +227,15 @@
   "variant": "no width",
   "failed": true,
   "by": [
-   "test_a_small_fold_offset_is_no_reason"
+   "test_one_cut_on_all_folds"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "notes not in the artifact",
+  "failed": true,
+  "by": [
+   "test_a_generator_that_ignores_the_seed"
   ],
   "as_wanted": true
  },
@@ -179,7 +243,31 @@
   "variant": "one cut for all folds",
   "failed": true,
   "by": [
-   "test_same_fraction_in_each_fold"
+   "test_correlation_stress"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "one cut judged like a cut per fold",
+  "failed": true,
+  "by": [
+   "test_pooled_cut_is_named"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "one cut passes without a proof",
+  "failed": true,
+  "by": [
+   "test_pooled_cut_is_named"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "one training seed",
+  "failed": true,
+  "by": [
+   "test_each_run_has_its_own_training_seed"
   ],
   "as_wanted": true
  },
@@ -187,7 +275,7 @@
   "variant": "only the mean decides",
   "failed": true,
   "by": [
-   "test_every_outcome"
+   "test_a_hole_with_folds"
   ],
   "as_wanted": true
  },
@@ -216,6 +304,14 @@
   "as_wanted": true
  },
  {
+  "variant": "power without the offset",
+  "failed": true,
+  "by": [
+   "test_one_cut_on_all_folds"
+  ],
+  "as_wanted": true
+ },
+ {
   "variant": "reference not permuted",
   "failed": true,
   "by": [
@@ -227,7 +323,15 @@
   "variant": "result depends on the processes",
   "failed": true,
   "by": [
-   "test_good_chain_injection_and_jobs"
+   "test_each_run_has_its_own_training_seed"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "rows without a fold accepted",
+  "failed": true,
+  "by": [
+   "test_faults_of_the_command"
   ],
   "as_wanted": true
  },
@@ -260,6 +364,22 @@
   "failed": true,
   "by": [
    "test_copies_stay_together_with_an_event_column"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "stress always found",
+  "failed": true,
+  "by": [
+   "test_correlation_stress"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "stress of size zero",
+  "failed": true,
+  "by": [
+   "test_correlation_stress"
   ],
   "as_wanted": true
  },
