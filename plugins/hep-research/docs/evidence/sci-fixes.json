@@ -40393,6 +40393,7 @@
     "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_negative_control_the_plain_gamma_limits"
    ],
    "oracle_kinds": [
+    "exhaustive",
     "independent-implementation",
     "invariant"
    ],
@@ -40401,10 +40402,10 @@
    "negative_control_emulates_pre_fix": true,
    "independence": [
     {
-     "kind": "independent-implementation",
+     "kind": "exhaustive",
      "test": "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_each_end_alone_against_exact_binomial_sums",
-     "basis": "third-party",
-     "detail": "the probability that an end misses the true efficiency, summed exactly over the numbers of events with scipy.stats.binom",
+     "basis": "exhaustive",
+     "detail": "the probability that an end misses the true efficiency, over all outcomes of 1e4 events (SciPy binomial probabilities). The outcomes with an end beyond the truth are found by bisection, since both ends rise with the number of passing events, which is checked on a grid; numbers of rare events of total probability 1e-9 count as misses",
      "requires": {
       "core": [
        "numpy",
@@ -40412,7 +40413,7 @@
       ],
       "backend": []
      },
-     "expected_from": "third-party-definition"
+     "expected_from": "exhaustive"
     },
     {
      "kind": "independent-implementation",
@@ -40431,7 +40432,10 @@
    ],
    "commits": {
     "parent": "8fb77cc4d8f65680ccf33a9929dac487c098135b",
-    "fix": "dcdecbb81a5b68c0244b1346871a24711c0659c3"
+    "fix": "dcdecbb81a5b68c0244b1346871a24711c0659c3",
+    "follow_up": [
+     "5639ba2f99638a4b1fc2ccaaa6da9e6ff1241da4"
+    ]
    },
    "parent_records": [
     {
