@@ -3,6 +3,7 @@
 
 KIND: folds    out-of-fold scores of train_bdt.py with the fold of every row
       pooled   the same scores without the fold: the tool can only make one cut on all of them
+      linear   difference of the class means, out of fold, with the fold
       no-folds one model, trained on the events that it scores, beside a fold label that promises otherwise
 """
 import argparse
@@ -38,10 +39,19 @@ def in_sample(events, features, depth):
     return model.predict_proba(x)[:, 1], events["event"] % 5
 
 
+def linear(events, features, depth):
+    x, near, fold = np.column_stack([events[f] for f in features]), events["in_signal_region"] == 1, events["event"] % 5
+    score = np.empty(len(x))
+    for k in range(5):
+        train = fold != k
+        score[fold == k] = x[fold == k] @ (x[train & near].mean(0) - x[train & ~near].mean(0))
+    return score, fold
+
+
 if __name__ == "__main__":
     kind, tree_depth, table_in, table_out = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
     with np.load(table_in) as stored:
         rows = {name: stored[name] for name in stored.files}
     names = [name for name in rows if name not in ("row", "event", "mass", "in_signal_region")]
-    score, fold = (in_sample if kind == "no-folds" else out_of_fold)(rows, names, tree_depth)
+    score, fold = {"no-folds": in_sample, "linear": linear}.get(kind, out_of_fold)(rows, names, tree_depth)
     np.savez(table_out, row=rows["row"], score=score, **({} if kind == "pooled" else {"fold": fold}))

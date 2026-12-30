@@ -116,7 +116,8 @@ resonant variable and `in_signal_region`, and writes `row`, `score` and `fold`. 
 without a shell.
 
 **Always write the column `fold`.** Without it, or with one fold only, even a good chain mostly ends as `fold-offset` with up to 200 runs (in normal toys without any offset 88% of the tests with 100 runs,
-71% with 200, 19% with 500): the tool can only make one cut on all scores, and it passes this only when the runs exclude an offset between the folds. A bump is still found. To avoid it, add the column. For a score that was trained on
+71% with 200, 19% with 500): the tool can only make one cut on all scores, and it passes this only when the runs exclude an offset between the folds. A bump is still found. To avoid it, add the column. It must name the model that
+scored the row. Folds that depend on the resonant variable are refused, because they hide a bump. Other wrong labels, for example shuffled ones, cannot be seen: the offset stays, and may be called `sculpting` or pass. For a score that was trained on
 other data, any label with several values will do, for example `event` modulo 5.
 
 **What one run does.** Train signal region against sidebands, score each event by a model that has not seen it, keep the same fraction of events in
@@ -130,11 +131,13 @@ each fold, fit the sidebands and compare the signal region with them. The local 
 | `no-k-folding` | Features that know nothing of the mass still give a bump | Score each event by a model that has not seen it; keep the mass and the region out of the score |
 | `fold-offset` | One cut on the scores of all folds: an offset between folds makes a hole, or cannot be excluded | Same fraction in each fold: write the column `fold` |
 | `sculpting` | The selection makes a bump, or a hole, without signal | Decorrelate or drop the feature that follows the mass ([decorrelation](ml-analysis-decorrelation-and-systematics.md)) |
+| `random-sign-sculpting` | A bump in some runs, a hole in others: z spreads more than with features that know nothing of the mass, around a mean near zero. The noise of a run decides which side the classifier prefers | As for `sculpting`. Until then a local significance is too large |
 | `random-cut` | Most kept events were drawn at random from equal scores, so the classifier was hardly tested | Scores with more different values; check that it learned anything |
 | `too-little-power` | Nothing was found, but the test was too weak to say so | More runs; the output says how many |
-| `no-bump-found` | Passed: a mean shift of `smallest_shift_found` upward would have been found. No power is stated for a hole; a clear one is named | Then read the injections |
+| `no-bump-found` | Passed: a mean shift of `smallest_shift_found` upward, or a spread of `smallest_spread_ratio_found` times that of the reference, would have been found. No power is stated for a hole; a clear one is named | Then read the injections |
 
-- **Number of runs.** With the defaults a shift of the mean z by 0.5 needs about 50 runs, by 0.25 about 190. A sample of simulation cut into
+- **Number of runs.** With the defaults about 90 runs are needed: 55 for a shift of the mean z by 0.5, 90 for a spread 1.6 times that of the reference. Smaller ones need more: a pass with 100 runs says
+  nothing about a spread 1.4 times as large. A sample of simulation cut into
   disjoint subsets often gives fewer; a generator (`"generator": "make_toys {seed} {out}"`) gives as many as you like.
 - **No bootstrap.** A classifier recognizes the copy of an event that it was trained on, and that makes a bump. Equal rows are refused. If you
   cannot avoid resampling, name the original event in `event_column`: its copies then stay in one fold. Smeared or rounded copies are not noticed.
@@ -142,6 +145,8 @@ each fold, fit the sidebands and compare the signal region with them. The local 
   permuted features. Never calibrate on the null runs of your own chain: that hides the bump they are there to show.
 - **Injection.** `smallest_useful_fraction` is the smallest fraction of your list from which on the median z reaches `target_z` and is higher than without
   the cut. It holds for this signal, these features and this number of events only. Injected events are drawn from one signal file, so the runs share some.
+  The null runs cannot see sculpting that starts only when there is signal to learn from: background that looks like the signal is then kept too, and `z_after` counts it as signal. So the kept background alone
+  is fitted as well (`background_alone`), and a note appears when its mean z is above zero.
 - **`correlation_stress`** adds a declared dependence on the mass to one feature and shows the false bump that it would make. It is linear only.
 - **Local significance only.** Trials over mass windows, cuts and models belong to hep-statistics.
 - **Not covered:** event weights; sidebands for the training that are narrower than those of the fit (use a command); a background estimate from a template
@@ -153,7 +158,7 @@ each fold, fit the sidebands and compare the signal region with them. The local 
   | Features independent of the mass, depth 3 | 500 | passed; mean z -0.06 +- 0.05 |
   | The same, depth 1, with the column `fold` | 500 | passed; mean z -0.01 +- 0.05 |
   | The same, depth 1, one cut on all scores, 6 seeds | 200 each | 6 of 6 inconclusive, `fold-offset`; reference -0.29, -0.46, -0.35, -0.40, -0.27, -0.21 (+- 0.08) |
-  | The same, two more seeds | 500 each | `fold-offset`; reference -0.23 and -0.15 (+- 0.05). An earlier version of the tool called the second one `sculpting`; its null runs had -0.24 +- 0.05 |
+  | The same, two more seeds | 500 each | `fold-offset`; reference -0.23 and -0.15 (+- 0.05). Both are stored z judged again, not new runs; the second (null -0.24 +- 0.05) is from a review, where an earlier version called it `sculpting` |
   | One cut on all scores, and one feature follows the mass (slope 0.5) | 200 | failed, `sculpting`: mean +0.67; found in 95% of redrawn tests with 50 runs |
   | Spectrum with a turn-on, first-order exponential | 200 | inconclusive, `background-model`: +1.7 for random events |
   | One feature follows the mass with a slope of 0.5 sd per sd | 100 | failed, `sculpting`: mean +0.95, 22% of the p-values below 0.05 |

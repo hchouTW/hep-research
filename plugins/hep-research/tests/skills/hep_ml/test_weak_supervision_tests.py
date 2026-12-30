@@ -50,6 +50,8 @@ for k in range(4):
     score[fold == k] = x[fold == k] @ (x[train & y].mean(0) - x[train & ~y].mean(0))
 if mode == "mass":
     score = -abs(rows["mass"] - 150)
+if mode == "massfold":
+    fold = (rows["mass"] // 20).astype(int)
 if mode == "constant":
     score[:] = 0
 if mode == "gap":
@@ -210,7 +212,7 @@ class JudgementTests(Case):
         # the power that the output states: 0.8 for a shift of smallest_shift_found on top of the offset
         report = tool.judge(self.series(9, 200, reference=-0.25, null=-0.2), 200, cfg, one_cut=True)
         self.assertAlmostEqual(report["power"]["offset"], report["series"]["reference"]["mean_z"] / report["tests"]["width"])
-        self.assertAlmostEqual(tool.power_of(report["power"]["smallest_shift_found"] + report["power"]["offset"], 200, 0.005, 199), 0.8, places=6)
+        self.assertAlmostEqual(tool.power_of(report["power"]["smallest_shift_found"] + report["power"]["offset"], 200, 0.01 / 3, 199), 0.8, places=6)
         self.assertIn(f"{report['power']['smallest_shift_found']:.2f} is found here with a power of 0.8", report["detail"])
         # without an offset, enough runs exclude one
         self.assertEqual(tool.judge(self.series(10, 2000), 2000, cfg, one_cut=True)["verdict"], "passed")
@@ -221,11 +223,49 @@ class JudgementTests(Case):
         self.assertEqual(tool.judge(self.series(11, 500, reference=-0.1, null=-0.5), 500, self.config())["reason"], "sculpting")
         series = self.series(12, 100)
         series["null"] = list(1.15 * (np.array(series["null"]) - np.mean(series["null"])) / np.std(series["null"], ddof=1) - 0.36)  # 3.1 standard errors
-        report = tool.judge(series, 100, self.config(error_rate=1e-4, sculpting=1.0))
+        report = tool.judge(series, 100, self.config(error_rate=1e-4, sculpting=1.0, spread_ratio=9))
         self.assertEqual(report["verdict"], "passed", report["detail"])
         self.assertIn("a hole, for which no power is declared", report["detail"])
         self.assertIn("upward", report["detail"])
         self.assertNotIn("hole", tool.judge(self.series(13, 100), 100, self.config())["detail"])
+
+    def test_bumps_and_holes_of_random_sign(self):
+        """A mean of zero and a larger spread. Error rate of the test for normal, skew and long-tailed z, and the power that the output states."""
+        cfg = self.config()
+        series = self.series(14, 200)
+        series["null"] = list(1.6 * np.array(series["null"]))
+        report = tool.judge(series, 200, cfg)
+        self.assertEqual((report["verdict"], report["reason"]), ("failed", "random-sign-sculpting"), report["detail"])
+        self.assertAlmostEqual(report["tests"]["spread_ratio"], np.std(series["null"], ddof=1) / np.std(series["reference"], ddof=1))
+        rng = np.random.default_rng(15)
+        for draw, common in ((lambda: rng.normal(size=60), 1.0), (lambda: rng.gamma(4, size=60), 0.0), (lambda: rng.standard_t(5, 60), 0.0)):
+            wrong = 0
+            for _ in range(400):
+                both = common * rng.normal(size=60)  # part that the two z of a run have in common
+                wrong += tool.spread_test(draw() + both, draw() + both, 1.0) < 0.05
+            wrong /= 400
+            self.assertLess(wrong, 0.05 + 4 * math.sqrt(0.05 * 0.95 / 400))
+            self.assertGreater(wrong, 0.01)
+        ratio = tool.smallest_ratio(100, 0.01 / 3, 0.8)
+        found = np.mean([tool.spread_test(ratio * rng.normal(size=100), rng.normal(size=100), 1.0) < 0.01 / 3 for _ in range(300)])
+        self.assertGreater(found, 0.8 - 4 * math.sqrt(0.16 / 300))  # at least the stated power
+        self.assertLess(tool.spread_test(5 * rng.normal(size=100), rng.normal(size=100), 1.0), 1e-5)  # below what 10,000 drawn signs can show
+        self.assertIsNone(tool.smallest_ratio(12, 0.01 / 3, 0.8))
+        passed = tool.judge(self.series(13, 100), 100, cfg)
+        self.assertAlmostEqual(passed["power"]["smallest_spread_ratio_found"], ratio)
+        self.assertIn(f"a spread of z from {ratio:.2f} times", passed["detail"])
+        self.assertGreater(tool.spread_test(1.4 * series["reference"][0] * rng.normal(size=20), rng.normal(size=20), 0.01), 0.2)  # 20 runs that count as 0.2
+        few = tool.judge(self.series(16, 60), 60, cfg)  # enough for the shift, not for the spread
+        self.assertEqual((few["reason"], few["power"]["power"] > 0.8), ("too-little-power", True))
+        self.assertIn("random sign", few["detail"])
+
+    def test_folds_that_follow_the_mass(self):
+        table = toys(37, 3000)
+        event = np.arange(3000)
+        self.assertFalse(tool.fold_follows(event % 5, table["mass"], event))
+        self.assertTrue(tool.fold_follows((table["mass"] // 20).astype(int) - 5, table["mass"], event))
+        copies = np.repeat(np.arange(300), 10)  # ten copies of each event, all in its fold: no dependence
+        self.assertFalse(tool.fold_follows(copies % 5, table["mass"][copies], copies))
 
     def test_equal_scores(self):
         fold = np.repeat([0, 1], 50)
@@ -234,6 +274,8 @@ class JudgementTests(Case):
         keep[45:55] = True  # the five best of fold 0, and five of the fifty equal ones of fold 1
         self.assertEqual(tool.share_by_chance(score, keep, fold), 0.5)
         self.assertEqual(tool.share_by_chance(np.arange(100.0), np.arange(100) >= 90, None), 0.0)
+        steps = np.repeat([0.0, 1.0], [87, 13])  # the cut takes 12 of the 13 events of the upper step: one was dropped by chance
+        self.assertAlmostEqual(tool.share_by_chance(steps, np.arange(100) >= 88, None), 1 / 12)
         self.assertEqual(tool.judge(self.series(13, 100), 100, self.config(), by_chance=0.6)["reason"], "random-cut")
         self.assertEqual(tool.judge(self.series(13, 100, null=1.0), 100, self.config(), by_chance=0.6)["reason"], "sculpting")
 
@@ -268,11 +310,15 @@ class JudgementTests(Case):
         self.assertAlmostEqual(tool.power_of(tool.smallest_shift(runs, level, runs - 1, 0.8), runs, level, runs - 1), 0.8, places=6)
 
     def test_runs_needed(self):
-        """Normal approximation: (2.576 + 0.842)^2 / 0.5^2 = 46.7, a few more for the estimated width."""
-        needed = tool.runs_needed(self.config())
-        self.assertTrue(47 <= needed <= 53, needed)
-        self.assertGreaterEqual(tool.power_of(0.5, needed, 0.005, needed - 1), 0.8)
-        self.assertLess(tool.power_of(0.5, needed - 1, 0.005, needed - 2), 0.8)
+        """Normal approximation: (2.713 + 0.842)^2 / 0.5^2 = 50.6 for the shift, a few more for the estimated width;
+        for the spread ratio of 1.6: d = a^2 - b^2 has the mean 1.56 and the variance 15.1,
+        so (0.842 * 15.1^0.5 + 2.713 * (15.1 + 1.56^2)^0.5)^2 / 1.56^2 = 87.9."""
+        level, shift_only = 0.01 / 3, self.config(spread_ratio=9)
+        needed = tool.runs_needed(shift_only)
+        self.assertTrue(51 <= needed <= 57, needed)
+        self.assertGreaterEqual(tool.power_of(0.5, needed, level, needed - 1), 0.8)
+        self.assertLess(tool.power_of(0.5, needed - 1, level, needed - 2), 0.8)
+        self.assertIn(tool.runs_needed(self.config()), (88, 89))
 
     def test_independent_runs(self):
         rng = np.random.default_rng(13)
@@ -394,7 +440,7 @@ class ChainTests(Case):
     """The whole script with a classifier that is fast enough for many runs."""
 
     def test_good_chain_injection_and_jobs(self):
-        given = {"background": toys(20, 26_000), "signal_events": signal_toys(21, 4000), "classifier": self.user_chain("folds"), "sculpting": 1.0,
+        given = {"background": toys(20, 26_000), "signal_events": signal_toys(21, 4000), "classifier": self.user_chain("folds"), "sculpting": 1.0, "spread_ratio": 3, "error_rate": 0.1,
                  "injection": {"fractions": [0.05, 0.3], "runs": 10}}
         code, report, _ = self.call("--jobs", "2", **given)
         self.assertEqual((code, report["verdict"], report["reason"]), (0, "passed", "no-bump-found"), report.get("detail"))
@@ -409,6 +455,8 @@ class ChainTests(Case):
         self.assertAlmostEqual(medians[2], float(np.median(after)) / report["tests"]["width"], places=9)
         before = [float(row["z"]) for row in rows if row["series"] == "injection, no cut" and row["amount"] == "0.3"]
         self.assertAlmostEqual(points[2]["z_before"]["median"], float(np.median(before)), places=9)
+        self.assertLess(abs(points[2]["background_alone"]["mean_z"]), 4 * points[2]["background_alone"]["standard_error"])
+        self.assertFalse(any("background alone" in n for n in report["notes"]))
         lines = (self.folder / "out" / "runs.csv").read_text().splitlines()
         self.assertEqual(len(lines), 1 + 26 * 4 + 2 * 2 * 10)
         self.assertEqual(json.loads((self.folder / "out" / "report.json").read_text()), report)
@@ -429,6 +477,19 @@ class ChainTests(Case):
         self.assertEqual((code, report["reason"]), (1, "no-k-folding"))
         self.assertIn("uses the resonant variable", report["detail"])
 
+    def test_sculpting_that_comes_with_the_signal(self):
+        """0.5% of the background looks like the signal and sits near 150: too few to be learned alone, but the injected signal teaches the classifier to keep them."""
+        background, alike = toys(38, 20_000), signal_toys(39, 100)
+        rows = np.random.default_rng(38).choice(20_000, 100, replace=False)
+        for name in background:
+            background[name][rows] = alike[name]
+        code, report, _ = self.call("--jobs", "2", background=background, signal_events=signal_toys(40, 4000), classifier=self.user_chain("folds"), error_rate=1e-9,
+                                    injection={"fractions": [0.3], "runs": 20})
+        self.assertEqual((code, report["reason"]), (3, "too-little-power"), report.get("detail"))  # 20 runs cannot see the null at this error rate; the injection still runs
+        alone = report["injection"]["points"][1]["background_alone"]
+        self.assertGreater(alone["mean_z"], report["tests"]["mean_calibrated_z"] + 0.2)
+        self.assertTrue(any("background alone" in n for n in report["notes"]), report["notes"])
+
     def test_pooled_cut_is_named(self):
         code, report, _ = self.call("--jobs", "2", background=toys(25, 12_000), classifier=self.user_chain("pooled"))
         self.assertTrue(any("no fold per event" in n for n in report["notes"]), report)
@@ -441,7 +502,7 @@ class ChainTests(Case):
 
     def test_correlation_stress(self):
         """x0 that follows the mass with 1 sd per sd makes a bump (the mean mass in the region is above the one of the sidebands); 0.0001 sd per sd makes none."""
-        code, report, _ = self.call("--jobs", "2", background=toys(36, 40_000), classifier=self.user_chain("folds"), sculpting=1.0,
+        code, report, _ = self.call("--jobs", "2", background=toys(36, 40_000), classifier=self.user_chain("folds"), sculpting=1.0, spread_ratio=3, error_rate=0.05,
                                     correlation_stress={"feature": "x0", "amounts": [0.0001, 1.0], "runs": 20})
         self.assertEqual(code, 0, report.get("detail"))
         weak, strong = report["correlation_stress"]["points"]
@@ -451,7 +512,7 @@ class ChainTests(Case):
 
     def test_faults_of_the_command(self):
         table = toys(26, 12_000)
-        for mode, code, words in (("break", 3, "no licence"), ("gap", 2, "exactly once"), ("nan", 2, "no finite number"), ("nofold", 2, "has no fold")):
+        for mode, code, words in (("break", 3, "no licence"), ("gap", 2, "exactly once"), ("nan", 2, "no finite number"), ("nofold", 2, "has no fold"), ("massfold", 2, "the fold depends on mass")):
             with self.subTest(mode=mode):
                 found, report, _ = self.call(background=table, classifier=self.user_chain(mode))
                 self.assertEqual(found, code)

@@ -4,6 +4,8 @@
 KIND: flat      features independent of the mass
       follows   feature x0 follows the mass: x0 = N(0, 1) + AMOUNT * (mass - mean) / sd
       turn-on   as flat, but the spectrum has an efficiency 1 / (1 + exp(-(mass - 112) / 5))
+      random-sign  x0 is raised by 0.3 in the signal region and by 0.67 below 120: region and sidebands have nearly the same mean, so the noise of a run decides the
+                   sign of the weight that a linear classifier gives to x0 (sample of the second review)
       signal    mass N(150, 5); x0 and x1 are N(2, 0.5), the others N(0, 1)
 """
 import sys
@@ -30,6 +32,8 @@ def draw(kind, seed, events, amount=0.0):
         mass = mass[:events]
         if kind == "follows":
             x[:, 0] += amount * (mass - mass.mean()) / mass.std()
+        if kind == "random-sign":
+            x[:, 0] += 0.3 * ((mass >= 140) & (mass < 160)) + 0.67 * (mass < 120)
     return {"mass": mass, **{name: x[:, j] for j, name in enumerate(FEATURES)}}
 
 

@@ -65,6 +65,22 @@ one cut on all folds is never `failed`, and such a chain passes only when the re
 | R | Counted runs of the first round | - | the new judgement of their stored z gives the same verdict and reason for all 48 |
 
 - Core-hours of this round: at most 12.
+
+**Fix round 2, conditions fixed on 2026-12-30 before its runs.** The second review found that sculpting with random sign (a bump in one run, a hole in the next) passed. The task text asks for a KS test and a test of the mean only.
+New: a third test, whether z spreads more in the null runs than in the reference. The two z of a run can change places when the features do not depend on the mass, so the p-value comes from signs drawn anew, without normal z.
+Each of the three tests has a third of the error rate of 1%. It ends as `failed`, reason `random-sign-sculpting`, and not as `inconclusive`: at this error rate a wider spread shows that the features depend on the mass. A pass
+also needs a power of 0.8 for a spread ratio of 1.6 (`spread_ratio`, [Proposal]; about 90 runs, so that 100 runs are enough).
+
+| Id | Row | Seed, runs | Condition |
+| --- | --- | --- | --- |
+| Q1 | Sculpting with random sign, sample of the review, linear classifier with folds | 30301 to 30305, 200 each | 0 of 5 `passed`, at least 4 of 5 `failed` |
+| Q2 | Q1 with many tests: its 1,000 runs drawn again, with replacement | 30310, 1,000 tests of 100 runs | at most 35% `passed` |
+| Q3 | Same classifier, features independent of the mass | 30306, 200 | `passed` |
+| E1 | V5 again with the three tests | 33000, 400 tests of 100 runs | at most 11 `failed` |
+| E2 | Error rate with the real trainer: the 4,500 runs of V1 and V4 drawn again, with replacement | 33010, 2,000 tests each of 100, 200 and 500 runs | at most 34 `failed` for each size (1% and 3 standard deviations) |
+| R2 | Stored runs of both rounds, judged again | - | same verdict for V1, V3, V2b, F, S, S2, N, K and T; V4 at most 3 of 40 `failed` |
+
+- Core-hours of this round: at most 12.
 - Gates G1 to G9 for the final head. At most three fix rounds, then stop and report.
 - Core-hours: 22 in all, gates and pilots included; limit 33. 4 or 8 cores per task.
 

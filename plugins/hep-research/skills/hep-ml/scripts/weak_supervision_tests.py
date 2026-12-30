@@ -18,9 +18,12 @@ Verdict, in this order (m, s, e: mean, standard deviation and standard error of 
   inconclusive  fold-offset       reference: m < -3 e and m < -max_offset. For one cut on the scores of all folds together (no column fold, or one
                                   fold): no bump, and a hole in the null runs or an offset down to -max_offset not excluded by 3 e. A bump is still "failed"
   failed        sculpting         null, z divided by the width s of the reference: its p-values fail a Kolmogorov-Smirnov test of uniformity, or its
-                                  mean is above zero (Student's t, r - 1 degrees of freedom); each test has half of error_rate
+                                  mean is above zero (Student's t, r - 1 degrees of freedom)
+  failed        random-sign-sculpting  the z of the null spread more than those of the reference, around a mean near zero: a bump in one run, a hole in
+                                  the next. p-value from signs drawn anew. Each of the three tests of the null has a third of error_rate
   inconclusive  random-cut        more than half of the kept events were drawn at random from equal scores
-  inconclusive  too-little-power  a mean shift of "sculpting" upward would be found with less than min_power (for one cut on all folds: less the offset)
+  inconclusive  too-little-power  a mean shift of "sculpting" upward would be found with less than min_power (for one cut on all folds: less the offset), or a
+                                  spread of "spread_ratio" times that of the reference would
   passed        no-bump-found
 The width comes from the reference only. The null runs of the chain are never used to calibrate it: that would hide what is looked for.
 
@@ -42,15 +45,17 @@ Optional, with the default:
   runs (all subsets; required with a generator); generator (null; a command with {seed} and {out}); event_column (null; names the original event when
   the sample holds copies); identical_rows ("refuse"; "expected" if all columns are so coarse that different events can agree);
   sideband_bins ([8, 8], below and above the signal region; or a list of edges under "bin_edges", with those of the signal region);
-  error_rate (0.01); sculpting (0.5, the shift of the mean calibrated z that must be found); min_power (0.8);
+  error_rate (0.01); sculpting (0.5, the shift of the mean calibrated z that must be found); spread_ratio (1.6, the spread of z
+  over that of the reference that must be found); min_power (0.8);
   max_control_mean (0.2); max_offset (0.2);
   injection (null; {"fractions": [0.01, 0.03], "runs": 50, "target_z": 3}): injected events in the range / background events in the signal region;
+                      the kept background alone is fitted too, and a note says when the injected signal makes the selection sculpt it;
   correlation_stress (null; {"feature": "x1", "amounts": [0.1, 0.3], "runs": 50}): x + amount * sd(x) * (mass - mean) / sd(mass);
   table_format ("csv" or "npz", for a command); timeout_s (600, per command); seed (1)
 
 Command: runs without a shell, in the folder of the configuration. {events} has the columns row, event, the features, the resonant variable and
 in_signal_region (1 or 0); no column says which rows are injected. It writes {scores} with row, score and fold (the model that scored the row had not
-seen this fold). Without the column fold one cut is made on all scores together, which passes only with many runs. For a score that was trained on other data any
+seen this fold). Folds that depend on the resonant variable are refused; other wrong labels cannot be seen. Without the column fold one cut is made on all scores together, which passes only with many runs. For a score that was trained on other data any
 label with several values will do, for example event modulo 5.
 Copies: two equal rows are refused, because a classifier recognizes a copy that it was trained on. With event_column all copies of an event are kept in
 one subset and one fold. Runs of a generator that share events count as fewer independent runs.
@@ -109,10 +114,13 @@ INSTALL = "pip install 'numpy>=2.4,<3' 'scipy>=1.17,<2'"
 MIN_RUNS = 10            # [Proposal] below this a mean and a width say nothing
 MAX_FAILED = 0.02        # [Proposal] share of the runs of a series without a result
 STANDARD_ERRORS = 3.0    # steps a and b
+RATIO_LIMIT = 100.0       # largest ratio of two spreads that is looked at
+FOLD_CHANCE = 1e-9       # [Proposal] folds that depend on the resonant variable with a smaller p-value are refused
+TESTS = 3                # tests of the null runs, which share error_rate: uniform p-values, mean above zero, spread above that of the reference
 UNMOVED_ROWS = 0.05      # [Proposal] rows that keep their features in the reference, because no other event has as many copies
 REQUIRED = ("features", "resonant_variable", "range", "signal_region", "background_function", "background_sample", "selected_fraction", "classifier")
 DEFAULTS = {"events_per_run": None, "runs": None, "generator": None, "event_column": None, "identical_rows": "refuse", "sideband_bins": [8, 8],
-            "bin_edges": None, "sqrt_s": None, "blinded_region": None, "error_rate": 0.01, "sculpting": 0.5, "min_power": 0.8, "max_control_mean": 0.2,
+            "bin_edges": None, "sqrt_s": None, "blinded_region": None, "error_rate": 0.01, "sculpting": 0.5, "min_power": 0.8, "spread_ratio": 1.6, "max_control_mean": 0.2,
             "max_offset": 0.2, "injection": None, "correlation_stress": None, "table_format": "csv", "timeout_s": 600, "seed": 1}
 INJECTION = {"fractions": None, "runs": 50, "target_z": 3.0}
 STRESS = {"feature": None, "amounts": None, "runs": 50}
@@ -120,7 +128,7 @@ SET_HERE = ("features", "label", "signal_label", "weight", "event_number", "id",
             "working_point_efficiencies", "working_point_bins", "domain_events", "n_threads", "seed", "units", "training_sample_kind")
 OWN_COLUMNS = ("row", "event", "in_signal_region", "score", "fold", "one", "region")
 STREAMS = {"subsets": 0, "sample": 1, "control": 2, "reference": 3, "null": 4, "injection": 5, "stress": 6}
-RUN_COLUMNS = ("series", "amount", "run", "z", "fitted_yield", "events", "kept", "injected", "injected_kept", "problem")
+RUN_COLUMNS = ("series", "amount", "run", "z", "fitted_yield", "events", "kept", "injected", "injected_kept", "z_background", "problem")
 
 
 class InputError(ValueError):
@@ -231,6 +239,7 @@ def read_config(path: Path) -> dict:
     number(cfg, "selected_fraction", 0, 1)
     number(cfg, "error_rate", 0, 0.5)
     number(cfg, "min_power", 0, 1)
+    number(cfg, "spread_ratio", 1, RATIO_LIMIT)
     number(cfg, "timeout_s", 0, math.inf)
     for key in ("sculpting", "max_control_mean", "max_offset"):
         number(cfg, key, 0, math.inf)
@@ -368,6 +377,18 @@ def refuse_copies(sample: dict, cfg: dict, name: str):
                              "false bump. Use disjoint events; or name the original event with event_column, which keeps its copies in one fold; or, if all columns are so coarse that "
                              'different events can agree, set identical_rows to "expected"')
     return hashes
+
+
+def fold_follows(fold, mass, event) -> bool:
+    """Whether the folds differ in the resonant variable: chi-square of the folds against the quarters of the variable, far beyond chance."""
+    quarter = np.searchsorted(np.quantile(mass, [0.25, 0.5, 0.75]), mass, side="right")
+    counts = np.zeros((fold.max() + 1, 4))
+    np.add.at(counts, (fold, quarter), 1)
+    expected = counts.sum(1, keepdims=True) * counts.sum(0) / counts.sum()
+    if len(counts) < 2 or expected.min() < 5:
+        return False
+    chance = ((counts - expected) ** 2 / expected).sum() * len(np.unique(event)) / len(event)  # copies of an event are not independent
+    return bool(stats.chi2.sf(chance, 3 * (len(counts) - 1)) < FOLD_CHANCE)
 
 
 def random_of(cfg: dict, stream: str, *where: int):
@@ -516,6 +537,9 @@ class Chain:
             raise InputError(f"{name}: a row has no fold (empty or nan). Write for each row the fold of the model that scored it")
         order = np.argsort(given["row"])
         fold = np.unique(given["fold"][order], return_inverse=True)[1].reshape(-1) if "fold" in given else None
+        if fold is not None and fold_follows(fold, sample["mass"], sample["event"]):
+            raise InputError(f"{name}: the fold depends on {cfg['resonant_variable']}. The same fraction is kept in each fold, so such folds hide a bump. Make them from the column event, "
+                             "and write for each row the fold of the model that scored it")
         rows, events_seen = len(sample["event"]), len(np.unique(sample["event"]))
         if rows > events_seen:
             if fold is None:
@@ -552,11 +576,13 @@ class Chain:
 
     def record(self, series: str, amount, run: int, sample: dict, choose) -> dict:
         row = {"series": series, "amount": amount, "run": run, "z": None, "fitted_yield": None, "events": len(sample["mass"]), "kept": None,
-               "injected": int(sample["injected"].sum()), "injected_kept": None, "problem": None}
+               "injected": int(sample["injected"].sum()), "injected_kept": None, "z_background": None, "problem": None}
         try:
             keep = choose()
             row["kept"], row["injected_kept"] = int(keep.sum()), int((keep & sample["injected"]).sum())
             row["z"], row["fitted_yield"] = self.local_z(sample["mass"][keep])
+            if series == "injection":
+                row["z_background"] = self.local_z(sample["mass"][keep & ~sample["injected"]])[0]
         except NoResult as exc:
             row["problem"] = str(exc)
         return row
@@ -716,13 +742,45 @@ def shift_tests(values, width: float, independent: float, freedom: float) -> dic
 
 
 def share_by_chance(score, keep, fold) -> float:
-    """Part of the kept events that were drawn from equal scores at the edge of the cut."""
+    """Part of the kept events whose place was decided by chance: of the events with the score at the edge of the cut, the kept or the dropped ones, whichever are fewer."""
     drawn = 0
     for k in [None] if fold is None else np.unique(fold):
         rows = slice(None) if k is None else fold == k
         at_edge = score[rows] == score[rows][keep[rows]].min()
-        drawn += int((at_edge & keep[rows]).sum()) if (at_edge & ~keep[rows]).any() else 0
+        drawn += min(int((at_edge & keep[rows]).sum()), int((at_edge & ~keep[rows]).sum()))
     return drawn / int(keep.sum())
+
+
+def spread_test(null, reference, share: float) -> float:
+    """p-value of "the z of the chain spread more than those of the reference". If the features do not depend on the resonant variable, the two z of a run
+    can change places. So the signs of the differences of their squared distances from the mean are drawn anew. This needs no normal z and allows for
+    the common events of the two. share: number of independent runs per run."""
+    pairs = np.array([(a, b) for a, b in zip(null, reference) if a is not None and b is not None], float)
+    more = np.subtract(*((pairs - pairs.mean(axis=0)) ** 2).T)
+    rng, found, draws = np.random.default_rng(1), 0, 10_000
+    seen = math.sqrt(share) * more.sum()
+    for _ in range(draws // 100):
+        found += int(((2.0 * rng.integers(0, 2, (100, len(more)), dtype=np.int8) - 1) @ more >= seen).sum())
+    bound = math.exp(-seen ** 2 / (2 * float(more @ more))) if seen > 0 else 1.0  # Hoeffding: random signs give no larger probability; for p-values below 1 / draws
+    return min((found + 1) / (draws + 1), bound)
+
+
+def ratio_power(ratio: float, count: float, level: float) -> float:
+    """Power of spread_test for independent normal z: normal approximation for the sum of d = a^2 - b^2, a with the spread "ratio" and b with 1."""
+    mean, variance = ratio ** 2 - 1, 2 * ratio ** 4 + 2
+    needed = stats.norm.isf(level) * math.sqrt(count * (variance + mean ** 2))  # the drawn signs give a sum with this spread
+    return float(stats.norm.sf((needed - count * mean) / math.sqrt(count * variance)))
+
+
+def smallest_ratio(count: float, level: float, power: float) -> float | None:
+    """Ratio of the spreads that spread_test finds with at least this power; None when the runs are too few for any ratio."""
+    if ratio_power(RATIO_LIMIT, count, level) < power:
+        return None
+    low, high = 1.0, RATIO_LIMIT
+    for _ in range(40):
+        middle = (low + high) / 2
+        low, high = (low, middle) if ratio_power(middle, count, level) >= power else (middle, high)
+    return high
 
 
 def power_of(shift: float, count: float, level: float, freedom: float) -> float:
@@ -735,7 +793,7 @@ def judge(z: dict, effective: float, cfg: dict, one_cut: bool = False, by_chance
     were cut together, or there is one fold only; by_chance: part of the kept events that was drawn from equal scores."""
     runs = len(z["null"])
     share = effective / runs
-    level = cfg["error_rate"] / 2
+    level = cfg["error_rate"] / TESTS
     series = {name: summary(z[name], share) for name in ("control", "reference", "null")}
     report = {"verdict": "inconclusive", "reason": None, "detail": None, "series": series, "independent_runs": effective, "tests": None, "power": None}
 
@@ -763,7 +821,10 @@ def judge(z: dict, effective: float, cfg: dict, one_cut: bool = False, by_chance
     null, offset = series["null"], min(0.0, reference["mean_z"] / width) if one_cut else 0.0  # an offset between folds hides a part of a bump
     tests = shift_tests(z["null"], width, share, freedom)
     power = {"sculpting": cfg["sculpting"], "offset": offset, "power": power_of(cfg["sculpting"] + offset, count, level, freedom), "min_power": cfg["min_power"],
-             "smallest_shift_found": smallest_shift(count, level, freedom, cfg["min_power"]) - offset}
+             "smallest_shift_found": smallest_shift(count, level, freedom, cfg["min_power"]) - offset,
+             "spread_ratio": cfg["spread_ratio"], "smallest_spread_ratio_found": smallest_ratio(count, level, cfg["min_power"])}
+    tests.update(spread_ratio=null["spread"] / width, p_spread_above_reference=spread_test(z["null"], z["reference"], share))
+    wider = tests["p_spread_above_reference"] < level
     report.update(tests={"width": width, **tests}, power=power)
     rejected, upward = min(tests["p_uniform"], tests["p_mean_above_zero"]) < level, tests["mean_calibrated_z"] > 0
     sculpted = f"mean calibrated z {tests['mean_calibrated_z']:+.2f}, {tests['share_of_p_below_0.05']:.0%} of the p-values below 0.05"
@@ -772,25 +833,35 @@ def judge(z: dict, effective: float, cfg: dict, one_cut: bool = False, by_chance
     if one_cut and not (rejected and upward):
         if rejected or low or reference["mean_z"] - below <= -cfg["max_offset"]:
             return end("inconclusive", "fold-offset", f"one cut was made on the scores of all folds together, and an offset between folds makes a hole that is not told from one of the selection: "
-                       f"{known}, {null['mean_z']:+.2f} +- {null['standard_error']:.2f} for the chain. Keep the same fraction in each fold: write the column fold. No bump was seen; one with a "
+                       f"{known}, {null['mean_z']:+.2f} +- {null['standard_error']:.2f} for the chain. Keep the same fraction in each fold: write the column fold, with the model that scored the row. No bump was seen; one with a "
                        f"calibrated z of {power['smallest_shift_found']:.2f} is found here with a power of {cfg['min_power']:g}")
     elif not one_cut and reference["mean_z"] < -max(cfg["max_offset"], below):
         return end("inconclusive", "fold-offset", f"{known}: the scores of the folds are offset against each other, although a fold was given. Check that the column fold names the model that scored the row")
+    if wider and abs(null["mean_z"]) <= STANDARD_ERRORS * null["standard_error"]:
+        return end("failed", "random-sign-sculpting", f"without signal the selection makes bumps in some runs and holes in others: the local z spreads {tests['spread_ratio']:.2f} times as much as with features "
+                   f"that know nothing of the resonant variable (p = {tests['p_spread_above_reference']:.1g}), with a mean of {null['mean_z']:+.2f} +- {null['standard_error']:.2f}. A local significance of this search is too large")
     if rejected:
         return end("failed", "sculpting", f"without signal the selection makes {'a bump' if upward else 'a hole or a distorted spectrum'}: {sculpted}")
     if by_chance > 0.5:
         return end("inconclusive", "random-cut", f"{by_chance:.0%} of the kept events were drawn at random from equal scores, so the runs say little about the classifier. It may have learned nothing; "
                    "use scores with more different values, or another selected_fraction")
+    if wider:
+        return end("failed", "sculpting", f"without signal the selection makes {'bumps' if upward else 'holes'} of very different size: {sculpted}, spread {tests['spread_ratio']:.2f} times that of the reference")
+    if power["power"] >= cfg["min_power"] and ratio_power(cfg["spread_ratio"], count, level) < cfg["min_power"]:
+        return end("inconclusive", "too-little-power", f"no bump was found, but bumps and holes of random sign that make the spread of z {cfg['spread_ratio']:g} times as large would be found with a power "
+                   f"of {ratio_power(cfg['spread_ratio'], count, level):.2f} only; about {runs_needed(cfg, offset)} runs are needed")
     if power["power"] < cfg["min_power"]:
         return end("inconclusive", "too-little-power", f"no bump was found, but a shift of the mean calibrated z by {cfg['sculpting']:g} would be found with a power of {power['power']:.2f} only; "
                    f"about {runs_needed(cfg, offset)} runs are needed")
     hole = f". The mean local z is below zero, {null['mean_z']:+.2f} +- {null['standard_error']:.2f}: a hole, for which no power is declared; it can hide a part of a signal" if low else ""
-    return end("passed", "no-bump-found", f"no bump was found; a shift of the mean calibrated z upward from {power['smallest_shift_found']:.2f} on is found with a power of {cfg['min_power']:g}{hole}")
+    return end("passed", "no-bump-found", f"no bump was found; a shift of the mean calibrated z upward from {power['smallest_shift_found']:.2f} on, or a spread of z from "
+               f"{power['smallest_spread_ratio_found']:.2f} times that of the reference on, is found with a power of {cfg['min_power']:g}{hole}")
 
 
 def runs_needed(cfg: dict, offset: float = 0.0) -> int:
     low, high = 1, 2
-    enough = lambda n: power_of(cfg["sculpting"] + offset, n, cfg["error_rate"] / 2, n - 1) >= cfg["min_power"]  # noqa: E731
+    level = cfg["error_rate"] / TESTS
+    enough = lambda n: power_of(cfg["sculpting"] + offset, n, level, n - 1) >= cfg["min_power"] and ratio_power(cfg["spread_ratio"], n, level) >= cfg["min_power"]  # noqa: E731
     while not enough(high) and high < 10 ** 7:
         low, high = high, 2 * high
     while high - low > 1:
@@ -809,7 +880,7 @@ def smallest_shift(count: float, level: float, freedom: float, power: float) -> 
     return high
 
 
-def injection_report(cfg: dict, rows: list, width: float) -> dict:
+def injection_report(cfg: dict, rows: list, width: float, share: float) -> dict:
     """Median significance before and after the cut per injected fraction; the null runs are the fraction 0."""
     part, points = cfg["injection"], []
     for fraction in (0.0, *part["fractions"]):
@@ -825,6 +896,8 @@ def injection_report(cfg: dict, rows: list, width: float) -> dict:
             else:
                 point[name] = None
         kept, injected = sum(r["injected_kept"] or 0 for r in after), sum(r["injected"] for r in after)
+        alone = [r["z_background"] for r in after if r.get("z_background") is not None]
+        point["background_alone"] = summary([z / width for z in alone], share) if len(alone) > 1 else None
         point["signal_kept"] = kept / injected if injected else None
         points.append(point)
     useful = None
@@ -839,13 +912,13 @@ def injection_report(cfg: dict, rows: list, width: float) -> dict:
 
 
 def stress_report(cfg: dict, rows: list, width: float, share: float, freedom: float) -> dict:
-    points = []
+    points, reference = [], [r["z"] for r in rows if r["series"] == "reference"]
     for amount in cfg["correlation_stress"]["amounts"]:
         z = [r["z"] for r in rows if r["series"] == "correlation stress" and r["amount"] == amount]
         point = {"amount": amount, "runs": len(z), "without_result": z.count(None)}
         if len(z) - z.count(None) >= 2:
-            tests = shift_tests(z, width, share, freedom)
-            point.update(tests, found=min(tests["p_uniform"], tests["p_mean_above_zero"]) < cfg["error_rate"] / 2)
+            tests = {**shift_tests(z, width, share, freedom), "p_spread_above_reference": spread_test(z, reference[:len(z)], share)}
+            point.update(tests, found=min(tests["p_uniform"], tests["p_mean_above_zero"], tests["p_spread_above_reference"]) < cfg["error_rate"] / TESTS)
         points.append(point)
     return {"feature": cfg["correlation_stress"]["feature"], "definition": "feature + amount * sd(feature) * (resonant variable - mean) / sd", "points": points,
             "meaning": "false bump that this dependence on the resonant variable would make; no part of the verdict"}
@@ -922,7 +995,7 @@ def carry_out(args, cfg: dict, folder: Path) -> tuple[str, dict, list]:
     if cfg["background_sample"] == "sidebands":
         notes.append("the runs use recorded sideband events; signal_region is a window inside the sideband")
     share, usable = effective / runs, report["verdict"] == "passed" or report["reason"] == "too-little-power"
-    for key, name, values, make in (("injection", "injection", "fractions", lambda w: injection_report(cfg, rows, w)),
+    for key, name, values, make in (("injection", "injection", "fractions", lambda w: injection_report(cfg, rows, w, share)),
                                     ("correlation_stress", "stress", "amounts", lambda w: stress_report(cfg, rows, w, share, effective - 1))):
         report[key] = None
         if cfg[key] is None:
@@ -936,6 +1009,11 @@ def carry_out(args, cfg: dict, folder: Path) -> tuple[str, dict, list]:
             done = do_all(cfg, str(folder), tasks, args.jobs)
             rows += [r for task in tasks for r in done[task]["rows"]]
             report[key] = make(report["tests"]["width"])
+            for point in report[key]["points"]:
+                alone = point.get("background_alone")
+                if alone and alone["mean_z"] > STANDARD_ERRORS * alone["standard_error"]:
+                    notes.append(f"injected fraction {point['fraction']:g}: the kept background alone, without the injected events, has a mean calibrated z of {alone['mean_z']:+.2f} +- "
+                                 f"{alone['standard_error']:.2f}. The signal in the training makes the selection sculpt; z_after counts this as signal")
     report.update(samples=facts, notes=notes, significance="local", global_significance="hep-statistics")
     return {"passed": "ok", "failed": "failed", "inconclusive": "incomplete"}[report["verdict"]], report, rows
 

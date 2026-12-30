@@ -12,3 +12,8 @@
 - **Equal rows declared as expected (review K1-m2).** Only runs that are equal as a whole can be recognized then, and count as one. A generator whose runs share a part of their events is not noticed in this mode; the note is in
   `anomaly_validation` too.
 - **Few runs.** "3 standard errors" in steps a and b is a t test for few runs: with 12 runs chance exceeds it in 1.2% (two-sided) instead of 0.3%. Steps c and d allow for this.
+- **Gap in the task text (review K2-M1).** Step c of WP-K asks for a KS test and a one-sided test of the mean. Neither sees sculpting with random sign, a bump in one run and a hole in the next, with 100 runs: the mean is zero and
+  the KS test is weak against a larger spread. A third test compares the spread of the null runs with that of the reference. It has its own third of the error rate, so step d (power) now covers the spread too.
+- **Wrong fold labels (review K2-m3).** Folds that depend on the resonant variable are refused (chi-square against its quarters, p below 1e-9). Shuffled labels cannot be told from right ones: the tool sees no model. The page says so.
+- **Source of a number on the page (review K2-m4).** The 500 runs with one cut and the reference at -0.15 +- 0.05 are seed 71003 of the first review (its record: `K1-M1`). Its z values are not in this folder; the verdict follows from its numbers
+  and the present rule. The one with -0.23 is seed 30102, judged again from its stored z (row R).

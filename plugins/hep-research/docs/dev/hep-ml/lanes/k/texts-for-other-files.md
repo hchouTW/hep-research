@@ -4,7 +4,7 @@
 
 - hep-ml: `scripts/weak_supervision_tests.py` repeats a weakly supervised selection (CWoLa with `train_bdt.py`, or a user command) on samples without signal and
   with injected signal. The local z of the signal region comes from the fit of `core/stats/background_families.py`. Random scores test the fit, permuted features test the folds
-  and give the width of z, and then the runs of the chain are judged with an error rate of 1%. Verdicts: passed, failed (exit 1), inconclusive (exit 3),
+  and give the width of z, and then the runs of the chain are judged with an error rate of 1%: uniform p-values, mean above zero, spread above that of the reference. Verdicts: passed, failed (exit 1), inconclusive (exit 3),
   each with a reason; a run that finds nothing with a power below 0.8 is inconclusive. Copies of events in different folds are refused. It has no option for data of a signal region.
 
 **`skills/hep-ml/README.md`**, list of the scripts:

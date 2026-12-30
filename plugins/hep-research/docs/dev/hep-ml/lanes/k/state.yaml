@@ -1,12 +1,13 @@
 unit: K
-status: fix round 1 done, waits for the second review
+status: fix round 2, NOT GATED: the third review comes first
 branch: task/hep-ml-k
 base: acd3a7a1d   # task/hep-ml with lane L, taken in at 9ab7fcd29
-card_sha256: c10bf1707b0a7d3dc5d675978b70022408b03f82cdb18fc4de900c2f4e336e0d   # first round: 5467e9c85029952f0f9dd6ff573facf315f485941e717551cc6aa725c57479b7
+card_sha256: b7f73dab3bea7b8e4dec6adf7c39e74ca0f61912aaebb57af899011a44cc8661   # first round: 5467e9c85029952f0f9dd6ff573facf315f485941e717551cc6aa725c57479b7
 review_1: {commit: cd4d5aa055d32dbbce4b956316b8f32dbfcecf67, critical: 0, major: 1, minor: 6}
+review_2: {commit: 9e4367157466a784f4409520df5f644581bc1176, critical: 0, major: 1, minor: 5}
 studies:
   counted_first_round: {commit: 1527a14aef0d9b7b312f26db99972be36cd268c5, rows: 10, result: studies/rows-result.json, note: "V2 was met with one seed and did not hold in the review; V2b, V2c and S2 replace it"}
   one_cut: {commit: cd6605d5f50690197e4e6d63f8b66fec4329af7c, rows: "V2b, V2c, S2, R of card.md", not_met: [], result: studies/one-cut-result.json}
   broken_variants: {commit: cd6605d5f50690197e4e6d63f8b66fec4329af7c, variants: 55, caught: 55, unchanged_script: passes, result: studies/variants-result.json, note: "one variant survived the first run; caught after one more assertion, the other 54 were not repeated. The script is the same"}
   largest_input: {events: 5000000, columns: 6, runs: 100, processes: 4, seconds: 214, peak_memory_of_one_process_gb: 0.89, result: studies/largest-input-result.json}
-core_hours: {declared: 22, first_round: 31.3, limit_of_the_author: 60, fix_round_1_limit: 12, fix_round_1: see the report of the lane}
+core_hours: {declared: 22, first_round: 31.3, limit_of_the_author: 60, fix_round_1_limit: 12, fix_round_1: 10.1, total_after_round_1: 41.4, fix_round_2_limit: 12}

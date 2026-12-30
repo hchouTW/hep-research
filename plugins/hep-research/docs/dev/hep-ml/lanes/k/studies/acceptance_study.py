@@ -14,7 +14,8 @@ HERE = Path(__file__).resolve().parent
 TOOL = HERE.parents[5] / "skills" / "hep-ml" / "scripts" / "weak_supervision_tests.py"
 CASES = {  # sample, classifier
     "valid": ("flat", "train_bdt"), "turn-on": ("turn-on", "train_bdt"), "sculpting": ("follows", "train_bdt"), "sensitivity": ("flat", "train_bdt"),
-    "stress": ("flat", "train_bdt"), "folds": ("flat", "folds"), "pooled": ("flat", "pooled"), "pooled-sculpting": ("follows", "pooled"), "no-folds": ("flat", "no-folds")}
+    "stress": ("flat", "train_bdt"), "folds": ("flat", "folds"), "pooled": ("flat", "pooled"), "pooled-sculpting": ("follows", "pooled"), "no-folds": ("flat", "no-folds"),
+    "random-sign": ("random-sign", "linear"), "linear": ("flat", "linear")}
 
 
 def configuration(args, seed):
