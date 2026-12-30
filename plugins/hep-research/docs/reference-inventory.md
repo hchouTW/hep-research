@@ -13,7 +13,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 87 | 1506 | 0 |
 | hep-measurement | 14 | 218 | 0 |
-| hep-ml | 46 | 385 | 0 |
+| hep-ml | 46 | 407 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 630 | 0 |
 | hep-theory | 31 | 257 | 0 |
@@ -301,7 +301,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `tracking-and-vertexing.md` | hep-detector | 23.7 | yes | 29 | hep-citations | 80db57adc 2026-11-30 |
 | `transition-radiation-detectors.md` | hep-detector | 21.5 | no | 7 | - | 283b1357c 2026-12-28 |
 | `transition-radiation-physics-and-design.md` | hep-detector | 14.1 | no | 4 | - | 71331ec60 2026-11-29 |
-| `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 21 | hep-measurement | a1267715b 2026-10-25 |
+| `triggers-luminosity-pileup.md` | hep-detector | 16.5 | yes | 22 | hep-measurement, hep-ml | a1267715b 2026-10-25 |
 | `analysis-design.md` | hep-measurement | 16.7 | yes | 26 | hep-computing, hep-detector, hep-review, hep-statistics | e129325cb 2026-12-11 |
 | `analysis-validation.md` | hep-measurement | 17.8 | yes | 15 | hep-computing, hep-detector | 86c361b4f 2026-12-27 |
 | `backgrounds.md` | hep-measurement | 9.4 | yes | 32 | hep-detector, hep-statistics | 3b24c1779 2026-12-12 |
@@ -314,23 +314,23 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `rare-event-and-neutrino-measurements.md` | hep-measurement | 7.7 | no | 11 | hep-detector, hep-statistics | ee1df07d1 2026-12-27 |
 | `rare-signal-efficiency.md` | hep-measurement | 11.2 | no | 6 | - | e4d0ea2f9 2026-12-24 |
 | `review-and-artifacts.md` | hep-measurement | 11.3 | yes | 11 | - | ee1df07d1 2026-12-27 |
-| `systematics.md` | hep-measurement | 16.1 | yes | 57 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | 61b14e2cc 2026-12-24 |
+| `systematics.md` | hep-measurement | 16.1 | yes | 58 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | 61b14e2cc 2026-12-24 |
 | `weights-normalization.md` | hep-measurement | 9.9 | yes | 14 | hep-computing, hep-detector, hep-ml, hep-statistics, hep-theory | d74f088c0 2026-12-24 |
 | `ablation-and-design-review.md` | hep-ml | 3.8 | no | 13 | hep-authoring | 03e4b4c98 2026-12-28 |
 | `architecture-selection.md` | hep-ml | 3.4 | no | 2 | - | 9257d7b5d 2026-10-15 |
 | `checkpointing.md` | hep-ml | 6.0 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `custom-autograd-and-hooks.md` | hep-ml | 2.6 | no | 3 | - | 9257d7b5d 2026-10-15 |
 | `data-loading.md` | hep-ml | 1.8 | no | 3 | - | 9257d7b5d 2026-10-15 |
-| `data-strategy.md` | hep-ml | 22.9 | no | 5 | - | 0593b92c7 2026-12-28 |
+| `data-strategy.md` | hep-ml | 22.9 | no | 9 | - | 0593b92c7 2026-12-28 |
 | `debugging-pytorch.md` | hep-ml | 1.2 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `deep-learning-guide.md` | hep-ml | 11.7 | yes | 10 | hep-computing | 2295bf8b4 2026-12-05 |
-| `detector-signal-ml.md` | hep-ml | 31.8 | yes | 10 | hep-detector | 16d25efa7 2026-12-28 |
+| `detector-signal-ml.md` | hep-ml | 31.8 | yes | 11 | hep-detector | 16d25efa7 2026-12-28 |
 | `distributed-training.md` | hep-ml | 4.6 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `efficient-finetuning.md` | hep-ml | 2.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `evaluation-metrics.md` | hep-ml | 2.0 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `evaluation-strategy.md` | hep-ml | 2.9 | no | 4 | hep-authoring | 9257d7b5d 2026-10-15 |
-| `export-and-deployment.md` | hep-ml | 7.9 | no | 4 | - | 485e96cb0 2026-10-17 |
-| `fast-simulation-validation.md` | hep-ml | 14.5 | yes | 8 | hep-detector | bac8365c9 2026-12-29 |
+| `export-and-deployment.md` | hep-ml | 8.0 | no | 4 | - | 485e96cb0 2026-10-17 |
+| `fast-simulation-validation.md` | hep-ml | 14.6 | yes | 8 | hep-detector | bac8365c9 2026-12-29 |
 | `generative-models.md` | hep-ml | 4.8 | yes | 5 | - | 9257d7b5d 2026-10-15 |
 | `geometric-and-equivariant-learning.md` | hep-ml | 2.5 | no | 4 | - | 9257d7b5d 2026-10-15 |
 | `hyperparameter-search.md` | hep-ml | 9.2 | no | 3 | - | dbd133fef 2026-12-28 |
@@ -338,19 +338,19 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `learned-density-ratio-reweighting.md` | hep-ml | 11.6 | no | 3 | - | 53f6129bb 2026-12-05 |
 | `mixed-precision.md` | hep-ml | 4.0 | no | 6 | - | 9257d7b5d 2026-10-15 |
 | `ml-analysis-decorrelation-and-systematics.md` | hep-ml | 29.8 | no | 10 | - | 7676093c1 2026-12-29 |
-| `ml-analysis-training-and-data.md` | hep-ml | 17.5 | no | 8 | - | 765bd36ee 2026-12-29 |
-| `ml-analysis-validation-and-deployment.md` | hep-ml | 3.1 | no | 4 | - | 16d25efa7 2026-12-28 |
-| `ml-analysis-weights.md` | hep-ml | 7.0 | no | 14 | - | 083c616bf 2026-12-28 |
-| `ml-analysis.md` | hep-ml | 8.0 | yes | 28 | hep-detector, hep-measurement | 765bd36ee 2026-12-29 |
+| `ml-analysis-training-and-data.md` | hep-ml | 27.3 | no | 9 | - | 765bd36ee 2026-12-29 |
+| `ml-analysis-validation-and-deployment.md` | hep-ml | 13.2 | no | 7 | - | 16d25efa7 2026-12-28 |
+| `ml-analysis-weights.md` | hep-ml | 7.3 | no | 14 | - | 083c616bf 2026-12-28 |
+| `ml-analysis.md` | hep-ml | 8.1 | yes | 28 | hep-detector, hep-measurement | 765bd36ee 2026-12-29 |
 | `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | 9257d7b5d 2026-10-15 |
-| `multivariate-analysis-bdt-nn.md` | hep-ml | 37.1 | yes | 15 | hep-detector | 985d8c493 2026-12-28 |
-| `omnifold-training.md` | hep-ml | 19.8 | no | 3 | - | 89ab43c2b 2026-12-30 |
+| `multivariate-analysis-bdt-nn.md` | hep-ml | 37.3 | yes | 15 | hep-detector | 985d8c493 2026-12-28 |
+| `omnifold-training.md` | hep-ml | 20.5 | no | 4 | - | 20630c54c 2026-12-30 |
 | `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | 9257d7b5d 2026-10-15 |
 | `parallelism-strategy.md` | hep-ml | 3.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `particle-and-jet-architectures.md` | hep-ml | 8.5 | yes | 8 | - | 9257d7b5d 2026-10-15 |
 | `performance-memory.md` | hep-ml | 3.4 | no | 6 | - | 9257d7b5d 2026-10-15 |
 | `reproducibility.md` | hep-ml | 6.3 | no | 8 | hep-computing | 16214af17 2026-10-26 |
-| `robustness-and-distribution-shift.md` | hep-ml | 26.8 | yes | 15 | hep-statistics | 6b68a7bdb 2026-12-29 |
+| `robustness-and-distribution-shift.md` | hep-ml | 27.3 | yes | 15 | hep-statistics | 6b68a7bdb 2026-12-29 |
 | `sbi-training.md` | hep-ml | 10.8 | yes | 7 | hep-statistics | dbd133fef 2026-12-28 |
 | `scientific-machine-learning.md` | hep-ml | 3.5 | yes | 7 | hep-statistics | fc8606a17 2026-10-29 |
 | `sequence-models.md` | hep-ml | 2.2 | no | 5 | - | 9257d7b5d 2026-10-15 |

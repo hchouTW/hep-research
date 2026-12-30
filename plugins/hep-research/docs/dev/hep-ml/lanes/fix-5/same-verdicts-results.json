@@ -1,0 +1,233 @@
+{
+ "synthetic": true,
+ "seconds": 875,
+ "rows": [
+  {
+   "case": "S1 | 10 beside 50",
+   "same": 190,
+   "rejects": 2,
+   "ok": 163,
+   "fewer draws": 39,
+   "not-run": 25
+  },
+  {
+   "case": "S2 | 20 beside 40",
+   "same": 190,
+   "ok": 184,
+   "rejects": 6,
+   "fewer draws": 90
+  },
+  {
+   "case": "S3 | 5 beside 25",
+   "same": 190,
+   "not-run": 190
+  },
+  {
+   "case": "S3b | 8 beside 40",
+   "same": 190,
+   "ok": 148,
+   "rejects": 3,
+   "not-run": 39
+  },
+  {
+   "case": "S4 | 10 beside 50, flag 10%",
+   "same": 190,
+   "ok": 175,
+   "rejects": 3,
+   "fewer draws": 39,
+   "not-run": 12
+  },
+  {
+   "case": "S5 | 20 beside 40, flag 5%",
+   "same": 190,
+   "ok": 188,
+   "rejects": 2,
+   "fewer draws": 90
+  },
+  {
+   "case": "S6 | 20 beside 100, flag 5% in runs 5 times larger",
+   "same": 190,
+   "not-run": 67,
+   "ok": 121,
+   "rejects": 2,
+   "fewer draws": 87
+  },
+  {
+   "case": "S7 | 10 beside 50, offsets 1.0",
+   "same": 190,
+   "ok": 158,
+   "rejects": 5,
+   "fewer draws": 39,
+   "not-run": 27
+  },
+  {
+   "case": "S8 | 20 beside 40, offsets 1.0",
+   "same": 190,
+   "ok": 189,
+   "rejects": 1,
+   "fewer draws": 90
+  },
+  {
+   "case": "S9 | 20 beside 80, unequal sizes, flag 20%",
+   "same": 190,
+   "ok": 146,
+   "not-run": 41,
+   "rejects": 3,
+   "fewer draws": 90
+  },
+  {
+   "case": "S10 | 20 beside 80, weights, flag 10%",
+   "same": 190,
+   "ok": 161,
+   "rejects": 2,
+   "not-run": 27,
+   "fewer draws": 89
+  },
+  {
+   "case": "S11 | 20 beside 40, trees, flag 10%",
+   "same": 190,
+   "ok": 189,
+   "rejects": 1,
+   "fewer draws": 90
+  },
+  {
+   "case": "S12 | 50 beside 10, flag 10%",
+   "same": 190,
+   "ok": 167,
+   "rejects": 5,
+   "fewer draws": 37,
+   "not-run": 18
+  },
+  {
+   "case": "S13 | 200 beside 1,000 events",
+   "same": 190,
+   "ok": 184,
+   "rejects": 6,
+   "fewer draws": 90
+  },
+  {
+   "case": "S15 | 20 runs of 30 rows beside 60 of 120, offsets 1.0",
+   "same": 190,
+   "ok": 187,
+   "rejects": 3,
+   "fewer draws": 90
+  },
+  {
+   "case": "S15 | 20 runs of 120 rows beside 60 of 30, offsets 1.0",
+   "same": 190,
+   "ok": 183,
+   "rejects": 7,
+   "fewer draws": 88
+  },
+  {
+   "case": "P1 | 10 beside 50, move 1",
+   "same": 190,
+   "rejects": 153,
+   "not-run": 37
+  },
+  {
+   "case": "P2 | 10 beside 50, move 0.3",
+   "same": 190,
+   "rejects": 117,
+   "ok": 41,
+   "fewer draws": 32,
+   "not-run": 32
+  },
+  {
+   "case": "P2 | 10 beside 50, scale 1.3",
+   "same": 190,
+   "rejects": 133,
+   "ok": 17,
+   "fewer draws": 13,
+   "not-run": 40
+  },
+  {
+   "case": "P1 | 20 beside 40, move 1",
+   "same": 190,
+   "rejects": 190
+  },
+  {
+   "case": "P2 | 20 beside 40, move 0.3",
+   "same": 190,
+   "rejects": 185,
+   "ok": 5,
+   "fewer draws": 5
+  },
+  {
+   "case": "P2 | 20 beside 40, scale 1.3",
+   "same": 190,
+   "rejects": 188,
+   "ok": 2,
+   "fewer draws": 1
+  },
+  {
+   "case": "page | 10 beside 20, move 1",
+   "same": 190,
+   "rejects": 171,
+   "not-run": 19
+  },
+  {
+   "case": "page | 10 beside 20, move 0.3",
+   "same": 190,
+   "rejects": 101,
+   "ok": 71,
+   "not-run": 18
+  },
+  {
+   "case": "page | 10 beside 20, scale 1.3",
+   "same": 190,
+   "rejects": 122,
+   "ok": 45,
+   "not-run": 23
+  },
+  {
+   "case": "page | 20 beside 100, move 1",
+   "same": 190,
+   "rejects": 190
+  },
+  {
+   "case": "page | 20 beside 100, move 0.3",
+   "same": 190,
+   "rejects": 188,
+   "ok": 2,
+   "fewer draws": 2
+  },
+  {
+   "case": "page | 20 beside 100, scale 1.3",
+   "same": 190,
+   "rejects": 189,
+   "ok": 1,
+   "fewer draws": 1
+  },
+  {
+   "case": "page | 30 beside 150, move 1",
+   "same": 190,
+   "rejects": 190
+  },
+  {
+   "case": "page | 30 beside 150, move 0.3",
+   "same": 190,
+   "rejects": 190
+  },
+  {
+   "case": "page | 30 beside 150, scale 1.3",
+   "same": 190,
+   "rejects": 190
+  },
+  {
+   "case": "page | 40 beside 200, move 1",
+   "same": 190,
+   "rejects": 190
+  },
+  {
+   "case": "page | 40 beside 200, move 0.3",
+   "same": 190,
+   "rejects": 190
+  },
+  {
+   "case": "page | 40 beside 200, scale 1.3",
+   "same": 190,
+   "rejects": 190
+  }
+ ]
+}

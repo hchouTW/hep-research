@@ -19,3 +19,14 @@ Date 2026-12-28. Origin: `author` (answers of that day), `discovered` (driver `f
 | Q1: up to 5 more core-hours, beyond 1.5 times its card and from the 30% reserve, for its final checks (2026-12-28) | yes; Q1 only | author |
 | Q3: up to 3 more core-hours, beyond 1.5 times its card; I: up to 6 more, within its own limit; both from the 30% reserve (2026-12-28) | yes; these two only | author |
 | FIX-2: up to 4 more core-hours, beyond 1.5 times its card (22 in all), from the 30% reserve (2026-12-29) | yes; FIX-2 only | author |
+| Packages L, K and H, parked for the budget, are done after all (2026-12-29: "do three package L, K, H", after options with estimates). Limits from those estimates: L 17.6 core-hours in all, K 60, H 70, also from the 30% reserve | yes; these three only | author |
+| Total budget raised from 1,000 to 1,100 core-hours, for the packages L, K and H (2026-12-29: "allow use more core-hour", answer to exactly this question). Report at 80% of it (880) | yes | author |
+| P0 release branch: take in PR #540 and repeat the affected tests; no other session merges into `main` until the release is out (2026-12-29: "yes") | replaced by the next row | author |
+| Order of releases: the AMS-02 data of PR #540 first, as 0.95.0, by another session; then the hep-ml corrections as 0.96.0 (2026-12-29: "go ahead"). Not included: signatures, push, publication | yes | author |
+| Stop of 2026-12-29 ("stable finish current jobs. stop new jobs."), lifted on 2026-12-30 ("go ahead task") | done | author |
+| Order of releases, as reported by the author's other sessions on 2026-12-30: 0.95.0 AMS-02 data, 0.96.0 statistics, 0.97.0 trigger fixes with PR #544 and #545, then the hep-ml corrections | yes; replaces the row above | author |
+| WP-H: cluster jobs of its worker for the study and the broken variants, at most 20 core-hours in round 2 (2026-12-30) | yes | author |
+| WP-H: a second worker, with its cluster jobs, within the 70 core-hours of WP-H (2026-12-30: "yes, let a new worker take over H") | yes | author |
+| FIX-4: up to 7 core-hours in all, instead of 4.5 (2026-12-30) | yes | author |
+| Sign-off pack for 0.98.0, decisions 1 to 6 (2026-12-30: "agree with your recommendations"): sign the two S1 entries; release all eight corrections (choice A); no advisory for BDT-EVENT-KEY-FORM; S4 for BDT-KEY-COLUMN-LENGTH; older fault 1 first, then 2 and 3, the others later; number 0.98.0 | yes; the signatures and the waiver are made by the author with step 1 | author |
+| Decision 7, publishing 0.98.0 (steps 2, 3, 5 to 7) | done by the author only | author |

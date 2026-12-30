@@ -20,7 +20,7 @@ artifact differs from the validated model.
 |---|---|
 | C++ framework with ONNX Runtime (CMSSW, Athena and other experiment frameworks), Python services | ONNX via `torch.onnx.export(..., dynamo=True)` |
 | ROOT-based C++ code without an ML runtime | ONNX, then TMVA SOFIE (generates C++ inference code from the ONNX graph) |
-| FPGA trigger | hls4ml (from ONNX or a supported model description); see [ml-analysis.md](ml-analysis.md) |
+| FPGA trigger | hls4ml (from ONNX or a supported model description); see [ml-analysis.md](ml-analysis.md); check the quantized model as in [Comparing a quantized model](ml-analysis-validation-and-deployment.md#comparing-a-quantized-model) |
 | PyTorch-native C++ or Python deployment, ahead-of-time compiled | `torch.export` + AOTInductor (`.pt2` package) |
 | Same Python process, faster inference | `torch.compile` (not a portable artifact) |
 

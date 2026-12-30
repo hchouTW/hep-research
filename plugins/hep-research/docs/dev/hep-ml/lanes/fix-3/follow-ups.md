@@ -2,23 +2,25 @@
 
 ## How a parked lane comes back
 
-Commit 16d25efa7 took out the stubs, test modules, registrations, page sections and routes of H, K and L together.
+L is back since train 31, K since train 32. Commit 16d25efa7 took out the stubs, test modules, registrations, page sections and routes of H, K and L together.
 
-1. On the branch of the lane (new for H and K; `task/hep-ml-l` for L): `git revert --no-commit 16d25efa7`. Seven files conflict:
+1. On the branch of the lane (new for H and K; `task/hep-ml-l` for L): `git revert --no-commit 16d25efa7`. Ten files conflict (seven before train 27, which added
+   `tests.yml`; FIX-4 added the CHANGELOG and the capability matrix):
    - `lanes/fix-3/studies/parked_traces.py`, `docs/reference-inventory.{json,md}`, the README of the skill, `ml-analysis-training-and-data.md` and
      `ml-analysis.md`: take the present text. The old side would bring back the whole search section, which is now a page of its own.
-   - `tests/skills/hep_ml/test_interfaces.py`: **keep the class `ShippedFiles`**. The commit brought it in, so the revert takes it out, and `import re` with it
-     *without a conflict*: put the import back.
-2. The module lists merge without a conflict, with all three lanes. Take out what belongs to the two other lanes: script, test module, its names in
-   `.github/workflows/tests.yml`, `tools/optional_modules.json`, `tests/skills/test_cli_robustness.py`, `docs/capability-matrix.md`, CHANGELOG, page section and
-   route, and always `stub_problems` of `interface_checks.py`. The table says what is whose.
+   - `.github/workflows/tests.yml`: take the present text and add the test module of the lane to the job or jobs of the table below.
+   - `CHANGELOG.md`, `docs/capability-matrix.md`: take the present text and write the entry and the row of the lane by hand.
+   - `tests/skills/hep_ml/test_interfaces.py`: **keep the class `ShippedFiles`**. The commit brought it in, so the revert would take it out. Since train 27 this place
+     conflicts, before it was lost without a conflict. Check that `import re` is still there.
+2. What merges without a conflict comes back for all three lanes. Take out what belongs to the two other lanes: script, test module, its names in
+   `tools/optional_modules.json` and `tests/skills/test_cli_robustness.py`, page section and route, and always `stub_problems` of `interface_checks.py`. The table says what is whose.
 3. By hand, because the present text was taken: counts in README and CHANGELOG, the route in `ml-analysis.md`, and for H and K the page section. Then run
    `tools/skill_scripts.py`, `tools/reference_inventory.py` and `tools/capability_map.py --write`.
 4. `ShippedFiles` refuses the stub, so the built tool comes in with its registration. A search for the names of the two other tools must find nothing outside
    the records (`studies/parked_traces.py` also lists the lane that is back). Then `check_wiring`, `check_routing_static`, `test_interfaces`, `test_lane_p1`,
    `test_cli_robustness` and the tests of the lane.
 
-Tried once for L in a scratch clone, with the script, tests and page of c5dee5e57; 287 registered scripts, no
+Tried once for L in a scratch clone before train 27 (the list of conflicts above is newer: a trial merge on FIX-4, without the later steps), with the script, tests and page of c5dee5e57; 287 registered scripts, no
 trace of H and K, the checks of step 4 pass (43 tests of the lane). With the stub in place `test_no_script_is_a_stub` failed, as it must.
 
 | Lane | Script and test module | Page section and route | Also |

@@ -1,6 +1,6 @@
 {
  "map_version": "1.0.0",
- "source": "X3 of the upgrade work order; rebuilt from docs/capability-matrix.md, docs/routing-contract.md, the SKILL.md files and the work order's item list (the plan's 33-row map, section 3.4.1, could not be read in the implementing session)",
+ "source": "X3 of the upgrade work order; rebuilt from docs/capability-matrix.md, docs/routing-contract.md, the SKILL.md files and the work order's item list (the plan's 33-row map, section 3.4.1, could not be read in the implementing session); items WP-* are the work packages of the hep-ml strengthening task (docs/dev/hep-ml/hep-ml-task.md)",
  "capabilities": [
   {
    "id": "measurement-design",
@@ -456,6 +456,107 @@
    "v1": true,
    "items": [
     "ML1"
+   ]
+  },
+  {
+   "id": "ml-input-checks",
+   "capability": "Checks of a training table before training (sentinels, leakage, duplicates)",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-O"
+   ]
+  },
+  {
+   "id": "ml-hyperparameter-search",
+   "capability": "Hyperparameter search with grouped folds and a confirmation on unused events",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-G"
+   ]
+  },
+  {
+   "id": "ml-corrected-inputs",
+   "capability": "Simulated classifier inputs corrected to a control sample in data",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-Q"
+   ]
+  },
+  {
+   "id": "ml-score-application",
+   "capability": "Fold models applied to data and other samples, templates of systematic variations of a score",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-C",
+    "WP-E"
+   ]
+  },
+  {
+   "id": "ml-generated-samples",
+   "capability": "Report on a generated sample against full simulation",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-I"
+   ]
+  },
+  {
+   "id": "ml-sbi-diagnostics",
+   "capability": "Diagnostics of posterior draws and ratio estimates",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-J"
+   ]
+  },
+  {
+   "id": "ml-quantized-comparison",
+   "capability": "Comparison of a quantized model with its original from two score files",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-L"
+   ]
+  },
+  {
+   "id": "ml-null-and-injection-tests",
+   "capability": "Null and injection tests of a selection trained on data",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-K"
+   ]
+  },
+  {
+   "id": "ml-unfolding-training",
+   "capability": "Training side of unbinned unfolding (OmniFold): weights per event for every iteration",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-H"
+   ]
+  },
+  {
+   "id": "ml-detector-signals",
+   "capability": "Machine learning on detector signals, with a worked example on synthetic pulses",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-P"
    ]
   },
   {

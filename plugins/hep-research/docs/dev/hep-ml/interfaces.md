@@ -1,4 +1,8 @@
-# Interfaces, version 5
+# Interfaces, version 6
+
+Version 6: `one_population` in the split test (I5; FIX-5); the parts for lane L are back (I3), and so are the page section and the tool of lane K. Additions only.
+`weak_supervision_tests.py`: `--config` and `--out-dir` are required. `--background` is required unless the configuration has a `generator`; `--signal` only with
+`injection`. The stub of S1 required all four, so every call that was valid then still is.
 
 Version 5 (after JN-6): the parts for the parked lanes H, K and L are out (`score_pair_problems`, the file of another tool, their page sections); every other part is built,
 no script is a stub. One function for sentinels, `table_reader.sentinel_forms`.
@@ -34,7 +38,7 @@ factors. `write_ml_artifact.py` must accept the summary as before.
 ## I5: split test of `scripts/domain_shift_report.py` (lane N1)
 
 ```python
-split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pairs="all", same_group_kind=True) -> dict
+split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pairs="all", same_group_kind=True, one_population=False) -> dict
 ```
 
 - `Xr`, `Xt`: float arrays, rows by features, finite. `wr`, `wt`: non-negative weights. `gr`, `gt`: one group label per row
@@ -42,7 +46,14 @@ split_test(Xr, wr, gr, Xt, wt, gt, *, alpha, seed, classifier="logistic", pairs=
 - `alpha`: error rate of this test alone. The caller does the halving. `seed`: integer; the same inputs and seed give the same result.
 - `classifier`: `"logistic"` or `"bdt"` (needs the extra `bdt`). `pairs`: `"all"`, or a list of pairs of feature indices.
 - `same_group_kind`: a label that occurs in both samples goes to the same side in both. False when the two group columns
-  name different kinds of group.
+  name different kinds of group. False also asks for the test for missed groups (below) at every ratio of the numbers of groups; pass true when
+  both samples have groups of one kind. `correct_inputs.py` takes it from the user, default: true if both tables name the same group column; its
+  record states the value used.
+- `one_population`: the groups of both arguments are for certain draws from one population, such as two parts of one table; not for simulation
+  beside data. Needs `same_group_kind=True`, otherwise `InputError`. Adds the key `condition_for_few_groups`: `permutation`, `missed-groups` or
+  null (not needed, or no test). `p` and `critical_auc` include the permutation. With `permutation` also `permutation_draws` (integer; null if
+  there are too few ways to deal), and, if the mean group sizes differ by a factor of 2 or more, `group_size_ratio` (number) and
+  `group_size_note` (text).
 - The reference is class 0, the target class 1; AUC = P(score of target > score of reference), ties count half.
 
 | Returned key | Type | Meaning |
@@ -63,6 +74,9 @@ of test groups (1 / sum of the squared weight shares) and the training rows of e
 needed and what helps. `too-few-groups` also covers too few effective groups or degrees of freedom, and a critical AUC of 1 or more: such a test
 could not reject. `auc`, `auc_se`, `dof` and `critical_auc` may then have values, while `rejects`, `t` and `p` are null. So a consumer reads
 `status` first and never takes a test that did not run as "no shift".
+Test for missed groups (FIX-2): `too-few-groups` also when one sample has at least 1.5 times the effective groups of the other, or is the only one
+without groups, or the groups are of different kinds, and groups that the smaller sample missed could explain the difference. `p` is then the larger of
+both p-values at every level.
 
 A test that cannot run is returned as `"not-run"`; it is no exception. Bad input (shapes, non-finite values, negative
 weights, unknown option) raises `ValueError`. Every key is always present. No value is NaN or infinite.
@@ -211,7 +225,7 @@ Further optional fields of the summary, written by C2:
 
 A pattern without an entry is `domain: not-checked`. The scikit-learn backend writes the same fields; its models are not saved.
 
-## I3: scored sample (lanes C1 and D2; read by E)
+## I3: scored sample (lanes C1 and D2; read by E and L)
 
 One CSV file, one row per event, and a sidecar JSON file whose name is the CSV name with `.json` added (`scores.csv.json`).
 
@@ -259,6 +273,13 @@ two null if the run lacks them.
 | Use | Must be equal | May differ | Check |
 | --- | --- | --- | --- |
 | One template set (E) | `model_hash`, `calibration`, `fold_rule` | The events | `template_set_problems(paths)` |
+| A model and its quantized version, event by event (L) | The ids, as sets of text; with two sidecars also `score_kind`, `score_columns` and `fold_rule` | `model_hash` and `calibration`, which L reports; the order of the rows | `score_pair_problems(first, second)` |
+
+L also takes a file of another tool, without a sidecar. That file needs the columns `id` (unique) and `score`; an empty score is a missing
+one, other columns are ignored unless the user names them. L then compares `score` only, reports the hash of the file with
+`model_hash: null` and `calibration: null`, and names the file as "without a sidecar". What the sidecar would have said (score kind, fold
+rule) is not assumed to be equal: L reports it as not checked. A sidecar that exists must fit its file, otherwise exit 2. A calibrated
+score is compared only when both files have one. Fixture without a sidecar: `scored_sample_other_tool.csv`.
 
 ## I4: split manifest with `assignment` (lane O2)
 
@@ -460,6 +481,8 @@ Each lane edits only its own heading (level 2) in a shared page. The headings ar
 | `ml-analysis-decorrelation-and-systematics.md` | Systematic variations as templates | E |
 | | Correcting simulated inputs to data | Q1 |
 | `ml-analysis-training-and-data.md` | Input checks before training | O1 |
+| | Null and injection tests | K |
+| `ml-analysis-validation-and-deployment.md` | Comparing a quantized model | L |
 | `hyperparameter-search.md` | Running a hyperparameter search | G |
 | `data-strategy.md` | Training labels from data | Q3 |
 | `fast-simulation-validation.md` | Validation report | I |

@@ -57,7 +57,9 @@ The options, in rough order of preference:
 2. **Remove the negative weights before training** with a method that preserves the distributions: positive
    resampling (Andersen et al., EPJC 80 (2020) 1007, arXiv:2005.09375), cell resampling (Andersen & Maier, EPJC 82
    (2022) 433, arXiv:2109.07851), or a neural resampler (Nachman & Thaler, PRD 102 (2020) 076004,
-   arXiv:2007.11586). Train on the resampled sample; evaluate with the original signed weights.
+   arXiv:2007.11586). Train on the resampled sample; evaluate with the original signed weights. With many negative
+   weights and many features the cells become wide and the training loses separation: for sWeights with 37% negative weights 0.018 in AUC with
+   20 features and 0.003 with 4 (synthetic samples, [data-strategy.md](data-strategy.md), "sWeights as training weights"). Compare on test events.
    Resample each class on its own and only inside the training part of each fold: a cell that reaches into the test or validation
    events carries their weights into the training. `scripts/train_bdt.py --negative-weights resample` does this per fold
    ([multivariate-analysis-bdt-nn.md](multivariate-analysis-bdt-nn.md), "Resampled training weights and user-supplied folds").

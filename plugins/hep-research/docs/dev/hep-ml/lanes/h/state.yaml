@@ -54,6 +54,8 @@ after_review_4:
   H4-m1: {change: "a simulation with fewer effective events than the data is inconclusive without replicas of the simulation", result: studies/size-rule-result.json, X2: "NOT MET with this rule and only because of it: 218 of 371 good results lost (59%, limit 35%), 0 of 153 ok beyond", X5: met, W4b: met, others: no toy changes}
   H4-m2: {change: "field ok_covers in the report, sentence in the help"}
   X1: {ruling: "condition at fault, not the tool; stays recorded as not met"}
+  broken_variants: "the 6 new ones caught (login node), control passes; the 92 others not again"
+  take_in: "integration branch after train 33; the driver stopped at tests.yml, CHANGELOG.md and the README of the skill, merged by hand: present text, lane H added. Lists and names in lanes/fix-4/studies adapted"
 open_points:
   - the coverage study is one toy model at 1, 3 and 5 iterations; no claim
   - see follow-ups.md

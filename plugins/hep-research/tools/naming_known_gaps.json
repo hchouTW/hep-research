@@ -742,8 +742,6 @@
   "naming.common.vocabulary|N1:skills/hep-ml/assets/transformer_classifier.py#TransformerBlock/ff": 1,
   "naming.common.vocabulary|N1:skills/hep-ml/scripts/estimate_training_memory.py#<module>/BYTES_PER_GB": 1,
   "naming.common.vocabulary|N1:skills/hep-ml/scripts/serving_capacity.py#<module>/replica_capacity_qps": 1,
-  "naming.common.vocabulary|N1:skills/hep-ml/scripts/train_bdt.py#<module>/Skl": 1,
-  "naming.common.vocabulary|N1:skills/hep-ml/scripts/train_bdt.py#<module>/js_distance": 1,
   "naming.common.vocabulary|N1:skills/hep-statistics/scripts/bayes_calibration.py#<module>/SBC": 1,
   "naming.common.vocabulary|N1:skills/hep-statistics/scripts/bayes_calibration.py#<module>/sbc": 1,
   "naming.common.vocabulary|N1:skills/hep-statistics/scripts/li_ma_significance.py#<module>/li_ma_significance": 1,

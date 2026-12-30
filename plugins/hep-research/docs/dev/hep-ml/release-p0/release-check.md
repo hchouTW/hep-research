@@ -10,8 +10,9 @@ regenerated.
 
 | Check | Result |
 |---|---|
-| unit tests of the P0 branch before the merge with 0.93.0, `fb8f6e83d`, Slurm | 16,266 tests, 3 failed, 422 skipped; the failures (a list of scripts, a folder name in an advisory) were repaired in `9f94bc441` and their two shards repeated: pass |
-| static checks of the pull request branch, `4802c24b5`, Slurm | pass |
+| all unit tests on the merge with main, `acdfe993d`, Slurm | 17,880 tests, 463 skipped, 1 failed: the job `ledger-evidence` did not install xgboost and scikit-learn; corrected in `299ca6f85` |
+| tests without the AMS part, tests with the BDT and PyTorch backends required, behavior evaluations, `acdfe993d`, Slurm | pass |
+| static checks, the hep-ml and tool tests, the evidence of the eight entries as in `ledger-evidence`, on the head of the pull request branch, `299ca6f85`, Slurm | pass |
 | CI on PR #{PR} at its head | pass before its merge |
 | CI on main at `{MERGE}` | pass before the release commits |
 | ledger and advisory tests and `scifix_advisories.py check` on the release edits | pass |

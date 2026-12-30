@@ -24,11 +24,12 @@ The index of tasks this skill owns that have no row of their own in `SKILL.md`:
 |---|---|
 | Event weights: class balancing and the prior, negative weights (NLO, sWeights, subtraction) | [weights](ml-analysis-weights.md) |
 | Mass sculpting and decorrelation; simulation-to-data differences, corrected inputs (`correct_inputs.py`), templates of variations (`score_systematics.py`) | [decorrelation and systematics](ml-analysis-decorrelation-and-systematics.md) |
+| Which labels to train on, labels from data (control samples, sWeights, tag and probe) | [data-strategy.md](data-strategy.md) |
 | Input validation before training (`check_training_inputs.py`); pre-training freeze, training on data and blinding | [training and data](ml-analysis-training-and-data.md) |
-| Validation (overtraining, device and precision migration); deployment in experiment software and triggers | [validation and deployment](ml-analysis-validation-and-deployment.md) |
+| Validation (overtraining, device and precision migration); deployment in experiment software and triggers (`compare_quantized_scores.py`) | [validation and deployment](ml-analysis-validation-and-deployment.md) |
 | ML systematics: which ML uncertainty enters the measurement, systematic-aware training | [uncertainty-and-calibration.md](uncertainty-and-calibration.md) ("When an ML uncertainty is a measurement systematic"); [decorrelation and systematics](ml-analysis-decorrelation-and-systematics.md), "Parameterized and systematic-aware training" |
 | Hyperparameter search: grouped or nested cross-validation, seeds, search budget (`search_hyperparameters.py`) | [training and data](ml-analysis-training-and-data.md), "Hyperparameter search"; [running one](hyperparameter-search.md); [training-at-scale.md](training-at-scale.md) |
-| Anomaly detection and weak supervision (CWoLa, CATHODE, autoencoders), training on data | [training and data](ml-analysis-training-and-data.md), "Weak supervision and anomaly detection" and "Training on data and blinding" |
+| Anomaly detection and weak supervision (CWoLa, CATHODE, autoencoders; `weak_supervision_tests.py`), training on data | [training and data](ml-analysis-training-and-data.md), "Weak supervision and anomaly detection" and "Training on data and blinding" |
 | "Is this improvement real?": ablations, seed variance, model comparison | [ablation-and-design-review.md](ablation-and-design-review.md); `scripts/compare_model_runs.py` |
 | Interpretability of a physics model | [interpretability-and-explainability.md](interpretability-and-explainability.md) |
 | Learned density ratio reweighting stored MC (simulator calibration): cross-fitting, probability calibration, prior ratio, effective sample size; boundary to SBI | [learned-density-ratio-reweighting.md](learned-density-ratio-reweighting.md) |

@@ -1,0 +1,12 @@
+valid --seed 30101 --runs 500
+pooled --seed 30102 --runs 500 --depth 1
+folds --seed 30103 --runs 500 --depth 1
+sensitivity --seed 30106 --runs 200 --fractions 0.01 0.02 0.04 0.08
+turn-on --seed 30104 --runs 200
+stress --seed 30108 --runs 100 --fractions 0.2 0.5 1
+sculpting --seed 30105 --runs 100 --amount 0.5
+no-folds --seed 30107 --runs 100
+valid --seed 31000 --runs 100 --repeat 10
+valid --seed 31010 --runs 100 --repeat 10
+valid --seed 31020 --runs 100 --repeat 10
+valid --seed 31030 --runs 100 --repeat 10

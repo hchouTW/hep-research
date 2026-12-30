@@ -377,7 +377,7 @@ subdetectors at random in training covers rare patterns, but it is wrong for the
 - Contamination of the tag is a label error. A constant admixture of the other species, equal in all inputs, keeps the
   ordering of the output but not its probabilities; an admixture that varies with momentum, or a third species, changes both.
   Measure the purity in the bins of training. The general subject is
-  [training labels from data](ml-analysis-decorrelation-and-systematics.md#training-labels-from-data); selection of the samples:
+  [training labels from data](data-strategy.md#training-labels-from-data); selection of the samples:
   [control samples by environment](../../hep-detector/references/multisample-pid-and-reference-pdfs.md#control-samples-by-environment).
 
 ### Efficiency and misidentification in data
@@ -419,8 +419,8 @@ A network that turns simulated deposits into samples, hits or charges is a condi
   Keep the filter as fallback for flagged pulses.
 - Pedestal, scale and flags belong to the [exported model](export-and-deployment.md).
 - Test the quantized network in bins of amplitude: rounding matters most for small pulses, the largest can overflow the
-  number format, and the predicted σ needs its own pull test
-  ([deployment in triggers](ml-analysis-validation-and-deployment.md#deployment-in-experiment-software-and-triggers)).
+  number format, and the predicted σ needs its own pull test:
+  [Comparing a quantized model](ml-analysis-validation-and-deployment.md#comparing-a-quantized-model).
 - Monitor pedestal, gain, pulse shape, pile-up level, the autocorrelation in random triggers and the fraction of flagged
   pulses, per channel and period.
 
