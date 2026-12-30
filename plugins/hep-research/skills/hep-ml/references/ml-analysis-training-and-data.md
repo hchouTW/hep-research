@@ -201,7 +201,7 @@ was found; 3: nothing was found, but a check could not run or covers a part of t
 
 | Finding | What it means | What to do |
 | --- | --- | --- |
-| `usual-default`, `far-spike` | -999, -1 or a like value stands for "not there" | Declare it with `--missing-values`; -999.9 also matches its float32 form, and `declared_without_rows` lists a declaration that matches nothing. For a BDT give it as `missing_values`; a network needs a fill value from the training split and an indicator |
+| `usual-default`, `far-spike` | -999, -1 or a like value stands for "not there" | Declare it with `--missing-values`; -999.9 also matches its float32 form, and `declared_without_rows` lists a declaration that matches nothing. For a BDT give it as `missing_values`; a network needs a fill value from the training split and an indicator, which `assets/train_classifier.py --missing-values` makes |
 | `repeated-extreme`, `repeated-value` | One exact value is far more frequent than the values next to it: clipping, a filled-in zero, a saturated channel | Look at its origin. If it is real (an isolation of exactly 0), declare it with `--real-values` |
 | `constant`, `class-only` | A feature that does not vary, or does not vary within one class, such as a variable that only simulation fills | Remove it |
 | `implausibly-strong` | One feature alone separates a class (AUC of at least 0.99) | Find out how it is computed. Truth information, or a selection that differs between the classes, is the usual cause. For a feature that is this strong for a known reason use `--accept-features`; the report lists it |

@@ -35,7 +35,9 @@ statistical baseline next to each value: the JSD between two random halves of th
   PRL 125 (2020) 122001, arXiv:2001.05310). Cost is O(B²) per batch, the penalty needs batches of several hundred
   events, and it should be computed in float32 even under mixed precision ([mixed-precision.md](mixed-precision.md)). Use |w| inside the penalty; distance
   correlation is not defined for signed weights. Training on |w| decorrelates the |w|-weighted background, so check
-  the sculpting afterwards with the signed weights. Implementation: `assets/hep_losses.py` (`disco_penalty`).
+  the sculpting afterwards with the signed weights. In the trainer:
+  `assets/train_classifier.py --disco-lambda LAMBDA --protected-column mass`, which also trains the reference without the penalty; the
+  penalty alone is `disco_penalty` in `assets/hep_losses.py`.
 - **Moment decomposition (MoDe):** constrains the score's conditional distribution to a chosen order in mass (flat,
   linear, ...). This allows controlled rather than zero dependence (Kitouni et al., JHEP 04 (2021) 070,
   arXiv:2010.09745).
@@ -49,7 +51,8 @@ objective does not itself establish independence; the measured sculpting on inde
   a grid of θ. One network then interpolates between grid points (Baldi et al., EPJC 76 (2016) 235,
   arXiv:1601.07913). Background events have no θ: assign each one a θ drawn from the signal training distribution,
   otherwise θ itself identifies the class. Validate at θ points held out from training, and never extrapolate beyond
-  the grid (declare it as the training domain).
+  the grid (declare it as the training domain). `assets/train_classifier.py --parameter-columns NAME` draws the background
+  parameters, reports the AUC per grid point and records the range, which `assets/inference.py` checks.
 - **Nuisance-aware training:**
   - **Augmentation:** train on systematic variations so the score is less sensitive to them.
   - **Parameterization:** give the nuisance ν as an input, for later profiling.
