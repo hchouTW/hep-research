@@ -9,7 +9,9 @@ Software checks establish contract consistency only, not physical validity.
   lies 1/2 above its minimum. They exist too where the best fit lies on the kink at theta = 0 and there is no Hessian error. New warning `two-errors` (with
   `sigma_mu_sides`) where the two sides of such a kink have errors that differ by more than 10 %: `sigma_mu` lies between them (+20 % and -1 %: 1.30, the sides
   4.46 and 0.93). mu_hat and `sigma_mu` are unchanged, unless the search for the errors finds a lower minimum: then the fit is repeated from there. Such a fit takes
-  about a second, up to half a minute with eight nuisances.
+  about a second, half a minute with eight nuisances, in rare cases more than a minute. A side without a certified end is null, with the warning `error-side-missing`.
+- The search for other minima (`core/stats/minima.py`) no longer stops with a traceback (`-inf + inf in fsum`) where a slope is near the largest double: such a point counts as outside
+  the domain. Accepted results do not change.
 - Records only: 17 signed ledger entries of 0.96.0 no longer say "Not signed off" in their notes; the follow-up on the macOS run of `g4sim_digi` is closed (it passed).
 
 ## 0.96.0 (2026-12-29)

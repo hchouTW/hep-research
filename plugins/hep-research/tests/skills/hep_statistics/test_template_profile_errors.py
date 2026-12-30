@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "skills" / "hep-statistics" / "scripts" / "syst_templates.py"
@@ -34,7 +35,7 @@ def run_fit(bins, nuisances, *options, applicability=None):
             declared.write_text(json.dumps(applicability))
             options = (*options, "--applicability", str(declared))
         done = subprocess.run([sys.executable, str(SCRIPT), "fit", "--input", str(path), "--compare-on", "observed", *options],
-                              capture_output=True, text=True, check=False)
+                              capture_output=True, text=True, check=False, timeout=300)
     return done.returncode, json.loads(done.stdout)
 
 
@@ -130,6 +131,15 @@ class ProfileErrors(unittest.TestCase):
         self.assertEqual(code, 0, narrow)
         wide, narrow = wide["result"]["mu_errors"], narrow["result"]["mu_errors"]
         self.assertLess(narrow["minus"], 0.8 * wide["minus"])
+
+    def test_a_side_without_an_end_is_named(self):
+        module = {"__name__": "syst_templates_under_test", "__file__": str(SCRIPT)}
+        exec(compile(SCRIPT.read_text(), str(SCRIPT), "exec"), module)
+        doc = {"bins": ONE_BIN, "nuisances": [UNEQUAL], "cl": 0.95}
+        with mock.patch.object(module["iv"], "_crossing", lambda g, start, step, limit, direction, *a: (start + 1, False, direction > 0)):
+            out = module["op_fit"](module["Run"]("fit", compare_on="observed"), doc)
+        self.assertIsNone(out["result"]["mu_errors"]["minus"])
+        self.assertTrue([w for w in out["warnings"] if w.startswith("error-side-missing") and "minus" in w])
 
     def test_a_smooth_set_has_no_curve_errors(self):
         code, out = run_fit(ONE_BIN, [norm("a", "code4", 1.1, 0.9)])

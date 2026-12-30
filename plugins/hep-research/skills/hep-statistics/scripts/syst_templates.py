@@ -284,6 +284,8 @@ SIDES_DIFFER = 1.1  # [Proposal] ratio of the errors of the two sides of a kink 
 SIDES_NOTE = ("two-errors: the best fit lies at 0 of {}, where its piecewise interpolation (code0 or code1) changes its slope: the error of mu is {:.4g} "
               "or {:.4g}, depending on the side, and sigma_mu = {:.4g} lies between them. Quote the lower and the upper error (mu_errors of the "
               "operation fit); a change given in units of sigma_mu depends on this choice")
+NO_END_NOTE = ("error-side-missing: no value for {} of mu_errors: a fit at a fixed mu could not be certified there, or an expected yield is not positive. "
+               "Do not take the other side for it")
 PROFILE_LEVEL = 0.5  # rise of the profile -ln L at the ends of the errors of mu
 PROFILE_TOL = 1e-4   # deviation of the rise there at which the search for an end stops, relative to the level (half of it in the error)
 
@@ -579,7 +581,11 @@ def op_fit(run: Run, doc: dict) -> dict:
                 else:
                     r["ok"] = False
                     r["reasons"].append("global_above_conditional")
-    return {"operation": "fit", "settings": _settings(run), "result": {**_public(r), **({"mu_errors": errors} if errors else {})}}
+    out = {"operation": "fit", "settings": _settings(run), "result": {**_public(r), **({"mu_errors": errors} if errors else {})}}
+    missing = [key for key in ("minus", "plus") if errors and errors[key] is None and f"{key}_at_bound" not in errors]
+    if missing:
+        out["warnings"] = [NO_END_NOTE.format(" and ".join(missing))]
+    return out
 
 
 # --------------------------------------------------------------------------------------------- positivity

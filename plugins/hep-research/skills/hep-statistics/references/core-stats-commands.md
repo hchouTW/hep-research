@@ -2058,8 +2058,9 @@ the treatment, and the change in units of sigma_mu.
   `plus`, the distances at which -ln L, minimized over the nuisances, lies 1/2 above its minimum. They exist too where the best fit lies on
   the kink at theta = 0 and there is no Hessian error (`sigma_mu` null, warning `no-error`). Where the up and down sides of such a kink have
   errors that differ by more than 10 % `[Proposal]`, the warning `two-errors` gives both (`sigma_mu_sides`), because sigma_mu lies between
-  them: quote `minus` and `plus`. A side is null where mu reaches `--poi-lower` first (`minus_at_bound`). About a second for a few
-  nuisances, up to half a minute for eight.
+  them: quote `minus` and `plus`. A side is null where mu reaches `--poi-lower` first (`minus_at_bound`), or
+  where a fit at fixed mu could not be certified (warning `error-side-missing`; 0.1 % of the sides in random sets). Usually a second for a
+  few nuisances, for eight about half a minute, in rare cases more than a minute.
 - `positivity`: the minimum expected content of each sample in each bin over the box |theta| <= A (A the declared
   bound, else `--range`, default 5 `[Proposal]`), per nuisance and jointly. The shape shifts are additive and
   separable, so the joint minimum is exact. It also gives `safe_symmetric_bound`, the largest box in which every
