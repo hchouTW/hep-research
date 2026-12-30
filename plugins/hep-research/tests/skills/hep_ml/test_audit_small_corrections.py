@@ -76,6 +76,22 @@ class SmallSeedComparisonTests(unittest.TestCase):
                     self.assertAlmostEqual(cmr.student_t_quantile(p, df) / expected, 1.0, delta=1e-8)
                     self.assertAlmostEqual(cmr.student_t_quantile(q, df) / -expected, 1.0, delta=1e-8)
 
+    def test_student_t_quantile_against_the_integral_of_the_density(self):
+        """Symbolic: SymPy integrates its own Student density from t to infinity; at the quantile this is the tail probability."""
+        try:
+            import sympy
+            from sympy.stats import StudentT, density
+        except ImportError:
+            self.skipTest("SymPy not installed")
+        t, x = sympy.symbols("t x", positive=True)
+        for df in range(1, 7):
+            tail = sympy.integrate(sympy.simplify(density(StudentT("T", df))(x)), (x, t, sympy.oo))
+            for q in (1e-2, 5e-5, 1e-8, 2.0 ** -39):
+                p = 1.0 - q
+                with self.subTest(df=df, q=q):
+                    found = tail.subs(t, sympy.Rational(cmr.student_t_quantile(p, df))).evalf(40)
+                    self.assertAlmostEqual(float(found / sympy.Rational(1.0 - p)), 1.0, delta=1e-7)
+
     def test_student_t_quantile_far_tails_against_scipy(self):
         """Independent implementation: scipy.stats.t.isf."""
         from scipy import stats
