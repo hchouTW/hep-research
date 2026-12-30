@@ -3442,5 +3442,43 @@
   "verification_strength": "page",
   "numeric_quotation_allowed": true,
   "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2555",
+  "claim": "For two classes with normal distributions of equal covariance, the area under the ROC curve of the linear discriminant is 1 - int Phi(v - d) phi(v) dv, where d is the difference of the projected means in units of the projected standard deviation.",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2535"
+  ],
+  "location": "arXiv:2507.18307v2 equation after eq. (4), p. 5",
+  "scope": {
+   "text": "AUC of the toy in test_train_bdt.py (BDT-WEIGHT-SCALE)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
+ },
+ {
+  "id": "scifix:C2556",
+  "claim": "The median discovery significance of a counting experiment with known background is sqrt(2 ((s + b) ln(1 + s/b) - s)).",
+  "claim_types": [
+   "general_method"
+  ],
+  "support_kind": "general_method",
+  "evidence_status": "general-method",
+  "source_ids": [
+   "scifix:S2526"
+  ],
+  "location": "arXiv:1007.1727v3 eq. (97), p. 26",
+  "scope": {
+   "text": "Asimov objective of train_bdt.py (BDT-ASIMOV-TIED-SCORES)"
+  },
+  "verification_strength": "page",
+  "numeric_quotation_allowed": true,
+  "last_reviewed": "2026-12-28"
  }
 ]

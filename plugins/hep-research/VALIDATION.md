@@ -12313,6 +12313,206 @@ Passing checks show software consistency, not physical validity.
 Release manifest: `release-manifests/0.97.0.json` is generated from a `git archive HEAD:plugins/hep-research` export of
 the release branch after this section, and verified on that export.
 
+## BDT-WEIGHT-SCALE (2026-12-28, E6): sci-fix, train_bdt.py, training weights
+
+Parent `23a1889b5`, fix `bbe5c2340`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_reach_the_analytic_auc` | analytic | fail (AssertionError: 0.4973998200121411 != 0.7952066379396372 within 0.015 delta (0.2978068179274961 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_small_weights_agree_with_scikit_learn_called_directly` | independent-implementation | fail (AssertionError: 0.4973998200121411 != 0.7922786837981513 within 0.01 delta (0.29487886378601014 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_constant_factor_on_the_weights_changes_nothing` | invariant or behavioral | fail (AssertionError: {'learning_rate': 0.1, 'max_depth': 2, 'n_estimators': 40} != {'learning_rate': 0.1, 'max_dept) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_constant_features_fail_and_leave_no_summary` | invariant or behavioral | fail (AssertionError: Tuples differ: (0, 'ok') != (1, 'failed')) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_fold_smaller_than_the_leaf_size_fails` | invariant or behavioral | fail (AssertionError: Tuples differ: (0, 'ok') != (1, 'failed')) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_reach_the_analytic_auc` | analytic | fail (AssertionError: 0.49739982001217686 != 0.7952066379396372 within 0.015 delta (0.29780681792746033 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_small_weights_agree_with_scikit_learn_called_directly` | independent-implementation | fail (AssertionError: 0.49739982001217686 != 0.7922786837981513 within 0.01 delta (0.2948788637859744 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_constant_factor_on_the_weights_changes_nothing` | invariant or behavioral | fail (AssertionError: 0.43244487047195435 not less than 1e-06) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_constant_features_fail_and_leave_no_summary` | invariant or behavioral | fail (AssertionError: Tuples differ: (0, 'ok') != (1, 'failed')) | pass | no | E6 |
+
+- mutant (revert), training weights not divided by their mean: killed by 6 test(s)
+- mutant (other), division by a plain mean, no rounding to float32: killed by 1 test(s)
+- mutant (other), early-stopping weights without the class factors and the scale: killed by 2 test(s)
+- mutant (other), a model without a split is accepted: killed by 2 test(s)
+- mutant (other), run_summary.json of an earlier run is not removed: killed by 2 test(s)
+- mutant (other), the mean includes the rows that --negative-weights drop leaves out: killed by 2 test(s)
+- mutant (other), the warning uses the first instead of the selected grid point: killed by 1 test(s)
+
+## BDT-ASIMOV-TIED-SCORES (2026-12-28, E6): sci-fix, train_bdt.py, objective asimov
+
+Parent `bbe5c2340`, fix `fb2adb5cf`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_every_small_sample_equals_the_brute_force_maximum` | exhaustive | fail (AssertionError: scores (0, 0, 0), labels (0, 1, 0): 0.8789702624320013 instead of 0.6578682608615393) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_all_scores_tied_gives_the_closed_form` | analytic | fail (AssertionError: 405.24958756334877 != 87.9 within 0.005 delta (317.3495875633488 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::AsimovCut::test_permuted_rows_give_the_same_significance` | invariant or behavioral | fail (AssertionError: 37 != 1) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::AsimovSelection::test_the_row_order_does_not_change_the_selected_model` | invariant or behavioral | fail (AssertionError: {'learning_rate': 0.1, 'max_depth': 1, 'n_estimators': 3} != {'learning_rate': 0.1, 'max_depth) | pass | no | E6 |
+
+- mutant (revert), a cut after every event in file order: killed by 4 test(s)
+- mutant (other), the cut at the first instead of the last event of a tie: killed by 2 test(s)
+- mutant (other), sums in file order within a tie: exact equality under permutation is lost: killed by 1 test(s)
+- mutant (other), asimov_min_background_neff is not applied in the selection: killed by 1 test(s)
+
+## BDT-EVENT-KEY-FORM (2026-12-28, E6): sci-fix, train_bdt.py, folds from event keys
+
+Parent `fb2adb5cf`, fix `df4f87dd4`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_the_stored_form_of_the_keys_does_not_matter` | invariant or behavioral | fail (AssertionError: other folds or scores) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_large_event_numbers_fill_every_fold` | invariant or behavioral | fail (AssertionError: 3 != 0, status incomplete) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::EventKeys::test_folds_around_two_to_the_53_are_exact` | exhaustive | fail (AssertionError: 1024 != 0 : events in a wrong fold) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_the_stored_form_of_the_keys_does_not_matter` | invariant or behavioral | fail (AssertionError: other folds or scores) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_large_event_numbers_fill_every_fold` | invariant or behavioral | fail (AssertionError: 3 != 0, status incomplete) | pass | no | E6 |
+
+- mutant (revert), integers parsed through float: killed by 3 test(s)
+- mutant (other), keys hashed as written: killed by 2 test(s)
+
+The largest input tried, 1,000,000 rows with 4 features, 2 folds and 60 trees of depth 3 on one core: XGBoost 33.1 s and 0.77 GB (before the fixes 32.5 s,
+0.84 GB), scikit-learn 16.8 s and 0.72 GB (16.6 s, 0.79 GB). Two studies ran once and are not in CI: 240 cases of the scale invariance (60 seeds, both
+backends, unit and spread weights, factors 1e-8 to 1e3) with score differences of 0.0, and 6,371,846 cases of the Asimov maximum against brute force.
+
+## BDT-KEY-COLUMN-LENGTH (2026-12-28, E6): robust-fix, train_bdt.py, length of the event-number columns
+
+Parent `cb32ac4aa`, fix `e0851de9a`; the test file of `d375c20a2` was copied into both trees. On the parent 590 rows for 600 labels end in an IndexError
+(exit 1, no JSON); 610 rows end in an IndexError with one key column and in status `ok` with two.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_key_column_of_another_length_is_refused` | invariant or behavioral | fail (assertion) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_key_column_of_another_length_is_refused` | invariant or behavioral | fail (assertion) | pass | no | E6 |
+
+## BDT-KEY-COLUMN-SCALAR (2026-12-28, E6): robust-fix, train_bdt.py, event-number column that is a single value
+
+Parent `16d15b029`, fix `d375c20a2`; the test file of the fix was copied into the parent tree. On the parent all six cases end in a TypeError (exit 1, no
+JSON).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt.py::SklearnBackend::test_a_scalar_key_column_is_refused` | invariant or behavioral | fail (assertion) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_a_scalar_key_column_is_refused` | invariant or behavioral | fail (assertion) | pass | no | E6 |
+
+## DOMAIN-SHIFT-CORRELATION-BLIND (2026-12-28, E6): sci-fix, domain_shift_report.py, classifier test
+
+Parent `33407bfa9`, fix `b4d2a2920`, advisory SFA-2026-137. SYNTHETIC data only. The follow-up commits came from five review rounds.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_auc_agrees_with_the_likelihood_ratio` | independent-implementation | fail (assertion: AUC 0.501 against 0.635 and 0.501 against 0.759) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::CorrelationChangeOracle::test_change_of_correlation_is_a_shift` | invariant or behavioral | fail (assertion: `shift_detected` false) | pass | no | E6 |
+
+- mutant (revert), no products of pairs: killed by 2 listed test(s)
+- mutant (other), degrees of freedom from the total number of groups: killed by 1 listed test(s)
+
+Toys at 5% nominal without groups: a correlation of 0.1 in one pair at 20,000 rows per sample is found in 100, 100 and 76 of 100 comparisons with 2, 5 and
+20 features; equal samples are called shifted in 15, 27 and 20 of 400.
+
+## DOMAIN-SHIFT-GROUPS-AS-ROWS (2026-12-28, E6): sci-fix, domain_shift_report.py, p-values on grouped data and with ties
+
+Parent `b4d2a2920`, fix `e787e9495`, advisory SFA-2026-138. SYNTHETIC data only. The test of a flag in single rows also fails by assertion on the released script
+(`33407bfa9`).
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_enumeration_of_all_resamples` | exhaustive | fail (assertion: 0.948 against 0.703, 0.0001 against 0.117) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_of_one_population_in_runs` | invariant or behavioral | fail (assertion: 19 of 40, limit 8) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_p_value_agrees_with_the_t_test_of_the_runs` | independent-implementation | fail (assertion: 0.270 against 0.457) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_one_large_run` | invariant or behavioral | fail (assertion: 99 of 100, limit 17) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_rare_value_in_runs_is_found` | invariant or behavioral | fail (assertion: 3 of 12 found, at least 9 asked) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_change_of_a_flag_in_single_rows_is_found` | invariant or behavioral | fail (assertion: 0 of 12 found by the distance, at least 11 asked) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_no_shift_is_not_reported_without_the_power_to_see_one` | invariant or behavioral | pass | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_few_dominating_rows` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupedDataOracle::test_false_alarms_with_a_rare_value` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_false_alarms_with_a_value_that_groups_share` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsInOneSampleOracle::test_real_changes_beside_single_rows_are_found` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::UnequalNumbersOfGroupsOracle::test_false_alarms_beside_many_small_groups` | invariant or behavioral | pass | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::UnequalNumbersOfGroupsOracle::test_real_changes_beside_many_small_groups_are_found` | invariant or behavioral | fail (assertion: a flag in 1% against 5% of the rows not found) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::GroupsOfDifferentKindsOracle::test_false_alarms_of_files_beside_runs` | invariant or behavioral | error (the options for the group column of one sample do not exist) | pass | no | E6 |
+
+- mutant (revert), row-level p-values on grouped data: killed by 3 listed test(s)
+- mutant (other), group bootstrap without the row-level condition: killed by 1 listed test(s)
+- mutant (other), row-level condition from the Kolmogorov distribution: killed by 1 listed test(s)
+- mutant (other), weights taken as independent of the feature: killed by 1 listed test(s)
+- mutant (other), single rows beside groups without the minimum of effective rows: killed by 1 listed test(s)
+- mutant (other), resamples not centred: killed by 1 listed test(s)
+- mutant (other), change of the distribution without leaving the group out: killed by 1 listed test(s)
+- mutant (other), minimum degrees of freedom not applied: killed by 1 listed test(s)
+- mutant (revert), distances without the test for missed groups: killed by 2 listed test(s)
+- mutant (revert), split test without the test for missed groups: killed by 2 listed test(s)
+- mutant (other), rows counted instead of groups: killed by 1 listed test(s)
+- mutant (other), laws of the groups limited to the fractions seen: killed by 1 listed test(s)
+- mutant (other), an undecided distance counts as no shift: killed by 1 listed test(s)
+- mutant (revert), two grouped samples without the test for missed groups: killed by 2 listed test(s)
+- mutant (other), ratio of the plain instead of the effective numbers of groups: killed by 1 listed test(s)
+- mutant (other), rows of the larger grouped sample counted as single rows: killed by 1 listed test(s)
+- mutant (other), weights that depend on the content of a group not used: killed by 1 listed test(s)
+- mutant (revert), kind of the groups not used: killed by 2 listed test(s)
+- mutant (revert), kind of the groups not used in the split test: killed by 1 listed test(s)
+- mutant (other), condition at every ratio also for one column name: killed by 1 listed test(s)
+
+On `9f94bc441`, the version before, the test of a value that whole groups share fails by assertion (18, 13 and 13 false alarms of 40, limit 8). The likelihood ratio
+of that test equals a direct maximisation with SciPy (SLSQP) over the laws of the group fractions (`GroupsInOneSampleOracle::test_ratio_equals_the_direct_maximum`; no parent record, the function is new).
+On `b9c889c09`, where the condition held for groups in one sample only, the test with 600 small groups beside 40 fails by assertion (17 and 13 false alarms of 40, limit 8). With a free law for both samples the ratio
+equals the direct maximisation too (`UnequalNumbersOfGroupsOracle::test_ratio_of_two_free_laws_equals_the_direct_maximum`).
+On `adb390a9a`, which did not use the two names of the group columns, the test with 40 files beside 40 runs fails by assertion (19 false alarms of 40, limit 8).
+
+In all, 63 of 63 broken variants of the script are caught by its test module (at `6e656c4fe`), and 52 of 52 of the lines for missed groups in one or both samples. False alarms at 5% nominal, limit 10%:
+
+| Case | Result |
+|---|---|
+| 20 runs of 100 rows, offsets 0, 0.3 and 1, with and without weights, both samples in runs or one of single rows; 18 cases | 15 to 50 of 1,000 |
+| runs of unequal size, 22 cases; one run with 18% to 30% of the rows, 16 cases | 0 to 30 and 7 to 21 of 1,000 |
+| heavy weights, 22 cases; rare value, 6 cases | 0 to 44 and 9 to 42 of 1,000 |
+| features with ties, 80 cases | 2 to 32 of 500 |
+| groups in one sample only, a value shared by whole groups; 53 cases (21,200 comparisons) | 0 to 3 of 400; before the test for missed groups 11 to 336; no decision in 10 to 336 |
+| the three diagnosed cases: 2% of 40, 5% of 40, 1% of 100 groups | 0, 0, 0 of 120; before 50, 24, 40; release 0.93.0 11, 44, 2 |
+| **not met:** flag in 4% of the single rows, 1% of the rows of 40 groups, at least 180 of 200 asked | 1 of 200, 199 without a decision: 40 groups miss 3% of all groups with a probability of 30% |
+| both samples in groups, 2,500 events of two rows beside 40 runs, flag shared by 2% and 5% | 2 and 0 of 300; before the condition for two grouped samples 146 and 49; release 0.93.0 26 and 93 |
+| both samples in groups, 1.6 to 62.5 times as many in one, 10 to 100 in the other; 61 cases (14,640 comparisons) | 0 to 3 of 240; before 2 to 197; no decision in 2 to 197 |
+| both samples in groups, 1 to 1.4 times as many (nothing added); 7 cases | 3 to 12 of 240 |
+| real changes in 40 or 100 groups beside 1.6 to 62.5 times as many, at least 90 of 100 asked; 12 cases | 97 to 100 of 100 |
+| shift of 0.2, 0.3, 0.5 sigma in 20 runs of 100 rows without offsets, beside 28 runs; beside 40 | 97, 100, 100; 0, 3, 100 of 100, the others without a decision |
+| groups of different kinds, two column names: files of independent rows beside runs that share a value, 20 to 100 of each, and runs beside runs; 16 cases (3,840 comparisons) | 0 of 240 each; under one name 5 to 123 in 14 cases with a ratio below 1.5; no decision in 8 to 124 |
+| real changes with two names, 40 beside 40 runs, at least 180 of 200 asked; 3 cases | 198, 200, 200 of 200 |
+| price of two names, 40 beside 40 runs: shift 0.3 without offsets; with offsets 0.3; correlation 0.5; flag 1% to 4% and back | 80; 33; 64; 0 and 0 of 100; one name 100; 94; 100; 100 and 100 |
+| **not covered:** under one column name, a flag in 2% of the rows of each of 40 (100) files beside a flag shared by 2% of 40 (100) groups | 116 (31) of 240; release 0.93.0 16 (23) |
+| **not met:** both samples weighted alike, rows of a flag 50 and 100 times heavier | 12.5% and 13.0% (single rows) of 400; none with 20 runs in one sample |
+| **not met:** a flag with heavy rows in one weighted sample beside an unweighted one, 20 to 200 times heavier | 0% to 81% of 400; marked by the remark when the distances see it |
+
+The rows that are not met or not covered are limits of the method and stand on the reference page. Without groups in exactly one sample the output of `6f98cec3a` and its follow-up is unchanged, byte by byte, in 1,456 comparisons; with them the verdict changed in 91 of 800, always from `shift` to `inconclusive`. The condition for two grouped samples left 2,221 of 2,221 outputs with less than 1.5 times as many groups or with no or one grouped sample as they were, but for more words in the advice of `not_run`. The condition for two names left 1,410 of 1,410 outputs with one name, or with one or no grouped sample, byte by byte as they were; with two names 171 of 565 changed the verdict, all from `shift` to `inconclusive`. For the row with heavy rows in one weighted sample beside an unweighted one the released script gives 2% to 4% when either
+sample is in runs, and 11% to 56% for 800 single weighted rows. The remark needs the distances: for a heavy tail of a continuous feature 15 of 60 comparisons were
+shifts, 8 of them by the classifier test alone, and 6 had a remark (toys of the last review, before the test for missed groups).
+
+## MODEL-COMPARISON-TEST-SAMPLE (2026-12-28, E6): the finite test sample in compare_model_runs.py
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_equal_models_on_every_test_sample_of_a_finite_population | exhaustive | fail (assertion; 366 of 400 samples) | pass | no | E6 |
+| tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_no_claim_where_the_scipy_bootstrap_over_events_contains_zero | independent-implementation | fail (assertion; 8 of 8 samples) | pass | no | E6 |
+| tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresText::test_the_text_names_the_seeds_and_this_test_sample | behavioral | fail (assertion) | pass | no | E6 |
+| tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresText::test_not_supported_and_the_numbers_stay | behavioral | pass | pass | no | E6 |
+
+Eleven mutants of the script are killed, the revert of the verdict text among them.
+
+Toy study, per-event scores, 5% nominal, 2,000 events, 1,000 resamples, 400 toys per row, base seed 20261228 (standard errors in ratio test sample / seeds):
+
+| Case | ratio 3 | ratio 1 | ratio 0.3 | Limit |
+|---|---|---|---|---|
+| 3 seeds | 6.3% | 5.5% | 7.5% | 12% |
+| 5 seeds | 6.3% | 6.0% | 4.8% | 9% |
+| 10 seeds | 4.5% | 6.8% | 5.0% | 9% |
+
+With 40 groups that share an offset (5 seeds, ratio 3): 4.8%; with 10% of the events of weight -1 as well: 5.5%; the same toys without
+the group column: 31.8% (control). With 20 signal events in 2,000: 4.3%. A true AUC difference of 0.03 at 20,000 events was found in
+100 of 100 toys. Two equal models with 5 seeds and 2,000 events, through the command line: 3 of 60 called different (before: 57 of 60).
+Synthetic events only.
+
+Few seeds, reported only (2,000 toys per case, base seed 20261229, 500 resamples), largest rate over the ratios 3, 1, 0.5, 0.3 and 0.15: 2 paired
+seeds 12.9%, 3 paired seeds 7.8%, both at ratio 0.3; 2 against 10 unpaired seeds 10.7% at ratio 0.15. The interval is too narrow
+there, which the help and the page state; with 2 seeds the output says it too.
+
+Passing checks show software consistency, not physical validity.
+
 ## TRIGSEL-GAPS (2026-12-30): the known gaps of the trigger-design rules, contracts 3.41.0
 
 TD0 and TD1 deduce what a veto rejects, what a coincidence or count implies, and which objects a cut is about (`contracts/trigger_design.py`).

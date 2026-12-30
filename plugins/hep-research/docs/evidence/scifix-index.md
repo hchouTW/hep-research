@@ -111,6 +111,7 @@ Each source row carries its own verification date; a claim's strength never exce
 | scifix:S2532 | Geant4 Physics Reference Manual, Release 11.5 (Rev11.5, December 4th, 2026) | Geant4 Collaboration | 2026 | https://geant4-userdoc.web.cern.ch/UsersGuides/PhysicsReferenceManual/fo/PhysicsReferenceManual.pdf | 1 | page |
 | scifix:S2533 | Multiple Coulomb Scattering of muons in Lithium Hydride | MICE Collaboration | 2022 | https://arxiv.org/abs/2209.10251v1 | 1 | page |
 | scifix:S2534 | Atomic and Nuclear Properties of Materials: water (liquid), Al, Si, Fe, Pb (muon tables and pages) | Particle Data Group | 2024 | https://pdg.lbl.gov/2024/AtomicNuclearProperties/ | 1 | page |
+| scifix:S2535 | ROC curves for LDA classifiers | M. Krukowski | 2025 | https://arxiv.org/abs/2507.18307v2 | 2 | page |
 <!-- END GENERATED: source-table -->
 
 ## Claim ledger
@@ -297,4 +298,6 @@ Each source row carries its own verification date; a claim's strength never exce
 | scifix:C2552 | The finite nuclear size multiplies the cross section by the form factor squared, for instance F = [1 + (q r_n / hbar)^2 / 12]^(-2) with r_n = 1.27 A^0.27 fm. | general_method | scifix:S2532 | eqs. (9.57), (9.60) and (9.61), p. 113 | geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT) | |
 | scifix:C2553 | Rossi and Greisen's mean square scattering angle by integration of the Rutherford cross section is d<theta^2>/dz = E_s^2 / (p^2 beta^2 X0) with E_s = 21.2 MeV/c; the plane angle has <theta^2> / 2. | general_method | scifix:S2533 | sec. I, eqs. (1) and (2) | geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT) | |
 | scifix:C2554 | Density, Z / A or atomic mass, mean excitation energy, Sternheimer parameters a, k, x0, x1, Cbar, delta0 and radiation length of liquid water, Al, Si, Fe and Pb. | general_method | scifix:S2534 | header of each muon table (muE_*.pdf); radiation length on each HTML page | geant4_benchmarks stopping-power limit (GEANT4-LOSS-MEAN-ENERGY-LIMIT) | |
+| scifix:C2555 | For two classes with normal distributions of equal covariance, the area under the ROC curve of the linear discriminant is 1 - int Phi(v - d) phi(v) dv, where d is the difference of the projected means in units of the projected standard deviation. | general_method | scifix:S2535 | arXiv:2507.18307v2 equation after eq. (4), p. 5 | AUC of the toy in test_train_bdt.py (BDT-WEIGHT-SCALE) | |
+| scifix:C2556 | The median discovery significance of a counting experiment with known background is sqrt(2 ((s + b) ln(1 + s/b) - s)). | general_method | scifix:S2526 | arXiv:1007.1727v3 eq. (97), p. 26 | Asimov objective of train_bdt.py (BDT-ASIMOV-TIED-SCORES) | |
 <!-- END GENERATED: claim-ledger -->

@@ -1604,7 +1604,7 @@
   "supersedes": [],
   "superseded_by": [],
   "attribution": "G. Cowan, K. Cranmer, E. Gross, O. Vitells",
-  "notes": "sec. 3.2, pp. 10-11 of the e-print read 2026-12-28 for MODEL-SPEC-AUXILIARY-ORDER; sec. 5.1.1, pp. 25-26, read 2026-12-28 for ML-NEGWEIGHTS"
+  "notes": "sec. 3.2, pp. 10-11 of the e-print read 2026-12-28 for MODEL-SPEC-AUXILIARY-ORDER; sec. 5.1.1, pp. 25-26, read 2026-12-28 for ML-NEGWEIGHTS; sec. 5.1, p. 26, read 2026-12-28 for BDT-ASIMOV-TIED-SCORES"
  },
  {
   "id": "scifix:S2527",
@@ -1748,5 +1748,24 @@
   "superseded_by": [],
   "attribution": "Particle Data Group",
   "notes": "Headers of MUE/muE_{water_liquid,aluminum_Al,silicon_Si,iron_Fe,lead_Pb}.pdf and the matching HTML pages read for GEANT4-LOSS-MEAN-ENERGY-LIMIT."
+ },
+ {
+  "id": "scifix:S2535",
+  "title": "ROC curves for LDA classifiers",
+  "authors": "M. Krukowski",
+  "year": 2025,
+  "url": "https://arxiv.org/abs/2507.18307v2",
+  "dois": [],
+  "arxiv_id": "2507.18307v2",
+  "journal_ref": "",
+  "tier": 2,
+  "verification_level": "page",
+  "verification_date": "2026-12-28",
+  "publication_date": "2025-08-23",
+  "formal_status": "preprint",
+  "supersedes": [],
+  "superseded_by": [],
+  "attribution": "M. Krukowski",
+  "notes": "pp. 2-5 read 2026-12-28 for BDT-WEIGHT-SCALE"
  }
 ]
