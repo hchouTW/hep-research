@@ -21,7 +21,7 @@
 #   stats-backends  the statistics tests with pyhf 0.7.6 and ArviZ 0.23.4 required, and NumPy and hypothesis from the
 #              lock (the sci-fix eigenvalue oracle and the property tests): a skip for any of them fails; required
 #   bdt-backend  the BDT tests (train_bdt.py, export_bdt.py, the analysis-to-paper BDT path) with xgboost 3.4.1 and
-#              scikit-learn 1.9.1 required: a skip for either fails; required
+#              scikit-learn 1.9.1 required, and the table packages and pyhf: a skip for any of them fails; required
 #   simreco    Geant4 program B2.9: simreco (C++17, no Geant4) built with the runner's compiler and its tests
 #              (tests.adapters.test_simreco) run with HEP_SIMRECO_REQUIRED=1, so a skip for a missing compiler fails;
 #              required
@@ -297,7 +297,8 @@ jobs:
     # PyTorch fails the job (tools/run_required_backends.py), except the clean-degradation tests meant for its absence,
     # which the jobs without torch run. Required. The unpinned optional (torch-cpu) job stays as an early warning for
     # new PyTorch releases; bump the pins here when it passes on a newer one. pyarrow, uproot and awkward are required
-    # too: no other job has them together with torch, and the tests of particle lists from Parquet and ROOT need both.
+    # too: no other job has them together with torch, and the tests of particle lists from Parquet and ROOT need both. The
+    # hep-ml modules that only need the table packages run here too. PyYAML (yaml) is required for the tests of --config.
     runs-on: ubuntu-latest
     # the listed modules took 19 to 40 min on shared cluster nodes with 4 cores (2026-12-28); not yet timed on a runner
     timeout-minutes: 60
@@ -312,13 +313,13 @@ jobs:
         run: |
           python -m pip install -r requirements-ci.lock
           python -m pip install "torch==2.14.1" "torchvision==0.29.1" --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
-          python -m pip install "pyarrow==27.0.0" "uproot==5.7.9" "awkward==2.16.0"
-      - name: PyTorch tests, no skip allowed for torch or the table packages
+          python -m pip install "pyarrow==27.0.0" "uproot==5.7.9" "awkward==2.16.0" "PyYAML==6.0.5"
+      - name: PyTorch tests, no skip allowed for torch, the table packages or PyYAML
         run: |
           mkdir -p ../../check-runs
-          python tools/run_required_backends.py --require torch==2.14.1,torchvision==0.29.1,pyarrow==27.0.0,uproot==5.7.9,awkward==2.16.0 \
+          python tools/run_required_backends.py --require torch==2.14.1,torchvision==0.29.1,pyarrow==27.0.0,uproot==5.7.9,awkward==2.16.0,yaml==6.0.5 \
             --allow-skip-reason "only meaningful when PyTorch is not installed" \
-            --modules tests.contracts.test_t12_a13_gpu,tests.skills.hep_ml.test_assets_smoke,tests.skills.hep_ml.test_audit_domain_method,tests.skills.hep_ml.test_audit_metric_layer,tests.skills.hep_ml.test_audit_small_corrections,tests.skills.hep_ml.test_audit_train_keys,tests.skills.hep_ml.test_hep_losses,tests.skills.hep_ml.test_hep_ml_skill,tests.skills.hep_ml.test_inference_set_models,tests.skills.hep_ml.test_interfaces_torch,tests.skills.hep_ml.test_join_network_chain,tests.skills.hep_ml.test_join_pulses,tests.skills.hep_ml.test_join_search_torch,tests.skills.hep_ml.test_join_templates_torch,tests.skills.hep_ml.test_omnifold_train,tests.skills.hep_ml.test_search_hyperparameters,tests.skills.hep_ml.test_set_classifier,tests.skills.hep_ml.test_train_classifier_tasks,tests.skills.hep_ml.test_trainer_oracles,tests.skills.hep_ml.test_training_loop,tests.skills.hep_ml.test_training_pipeline,tests.skills.hep_ml.test_waveform_regressor \
+            --modules tests.contracts.test_t12_a13_gpu,tests.skills.hep_ml.test_apply_bdt_formats,tests.skills.hep_ml.test_assets_smoke,tests.skills.hep_ml.test_audit_domain_method,tests.skills.hep_ml.test_audit_metric_layer,tests.skills.hep_ml.test_audit_small_corrections,tests.skills.hep_ml.test_audit_train_keys,tests.skills.hep_ml.test_hep_losses,tests.skills.hep_ml.test_hep_ml_skill,tests.skills.hep_ml.test_inference_set_models,tests.skills.hep_ml.test_interfaces_torch,tests.skills.hep_ml.test_join_network_chain,tests.skills.hep_ml.test_join_pulses,tests.skills.hep_ml.test_join_search_torch,tests.skills.hep_ml.test_join_templates_torch,tests.skills.hep_ml.test_omnifold_train,tests.skills.hep_ml.test_search_hyperparameters,tests.skills.hep_ml.test_set_classifier,tests.skills.hep_ml.test_table_reader_columnar,tests.skills.hep_ml.test_train_bdt_root,tests.skills.hep_ml.test_train_classifier_tasks,tests.skills.hep_ml.test_trainer_oracles,tests.skills.hep_ml.test_training_data_columnar,tests.skills.hep_ml.test_training_loop,tests.skills.hep_ml.test_training_pipeline,tests.skills.hep_ml.test_waveform_regressor \
             --out ../../check-runs/torch-backend.json
       - name: Keep the report
         if: always()
@@ -330,10 +331,11 @@ jobs:
   bdt-backend:
     # The BDT tests (skills/hep-ml/scripts/train_bdt.py and export_bdt.py, and the --with-bdt path of the
     # analysis-to-paper example) run with the `bdt` extra pinned; a test skipped for xgboost or scikit-learn (sklearn)
-    # fails the job (tools/run_required_backends.py). Required. pyarrow, uproot and awkward are
-    # installed too: some of these tests read ROOT or Parquet files, and one skip reason names xgboost and uproot.
+    # fails the job (tools/run_required_backends.py). Required. pyarrow, uproot, awkward and pyhf are required
+    # too: some of these tests read ROOT or Parquet files, and one fits the templates of a BDT with pyhf.
     # tests/tools/test_pyproject.py checks that every module with such a test is listed.
-    # Bump the pins together with the `bdt` extra in pyproject.toml, and those of the table packages with torch-backend.
+    # Bump the pins together with the `bdt` extra in pyproject.toml, those of the table packages with torch-backend, and
+    # that of pyhf with stats-backends.
     runs-on: ubuntu-latest
     # the listed modules took 20 to 59 min in all on shared cluster nodes with 4 cores (2026-12-28 to 30); not yet
     # timed on a runner, so the limit leaves half as much again
@@ -346,12 +348,12 @@ jobs:
           cache: pip
           cache-dependency-path: plugins/hep-research/requirements-ci.lock
       - name: Install the pinned set with xgboost 3.4.1 and scikit-learn 1.9.1
-        run: python -m pip install -r requirements-ci.lock "xgboost==3.4.1" "scikit-learn==1.9.1" "joblib==1.6.0" "narwhals==2.27.1" "threadpoolctl==3.7.0" "pyarrow==27.0.0" "uproot==5.7.9" "awkward==2.16.0"
-      - name: BDT tests, no skip allowed for xgboost or scikit-learn
+        run: python -m pip install -r requirements-ci.lock "xgboost==3.4.1" "scikit-learn==1.9.1" "joblib==1.6.0" "narwhals==2.27.1" "threadpoolctl==3.7.0" "pyarrow==27.0.0" "uproot==5.7.9" "awkward==2.16.0" "pyhf==0.7.6"
+      - name: BDT tests, no skip allowed for xgboost, scikit-learn, the table packages or pyhf
         run: |
           mkdir -p ../../check-runs
-          python tools/run_required_backends.py --require xgboost==3.4.1,sklearn==1.9.1 \
-            --modules tests.examples.test_analysis_to_paper,tests.skills.hep_ml.test_apply_bdt,tests.skills.hep_ml.test_bdt_evaluation,tests.skills.hep_ml.test_bdt_folds_and_weights,tests.skills.hep_ml.test_bdt_inputs_and_backends,tests.skills.hep_ml.test_bdt_records,tests.skills.hep_ml.test_correct_inputs,tests.skills.hep_ml.test_domain_shift_verdict,tests.skills.hep_ml.test_generative_report,tests.skills.hep_ml.test_interfaces_bdt,tests.skills.hep_ml.test_join_bdt_chain,tests.skills.hep_ml.test_join_bdt_chain_formats,tests.skills.hep_ml.test_join_pulses,tests.skills.hep_ml.test_join_search_bdt,tests.skills.hep_ml.test_join_split_test,tests.skills.hep_ml.test_join_templates_bdt,tests.skills.hep_ml.test_lane_q3,tests.skills.hep_ml.test_omnifold_train,tests.skills.hep_ml.test_search_hyperparameters,tests.skills.hep_ml.test_train_bdt,tests.skills.hep_ml.test_train_bdt_extensions,tests.skills.hep_ml.test_weak_supervision_tests \
+          python tools/run_required_backends.py --require xgboost==3.4.1,sklearn==1.9.1,pyarrow==27.0.0,uproot==5.7.9,awkward==2.16.0,pyhf==0.7.6 \
+            --modules tests.examples.test_analysis_to_paper,tests.skills.hep_ml.test_apply_bdt,tests.skills.hep_ml.test_apply_bdt_formats,tests.skills.hep_ml.test_bdt_evaluation,tests.skills.hep_ml.test_bdt_folds_and_weights,tests.skills.hep_ml.test_bdt_inputs_and_backends,tests.skills.hep_ml.test_bdt_records,tests.skills.hep_ml.test_correct_inputs,tests.skills.hep_ml.test_domain_shift_verdict,tests.skills.hep_ml.test_generative_report,tests.skills.hep_ml.test_interfaces_bdt,tests.skills.hep_ml.test_join_bdt_chain,tests.skills.hep_ml.test_join_bdt_chain_formats,tests.skills.hep_ml.test_join_pulses,tests.skills.hep_ml.test_join_search_bdt,tests.skills.hep_ml.test_join_split_test,tests.skills.hep_ml.test_join_templates_bdt,tests.skills.hep_ml.test_lane_q3,tests.skills.hep_ml.test_omnifold_train,tests.skills.hep_ml.test_search_hyperparameters,tests.skills.hep_ml.test_train_bdt,tests.skills.hep_ml.test_train_bdt_extensions,tests.skills.hep_ml.test_weak_supervision_tests \
             --out ../../check-runs/bdt-backend.json
       - name: Keep the report
         if: always()

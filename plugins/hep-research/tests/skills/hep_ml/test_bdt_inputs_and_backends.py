@@ -476,6 +476,7 @@ class Reading(InFolder):
         (folder / "scores.csv").rename(folder / "old scores")
         self.assertNotIn("is a folder", self.train(events(50))[1].get("error", ""))
 
+    @unittest.skipUnless(HAS_XGB, "xgboost not installed")
     def test_inputs_beside_the_results_and_a_second_run_are_fine(self):
         """Files of an earlier run are replaced as before; the inputs may lie in the output folder under other names."""
         for _ in range(2):
@@ -494,6 +495,7 @@ class Reading(InFolder):
         self.assertEqual((code, written.call_count, folder.exists()), (2, 1, False), out)
         self.assertIn("weight", out["error"])
 
+    @unittest.skipUnless(HAS_SKLEARN or HAS_XGB, "neither xgboost nor sklearn: not installed")
     def test_damaged_and_absent_files_are_refused(self):
         for suffix in suffixes():
             (self.folder / f"events{suffix}").write_bytes(b"\x93\x00abc" * 50)

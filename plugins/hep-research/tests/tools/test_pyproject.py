@@ -134,27 +134,37 @@ class PyprojectTests(unittest.TestCase):
     def test_torch_backend_job_lists_every_module_with_pytorch_tests(self):
         """The required torch-backend job names its modules: every test module that marks a PyTorch test (a torch
         find_spec guard or a 'PyTorch not installed' / 'PyTorch is required' skip) must be listed, except the opt-in
-        GPU module, which needs a CUDA device the CI runners do not have (and this module, which spells the markers)."""
+        GPU module, which needs a CUDA device the CI runners do not have (and this module, which spells the markers).
+        The hep-ml modules with tests of Parquet or ROOT files that need neither PyTorch nor a named BDT backend are
+        listed too: otherwise only the optional jobs, which block nothing, would run them."""
         workflow = (ROOT.parents[1] / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
         job = re.search(r"(?ms)^  torch-backend:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", workflow).group(1)
         listed = set(re.search(r"--modules (\S+)", job).group(1).split(","))
         marker = re.compile(r'find_spec\("torch"\)|PyTorch not installed|PyTorch is required')
         marked = {".".join(path.relative_to(ROOT).with_suffix("").parts) for path in (ROOT / "tests").rglob("test_*.py")
                   if marker.search(path.read_text(encoding="utf-8"))}
+        tables = re.compile(r'(?:pyarrow|uproot)[^"\n]*not installed')
+        backend = re.compile(r'find_spec\("(?:xgboost|sklearn)"\)|(?:xgboost|scikit-learn)[^"\n]*not installed')
+        for path in (ROOT / "tests" / "skills" / "hep_ml").glob("test_*.py"):
+            text = path.read_text(encoding="utf-8")
+            if tables.search(text) and not backend.search(text):
+                marked.add(".".join(path.relative_to(ROOT).with_suffix("").parts))
         self.assertEqual(listed, marked - {"tests.skills.hep_ml.test_gpu_real", "tests.tools.test_pyproject"})
 
     @unittest.skipUnless((ROOT.parents[1] / ".github" / "workflows" / "tests.yml").is_file(),
                          "repository checkout only (an installed plugin tree has no .github)")
     def test_bdt_backend_job_lists_every_module_with_bdt_tests(self):
         """The required bdt-backend job names its modules: every test module that marks an xgboost or scikit-learn
-        test (a find_spec guard for xgboost or sklearn, or an 'xgboost ... not installed' / 'scikit-learn ... not
-        installed' skip) must be listed (except this module, which spells the markers). A scikit-learn skip reason
-        names sklearn, the import name run_required_backends.py matches, so such a skip fails the job; the job pins
-        every package of the `bdt` extra, within the extra's range."""
+        test (a find_spec guard for xgboost or sklearn, an import of xgboost at the top of the module that may fail, or
+        an 'xgboost ... not installed' / 'scikit-learn ... not installed' skip) must be listed (except this module,
+        which spells the markers). A scikit-learn skip reason names sklearn, the import name run_required_backends.py
+        matches, so such a skip fails the job; the job pins every package of the `bdt` extra, within the extra's
+        range."""
         workflow = (ROOT.parents[1] / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
         job = re.search(r"(?ms)^  bdt-backend:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", workflow).group(1)
         listed = set(re.search(r"--modules (\S+)", job).group(1).split(","))
-        marker = re.compile(r'find_spec\("(?:xgboost|sklearn)"\)|(?:xgboost|scikit-learn)[^"\n]*not installed')
+        marker = re.compile(r'(?m)find_spec\("(?:xgboost|sklearn)"\)|(?:xgboost|scikit-learn)[^"\n]*not installed'
+                            r'|^try:\n    import xgboost$')
         marked = set()
         for path in (ROOT / "tests").rglob("test_*.py"):
             text = path.read_text(encoding="utf-8")
@@ -164,10 +174,12 @@ class PyprojectTests(unittest.TestCase):
                     self.assertIn("sklearn", reason, f"{path.name}: a scikit-learn skip reason must name sklearn")
         self.assertEqual(listed, marked - {"tests.tools.test_pyproject"})
         required = dict(x.split("==") for x in re.search(r"--require (\S+)", job).group(1).split(","))
-        self.assertEqual(set(required), {"xgboost", "sklearn"})
+        self.assertEqual(set(required), {"xgboost", "sklearn", "pyarrow", "uproot", "awkward", "pyhf"})
         pinned = dict(re.findall(r'"([A-Za-z0-9_.-]+)==([0-9][^"]*)"', job))
         self.assertEqual(pinned["xgboost"], required["xgboost"])
         self.assertEqual(pinned["scikit-learn"], required["sklearn"])
+        self.assertEqual({n: pinned[n] for n in ("pyarrow", "uproot", "awkward", "pyhf")},
+                         {n: required[n] for n in ("pyarrow", "uproot", "awkward", "pyhf")})
         for req in PYPROJECT["project"]["optional-dependencies"]["bdt"]:
             name = re.match(r"[A-Za-z0-9_.-]+", req).group(0)
             self.assertIn(name, pinned, f"the bdt extra's {name} is not pinned in the job")

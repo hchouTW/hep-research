@@ -815,17 +815,19 @@ class RefusalTests(unittest.TestCase):
             (folder / "taken").mkdir()
             (folder / "taken" / "file").write_text("x")
             out_dir = ["--out-dir", str(folder / "out")]
+            coarse = ["--config", str(folder / "coarse.json"), "--out-dir", str(folder / "coarse")]  # refused by the study itself
             for arguments in ([], ["--example", "nothing"], ["--example", "noise"], ["--example", "noise", "--seed", "-1", *out_dir],
                               ["--example", "noise", "--seed", str(2 ** 32), *out_dir],
                               ["--example", "noise", "--threads", "99999999999", *out_dir],
-                              ["--config", str(folder / "coarse.json"), "--out-dir", str(folder / "coarse")],
+                              coarse,
                               ["--example", "noise", "--out-dir", str(folder / "taken")],
                               ["--example", "noise", "--out-dir", str(folder / "text.json")],
                               *(["--config", str(folder / f"{n}.json"), "--network", "conv", *out_dir]
                                 for n in ("text", "list", "null", "network", "binary", "absent"))):
                 with self.subTest(arguments=arguments):
                     out = run(*arguments)
-                    self.assertEqual((out.returncode, json.loads(out.stdout)["status"]), (2, "rejected"), out.stderr)
+                    expected = (3, "missing-dependency") if arguments is coarse and not HAS_TORCH else (2, "rejected")
+                    self.assertEqual((out.returncode, json.loads(out.stdout)["status"]), expected, out.stderr)
                     self.assertNotIn("Traceback", out.stderr)
             blocked = ("import runpy, sys; sys.modules['torch'] = None; sys.argv = sys.argv[1:]; "
                        "runpy.run_path(sys.argv[0], run_name='__main__')")
