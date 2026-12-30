@@ -239,865 +239,171 @@
    },
    "passed": true
   },
-  "W4": {
+  "W4b": {
    "all": {
     "toys": 400,
-    "ok": 375,
-    "wrong_among_ok": 18,
-    "share": 0.048,
-    "largest_mean_error": 0.24709102505375408,
-    "largest_yield_error": 0.07362232819335879
+    "ok": 307,
+    "wrong_among_ok": 4,
+    "share": 0.013029315960912053,
+    "largest_mean_error": 0.13135055682476085,
+    "largest_yield_error": 0.058017898286043534
    },
    "wrong": [
     {
-     "toy": 372,
+     "toy": 66,
      "setting": {
       "shape": "gauss",
-      "shift": 0.9587658850114502,
-      "width": 1.121010930657128,
-      "smearing": 0.8025720783447073,
-      "simulated": 3858,
-      "measured": 2272,
-      "iterations": 2,
-      "efficiency": true,
-      "fakes": 0.06589104487961389,
-      "background": 0.0
+      "shift": -1.0662639906087823,
+      "width": 0.6947190251275723,
+      "smearing": 0.9646953887588182,
+      "simulated": 37333,
+      "measured": 17481,
+      "iterations": 8,
+      "efficiency": false,
+      "fakes": 0.1243544161491119,
+      "background": 0.2077531910791129
      },
      "code": 0,
      "verdict": "ok",
      "reasons": [],
      "refolding": {
-      "before": 0.2566749296939831,
+      "before": 0.24331012802109056,
       "after": [
-       0.12267008309576137,
-       0.0678581723223112
+       0.15189786199317537,
+       0.10029469739022004,
+       0.07089204866369854,
+       0.05319579429484179,
+       0.042038719841620796,
+       0.03471586159122265,
+       0.029470300876171217,
+       0.02579612101056725
       ],
-      "smallest_at_iteration": 2,
-      "error": 0.03401369780791021
+      "smallest_at_iteration": 8,
+      "error": 0.011425874083495538
      },
      "mean": [
-      0.4638634938205184,
-      0.680785866133517
+      -0.42188278128194834,
+      -0.6573007184791081,
+      -0.7907861653761838,
+      -0.8694609367373152,
+      -0.9173413172062885,
+      -0.9476206064770732,
+      -0.9685853762271277,
+      -0.9821804904404342
      ],
      "yield": [
-      2477.058641459483,
-      2387.2327316835754
+      17426.568669493245,
+      17881.30533903793,
+      18024.259822059437,
+      18009.934608249707,
+      17953.3486924924,
+      17902.44981168377,
+      17862.329987454817,
+      17830.270228815534
      ],
      "mean_error": [
-      -0.4401532284993859,
-      -0.24709102505375408
+      0.9331062574939556,
+      0.5962359292695435,
+      0.4052254784739414,
+      0.29264613822932456,
+      0.2241319048785135,
+      0.18080388052959306,
+      0.15080442954920584,
+      0.13135055682476085
      ],
      "yield_error": [
-      0.09025468374096968,
-      0.0507186319029822
+      -0.003113742377824802,
+      0.022899453065495567,
+      0.03107715931922872,
+      0.03025768595902445,
+      0.027020690606510023,
+      0.024109021891411953,
+      0.021813968734901712,
+      0.019979991351497972
      ],
      "allowed": [
-      0.11711560552140243,
-      0.09711560552140243
+      0.06962587681244753,
+      0.049625876812447525
      ],
      "wrong": true
     },
     {
-     "toy": 270,
+     "toy": 266,
      "setting": {
-      "shape": "long tails",
-      "shift": -0.8156882988700229,
-      "width": 0.9540084280567792,
-      "smearing": 0.2979629817645611,
-      "simulated": 2195,
-      "measured": 10040,
-      "iterations": 7,
+      "shape": "exponential",
+      "shift": 0.544638685532459,
+      "width": 1.281668869915423,
+      "smearing": 0.6450851561530494,
+      "simulated": 2223,
+      "measured": 35488,
+      "iterations": 6,
       "efficiency": true,
-      "fakes": 0.0,
+      "fakes": 0.12037269993486888,
       "background": 0.0
      },
      "code": 0,
      "verdict": "ok",
      "reasons": [],
      "refolding": {
-      "before": 0.2909775007601,
+      "before": 0.05424185069000328,
       "after": [
-       0.028847447151323778,
-       0.04010730705033835,
-       0.03501192457177146,
-       0.0333955458860657,
-       0.03650771776325082,
-       0.04111723023531714,
-       0.03660532579944174
+       0.013693078730182382,
+       0.018034526266558597,
+       0.02496449288051052,
+       0.032877969874819106,
+       0.029163456648102954,
+       0.03414564285302742
       ],
       "smallest_at_iteration": 1,
-      "error": 0.03633233023573906
+      "error": 0.02605305403917474
      },
      "mean": [
-      -0.9381314799160172,
-      -1.0772607262793632,
-      -1.055898619754479,
-      -1.0487061153150248,
-      -1.0562590809658854,
-      -1.070082474630048,
-      -1.0606880334194173
+      1.1557020110773588,
+      1.2172750211714145,
+      1.2570905453932453,
+      1.2936470532908078,
+      1.2807032313278504,
+      1.2995182738132556
      ],
      "yield": [
-      9897.031041012648,
-      10102.040486867449,
-      10104.146702974778,
-      10104.324558823395,
-      10129.544306259966,
-      10152.955590895646,
-      10137.962988502666
+      35184.97305105248,
+      35090.92735976336,
+      35090.72638977668,
+      35069.657051340786,
+      35134.147249011185,
+      35111.40326872669
      ],
      "mean_error": [
-      -0.07883218257302874,
-      -0.18041561573787462,
-      -0.16481834789410524,
-      -0.15956683311118858,
-      -0.165081534020204,
-      -0.1751745074467082,
-      -0.16831527679761166
+      -0.022827076262933135,
+      0.028843151358084716,
+      0.06225514788464005,
+      0.09293227543145369,
+      0.08207020735827845,
+      0.09785922800929035
      ],
      "yield_error": [
-      -0.014239936154118782,
-      0.006179331361299667,
-      0.006389113842109495,
-      0.00640682856806718,
-      0.008918755603582351,
-      0.011250556862116179,
-      0.009757269771181853
+      -0.008538856767006275,
+      -0.01118892696789453,
+      -0.011194590008547056,
+      -0.01178829318809782,
+      -0.00997105362344497,
+      -0.010611945764013475
      ],
      "allowed": [
-      0.0884995251754509,
-      0.06849952517545091
+      0.06641330410746532,
+      0.04641330410746532
      ],
      "wrong": true
     },
     {
-     "toy": 88,
-     "setting": {
-      "shape": "gauss",
-      "shift": 1.1845492787079739,
-      "width": 0.8279512549736453,
-      "smearing": 0.10387301753929451,
-      "simulated": 34955,
-      "measured": 3652,
-      "iterations": 2,
-      "efficiency": true,
-      "fakes": 0.0,
-      "background": 0.1479113910978064
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.3800130610287711,
-      "after": [
-       0.08638056406513986,
-       0.028333175039703784
-      ],
-      "smallest_at_iteration": 2,
-      "error": 0.022120763418720168
-     },
-     "mean": [
-      0.8536334218424163,
-      1.043208157078461
-     ],
-     "yield": [
-      3450.9130934065015,
-      3691.9024435767806
-     ],
-     "mean_error": [
-      -0.39223742753016805,
-      -0.164685816093494
-     ],
-     "yield_error": [
-      -0.055062132144988674,
-      0.010926189369326655
-     ],
-     "allowed": [
-      0.10001389467860641,
-      0.08001389467860641
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 384,
-     "setting": {
-      "shape": "gauss",
-      "shift": -0.592176688639339,
-      "width": 1.0728063624255528,
-      "smearing": 0.7408845378882284,
-      "simulated": 24476,
-      "measured": 7117,
-      "iterations": 2,
-      "efficiency": true,
-      "fakes": 0.0,
-      "background": 0.23216417448097126
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.14023398838977236,
-      "after": [
-       0.0807452846516216,
-       0.04540021945857473
-      ],
-      "smallest_at_iteration": 2,
-      "error": 0.019772418030559593
-     },
-     "mean": [
-      -0.276842212991817,
-      -0.43353316118256136
-     ],
-     "yield": [
-      7021.460048890896,
-      7158.312018237723
-     ],
-     "mean_error": [
-      0.30596732895299306,
-      0.15671786232173734
-     ],
-     "yield_error": [
-      -0.013424188718435204,
-      0.005804695551176575
-     ],
-     "allowed": [
-      0.0882266422956326,
-      0.06822664229563258
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 141,
+     "toy": 11,
      "setting": {
       "shape": "long tails",
-      "shift": 0.7731859333562603,
-      "width": 0.6390544506980278,
-      "smearing": 0.561689525120447,
-      "simulated": 6355,
-      "measured": 2280,
-      "iterations": 2,
-      "efficiency": true,
-      "fakes": 0.059918776370715604,
-      "background": 0.0
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.24350436823011012,
-      "after": [
-       0.08946478872665406,
-       0.04946981239484638
-      ],
-      "smallest_at_iteration": 2,
-      "error": 0.02950184168764742
-     },
-     "mean": [
-      0.5146036236704649,
-      0.6349548762449406
-     ],
-     "yield": [
-      2522.0983176173054,
-      2447.858908280858
-     ],
-     "mean_error": [
-      -0.27888943712804626,
-      -0.14619601554349193
-     ],
-     "yield_error": [
-      0.10618347263916905,
-      0.07362232819335879
-     ],
-     "allowed": [
-      0.11776309271789386,
-      0.09776309271789385
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 160,
-     "setting": {
-      "shape": "gauss",
-      "shift": 1.1987626168415695,
-      "width": 0.6148715960449036,
-      "smearing": 0.3909556719499746,
-      "simulated": 12116,
-      "measured": 5129,
-      "iterations": 4,
-      "efficiency": false,
-      "fakes": 0.18763828004904526,
-      "background": 0.04387704756475791
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.41597703445332646,
-      "after": [
-       0.14371561956179824,
-       0.06607789764303267,
-       0.04304338149514676,
-       0.032581504095545125
-      ],
-      "smallest_at_iteration": 4,
-      "error": 0.02092134016728503
-     },
-     "mean": [
-      0.7880687582915499,
-      1.002446595424764,
-      1.0803569705249034,
-      1.114790754200465
-     ],
-     "yield": [
-      5549.319139308061,
-      5519.181611882056,
-      5404.190332270933,
-      5331.789353626269
-     ],
-     "mean_error": [
-      -0.670581043820932,
-      -0.32391860458931626,
-      -0.19793263031679242,
-      -0.14225103747785375
-     ],
-     "yield_error": [
-      0.0819495299879236,
-      0.07607362290545061,
-      0.05365379845407148,
-      0.03953779559880455
-     ],
-     "allowed": [
-      0.08778145763255571,
-      0.06778145763255572
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 138,
-     "setting": {
-      "shape": "exponential",
-      "shift": -0.9684245757867311,
-      "width": 0.9600304185604567,
-      "smearing": 0.8864815727990765,
-      "simulated": 25156,
-      "measured": 9436,
-      "iterations": 2,
-      "efficiency": true,
-      "fakes": 0.18184676088792143,
-      "background": 0.2484126940599736
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.0474271336357759,
-      "after": [
-       0.028341230681339005,
-       0.020504189131898585
-      ],
-      "smallest_at_iteration": 2,
-      "error": 0.01649212424092511
-     },
-     "mean": [
-      0.8799942658144617,
-      0.8350339204659445
-     ],
-     "yield": [
-      9061.178323293352,
-      9035.848097763195
-     ],
-     "mean_error": [
-      0.19965591211826283,
-      0.13835165663445279
-     ],
-     "yield_error": [
-      -0.039722517667088564,
-      -0.042406941737686
-     ],
-     "allowed": [
-      0.07799584448082827,
-      0.05799584448082827
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 25,
-     "setting": {
-      "shape": "gauss",
-      "shift": 0.8159000181707532,
-      "width": 0.7277139247003339,
-      "smearing": 0.6153409307972104,
-      "simulated": 7181,
-      "measured": 16324,
-      "iterations": 4,
-      "efficiency": true,
-      "fakes": 0.0,
-      "background": 0.2578688295393247
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.2196409713857997,
-      "after": [
-       0.11284579343071013,
-       0.06517159536047913,
-       0.04215910966332274,
-       0.030001295331716457
-      ],
-      "smallest_at_iteration": 4,
-      "error": 0.020143296875750557
-     },
-     "mean": [
-      0.3904552896010986,
-      0.5793051376522423,
-      0.6740295858367203,
-      0.7231496672905197
-     ],
-     "yield": [
-      16483.70814352034,
-      16868.278840196162,
-      16880.42505422514,
-      16781.53147845913
-     ],
-     "mean_error": [
-      -0.5878703719218127,
-      -0.33177033694700653,
-      -0.20331413354860983,
-      -0.13670219444407558
-     ],
-     "yield_error": [
-      0.009783640254860337,
-      0.03334224701030153,
-      0.034086317950572154,
-      0.028028147418471372
-     ],
-     "allowed": [
-      0.07272596847357866,
-      0.05272596847357866
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 214,
-     "setting": {
-      "shape": "long tails",
-      "shift": -0.9438434906765192,
-      "width": 0.7035970646305438,
-      "smearing": 0.8642583919950713,
-      "simulated": 3630,
-      "measured": 14589,
-      "iterations": 3,
-      "efficiency": false,
-      "fakes": 0.0,
-      "background": 0.2409163513321791
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.23793840389080648,
-      "after": [
-       0.1324812494156186,
-       0.08444567694436168,
-       0.05906262107045606
-      ],
-      "smallest_at_iteration": 3,
-      "error": 0.022343020320282434
-     },
-     "mean": [
-      -0.5166840493895877,
-      -0.719700535876087,
-      -0.8195574169294301
-     ],
-     "yield": [
-      14970.831316387805,
-      15041.099212407065,
-      14947.9968913934
-     ],
-     "mean_error": [
-      0.4233984956206117,
-      0.2230300163021967,
-      0.12447559960230589
-     ],
-     "yield_error": [
-      0.02617254893329246,
-      0.030989047392354863,
-      0.024607367975419958
-     ],
-     "allowed": [
-      0.07234021062598803,
-      0.05234021062598803
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 178,
-     "setting": {
-      "shape": "long tails",
-      "shift": -0.678182483636868,
-      "width": 0.6663801063132138,
-      "smearing": 0.7722060705682001,
-      "simulated": 5701,
-      "measured": 4069,
-      "iterations": 2,
-      "efficiency": true,
-      "fakes": 0.06272866875766456,
-      "background": 0.024414557881469446
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.22214369170200013,
-      "after": [
-       0.10257756689051954,
-       0.05932470925343237
-      ],
-      "smallest_at_iteration": 2,
-      "error": 0.027667975637083998
-     },
-     "mean": [
-      -0.4192492026045701,
-      -0.5357097889614499
-     ],
-     "yield": [
-      3870.0878512470335,
-      4015.561803273843
-     ],
-     "mean_error": [
-      0.24332641646045394,
-      0.11864838511000983
-     ],
-     "yield_error": [
-      -0.0488847748225526,
-      -0.0131330048479128
-     ],
-     "allowed": [
-      0.10582421956735902,
-      0.08582421956735901
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 62,
-     "setting": {
-      "shape": "gauss",
-      "shift": -0.5279076266154816,
-      "width": 1.2148469412879295,
-      "smearing": 0.9016811217401676,
-      "simulated": 2883,
-      "measured": 3330,
-      "iterations": 3,
-      "efficiency": true,
-      "fakes": 0.09547791137596018,
-      "background": 0.2620592944214398
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.10419185733408444,
-      "after": [
-       0.06672114364823951,
-       0.04187209569333695,
-       0.031830229823133355
-      ],
-      "smallest_at_iteration": 3,
-      "error": 0.03687795456840661
-     },
-     "mean": [
-      -0.16522910644360528,
-      -0.29911577790514915,
-      -0.3852075277599798
-     ],
-     "yield": [
-      3230.622905975877,
-      3270.8908313227325,
-      3318.0408977217917
-     ],
-     "mean_error": [
-      0.30168817193190556,
-      0.1894854598278993,
-      0.11733692018580175
-     ],
-     "yield_error": [
-      -0.02984297117841528,
-      -0.017750501104284555,
-      -0.0035913220054679673
-     ],
-     "allowed": [
-      0.10205792062953536,
-      0.08205792062953535
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 337,
-     "setting": {
-      "shape": "exponential",
-      "shift": -1.0685616963133933,
-      "width": 1.2379743745923701,
-      "smearing": 0.7382413426623751,
-      "simulated": 5395,
-      "measured": 3486,
-      "iterations": 2,
-      "efficiency": false,
-      "fakes": 0.0,
-      "background": 0.10949522693683578
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.08245739679713468,
-      "after": [
-       0.038398450303228866,
-       0.023954611467818392
-      ],
-      "smallest_at_iteration": 2,
-      "error": 0.02280895401881005
-     },
-     "mean": [
-      0.8513932471376099,
-      0.8028393846707643
-     ],
-     "yield": [
-      3465.8753092575125,
-      3471.136288558875
-     ],
-     "mean_error": [
-      0.1861699998398543,
-      0.11662572123872242
-     ],
-     "yield_error": [
-      -0.005773003655332065,
-      -0.004263830017534387
-     ],
-     "allowed": [
-      0.09831174698006231,
-      0.07831174698006231
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 250,
-     "setting": {
-      "shape": "gauss",
-      "shift": -1.0195218219661923,
-      "width": 0.8772635103684517,
-      "smearing": 0.30216322805778695,
-      "simulated": 31571,
-      "measured": 27892,
-      "iterations": 4,
-      "efficiency": true,
-      "fakes": 0.14643207860584473,
-      "background": 0.2527093061401246
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.2555644660999359,
-      "after": [
-       0.11983857716957648,
-       0.061737054676895164,
-       0.03560195855284597,
-       0.023956832444095678
-      ],
-      "smallest_at_iteration": 4,
-      "error": 0.01406907381414528
-     },
-     "mean": [
-      -0.5154055060546747,
-      -0.7619416577204023,
-      -0.8732849313468956,
-      -0.9229301524349418
-     ],
-     "yield": [
-      24599.802124365026,
-      26358.62827098307,
-      27502.90400141894,
-      27914.663673190138
-     ],
-     "mean_error": [
-      0.5770943315575738,
-      0.29759301032080415,
-      0.17136165691009755,
-      0.11507820803881612
-     ],
-     "yield_error": [
-      -0.11803376866610404,
-      -0.05497532371349956,
-      -0.013950093165820299,
-      0.0008125510250300838
-     ],
-     "allowed": [
-      0.06812399353273196,
-      0.04812399353273196
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 122,
-     "setting": {
-      "shape": "long tails",
-      "shift": -1.1961892585569056,
-      "width": 0.6322909377225243,
-      "smearing": 0.9167780098864349,
-      "simulated": 39438,
-      "measured": 17374,
-      "iterations": 7,
-      "efficiency": false,
-      "fakes": 0.11738218888129816,
-      "background": 0.26666465406140366
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.25545031386577166,
-      "after": [
-       0.15101048458878832,
-       0.09792760003645254,
-       0.06918255204131032,
-       0.05225556991995273,
-       0.04159470426646041,
-       0.034375306706099,
-       0.029360987912724946
-      ],
-      "smallest_at_iteration": 7,
-      "error": 0.011495912329412047
-     },
-     "mean": [
-      -0.5566506791535942,
-      -0.8101179340110677,
-      -0.936731833902911,
-      -1.007012179952245,
-      -1.0488453613867583,
-      -1.0770428639526681,
-      -1.0953009242004919
-     ],
-     "yield": [
-      17318.070930521008,
-      17794.377302942245,
-      17899.459524379265,
-      17854.88362280151,
-      17780.74973930674,
-      17721.929455657166,
-      17672.575883041653
-     ],
-     "mean_error": [
-      0.7173660614649929,
-      0.4310909163559498,
-      0.2880885684402755,
-      0.20871138705682554,
-      0.16146346900811215,
-      0.12961618308035974,
-      0.10899486515195723
-     ],
-     "yield_error": [
-      -0.003219124523943351,
-      0.02419576971004056,
-      0.030244015447177697,
-      0.027678348267613062,
-      0.02341140435747313,
-      0.020025869440380317,
-      0.017185212561393604
-     ],
-     "allowed": [
-      0.06934115781742248,
-      0.04934115781742247
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 143,
-     "setting": {
-      "shape": "long tails",
-      "shift": 1.0839713712718864,
-      "width": 1.2302463925668954,
-      "smearing": 0.5075075074042765,
-      "simulated": 2469,
-      "measured": 29022,
-      "iterations": 8,
-      "efficiency": true,
-      "fakes": 0.0,
-      "background": 0.0
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.3384989171499295,
-      "after": [
-       0.06486931697234163,
-       0.05690822090317116,
-       0.0602083899207718,
-       0.0638833061260465,
-       0.06296123677505264,
-       0.06042478754169397,
-       0.05302867938408685,
-       0.05170522820472566
-      ],
-      "smallest_at_iteration": 8,
-      "error": 0.036376064638936334
-     },
-     "mean": [
-      1.050329958993946,
-      1.2888679387831687,
-      1.3111611224492097,
-      1.3283792592589387,
-      1.324251270215465,
-      1.3135013878828077,
-      1.2870035738275425,
-      1.2836960937804205
-     ],
-     "yield": [
-      29320.339594818048,
-      28739.120241405064,
-      28673.062558373065,
-      28639.54156532974,
-      28668.746290154566,
-      28684.51444984333,
-      28733.711433998164,
-      28737.085423275432
-     ],
-     "mean_error": [
-      -0.02926063583927558,
-      0.10863040427829274,
-      0.1215173679641538,
-      0.13147061228892776,
-      0.12908435621640843,
-      0.12287019922010375,
-      0.10755267559493084,
-      0.1056407290601746
-     ],
-     "yield_error": [
-      0.01027977378602607,
-      -0.009747080097682326,
-      -0.012023204521636521,
-      -0.01317822461133833,
-      -0.01217192853164617,
-      -0.01162861105908175,
-      -0.009933449314376563,
-      -0.009817193050946416
-     ],
-     "allowed": [
-      0.06967392890122508,
-      0.04967392890122507
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 269,
-     "setting": {
-      "shape": "long tails",
-      "shift": -0.8003421938496704,
-      "width": 0.7232134826402645,
-      "smearing": 0.48177293623703565,
-      "simulated": 2686,
-      "measured": 24933,
+      "shift": 0.8152032560828115,
+      "width": 1.24445445481913,
+      "smearing": 0.8534986028894079,
+      "simulated": 4621,
+      "measured": 29637,
       "iterations": 5,
       "efficiency": true,
       "fakes": 0.0,
@@ -1107,268 +413,417 @@
      "verdict": "ok",
      "reasons": [],
      "refolding": {
-      "before": 0.34505497439563404,
+      "before": 0.21404409423199977,
       "after": [
-       0.09320352744997978,
-       0.02971566900754731,
-       0.028914157962589764,
-       0.027766974741985095,
-       0.027442444227195398
+       0.07473237313569725,
+       0.02587496317639481,
+       0.019681303924215344,
+       0.024504094153923933,
+       0.025375688514474495
       ],
-      "smallest_at_iteration": 5,
-      "error": 0.033714532517659136
+      "smallest_at_iteration": 3,
+      "error": 0.023318142378167293
      },
      "mean": [
-      -0.7375033252820045,
-      -0.8648852705760128,
-      -0.8976190991646689,
-      -0.9010949474446278,
-      -0.9026981822887189
+      0.6195167841370999,
+      0.8214901728174178,
+      0.9039140018355221,
+      0.92941834022213,
+      0.9277184322424789
      ],
      "yield": [
-      24540.109172386474,
-      25244.061255173277,
-      25418.757680402327,
-      25484.749336198605,
-      25494.75361115512
+      30141.332744141022,
+      29549.218023743844,
+      29349.546474511168,
+      29282.28156312697,
+      29286.407436030415
      ],
      "mean_error": [
-      0.06321164543534234,
-      -0.05829450629963739,
-      -0.08951840961011022,
-      -0.09283392616575452,
-      -0.0943632080100796
+      -0.09899916050461194,
+      0.014558023140435332,
+      0.06089986029875277,
+      0.07523937728580274,
+      0.07428362383785489
      ],
      "yield_error": [
-      -0.015757864180544923,
-      0.012475885580286228,
-      0.01948252037068654,
-      0.022129279918124745,
-      0.02253052625657248
+      0.01701699713672178,
+      -0.0029619049247952,
+      -0.009699143823222012,
+      -0.011968770012924068,
+      -0.01182955643181105
      ],
      "allowed": [
-      0.07447125330544414,
-      0.05447125330544414
+      0.06981806844241209,
+      0.049818068442412086
      ],
      "wrong": true
     },
     {
-     "toy": 17,
+     "toy": 332,
      "setting": {
       "shape": "gauss",
-      "shift": -0.8710381432200374,
-      "width": 0.6553907586125555,
-      "smearing": 0.6563882022781432,
-      "simulated": 23049,
-      "measured": 9470,
-      "iterations": 8,
-      "efficiency": false,
-      "fakes": 0.0704466200766107,
-      "background": 0.2785125998136943
-     },
-     "code": 0,
-     "verdict": "ok",
-     "reasons": [],
-     "refolding": {
-      "before": 0.24983358707696407,
-      "after": [
-       0.13630871116459345,
-       0.08292598425858945,
-       0.05629710551119764,
-       0.04138910712023366,
-       0.03220708396891604,
-       0.026161414388849873,
-       0.022277724843654242,
-       0.019474330572679138
-      ],
-      "smallest_at_iteration": 8,
-      "error": 0.014953819234200163
-     },
-     "mean": [
-      -0.4172873074480008,
-      -0.6107946818324579,
-      -0.7032451775781244,
-      -0.7520125936127356,
-      -0.7803025958404778,
-      -0.7979910632120522,
-      -0.8083177998533798,
-      -0.8153635804698458
-     ],
-     "yield": [
-      9445.423546315207,
-      9691.579323608621,
-      9723.075440628512,
-      9686.160634718279,
-      9642.273801241063,
-      9605.165514127593,
-      9578.126401300153,
-      9557.663794575274
-     ],
-     "mean_error": [
-      0.7001447878833801,
-      0.4051536607690986,
-      0.26421807095480776,
-      0.18987488342377712,
-      0.14674836346672945,
-      0.11978328813839596,
-      0.10404075795871781,
-      0.09329986101841906
-     ],
-     "yield_error": [
-      -0.002595190463019259,
-      0.023398027836179613,
-      0.02672391136520713,
-      0.022825832599607132,
-      0.018191531282055307,
-      0.014273021555184062,
-      0.011417782608252658,
-      0.009257000483133382
-     ],
-     "allowed": [
-      0.07659662262067671,
-      0.056596622620676704
-     ],
-     "wrong": true
-    },
-    {
-     "toy": 184,
-     "setting": {
-      "shape": "long tails",
-      "shift": 0.8848785892517534,
-      "width": 0.7606894110821321,
-      "smearing": 0.8430922105015035,
-      "simulated": 23025,
-      "measured": 20415,
+      "shift": -0.9497857944681403,
+      "width": 0.7342863754152245,
+      "smearing": 0.15649010411607134,
+      "simulated": 2696,
+      "measured": 25757,
       "iterations": 5,
-      "efficiency": false,
-      "fakes": 0.1950107525367605,
-      "background": 0.08518529541854321
+      "efficiency": true,
+      "fakes": 0.07667895511336795,
+      "background": 0.16283860467369293
      },
      "code": 0,
      "verdict": "ok",
      "reasons": [],
      "refolding": {
-      "before": 0.20722976941126134,
+      "before": 0.34378909691762255,
       "after": [
-       0.11162370686290028,
-       0.06914021446230731,
-       0.04810636156560835,
-       0.036143572665941086,
-       0.02851547759494497
+       0.11026772997926519,
+       0.041226866880618426,
+       0.022650648036391958,
+       0.01736107700083326,
+       0.020159611506433292
       ],
-      "smallest_at_iteration": 5,
-      "error": 0.011149628750648077
+      "smallest_at_iteration": 4,
+      "error": 0.036541672883084374
      },
      "mean": [
-      0.4646582525791623,
-      0.6403052823404379,
-      0.7235190635271974,
-      0.7694557020275993,
-      0.7968294206478232
+      -0.6554512532127589,
+      -0.8676384668701005,
+      -0.9383763276577544,
+      -0.9617661589599744,
+      -0.9748157779700781
      ],
      "yield": [
-      21263.918610154185,
-      21316.99943504764,
-      21112.90164889933,
-      20935.31801478663,
-      20810.477053566272
+      23806.067770992267,
+      26393.98258467951,
+      27171.81038281932,
+      27281.854099162872,
+      27251.36700615362
      ],
      "mean_error": [
-      -0.38496143058687343,
-      -0.22084314833392477,
-      -0.1430911769700765,
-      -0.10016963019865066,
-      -0.07459260971084296
+      0.4037572901434845,
+      0.11427074633668527,
+      0.01776324014560284,
+      -0.014147454694088287,
+      -0.031951020894504904
      ],
      "yield_error": [
-      0.04158308156523072,
-      0.04418317095506441,
-      0.03418572857699376,
-      0.025487044564615813,
-      0.019371886042922837
+      -0.0757437678692291,
+      0.0247304649097142,
+      0.05492916033774575,
+      0.059201541296069804,
+      0.058017898286043534
      ],
      "allowed": [
-      0.06858484948725663,
-      0.04858484948725662
+      0.0706079732560338,
+      0.0506079732560338
      ],
      "wrong": true
     }
    ],
+   "not_converged_only": {
+    "toys": 72,
+    "beyond": 13,
+    "within": 59,
+    "within_by_iterations": {
+     "2": 29,
+     "3": 15,
+     "4": 10,
+     "5": 4,
+     "6": 1,
+     "7": 0,
+     "8": 0
+    },
+    "toys_by_iterations": {
+     "2": 51,
+     "3": 51,
+     "4": 64,
+     "5": 69,
+     "6": 46,
+     "7": 60,
+     "8": 59
+    }
+   },
    "not_ok": [
     [
-     "0.0203 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+     "not-converged: iteration 2 still changed the mean of t by 0.138 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
     ],
     [
-     "0.0233 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+     "0.0125 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
     ],
     [
-     "0.0496 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+     "not-converged: iteration 3 still changed the width of t by 0.0269 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
     ],
     [
-     "0.0485 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+     "0.0556 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
     ],
     [
-     "0.039 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+     "not-converged: iteration 2 still changed the width of t by 0.0621 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
     ],
     [
-     "after the last iteration the reweighted simulation does not describe the measured r: distance 0.0761, error 0.025 (limit refolding_distance 3 errors). More iterations, a longer training, or a response that does not fit the data?"
+     "not-converged: iteration 3 still changed the width of t by 0.041 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
     ],
     [
-     "0.0662 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+     "0.0166 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
     ],
     [
-     "0.0392 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+     "not-converged: iteration 5 still changed the width of t by 0.0208 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
     ],
     [
-     "0.0321 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+     "not-converged: iteration 2 still changed the mean of t by 0.0367 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
     ],
     [
-     "0.0137 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
-    ],
-    [
-     "after the last iteration the reweighted simulation does not describe the measured r: distance 0.0529, error 0.015 (limit refolding_distance 3 errors). More iterations, a longer training, or a response that does not fit the data?"
-    ],
-    [
-     "0.049 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
-    ],
-    [
-     "0.0134 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
-    ],
-    [
-     "after the last iteration the reweighted simulation does not describe the measured r: distance 0.0284, error 0.0089 (limit refolding_distance 3 errors). More iterations, a longer training, or a response that does not fit the data?"
-    ],
-    [
-     "0.0411 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
-    ],
-    [
-     "0.013 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
-    ],
-    [
-     "0.0604 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
-    ],
-    [
-     "0.0294 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
-    ],
-    [
-     "0.154 of the simulated weight lies where almost no event was measured, in r (unmatched_share is 0.05): a placeholder for lost events, other units or another selection?"
-    ],
-    [
-     "after the last iteration the reweighted simulation does not describe the measured r: distance 0.103, error 0.024 (limit refolding_distance 3 errors). More iterations, a longer training, or a response that does not fit the data?"
-    ],
-    [
-     "iteration 4, 5: the reweighted simulation moves away from the measured r again, distance 0.0157 at iteration 1 and 0.0471 at iteration 5 (limit refolding_rise 0.5 errors of 0.03): the weights follow noise"
-    ],
-    [
-     "after the last iteration the reweighted simulation does not describe the measured r: distance 0.0425, error 0.011 (limit refolding_distance 3 errors). More iterations, a longer training, or a response that does not fit the data?"
-    ],
-    [
-     "0.0751 of the simulated weight lies where almost no event was measured, in r (unmatched_share is 0.05): a placeholder for lost events, other units or another selection?"
+     "not-converged: iteration 3 still changed the mean of t by 0.0283 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
     ],
     [
      "0.0205 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
     ],
     [
-     "iteration 2, 3, 4, 5, 6, 7: the reweighted simulation moves away from the measured r again, distance 0.0153 at iteration 1 and 0.0594 at iteration 7 (limit refolding_rise 0.5 errors of 0.023): the weights follow noise"
+     "not-converged: iteration 2 still changed the mean of t by 0.0248 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0142 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.0751 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0284 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.013 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.0707 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0605 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0249 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0263 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0294 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0334 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.078 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 5 still changed the width of t by 0.0241 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0449 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.179 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0657 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0233 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the width of t by 0.0227 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.144 of the simulated weight lies where almost no event was measured, in r (unmatched_share is 0.05): a placeholder for lost events, other units or another selection?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0236 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0886 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0141 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0285 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0399 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0225 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0615 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0429 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0568 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0325 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the width of t by 0.022 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the yield by 0.0428 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 6 still changed the width of t by 0.0219 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0489 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured r: distance 0.0568, error 0.012 (limit refolding_distance 3 errors). More iterations, a longer training, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0684 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0341 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0268 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0793 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.0269 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.03 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0446 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 5 still changed the mean of t by 0.0341 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0443 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0218 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured r: distance 0.0526, error 0.015 (limit refolding_distance 3 errors). More iterations, a longer training, or a response that does not fit the data?"
+    ],
+    [
+     "0.0491 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0699 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0256 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0514 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.0854 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured r: distance 0.0518, error 0.017 (limit refolding_distance 3 errors). More iterations, a longer training, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.029 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.179 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.158 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0302 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0618 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0626 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0636 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0279 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the width of t by 0.0235 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "iteration 3, 4, 5, 6, 7, 8: the reweighted simulation moves away from the measured r again, distance 0.0205 at iteration 2 and 0.0483 at iteration 8 (limit refolding_rise 0.5 errors of 0.02): the weights follow noise"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.079 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0268 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.114 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0738 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 5 still changed the mean of t by 0.0396 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0244 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0739 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the width of t by 0.0342 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 5 still changed the width of t by 0.0257 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the width of t by 0.0425 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 5 still changed the mean of t by 0.0234 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.023 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0169 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "0.0698 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "not-converged: iteration 3 still changed the width of t by 0.0381 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.0667 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.0555 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.079 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0578 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0302 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "0.0678 of the simulated weight lies where almost no event was measured, in r (unmatched_share is 0.05): a placeholder for lost events, other units or another selection?"
     ]
    ],
    "passed": true

@@ -90,6 +90,7 @@ Cause of H2-C1, from `studies/drift_cause.py` (pilot seeds, one change at a time
 | W4b | Blind search again, 400 new settings and seeds (base 840,000), same definition of "beyond", stopping `converged` | at most 3% of the `ok` results beyond the stated error; number of good runs that become `inconclusive` reported by number of iterations | known truth |
 | W1, A1 to F1 | Again with the check and the default stopping `converged`: exit 0 in every toy of A1 to F1 | as before | as before |
 
+- C1 was **not met** at 2d3068f2f with the default stopping: exit 3 in a toy, because the width of the indicator of the lowest bin still changed by 0.0208 at iteration 5 (limit 0.02). The change is real and the tool is not altered. C1 compares iteration 5 with iteration 5 of the reference, so it stops early on purpose and now declares it. D4, behind it in the same task, had not run.
 - C1 was **not met** at a59d29f9e: the first form of the check for a rise gave `inconclusive` for a distance that went from 0.0006 to 0.0077 at an error of 0.010. Changed before any toy of W1, W3 or W4 had run: a rise is counted from one error at least. Weights are not touched by it.
 - If W1 misses its limit, it is reported; the defaults are not tuned on the counted seeds.
 - Hours of this round: at most 20 without gates.

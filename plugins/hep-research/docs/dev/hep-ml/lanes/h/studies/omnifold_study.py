@@ -73,7 +73,7 @@ def binned_limit(seed: int) -> dict:
     names = range(len(BIN_EDGES) - 1)
     found = {}
     for name, folds, rounds in (("converged", 1, 200), ("cross-fitted", 5, 200), ("50 trees", 1, 50)):
-        config = toys.configuration(particle_features=[f"t{j}" for j in names], detector_features=[f"r{j}" for j in names], folds=folds, seed=seed,
+        config = toys.configuration(particle_features=[f"t{j}" for j in names], detector_features=[f"r{j}" for j in names], folds=folds, seed=seed, stopping="early",  # compared iteration by iteration
                                     training={"rounds": rounds, "subsample": 1.0}, histograms={"t": {"column": "t", "edges": BIN_EDGES}})
         result = checked(toys.run_tool(toys.one_hot_table(simulation, BIN_EDGES, True), toys.one_hot_table(measured, BIN_EDGES, False), config))
         found[name] = np.abs((np.array(contents(result)) - expected) / np.sqrt(expected)).max(axis=1).tolist()
