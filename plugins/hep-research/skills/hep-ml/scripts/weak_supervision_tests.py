@@ -568,6 +568,9 @@ class Chain:
         without = background_families.fit(self.model, counts)
         if not without["converged"]:
             raise NoResult("the fit without a yield did not converge")
+        inside = float(counts[self.cfg["region_bin"]])
+        if inside > 0 and counts.sum() == inside:  # a background that goes to 0 fits exactly: the fit has a limit (-ln L = 0), but no minimum
+            return math.sqrt(2.0 * without["nll"]), inside
         start = counts[self.cfg["region_bin"]] - without["means"][self.cfg["region_bin"]]
         free = background_families.fit(self.model, counts, "free", [[*without["theta"], float(start)]])
         if not free["converged"]:

@@ -127,6 +127,17 @@ class Case(unittest.TestCase):
 
 
 class FitTests(Case):
+    def test_all_kept_events_in_the_signal_region(self):
+        """Empty sidebands: n events in a region of width 20 of 100 give z^2 = 2 n ln(100/20) for a constant background, and the yield is n."""
+        for function in ({"family": "bernstein", "order": 0}, {"family": "expo-poly", "order": 1}):  # the slope is 0 by symmetry
+            chain = self.chain(background_function=function)
+            low, high = chain.cfg["signal_region"]
+            for n in (5, 100, 3000):
+                with self.subTest(function=function, n=n):
+                    z, fitted = chain.local_z(np.full(n, (low + high) / 2))
+                    self.assertAlmostEqual(z, math.sqrt(2 * n * math.log(5)), delta=1e-6 * z)
+                    self.assertEqual(fitted, n)
+
     def test_local_z_is_the_on_off_significance_for_a_flat_background(self):
         """Constant background, 16 sideband bins of 5 (width 80) and a signal region of width 20: on/off counting with alpha = 1/4."""
         chain = self.chain(background_function={"family": "bernstein", "order": 0})
