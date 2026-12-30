@@ -40,6 +40,13 @@ of an overstated agreement; in English, only number changes occur more than once
 
 Arm A was not run on the natural defects, so nothing can be said about a change there.
 
+**What the three natural defects are** (read after the score, changes nothing above). Two are slips of typing: a digit missing in the name of an object
+(`r790f9c6b`) and a misplaced bracket (`rd726aa59`). One is an error of physics as printed: a wrong sign in a phase in an appendix (`rdd721ee7`), missed in all
+3 reviews; no card row asks for equations. Of the two credits, the one of `rd726aa59` cites the line; the one of `r790f9c6b` is about another
+statement and looks wrong. So 1 of 9 is the fair count, and the set hardly measures what a referee is asked for.
+
+**Verification.** It took out 80 of arm B's findings; the graders had rejected 20 of them, and 60 were valid. It costs one or two of the 5.6 dispatches of a review.
+
 **Found by arm A in both trials and by arm B in none:** `r30ae0143-d1` and `r4285367c-d2`; section 4 reads them.
 
 ## 4. Why rule 3 fails (read after the score; changes nothing in section 1)
@@ -55,9 +62,9 @@ context, without a second reader, after the score was known. It explains the res
 The user judged 24 findings on controls without seeing arm or outcome. Weighted agreement on empty against not empty: **0.907** (A 0.892, B 0.922), above
 the 0.8 that asks for a warning. It differs on 2 of 24, both called immaterial by the graders and material by the user.
 
-**The audit does not confirm that rejected findings are false.** The graders had rejected 8 of the 24; the user called all 8 true but without
-consequence, and none of the 24 false. The registered measure counts this as agreement, because both are empty. The burden is not affected; the
-counts of rejected findings, rule 4 and the usage warning on them rest on the graders alone and may be too high.
+**"Rejected" does not mean false.** The graders' rule rejects a finding that is false, or true but not a real problem. They had rejected 8 of the 24; the user
+called all 8 true but without consequence, and none of the 24 false. So the counts of rejected findings are no counts of false statements.
+(Corrected on 2026-12-30: this section first said that the answers cast doubt on the rejections.)
 
 ## 6. Other measures
 

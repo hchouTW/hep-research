@@ -26,10 +26,11 @@ This was read after the score and does not change it. Details and limits: [E-R2 
 
 ## Open points
 
-1. **Natural defects are mostly missed** (3 papers only, base not run on them). This is the main weakness of what was measured.
+1. **Natural defects are mostly missed** (3 papers only, base not run on them). Two of the three are typing slips; the third, a wrong sign in an appendix
+   equation, was missed in all 3 reviews.
 2. The matching rule should credit one finding with every defect it names, or a suite should not plant one error twice. Needs a new protocol and new papers.
 3. False alarms on correct statistics analyses: 5 of 15; two come from an incomplete case text.
-4. The user's audit called none of 8 rejected findings false. How often a rejected finding is really wrong is not settled.
+4. "Rejected" covers findings that are false and findings that are true but no real problem; the user's audit called all 8 of its rejected ones the latter.
 5. Whether to merge is the decision of the maintainer: the comparison as registered failed.
 
 ## Departures from the task
