@@ -19,7 +19,7 @@ Verdict, in this order (m, s, e: mean, standard deviation and standard error of 
                                   fold): no bump, and a hole in the null runs or an offset down to -max_offset not excluded by 3 e. A bump is still "failed"
   failed        sculpting         null, z divided by the width s of the reference: its p-values fail a Kolmogorov-Smirnov test of uniformity, or its
                                   mean is above zero (Student's t, r - 1 degrees of freedom)
-  failed        random-sign-sculpting  the z of the null spread more than those of the reference, around a mean near zero: a bump in one run, a hole in
+  failed        random-sign-sculpting  the z of the null spread more than those of the reference, by more than |m|: a bump in one run, a hole in
                                   the next. p-value from signs drawn anew. Each of the three tests of the null has a third of error_rate
   inconclusive  random-cut        more than half of the kept events were drawn at random from equal scores
   inconclusive  too-little-power  a mean shift of "sculpting" upward would be found with less than min_power (for one cut on all folds: less the offset), or a
@@ -837,7 +837,7 @@ def judge(z: dict, effective: float, cfg: dict, one_cut: bool = False, by_chance
                        f"calibrated z of {power['smallest_shift_found']:.2f} is found here with a power of {cfg['min_power']:g}")
     elif not one_cut and reference["mean_z"] < -max(cfg["max_offset"], below):
         return end("inconclusive", "fold-offset", f"{known}: the scores of the folds are offset against each other, although a fold was given. Check that the column fold names the model that scored the row")
-    if wider and abs(null["mean_z"]) <= STANDARD_ERRORS * null["standard_error"]:
+    if wider and null["mean_z"] ** 2 <= null["spread"] ** 2 - width ** 2:  # the added scatter is larger than the shift
         return end("failed", "random-sign-sculpting", f"without signal the selection makes bumps in some runs and holes in others: the local z spreads {tests['spread_ratio']:.2f} times as much as with features "
                    f"that know nothing of the resonant variable (p = {tests['p_spread_above_reference']:.1g}), with a mean of {null['mean_z']:+.2f} +- {null['standard_error']:.2f}. A local significance of this search is too large")
     if rejected:

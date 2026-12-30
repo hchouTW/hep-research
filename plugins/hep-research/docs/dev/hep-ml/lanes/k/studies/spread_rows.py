@@ -33,8 +33,9 @@ def main():
     args = parser.parse_args()
     paths = [args.spread / f"random-sign-{seed}.json" for seed in range(30301, 30306)]
     reports = [json.loads(p.read_text()) for p in paths]
-    rows = [{"row": "Q1", "met": not any(r["verdict"] == "passed" for r in reports) and sum(r["verdict"] == "failed" for r in reports) >= 4, "numbers": [
-        [r["reason"], round(r["series"]["null"]["mean_z"], 3), round(r["tests"]["spread_ratio"], 3), r["tests"]["p_spread_above_reference"]] for r in reports]}]
+    again = [tool.judge(values(p), 200, r["configuration"]) for p, r in zip(paths, reports)]
+    rows = [{"row": "Q1", "met": not any(r["verdict"] == "passed" for r in [*reports, *again]) and sum(r["verdict"] == "failed" for r in reports) >= 4, "numbers": [
+        [r["reason"], new_name["reason"], round(r["series"]["null"]["mean_z"], 3), round(r["tests"]["spread_ratio"], 3), r["tests"]["p_spread_above_reference"]] for r, new_name in zip(reports, again)]}]
     outcomes = redrawn(paths, reports[0]["configuration"], 100, 30310, 1000)
     rows.append({"row": "Q2", "met": share(outcomes, "passed") <= 0.35, "numbers": outcomes})
     good = json.loads((args.spread / "linear-30306.json").read_text())

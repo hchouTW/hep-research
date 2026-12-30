@@ -48,6 +48,14 @@
   "as_wanted": true
  },
  {
+  "variant": "copies make a fold follow the mass",
+  "failed": true,
+  "by": [
+   "test_folds_that_follow_the_mass"
+  ],
+  "as_wanted": true
+ },
+ {
   "variant": "copies without a fold accepted",
   "failed": true,
   "by": [
@@ -56,10 +64,18 @@
   "as_wanted": true
  },
  {
+  "variant": "correlated runs in the spread test",
+  "failed": true,
+  "by": [
+   "test_bumps_and_holes_of_random_sign"
+  ],
+  "as_wanted": true
+ },
+ {
   "variant": "each test at the full rate",
   "failed": true,
   "by": [
-   "test_false_alarms_and_power"
+   "test_bumps_and_holes_of_random_sign"
   ],
   "as_wanted": true
  },
@@ -92,6 +108,14 @@
   "failed": true,
   "by": [
    "test_the_command_cannot_see_the_injection"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "every wider spread called random sign",
+  "failed": true,
+  "by": [
+   "test_bumps_and_holes_of_random_sign"
   ],
   "as_wanted": true
  },
@@ -144,6 +168,14 @@
   "as_wanted": true
  },
  {
+  "variant": "folds from the mass accepted",
+  "failed": true,
+  "by": [
+   "test_faults_of_the_command"
+  ],
+  "as_wanted": true
+ },
+ {
   "variant": "hole of one cut called sculpting",
   "failed": true,
   "by": [
@@ -180,6 +212,14 @@
   "failed": true,
   "by": [
    "test_sculpting_and_score_on_the_mass"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "kept background alone holds the signal",
+  "failed": true,
+  "by": [
+   "test_good_chain_injection_and_jobs"
   ],
   "as_wanted": true
  },
@@ -227,7 +267,7 @@
   "variant": "no width",
   "failed": true,
   "by": [
-   "test_one_cut_on_all_folds"
+   "test_a_hole_with_folds"
   ],
   "as_wanted": true
  },
@@ -288,10 +328,18 @@
   "as_wanted": true
  },
  {
+  "variant": "power for the spread not asked",
+  "failed": true,
+  "by": [
+   "test_bumps_and_holes_of_random_sign"
+  ],
+  "as_wanted": true
+ },
+ {
   "variant": "power not asked",
   "failed": true,
   "by": [
-   "test_every_outcome"
+   "test_sculpting_that_comes_with_the_signal"
   ],
   "as_wanted": true
  },
@@ -368,6 +416,30 @@
   "as_wanted": true
  },
  {
+  "variant": "spread compared with itself",
+  "failed": true,
+  "by": [
+   "test_bumps_and_holes_of_random_sign"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "spread not tested",
+  "failed": true,
+  "by": [
+   "test_bumps_and_holes_of_random_sign"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "spread test of normal z",
+  "failed": true,
+  "by": [
+   "test_bumps_and_holes_of_random_sign"
+  ],
+  "as_wanted": true
+ },
+ {
   "variant": "stress always found",
   "failed": true,
   "by": [
@@ -408,16 +480,32 @@
   "as_wanted": true
  },
  {
+  "variant": "two tests at half the rate each",
+  "failed": true,
+  "by": [
+   "test_bumps_and_holes_of_random_sign"
+  ],
+  "as_wanted": true
+ },
+ {
   "variant": "unchanged",
   "failed": false,
   "by": [],
   "as_wanted": true
  },
  {
+  "variant": "whole edge counted as chance",
+  "failed": true,
+  "by": [
+   "test_equal_scores"
+  ],
+  "as_wanted": true
+ },
+ {
   "variant": "width of the chain itself",
   "failed": true,
   "by": [
-   "test_the_width_comes_from_the_reference_only"
+   "test_bumps_and_holes_of_random_sign"
   ],
   "as_wanted": true
  },

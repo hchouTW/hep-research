@@ -42,6 +42,7 @@ VARIANTS = [  # name, text of the script, its replacement
     ("stress of size zero", "x[:, column] += amount *", "x[:, column] += 0 * amount *"),
     ("stress always found", 'point.update(tests, found=min(', 'point.update(tests, found=True or min('),
     ("injected z not calibrated", '("z_after", after, width)', '("z_after", after, 1.0)'),
+    ("every wider spread called random sign", 'if wider and null["mean_z"] ** 2 <= null["spread"] ** 2 - width ** 2:', "if wider:"),
     ("spread not tested", 'wider = tests["p_spread_above_reference"] < level', "wider = False"),
     ("spread compared with itself", 'spread_test(z["null"], z["reference"], share)', 'spread_test(z["null"], z["null"], share)'),
     ("spread test of normal z", "    rng, found, draws = np.random.default_rng(1), 0, 10_000\n", "    return float(stats.f.sf(np.divide(*pairs.var(axis=0, ddof=1)), len(pairs) - 1, len(pairs) - 1))\n    rng, found, draws = np.random.default_rng(1), 0, 10_000\n"),

@@ -236,6 +236,9 @@ class JudgementTests(Case):
         series["null"] = list(1.6 * np.array(series["null"]))
         report = tool.judge(series, 200, cfg)
         self.assertEqual((report["verdict"], report["reason"]), ("failed", "random-sign-sculpting"), report["detail"])
+        for shift, reason in ((-0.5, "random-sign-sculpting"), (3.0, "sculpting")):  # the added scatter is 1.4: larger or smaller than the shift
+            moved = {**series, "null": [z + shift for z in series["null"]]}
+            self.assertEqual(tool.judge(moved, 200, cfg)["reason"], reason)
         self.assertAlmostEqual(report["tests"]["spread_ratio"], np.std(series["null"], ddof=1) / np.std(series["reference"], ddof=1))
         rng = np.random.default_rng(15)
         for draw, common in ((lambda: rng.normal(size=60), 1.0), (lambda: rng.gamma(4, size=60), 0.0), (lambda: rng.standard_t(5, 60), 0.0)):
@@ -254,7 +257,9 @@ class JudgementTests(Case):
         passed = tool.judge(self.series(13, 100), 100, cfg)
         self.assertAlmostEqual(passed["power"]["smallest_spread_ratio_found"], ratio)
         self.assertIn(f"a spread of z from {ratio:.2f} times", passed["detail"])
-        self.assertGreater(tool.spread_test(1.4 * series["reference"][0] * rng.normal(size=20), rng.normal(size=20), 0.01), 0.2)  # 20 runs that count as 0.2
+        wide, narrow = 3 * rng.normal(size=50), rng.normal(size=50)
+        self.assertLess(tool.spread_test(wide, narrow, 1.0), 0.001)
+        self.assertGreater(tool.spread_test(wide, narrow, 0.02), 0.1)  # 50 runs that count as one
         few = tool.judge(self.series(16, 60), 60, cfg)  # enough for the shift, not for the spread
         self.assertEqual((few["reason"], few["power"]["power"] > 0.8), ("too-little-power", True))
         self.assertIn("random sign", few["detail"])

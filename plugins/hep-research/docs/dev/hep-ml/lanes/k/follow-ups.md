@@ -11,6 +11,9 @@
   classifier. Above 10% there is a note. A bump that such scores make is still `failed`.
 - **Equal rows declared as expected (review K1-m2).** Only runs that are equal as a whole can be recognized then, and count as one. A generator whose runs share a part of their events is not noticed in this mode; the note is in
   `anomaly_validation` too.
+- **Row E2 of fix round 2 is not met at 500 runs:** 42 of 2,000 redrawn tests `failed`, the limit was 34 (100 runs: 30, 200 runs: 30). The limit was wrong for this design: all tests are drawn from one pool of 4,500 runs and share its
+  chance deviations. `studies/finite_pool.py` repeats this with perfectly good normal z. This explains the excess but does not prove that there is none: with the real trainer the error rate at 500 runs is not measured independently.
+  Independent tests: E1 (100 runs, random scores) and V4 (100 runs, real trainer).
 - **Few runs.** "3 standard errors" in steps a and b is a t test for few runs: with 12 runs chance exceeds it in 1.2% (two-sided) instead of 0.3%. Steps c and d allow for this.
 - **Gap in the task text (review K2-M1).** Step c of WP-K asks for a KS test and a one-sided test of the mean. Neither sees sculpting with random sign, a bump in one run and a hole in the next, with 100 runs: the mean is zero and
   the KS test is weak against a larger spread. A third test compares the spread of the null runs with that of the reference. It has its own third of the error rate, so step d (power) now covers the spread too.

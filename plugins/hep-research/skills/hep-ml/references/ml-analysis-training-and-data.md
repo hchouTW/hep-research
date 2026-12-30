@@ -131,7 +131,7 @@ each fold, fit the sidebands and compare the signal region with them. The local 
 | `no-k-folding` | Features that know nothing of the mass still give a bump | Score each event by a model that has not seen it; keep the mass and the region out of the score |
 | `fold-offset` | One cut on the scores of all folds: an offset between folds makes a hole, or cannot be excluded | Same fraction in each fold: write the column `fold` |
 | `sculpting` | The selection makes a bump, or a hole, without signal | Decorrelate or drop the feature that follows the mass ([decorrelation](ml-analysis-decorrelation-and-systematics.md)) |
-| `random-sign-sculpting` | A bump in some runs, a hole in others: z spreads more than with features that know nothing of the mass, around a mean near zero. The noise of a run decides which side the classifier prefers | As for `sculpting`. Until then a local significance is too large |
+| `random-sign-sculpting` | A bump in some runs, a hole in others: z spreads more than with features that know nothing of the mass, and this matters more than its mean. The noise of a run decides which side the classifier prefers | As for `sculpting`. Until then a local significance is too large |
 | `random-cut` | Most kept events were drawn at random from equal scores, so the classifier was hardly tested | Scores with more different values; check that it learned anything |
 | `too-little-power` | Nothing was found, but the test was too weak to say so | More runs; the output says how many |
 | `no-bump-found` | Passed: a mean shift of `smallest_shift_found` upward, or a spread of `smallest_spread_ratio_found` times that of the reference, would have been found. No power is stated for a hole; a clear one is named | Then read the injections |
@@ -163,6 +163,8 @@ each fold, fit the sidebands and compare the signal region with them. The local 
   | Spectrum with a turn-on, first-order exponential | 200 | inconclusive, `background-model`: +1.7 for random events |
   | One feature follows the mass with a slope of 0.5 sd per sd | 100 | failed, `sculpting`: mean +0.95, 22% of the p-values below 0.05 |
   | The same with a slope of 0.2 | 100 | not found |
+  | One feature shifted so that region and sidebands have nearly equal means, linear classifier, 5 seeds | 200 each | 5 of 5 failed, `random-sign-sculpting`: spread 1.23 to 1.48 times that of the reference. Of redrawn tests with 100 runs 19% passed |
+  | Random scores in all series (false alarms) | 400 tests of 100 | 6 failed (1.5%) |
   | Trained on the events that it scores | 100 | failed, `no-k-folding`: +12 |
   | Signal of 1, 2, 4, 8% of the background in the signal region | 200 each | median z 0.3, 0.7, 1.4, 2.7 before and 0.7, 2.0, 4.2, 9.0 after the cut |
 

@@ -8,6 +8,7 @@ review_2: {commit: 9e4367157466a784f4409520df5f644581bc1176, critical: 0, major:
 studies:
   counted_first_round: {commit: 1527a14aef0d9b7b312f26db99972be36cd268c5, rows: 10, result: studies/rows-result.json, note: "V2 was met with one seed and did not hold in the review; V2b, V2c and S2 replace it"}
   one_cut: {commit: cd6605d5f50690197e4e6d63f8b66fec4329af7c, rows: "V2b, V2c, S2, R of card.md", not_met: [], result: studies/one-cut-result.json}
-  broken_variants: {commit: cd6605d5f50690197e4e6d63f8b66fec4329af7c, variants: 55, caught: 55, unchanged_script: passes, result: studies/variants-result.json, note: "one variant survived the first run; caught after one more assertion, the other 54 were not repeated. The script is the same"}
+  spread: {commit: 18357ebc10df32417a85000710e3944577563a6f, rows: "Q1, Q2, Q3, E1, E2, R2 of card.md", not_met: [E2 at 500 runs], result: studies/spread-result.json, note: "see follow-ups.md; the stored z are judged with the head of round 2"}
+  broken_variants: {commit: 18357ebc10df32417a85000710e3944577563a6f, variants: 66, caught: 66, unchanged_script: passes, result: studies/variants-result.json, note: "one survived and is caught after a better assertion, one is new; both run at the head of round 2. The other 64 ran before the rule for the name random-sign-sculpting changed"}
   largest_input: {events: 5000000, columns: 6, runs: 100, processes: 4, seconds: 214, peak_memory_of_one_process_gb: 0.89, result: studies/largest-input-result.json}
-core_hours: {declared: 22, first_round: 31.3, limit_of_the_author: 60, fix_round_1_limit: 12, fix_round_1: 10.1, total_after_round_1: 41.4, fix_round_2_limit: 12}
+core_hours: {declared: 22, first_round: 31.3, limit_of_the_author: 60, fix_round_1_limit: 12, fix_round_1: 10.1, total_after_round_1: 41.4, fix_round_2_limit: 12, total_before_the_gates_of_round_2: 44.6}
