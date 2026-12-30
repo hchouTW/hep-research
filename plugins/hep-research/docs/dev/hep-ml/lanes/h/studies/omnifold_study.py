@@ -24,7 +24,6 @@ BIN_EDGES = [-9.0, -1.0, -0.4, 0.0, 0.4, 1.0, 9.0]
 SEEN = 10 ** 6  # first id of the measured events
 SELECTIONS = {"id": "id", "group": "id", "particle_selection": "pass_particle", "detector_selection": "pass_detector"}
 NORMAL = 1.0
-SLOW = {"stopping": "early", "limits": {"detector_error_rate": 1e-12}}  # both groups at the weight of the prior: 3% off after 5 iterations, which the verdict sees
 
 
 def contents(result) -> list:
@@ -38,9 +37,15 @@ def moments(weight, t) -> list:
     return [total.tolist(), mean.tolist(), np.sqrt((weight * (t - mean) ** 2).sum(axis=0) / total).tolist()]
 
 
+INCONCLUSIVE = []  # reasons of the runs of this toy that were not ok
+
+
 def checked(result) -> dict:
-    if not result["written"] or result["code"] != 0:
+    """Every finished run is compared, whatever its verdict: a choice by the verdict would bias the comparison."""
+    if not result["written"] or result["code"] not in (0, 3):
         raise RuntimeError(json.dumps(result["stdout"])[:2000])
+    if result["code"]:
+        INCONCLUSIVE.append([reason[:200] for reason in result["stdout"]["reasons"]])
     return result
 
 
@@ -91,7 +96,7 @@ def unmatched(seed: int) -> dict:
         for inefficiency in ("learned", "prior", "left out"):
             left = inefficiency == "left out"
             table = {k: v[matched] for k, v in simulation.items()} if left else simulation
-            config = toys.configuration(fakes="none" if left else kind, inefficiency="none" if left else inefficiency, simulation=SELECTIONS, seed=seed, **(SLOW if (kind, inefficiency) == ("prior", "prior") else {}))
+            config = toys.configuration(fakes="none" if left else kind, inefficiency="none" if left else inefficiency, simulation=SELECTIONS, seed=seed)
             result = checked(toys.run_tool(table, measured, config))
             yields, mean, _ = moments(result["arrays"]["weight"], table["t"])
             found[f"fakes {kind}, inefficiency {inefficiency}"] = [(np.array(yields) / events).tolist(), mean]
@@ -171,7 +176,9 @@ ROWS = {  # row: (function, toys, base seed)
 
 def one_toy(row: str, number: int) -> dict:
     function, _, base = ROWS[row]
-    return {"toy": number, "seed": base + number, **function(base + number)}
+    INCONCLUSIVE.clear()
+    found = function(base + number)
+    return {"toy": number, "seed": base + number, **found, "inconclusive": list(INCONCLUSIVE)}
 
 
 # ---------------------------------------------------------------- conditions
@@ -244,7 +251,10 @@ def judge(parts: dict) -> dict:
     add("E1", bool((ratio >= 0.75).all() and (ratio <= 1.5).all()), iterations=[1, 3, 5], replica_error_over_spread=ratio.tolist(), limits=[0.75, 1.5],
         coverage_of_one_standard_error=covered.mean(axis=0).tolist(), bias_over_spread=((value.mean(axis=0) - truth) / spread).tolist(),
         note="a study, no coverage claim; the condition is on the replica errors only")
-    add("F1", True, **{k: v for k, v in parts["F1"][0].items() if k not in ("toy", "seed")}, note="reported, no condition")
+    add("F1", True, **{k: v for k, v in parts["F1"][0].items() if k not in ("toy", "seed", "inconclusive")}, note="reported, no condition")
+    for row, entry in found.items():
+        reasons = [r for t in parts[row] for r in t.get("inconclusive", [])]
+        entry["runs_not_ok"] = {"runs": len(reasons), "first": reasons[:3]}
     return found
 
 

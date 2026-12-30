@@ -126,9 +126,14 @@ Verdict: tests at detector level after the last iteration that do not involve a 
 
 - V1 to V3 are not repeated: the support test is unchanged.
 - Pilots at these settings: X2 1 of 294 `ok` beyond, 83 of 376 good results lost; X5 4 of 96.
-- X6, D1: the case with both groups at the weight of the prior is 3% off after 5 iterations by construction, and the new tests see it. The row compares iteration by iteration with the integration on a grid,
-  so this one case now declares that it stops early and switches the tests off (`detector_error_rate` 1e-12). Its tolerance is unchanged. C1 trains the averages with the number of trees of its variant.
+- X6, D1: NOT MET at the first try (6062ff428): the row stopped, because the study accepted only runs with the verdict `ok`. One run in about 20 fails the tests at detector level by design, and the case with both
+  groups at the weight of the prior is 3% off after 5 iterations by construction. Changed after that try, before any number of D1, D2, D3, A2-torch or B1-torch was seen: rows A to F compare every finished run whatever its
+  verdict and report how many were not `ok`. The tolerances are unchanged. A pilot had shown the case of the prior before; switching the tests off for it alone was not enough.
+- X6, C1 trains the averages with the number of trees of its variant.
 - Not a row, but a change of an earlier statement: data rounded to one decimal against unrounded simulation were `ok` in a unit test. The trees learn the steps, the width is 7% to 13% off. It is `inconclusive` now.
+- Result X1: NOT MET in one of ten cases: 1 feature, 5,000 events, shift 1 width: 13 of 20 `ok`, 14 were asked for. All 20 were within the tolerance; 5 stopped at the support test or the range of the simulation, 2 at the tests at detector level
+  (one toy had both). Nothing was changed for it.
+- Result X2: met, 7 of 298 `ok` beyond (2.3%), but all 7 had a simulation smaller than the data: 7 of 145 there (4.8%), 0 of 153 elsewhere. This split was planned for the report, without a condition.
 - Hours of this round: at most 25.
 
 - Broken variants that must be caught by a test: listed in `studies/broken_variants.py`.

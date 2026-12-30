@@ -21,8 +21,12 @@ Each simulated event has a particle level t, a detector level r and a weight w. 
 
 - Steps 1 and 2 follow the two steps after Eq. (3) in [O]; 1b and 2b are steps (ii)(b) and (ii)(e) in Section 2 of [S]. [O] writes step 2 as the old nu
   times a ratio to the simulation with the old nu (`step_two: incremental` here); the table shows the default `full`.
+- **Steps 1b, 2 and 2b go on from their function of the last iteration** and only learn what changed (the target stays that of the table). Trained anew each time, they
+  miss the same part again in every iteration: with 4 features and 50 trees the means stopped 0.08 widths short, whatever the number of iterations. With 2 folds such a training is
+  also unstable: the difference between the folds doubles per iteration.
 - With binned inputs the method is iterative Bayesian unfolding ([O], Eq. 4 and the text after it; [G], Section II). Test it that way once: one-hot bin
-  features and a classifier that has converged. 200 trees at rate 0.1 agree with the D'Agostini iterations; 50 do not.
+  features and a classifier that has converged. That test compares iteration by iteration, so each
+  training must converge alone: 200 trees at rate 0.1 in both steps (`rounds`, `rounds_of_averages`) agree with the D'Agostini iterations, 50 do not. For a result at the last iteration the defaults are enough (see "Rounds and iterations").
 - Stopping after a finite number of iterations is the regularization: less variance, more bias toward the prior ([O], Appendix).
 - `step_two`: `full` learns the map from the original simulation, `incremental` from the iteration before. [G] (Section III.B.1.c) reports that one
   measurement found the second one worse, with a larger variance of the weights, and that this has not been tested extensively.
@@ -60,7 +64,8 @@ The tool refuses a configuration that lacks one of these, and one that the table
   means a badly trained ratio.
 - **Few heavy events and cross-fitting.** Out of fold the reweighted simulation of a region does not sum to the data there. Where a few simulated events with
   large weights carry a region, for example the tail toward which the truth is shifted, the ratio is then too large on average, and again in every iteration.
-  So the leaf limit `min_child_weight` counts effective events: it is multiplied by the spread of the weights. More rounds or deeper trees bring the drift back.
+  So the leaf limit `min_child_weight` counts effective events (it is multiplied by the spread of the weights) and is 30. With a limit of 10 a drift came back.
+- **A network** is used in a step only if it lowers the held-out loss; otherwise the step keeps the function of the last iteration.
 - Reweighting cannot create events: measured events where the simulation has none put their yield on other events. The classifier does not show this
   reliably, so a test without one runs first (next section).
 
@@ -74,6 +79,7 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 | Support | At most `unsupported_share` of the measured weight where the simulation has almost no event, and at most `unmatched_share` of the simulation where almost nothing was measured |
 | Relation of the levels | If the samples differed clearly at the start, the last iteration brings the simulation at least 10% closer (`refolding`) in the detector feature that differed most |
 | Description of the data | After the last iteration the largest difference of the cumulative distributions is below `refolding_distance` errors in every detector feature. It shows a training or a number of iterations that is too small, and some wrong responses |
+| Tests at detector level | After the last iteration, without a classifier: mean, width and 10 cells of each detector feature, covariance and 4 by 4 cells of each pair, against their statistical errors (`detector_tests`). `inconclusive` if one fails, or if a shift of `detector_resolution` (0.2 widths) would not be found |
 | No drift | No iteration is farther from the data than an earlier one by more than `refolding_rise` errors, counted from a distance of one error at least. `smallest_at_iteration` names the nearest iteration; it is no recommendation, because a choice made on the data needs its own study |
 | Convergence | The last iteration changes the yield, and mean and width of each particle feature, by at most `last_change` (2%, or 0.02 widths; at least half a statistical error). `convergence` has the change per iteration |
 | Alternative priors | All of this, and no part of the unfolded yield where the factor removes the simulation |
@@ -90,12 +96,27 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
   declaration, truth events where the simulation is empty at particle level, a selection that differs slightly, repeated events with new ids. With a warning only: undeclared
   fakes or lost events that hold a repeated value, below `repeated_share`. A bias smaller than `refolding_distance` errors at detector level is not seen either, and it
   can be larger at particle level.
-- **How often `ok` was wrong**, in 400 random toys of one feature (four shapes, shifts up to 1.2, 2,000 to 40,000 events, with and without lost events, fakes and
-  background, 2 to 8 iterations): 307 were `ok`, and in 4 of them (1.3%) mean or yield was off by more than 0.05 widths or 3%, plus 3 standard errors; the worst mean
-  by 0.13 widths, after 8 iterations with a smearing of 1.4 widths of the truth. The other three had 2,000 to 5,000 simulated events against 25,000 or more
-  measured ones. A simulation smaller than a fifth of the data is a hint, no proof: over three such searches 5 of 81 `ok` results
-  were off there, 9 of 797 elsewhere. Use at least as many simulated as measured events. The check for convergence stopped 72 toys alone, 13 of them wrong and 59 good, mostly with 2 to 4
-  iterations. For a Gaussian shifted by 0.5 to 1 width no `ok` mean was off by more than 0.05; a shift of 1.5 widths was always `inconclusive`.
+- **What the tests at detector level can find.** `detector_error_rate` (5%) is the chance of a false alarm over all tests together, for two independent samples: half for the means, half for the rest,
+  divided by their number. Measured: 4.5% in 2,400 pairs. `smallest_shift_found` gives for each detector feature the shift of the mean that is found in about 9 of 10 cases (measured 91%), and
+  `smallest_particle_shift_found` the same for the particle level, through a straight-line fit of the response. **Read the second number: a smaller bias is not excluded by `ok`.** `null` means that no measured feature follows this one.
+- **What no check at detector level can see:** a bias that the smearing hides (the particle-level number is then large), the size of the regularization bias, single tails, and a
+  structure of three or more features that no pair shows. In a toy where only the sign of a product of three features differed, `ok` came with a tenth of the true effect.
+- **How often `ok` was wrong**, in 400 random toys with 1 to 5 features (four shapes, correlations, equal, lognormal and signed weights, 2,000 to 50,000 events in each sample, lost events, fakes, background, 2 to 10
+  iterations, a tenth with the network). "Off" is a mean by more than 0.05 widths or the yield by more than 3%, plus 3 standard errors:
+
+  | Features | Toys | `ok` | `ok` but off |
+  | --- | --- | --- | --- |
+  | 1 | 61 | 46 | 0 |
+  | 2 | 88 | 75 | 1 |
+  | 3 | 82 | 53 | 3 |
+  | 4 | 95 | 74 | 2 |
+  | 5 | 74 | 50 | 1 |
+  | all | 400 | 298 | 7 (2.3%) |
+
+  The worst `ok` mean was off by 0.10 widths, the worst yield by 8%. **All 7 had fewer simulated than measured events**: 7 of 145 `ok` there (4.8%), 0 of 153 with at least as many. So use at least as many simulated as measured events; the tool warns.
+  Of 371 good results 80 (22%) were `inconclusive`: 47 of 74 with 2 or 3 iterations, 33 of 297 (11%) with 4 or more.
+- **The rate covers means and yield only. Widths and tails are worse:** in 23 of the 298 `ok` results a width was off by more than 8%, at most by 31%, and the content of the upper 5% of a feature was off by up to a fifth in small tries.
+  If the width, a tail or a correlation is the result, study that quantity itself with a known target.
 
 ## Cross-fitting, ensembles, replicas, priors
 
@@ -112,12 +133,19 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 - **Cost:** iterations x steps (2 to 4) x folds x (members + replicas x members per replica + priors x members + members for closure) trainings. `trainings` in the
   output has the number. With 1,000,000 events per sample, 4 features and 4 threads, 50 XGBoost trainings took 2.5 minutes and 1.1 GB.
 
-## Iterations
+## Rounds and iterations
 
-`iterations` has no default and the tool gives results for all of them.
+Neither replaces the other: rounds decide what one training can learn, iterations undo the smearing. `iterations` has no default and the tool gives results for all of them.
 
+- **One feature:** start with the default rounds (50 in step 1, 100 in the averages) and 4 to 6 iterations; 2 or 3 are mostly `not-converged`. In a fixed study a shift of 1 width with 5,000 events
+  gave `ok` in only 13 of 20 toys although all 20 were good: events at the edge of the simulation, or a detector test that failed. The mean had an average bias of 0.02 widths there, below 0.001 with 10,000 events.
+- **Several features** share the trees, so each gets fewer of them. Because the averages go on from the last iteration, later iterations make up for it: with 2 to 5 features and 5 iterations the
+  means had an average bias of at most 0.01 widths (160 toys), without a change of the rounds. Do not lower the iterations below 4.
+- **Test your own setting.** Repeat the run with half and with twice the rounds (both keys) and with two more iterations. If a result moves by more than you can accept, the training is part of the result. Far fewer rounds (3 to 20)
+  are mostly caught by the tests at detector level: with random settings of the training (3 to 316 trees, depth 1 to 6, 2 to 10 folds) 3 of 180 `ok` results were off.
+- **When to trust `ok`:** at least as many simulated as measured events, 4 iterations or more, `smallest_particle_shift_found` below the bias that matters to you, stable under the test above, and a closure and a stress test passed. Without these, `ok` only says that nothing was found.
 - **Too few iterations look good at detector level.** The refolded distance can be within its error while the mean at particle level is still off by several
-  statistical errors. So a result that still moves at the last iteration is `inconclusive` (`not-converged`). Use more
+  statistical errors. The tests at detector level are sharper but have the same limit. So a result that still moves at the last iteration is `inconclusive` (`not-converged`). Use more
   iterations and watch the refolded distance: when it rises, noise takes over. Settle the number in a study with a known target.
 - **Stopping early on purpose** is a legitimate regularization: less variance for more bias toward the simulation. Declare it with `stopping: early`. The
   verdict can then be `ok`, with a warning that names the last change. That change is not the bias, which can be several times larger. Its size
