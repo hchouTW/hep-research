@@ -300,7 +300,7 @@ class ExternalScores(unittest.TestCase):
     def test_ids_that_differ_in_case_only(self):
         """Pairs evNA/evNa in groups of their own, split in every mode with --case-sensitive: honest scores pass and every wrong
         one is found, also with a manifest of an earlier version, which has no record of the case rule."""
-        rows = [{"id": f"ev{n}{letter}", "run": f"r{n}{letter}", "time": k} for k, (n, letter) in enumerate((n, x) for n in range(60) for x in "Aa")]
+        rows = [{"id": f"ev{n}{letter}", "run": f"r{n}{letter}", "time": n + 60 * (letter == "a")} for n in range(60) for letter in "Aa"]
         write_rows(self.d / "rows.csv", rows, ["id", "run", "time"])
         table = [self.d / "rows.csv", "--id-column", "id", "--group-column", "run", "--case-sensitive", "--out", self.d / "made.json"]
         modes = {"seed": [], "folds": ["--folds", "3"], "temporal": ["--mode", "temporal", "--time-column", "time"],
