@@ -54,7 +54,8 @@ the model_hash a calibration must name), --input (feature rows of the scored eve
 training rows: the same DomainModel is fitted on them and flags each scored row), --split-manifest (every scored id
 the manifest lists must be in its test part, or, for a k-fold manifest {fold0.., } with a "fold" column in SCORES, in
 the fold whose model scored it: a score on an event the model was trained on is refused, exit 1; scored ids the
-manifest does not list are kept with a warning, since the check cannot exclude that the model was trained on them),
+manifest does not list are kept with a warning, since the check cannot exclude that the model was trained on them; ids are
+compared as the split tools do, 1, 1.0 and "1" are one id, and without case unless the manifest was made with it),
 --calibration as above, and --run-summary-out (with --labels and --grouping-key) for write_ml_artifact.py.
 
 Precision. A cut fixed on scores of one precision fits scores of that precision only: scores in bf16 have few distinct values,
@@ -1038,27 +1039,33 @@ def leakage_check(ids: list[str], folds: list[str] | None, manifest_path: str) -
     them: scored_training_ids, which run_external refuses) and the scored ids the manifest does not list at all
     (ids_not_in_manifest). The second are not refused, since scoring real data or other samples is legitimate, but the
     check cannot exclude that the model was trained on them: missing_manifest_warning() states it.
+    Ids and folds are compared in the form of canonical_key, with the case rule of the manifest's "assignment" if it has one.
     """
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     if not isinstance(manifest, dict):
         raise InputError(f"{manifest_path}: a split manifest is a JSON object")
     kfold = sorted(k for k in manifest if k.startswith("fold"))
+    assignment = manifest.get("assignment")
+    with_case = isinstance(assignment, dict) and assignment.get("case_sensitive") is True
+
+    def key(value):
+        return canonical_key(value, with_case)
     bad, missing = [], []
     if kfold:
         if folds is None:
             raise InputError("a k-fold manifest needs a 'fold' column in the score file (the fold whose model scored it)")
-        where = {i: k[len("fold"):] for k in kfold for i in manifest[k]}
+        where = {key(i): key(k[len("fold"):]) for k in kfold for i in manifest[k]}
         for i, f in zip(ids, folds):
-            if i not in where:
+            if key(i) not in where:
                 missing.append(i)
-            elif where[i] != str(f).strip():
+            elif where[key(i)] != key(f):
                 bad.append(i)
         rule = "each event scored by the model of its own fold (the model that did not see it)"
     else:
-        train = set(manifest.get("train", [])) | set(manifest.get("val", [])) | set(manifest.get("validation", []))
-        test = set(manifest.get("test", []))
-        bad = [i for i in ids if i in train]
-        missing = [i for i in ids if i not in train and i not in test]
+        train = {key(i) for part in ("train", "val", "validation") for i in manifest.get(part, [])}
+        test = {key(i) for i in manifest.get("test", [])}
+        bad = [i for i in ids if key(i) in train]
+        missing = [i for i in ids if key(i) not in train and key(i) not in test]
         rule = "every scored event in the manifest's test part"
     return {"manifest": manifest_path, "rule": rule, "scored_training_ids": len(bad), "examples": bad[:20],
             "ids_not_in_manifest": len(missing),
@@ -1071,7 +1078,8 @@ def missing_manifest_warning(leak: dict) -> str | None:
     if not n:
         return None
     return (f"{n} scored event(s) are not in the split manifest, so the check cannot exclude that the model was "
-            "trained on them; if they are simulated events from the training sample, the manifest is incomplete")
+            "trained on them; if they are simulated events from the training sample, the manifest is incomplete or their "
+            "ids are spelled in another way there")
 
 
 def run_external(args) -> int:

@@ -257,6 +257,46 @@ class ExternalScores(unittest.TestCase):
         self.assertEqual(out["leakage_check"]["ids_not_in_manifest"], 0)
         self.assertEqual(hits(out), [])
 
+    # one number or name -> its spellings in files of other programs (pandas writes integers with a gap as 7.0)
+    SPELLINGS = {"1000006": ("1000006", "1000006.0", "1000006.00", " 1000006", "1000006. "), "7": ("7", "7.0", "7 "),
+                 "Run7-E12": ("Run7-E12", "RUN7-E12", "run7-e12", " Run7-E12 ")}
+
+    def spelled(self, manifest, ids, folds=None):
+        """The result for these scored ids; every one has its row in the table of features."""
+        (self.d / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        write_rows(self.d / "test.csv", [{"id": i, "x0": 0.1, "x1": 0.2} for i in ids], ["id", "x0", "x1"])
+        rows = [{"id": i, "score": 0.5, "fold": f} for i, f in zip(ids, folds or [""] * len(ids))]
+        write_rows(self.d / "scores.csv", rows, ["id", "score", *(["fold"] if folds else [])])
+        return run(INFER, "--external-scores", self.d / "scores.csv", "--external-tool", "tmva", "--model-file", self.d / "model.xml",
+                   "--input", self.d / "test.csv", "--training-features", self.d / "train.csv", "--split-manifest", self.d / "manifest.json")
+
+    def test_every_spelling_of_every_part(self):
+        """All listed spellings of three ids, stored as text or as numbers, in every part: refused exactly for the training side."""
+        scored = [text for texts in self.SPELLINGS.values() for text in texts]
+        as_numbers = [int(i) if i.isdigit() else i for i in self.SPELLINGS]
+        for listed in (list(self.SPELLINGS), as_numbers, [float(i) if isinstance(i, int) else i for i in as_numbers]):
+            for part in ("train", "val", "validation", "test", None):
+                with self.subTest(listed=listed, part=part):
+                    manifest = {"train": ["other"], "test": ["another"], "groups": {}}
+                    manifest.update({part: listed} if part else {})
+                    code, out, err = self.spelled(manifest, scored)
+                    trained = part in ("train", "val", "validation")
+                    self.assertEqual((code, out["status"]), (1, "refused") if trained else (0, "ok"), err)
+                    check = out["leakage_check"]
+                    self.assertEqual(check["examples"], scored if trained else [])
+                    self.assertEqual((check["scored_training_ids"], check["ids_not_in_manifest"]),
+                                     (len(scored) if trained else 0, len(scored) if part is None else 0))
+
+    def test_folds_in_another_spelling_and_ids_with_case(self):
+        manifest = {"fold0": [11, 12], "fold1": [13], "groups": {}}
+        code, out, err = self.spelled(manifest, ["11.0", "12", "13.0"], ["0.0", "0", "1.0"])
+        self.assertEqual((code, out["leakage_check"]["ids_not_in_manifest"]), (0, 0), (out, err))
+        code, out, _ = self.spelled(manifest, ["11.0", "12", "13.0"], ["1.0", "0", "0"])
+        self.assertEqual((code, out["leakage_check"]["examples"]), (1, ["11.0", "13.0"]))
+        cased = {"train": ["evA"], "test": ["eva"], "assignment": {"case_sensitive": True}}
+        self.assertEqual(self.spelled(cased, ["eva"])[0], 0)
+        self.assertEqual(self.spelled(cased, ["evA"])[0], 1)
+
     def test_calibration_for_another_model_is_refused_and_the_right_one_applied(self):
         cal = {"calibration": {"method": "platt", "params": {"a": 1.0, "b": 0.5}}, "model_hash": "sha256:" + "0" * 64}
         (self.d / "cal.json").write_text(json.dumps(cal), encoding="utf-8")
