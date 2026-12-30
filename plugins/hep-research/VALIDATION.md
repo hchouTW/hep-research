@@ -9292,7 +9292,6 @@ repository. A condition was not edited after its result; where the card changed 
 
 Results that were not there when this was written:
 
-- TO FILL: tests with PyTorch (part of G3) of the repair unit fix-7 at its last commit. Its other tests, the static part, the BDT and reader tests and the acceptance rows passed.
 - TO FILL: result of the merge of fix-7 and of the second part of jn-5 into the integration branch.
 - TO FILL: complete gates on the final integration commit, with the relocated run (step T8).
 - TO FILL: gates after the merge with `main` (step T10).
