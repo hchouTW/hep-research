@@ -28,5 +28,6 @@ Date 2026-12-28. Origin: `author` (answers of that day), `discovered` (driver `f
 | WP-H: cluster jobs of its worker for the study and the broken variants, at most 20 core-hours in round 2 (2026-12-30) | yes | author |
 | WP-H: a second worker, with its cluster jobs, within the 70 core-hours of WP-H (2026-12-30: "yes, let a new worker take over H") | yes | author |
 | FIX-4: up to 7 core-hours in all, instead of 4.5 (2026-12-30) | yes | author |
+| FIX-8: up to 11 core-hours in all, instead of 8.5 (2026-12-30: "yes, allow FIX-8 up to 11 core-hours") | yes | author |
 | Sign-off pack for 0.98.0, decisions 1 to 6 (2026-12-30: "agree with your recommendations"): sign the two S1 entries; release all eight corrections (choice A); no advisory for BDT-EVENT-KEY-FORM; S4 for BDT-KEY-COLUMN-LENGTH; older fault 1 first, then 2 and 3, the others later; number 0.98.0 | yes; the signatures and the waiver are made by the author with step 1 | author |
-| Decision 7, publishing 0.98.0 (steps 2, 3, 5 to 7) | done by the author only | author |
+| Decision 7, publishing 0.98.0 (steps 2, 3, 5 to 7) | the author signed; merged as PR #549 on the author's word; 0.98.0 is public since 2026-12-30, published by another session of the author together with PR #546 | author |
