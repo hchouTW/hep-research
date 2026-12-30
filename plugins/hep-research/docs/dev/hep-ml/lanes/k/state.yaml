@@ -2,7 +2,7 @@ unit: K
 status: fix round 2, NOT GATED: the third review comes first
 branch: task/hep-ml-k
 base: acd3a7a1d   # task/hep-ml with lane L, taken in at 9ab7fcd29
-card_sha256: b7f73dab3bea7b8e4dec6adf7c39e74ca0f61912aaebb57af899011a44cc8661   # first round: 5467e9c85029952f0f9dd6ff573facf315f485941e717551cc6aa725c57479b7
+card_sha256: c997f8df701e2ba7079d17057b8f08e08655fd7a3b7a6ead4be08069565be299   # first round: 5467e9c85029952f0f9dd6ff573facf315f485941e717551cc6aa725c57479b7
 review_1: {commit: cd4d5aa055d32dbbce4b956316b8f32dbfcecf67, critical: 0, major: 1, minor: 6}
 review_2: {commit: 9e4367157466a784f4409520df5f644581bc1176, critical: 0, major: 1, minor: 5}
 studies:

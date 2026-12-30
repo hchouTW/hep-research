@@ -43,6 +43,8 @@ VARIANTS = [  # name, text of the script, its replacement
     ("stress always found", 'point.update(tests, found=min(', 'point.update(tests, found=True or min('),
     ("injected z not calibrated", '("z_after", after, width)', '("z_after", after, 1.0)'),
     ("every wider spread called random sign", 'if wider and null["mean_z"] ** 2 <= null["spread"] ** 2 - width ** 2:', "if wider:"),
+    ("equal scores hide a wider spread", "    if wider:\n", "    if wider and by_chance <= 0.5:\n"),
+    ("spread not named with one cut", '"which the column fold will not remove. On the mean, no bump was seen" if wider else', '"which the column fold will not remove. On the mean, no bump was seen" if False else'),
     ("spread not tested", 'wider = tests["p_spread_above_reference"] < level', "wider = False"),
     ("spread compared with itself", 'spread_test(z["null"], z["reference"], share)', 'spread_test(z["null"], z["null"], share)'),
     ("spread test of normal z", "    rng, found, draws = np.random.default_rng(1), 0, 10_000\n", "    return float(stats.f.sf(np.divide(*pairs.var(axis=0, ddof=1)), len(pairs) - 1, len(pairs) - 1))\n    rng, found, draws = np.random.default_rng(1), 0, 10_000\n"),

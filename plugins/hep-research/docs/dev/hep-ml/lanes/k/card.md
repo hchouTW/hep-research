@@ -80,6 +80,13 @@ also needs a power of 0.8 for a spread ratio of 1.6 (`spread_ratio`, [Proposal];
 | E2 | Error rate with the real trainer: the 4,500 runs of V1 and V4 drawn again, with replacement | 33010, 2,000 tests each of 100, 200 and 500 runs | at most 34 `failed` for each size (1% and 3 standard deviations) |
 | R2 | Stored runs of both rounds, judged again | - | same verdict for V1, V3, V2b, F, S, S2, N, K and T; V4 at most 3 of 40 `failed` |
 
+**Added on 2026-12-30 after the third review, before its run.** Row E2 stays recorded as not met at 500 runs (42 of 2,000, limit 34): condition wrong, ruling of the reviewer in round 3. Of 150 pools of 4,500 perfectly good normal
+pairs, 22% give more than 34 and 15% give 42 or more. Row E3 replaces it with independent runs.
+
+| Id | Row | Seed, runs | Condition |
+| --- | --- | --- | --- |
+| E3 | Error rate at 500 runs: linear classifier trained out of fold, features independent of the mass, `studies/independent_study.py` | 34000, 250 tests of 500 runs | at most 8 `failed` (probability 0.999 at 1%); z equal to the fit of the tool within 1e-6 where compared |
+
 - Core-hours of this round: at most 12.
 - Gates G1 to G9 for the final head. At most three fix rounds, then stop and report.
 - Core-hours: 22 in all, gates and pilots included; limit 33. 4 or 8 cores per task.

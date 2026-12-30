@@ -239,6 +239,20 @@ class JudgementTests(Case):
         for shift, reason in ((-0.5, "random-sign-sculpting"), (3.0, "sculpting")):  # the added scatter is 1.4: larger or smaller than the shift
             moved = {**series, "null": [z + shift for z in series["null"]]}
             self.assertEqual(tool.judge(moved, 200, cfg)["reason"], reason)
+        # a failure is not hidden by equal scores, also when only the spread test sees it and the shift is the larger part (sample of the third review)
+        rng = np.random.default_rng(17)
+        unclear = 0
+        for _ in range(100):
+            few = {"control": list(rng.normal(0, 1, 20)), "reference": list(rng.normal(0, 1, 20)), "null": list(rng.normal(-1.2, 1.7, 20))}
+            verdicts = [tool.judge(few, 20, cfg, by_chance=part)["verdict"] for part in (0.0, 0.9)]
+            unclear += verdicts[0] == "failed"
+            self.assertEqual(verdicts[0] == "failed", verdicts[1] == "failed")
+        self.assertGreater(unclear, 10)
+        # one cut on all folds: the offset is the reason, but the spread is named
+        texts = [tool.judge({**self.series([18, i], 200, reference=-0.25), "null": list(np.random.default_rng([19, i]).normal(-0.25, 1.9, 200))}, 200, cfg, one_cut=True) for i in range(20)]
+        offset = [r["detail"] for r in texts if r["reason"] == "fold-offset" and r["tests"]["p_spread_above_reference"] < 0.01 / 3]
+        self.assertGreater(len(offset), 3)
+        self.assertTrue(all("bumps in some runs and holes in others" in text for text in offset))
         self.assertAlmostEqual(report["tests"]["spread_ratio"], np.std(series["null"], ddof=1) / np.std(series["reference"], ddof=1))
         rng = np.random.default_rng(15)
         for draw, common in ((lambda: rng.normal(size=60), 1.0), (lambda: rng.gamma(4, size=60), 0.0), (lambda: rng.standard_t(5, 60), 0.0)):

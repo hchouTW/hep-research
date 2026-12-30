@@ -832,8 +832,10 @@ def judge(z: dict, effective: float, cfg: dict, one_cut: bool = False, by_chance
     known = f"mean local z {reference['mean_z']:+.2f} +- {reference['standard_error']:.2f} with features that know nothing of the resonant variable"
     if one_cut and not (rejected and upward):
         if rejected or low or reference["mean_z"] - below <= -cfg["max_offset"]:
+            seen = (f"The local z also spreads {tests['spread_ratio']:.2f} times as much as with those features (p = {tests['p_spread_above_reference']:.1g}): bumps in some runs and holes in others, "
+                    "which the column fold will not remove. On the mean, no bump was seen" if wider else "No bump was seen")
             return end("inconclusive", "fold-offset", f"one cut was made on the scores of all folds together, and an offset between folds makes a hole that is not told from one of the selection: "
-                       f"{known}, {null['mean_z']:+.2f} +- {null['standard_error']:.2f} for the chain. Keep the same fraction in each fold: write the column fold, with the model that scored the row. No bump was seen; one with a "
+                       f"{known}, {null['mean_z']:+.2f} +- {null['standard_error']:.2f} for the chain. Keep the same fraction in each fold: write the column fold, with the model that scored the row. {seen}; one with a "
                        f"calibrated z of {power['smallest_shift_found']:.2f} is found here with a power of {cfg['min_power']:g}")
     elif not one_cut and reference["mean_z"] < -max(cfg["max_offset"], below):
         return end("inconclusive", "fold-offset", f"{known}: the scores of the folds are offset against each other, although a fold was given. Check that the column fold names the model that scored the row")
@@ -842,11 +844,11 @@ def judge(z: dict, effective: float, cfg: dict, one_cut: bool = False, by_chance
                    f"that know nothing of the resonant variable (p = {tests['p_spread_above_reference']:.1g}), with a mean of {null['mean_z']:+.2f} +- {null['standard_error']:.2f}. A local significance of this search is too large")
     if rejected:
         return end("failed", "sculpting", f"without signal the selection makes {'a bump' if upward else 'a hole or a distorted spectrum'}: {sculpted}")
+    if wider:
+        return end("failed", "sculpting", f"without signal the selection makes {'bumps' if upward else 'holes'} of very different size: {sculpted}, spread {tests['spread_ratio']:.2f} times that of the reference")
     if by_chance > 0.5:
         return end("inconclusive", "random-cut", f"{by_chance:.0%} of the kept events were drawn at random from equal scores, so the runs say little about the classifier. It may have learned nothing; "
                    "use scores with more different values, or another selected_fraction")
-    if wider:
-        return end("failed", "sculpting", f"without signal the selection makes {'bumps' if upward else 'holes'} of very different size: {sculpted}, spread {tests['spread_ratio']:.2f} times that of the reference")
     if power["power"] >= cfg["min_power"] and ratio_power(cfg["spread_ratio"], count, level) < cfg["min_power"]:
         return end("inconclusive", "too-little-power", f"no bump was found, but bumps and holes of random sign that make the spread of z {cfg['spread_ratio']:g} times as large would be found with a power "
                    f"of {ratio_power(cfg['spread_ratio'], count, level):.2f} only; about {runs_needed(cfg, offset)} runs are needed")
