@@ -43,3 +43,4 @@ interfaces: {version: 4, changes: ["4: reader accepts unnamed columns and other 
 - 2026-12-29 06:14 UTC train 31 landed: L (comparison of a quantized model)
 - 2026-12-30 11:48 UTC train 32 landed: K (null and injection tests)
 - 2026-12-30 14:03 UTC train 33 landed: FIX-4 (closing texts)
+- 2026-12-30 16:29 UTC train 34 landed: H (OmniFold)
