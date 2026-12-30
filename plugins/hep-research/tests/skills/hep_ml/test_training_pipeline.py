@@ -13,6 +13,7 @@ import importlib.util
 import io
 import json
 import math
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -470,6 +471,48 @@ class ScoringPrecisionTests(unittest.TestCase):
         written = {r["id"]: float(r["score"]) for r in self.written(folder)}
         for name, found in (("inference.py", served), ("test_scores.csv", written)):
             self.assertLess(max(abs(found[i] - exact[i]) for i in exact), 2e-6, name)
+
+    def test_every_cut_passes_the_events_above_it(self):
+        """Exhaustive, with an answer known by construction. The network is planted, relu(u) - relu(-u) = u for one standardized
+        feature, and a learning rate of 0 keeps it. The 2,000 test events lie on a grid, so a cut in the middle between events
+        k - 1 and k passes exactly the events from k on: checked for every k in each of the two files by itself."""
+        import torch
+        sys.path.insert(0, str(ASSETS))
+        self.addCleanup(sys.path.remove, str(ASSETS))
+        import numpy as np
+        import train_classifier
+        events, build, folder = 2000, train_classifier.build_model, self.dir / "planted"
+        rng = np.random.default_rng(7)
+        x = np.concatenate([rng.random(1500), np.arange(events) / events])
+        ids = [f"e{i}" for i in range(len(x))]
+        parts = {"train": ids[:1000], "val": ids[1000:1500], "test": ids[1500:]}
+        (self.dir / "grid.json").write_text(json.dumps({**parts, "groups": {i: i for i in ids}}))
+        with open(self.dir / "grid.csv", "w", newline="") as handle:
+            csv.writer(handle).writerows([("id", "x", "label"), *zip(ids, x.tolist(), rng.integers(0, 2, len(x)).tolist())])
+
+        def planted(config):
+            model = build(config)
+            weights = {name: torch.zeros_like(value) for name, value in model.state_dict().items()}
+            weights["net.0.weight"][0, 0], weights["net.0.weight"][1, 0] = 1, -1
+            weights["net.3.weight"][0, 0] = weights["net.3.weight"][1, 1] = 1
+            weights["net.6.weight"][0, 0], weights["net.6.weight"][0, 1] = 1, -1
+            model.load_state_dict(weights)
+            return model
+        command = ["--device", "cpu", "--data", self.dir / "grid.csv", "--split-manifest", self.dir / "grid.json", "--epochs", "1", "--num-workers", "0",
+                   "--hidden-dim", "16", "--lr", "0", "--precision", "bf16", "--output-dir", folder]
+        with mock.patch.object(train_classifier, "build_model", planted), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(train_classifier.main([str(a) for a in command]), 0)
+        done = run([sys.executable, ASSETS / "inference.py", folder / "best.pt", "--input", self.dir / "grid.csv", "--device", "cpu",
+                    "--sample-kind", "simulation"], self.dir)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        served = {r["id"]: r["score"] for r in json.loads(done.stdout)["rows"]}
+        written = {r["id"]: float(r["score"]) for r in self.written(folder)}
+        mean, width = statistics.fmean(x[:1000].tolist()), statistics.pstdev(x[:1000].tolist())
+        cuts = [1 / (1 + math.exp(-((k - 0.5) / events - mean) / width)) for k in range(1, events)]
+        for name, found in (("inference.py", served), ("test_scores.csv", written)):
+            scores = np.array([found[i] for i in parts["test"]])
+            wrong = [k for k, cut in enumerate(cuts, 1) if not np.array_equal(scores >= cut, np.arange(events) >= k)]
+            self.assertEqual(len(wrong), 0, f"{name}: {len(wrong)} of {len(cuts)} cuts pass other events")
 
     def test_every_cut_passes_the_same_events(self):
         """Every distinct score of the test part as a cut, and the recorded working points: the same events pass in both files."""

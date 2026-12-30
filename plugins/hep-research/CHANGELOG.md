@@ -77,7 +77,7 @@ Software checks establish contract consistency only, not physical validity.
   are byte-identical. `inference.py` uses the recorded precision (new option `--precision`) and warns when another one is used. **Changed scores**: a checkpoint that an
   earlier version trained in bf16 or fp16 is scored in that precision, which fits its recorded cuts; `--precision fp32` gives the scores of before.
 - sci-fix EXTERNAL-SCORES-ID-SPELLING (S2, advisory SFA-2026-141; affected since 0.14.0): the leakage check of `inference.py --external-scores` compares ids and folds as the split
-  tools do (7, 7.0 and "7" are one id, and case does not count unless the manifest says so). **Changed verdicts**: a score on a training event with its id in another
+  tools do (7, 7.0 and "7" are one id, and case does not count unless the record `assignment` of the manifest says so, or a manifest without it lists ids that differ in case only). **Changed verdicts**: a score on a training event with its id in another
   spelling is refused; before, it was written with a warning about ids that the manifest does not list.
 <!-- HEP-ML-STRENGTHENING begin -->
 - hep-ml: `scripts/domain_shift_report.py` names a column that looks like event weights when `--weight-column` is not given (`notes`), and the block for the `ml-artifact` holds
@@ -178,7 +178,7 @@ Software checks establish contract consistency only, not physical validity.
   `biased`, `compatible` or `inconclusive` and the largest error that could have been missed. `--group-col` names correlated events. **Limits**: a rare signal with good separation often lacks the events for a
   verdict; a Platt map of scores that were already right can bring a bias in, and is then called `biased`.
 - hep-ml: `scripts/make_grouped_splits.py --mode hash --salt TEXT` makes the split of a group depend on the group and the salt only, so groups that come later move no other group; `--extend OLD_MANIFEST`
-  keeps the splits of any manifest. Manifests made this way hold the record `assignment`, which `check_split_integrity.py` verifies for the mode `hash`. `.npz`, `.parquet` and `.root` (`--tree`) tables are read too.
+  keeps the splits of any manifest. Every manifest holds the record `assignment`, which `check_split_integrity.py` verifies for the mode `hash`. `.npz`, `.parquet` and `.root` (`--tree`) tables are read too.
 - hep-ml: the help of `compare_model_runs.py` and the page on ablations say how far the interval is too narrow when scores are skewed from seed to seed.
 - hep-ml: the shared readers and rules are `assets/table_reader.py` (CSV, `.npz`, Parquet, ROOT with TTree and RNTuple; ids keep their last digit) and `assets/fold_rules.py`; `train_bdt.py` rests on
   `bdt_inputs.py`, `bdt_folds.py`, `bdt_weights.py`, `bdt_backends.py`, `bdt_evaluation.py` and `bdt_records.py`.
@@ -228,7 +228,7 @@ Software checks establish contract consistency only, not physical validity.
     `--outcome-basis ece` gives the former outcome. Two-class calls without a new option keep their exit codes.
   - `assets/calibration.py`, **refused now**: an empty or blank id, in a CSV file (such cells counted as one repeated id before) and as a string in a JSON sample (it was taken as an ordinary id).
     In a JSON sample also an id list with a null or of another length than the scores.
-  - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls are byte-identical.
+  - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls hold the record `assignment` now (mode, seed, fractions, group columns, case rule); the rest is byte-identical.
   - `assets/training_data.py`: particle masks of the integers 0 and 1 are taken, other values are refused; `--negative-weights resample` of the network trainer warns when events keep a negative weight.
 <!-- HEP-ML-STRENGTHENING end -->
 <!-- IN-0.93.0 begin: released in 0.93.0 on main; T10 removes them here -->

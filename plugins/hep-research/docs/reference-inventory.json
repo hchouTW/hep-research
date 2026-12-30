@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 387896,
+   "bytes": 387867,
    "uncited": 0
   },
   "hep-review": {
@@ -4791,7 +4791,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "2028d45c2 2026-12-29"
+   "last_commit": "8a25f7547 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/generative-models.md",
@@ -4922,7 +4922,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a004d387a 2026-12-30"
+   "last_commit": "8a25f7547 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -5005,7 +5005,7 @@
     "hep-detector",
     "hep-measurement"
    ],
-   "last_commit": "20e555dca 2026-12-30"
+   "last_commit": "8a25f7547 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/monitoring-and-lifecycle.md",
@@ -5024,7 +5024,7 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 37261,
+   "bytes": 37232,
    "lines": 424,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5160,7 +5160,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "a840d3753 2026-12-30"
+   "last_commit": "8a25f7547 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/sbi-training.md",
@@ -5181,7 +5181,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "dbd133fef 2026-12-28"
+   "last_commit": "8a25f7547 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/scientific-machine-learning.md",

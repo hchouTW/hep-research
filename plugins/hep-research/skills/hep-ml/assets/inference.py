@@ -57,7 +57,7 @@ training rows: the same DomainModel is fitted on them and flags each scored row)
 the manifest lists must be in its test part, or, for a k-fold manifest {fold0.., } with a "fold" column in SCORES, in
 the fold whose model scored it: a score on an event the model was trained on is refused, exit 1; scored ids the
 manifest does not list are kept with a warning, since the check cannot exclude that the model was trained on them; ids are
-compared as the split tools do, 1, 1.0 and "1" are one id, and without case unless the manifest was made with it),
+compared as the split tools do, 1, 1.0 and "1" are one id, and without case unless the record "assignment" of the manifest says so, or a manifest without it lists ids that differ in case only),
 --calibration as above, and --run-summary-out (with --labels and --grouping-key) for write_ml_artifact.py.
 
 Precision. A cut fixed on scores of one precision fits scores of that precision only: scores in bf16 have few distinct values,
@@ -1055,14 +1055,18 @@ def leakage_check(ids: list[str], folds: list[str] | None, manifest_path: str) -
     them: scored_training_ids, which run_external refuses) and the scored ids the manifest does not list at all
     (ids_not_in_manifest). The second are not refused, since scoring real data or other samples is legitimate, but the
     check cannot exclude that the model was trained on them: missing_manifest_warning() states it.
-    Ids and folds are compared in the form of canonical_key, with the case rule of the manifest's "assignment" if it has one.
+    Ids and folds are compared in the form of canonical_key, with the case rule of the manifest's "assignment". A
+    manifest without this rule is read with case if it lists ids that differ in case only: these are different events.
     """
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     if not isinstance(manifest, dict):
         raise InputError(f"{manifest_path}: a split manifest is a JSON object")
     kfold = sorted(k for k in manifest if k.startswith("fold"))
     assignment = manifest.get("assignment")
-    with_case = isinstance(assignment, dict) and assignment.get("case_sensitive") is True
+    with_case = assignment.get("case_sensitive") if isinstance(assignment, dict) else None
+    if not isinstance(with_case, bool):
+        listed = [i for part in (kfold or ("train", "val", "validation", "test")) for i in manifest.get(part, [])]
+        with_case = len({canonical_key(i, True) for i in listed}) > len({canonical_key(i) for i in listed})
 
     def key(value):
         return canonical_key(value, with_case)
@@ -1083,7 +1087,7 @@ def leakage_check(ids: list[str], folds: list[str] | None, manifest_path: str) -
         bad = [i for i in ids if key(i) in train]
         missing = [i for i in ids if key(i) not in train and key(i) not in test]
         rule = "every scored event in the manifest's test part"
-    return {"manifest": manifest_path, "rule": rule, "scored_training_ids": len(bad), "examples": bad[:20],
+    return {"manifest": manifest_path, "rule": rule, "case_sensitive": with_case, "scored_training_ids": len(bad), "examples": bad[:20],
             "ids_not_in_manifest": len(missing),
             "sha256": "sha256:" + hashlib.sha256(Path(manifest_path).read_bytes()).hexdigest()}
 

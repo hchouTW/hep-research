@@ -297,6 +297,31 @@ class ExternalScores(unittest.TestCase):
         self.assertEqual(self.spelled(cased, ["eva"])[0], 0)
         self.assertEqual(self.spelled(cased, ["evA"])[0], 1)
 
+    def test_ids_that_differ_in_case_only(self):
+        """Pairs evNA/evNa in groups of their own, split in every mode with --case-sensitive: honest scores pass and every wrong
+        one is found, also with a manifest of an earlier version, which has no record of the case rule."""
+        rows = [{"id": f"ev{n}{letter}", "run": f"r{n}{letter}", "time": k} for k, (n, letter) in enumerate((n, x) for n in range(60) for x in "Aa")]
+        write_rows(self.d / "rows.csv", rows, ["id", "run", "time"])
+        table = [self.d / "rows.csv", "--id-column", "id", "--group-column", "run", "--case-sensitive", "--out", self.d / "made.json"]
+        modes = {"seed": [], "folds": ["--folds", "3"], "temporal": ["--mode", "temporal", "--time-column", "time"],
+                 "hash": ["--mode", "hash"], "hash folds": ["--mode", "hash", "--folds", "3"]}
+        for mode, options in modes.items():
+            code, _, err = run(INFER.parents[1] / "scripts" / "make_grouped_splits.py", *table, *options)
+            self.assertEqual(code, 0, err)
+            made = json.loads((self.d / "made.json").read_text())
+            earlier = {k: v for k, v in made.items() if k != "assignment"}
+            parts = [k for k in made if k.startswith("fold")]
+            for manifest in (made, earlier):
+                with self.subTest(mode=mode, record="assignment" in manifest):
+                    honest = [(i, k[4:]) for k in parts for i in made[k]] or [(i, None) for i in made["test"]]
+                    wrong = [(i, str((int(k) + 1) % 3)) for i, k in honest] if parts else [(i, None) for k in ("train", "val") for i in made[k]]
+                    for scored, bad in ((honest, 0), (wrong, len(wrong))):
+                        ids, folds = zip(*scored)
+                        code, out, err = self.spelled(manifest, ids, folds if parts else None)
+                        self.assertEqual((code, out["leakage_check"]["scored_training_ids"], out["leakage_check"]["ids_not_in_manifest"]),
+                                         (int(bad > 0), bad, 0), err)
+                        self.assertTrue(out["leakage_check"]["case_sensitive"])
+
     def test_calibration_for_another_model_is_refused_and_the_right_one_applied(self):
         cal = {"calibration": {"method": "platt", "params": {"a": 1.0, "b": 0.5}}, "model_hash": "sha256:" + "0" * 64}
         (self.d / "cal.json").write_text(json.dumps(cal), encoding="utf-8")

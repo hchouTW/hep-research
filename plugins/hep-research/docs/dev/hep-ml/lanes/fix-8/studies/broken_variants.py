@@ -13,6 +13,7 @@ from pathlib import Path
 
 TRAINER, INFERENCE = "skills/hep-ml/assets/train_classifier.py", "skills/hep-ml/assets/inference.py"
 READER, TEMPLATES = "skills/hep-ml/assets/training_data.py", "skills/hep-ml/scripts/score_systematics.py"
+SPLITS = "skills/hep-ml/scripts/make_grouped_splits.py"
 SHIFT, WEAK = "skills/hep-ml/scripts/domain_shift_report.py", "skills/hep-ml/scripts/weak_supervision_tests.py"
 PRECISION = "test_training_pipeline.ScoringPrecisionTests"
 SPELLING = "test_train_bdt_extensions.ExternalScores"
@@ -27,6 +28,9 @@ VARIANTS = [
     ("a run selected in bf16 is resumed", TRAINER, "if recorded != SCORING_PRECISION:", "if False:", PRECISION),
     ("revert: ids compared as stored", INFERENCE, "return canonical_key(value, with_case)", "return value", SPELLING),
     ("the case rule of the manifest is ignored", INFERENCE, "canonical_key(value, with_case)", "canonical_key(value)", SPELLING),
+    ("ids of a manifest without a case rule are merged", INFERENCE, "with_case = len({", "with_case = False and len({", SPELLING),
+    ("only hash manifests and extended ones hold the record", SPLITS, "    if old is not None:\n        manifest[", "    if mode != \"hash\" and old is None:\n        del manifest[\"assignment\"]\n    if old is not None:\n        manifest[",
+     "test_make_grouped_splits_hash.UnchangedManifestTests"),
     ("folds compared as text", INFERENCE, "!= key(f):", "!= str(f).strip():", SPELLING),
     ("arrays accepted after a training on lists", INFERENCE, 'if trained.get("stored_as") == "lists":', "if False:", f"{SETS} {CHAIN}"),
     ("revert: the mask asked for beside lists", INFERENCE, '*(inputs["particle_features"] if sets else [])], args.tree)',

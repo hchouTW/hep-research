@@ -333,7 +333,7 @@ make_grouped_splits.py events.csv --id-column id --group-column run --mode hash 
 and add `"fold_manifest": "folds.json", "id": "id", "folds": 5` to the configuration of the training.
 
 - `id` is required, and the table and the manifest must hold the same ids. The group columns of the table must give the groups of the
-  manifest; their names come from its `assignment` record (written with `--mode hash`), otherwise from
+  manifest; their names come from its `assignment` record, otherwise from
   `fold_group_columns`. A manifest that fails `check_split_integrity.py --strict` or its own hash rule is refused, and so is
   one that lies in `--out-dir` under a name that the run writes, such as `fold_manifest.json`: it would be lost.
 - Prefer `--mode hash`: a run that is added later then has a defined fold. It balances nothing, so with few groups the folds

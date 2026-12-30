@@ -18,3 +18,10 @@
 | T8-4-1, how a block gets into the `ml-artifact` | Yes. The test follows the steps of the page: refused without a calibration record, written with it | One sentence on three pages; on `sbi-training.md` also the calibration record for a posterior |
 | T8-4-2, routing part 14 bytes too long | Yes | One row shorter by 18 bytes |
 | T8-4-3, T8-4-4 | Not looked at | The coordinator |
+
+# Answers to review 1 of this unit (commit 6f8d6daf9: 0 critical, 0 major, 2 minor)
+
+| Finding | Reproduced | Answer |
+| --- | --- | --- |
+| F8-m1, ids that differ in case only are merged | Yes, by the new test: seed, folds and temporal splits with `--case-sensitive` | Every manifest holds the record `assignment` with the case rule. Without the record, `inference.py` reads a manifest with case if it lists ids that differ in case only. Help corrected. Consequences: `--extend` takes the fractions or folds of any manifest with a record, and `train_bdt.py` compares `fold_group_columns` with the columns in the record in every mode |
+| F8-m2, the second oracle compared two modules under test | Yes | New test `test_every_cut_passes_the_events_above_it`: a planted network and test events on a grid, so the events above each cut are known by construction, and each file is checked by itself. On the parent 1,011 of 1,999 cuts pass other events. The old test stays as an invariant |

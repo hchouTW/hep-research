@@ -9,4 +9,7 @@
 
 **I3, sidecar** (new row): `scoring_precision` | object, optional (FIX-8), written by `inference.py` for a network | `{"used": ..., "recorded": ... or null, "training": ... or null}`. Absent: single precision.
 
+**I4** (changes): `make_grouped_splits.py` writes `assignment` in every mode, so only manifests of earlier versions and of other tools lack it. `inference.py --external-scores` takes the case rule from it; without the
+record, a manifest that lists ids which differ in case only is read with case, any other without.
+
 **I3, "One template set (E)"** (addition to "Must be equal"): `scoring_precision.used`, with absent equal to fp32. Checked by `score_systematics.py`, not by `template_set_problems`.
