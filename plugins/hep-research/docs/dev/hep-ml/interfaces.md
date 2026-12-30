@@ -1,4 +1,6 @@
-# Interfaces, version 6
+# Interfaces, version 7
+
+Version 7: lane H is merged. It is a consumer of I1, I4, I7 and I9; `omnifold_train.py` adds no interface and needs none of the parts that version 5 took out.
 
 Version 6: `one_population` in the split test (I5; FIX-5); the parts for lane L are back (I3), and so are the page section and the tool of lane K. Additions only.
 `weak_supervision_tests.py`: `--config` and `--out-dir` are required. `--background` is required unless the configuration has a `generator`; `--signal` only with

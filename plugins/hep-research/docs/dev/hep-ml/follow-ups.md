@@ -77,7 +77,7 @@ The rows are not edited in the cards (Section 3.8, step 4). Details in the lane 
 | N1, heavily weighted value absent from the weighted sample, beside an unweighted one (row added after review round 5) | 0% to 81% false alarms at weights of 20 to 200, limit 10% (after FIX-2) | Not covered by the method; the output carries a `remark` when the distances see it |
 | K, E2 (own row: redrawn tests from one pool of 4,500 real-trainer runs, 500 runs each, at most 34 of 2,000 `failed`) | 42 of 2,000 | Condition wrong, ruling of the reviewer in round 3: 42 or more occur in 15% of perfectly good pools; independent runs gave 0.6% to 1.2%. Replaced by row E3 (0 of 250) |
 
-Not run: D1, A19 (no GPU); the rows of WP-H and WP-K in JN-5 (it runs again when WP-H is settled).
+Not run: D1, A19 (no GPU). The rows of WP-H and WP-K in JN-5 are recorded in its card since both lanes are merged.
 
 ## Budget rule of Section 3.9 not kept (2026-12-28)
 
@@ -92,4 +92,4 @@ The author then decided to do all three (2026-12-29).
 - WP-L: merged locally with train 31 after two reviews. The four minor points of review 2 are repaired in FIX-4 (code and test for the first, text for the others): weights above 1e150 end in an unhelpful message or a crash (at 1e306 with exit 1, the code of `fail`); the page says that a cut that lets nothing pass is inconclusive, but a declared cut that only the quantized model cannot reach passes with a warning; the page should say which sample sizes let a target pass; the upper limit of the relative efficiency change misses in 8% of the toys at changes of about +160%.
 - WP-L edits ten files of other lanes, on record with `allow`: one-line references to its tool and shared tests that were put back.
 - WP-K: merged locally with train 32 after three reviews and a confirmation. It edits five files of other lanes, on record with `allow` (one line each: CI list, CHANGELOG, README count, page index, robustness test).
-- WP-H: three rounds of the first worker were used up, review 3 had one critical finding (3 to 5 features, default training too short, verdict `ok`). A second worker repaired it, review 4 is clean. Its texts stand in the shared files with its own train. JN-5 runs again after it.
+- WP-H: three rounds of the first worker were used up, review 3 had one critical finding (3 to 5 features, default training too short, verdict `ok`). A second worker repaired it, review 4 is clean. Its texts stand in the shared files with its own train. JN-5 has its rows since train 34.
