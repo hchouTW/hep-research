@@ -30,7 +30,14 @@ below a class fraction of 1 % or with `--output-semantics density-ratio`. Two fi
 The one at the top level says what the map did: `improved`, `worse`, `biased`, `no-op-within-floor` or `inconclusive`. `no-op-within-floor`
 means that the map changed nothing that the test can see; it does not mean calibrated. `log_odds.after.verdict` (one per class with more than
 two) says whether the scores are calibrated after the map: `biased`, `compatible` or `inconclusive`. A biased one is a warning with its size, also
-in the calibration block and on stderr, whatever the top level says. Calibrated scores get it in about 1 % of the calls.
+in the calibration block and on stderr, whatever the top level says.
+
+What to do with that warning: read the size. Exactly calibrated scores get it in about 1 % of the calls, but a fitted map has the statistical error of its
+fit sample, and the test can find it. With fit and evaluation samples of equal size good maps got the warning in up to 11 % of toy samples
+(temperature, Platt, vector scaling) and in 12 % to 32 % (isotonic); with a rare signal in 8 % (temperature) and 24 % (Platt). So compare the bias with
+the accuracy that the analysis needs, and with the error that the fit sample gives: for an offset about the printed uncertainty times
+the square root of evaluation over fit events. A bias of that size is the noise of the fit, and a larger fit sample makes it go away (Platt: 10 of 300 maps, 1 of
+100 with ten times the fit events). A much larger one is an error of the scores that the map cannot describe, or another class fraction.
 
 - `inconclusive`: too few events carry the test, or it could not have found a common factor of 1.25 or a factor of 2 in
   every bin. The comment names the range and what is lacking. The map is written, not shown to be right (exit 3 with new

@@ -12,11 +12,12 @@ answers:
   m2: {done: "Run line and the message"}
   m4: {done: "label in checkpoint metadata, calibration.py --run-summary, inference.py"}
   m5: {done: "help"}
-  T8-3-M1: {done: "a bias after the map is a warning in the output, the block and on stderr, whatever the outcome rests on; exit codes unchanged; stated rate 1%, found 3 of 400 (two classes) and 3 of 400 (three)"}
+  T8-3-M1: {done: "a bias after the map is a warning in the output, the block and on stderr, whatever the outcome rests on; exit codes unchanged; exactly calibrated scores 3 of 400 (two classes) and 3 of 400 (three), good fitted maps more often: fitted-map-warnings.json"}
   T8-3-m1: {done: "page and docstring name both verdict fields"}
   FIX7-R1-m1: {done: "refused before the training in train_bdt.py; train_classifier.py in follow-ups.md; found with it: no artifact of the writer can carry observed, so it goes into the notes"}
   FIX7-R1-m2: {done: "the recorded numbers 0.16 and 0.26; the advisory says that ONNX and TMVA were not run"}
+  FIX7-S-M1: {done: "texts give the rates for fitted maps, and what to do with the warning", evidence: "<work root>/lanes/fix-7/review-1-stat"}
 found_beside_them: ["compare_quantized_scores.py and write_ml_artifact.py dropped labels or warnings of the calibration", "inference.py --run-summary-out had no label"]
 acceptance: {E1: met, E2: met, E3: met, E4: met, E5: not run (packages missing), W1: met, L1: met, L2: met, C1: met, N1: met on the score files of the review, V: "all caught, after two tests were made sharper"}
 not_run: [ONNX and TMVA with the real packages]
-next_action: statistics review of the calibration part
+next_action: take in task/hep-ml when the coordinator says so, then G1 to G8

@@ -831,7 +831,7 @@ class CommandLine(unittest.TestCase):
                     self.assertEqual(sum(size in t and (classes == 2 or f"class {CLASSES[2]}" in t) for t in texts), 1, texts)
 
     def test_calibrated_scores_are_rarely_called_biased(self):
-        """Stated rate 1%. 200 samples of calibrated scores and the temperature 1: more than 7 has a probability of 0.1%."""
+        """Rate 1% for exactly calibrated scores, without a fitted map. 200 samples: more than 7 has a probability of 0.1%."""
         found = {}
         for classes in (2, 3):
             found[classes] = 0

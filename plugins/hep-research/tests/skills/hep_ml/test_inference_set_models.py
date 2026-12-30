@@ -798,7 +798,7 @@ class TableModelTests(InferenceCase):
 
     def test_bias_left_by_a_real_map(self):
         """Files of calibration.py whose outcome is not "biased" although the log-odds are: the text of the file is passed on once. For a file of
-        an older version, without that text, the warning has class and size. None for good maps, except for one file: p = 0.0056 is in the stated 1% (isotonic, fixed seed)."""
+        an older version, without that text, the warning has class and size. None for good maps, except for one file: p = 0.0056, the error of its fit sample (isotonic, fixed seed)."""
         import inference
         x, _ = self.events(4)
         table = self.table(x)

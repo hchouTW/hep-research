@@ -30,7 +30,10 @@ Verdict and exit codes. Two fields have this name. The top-level "verdict" says 
 no-op-within-floor or inconclusive. no-op-within-floor means that the map changed nothing that the test can see, not that the
 scores are calibrated. "log_odds"."after"."verdict" (for each class with more than two) says whether they are after the map: biased,
 compatible or inconclusive. A biased one gives a warning with its size in "warnings", in the calibration block and on stderr, whatever the
-top-level verdict is; for calibrated scores this happens in about 1 % of the calls (p < 0.01).
+top-level verdict is. Read the size. 1 % (p < 0.01) is the rate for scores that are exactly calibrated. A fitted map is not: it has the
+error of its fit sample, which the test can find. With fit and evaluation samples of equal size, good maps got the warning in up to 11 %
+of toy samples (temperature, Platt, vector) and 12 % to 32 % (isotonic), with a rare signal in 8 % (temperature) and 24 % (Platt). Compare the size
+with the accuracy that you need. A larger fit sample removes this error: 1 of 100 Platt maps with ten times the events, 10 of 300 without.
 The top-level verdict is inconclusive when the test that "outcome" rests on is, and, in a call with more
 than two classes or with one of --classes, --class-prior-change, --working-point, --output-semantics, --outcome-basis,
 --group-col, also when any class or pair ("inconclusive_tests") is undecided after the map; otherwise it repeats the outcome.
@@ -927,7 +930,8 @@ def log_odds_comment(table, name=""):
         if used:
             worst = max(used, key=lambda r: abs(r["bias"] / r["uncertainty"]))
             parts.append(f"most significant bin {worst['bias']:+.3g} +- {worst['uncertainty']:.2g} ({_range(worst)})")
-        return f"{where}the calibrated log-odds are biased (p = {table['p_value']:.2g}): {', '.join(parts)}"
+        return (f"{where}the calibrated log-odds are biased (p = {table['p_value']:.2g}): {', '.join(parts)}. Judge the size: a small one can be "
+                "the statistical error of the fit sample, which more fit events reduce")
     if table["verdict"] == "compatible":
         return (f"{where}no bias found; a common error of the odds by a factor of {_odds(table['detectable_offset'])} would have been found "
                 f"with 90 % probability; {power}")
