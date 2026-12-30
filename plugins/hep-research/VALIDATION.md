@@ -12305,7 +12305,7 @@ advisory name the release; the manifest window of the plugin's `.gitattributes` 
 
 | Check | Result |
 |---|---|
-| full run at `@@SHA@@` (this branch before this result and the manifest): 4 unit parts and 23 slow modules on Slurm, static part on the login node | @@RUN@@ |
+| full run at `25af0353` (this branch before this result and the manifest): 4 unit parts and 23 slow modules on Slurm, static part on the login node | pass (23 slow modules, 4 unit parts, static, naming) |
 | CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
 
 Passing checks show software consistency, not physical validity.

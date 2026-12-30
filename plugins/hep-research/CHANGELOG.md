@@ -5,7 +5,7 @@ Software checks establish contract consistency only, not physical validity.
 
 ## 0.97.0 (2026-12-30)
 
-Minor release (PR #544, #545, @@PR@@): errors on both sides for template fits, the routing of trigger questions, and one science correction (S1, signed off by the maintainer; advisory
+Minor release (PR #544, #545, #548): errors on both sides for template fits, the routing of trigger questions, and one science correction (S1, signed off by the maintainer; advisory
 SFA-2026-260). Contracts 3.40.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
 
 **Changed results:** intervals of `efficiency.py weighted --max-weight` at `--cl 0.95` with unequal weights become wider. Repeat such a result of 0.96.0. New output: `mu_errors` in
