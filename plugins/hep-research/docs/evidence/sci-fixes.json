@@ -40379,6 +40379,192 @@
    }
   },
   {
+   "id": "MAX-WEIGHT-ONE-END-COVERAGE",
+   "title": "efficiency.py weighted --max-weight at the level 0.95: one end of the interval alone missed the true efficiency in up to 0.030 of the cases with 1e4 events and 0.048 with 1e8 (nominal 0.025), and both ends together in 0.0513 at one of 2,160 large-sample points (nominal 0.05). The wider limits that the tool used above 0.95 are now used from 0.95 on; intervals at 0.95 with unequal weights get wider, those at other levels do not change",
+   "changelog": {
+    "kind": "release",
+    "release": "0.97.0"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_each_end_alone_against_exact_binomial_sums",
+    "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_both_ends_against_scipy_quadrature",
+    "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_the_interval_never_shrinks_and_grows_with_the_level",
+    "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_equal_weights_keep_the_exact_binomial_interval",
+    "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_negative_control_the_plain_gamma_limits"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_each_end_alone_against_exact_binomial_sums",
+     "basis": "exhaustive",
+     "detail": "the probability that an end misses the true efficiency, over all outcomes of 1e4 events (SciPy binomial probabilities). The outcomes with an end beyond the truth are found by bisection, since both ends rise with the number of passing events, which is checked on a grid; numbers of rare events of total probability 1e-9 count as misses",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_both_ends_against_scipy_quadrature",
+     "basis": "third-party",
+     "detail": "both limits from their definition by scipy.integrate.quad and scipy.optimize.brentq",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "8fb77cc4d8f65680ccf33a9929dac487c098135b",
+    "fix": "dcdecbb81a5b68c0244b1346871a24711c0659c3",
+    "follow_up": [
+     "5639ba2f99638a4b1fc2ccaaa6da9e6ff1241da4"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_each_end_alone_against_exact_binomial_sums",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-WEIGHTED-EFFICIENCY-ONE-END",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_both_ends_against_scipy_quadrature",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-WEIGHTED-EFFICIENCY-ONE-END",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_the_interval_never_shrinks_and_grows_with_the_level",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-WEIGHTED-EFFICIENCY-ONE-END",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_equal_weights_keep_the_exact_binomial_interval",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-WEIGHTED-EFFICIENCY-ONE-END",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_negative_control_the_plain_gamma_limits",
+     "parent": "pass",
+     "fix": "pass",
+     "failure": null,
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "HEPSTATS-WEIGHTED-EFFICIENCY-ONE-END",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::gamma_max_weight",
+     "mutation": "revert",
+     "detail": "the wider limits only above 0.95",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_each_end_alone_against_exact_binomial_sums",
+      "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_both_ends_against_scipy_quadrature",
+      "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_the_interval_never_shrinks_and_grows_with_the_level"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::gamma_max_weight",
+     "mutation": "other",
+     "detail": "the lower end keeps the plain limit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_each_end_alone_against_exact_binomial_sums",
+      "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_both_ends_against_scipy_quadrature",
+      "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_the_interval_never_shrinks_and_grows_with_the_level"
+     ]
+    },
+    {
+     "function": "skills/hep-statistics/scripts/efficiency.py::gamma_max_weight",
+     "mutation": "other",
+     "detail": "the upper end keeps the plain limit",
+     "killed_by": [
+      "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_both_ends_against_scipy_quadrature",
+      "tests/skills/hep_statistics/test_weighted_one_end_coverage.py::OneEndAt95::test_the_interval_never_shrinks_and_grows_with_the_level"
+     ]
+    }
+   ],
+   "gaps": [
+    "the method note printed with every such result already said not to quote one end alone at 0.95; the small two-sided shortfall in very large samples was only in the source text",
+    "the wider limits are a method of our own without a published source or proof; the evidence for 0.95 is the registered study of 2026-12-28, in which 0.95 was a control level and not a judged one: its rules H1 and H2, applied to 0.95 afterwards, hold at all 2,315 points",
+    "synthetic events only; the tests sum over 1e4 events, larger samples are covered by the study alone",
+    "below 0.95 nothing changes: at 0.90 one end missed in up to 0.052 (nominal 0.05) in 209 of the large-sample points, so one end alone is not to be quoted there"
+   ],
+   "note": "S1: numbers printed at exit 0 change. Maintainer decision of 2026-12-30: wider limits for every number of events. VALIDATION HEPSTATS-WEIGHTED-EFFICIENCY-ONE-END. Advisory SFA-2026-260.",
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-30",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
+  },
+  {
    "id": "BDT-WEIGHT-SCALE",
    "title": "train_bdt.py passed the training weights unscaled to XGBoost and scikit-learn, whose split limits are absolute summed hessians. With small weights no split was made, and the run ended with status ok and an AUC near 0.5. The weights of each fold are divided by their mean |w| now, and a selected fold model without a split gives failed",
    "changelog": {

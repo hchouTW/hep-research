@@ -69,6 +69,25 @@ Software checks establish contract consistency only, not physical validity.
   give an interval that covers the test sample and the seeds; only these can give "Supported". Every report has the new fields
   `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
+
+## 0.97.0 (2026-12-30)
+
+Minor release (PR #544, #545, #548): errors on both sides for template fits, the routing of trigger questions, and one science correction (S1, signed off by the maintainer; advisory
+SFA-2026-260). Contracts 3.40.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
+
+**Changed results:** intervals of `efficiency.py weighted --max-weight` at `--cl 0.95` with unequal weights become wider. Repeat such a result of 0.96.0. New output: `mu_errors` in
+`syst_templates.py fit`.
+
+Known limits: the trigger-design rules still do not notice three kinds of wrong design, as since 0.94.0: a path that can never fire; a reference that is efficient by construction and
+states an `implied_reference`; a reference that is looser only where it cannot fire. New rules for them were tried and held back, since a review found right designs that they refuse.
+
+- The descriptions of hep-measurement, hep-detector and hep-statistics name more trigger topics: thresholds, score cuts and what to discard within a rate or
+  bandwidth limit (hep-measurement); accidentals, dead time and prescale size (hep-detector); trigger turn-on fits (hep-statistics). In live runs 23 of 32
+  trigger questions reached the right skill before, and all 32 with the final text. Eight new routing cases.
+- hep-ml hands a cut on a trained score under a trigger-rate or bandwidth budget to hep-measurement.
+- sci-fix MAX-WEIGHT-ONE-END-COVERAGE (S1, advisory SFA-2026-260; affected: 0.96.0): `efficiency.py weighted --max-weight` uses its wider limits from the level 0.95 on, not only
+  above it. **Changed results**: intervals at `--cl 0.95` with unequal weights, 5 to 8 % wider in the median and at most 24 % with 1e4 to 1e8 events, at most 13 % with up to 3000.
+  Before, one end alone missed in up to 0.030 of the cases with 1e4 events and 0.048 with 1e8 (nominal 0.025). One end can now be quoted from 0.95 on. Other levels do not change.
 - `syst_templates.py fit`: a template set with a piecewise interpolation (`code0`, `code1`) also gives `mu_errors`, the lower and upper error of mu where the profile -ln L
   lies 1/2 above its minimum. They exist too where the best fit lies on the kink at theta = 0 and there is no Hessian error. New warning `two-errors` (with
   `sigma_mu_sides`) where the two sides of such a kink have errors that differ by more than 10 %: `sigma_mu` lies between them (+20 % and -1 %: 1.30, the sides
@@ -567,6 +586,7 @@ The toy failures first recorded for efficiencies near 1 (49 of 50, 99 of 100) we
 
 Minor release (PR #540): the AMS-02 paper on heavy cosmic nuclei, PRL 136, 241002. Profile `experiment:ams-02` 2.5.0; contracts 3.40.0, `CORE_VERSION` 2.7.0, the other
 profiles and the adapter versions unchanged. No tool changes and no earlier result changes. The release regenerates no committed output.
+
 - **AMS-02: the heavy-nuclei paper PRL 136, 241002 (2026; doi 10.1103/d2vf-fw3v) is recorded in full.** Ten new dataset records with values from the
   official AMS tables: the P, Cl, Ar, K and Ca fluxes, the F and S fluxes updated to 13.5 years, and the P/S, Cl/Ar and K/Ca ratios (the Si flux was
   there already). Every number was compared with the tables of the PDF. The Supplemental Material is now read; new claims C258-C264 hold the flux

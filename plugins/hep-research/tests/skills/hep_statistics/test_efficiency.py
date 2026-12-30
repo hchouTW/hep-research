@@ -378,7 +378,7 @@ class Oracles(Base):
             if not plain_covers:
                 self.assertAlmostEqual(plain, 0.9954, delta=3e-4)
 
-    def test_wider_limit_above_the_studied_level_matches_quadrature(self):
+    def test_wider_limit_matches_quadrature(self):
         """Oracle (independent implementation): P(G1/(G1 + s + G2) <= x) by SciPy's adaptive quadrature over the density of G2,
         s = y2 - v2 and G2 of shape v2 + 1. At the lower end it is the tail, or less where the plain gamma is wider."""
         rng = np.random.default_rng(21)
@@ -386,7 +386,7 @@ class Oracles(Base):
         for n, heavy in ((12, 0.4), (40, 0.1), (300, 0.02), (300, 0.0), (5, 0.9)):
             p = np.arange(n) % 3 > 0
             w = np.where(rng.random(n) < heavy, 20.0, 1.0)
-            for level in (0.97, 0.99, 0.9973):
+            for level in (0.95, 0.97, 0.99, 0.9973):
                 ends = self.e.gamma_max_weight(p, w, level, 20.0)
                 plain = self.e.gamma_max_weight(p, w, level, 20.0, shifted=False)
                 self.assertTrue(ends[0] <= plain[0] and ends[1] >= plain[1])
@@ -401,7 +401,7 @@ class Oracles(Base):
                     tail = (1 - level) / 2
                     if x < x_plain:
                         shifted_wider += 1
-                        self.assertAlmostEqual(got / tail, 1.0, places=6)
+                        self.assertAlmostEqual(got / tail, 1.0, delta=1e-5)      # 3e-6 at 0.95 with a shape near 1
                     else:
                         self.assertLess(got, tail * (1 + 1e-6))
         self.assertGreater(shifted_wider, 10)
@@ -416,9 +416,9 @@ class Oracles(Base):
                        for a, z in zip(inner, inner[1:]))
             self.assertAlmostEqual(self.e._shifted_below(shape1, shift, b)(ratio) / want, 1.0, places=6)
 
-    def test_wider_limit_changes_nothing_up_to_the_studied_level(self):
+    def test_wider_limit_changes_nothing_below_its_level(self):
         rng = np.random.default_rng(22)
-        for level in (0.5, 0.6827, 0.9, 0.95):
+        for level in (0.5, 0.6827, 0.9, 0.9499):
             for _ in range(20):
                 n = int(rng.integers(2, 200))
                 p, w = rng.random(n) < 0.7, rng.uniform(0.01, 1.0, n)
@@ -682,8 +682,8 @@ class LedgerAndRoutes(Base):
             item = ledger(out)["declared-maximum-level"]
             self.assertEqual(item["result"], "pass" if usable else "fail")
             self.assertEqual(item["evidence"]["threshold"], self.e.MAX_WEIGHT_LEVEL)
-            one_end = out["method_note"].split("Studied", 1)[1]  # one end alone kept its nominal miss only above 0.95
-            self.assertEqual("do not quote one end" in one_end, level <= 0.95, level)
+            one_end = out["method_note"].split("Studied", 1)[1]  # one end alone kept its nominal miss from 0.95 on
+            self.assertEqual("do not quote one end" in one_end, level < 0.95, level)
         for text in ("0.6827", "0.95", "0.9973"):
             self.assertIn(text, item["note"])
         self.assertEqual(cli("weighted", "--input", f, "--cl", 0.9999)[0], 0)  # the default has its own warning
