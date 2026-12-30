@@ -540,6 +540,16 @@
    ]
   },
   {
+   "id": "ml-unfolding-training",
+   "capability": "Training side of unbinned unfolding (OmniFold): weights per event for every iteration",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-H"
+   ]
+  },
+  {
    "id": "ml-detector-signals",
    "capability": "Machine learning on detector signals, with a worked example on synthetic pulses",
    "owner": "hep-ml",

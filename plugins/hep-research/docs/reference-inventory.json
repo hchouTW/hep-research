@@ -29,8 +29,8 @@
    "uncited": 0
   },
   "hep-ml": {
-   "references": 45,
-   "bytes": 387867,
+   "references": 46,
+   "bytes": 408977,
    "uncited": 0
   },
   "hep-review": {
@@ -4907,8 +4907,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 27024,
-   "lines": 273,
+   "bytes": 27470,
+   "lines": 279,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
@@ -4958,6 +4958,7 @@
     "skills/hep-ml/references/learned-density-ratio-reweighting.md",
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
+    "skills/hep-ml/references/omnifold-training.md",
     "skills/hep-ml/references/uncertainty-and-calibration.md",
     "skills/hep-ml/scripts/train_bdt.py",
     "tests/skills/hep_ml/test_train_bdt.py",
@@ -4969,7 +4970,7 @@
   {
    "path": "skills/hep-ml/references/ml-analysis.md",
    "owner": "hep-ml",
-   "bytes": 8060,
+   "bytes": 8049,
    "lines": 90,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -4993,6 +4994,7 @@
     "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
     "skills/hep-ml/references/ml-analysis-weights.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
+    "skills/hep-ml/references/omnifold-training.md",
     "skills/hep-ml/references/optimization-and-training-dynamics.md",
     "skills/hep-ml/references/particle-and-jet-architectures.md",
     "skills/hep-ml/references/reproducibility.md",
@@ -5047,7 +5049,22 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "5de1c57a4 2026-12-29"
+   "last_commit": "fba4cae7d 2026-12-30"
+  },
+  {
+   "path": "skills/hep-ml/references/omnifold-training.md",
+   "owner": "hep-ml",
+   "bytes": 20675,
+   "lines": 178,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-ml/README.md",
+    "skills/hep-ml/references/ml-analysis-training-and-data.md",
+    "skills/hep-ml/references/ml-analysis.md",
+    "skills/hep-ml/scripts/omnifold_train.py"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
@@ -6492,6 +6509,8 @@
     "skills/hep-measurement/references/measurements-and-unfolding.md",
     "skills/hep-measurement/scripts/cosmic_ray_flux.py",
     "skills/hep-measurement/scripts/cr_spectrum_powerlaw_fit.py",
+    "skills/hep-ml/references/ml-analysis-training-and-data.md",
+    "skills/hep-ml/references/omnifold-training.md",
     "skills/hep-statistics/README.md",
     "skills/hep-statistics/SKILL.md",
     "skills/hep-statistics/references/applicability.md",
@@ -6503,7 +6522,8 @@
    ],
    "cited_by_other_skills": [
     "hep-detector",
-    "hep-measurement"
+    "hep-measurement",
+    "hep-ml"
    ],
    "last_commit": "6686eb265 2026-12-10"
   },

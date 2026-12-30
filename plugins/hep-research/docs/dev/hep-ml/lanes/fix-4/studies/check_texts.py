@@ -8,7 +8,7 @@ Numbers, two checks. (1) numbers.json: measured numbers with the words of the re
 new, missing or exchanged number, is a fault until somebody has read it against its record and runs --accept-numbers, which writes the list.
 Not seen by any check: what a sentence says about its numbers (numbers.json compares text with text: both can agree and the sentence still
 be wrong, as "2,080 of them" was); a wrong number that was accepted; whether a record is right; numbers written as words, except the counts
-of scripts and pages; numbers outside the three texts. The parked lane is searched by script name and by a few phrases, not by meaning.
+of scripts and pages; numbers outside the three texts.
 """
 import argparse
 import difflib
@@ -23,8 +23,6 @@ HERE = Path(__file__).resolve().parent
 TEXTS = {"changelog": "CHANGELOG.md", "readme": "skills/hep-ml/README.md", "matrix": "docs/capability-matrix.md",
          "map": "docs/capability-map.json", "validation": "VALIDATION.md", "follow_ups": "docs/dev/hep-ml/follow-ups.md"}
 STALE = re.compile(r"in preparation|registered only|not-implemented|headings only|stays under 8 KiB|no `bdt` job", re.I)
-# a lane that is not merged leaves no trace; the page section on the method OmniFold itself ("ML unfolding (training side)") stays allowed
-PARKED = re.compile(r"omnifold[\s_-]+train|omnifold\s+(?:tool|script)|\bWP-H\b|\blane H\b", re.I)
 NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?:e-?\d+)?(?![\d])")
 UNITS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
 TENS = {20: "twenty", 30: "thirty", 40: "forty", 50: "fifty", 60: "sixty"}
@@ -104,16 +102,12 @@ def main():
     section = text["validation"].split("\n## HEP-ML-STRENGTHENING")[1].split("\n## ")[0]
     problems, files = [], sources(root)
     for where, body in (("changelog", unreleased), ("readme", text["readme"]), ("matrix", rows), ("map", text["map"])):
-        problems += [f"{where}: {m.group(0)}" for rule in (STALE, PARKED) for m in rule.finditer(body)]
+        problems += [f"{where}: {m.group(0)}" for m in STALE.finditer(body)]
     problems += names_and_options("changelog", tool_entries, files)
     problems += names_and_options("readme", text["readme"].split("Script notes:")[1].split("\n## ")[0], files)
     problems += names_and_options("matrix", "\n".join(x for x in rows.split("\n") if "E6" in x), files)
     if hashlib.sha256(between(unreleased, "HEP-ML-P0").encode()).hexdigest() != P0_SHA256:
         problems.append("changelog: the P0 entries differ from the base")
-    skill_files = [f for folder in ("skills", "tests/skills/hep_ml") for f in (root / folder).rglob("*") if f.suffix in (".md", ".py", ".json", ".yaml")]
-    for where, body in [("validation", section)] + [(f.relative_to(root).as_posix(), f.read_text(encoding="utf-8")) for f in skill_files]:
-        if where != TEXTS["readme"]:
-            problems += [f"{where}: {m.group(0)}" for m in PARKED.finditer(body)]
     bodies = {"changelog": tool_entries, "readme": text["readme"], "validation": section}
     problems += counts(root, text["readme"], tool_entries)
     listed = HERE / "numbers-read.json"

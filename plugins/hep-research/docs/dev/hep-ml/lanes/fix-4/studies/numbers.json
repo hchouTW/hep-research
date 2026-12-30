@@ -108,5 +108,17 @@
  {"in": "changelog", "text": "by 1.25 is called `improved` in about half of the cases, one by 1.5 nearly always", "record": "q2/changelog.md", "record_text": "of the odds by 1.25 is called `improved` in about half of the cases, one by 1.5 nearly always"},
  {"in": "changelog", "text": "rows (default 10,000; 0 for none)", "record": "c2/changelog.md", "record_text": "(default 10,000; 0 for none)"},
  {"in": "changelog", "text": "24 cases on decisions", "record": "m1/changelog.md", "record_text": "24 cases on decisions"},
- {"in": "readme", "text": "about 90 runs for a pass", "record": "k/card.md", "record_text": "about 90 runs"}
+ {"in": "readme", "text": "about 90 runs for a pass", "record": "k/card.md", "record_text": "about 90 runs"},
+ {"text": "153 `ok`, 0 of them wrong", "record": "h/card.md", "record_text": "| 153 / 0 / 218 of 371 (59%; 4 or more iterations 157 of 297, 53%)"},
+ {"text": "85 `ok`, 0 wrong", "record": "h/card.md", "record_text": "| 85 / 0 / 181 of 266"},
+ {"text": "7 of 298 and 3 of 180", "record": "h/card.md", "record_text": "| X5 | 180 / 3 / 89 of 266"},
+ {"text": "218 of 371 (59%) and 157 of 297 (53%)", "record": "h/card.md", "record_text": "218 of 371 (59%; 4 or more iterations 157 of 297, 53%)"},
+ {"text": "Before the rule 80 of 371 (22%) and 33 of 297 (11%)", "record": "h/studies/size-rule-result.json", "record_text": "\"good_but_not_ok\": 33"},
+ {"text": "13 of 20 for one feature, 5,000 events", "record": "h/card.md", "record_text": "1 feature, 5,000 events, shift 1 width: 13 of 20 `ok`"},
+ {"text": "false alarms 4.5% (5% wanted), the stated smallest shift found in 91%", "record": "h/state.yaml", "record_text": "false_alarms: 0.045, stated_shift_found: 0.91"},
+ {"text": "23 of 298 `ok` results", "record": "h/studies/feature-result.json", "record_text": "\"ok_with_width_off_by_more_than_8_percent\": 23"},
+ {"text": "at most by 31%", "record": "h/studies/feature-result.json", "record_text": "\"largest_width_error_of_ok\": 0.30543"},
+ {"text": "187 s, 1.2 GB", "record": "h/studies/result.json", "record_text": "\"seconds\": 186.7"},
+ {"text": "400 settings with 1 to 5 features, base seed 920,000", "record": "h/studies/feature_study.py", "record_text": "\"X2\": 920_000"},
+ {"text": "400 with random settings of the training, base seed 940,000", "record": "h/studies/feature_study.py", "record_text": "\"X5\": 940_000"}
 ]

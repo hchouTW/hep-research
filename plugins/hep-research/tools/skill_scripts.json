@@ -1265,6 +1265,13 @@
    ]
   },
   {
+   "path": "skills/hep-ml/scripts/omnifold_train.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
    "path": "skills/hep-ml/scripts/profile_dataloader.py",
    "depth": 3,
    "skills": [
@@ -2811,7 +2818,7 @@
   }
  ],
  "counts": {
-  "scripts": 288,
+  "scripts": 289,
   "unresolved": 109,
   "named_without_main": 51
  }
