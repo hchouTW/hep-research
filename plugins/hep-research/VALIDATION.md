@@ -12615,8 +12615,8 @@ moves to 0.75.0..0.99.0. No committed output is regenerated.
 
 | Check | Result |
 |---|---|
-| full run with `--no-cli` on the commit before the result and the manifest: 6 unit parts, 2 slow parts and the static part on Slurm | @RESULT@ |
-| 19 test modules of the evaluation tools (`evals/research_communication/authoring-items/infra/tests`) | @INFRA@ |
+| full run with `--no-cli` on the commit before the result and the manifest: 6 unit parts, 2 slow parts and the static part on Slurm | pass at `844ade8d`; parts 3 and 7 at a second run: with all parts on one node `tool_contract.py` used 135 and 141 CPU-s of the 120 allowed; on three nodes it uses 33 to 40 CPU-s here, in 0.98.0 and in 0.97.0 alike |
+| 19 test modules of the evaluation tools (`evals/research_communication/authoring-items/infra/tests`) | pass at `844ade8d` |
 | CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
 
 Passing checks show software consistency, not physical validity.
