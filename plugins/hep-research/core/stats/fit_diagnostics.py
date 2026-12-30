@@ -10,7 +10,10 @@ Hessian are evaluated at the returned point and the fit is "converged" only if
 - the estimated distance to the minimum EDM = g^T H^-1 g / 2 is at most EDM_TOL.
 
 Otherwise it is "failed", with machine-readable reasons: invalid_domain, invalid_domain_nearby,
-hessian_not_positive_definite, gradient_not_small, max_iterations, line_search_stalled. A minimum on a boundary of the
+hessian_not_positive_definite, gradient_not_small, max_iterations, line_search_stalled. The differences use the fixed
+step 1e-4 max(1, |x|). A minimum narrower than a few steps is not resolved: the difference quotient then vanishes beside
+it. FitResult.step_edm is the EDM of that error of the gradient. newton_fit only reports it; resolved_fit accepts an end only
+with a certificate measured in standard deviations (core/stats/scaled_fit.py) and repeats or refuses any other fit. A minimum on a boundary of the
 parameter space is not judged by this interior criterion: the caller checks it with the constrained (KKT) condition,
 see boundary_kkt().
 
@@ -98,6 +101,10 @@ MULTISTART_TIE = 0.005      # basins within this NLL of the lowest are tied (sim
 SEGMENT_POINTS = 19         # interior points of the segment test (as core/simulator_inference/fit.py)
 NOISE_FACTOR = 3.0          # [Proposal] multiple of the measured noise of a finite-difference Hessian that counts as 0
 NOISE_FLOOR = 1.0           # [Proposal] floor of that noise, in units of eps max(1, |f|) / (h_i h_j) (one evaluation)
+MAX_ENTRY = 1e150           # a larger entry of a Hessian overflows when it is squared
+STEP_WIDTH = 0.02           # finite-difference step of a refit, in conditional standard deviations
+STEP_REFITS = 4             # refits with a finer step (calorimeter_resolution.py)
+STEP_TARGET = 1e-9          # step_edm above which core-newton and calorimeter_resolution.py repeat a fit with a finer step
 COPOSITIVE_MAX = 12         # [Proposal] weakly active bounds above which copositivity (2^k subsets) is not decided
 _EPS = 2.220446049250313e-16
 
@@ -117,6 +124,9 @@ class FitResult:
     stop: str = ""                    # why the search stopped: step_small, no_improvement, max_iterations, invalid_start
     warnings: list = field(default_factory=list)   # converged fits only: hessian_ill_conditioned
     hessian: dict | None = None       # hessian_report() of the free parameters at x (None when not evaluated)
+    step_edm: float | None = None     # expected NLL decrease for the step error of the gradient (converged fits only)
+    curvature: list | None = None     # diagonal of the finite-difference Hessian that step_edm was computed with
+    matrix: list | None = None        # that Hessian (converged fits only)
 
     @property
     def ok(self) -> bool:
@@ -235,14 +245,14 @@ def _verdict(f, x, free, fx, stop, iterations, edm_tol) -> FitResult:
     if not free:
         return FitResult(list(x), fx, "converged", [], iterations, 0.0, stop)
     g, hess = _derivatives(f, x, free, fx)
-    if not all(math.isfinite(v) for v in g) or not all(math.isfinite(v) for r in hess for v in r):
+    if not all(math.isfinite(v) for v in g) or not all(abs(v) < MAX_ENTRY for r in hess for v in r):
         reasons.append("invalid_domain_nearby")
-    edm = None
+    edm = step_edm = None
     report = None
     warnings = []
     if not reasons:
         # the noise of the finite-difference Hessian, measured: the same estimate at the doubled step
-        _, hess2 = _derivatives(f, x, free, fx, 2.0)
+        g2, hess2 = _derivatives(f, x, free, fx, 2.0)
         report = hessian_report(hess, _fd_noise(hess, hess2, fx, [1e-4 * max(1.0, abs(x[i])) for i in free]))
         try:
             cholesky(hess, "Hessian", error=FitError)
@@ -262,13 +272,21 @@ def _verdict(f, x, free, fx, stop, iterations, edm_tol) -> FitResult:
                 reasons.append("gradient_not_small")
             if report["class"] in ("ill-conditioned", "singular"):
                 warnings.append("hessian_ill_conditioned")
+            # the gradient's truncation error is of order h^2: a third of its change from the step h to 2h
+            err = [(b - a) / 3.0 for a, b in zip(g, g2)]
+            if all(math.isfinite(v) for v in err):
+                step = solve(hess, [[v] for v in err], error=FitError, what="Hessian")
+                step_edm = 0.5 * sum(v * s[0] for v, s in zip(err, step))
+            else:   # f is not defined at the doubled step
+                step_edm = math.inf
     if reasons:
         if stop == "max_iterations":
             reasons.append("max_iterations")
         elif stop == "no_improvement":
             reasons.append("line_search_stalled")
     return FitResult(list(x), fx, "failed" if reasons else "converged", reasons, iterations, edm, stop,
-                     warnings if not reasons else [], report)
+                     warnings if not reasons else [], report, None if reasons else step_edm,
+                     None if reasons else [hess[a][a] for a in range(len(free))], None if reasons else hess)
 
 
 def newton_fit(f, x0, fixed_first: bool = False, max_iter: int = 60, edm_tol: float = EDM_TOL) -> FitResult:
@@ -310,6 +328,55 @@ def newton_fit(f, x0, fixed_first: bool = False, max_iter: int = 60, edm_tol: fl
     return _verdict(f, x, free, fx, stop, it, edm_tol)
 
 
+def conditional_units(f, x, free, unit=None) -> list:
+    """The unit of each free parameter in which the fixed steps and tolerances of this module fit it: the finite-difference
+    step 1e-4 is then STEP_WIDTH conditional standard deviations (1 / sqrt of the second derivative of f at x), and never
+    coarser than in the parameter's own unit, max(1, |x|). unit: units already in use, only made finer. The derivative is
+    one-sided beside a bound, and its step is made smaller where f is not finite or not convex over it."""
+    fx = f(x)
+    out = []
+    for a, i in enumerate(free):
+        w = max(1.0, abs(x[i])) if unit is None else unit[a]
+        h = 1e-4 * w
+        for _ in range(16):
+            def at(m, _i=i, _h=h):
+                return f([v + m * _h if j == _i else v for j, v in enumerate(x)])
+            up, down = at(1.0), at(-1.0)
+            curv = up - 2.0 * fx + down
+            if not math.isfinite(curv):
+                curv = next((c for c in (fx - 2.0 * up + at(2.0), fx - 2.0 * down + at(-2.0)) if math.isfinite(c)), 0.0)
+            if curv > 0.0:
+                w = min(w, STEP_WIDTH * 1e4 * h / math.sqrt(curv))
+                if 1e-4 * w >= 0.5 * h:      # the step was no wider than the width it measured
+                    break
+                h = 1e-4 * w
+            else:
+                h /= 4.0
+        out.append(w)
+    return out
+
+
+def resolved_fit(f, x0, lower=None, upper=None) -> FitResult:
+    """newton_fit whose result does not depend on the units of the parameters. A fit that passes scaled_fit.certificate, a second
+    judgement in steps of one standard deviation along the principal axes of its Hessian, is returned as it is. Any other
+    fit is repeated by scaled_fit.minimum, within the bounds when they are given (lists; None for no bound), from x0 and then from
+    the end of the first search; without a certificate it is refused."""
+    from core.stats import scaled_fit
+    r = newton_fit(f, x0)
+    if not r.x or r.ok and scaled_fit.certificate(f, r.x, r.matrix, r.fval, lower, upper).ok:
+        return r
+    found = None
+    for start in (list(x0), r.x):
+        m = scaled_fit.minimum(f, start, lower, upper)
+        if m.ok:
+            return FitResult(m.x, m.fval, "converged", [], r.iterations + m.iterations, m.edm, "scaled_search", [], None, 0.0,
+                             [1.0 / max(math.fsum(axis[i] ** 2 for axis in m.axes), 1e-300) for i in range(len(m.x))])
+        found = found or m
+    if r.ok and found is not None:
+        r.status, r.reasons, r.warnings = "failed", list(found.reasons), []
+    return r
+
+
 def bounded_minimum(f, x0, bounds) -> list:
     """Minimum of f within bounds [(lower or None, upper or None), ...]: projected Newton, numerical derivatives taken
     inside the bounds. A parameter rests on a bound only while the derivative there points outward, so one that starts
@@ -329,21 +396,31 @@ def bounded_minimum(f, x0, bounds) -> list:
 
     x = clip([float(v) for v in x0], lo, hi)
     fx, edm = value(x), math.inf
+    last = [math.inf] * k       # the steps of the last iteration
     for _ in range(200):
-        h = [min(1e-4 * max(1.0, abs(v)), (b - a) / 8) for v, a, b in zip(x, lo, hi)]
-        c = clip(x, [a + 2 * d for a, d in zip(lo, h)], [b - 2 * d for b, d in zip(hi, h)])   # differences stay inside
+        h = [min(1e-4 * max(1.0, abs(v)), (b - a) / 8, 100 * z) for v, a, b, z in zip(x, lo, hi, last)]
+        # a step above 1e-2 of the parameter's own error 1 / sqrt(d2f/dx2) (the factor of a large yield) does not see the
+        # minimum, or leaves the domain of f: it is made smaller
+        for _shrink in range(9):          # to 1e-12 of its unit
+            c = clip(x, [a + 2 * d for a, d in zip(lo, h)], [b - 2 * d for b, d in zip(hi, h)])   # differences stay inside
 
-        def at(*shifts, _c=c, _h=h):
-            z = list(_c)
-            for i, sign in shifts:
-                z[i] += sign * _h[i]
-            return value(z)
-        fc, up, down = at(), [at((i, 1)) for i in range(k)], [at((i, -1)) for i in range(k)]
+            def at(*shifts, _c=c, _h=h):
+                z = list(_c)
+                for i, sign in shifts:
+                    z[i] += sign * _h[i]
+                return value(z)
+            fc, up, down = at(), [at((i, 1)) for i in range(k)], [at((i, -1)) for i in range(k)]
+            curv = [(u - 2 * fc + d) / v ** 2 for u, d, v in zip(up, down, h)]
+            wide = [not math.isfinite(v) or (v > 0 and d * math.sqrt(v) > 1e-2) for v, d in zip(curv, h)]
+            if not any(wide):
+                break
+            h = [d / 10 if w else d for d, w in zip(h, wide)]
+        last = h
         if not all(math.isfinite(v) for v in [fc, *up, *down]):
             break
         hess = [[0.0] * k for _ in range(k)]
         for i in range(k):
-            hess[i][i] = (up[i] - 2 * fc + down[i]) / h[i] ** 2
+            hess[i][i] = curv[i]
             for j in range(i):
                 hess[i][j] = hess[j][i] = (at((i, 1), (j, 1)) - at((i, 1), (j, -1)) - at((i, -1), (j, 1))
                                            + at((i, -1), (j, -1))) / (4 * h[i] * h[j])
@@ -356,12 +433,16 @@ def bounded_minimum(f, x0, bounds) -> list:
             if math.isfinite(fx):
                 return x
             break
+        unit = [1.0] * len(move)
         w, u = jacobi_eigh([[hess[i][j] for j in move] for i in move])
+        if min(abs(v) for v in w) < 1e-10 * max(1.0, max(abs(v) for v in w)):   # parameters of very different size: in
+            unit = [math.sqrt(curv[i]) if curv[i] > 0 else 1.0 for i in move]   # units of their errors
+            w, u = jacobi_eigh([[hess[i][j] / (unit[a] * unit[b]) for b, j in enumerate(move)] for a, i in enumerate(move)])
         floor = 1e-10 * max(1.0, max(abs(v) for v in w))
-        along = [math.fsum(u[a][m] * g[i] for a, i in enumerate(move)) / max(abs(w[m]), floor) for m in range(len(w))]
+        along = [math.fsum(u[a][m] * g[i] / unit[a] for a, i in enumerate(move)) / max(abs(w[m]), floor) for m in range(len(w))]
         step = [0.0] * k
         for a, i in enumerate(move):
-            step[i] = -math.fsum(u[a][m] * along[m] for m in range(len(w)))
+            step[i] = -math.fsum(u[a][m] * along[m] for m in range(len(w))) / unit[a]
         edm, t, trial, f_trial = -0.5 * math.fsum(gv * sv for gv, sv in zip(g, step)), 1.0, x, math.inf
         while t > 1e-12:
             trial = clip([v + t * sv for v, sv in zip(x, step)], lo, hi)
@@ -766,6 +847,15 @@ class FitLog:
         """A failure found outside a single fit (for example the global minimum above a conditional one)."""
         self.failed[self.context] += 1
         self.reasons.setdefault(self.context, Counter())[reason] += 1
+
+    def refused(self) -> tuple[int, Counter]:
+        """The failures of the current context so far, for superseded."""
+        return self.failed[self.context], Counter(self.reasons.get(self.context, ()))
+
+    def superseded(self, before: tuple[int, Counter]) -> None:
+        """An accepted fit ended below the fit that failed after `before` (refused()): that failure does not count."""
+        self.failed[self.context], self.reasons[self.context] = before[0], Counter(before[1])
+        self.events["refused_fit_superseded"] += 1
 
     def boundary_minimum(self, regime: str) -> None:
         """A valid boundary minimum (boundary_minimum ok) of the current context, by regime (strict or weakly-active):

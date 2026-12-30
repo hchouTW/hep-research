@@ -623,7 +623,8 @@ def inverse_proximity(e, x, y, z_exit, z_det, n, n_gap):
 def inverse_mirror(e, d, c, radius):
     """Photon direction from e via a point S of the sphere (centre c, radius) to d, law of reflection, by the
     reflection condition a d sin(alpha - 2 beta) + R (a sin beta - d sin(alpha - beta)) = 0 (arXiv:physics/0104033
-    sec. 4.2); None when e or d is outside the sphere or Newton-Raphson does not converge."""
+    sec. 4.2) for 0 < beta < alpha; None when e or d is outside the sphere. Newton-Raphson from alpha / 2; where it
+    does not converge to a point between the two directions, bisection (the condition changes sign between them)."""
     ce = [e[i] - c[i] for i in range(3)]
     cd = [d[i] - c[i] for i in range(3)]
     a, dd = math.sqrt(dot(ce, ce)), math.sqrt(dot(cd, cd))
@@ -638,20 +639,28 @@ def inverse_mirror(e, d, c, radius):
         beta, w = 0.0, [0.0, 0.0, 0.0]  # d on the line CE: S on that line
     else:
         w = [v / pn for v in perp]
-        beta = 0.5 * alpha
+        beta, converged = 0.5 * alpha, False
+
+        def condition(b):
+            return a * dd * math.sin(alpha - 2 * b) + radius * (a * math.sin(b) - dd * math.sin(alpha - b))
         for _ in range(60):
-            g = a * dd * math.sin(alpha - 2 * beta) + radius * (a * math.sin(beta) - dd * math.sin(alpha - beta))
+            g = condition(beta)
             gp = -2 * a * dd * math.cos(alpha - 2 * beta) + radius * (a * math.cos(beta) + dd * math.cos(alpha - beta))
             if gp == 0:
-                return None
+                break
             step = g / gp
             beta -= step
             if abs(step) < 1e-14:
+                converged = True
                 break
-        else:
-            return None
-        if not (-1e-9 <= beta <= alpha + 1e-9):
-            return None
+        if not converged or not (-1e-9 <= beta <= alpha + 1e-9):
+            lo, hi = 0.0, alpha  # condition(0) = dd (a - R) sin(alpha) < 0 < a (R - dd) sin(alpha) = condition(alpha)
+            for _ in range(60):
+                beta = 0.5 * (lo + hi)
+                if condition(beta) < 0:
+                    lo = beta
+                else:
+                    hi = beta
     s = [c[i] + radius * (math.cos(beta) * ehat[i] + math.sin(beta) * w[i]) for i in range(3)]
     es = [s[i] - e[i] for i in range(3)]
     length = math.sqrt(dot(es, es))

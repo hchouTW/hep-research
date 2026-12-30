@@ -1,0 +1,58 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-164",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "POOLING-REML-ABSOLUTE-SCALE"
+ ],
+ "summary": "core/simcal/pooling.py reml and fit_pooled, called from Python: for a pooled parameter whose segment errors are far from 1 the spread between the segments and its limits were wrong without a message. simcal_fit.py pool is not affected (its detector uses fixed units).",
+ "affected": [
+  {
+   "paths": [
+    "core/simcal/pooling.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.70.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "7cff047d69552190ea2d946be433dc6b4b9d1d84",
+    "introduced_basis": "the REML search was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "c4a65dc3139b12f534a5ee32a84a7ebf73df46ba",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "spread between segments, its limits and the decision whether it covers 0",
+   "pooled parameters"
+  ],
+  "bias": "in both directions; 66 of 180 random inputs off by more than 0.1%, one example at 0.32 of the right value",
+  "trigger": "segment standard errors below about 1e-3 or above about 100"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/simcal/pooling.py"
+   ],
+   "how_to_recognize": "a pooled fit whose recorded segment_sigma is below 0.01 or above 100"
+  }
+ },
+ "remedy": "Repeat the pooled fit with the fixed version, or give the parameter in a unit in which its segment errors are near 1.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/c4a65dc3139b12f534a5ee32a84a7ebf73df46ba"
+ ]
+}

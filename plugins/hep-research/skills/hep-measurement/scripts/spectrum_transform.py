@@ -365,7 +365,13 @@ def run(doc, args, base: Path, raw: bytes):
     if cov is not None:
         jac = [[0.0] * n for _ in range(m)]
         for k in range(n):
-            h = 1e-6 * max(abs(values[k]), 1e-300)
+            if src.shape == "constant":  # linear in the bin values: the column is the transform of a unit flux in bin k
+                unit = [1.0 if i == k else 0.0 for i in range(n)]
+                column = transform(SourceFlux(edges, unit, src.shape), comp, z, src_var, args.to, target)
+                for i in range(m):
+                    jac[i][k] = column[i]
+                continue
+            h = 1e-6 * abs(values[k])  # the power-law shape takes positive values only
             up, dn = list(values), list(values)
             up[k] += h
             dn[k] -= h

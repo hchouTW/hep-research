@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-148",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "PROPAGATION-PROFILE-BOUND-NOT-REACHED"
+ ],
+ "summary": "propagation_fit.py could give the bound of a parameter's domain as the end of its profile interval, with the kind bound-without-crossing, although the scan had stopped after 12 doublings of its step and never evaluated the bound. The true end can lie far inside.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/propagation_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.43.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "295b9372828427f5864a4213185ef76ea1dce3a5",
+    "introduced_basis": "the scan and the kind were added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "198921fcbf1f56f7cc44543d30695d6668dd7a2f",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "profile_intervals of propagation_fit.py, lower and upper end"
+  ],
+  "bias": "the interval is too wide: 1e12 instead of 1.0e6 in the example",
+  "trigger": "a profile that has not crossed delta chi2 = 1 at about 2,048 sigma from the best fit, and a domain bound beyond that"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/propagation_fit.py"
+   ],
+   "how_to_recognize": "a profile end of the kind bound-without-crossing whose distance from the best fit is more than about 2,000 times the sigma of the parameter in the coordinate of the fit"
+  }
+ },
+ "remedy": "Run the profile again with the fixed version, or with a narrower domain.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/198921fcbf1f56f7cc44543d30695d6668dd7a2f"
+ ]
+}

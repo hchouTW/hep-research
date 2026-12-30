@@ -715,7 +715,8 @@ def read_input(path: Path) -> dict:
         if not isinstance(cov, list) or len(cov) != n:
             raise StateSpaceError("covariance must be an n x n list of lists")
         cov = [_vector(r, n, "covariance rows") for r in cov]
-        if any(abs(cov[i][j] - cov[j][i]) > 1e-12 * max(1.0, abs(cov[i][j])) for i in range(n) for j in range(i)):
+        if any(abs(cov[i][j] - cov[j][i]) > 1e-12 * max(abs(cov[i][j]), math.sqrt(abs(cov[i][i] * cov[j][j])))
+               for i in range(n) for j in range(i)):
             raise StateSpaceError("covariance must be symmetric")
     if "errors" in cfg:
         e = _vector(cfg["errors"], n, "errors", positive=True)

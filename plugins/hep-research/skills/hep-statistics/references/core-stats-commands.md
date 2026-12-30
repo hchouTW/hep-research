@@ -247,7 +247,7 @@ Several templates with free yields and the full per-template Barlow-Beeston like
 nuisance per bin and template with a Poisson constraint from the MC count, profiled bin by bin through the single
 Barlow-Beeston multiplier; yields by Nelder-Mead and errors from a numerical Hessian.
 
-- `bb-fit --input FILE`: naive and full fits, yields, errors and the error inflation.
+- `bb-fit --input FILE`: naive and full fits, yields, errors and the error inflation. Both fits keep the highest of several starts.
 - `bb-toys --input FILE [--toys --seed]`: MC and data redrawn; bias, spread, pull width (standard deviation and robust
   MAD) and coverage per yield for each fit.
 - `wbb-fit --input FILE`: weighted MC (per-bin sums of weights and of squared weights, effective counts with the
@@ -505,6 +505,8 @@ The nodes must form the full rectilinear grid, at least two per axis. Paths are 
   recommended for a common normalization in `combinations.md`), and/or alternative sets fitted one by one, with `model_set()` and
   `envelope()` (min-max, a hep-theory prescription, never Gaussian) over the fitted parameters and combinations.
   `cross_section_uncertainty.mode` records `none`, `nuisance`, `model-set` or `nuisance+model-set`.
+- **Kinks:** the interpolated chi2 has kinks at the nodes; the fit searches on from cell to cell and warns when the best
+  fit is on a node, where the errors use the slope of the parabola through that node and the next on each side.
 - **No extrapolation:** interpolation is multilinear in the fit coordinates; a start or an evaluation outside the
   grid, or a best fit on an edge with chi2 still falling outward, is refused (exit 1).
 - **Degenerate directions:** the Fisher matrix J^T C^-1 J (J over one grid cell; the nuisance profiled) is
@@ -665,6 +667,18 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
   reasons for the observed data and for toys) and `status`: `failed` (exit 1) when a fit on the data failed,
   `incomplete` (exit 3) when only toy fits failed; failed toys are counted, never dropped, and toy p-values then
   carry the range `[k/N, (k+F)/N]`.
+- **Certified fits** (`scaled_fit.py`, helper, no CLI; `fit_diagnostics.resolved_fit`). The fits of `intervals.py`, of the
+  tools built on it and of the built-in toys accept an end only when the Hessian, measured again along its own principal axes
+  in steps of a fraction of one standard deviation, is the unit matrix within 0.1 and EDM is at most 1e-9. The verdict
+  does not depend on the units of the parameters. Any other fit is repeated by a search in those axes, within the bounds;
+  without a certificate it fails (`no_certificate`) for every subcommand. A minimum on a bound is accepted only when no
+  step away from the bound, on any scale, lowers -ln L.
+- **Other minima** (`minima.py`, helper, no CLI). Cheap descents from displaced nuisances look for other minima of -ln L
+  of the data and of the Asimov data set of an expected limit. `intervals.py`, `shape-limit`, `shape-significance`,
+  `shape-gof`, `contour`, `syst_templates.py`, `uncertainty_breakdown.py` and `multi_era_fit.py` use the same search and
+  the same warnings, and so do the toys, except those of `shape-limit` and `shape-significance`. The starts are given with the `profile` subcommand.
+  They only choose starts: each printed number comes from a certified fit from the lowest end, and a refused start that
+  ended lower refuses the fit (`refused_start_is_lower`).
 - **Numerical guards** (`fit_diagnostics.py`, hep-statistics R7a). Hessian rules: the free-parameter Hessian is
   classified on its unit-diagonal form, so parameter units do not matter: a negative eigenvalue (a saddle, or not yet
   at the minimum) adds the reason `hessian_negative_eigenvalue`, a zero one (within three times the noise of the
@@ -912,7 +926,12 @@ The default level is 0.6827.
   variance-matched n_eff by default (`ess-clopper-pearson`). `ess-wilson` and `ess-jeffreys` on request are narrower and
   cover too little with few events of the rarer outcome; `normal` on request warns. Signed or zero weights route to
   `weighted-bootstrap` (an event-level Poisson bootstrap, percentile interval, not clipped to [0, 1]). Both operations
-  warn when Kish's count of the passing or failing events is below 10 `[Proposal]`. Measured coverage:
+  warn when Kish's count of the passing or failing events is below 10 `[Proposal]`. `--max-weight W` declares the largest
+  weight an event of the population can have and selects `gamma-max-weight`, which allows for unseen events of that weight.
+  It was studied at the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973, with wider limits above 0.95. Above 0.9973 the run is
+  refused (exit 1, `interval` null, numbers under `not_used`), because nothing was studied there. At 0.95 do not quote one end as
+  a limit: it can miss in up to about 0.05 of the cases (twice the nominal 0.025). Every run without a declared largest weight, `weighted-bootstrap` included, warns that a class of
+  events missing from the sample is not covered. Measured coverage:
   [hep-measurement](../../hep-measurement/references/histograms-efficiencies.md).
 - `turn-on --input FILE` (`points` of x, k, n): a binomial maximum-likelihood fit of A Phi((x - mu)/sigma), with
   `--plateau` or `--free-plateau`. It gives the inverse Fisher covariance and the deviance. The asymptotic p-value is
@@ -1183,12 +1202,41 @@ the model; a fit that stops on a bound must be a valid boundary minimum (`fit_di
 condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys N` needs `--seed` and `--ensemble`
 (no default); `plug-in` needs `--theta-gen '{"nuisance": value}'`; failed toy fits are counted (status
 `incomplete`). A toy construction runs on the grid `--poi-range LO HI` with `--points` values (default 41).
+Limits and intervals do not depend on the unit of the POI. Up to 0.93.0 those of `cls`, `pcl` and the exact `neyman` were
+wrong, or the interval was empty, with status ok, when one signal event was a small POI value.
 
 - `wald [--sides unified|upper|lower]`: mu-hat +- z sigma, sigma from the inverse finite-difference Hessian of the
   free parameters; refused when the Hessian is not positive definite (`hessian-pd`), warns above condition number
-  1e6.
+  1e6. The differences are repeated with steps scaled to the parameters' widths when the fixed step does not give
+  sigma to 1 % `[Proposal]`; when no step does (counts above about 1e7 with almost degenerate parameters) the run is
+  refused (`sigma-step-error`): use `profile`.
 - `profile [--sides ...]`: where -ln L_profile rises by z^2/2 (two-sided z = Phi^-1((1 + cl)/2), one-sided
   Phi^-1(cl)); an end that is not bracketed inside the POI's range fails (`profile-bracketed`).
+  Each fit needs a certificate that does not depend on the units of the parameters ([certified
+  fits](#conventions-in-detail)); a refused fit gives no end. A conditional fit below the best fit restarts the global fit
+  from there, also for `wald`, `lrt`, `cls` and `neyman`. Up to 0.93.0 a narrow or very wide unit, or a second
+  minimum, could give a wrong end.
+- Several minima of -ln L are ordinary when the up and down templates of a systematic lie on the same side, also for one
+  of 1 to 3 %, and possible with any strongly correlated nuisances. The fits of the data (best fit, the fit at each end,
+  the fit at `--mu0`) and of the Asimov data set of asymptotic `cls` and `pcl` therefore also start from each
+  constrained nuisance displaced by 0.75, 1.5, 3, 6, 12 ... widths, up to the largest pull that a lower minimum can
+  have, and use the lowest minimum; the scan goes on when an end is not on the lowest branch, and each limit is checked
+  by the full search. When more than one minimum is seen, the output has `several_minima` (for the Asimov data set under
+  `asimov_data_set`) and a warning. The warning `several-minima-possible` comes when one was seen but the two variations
+  of a systematic do not lie on different sides (also when one of the factors is exactly 1), when a free nuisance can
+  have several minima, or when a fit of the data lies more than 8 standard deviations above the best one.
+  A minimum that no start reaches cannot be excluded. In the random models of the tests, with an independent reference,
+  the search missed the lowest one in fewer than 0.3 % of the accepted best fits and `syst_templates.py fit` results,
+  0.6 % of asymptotic `cls` results and 1 % of `shape-limit`, `shape-significance`, `shape-gof` and `contour` results
+  (upper limits at 95 % CL); in `oscillation_stats.py` with a free mass splitting in up to about 1 % of the best fits.
+  Other inputs can be worse: earlier versions of the search looked as good until a new kind of model was tried. Toys get
+  the same search. A best fit that is not unique (two contributions of the same shape, `best-fit-not-unique`) does not
+  refuse `cls`, `pcl`, `lrt`, `neyman` and `profile`, which need the minimum value only. When the POI itself is the
+  parameter that is not determined, `profile` gives the interval, `mu_hat` null and `mu_hat_range`. `wald` is refused,
+  and so is every method when -ln L falls or stays level without an end. Where the other parameters take up the whole
+  signal in the Asimov data, the asymptotic CLs+b limit has no width (`clsb-limit-without-width`): use the CLs limit or
+  toys. Models without constraint information (matrix elements) take fewer starts. Asymptotic `cls` takes 0.7 s of CPU
+  time in the median and up to 2 minutes with many nuisances and events.
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts
@@ -1199,14 +1247,16 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   `--step` and `--plain-construction` apply to the exact route.
 - `neyman [--ordering feldman-cousins|upper|central|ID] [--statistic ID]`: the Neyman construction. A one-bin
   `binned-poisson` card without nuisances (a Poisson count with known background) is constructed exactly from the
-  R8 acceptance regions on a POI grid of `--step` (default 0.001); the Feldman-Cousins upper ends are made
+  R8 acceptance regions on a POI grid of `--step` (in POI units; default: the POI value of 0.001 signal events; refused
+  outside 0.0001 to 0.1 signal events); the Feldman-Cousins upper ends are made
   non-increasing in the background as in the published tables (Feldman and Cousins 1998, Sec. IV.A) unless
   `--plain-construction`; total means up to 500 (`exact-enumeration-range`). User orderings run only there. Other
   models need toys: at each grid value the statistic's toy distribution at that value (two-sided t with the bounded
   MLE for `feldman-cousins`, the `--statistic` for `upper`, two one-sided tests at (1 - cl)/2 for `central`). The toy
   p-value is (k + 1) / (n + 1), k of n toys at or above the observed statistic, so few toys do not under-cover.
   An empty acceptance set (for example `n = 0`, `b = 3` with `upper` or `central`: P(N <= 0 | b) < 1 - cl at s = 0)
-  is a result: `"empty": true`, both ends null, an `empty-interval` warning, status ok. On the toy path the fit on
+  gives `"empty": true`, both ends null, an `empty-interval` warning and status `incomplete` (exit 3, reason
+  `empty-interval`; ok up to 0.93.0), on the toy path too. On the toy path the fit on
   the data must converge (`fit-converged`, failed, exit 1). A toy construction (`upper` or `central`) that accepts
   only the POI's bound, by the q-mu test that is identically 0 there, is not a result: the grid cannot tell an upper
   end below the next grid value from an empty set (n = 0, b = 0.5, `--poi-range 0 100` with 41 points: exact
@@ -1221,7 +1271,10 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   no b-only toy reaches the observed statistic leaves CLs unresolved and is skipped in the crossing (warning); a
   limit that does not cross inside `--poi-range` is `incomplete` (`limit-beyond-grid`), and one at the first grid
   value warns. Asymptotic expected CLs+b limits are z + N in units of the Asimov sigma for every band N (CCGV 2011
-  eq. (66), second branch below the median), the POI's lower bound when z + N <= 0.
+  eq. (66), second branch below the median), the POI's lower bound when z + N <= 0. The asymptotic search starts several
+  standard deviations above the best fit; an upper end of `--poi-range` ends the CLs+b search at 64 times its value;
+  a CLs+b limit or band not found there is null, named in the warning `limit-beyond-grid`, and the CLs limit stays
+  valid. A CLs limit, observed or expected, beyond the POI's upper bound is refused (exit 2) and named.
 - `pcl [--power-threshold P]`: the CLs+b limit, never below the expected CLs+b limit at the power threshold (default
   Phi(-1) = 0.158655, the -1 sigma band; asymptotic: z + N as for `cls`); with toys the threshold must be one of
   the reported bands Phi(k), k = -2..2, matched within 5e-6 (0.02275, 0.15866, 0.5, 0.84134, 0.97725).
@@ -1565,7 +1618,9 @@ gate, `gate.projection`).
   Toy estimates without spread (all equal) make the comparison `undecided`.
 - Shared algebra: `fisher.py` (helper, no CLI; needs NumPy) holds `fisher_gaussian`, `fisher_poisson`, `covariance`,
   `eigen_screen` (called by `degeneracy.fisher_screen`), `correlation_measures` (called by
-  `core/simcal/identify.measures`) and the toy comparison (`spread_from_sums`, `approximation_rule`).
+  `core/simcal/identify.measures`) and the toy comparison (`spread_from_sums`, `approximation_rule`). A matrix whose
+  eigenvalues differ by more than 1e10 only because of the units is screened and inverted with unit diagonal; its
+  `eigen` entries carry `"axes": "unit-diagonal"`.
 - Design evaluation (hep-detector): `result_artifact.py --paradigm likelihood-only --label asimov` keeps the
   `projection` label; `design_estimates.py precision-from-result` reads `results.expected_relative_uncertainty` for
   `evaluate_design.py run --figure-of-merit expected-precision --fidelity F3`.
@@ -1999,7 +2054,13 @@ and every `hi`/`lo` normalization must name its `interpolation` (shapes `code0` 
 observed counts (`--compare-on observed`); each comparison reports mu_hat and the Hessian sigma_mu with and without
 the treatment, and the change in units of sigma_mu.
 
-- `fit`: mu_hat and sigma_mu of one set.
+- `fit`: mu_hat and sigma_mu of one set. When a nuisance has a piecewise interpolation (`code0`, `code1`) also `mu_errors`: `minus` and
+  `plus`, the distances at which -ln L, minimized over the nuisances, lies 1/2 above its minimum. They exist too where the best fit lies on
+  the kink at theta = 0 and there is no Hessian error (`sigma_mu` null, warning `no-error`). Where the up and down sides of such a kink have
+  errors that differ by more than 10 % `[Proposal]`, the warning `two-errors` gives both (`sigma_mu_sides`), because sigma_mu lies between
+  them: quote `minus` and `plus`. A side is null where mu reaches `--poi-lower` first (`minus_at_bound`), or
+  where a fit at fixed mu could not be certified (warning `error-side-missing`; 0.1 % of the sides in random sets). Usually a second for a
+  few nuisances, for eight about half a minute, in rare cases more than a minute.
 - `positivity`: the minimum expected content of each sample in each bin over the box |theta| <= A (A the declared
   bound, else `--range`, default 5 `[Proposal]`), per nuisance and jointly. The shape shifts are additive and
   separable, so the joint minimum is exact. It also gives `safe_symmetric_bound`, the largest box in which every
@@ -2115,7 +2176,10 @@ The expected count is signal_norm u P + background_norm b.
   unbounded in the fit (the likelihood is periodic in it), and bounds on it are refused. The grid covers exactly one
   period [LO, LO + 360) in deg, or [LO, LO + 2 pi) in rad, with no duplicated endpoint, and any other range is refused (`periodic-grid-one-period`). The
   accepted set is reported as arcs on the circle (`accepted_set.arcs`; an arc with `wraps: true` passes through LO,
-  and `to_unwrapped` gives its end beyond the period). A free `theta23` is fitted from both octants, and the
+  and `to_unwrapped` gives its end beyond the period). A free mass splitting, in which -ln L has a minimum per
+  oscillation period, is scanned over its bounds in steps of 0.2 in the phase dm2 L / E, for the data, the Asimov data set and the
+  toys; at the lowest minima of the scan the other parameters are fitted before the full fits start. Above 4,000 points
+  (about 250 periods) the steps are longer and the warning `splitting-scan-coarse` asks for bounds. A free `theta23` is fitted from both octants, and the
   `octant` block gives the two minima (fitted from several starts per octant). When they differ by less than 0.5 in
   -ln L `[Proposal]`, the octant is not resolved and the run warns (`octant-resolved`). An unresolved octant can give
   an accepted set of two runs, one in each octant. `minimum_at_octant_boundary` names an octant whose minimum lies on
@@ -2294,9 +2358,16 @@ window, into a limit on the parameter.
   profile-likelihood interval (Nucl. Instrum. Meth. A551 (2005) 493) of a signal count with a background from an OFF
   count or a Gaussian measurement and an efficiency from a binomial count or a Gaussian measurement. The interval is
   {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, z = Phi^-1((1 + CL) / 2), with the fits of `core/stats/intervals.py`.
+  Every fit takes the exact minimum (closed form in b, bisection in e). `replaced_fits` counts the numerical fits that
+  did not converge or stopped more than 1e-5 in the NLL above it, for the asymptotic interval, the toys' generation
+  points and the toy construction (the last also as `rolke_exact_minimum` in `fit_diagnostics.events`); a run that
+  stops prints no counts. An NLL without a finite minimum stays a failed fit.
   Below 10 expected events `[Proposal]` (`asymptotic-counts`) the asymptotic interval needs calibration: with
   `--toys` the engine's Feldman-Cousins construction on the same model replaces it (method switched, its ledger
   included); without toys the run is incomplete (exit 3) and the asymptotic interval is printed under `not_used`.
+  `ensemble-consistency` is `not-checked` when the declared ensemble can give toys as constant as the inspected ones at
+  every grid value with probability 1e-3 or more (for example e = 1 with all trials passed, or 2 toys); note and
+  evidence state the bound p^(T - 1), p the probability of the counts in one of the T toys.
 - `discovery --b B [--sigma-b SB] [--z Z] [--power P] [--signal-per-unit S]`: the smallest signal that reaches Z (3 by
   default) with probability P. A known background uses the exact Poisson tail of `expected_bands.py`; with
   `--sigma-b` only the median (P = 0.5) is defined, the Asimov signal with Z_A(s, b, sigma_b) = Z of
@@ -2346,7 +2417,11 @@ imported when used) runs four inferences of flavour physics on supplied events; 
 - `time-fit --input F`: tagged decay-time fit of `S`, `C` (any of `tau`, `dgamma`, `dm`, `A_dg` can be freed) with a
   Gaussian resolution in closed form and an acceptance of the measured time (the `decay` acceptances of `shapes.py`);
   the mistag calibration stays at its central values and is propagated by the Jacobian of the estimates
-  (`uncertainty.calibration`).
+  (`uncertainty.calibration`). With `dm` and `S` or `C` free, `dm` is scanned over the start +- 3 / `tau` and the lowest
+  minimum found there is given; `dm_search` gives the scanned `window`, one more point `point_near_zero` (0.01 / `tau`, with `S` free) and
+  the other minima with their -ln L above it. If -ln L is lowest where no minimum exists
+  (`dm` to 0 with `S` beyond all bounds) or parameters are degenerate, the fit fails (exit 1) without uncertainties:
+  take `dm` out of `free` and give its known value.
 
 Weights (`weights`, not for `tagging`): `none`, `known` (sandwich covariance) or `sweights` from declared
 discriminant densities (the stacked estimating-equation covariance of Langenbruch, the one of the unbinned adapter);

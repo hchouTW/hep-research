@@ -68,6 +68,7 @@ namespace {
 
 constexpr long long kPhotonBlock = 1LL << 15;
 constexpr double kPoissonLimit = 10.0;
+constexpr double kPoissonMeanLimit = 1e12;  // rng.POISSON_MEAN_LIMIT: above it rounding decides the PTRS acceptance test and the draws are too wide
 constexpr double kRoundingVariance = 1.0 / 12.0;
 
 // Rows go through one buffer; integers by std::to_chars and doubles as their bits, so no printf format is parsed per photon
@@ -205,6 +206,17 @@ struct Job {
   double markerCells = 0, markerBytes = 0;
 };
 
+// digitize.check_job's refusal of a mean dark count that is too large to draw, with its text: a job started by hand has not passed it.
+// It comes while the job is read, so before any draw and any output file, in every mode.
+void CheckDarkCounts(double rate, double gate) {
+  const double mean = rate * gate;
+  if (!std::isfinite(rate) || !std::isfinite(gate) || !(mean > kPoissonMeanLimit)) return;
+  char text[200];
+  std::snprintf(text, sizeof text, "dark counts (dark_rate_per_ns x gate_ns): a Poisson mean of %.6g is above %.0e, the largest that is drawn: beyond it rounding spoils the sampler's acceptance test",
+                mean, kPoissonMeanLimit);
+  throw g4sim::StreamError("dark-counts", text);
+}
+
 Job ReadJob(const Value& j) {
   if (j.at("schema", "job").str != "g4sim-digi-job/1") throw minijson::JsonError("job: not a g4sim-digi-job/1");
   // D83 (9): a job that carries `conditions` is refused rather than digitized without them; the key counts even when it is null, as Python
@@ -275,6 +287,7 @@ Job ReadJob(const Value& j) {
   job.excessNoise = sensor.at("excess_noise", "sensor").number("excess_noise");
   job.darkRate = sensor.at("dark_rate_per_ns", "sensor").number("dark_rate_per_ns");
   job.gateNs = sensor.at("gate_ns", "sensor").number("gate_ns");
+  CheckDarkCounts(job.darkRate, job.gateNs);
   const Value& electronics = j.at("electronics", "job");
   job.noiseSigma = electronics.at("noise_sigma", "electronics").number("noise_sigma");
   job.threshold = electronics.at("threshold", "electronics").number("threshold");

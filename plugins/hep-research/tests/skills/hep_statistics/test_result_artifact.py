@@ -61,12 +61,13 @@ class ResultArtifactStatus(unittest.TestCase):
             self.assertEqual(publication_gate(art)["status"], "failed")
             self.assertEqual(publication_gate({**art, "status": ["observed"]})["status"], "unresolved")
 
-            orig = ll.newton_fit
+            orig, others = ll.newton_fit, ll._ShapeModel._others       # no step, and no second fitter that would find the minimum
             ll.newton_fit = lambda f, x0, fixed_first=False, max_iter=60: orig(f, x0, fixed_first, 0)
+            ll._ShapeModel._others = lambda *_a, **_k: []
             try:
                 code, cli = run_cli(["shape-limit", "--input", str(model), "--seed", "1"])
             finally:
-                ll.newton_fit = orig
+                ll.newton_fit, ll._ShapeModel._others = orig, others
             self.assertEqual((code, cli["status"]), (1, "failed"))
             code, art = self.write(tmp, cli, "--model", str(model))
             self.assertEqual(code, 1)

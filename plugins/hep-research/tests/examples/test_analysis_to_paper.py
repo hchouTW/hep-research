@@ -88,12 +88,14 @@ class AnalysisToPaper(unittest.TestCase):
         out = SCRIPT.parent / "output"
         self.assertEqual(json_file_differences(Path(self.tmp.name) / "results.json", out / "results.json"), [])
         self.assertEqual((Path(self.tmp.name) / "draft/main.tex").read_bytes(), (out / "draft/main.tex").read_bytes())
+        # the error of mu comes from finite differences of -ln L, whose rounding differs between processors (3e-12 on macOS)
+        error = {"$.extension.results.sigma_mu": {"rel": 1e-9}, "$.extension.data.uncertainties[0].values[0]": {"rel": 1e-9}}
         for rel in ("artifacts/signal_strength.json", "artifacts/selected_mass.json",
                     "artifacts/signal_strength_record.json"):
             with self.subTest(file=rel):
                 a, b = (_without_release(without_writer_versions(json.loads((d / rel).read_text(encoding="utf-8"))))
                         for d in (Path(self.tmp.name), out))
-                self.assertEqual(numeric_differences(a, b), [])
+                self.assertEqual(numeric_differences(a, b, overrides=error), [])
         sha = re.compile(r"sha256 [0-9a-f]{64}")
         a, b = (sha.sub("sha256 <hash>", (d / "draft/numbers.tex").read_text(encoding="utf-8"))
                 for d in (Path(self.tmp.name), out))

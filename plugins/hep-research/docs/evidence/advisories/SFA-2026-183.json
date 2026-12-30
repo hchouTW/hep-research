@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-183",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR"
+ ],
+ "summary": "spectrum_transform.py gave a too small statistical covariance, or zero, for a target bin with a source bin of zero or very small flux, also in the default mode with mapped edges.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-measurement/scripts/spectrum_transform.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "36140feedf381ef2745c8bfacc2b16958010f30f",
+    "introduced_basis": "the affected code was added in this commit, by search of the history; the code before 0.93.0 was not run for this advisory",
+    "fixed_commit": "23604c05cda0fdadde583977fca7d1bf3ff2aed3",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "covariance and total_covariance of a transformed spectrum"
+  ],
+  "bias": "the uncertainty of that bin is lost or wrong in size (0.05 instead of 0.255 with merged bins, 0 instead of 0.433 with mapped edges)",
+  "trigger": "a source bin with zero flux or a flux many orders of magnitude below the others, in the default mode (one isotope, no --to-edges) or with --within-bin-shape constant; the power-law shape is not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-measurement/scripts/spectrum_transform.py"
+   ],
+   "how_to_recognize": "no --to-edges with one isotope (within_bin_shape \"exact (mapped edges)\"), or within_bin_shape constant; and an input bin with zero flux or below 1e-7 of the largest value"
+  }
+ },
+ "remedy": "Repeat the transform with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/23604c05cda0fdadde583977fca7d1bf3ff2aed3"
+ ]
+}

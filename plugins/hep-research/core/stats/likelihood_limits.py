@@ -134,7 +134,9 @@ from core import trace
 from core.stats import _caps, _validate, applicability
 from core.stats._linalg import bisect, cholesky, solve
 from core.stats._poisson import MAX_MEAN, ppf
-from core.stats.fit_diagnostics import DNLL_TOL, INVALID, FitLog, boundary_ledger_item, boundary_minimum, newton_fit
+from core.stats.fit_diagnostics import (DNLL_TOL, INVALID, FitLog, FitResult, boundary_ledger_item, boundary_minimum, newton_fit,
+                                        resolved_fit)
+from core.stats.shapes import erfcx
 from core.stats.tail_estimation import toy_tail
 
 LABEL = "[General method]"
@@ -174,17 +176,54 @@ def _lnl(n: float, mu: float) -> float:
 
 
 # ------------------------------------------------------------------- single bin
+NO_ERROR = 1e-9             # relative error of the background below which it counts as exact
+SMALL_ERROR = 1e-6          # error of the background, in units of s + b0, below which the shift of the profiled background is solved for directly
+SQUARES = 1e-140, 1e140     # sizes whose squares are far inside the range of a double (_ll1, constraint)
+WIDE = 1e4                  # error of the background from which the other form of the profiled background is used (_far_b_hat)
+
+
 def _b_hat(n: float, s: float, b0: float, sig: float) -> float:
     """Profiled background for Poisson(n | s + b) x Normal(b0 | b, sig), over b >= 0 and s + b >= 0 (a negative s,
     possible in a two-POI fit, cannot make the Poisson mean negative)."""
     if sig == 0.0:
         return b0
+    if not SQUARES[0] < sig < WIDE or not max(abs(s), abs(b0)) < SQUARES[1]:
+        return _far_b_hat(n, s, b0, sig)
+    mean, var = s + b0, sig * sig
+    if sig < SMALL_ERROR * mean:        # the shift from b0 itself: in the formula below its rounding is that of the mean, not of sig
+        shift = 2.0 * var * (n - mean) / (mean + var + math.sqrt(max((mean + var) ** 2 + 4.0 * var * (n - mean), 0.0)))
+        return max(b0 + shift, 0.0, -s)
     a = sig * sig + s - b0
     c = s * (sig * sig - b0) - n * sig * sig
     return max((-a + math.sqrt(max(a * a - 4.0 * c, 0.0))) / 2.0, 0.0, -s)
 
 
+def _far_b_hat(n: float, s: float, b0: float, sig: float) -> float:
+    """_b_hat for sizes whose squares leave the range of a double, and for a wide error, both of which a fit step far out in an
+    exponential factor proposes. Everything is in units of the largest size, without ** (it raises on overflow), and a small root is not
+    the difference of two large numbers. A size that is not finite gives inf, outside the domain."""
+    unit = max(abs(s), abs(b0), sig)
+    if not unit < math.inf:
+        return math.inf
+    q, u, v = sig / unit, s / unit, b0 / unit
+
+    def root(p, rest):                       # sqrt(p^2 + rest)
+        return abs(p) * math.sqrt(max(1.0 + rest / p / p, 0.0)) if abs(p) > 1.0 else math.sqrt(max(p * p + rest, 0.0))
+    if sig < SMALL_ERROR * (s + b0) and unit * q * q < u + v:                 # the shift from b0, as in _b_hat
+        p, rest = u + v + unit * q * q, 4.0 * q * q * (n - (s + b0))
+        return max(b0 + unit * (0.5 * rest / (p + root(p, rest))), 0.0, -s)
+    a, rest = unit * q * q + u - v, 4.0 * (q * q * (n - s) + u * v)              # b^2 + a b - rest / 4 = 0
+    if a <= 0.0:
+        return max(0.5 * unit * (root(a, rest) - a), 0.0, -s)
+    a += root(a, rest)
+    return max(2.0 * (unit * q * q / a * (n - s) + s / a * v), 0.0, -s)
+
+
 def _ll1(n: float, s: float, b: float, b0: float, sig: float) -> float:
+    if sig > 0 and not SQUARES[0] < sig < SQUARES[1] or not abs(b - b0) < SQUARES[1]:
+        value = _lnl(n, s + b)
+        pull = (b - b0) / sig if sig > 0 else 0.0
+        return max(value - 0.5 * pull * pull, NEG) if value > NEG else NEG
     return _lnl(n, s + b) - ((b - b0) ** 2 / (2.0 * sig * sig) if sig > 0 else 0.0)
 
 
@@ -208,10 +247,17 @@ def _q0(n: float, b0: float, sig: float) -> float:
     return max(0.0, 2.0 * (ll_max - _ll1(n, 0.0, _b_hat(n, 0.0, b0, sig), b0, sig)))
 
 
+def _background_error(sig: float, b: float) -> float:
+    """The error of the background b, or 0 when it is below NO_ERROR b: the profiled background then lies within n (sig / b)^2 b of b, so -2 ln L
+    is that of an exact background to (n sig / b)^2, while the rounding of the profiled background, divided by sig, is not small."""
+    return 0.0 if sig * sig == 0.0 or sig < NO_ERROR * b else sig
+
+
 def _inputs1(n, b, sigma_b):
     if isinstance(n, bool) or not isinstance(n, int) or n < 0:
         raise LikelihoodError(f"n must be a non-negative integer, got {n!r}")
-    return n, _num(b, "b", 0.0, 200.0), _num(sigma_b, "sigma_b", 0.0, 100.0)
+    b = _num(b, "b", 0.0, 200.0)
+    return n, b, _background_error(_num(sigma_b, "sigma_b", 0.0, 100.0), b)
 
 
 def _bisect(f, lo: float, hi: float, iters: int = 80) -> float:
@@ -347,12 +393,15 @@ def profile_significance(n: int, b: float, sigma_b: float, toys: int, seed: int,
 
 # ------------------------------------------------------------- asymptotic CLs and expected bands
 BANDS = (("-2sigma", -2), ("-1sigma", -1), ("median", 0), ("+1sigma", 1), ("+2sigma", 2))
+CLS_TAIL_SIGMA = 4.0        # below it 1 - Phi keeps CLs to 1e-11
 
 
 def _cls_asymptotic(q: float, qa: float) -> float:
     """Asymptotic CLs = p_mu / (1 - p_b) for the one-sided q-tilde (Cowan, Cranmer, Gross, Vitells 2011; the
     distribution of q-tilde under mu and under mu' = 0 is arXiv:1007.1727v3 eqs. (69)-(70)):
-    q is q-tilde on the data, qa on the background-only Asimov data set."""
+    q is q-tilde on the data, qa on the background-only Asimov data set. For data more than CLS_TAIL_SIGMA below the
+    background both probabilities are upper tails that 1 - Phi loses to rounding; there the ratio is taken in closed
+    form, Q(x) = exp(-x^2 / 2) erfcx(x / sqrt 2) / 2, the difference of the two exponents being q / 2."""
     nd = NormalDist()
     if qa <= 0.0:
         return 1.0
@@ -360,13 +409,17 @@ def _cls_asymptotic(q: float, qa: float) -> float:
     if q <= qa:
         r = math.sqrt(max(q, 0.0))
         p_mu, one_minus_pb = 1.0 - nd.cdf(r), nd.cdf(ra - r)
+    elif (low := (q - qa) / (2.0 * ra)) > CLS_TAIL_SIGMA:
+        return math.exp(-0.5 * q) * erfcx((low + ra) / math.sqrt(2.0)) / erfcx(low / math.sqrt(2.0))
     else:
         p_mu, one_minus_pb = 1.0 - nd.cdf((q + qa) / (2.0 * ra)), 1.0 - nd.cdf((q - qa) / (2.0 * ra))
     return p_mu / one_minus_pb if one_minus_pb > 0.0 else 1.0
 
 
-def _root_increasing(f, lo: float, hi: float, tol: float = 1e-7, max_iter: int = 100) -> float:
-    """Root of an increasing f with f(lo) < 0 by the Illinois method; hi is doubled until f(hi) > 0 (at most 20 times)."""
+def _root_increasing(f, lo: float, hi: float, tol: float = 1e-7, max_iter: int = 200) -> float:
+    """Root of an increasing f with f(lo) < 0 by the Illinois method; hi is doubled until f(hi) > 0 (at most 20 times).
+    The bracket shrinks to tol times the root's distance from the first lo, whatever the unit; after 60 steps by bisection."""
+    start = lo
     flo, fhi = f(lo), f(hi)
     for _ in range(20):
         if fhi > 0.0:
@@ -376,10 +429,10 @@ def _root_increasing(f, lo: float, hi: float, tol: float = 1e-7, max_iter: int =
     else:
         raise LikelihoodError("the expected limit lies beyond the scan range")
     side = 0
-    for _ in range(max_iter):
-        x = hi - fhi * (hi - lo) / (fhi - flo)
+    for step in range(max_iter):
+        x = hi - fhi * (hi - lo) / (fhi - flo) if step < 60 else 0.5 * (lo + hi)
         fx = f(x)
-        if abs(fx) < 1e-12 or (hi - lo) < tol * max(1.0, abs(x)):
+        if abs(fx) < 1e-12 or (hi - lo) < tol * (x - start):
             return x
         if fx > 0.0:
             hi, fhi = x, fx
@@ -394,6 +447,18 @@ def _root_increasing(f, lo: float, hi: float, tol: float = 1e-7, max_iter: int =
     return 0.5 * (lo + hi)
 
 
+def cls_band_target(cl: float, k: int) -> float:
+    """sqrt(q_asimov) at the expected CLs limit of the band of k standard deviations (_asymptotic_cls_results)."""
+    nd = NormalDist()
+    return nd.inv_cdf(1.0 - (1.0 - cl) * nd.cdf(k)) + k
+
+
+def cls_band_targets(cl: float, k: int) -> tuple:
+    """cls_band_target, and sqrt(q_asimov) at the CLs+b limit of the same band (_asymptotic_cls_results)."""
+    z = NormalDist().inv_cdf(cl)
+    return cls_band_target(cl, k), z + k if k >= 0 else k + math.sqrt(k * k + z * z)
+
+
 def _asymptotic_cls_results(q_obs, q_asimov, cl: float, hi: float) -> dict:
     """Observed asymptotic CLs limit and the expected limits under background only from the Asimov data set.
     q_obs(mu) and q_asimov(mu) give q-tilde at mu on the data and on the Asimov data. The expected limit of band N
@@ -402,13 +467,11 @@ def _asymptotic_cls_results(q_obs, q_asimov, cl: float, hi: float) -> dict:
     the median, where the band's mu-hat = N sigma is negative and q-tilde = (mu^2 - 2 mu mu-hat) / sigma^2 (arXiv:1007.1727v3 eq. (64)),
     N + sqrt(N^2 + z^2) with z = Phi^-1(cl); the plain z + N would reach 0, which a q-tilde limit never does. For CLs
     the q-tilde and q forms agree for every N."""
-    nd, alpha = NormalDist(), 1.0 - cl
+    alpha = 1.0 - cl
     obs = _root_increasing(lambda m: alpha - _cls_asymptotic(q_obs(m), q_asimov(m)), 0.0, hi)
     bands: dict[str, dict[str, float]] = {"cls": {}, "clsb": {}}
     for name, k in BANDS:
-        z = nd.inv_cdf(cl)
-        for kind, target in (("cls", nd.inv_cdf(1.0 - alpha * nd.cdf(k)) + k),
-                             ("clsb", z + k if k >= 0 else k + math.sqrt(k * k + z * z))):
+        for kind, target in zip(("cls", "clsb"), cls_band_targets(cl, k)):
             bands[kind][name] = _root_increasing(lambda m: math.sqrt(q_asimov(m)) - target, 0.0, hi)
     return {"asymptotic_observed_cls_upper_limit": obs, "asymptotic_expected_limits": bands}
 
@@ -463,6 +526,8 @@ class _Model:
             g = (math.sqrt(5) - 1) / 2
             f = lambda t: self._common_mc(ns, aux, mu, t)[0] - (t - th0) ** 2 / (2 * sg * sg)
             lo, hi = 1e-9, max(th0, 0.0) + 12.0 * sg + 5.0
+            while hi < 1e15 and f(hi) > f(hi * (1.0 - 1e-6)):       # f still rises at hi: the maximum lies above it
+                hi *= 2.0
             x1, x2 = hi - g * (hi - lo), lo + g * (hi - lo)
             f1, f2 = f(x1), f(x2)
             for _ in range(80):
@@ -482,6 +547,8 @@ class _Model:
                        for n, s, b in zip(ns, self.s, self.b)) - (t - th0) / (sg * sg)
 
         lo, hi = 0.0, th0 + 12.0 * sg + 5.0
+        while hi < 1e15 and deriv(hi) > 0:
+            hi *= 2.0
         if deriv(lo) <= 0:
             t = 0.0
         else:
@@ -494,7 +561,7 @@ class _Model:
 
     def fit(self, ns, aux):
         """Global maximum over mu >= 0 (golden section of the profiled lnL)."""
-        mu_max = (sum(ns) + 10.0 * math.sqrt(sum(ns) + 1.0) + 20.0) / max(sum(self.s), 1e-12) * 5.0
+        mu_max = (sum(ns) + 10.0 * math.sqrt(sum(ns) + 1.0) + 20.0) / max(sum(self.s), 1e-300) * 5.0
         lo, hi, g = 0.0, mu_max, (math.sqrt(5) - 1) / 2
         x1, x2 = hi - g * (hi - lo), lo + g * (hi - lo)
         f1, f2 = self._prof_nu(ns, aux, x1)[0], self._prof_nu(ns, aux, x2)[0]
@@ -542,7 +609,7 @@ def _load_model(doc):
                      "total counts above 400 are outside this script's range")
     mc = None
     if any("mc_stat" in x for x in raw):
-        mc = [_num(x.get("mc_stat", 0.0), f"bin {i} mc_stat", 0.0, 100.0) for i, x in enumerate(raw)]
+        mc = [_background_error(_num(x.get("mc_stat", 0.0), f"bin {i} mc_stat", 0.0, 100.0), bins[i]["b"]) for i, x in enumerate(raw)]
     unc = doc.get("background_uncertainty", {"kind": "none"})
     kind = unc.get("kind") if isinstance(unc, dict) else None
     if kind not in ("none", "independent", "common_scale"):
@@ -552,15 +619,17 @@ def _load_model(doc):
         sg = unc.get("sigma")
         if not isinstance(sg, list) or len(sg) != len(bins):
             raise LikelihoodError("independent needs one sigma per bin")
-        sigma = [_num(v, "sigma", 0.0, 100.0) for v in sg]
+        sigma = [_background_error(_num(v, "sigma", 0.0, 100.0), x["b"]) for v, x in zip(sg, bins)]
     elif kind == "common_scale":
         sigma = _num(unc.get("sigma"), "sigma", 0.0, 2.0, strict_low=True)
+        if sigma < NO_ERROR:
+            kind, sigma = "none", None
     return bins, kind, sigma, mc
 
 
 def _limit_model(model, ns, aux, z):
     mu_hat, _ = fit = model.fit(ns, aux)
-    hi = mu_hat + 30.0 * (math.sqrt(sum(ns) + 1.0) + 1.0) / max(sum(model.s), 1e-12) + 20.0 / max(sum(model.s), 1e-12)
+    hi = mu_hat + 30.0 * (math.sqrt(sum(ns) + 1.0) + 1.0) / max(sum(model.s), 1e-300) + 20.0 / max(sum(model.s), 1e-300)
     return _bisect(lambda m: model.q(ns, aux, m, fit) - z * z, mu_hat, hi, 70)
 
 
@@ -959,6 +1028,14 @@ def _factor_edge(d: dict):
     return t
 
 
+SAME_MINIMUM = 1e-9         # a fit from another start replaces the first only when it ends lower than this
+SAME_LIMIT = 1e-3           # relative difference of the two median expected CLs+b limits of shape-limit above which one of them is wrong
+CONTOUR_TOL = 1e-3          # change of q at a contour point, by the search for other minima, above which the contour is traced again
+KNOWN_STARTS = 3            # known minima from which a conditional fit of the data starts, those nearest in mu
+FOLLOWED = 3                # root searches along the known minima before every fit looks for others (_ShapeModel.searched)
+FAR_FIT = 32.0              # rise (8 sigma) of a conditional fit above which the result warns, as intervals.FAR_FIT
+
+
 class _ShapeModel:
     def __init__(self, bins, nuis, corr_chol=None):
         self.n = [x["n"] for x in bins]
@@ -974,11 +1051,32 @@ class _ShapeModel:
         self.mc_rel = [x.get("mc_stat", 0.0) / x["b"] if x.get("mc_stat", 0.0) > 0 else 0.0 for x in bins] \
             if any(x.get("mc_stat", 0.0) > 0 for x in bins) else None
         self.log = FitLog()  # every fit and its verdict, by context (observed data or toys)
+        self.known: dict = {}          # counts of the data or their Asimov set -> [(mu, theta)] of the lowest minima seen
+        self.follow = False            # True inside a root search: the fits start at the known minima and look for no others
+        self.several = False           # several minima of the data or the Asimov set were seen
+        self.lowest_end = math.inf   # the lowest -ln L that the last search saw (_others, _check_end)
+        self.kinks = [j for j, d in enumerate(nuis) if d.get("interpolation", "code0" if d["kind"].endswith("_shape") else "") in
+                      ("code0", "code1")]
+        self.unsearched = False      # the search for other minima could not start at some fit
+        self.heights: dict = {}        # counts -> the lowest global -ln L seen
+        self.far = False               # a fit lies more than intervals.FAR_FIT above it
         self.better_global: dict = {}  # counts -> a global fit better than the one a caller passed to q
         # nuisance bounds (FIX-SHAPE-LIMIT-INNERFIT): the lower end of each linear normalization factor's domain, and
         # the valid minima found there, by context: counts by regime and the nuisances that were on the bound
         self.edge = [_factor_edge(d) for d in nuis]
         self.bound_minima: dict = {}
+
+    @property
+    def same_side(self) -> tuple:
+        """The nuisances whose up and down variations lie on one side in some bin (model_spec.same_side)."""
+        from core.stats.model_spec import same_side
+
+        def one_side(d) -> bool:
+            if d["kind"].endswith("_shape"):
+                base = self.b if d["kind"] == "background_shape" else self.s
+                return any(same_side(u - v, w - v) for u, w, v in zip(d["up"], d["down"], base))
+            return "hi" in d and same_side(d["hi"] - 1.0, d["lo"] - 1.0)
+        return tuple(d["name"] for d in self.nuis if one_side(d))
 
     def aux_obs(self):
         return [t if g else 0.0 for g, t in zip(self.gamma, self.tau)] + ([1.0] * len(self.b) if self.mc_rel else [])
@@ -999,6 +1097,8 @@ class _ShapeModel:
     def constraint(self, th, aux):
         if self.k == 0:
             return 0.0
+        if any(abs(t) > SQUARES[1] for t in th):        # its square leaves the range of a double
+            return INVALID
         total = 0.0
         gauss_idx = [i for i in range(self.k) if not self.gamma[i]]
         if self.chol is not None:
@@ -1089,11 +1189,57 @@ class _ShapeModel:
             val = self.nll(mu, [], ns, aux)
             self.log.record(_verdict_no_free(val))
             return [], val
-        r = newton_fit(lambda x: self.nll(mu, x, ns, aux), th0)
-        if not r.ok:
-            r = self._edge_fit(lambda x: self.nll(mu, x, ns, aux), r, 0)
+        def f(x):
+            return self.nll(mu, x, ns, aux)
+
+        def fit(x0):
+            r = newton_fit(f, x0)
+            return r if r.ok else self._kink_fit(f, self._edge_fit(f, r, 0), 0)
+        r = fit(th0)
+        if self.log.context != "toy":
+            near = sorted(self.known.get(tuple(ns), ()), key=lambda q: abs(q[0] - mu))[:KNOWN_STARTS]
+            for th in dict.fromkeys(tuple(q[1]) for q in near):
+                again = fit(list(th))
+                if again.ok and (not r.ok or again.fval < r.fval - SAME_MINIMUM):
+                    r = again
+            if not self.follow or not r.ok:
+                for x in self._others(f, r, ns, mu):
+                    again = fit(x)
+                    if again.ok and (not r.ok or again.fval < r.fval - SAME_MINIMUM):
+                        r = again
+                self._check_end(r.fval)
+                self.known.setdefault(tuple(ns), []).append((mu, list(r.x)))
+                self.far = self.far or r.fval - self.heights.get(tuple(ns), math.inf) > FAR_FIT
         r = self.log.record(r)
         return r.x, r.fval
+
+    def _others(self, f, r, ns, mu=None, lower=None) -> list:
+        """Starts for another fit of the data: the lowest point that the search of intervals.py (other_minima) finds below the fit r of
+        f, or its certified fit when r failed."""
+        from core.stats import intervals as iv
+        x = list(r.x)
+        found = iv._Lowest(f, list(range(len(x))), lower or [None] * len(x), [None] * len(x), [len(x) - self.k + j for j in self.kinks])
+        if not found.attempt(x):
+            if not r.ok:                    # the fit is reported as failed
+                return []
+            found.best = iv.Fit(x, r.fval, True)        # accepted by other rules, for example on a bound: the search starts from it
+        best, low = found.best, self.heights.get(tuple(ns), math.inf)
+        ends = iv.other_minima(found, {len(x) - self.k + j: (0.0, 1.0) for j in range(self.k)}, lambda v: math.sqrt(2.0 * max(v - low, 0.0)))
+        self.unsearched = self.unsearched or found.unsearched
+        lowest = cast(Any, found.best)
+        own = [e for e in iv.minima.distinct(ends, found.free) if e[0] <= lowest.nll + iv.FAR_END]
+        self.several = self.several or len(own) > 1
+        self.lowest_end = min(e[0] for e in ends) if ends else math.inf
+        if lowest is not best or not r.ok:
+            return [lowest.x]
+        return [e[1] for e in ends if e[0] < r.fval - DNLL_TOL][:iv.MAX_ATTEMPTS]   # not certified there: the fits of this model try
+
+    def _check_end(self, val) -> None:
+        """A fit of the data that stays above a point the search has seen is not the minimum: it is refused."""
+        from core.stats import intervals as iv
+        if self.lowest_end < val - iv.LOWER_TOL:
+            self.log.fail("refused_start_is_lower")
+        self.lowest_end = math.inf
 
     def _edge_fit(self, f, r, off, mu_max=None):
         """r failed against the lower end of a linear normalization factor's domain (1 + sigma theta -> 0, for example
@@ -1131,6 +1277,19 @@ class _ShapeModel:
         self._note_bound(best[1], best[2])
         return best[0]
 
+    def _kink_fit(self, f, r, off):
+        """r, or for a refused r the certified fit with nuisances on the kink of their piecewise interpolation (intervals.at_kinks)."""
+        from core.stats import intervals as iv
+        kinks = [off + j for j in self.kinks]
+        if r.ok or not kinks or not math.isfinite(r.fval):
+            return r
+        n = len(r.x)
+        got = iv.at_kinks(f, r.x, kinks, list(range(n)), [None] * n, [None] * n)
+        if got is None or got.nll > r.fval + DNLL_TOL:
+            return r
+        self.log.events["minimum_on_a_kink"] += 1
+        return FitResult(list(got.x), got.nll, "converged", [], r.iterations, 0.0, "kink")
+
     def _edge_candidate(self, f, r, on, off, lin, mu_max):
         """One placement of _edge_fit: the coordinates `on` on their bounds; (FitResult, regime, nuisance indices) or
         None when a condition of _edge_fit fails."""
@@ -1167,7 +1326,6 @@ class _ShapeModel:
                               free_verified=True)
         if not bm.ok:
             return None
-        from core.stats.fit_diagnostics import FitResult
         return (FitResult(x, val, "converged", [], r.iterations + (sub.iterations if sub else 0),
                           sub.edm if sub else 0.0, "nuisance_bound", list(sub.warnings) if sub else [],
                           sub.hessian if sub else None), bm.regime, [j - off for j in on])
@@ -1182,23 +1340,28 @@ class _ShapeModel:
 
     def _glob_from(self, ns, aux, x0):
         """Global fit over mu >= 0 from x0 = [mu] + theta. An unconstrained optimum below 0 is replaced by the
-        conditional fit at the boundary mu = 0, which is checked by the KKT condition, not by an interior Hessian."""
-        r = newton_fit(lambda v: self.nll(v[0], v[1:], ns, aux), x0)
+        conditional fit at the boundary mu = 0, which is checked by the KKT condition, not by an interior Hessian.
+        The search runs in mu / _mu_unit, so it does not depend on the unit of the signal yields."""
+        u = self._mu_unit(ns)
+
+        def scaled(v):
+            return self.nll(v[0] * u, v[1:], ns, aux)
+        r = resolved_fit(scaled, [x0[0] / u, *x0[1:]])
         # a search that stalls against the domain edge at mu ~ 0 (for example b = 0 and n = 0: mu < 0 gives a negative
         # mean) has its optimum on the boundary: judge it there by KKT, not as a failed interior fit (STH-T3.11)
-        at_edge = not r.ok and r.x[0] <= 1e-6 / max(sum(self.s), 1e-12) and math.isfinite(r.fval)
+        at_edge = not r.ok and r.x[0] * u <= 1e-6 / max(sum(self.s), 1e-300) and math.isfinite(r.fval)
         if r.x[0] < 0.0 or not math.isfinite(r.fval) or at_edge:
             th, val = self.cond(0.0, ns, aux, r.x[1:] if math.isfinite(r.fval) else None)
             # first- and second-order conditions (R7a): the conditional fit at mu = 0 has judged the free nuisances
             # (free_verified); a weakly active bound needs the full Hessian, mu included, positive definite
             on = [1 + i for i, (t, e) in enumerate(zip(th, self.edge)) if e is not None and t == e]
             if on:   # that fit ended on nuisance bounds (_edge_fit): judge mu = 0 together with them
-                bm = boundary_minimum(lambda v: self.nll(v[0], v[1:], ns, aux), [0.0] + list(th), [0] + on,
+                bm = boundary_minimum(scaled, [0.0] + list(th), [0] + on,
                                       [0.0] + [self.edge[j - 1] for j in on],
-                                      scale=[max(sum(self.s), 1e-12)] + [1.0] * len(on), free_verified=True)
+                                      scale=[max(sum(self.s), 1e-300) * u] + [1.0] * len(on), free_verified=True)
             else:
-                bm = boundary_minimum(lambda v: self.nll(v[0], v[1:], ns, aux), [0.0] + list(th), 0, 0.0,
-                                      scale=max(sum(self.s), 1e-12), free_verified=True)
+                bm = boundary_minimum(scaled, [0.0] + list(th), 0, 0.0,
+                                      scale=max(sum(self.s), 1e-300) * u, free_verified=True)
             if bm.ok:
                 self.log.events["boundary_kkt_ok"] += 1
                 self.log.boundary_minimum(bm.regime)   # by context: the boundary-minimum ledger item (R7b)
@@ -1207,17 +1370,76 @@ class _ShapeModel:
                 if bm.needs_profile_scan:
                     self.log.events["boundary_hessian_singular"] += 1
             else:
+                # -ln L falls from mu = 0 inwards: the minimum with mu > 0 that the first search ran past
+                again = self._kink_fit(scaled, resolved_fit(scaled, [1.0, *th], [0.0] + [None] * self.k, [None] * (1 + self.k)), 1)
+                if again.ok and again.x[0] > 0.0 and again.fval < val:
+                    self.log.events["restarted_from_the_bound"] += 1
+                    self.log.record(again)
+                    return again.x[0] * u, again.x[1:], again.fval
                 self.log.fail(bm.reasons[0])
             return 0.0, th, val
         if not r.ok:
-            r = self._edge_fit(lambda v: self.nll(v[0], v[1:], ns, aux), r, 1,
-                               EDGE_MU_SIZE * (sum(ns) + 1.0) / max(sum(self.s), 1e-12))
+            r = self._edge_fit(scaled, r, 1, EDGE_MU_SIZE * (sum(ns) + 1.0) / max(sum(self.s), 1e-300) / u)
+            r = self._kink_fit(scaled, r, 1)
         self.log.record(r)
-        return r.x[0], r.x[1:], r.fval
+        return r.x[0] * u, r.x[1:], r.fval
+
+    def _mu_unit(self, ns):
+        """The statistical error of mu, roughly: 1 / sqrt(sum s^2 / (max(n, b) + 1)); 1 without a signal."""
+        info = sum(s * s / (max(n, b) + 1.0) for s, b, n in zip(self.s, self.b, ns))
+        return 1.0 / math.sqrt(info) if info > 0.0 else 1.0
 
     def glob(self, ns, aux, start=None):
-        mu0 = max((sum(ns) - sum(self.b)) / max(sum(self.s), 1e-12), 0.1)
-        return self._glob_from(ns, aux, list(start) if start else [mu0] + [0.0] * self.k)
+        mu0 = max((sum(ns) - sum(self.b)) / max(sum(self.s), 1e-300), 0.1 * self._mu_unit(ns))
+        before = self.log.refused()
+        g = self._glob_from(ns, aux, list(start) if start else [mu0] + [0.0] * self.k)
+        refused = self.log.failures() > before[0]           # this fit; one that ends lower and is accepted takes its place
+        if self.log.context == "toy" or not self.k:
+            return g
+        u = self._mu_unit(ns)                       # the data, or their Asimov set: is there a lower minimum?
+        here = FitResult([g[0] / u, *g[1]], g[2], "converged")
+        for x in self._others(lambda v: self.nll(v[0] * u, v[1:], ns, aux), here, ns, None, [0.0] + [None] * self.k):
+            failures = self.log.failures()
+            again = self._glob_from(ns, aux, [x[0] * u, *x[1:]])
+            if again[2] < g[2] - SAME_MINIMUM:
+                g = again
+                if refused and self.log.failures() == failures:
+                    self.log.superseded(before)
+                    refused = False
+        self._check_end(g[2])
+        self.heights[tuple(ns)] = min(g[2], self.heights.get(tuple(ns), math.inf))
+        self.known.setdefault(tuple(ns), []).append((g[0], list(g[1])))
+        return g
+
+    def searched(self, limits, sets, equations) -> list:
+        """limits(), a list of roots in mu of q on the data sets sets[i] (counts), each checked by the search for other minima: the root
+        searches follow the known minima (follow), and are repeated while the search at a root finds a lower fit there, or while the root
+        does not solve equations[i](mu) = 0 with these fits (a followed fit in a higher minimum makes a false step in q)."""
+        aux = self.aux_obs()
+
+        def solved(values) -> bool:
+            return not self.k or all(iv.solves(f, m, 0.0, max(values)) for m, f in zip(values, equations))
+        from core.stats import intervals as iv
+        for _ in range(FOLLOWED):
+            self.follow = True
+            try:
+                values = limits()
+                at = [(m, ns, self.cond(m, ns, aux)[1]) for m, used in zip(values, sets) for ns in used if self.k]
+            finally:
+                self.follow = False
+            if self.better_global:          # the best fit was not the lowest: the caller begins again with the lower one
+                return values
+            if not [m for m, ns, before in at if self.cond(m, ns, aux)[1] < before - DNLL_TOL] and solved(values):
+                return values
+        values = limits()
+        if not self.better_global and not solved(values):
+            self.log.fail("limit_does_not_solve_its_equation")
+        return values
+
+    def minima_warnings(self) -> list:
+        """The warnings of a result on the data about other minima (intervals.minima_messages)."""
+        from core.stats import intervals as iv
+        return iv.minima_messages(self.several, self.same_side, (), self.far, iv.TEMPLATE_RATE.format(1), self.unsearched)
 
     def q(self, mu, ns, aux, g=None):
         """q-tilde_mu = 2 (conditional NLL at mu - global NLL), 0 when mu-hat > mu. A conditional minimum below the
@@ -1240,6 +1462,11 @@ class _ShapeModel:
             if mu_hat > mu:
                 return 0.0
         return max(0.0, 2.0 * (cval - val))
+
+
+def _warn_minima(out: dict, model: _ShapeModel) -> None:
+    if model.minima_warnings():
+        out.setdefault("warnings", []).extend(model.minima_warnings())
 
 
 def _verdict_no_free(val):
@@ -1500,8 +1727,9 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
     def limit(ns):
         g = model.glob(ns, aux0)
         for _attempt in range(3):   # a refit that finds a better global minimum restarts the limit from it
-            hi = g[0] + 30.0 * (math.sqrt(sum(ns) + 1.0) + 1.0) / max(sum(model.s), 1e-12) + 20.0 / max(sum(model.s), 1e-12)
-            lim = _bisect(lambda m: model.q(m, ns, aux0, g) - z * z, g[0], hi, 45)
+            hi = g[0] + 30.0 * (math.sqrt(sum(ns) + 1.0) + 1.0) / max(sum(model.s), 1e-300) + 20.0 / max(sum(model.s), 1e-300)
+            lim = model.searched(lambda g=g, hi=hi: [_bisect(lambda m: model.q(m, ns, aux0, g) - z * z, g[0], hi, 45)], [[ns]],
+                                 [lambda m, g=g: math.sqrt(model.q(m, ns, aux0, g)) - z])[0]
             better = model.better_global.pop(tuple(ns), None)
             if better is None:
                 return lim, g
@@ -1516,8 +1744,35 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
            "bins": len(bins), "nuisances": [d["name"] for d in nuis], "cl": cl, "seed": seed, "toys": toys,
            "best_fit_mu": g_obs[0], "best_fit_nuisances": dict(zip([d["name"] for d in nuis], g_obs[1])),
            "asymptotic_observed_upper_limit": obs, "asymptotic_asimov_median_expected_limit": asimov}
-    out.update(_asymptotic_cls_results(lambda m: model.q(m, model.n, aux0, g_obs), lambda m: model.q(m, asimov_ns, aux0, g_a),
-                                       cl, max(obs, asimov, 1e-6) * 2.0))
+
+    def cls_limits() -> list:
+        found.update(_asymptotic_cls_results(lambda m: model.q(m, model.n, aux0, g_obs), lambda m: model.q(m, asimov_ns, aux0, g_a),
+                                             cl, max(obs, asimov, 1e-6) * 2.0))
+        return [found["asymptotic_observed_cls_upper_limit"], *(v for b in found["asymptotic_expected_limits"].values() for v in b.values())]
+    found: dict = {}
+
+    def root_q(m):
+        return math.sqrt(model.q(m, asimov_ns, aux0, g_a))
+
+    def observed_cls(m):
+        p = _cls_asymptotic(model.q(m, model.n, aux0, g_obs), model.q(m, asimov_ns, aux0, g_a))
+        return math.log(p / (1.0 - cl)) if p > 0.0 else -math.inf
+    targets = [cls_band_targets(cl, k)[kind] for kind in (0, 1) for _, k in BANDS]
+    def medians_agree() -> bool:            # one quantity from two root searches; a minimum that only one of them met sets them apart
+        return abs(found["asymptotic_expected_limits"]["clsb"]["median"] - asimov) <= SAME_LIMIT * asimov
+    for again in (True, False):
+        model.searched(cls_limits, [[model.n, asimov_ns], *[[asimov_ns]] * (2 * len(BANDS))],
+                       [observed_cls, *(lambda m, t=t: root_q(m) - t for t in targets)])
+        if medians_agree():
+            break
+        if again:                           # both once more, from the minima that are known now
+            obs, g_obs = limit(model.n)
+            asimov, g_a = limit(asimov_ns)
+            out.update(asymptotic_observed_upper_limit=obs, asymptotic_asimov_median_expected_limit=asimov, best_fit_mu=g_obs[0],
+                       best_fit_nuisances=dict(zip([d["name"] for d in nuis], g_obs[1])))
+        else:
+            model.log.fail("median_expected_limits_disagree")
+    out.update(found)
     toy_fails = 0
     if toys:
         q_obs = model.q(obs, model.n, aux0, g_obs)
@@ -1552,8 +1807,10 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
         # hypothesis and grid point; time three on the data and extrapolate before starting
         import time
         t0 = time.perf_counter()
+        model.follow = True                 # a toy looks for no other minima
         for f in (0.3, 0.6, 0.9):
             model.q(f * hi, model.n, aux0, g_obs)
+        model.follow = False
         per_q = (time.perf_counter() - t0) / 3.0
         estimate = per_q * 2 * cls_toys * cls_points
         out["toy_cls_runtime_estimate_s"] = estimate
@@ -1570,6 +1827,7 @@ def shape_limit(doc: dict, cl: float, toys: int, seed: int, cls_toys: int = 0, c
     out["fit_diagnostics"] = _fit_summary(model.log, toys + (out["toy_cls"]["toys_run"] if cls_toys else 0), toy_fails,
                                         model.bound_minima)
     out["status"] = out["fit_diagnostics"]["status"]
+    _warn_minima(out, model)
     out["constraints"] = {d["name"]: d.get("prior", "gaussian") for d in nuis}
     out["priors"] = out["constraints"]  # legacy key: the frequentist constraint terms, kept for older readers
     out["interpolation"] = {d["name"]: d["interpolation"] for d in nuis if "interpolation" in d}
@@ -1660,6 +1918,7 @@ def shape_significance(doc: dict, toys: int, seed: int, record: ToyRecord | None
                     "toy_ensemble": "conditional-fluctuated-aux at mu = 0"})
     fd = _fit_summary(model.log, toys, out.get("toys_failed", 0), model.bound_minima)
     out["fit_diagnostics"], out["status"] = fd, fd["status"]
+    _warn_minima(out, model)
     out["note"] = ("q0 is one-sided (0 when mu_hat <= 0); the asymptotic p-value assumes the half-chi2 distribution "
                    "(Cowan et al. 2011), which needs enough events, so check it with toys at small counts; a scan over "
                    "signal positions needs a look-elsewhere correction (look_elsewhere.py, global_significance.py)")
@@ -1719,6 +1978,7 @@ def shape_gof(doc: dict, toys: int, seed: int, mu: float | None = None) -> dict:
                    "approximation that fails at low counts; a good p-value does not show the absence of bias")
     out["fit_diagnostics"] = _fit_summary(model.log, toys, toy_fails, model.bound_minima)
     out["status"] = out["fit_diagnostics"]["status"]
+    _warn_minima(out, model)
     return out
 
 
@@ -1730,6 +1990,7 @@ class _TwoPoiModel:
     def __init__(self, bins1, bins2, nuis, chol):
         self.m1, self.m2 = _ShapeModel(bins1, nuis, chol), _ShapeModel(bins2, nuis, chol)
         self.better = None
+        self.known: list = []          # (mu1, mu2, theta) of the lowest minima of the fits so far
         self.n, self.k = self.m1.n, self.m1.k
 
     def means(self, mu1, mu2, th):
@@ -1772,19 +2033,44 @@ class _TwoPoiModel:
                 return [], math.inf
             self.log.record(_verdict_no_free(val))
             return [], val
-        r = newton_fit(lambda x: self.nll(mu1, mu2, x, ns, aux), list(start) if start else [0.0] * self.k)
+        def f(x):
+            return self.nll(mu1, mu2, x, ns, aux)
+        r = newton_fit(f, list(start) if start else [0.0] * self.k)
         if probe and not math.isfinite(r.fval) and start:   # the start may be what is outside: retry from nominal
-            r = newton_fit(lambda x: self.nll(mu1, mu2, x, ns, aux), [0.0] * self.k)
+            r = newton_fit(f, [0.0] * self.k)
         if probe and not math.isfinite(r.fval):
             self.log.events["out_of_domain_probes"] += 1
             return list(start) if start else [0.0] * self.k, math.inf
+        # other minima, as _ShapeModel.cond: from the known ones nearest to this point, and outside a root search by the shared search
+        u1, u2 = self.m1._mu_unit(ns), self.m2._mu_unit(ns)
+        near = sorted(self.known, key=lambda q: math.hypot((q[0] - mu1) / u1, (q[1] - mu2) / u2))[:KNOWN_STARTS]
+        starts = [list(x) for x in dict.fromkeys(tuple(q[2]) for q in near)]
+        if not self.m1.follow or not r.ok:
+            starts += self.m1._others(f, r, ns, mu1)
+        for x in starts:
+            again = newton_fit(f, x)
+            if again.ok and (not r.ok or again.fval < r.fval - SAME_MINIMUM):
+                r = again
+        r = self.m1._kink_fit(f, r, 0)
+        self.known.append((mu1, mu2, list(r.x)))
         self.log.record(r)
         return r.x, r.fval
 
     def glob(self, ns, aux, start=None):
-        x0 = list(start) if start else [1.0, 1.0] + [0.0] * self.k
-        r = self.log.record(newton_fit(lambda v: self.nll(v[0], v[1], v[2:], ns, aux), x0))
-        return r.x[0], r.x[1], r.x[2:], r.fval
+        u1, u2 = self.m1._mu_unit(ns), self.m2._mu_unit(ns)     # independent of the units of the two signals
+        x0 = [start[0] / u1, start[1] / u2, *start[2:]] if start else [1.0, 1.0] + [0.0] * self.k
+
+        def f(v):
+            return self.nll(v[0] * u1, v[1] * u2, v[2:], ns, aux)
+        r = resolved_fit(f, x0)
+        for x in self.m1._others(f, r, ns) if self.k else ():
+            again = resolved_fit(f, x)
+            r = again if again.ok and (not r.ok or again.fval < r.fval - SAME_MINIMUM) else r
+        r = self.m1._kink_fit(f, r, 2)
+        self.log.record(r)
+        self.m1.heights[tuple(ns)] = min(r.fval, self.m1.heights.get(tuple(ns), math.inf))
+        self.known.append((r.x[0] * u1, r.x[1] * u2, list(r.x[2:])))
+        return r.x[0] * u1, r.x[1] * u2, r.x[2:], r.fval
 
     def q(self, mu1, mu2, ns, aux, g=None, probe=False):
         """2 (conditional - global NLL); a conditional minimum below the global one beyond DNLL_TOL triggers a global
@@ -1852,7 +2138,7 @@ def _root_increasing_in_domain(f, lo: float, hi: float, tol: float = 1e-7) -> fl
 def _trace_contours(model, aux0, g, cls, rays):
     """Hessian covariance at the best fit g and contour points along rays (one pass of profile_contour)."""
     m1h, m2h = g[0], g[1]
-    s1, s2 = (max(sum(model.m1.s), 1e-12), max(sum(model.m2.s), 1e-12))
+    s1, s2 = (max(sum(model.m1.s), 1e-300), max(sum(model.m2.s), 1e-300))
     h1, h2 = 0.05 * math.sqrt(sum(model.n) + 1.0) / s1, 0.05 * math.sqrt(sum(model.n) + 1.0) / s2
     f = lambda a, b: 0.5 * model.q(a, b, model.n, aux0, g, probe=True)
     f11 = (f(m1h + h1, m2h) + f(m1h - h1, m2h)) / h1 ** 2
@@ -1892,12 +2178,19 @@ def profile_contour(doc: dict, cls=(0.6827, 0.95), rays: int = 36) -> dict:
     g = model.glob(model.n, aux0)
     if not math.isfinite(g[3]):
         raise LikelihoodError("the global fit failed (no finite likelihood)")
-    for _attempt in range(3):   # a refit that finds a better global minimum restarts from it (best fit, Hessian, rays)
+    for attempt in range(FOLLOWED + 1):   # a refit that finds a better global minimum restarts from it (best fit, Hessian, rays)
         model.better = None
-        m1h, m2h, cov, contours, failures = _trace_contours(model, aux0, g, cls, rays)
-        if model.better is None:
+        model.m1.follow = attempt < FOLLOWED        # the root searches follow the known minima, the last time every fit looks for others
+        try:
+            m1h, m2h, cov, contours, failures = _trace_contours(model, aux0, g, cls, rays)
+        finally:
+            model.m1.follow = False
+        # each point with the search for other minima: a lower one moves the contour, which is traced again with it
+        moved = [1 for c in contours.values() for a, b in c["points"] if model.better is None and model.k and attempt < FOLLOWED
+                 and abs(model.q(a, b, model.n, aux0, g) - c["q_level"]) > CONTOUR_TOL]
+        if model.better is None and not moved:
             break
-        g = model.better
+        g = model.better or g
     else:
         model.log.fail("global_minimum_unstable")
     out = {"label": LABEL, "method": "profile-likelihood contours of two signal strengths (Wilks, 2 degrees of freedom)",
@@ -1906,6 +2199,9 @@ def profile_contour(doc: dict, cls=(0.6827, 0.95), rays: int = 36) -> dict:
            "contours": contours, "rays": rays}
     fd = _fit_summary(model.log)
     out["fit_diagnostics"], out["status"] = fd, fd["status"]
+    warnings = model.m1.minima_warnings()
+    if warnings:
+        out["warnings"] = warnings
     if failures:
         out["rays_not_closed"] = failures
         if out["status"] == "ok":
@@ -2025,7 +2321,7 @@ def neyman_coverage(s_true: float, b_true: float, sigma_b: float, cl: float, bet
                     seed: int, points: int = 9) -> dict:
     s_true = _num(s_true, "s", 0.0, 100.0)
     b_true = _num(b_true, "b", 0.0, 200.0)
-    sig = _num(sigma_b, "sigma_b", 0.0, 100.0)
+    sig = _background_error(_num(sigma_b, "sigma_b", 0.0, 100.0), b_true)
     cl = _num(cl, "cl", 0.0, 1.0, strict_low=True)
     if cl >= 1.0:
         raise LikelihoodError("cl must lie strictly between 0 and 1")

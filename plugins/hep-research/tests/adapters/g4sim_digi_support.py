@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -18,6 +20,13 @@ from core.simulation import digitize  # noqa: E402
 ASSETS = ROOT / "adapters/geant4/assets"
 COMPILER = shutil.which("g++") or shutil.which("clang++")
 FLAGS = ("-O2", "-std=c++17", "-ffp-contract=off")
+ANY_HOST_ENV = "HEP_G4SIM_DIGI_TEST_ANY_HOST"
+
+
+def equivalence_runs_here() -> bool:
+    """The bit-for-bit tests run on Linux x86_64, the validated host; HEP_G4SIM_DIGI_TEST_ANY_HOST=1 runs them on any host, to collect the
+    evidence for another one (it does not lift the refusal of g4sim_digi there)."""
+    return (platform.system(), platform.machine()) == ("Linux", "x86_64") or os.environ.get(ANY_HOST_ENV) == "1"
 
 
 def source_paths(assets: Path = ASSETS) -> list:

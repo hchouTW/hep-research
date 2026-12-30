@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-187",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION"
+ ],
+ "summary": "isotope_fraction.py gave a wrong 68.27% profile interval for a fraction near 0 or 1 in a bin with about 1e5 events or more.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-measurement/scripts/isotope_fraction.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "515e4df642cfd360689918f56fe3be2d15ef6728",
+    "introduced_basis": "the affected code was added in this commit, by search of the history; the code before 0.93.0 was not run for this advisory",
+    "fixed_commit": "72d2f70a184a70eecd11d69c9134a895f7cdcee1",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "profile_interval_68 of the fractions"
+  ],
+  "bias": "the upper end of a zero fraction is 39 % too small at 1e5 events, and 6 to 610 times too large at 1e6 to 1e8",
+  "trigger": "a bin with about 1e4 events or more whose fit ends on a boundary (fit_outcome converged-at-boundary)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-measurement/scripts/isotope_fraction.py"
+   ],
+   "how_to_recognize": "profile_interval_68 with an end closer than 1e-3 to the fraction (other than an end at 0 or 1)"
+  }
+ },
+ "remedy": "Repeat the fit with the fixed version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/72d2f70a184a70eecd11d69c9134a895f7cdcee1"
+ ]
+}

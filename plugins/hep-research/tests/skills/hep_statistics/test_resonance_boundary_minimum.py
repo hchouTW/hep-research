@@ -155,7 +155,7 @@ class BoundaryMinimum(unittest.TestCase):
         fit = prob.fit(ds)
         self.assertTrue(fit.ok, (n, aux, fit.reasons))
         f, g = brute_minimum(doc, n, aux or 0.0)
-        self.assertAlmostEqual(fit.nll, f, delta=1e-6, msg=(n, aux, fit.x, g))
+        self.assertAlmostEqual(fit.nll + fit.constant, f, delta=1e-6, msg=(n, aux, fit.x, g))
         if on_bound is not None:
             self.assertEqual(getattr(fit, "on_bound", False), on_bound, (n, aux, fit.x))
         return prob, ds, fit
@@ -197,7 +197,7 @@ class BoundaryMinimum(unittest.TestCase):
                 q, glob, cond = prob.t_stat(ds, g, fit)     # refits from g when the first search missed its side
                 self.assertTrue(cond.ok and math.isfinite(q))
                 f, at = brute_minimum(doc, n)
-                self.assertAlmostEqual(glob.nll, f, delta=1e-6, msg=(n, glob.x, at))
+                self.assertAlmostEqual(glob.nll + glob.constant, f, delta=1e-6, msg=(n, glob.x, at))
                 self.assertAlmostEqual(q, 2 * (float(brute_nll(doc, n, 0.0, np.array(g), 0.0)) - f), delta=1e-5)
                 hit += getattr(glob, "on_bound", False)
         self.assertGreater(hit, 3)
@@ -303,7 +303,7 @@ class BoundaryMinimum(unittest.TestCase):
                 cond = prob.fit(ds, g, [fit.x])
                 self.assertTrue(cond.ok, cond.reasons)
                 want = float(brute_profile(doc, n, ds["aux"][0], np.array([g]))[0])
-                self.assertAlmostEqual(cond.nll, want, delta=1e-6)
+                self.assertAlmostEqual(cond.nll + cond.constant, want, delta=1e-6)
             self.assertGreater(moved, 0, where)
 
     def test_moving_bound_against_scipy(self):

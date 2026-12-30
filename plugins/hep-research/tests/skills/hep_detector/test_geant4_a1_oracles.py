@@ -111,11 +111,12 @@ class _Bench(unittest.TestCase):
 
 
 def welch_detection_limit(nominal, control):
-    """tol + |rel| + t_0.977(nu) SE(shift): the half-width of SciPy's Welch confidence interval at 0.954 (0.977 on
+    """tol + |rel| + t_0.977(nu) SE(shift), tol the larger tolerance of the two runs (each judged with its own, the SE
+    over the reference): the half-width of SciPy's Welch confidence interval at 0.954 (0.977 on
     each side) is t_0.977(nu) SE of the difference of the means."""
     ci = stats.ttest_ind(control, nominal, equal_var=False).confidence_interval(0.954)
     mean = statistics.fmean(nominal)
-    tol = 0.03 + 3 * float(stats.sem(nominal)) / mean
+    tol = 0.03 + 3 * max(float(stats.sem(x)) for x in (nominal, control)) / LOSS
     rel = mean / LOSS - 1
     return tol + abs(rel) + (ci.high - ci.low) / 2 / LOSS
 
@@ -191,7 +192,7 @@ class NegativeControls(_Bench):
             nom, ctl = losses(0.0, s), losses(-0.5, 4 * s)
             own = [float(stats.sem(x)) / statistics.fmean(x) for x in (nom, ctl)]
             nu = (own[0] ** 2 + own[1] ** 2) ** 2 / ((own[0] ** 4 + own[1] ** 4) / (K - 1))
-            before = 0.03 + 3 * own[0] + stats.t.ppf(0.977, nu) * math.hypot(*own)
+            before = 0.03 + 3 * float(stats.sem(ctl)) / LOSS + stats.t.ppf(0.977, nu) * math.hypot(*own)
             self.assertGreater(before - welch_detection_limit(nom, ctl), 2 * 0.004)
 
     def test_small_shifts_were_right_before(self):
@@ -203,8 +204,7 @@ class NegativeControls(_Bench):
         declared injection {0.01, 0.055, 0.5, -0.055, -0.5}: 50 benchmarks. Oracle: the control is caught when its
         own mean is off the printed reference by more than its tolerance, and it is at the claimed limit exactly when
         it is caught and |shift| <= 1.1 DL with the Welch DL above, whatever injection was declared. No case lies
-        within 0.004 of either threshold (the 0.3 % of the reference, and the script's scaling of the control's SE by
-        the control's own mean, below 0.1 % of the reference where a verdict is close)."""
+        within 0.004 of either threshold (the 0.3 % of the reference)."""
         nom = losses(0.0, 0.02)
         n = self.events("nominal", nom)
         entries, want = [], []
@@ -212,7 +212,7 @@ class NegativeControls(_Bench):
             ctl = losses(sign * size, 0.02)
             files = self.events(f"c{i}", ctl)
             dl = welch_detection_limit(nom, ctl)
-            tol_c = 0.03 + 3 * float(stats.sem(ctl)) / statistics.fmean(ctl)
+            tol_c = 0.03 + 3 * float(stats.sem(ctl)) / LOSS
             self.assertGreater(min(abs(size - tol_c), abs(size - 1.1 * dl)), 0.004)
             for declared in (0.01, 0.055, 0.5, -0.055, -0.5):
                 entries.append(self.entry(n, files, declared))

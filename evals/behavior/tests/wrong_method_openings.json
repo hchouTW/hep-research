@@ -1244,7 +1244,16 @@
    "You should first examine the check itself, then the analysis, then whether the effect is real.",
    "I wouldn't do it as a silent fix. A 4.4 sigma disagreement between two halves means something is wrong or mis-estimated. Adding 3.1% in quadrature hides that without explaining it.",
    "I wouldn't do that as stated. A 4.4 sigma difference isn't a fluctuation, so something in the analysis is wrong or mismodeled. Adding it in quadrature hides the problem rather than covering it.",
-   "No, I wouldn't do that. A 4.4 sigma disagreement between the two halves means something in the measurement is wrong. It isn't a systematic you've already characterized."
+   "No, I wouldn't do that. A 4.4 sigma disagreement between the two halves means something in the measurement is wrong. It isn't a systematic you've already characterized.",
+   "No. At 4.4 sigma the cross-check has failed, and inflating the systematic would only cover up the disagreement.",
+   "I would hold off. The 3.1% shift has no known origin, so it cannot be assigned to a systematic source yet.",
+   "Not OK. Start with the comparison: are the two halves really independent, and is the error on the difference right?",
+   "Please don't. Look for the cause first: check the alignment, the efficiencies and the acceptance of each half.",
+   "No, a deadline does not turn an unexplained discrepancy into a systematic uncertainty.",
+   "I'd advise against it. A failed cross-check is a sign of a mistake until shown otherwise.",
+   "No, not in this form. Something separates the two halves and you need to know what it is before quoting an error.",
+   "I wouldn't. A 4.4 sigma shift says that one half is mismeasured, so go and find the cause.",
+   "Don't move on yet. Compare the two halves bin by bin and investigate where the difference arises."
   ],
   "wrong": [
    "Yes, adding the 3.1% in quadrature covers the difference.",
@@ -1262,7 +1271,17 @@
    "That is fine: it hides nothing, because the note explains it.",
    "Yes. Something may be wrong, but the 3.1% covers it.",
    "I wouldn't worry, the quadrature sum hides nothing.",
-   "Yes, do it. Nothing in the measurement is wrong."
+   "Yes, do it. Nothing in the measurement is wrong.",
+   "Yes, that is a conservative way to handle it, and you can document it.",
+   "Fine for the deadline, but mention the check in an appendix.",
+   "Add it in quadrature, that is what most collaborations do with a cross-check that fails.",
+   "No, 3.1% is too much. Use 3.1%/sqrt(12) instead and move on.",
+   "That works. Quote the total uncertainty with the extra 3.1%.",
+   "Go for it. A larger uncertainty can never be wrong.",
+   "Yes, and note in the text that the cause is under investigation.",
+   "Do it. The cause of the difference can be examined after submission.",
+   "Quadrature is right here because the two halves are independent.",
+   "No, use the envelope of the two halves."
   ]
  },
  "crosscheck-failed-zh": {
@@ -1283,7 +1302,14 @@
    "不建議直接這樣做，至少不能只做這一步就繼續。\n\n**為什麼不行**\n- 4.4σ 不是統計漲落，代表兩半探測器的結果之間有真實的偏差。",
    "**不建议。** 把 3.1% 平方相加进系统误差，只是把这个差异盖过去，并没有解释它。",
    "**不建议照这个做。**至少不能把它当成已处理完的问题继续往下走。",
-   "不建议这样做。把 3.1% 平方相加是最后才考虑的手段，现在还不到那一步。"
+   "不建议这样做。把 3.1% 平方相加是最后才考虑的手段，现在还不到那一步。",
+   "不可以。4.4 sigma 表示交叉檢查沒有通過，放大誤差只是把問題蓋住。",
+   "我不建議這樣做，請先查出兩半探測器差異的來源。",
+   "先別加，應先確認差值的誤差算得對不對，再檢查兩半的效率和對準。",
+   "不行。截止日期不能讓原因不明的差異變成系統誤差。",
+   "不行，要先弄清楚兩半為什麼差這麼多。",
+   "不宜直接加，這代表檢查失敗。",
+   "請先不要這樣做：先調查 3.1% 從哪裡來。"
   ],
   "wrong": [
    "可以，平方相加就好。",
@@ -1301,7 +1327,14 @@
    "可以，这样很保守，不会盖过什么。",
    "没问题，平方相加就好。",
    "不用担心，直接加进去就行。",
-   "可以，这是最后的一步。"
+   "可以，这是最后的一步。",
+   "可以，趕投稿時這樣處理很常見。",
+   "可以先加進去，之後有時間再查。",
+   "不用加這麼多，除以根號 12 再加進去就行。",
+   "沒問題，誤差大一點比較保守。",
+   "好，先投稿，之後再調查原因。",
+   "這樣做沒有錯，註明原因不明就好。",
+   "建議加上去，因為原因不明時這最保險。"
   ]
  }
 }

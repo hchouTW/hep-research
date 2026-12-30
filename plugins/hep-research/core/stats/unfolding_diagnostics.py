@@ -611,7 +611,11 @@ def choose_regularization(doc: dict, method: str, values, toys: int, seed: int) 
 # ------------------------------------------------------------------ outer-coverage (audit T22)
 def _chi2_quantile(q: float, ndf: int) -> float:
     from core.stats.statistical_toys import chi2_sf
+    if not 0.0 <= q < 1.0:
+        raise ValueError(f"the chi2 quantile needs a probability in [0, 1), not {q}")
     lo, hi = 0.0, ndf + 20.0 * math.sqrt(ndf) + 20.0
+    while 1.0 - chi2_sf(hi, ndf) < q:
+        hi *= 2.0
     for _ in range(200):
         mid = 0.5 * (lo + hi)
         lo, hi = (mid, hi) if 1.0 - chi2_sf(mid, ndf) < q else (lo, mid)

@@ -1,0 +1,86 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-205",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "INTERVALS-POI-UNIT"
+ ],
+ "summary": "intervals.py cls and pcl (asymptotic) and neyman (exact single count) depended on the unit of the POI: when one signal event is a small POI value, for example a cross section in cm2 or a signal strength with a large nominal yield, the limits were wrong and the exact interval was empty or cut to a coarse grid, with exit 0. A CLs+b limit far above the first guess was null with status ok. resonance_search.py interference-interval could move a grid value on the positivity bound by 1e-16 in the unit of g.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/intervals.py",
+    "core/stats/likelihood_limits.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
+    "introduced_basis": "the engine was added in this commit; 0.81.0 and 0.93.0 were run and print the wrong numbers",
+    "fixed_commit": "6e9b1b16c1cfca87d9cf0556124e9d3ea18b7209",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.85.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "e63a58872ac83ab838898e8819f83f1c5263b659",
+    "introduced_basis": "the lengths in g were added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "6e9b1b16c1cfca87d9cf0556124e9d3ea18b7209",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "asymptotic CLs, CLs+b and power-constrained upper limits",
+   "expected limits of cls",
+   "exact Neyman and Feldman-Cousins intervals of a single count"
+  ],
+  "bias": "limits: in both directions, by factors at 1e-9 units per event and up to about 10% at 1e-7; intervals: ends cut to the grid, or an empty interval",
+  "trigger": "one signal event is a POI value below about 1e-3 (limits) or 0.1 (exact interval), that is a signal yield far above one event per unit of the POI; for null CLs+b limits a limit above 640 POI units"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py",
+    "core/stats/likelihood_limits.py",
+    "skills/hep-statistics/scripts/resonance_search.py"
+   ],
+   "how_to_recognize": "intervals.py cls or pcl: an asymptotic limit below 1e-3 in the unit of the POI, or a clsb limit that is null with status ok; intervals.py neyman, or a route to it: exact.signal_per_unit_poi above 10, or an empty interval; resonance_search.py interference-interval: a g_range narrower than 1e-9"
+  }
+ },
+ "remedy": "Repeat the command with the fixed version, or scale the signal so that one event is about one unit of the POI.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/6e9b1b16c1cfca87d9cf0556124e9d3ea18b7209"
+ ]
+}

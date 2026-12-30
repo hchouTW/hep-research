@@ -3,6 +3,7 @@ channel rows where Python gives a value, and exit 2 wherever Python raises. Buil
 compiler is found. Larger cases run with HEP_SLOW_TESTS=1."""
 from __future__ import annotations
 
+import json
 import math
 import os
 import platform
@@ -17,10 +18,12 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "adapters" / "geant4" / "assets"))
 
 import g4sim_digi_support as support  # noqa: E402
+import g4sim_simcal_eval as evaluator  # noqa: E402
 
-from core.simulation import response, rng  # noqa: E402
+from core.simulation import digitize, response, rng  # noqa: E402
 
 SLOW = os.environ.get("HEP_SLOW_TESTS") == "1"
 HOOKS = "G4SIM_DIGI_TEST_HOOKS"  # the test-only build: never set by CMakeLists.txt
@@ -336,16 +339,80 @@ class Equivalence(unittest.TestCase):
         self.assertGreater(support.reference(job, rows)[1][0][3], 2 ** 64)
 
     def test_photoelectrons_plus_dark_counts_beyond_int64_exit_2(self):
-        job = support.base_job(seed=520, channels=1, light_yield_per_MeV=1e6)
+        job = support.base_job(seed=520, channels=1, light_yield_per_MeV=1.0, resolution_scale=0.0)
         job["efficiencies"] = {"0": [1.0]}
-        job["sensor"] = {**job["sensor"], "dark_rate_per_ns": 5e16}  # a dark-count mean of 5e18, within int64
-        rows = [(0, 3, 0, 5e12, 0.0, 1)]
+        job["sensor"] = {**job["sensor"], "dark_rate_per_ns": 1e10}  # a dark-count mean of 1e12, the largest that is drawn
+        rows = [(0, 3, 0, float(2 ** 63 - 2 ** 39), 0.0, 0)]  # photoelectrons 5.5e11 below 2^63
         self.assert_stricter(job, rows, "photoelectrons plus dark counts leaves int64")
 
     def test_an_accepted_poisson_dark_count_outside_int64_exits_2(self):
+        """No job reaches such a mean any more (both sides refuse it, dark-counts); the sampler alone still never casts the count."""
         job = support.base_job(seed=530, channels=1)
         job["sensor"] = {**job["sensor"], "dark_rate_per_ns": 1e17}  # a dark-count mean of 1e19
-        self.assert_stricter(job, [(0, 3, 0, 0.01, 0.0, 1)], "a PTRS count leaves int64")
+        refused = self.assert_both_fail(job, [(0, 3, 0, 0.01, 0.0, 1)], "dark-counts")
+        self.assertEqual(refused.code, "dark-counts")
+        expected, done = self.poisson_both(1e19, [(0.3, 0.2)])
+        self.assertGreaterEqual(expected, 2 ** 63)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("a PTRS count leaves int64", done.stderr)
+
+    def test_dark_counts_above_the_limit_never_reach_the_sampler(self):
+        """The limit is in digitize.check_job: Python and the evaluator's path to g4sim_digi refuse the job alike, before any draw."""
+        job, rows = support.base_job(seed=535, channels=1), [(0, 3, 0, 0.3, 0.01, 4)]
+        job["sensor"] = {**job["sensor"], "dark_rate_per_ns": 1e10}  # the limit itself, 1e12: identical rows
+        self.assert_same(job, rows)
+        job["sensor"] = {**job["sensor"], "dark_rate_per_ns": math.nextafter(1e10, math.inf)}
+        python = support.reference(job, rows)[1]
+        for coupling in ("g4sim", "quantile"):
+            with self.assertRaises(digitize.DigiError) as caught:  # the program does not exist: it is never called
+                evaluator.digitize_with_g4sim_digi(job, rows, coupling, str(self.folder / "absent"))
+            self.assertEqual((caught.exception.code, str(caught.exception)), ("dark-counts", str(python)))
+
+    def started_by_hand(self, job: dict, rows: list) -> list:
+        """(exit code, stderr, names of the files written) of g4sim_digi in each of its modes, on a job no Python check has seen."""
+        type(self).count += 1
+        folder = self.folder / f"hand{self.count}"
+        folder.mkdir()
+        (folder / "job.json").write_text(json.dumps(support.keyed(job)), encoding="utf-8")
+        support.write_bins(folder / "bins.csv", rows)
+        pairs = len({row[:2] for row in rows})
+        photoelectrons = struct.pack(f"<{pairs * len(job['channels'])}q", *[7] * (pairs * len(job["channels"])))
+        (folder / "pe.bin").write_bytes(photoelectrons)
+        (folder / "pe.json").write_text(json.dumps({"schema": "g4sim-digi-quantile-pe/1", "pairs": pairs, "channels": len(job["channels"]),
+                                                    "bytes": len(photoelectrons)}), encoding="utf-8")
+        given = set(folder.iterdir())
+        found = []
+        for options, last in (([], ["channels.csv"]), (["--no-times"], ["channels.csv"]), (["--quantile-draws"], ["header.json", "photons.bin", "uniforms.bin"]),
+                              (["--quantile-channels"], ["pe.json", "pe.bin", "channels.csv"])):
+            done = subprocess.run([str(self.program), *options, "job.json", "bins.csv", *last], cwd=folder, capture_output=True, text=True, timeout=60, check=False)
+            written = sorted(set(folder.iterdir()) - given)
+            found.append((done.returncode, done.stderr, [path.name for path in written]))
+            for path in written:
+                path.unlink()
+        return found
+
+    def test_the_program_itself_refuses_dark_counts_above_the_limit(self):
+        """A job sent to g4sim_digi by hand, which digitize.check_job never saw: above rng.POISSON_MEAN_LIMIT every mode exits 2 with Python's
+        text and writes no file (the C++ prints the mean with 6 digits, Python with more where 6 would show the limit itself), also without a bin; at the limit and one step below it every mode runs, with Python's rows."""
+        some = [(0, 3, 0, 0.3, 0.01, 4), (1, 3, 0, 0.2, 0.01, 2)]
+        for rate, gate in ((math.nextafter(1e10, math.inf), 100.0), (1e12 + 1, 1), (2e10, 100), (0.05, 2 ** 53), (1e17, 100.0), (1e300, 1e300), (-2e10, -100.0)):
+            for rows in (some, []):
+                with self.subTest(rate=rate, gate=gate, bins=len(rows)):
+                    job = support.base_job(seed=536, channels=2)
+                    job["sensor"] = {**job["sensor"], "dark_rate_per_ns": rate, "gate_ns": gate}
+                    with self.assertRaises(digitize.DigiError) as python:
+                        digitize.check_job(job)
+                    self.assertEqual(python.exception.code, "dark-counts")
+                    text, replaced = re.subn(r"(?<=a Poisson mean of )\S+", lambda shown: f"{float(shown[0]):.6g}", str(python.exception))
+                    self.assertEqual(replaced, 1)
+                    self.assertEqual(self.started_by_hand(job, rows), [(2, f"g4sim_digi: dark-counts: {text}\n", [])] * 4)
+        for rate, gate in ((1e10, 100.0), (math.nextafter(1e10, 0.0), 100.0), (10 ** 10, 100), (10 ** 12, 1)):
+            with self.subTest(rate=rate, gate=gate):
+                job = support.base_job(seed=536, channels=2)
+                job["sensor"] = {**job["sensor"], "dark_rate_per_ns": rate, "gate_ns": gate}
+                self.assertEqual(self.started_by_hand(job, some), [(0, "", ["channels.csv"])] * 2 + [(0, "", ["header.json", "photons.bin", "uniforms.bin"])] +
+                                 [(0, "", ["channels.csv"])])
+                self.assert_same(job, some)
 
     def test_a_code_below_minus_2_63_exits_2(self):
         job = support.base_job(seed=540, channels=1)
@@ -398,8 +465,22 @@ class Equivalence(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn("int64-range", done.stderr)
 
-    @unittest.skipIf((platform.system(), platform.machine()) != ("Linux", "x86_64"), "Python's math.lgamma differs from CPython's unfused algorithm on "
-                     "hosts other than Linux x86_64 (G4SIM-DIGI-PLATFORM)")
+    def test_the_dark_counts_that_differed_on_macos_agree(self):
+        """The streams of fuzz seed 3417218870 (sensor.gate_ns = 2**53), where macOS Python accepted another count than C++; the draw
+        alone (such a mean is refused today), then a digitization at the limit. tests/core/test_simulation_rng.py shows what a fused lgamma does to the same draws."""
+        mean = 0.05 * 2 ** 53
+        for run_seed, replica, channels, event, identity, count in ((1898696127, 3, 4, 1, 3, 450360028509164), (1378529153, 0, 3, 2, 2, 450359968169994),
+                                                                    (1378529153, 0, 3, 2, 4, 450360019642439), (1378529153, 0, 3, 2, 5, 450359915876092)):
+            with self.subTest(run_seed=run_seed, identity=identity):
+                stream = rng.SubStream(rng.channel_key(run_seed, "bar", "sensor", replica), event, identity)
+                expected, done = self.poisson_both(mean, [stream.group() for _ in range(6)])
+                self.assertEqual((expected, done.returncode, done.stdout.strip()), (count, 0, str(count)), done.stderr)
+        job = support.base_job(seed=7, channels=1)  # at the largest mean that is drawn, streams where a fused log Gamma gives another count
+        job["sensor"] = {**job["sensor"], "excess_noise": 0.0, "dark_rate_per_ns": 1e10}
+        rows = self.assert_same(job, [(event, 0, 0, 0.3, 0.01, 4) for event in (3597, 4358, 9846)])
+        self.assertEqual([int(row[4]) - row[3] for row in rows], [1000000717515, 999999531299, 1000000496096])
+
+    @unittest.skipUnless(support.equivalence_runs_here(), f"validated only on Linux x86_64 ({support.ANY_HOST_ENV}=1 runs this anyway)")
     def test_poisson_on_injected_uniforms_matches_python(self):
         chooser = random.Random(560)
         for _ in range(200):

@@ -1,0 +1,62 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-195",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "TWO-SAMPLE-DISTANCE-OFFSET"
+ ],
+ "summary": "two_sample.py with the energy or MMD statistic and --scale none: for data far from zero (times in unix seconds, run numbers) the statistic and the p-value were wrong with exit 0; the energy distance could be negative. In small samples with repeated or stepped values ties were missed, also between the distances of the nearest-neighbour statistic, with either scale (0.295 instead of 0.535 for values in steps of 0.1 near 1000).",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/distribution_tests.py",
+    "skills/hep-statistics/scripts/two_sample.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "0c95da30d622cec5f1b1bb3a9156bc40cc14a44d",
+    "introduced_basis": "the distances were added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "847fbd86d73fa40651b74c842fc31d614980a26a",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "energy distance and MMD",
+   "nearest-neighbour statistic of repeated or stepped values",
+   "permutation and bootstrap p-value of these tests"
+  ],
+  "bias": "in both directions, up to 0.98 in p",
+  "trigger": "--scale none and values above about 1e6 times their spread; ties: values above 100 times the spread (energy and MMD with --scale pooled-std: 1e4 times)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/distribution_tests.py",
+    "skills/hep-statistics/scripts/two_sample.py"
+   ],
+   "how_to_recognize": "an energy, MMD or nearest-neighbour result whose largest |coordinate| is above 100 times its pooled standard deviation; for energy and MMD with scale pooled-std, above 1e4 times it"
+  }
+ },
+ "remedy": "Repeat the test with the fixed version, or subtract a constant from the coordinates first.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/e577670447f538356cb950dff62142bef8ee8dd1",
+  "https://github.com/hchouTW/hep-research/commit/847fbd86d73fa40651b74c842fc31d614980a26a"
+ ]
+}

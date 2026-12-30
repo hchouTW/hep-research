@@ -271,6 +271,20 @@
       "reason": "the Hessian of the free parameters at the MLE must be positive definite; otherwise no Wald error exists (use profile or neyman)"
      },
      {
+      "id": "sigma-step-error",
+      "check": {
+       "computed": "sigma_step_error",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the error of sigma from the finite-difference step, estimated as twice its largest change at two and three times the step, must be at most this fraction (1 % is a choice, intervals.SIGMA_STEP_TOL); otherwise no Wald error is given (use profile or neyman)"
+     },
+     {
       "id": "hessian-conditioning",
       "check": {
        "computed": "condition_number",
@@ -7270,6 +7284,29 @@
        "overridable": true
       },
       "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated"
+     },
+     {
+      "id": "largest-weight-declared",
+      "check": {
+       "computed": "max_weight_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a class of events that the sample misses is not covered, and the sample cannot show it. Studied: 100 events, a class of probability 0.01 with 30 or 100 times the weight of the others: coverage 0.55 and 0.63 at 0.6827, 0.63 at 0.95; down to 0.06 and 0.08 for 30 events and a class of probability 0.002 with 250 times the weight"
+     },
+     {
+      "id": "declared-maximum-level",
+      "check": {
+       "computed": "cl_with_max_weight",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.9973,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "with --max-weight the interval is given up to the level 0.9973 only. Its two registered studies covered the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973; nothing is known above. Without the wider limits used above 0.95 it covered less than its level (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100), so a higher level needs its own study"
      }
     ],
     "shared": {
@@ -7344,6 +7381,15 @@
        "overridable": true
       },
       "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated"
+     },
+     {
+      "id": "largest-weight-declared",
+      "check": {
+       "computed": "max_weight_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a class of events that the sample misses is not covered, and the sample cannot show it. Studied: 100 events, a class of probability 0.01 with 30 or 100 times the weight of the others: coverage 0.56 at 0.6827, 0.64 and 0.63 at 0.95. This method takes no declared largest weight, so it warns in every run"
      }
     ],
     "shared": {

@@ -145,7 +145,8 @@ def closed_form_lower_end(case):
 def before_trapped_fix(case_doc):
     """fit_bin with one Barlow-Beeston fit from the naive point, as before ISOTOPE-FRACTION-TRAPPED-START's fix."""
     tf = iso.template_fit
-    with mock.patch.object(tf, "_fit_bb", lambda d, m, mc, y0: tf._fit_yields_full(d, m, mc, "bb", y0)):
+    with mock.patch.object(tf, "_fit_bb", lambda d, m, mc, y0: tf._fit_yields_full(d, m, mc, "bb", y0)), \
+            mock.patch.object(tf, "_polish", lambda ll, x, *rest: x, create=True):
         return fit_toy(case_doc)
 
 

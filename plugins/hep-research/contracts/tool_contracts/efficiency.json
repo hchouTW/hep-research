@@ -332,7 +332,7 @@
   },
   {
    "operation_id": "weighted",
-   "summary": "efficiency of weighted events by the effective-sample-size method (Clopper-Pearson form by default; Wilson or Jeffreys on request) or the normal approximation; the binomial likelihood does not hold and the method is stated",
+   "summary": "efficiency of weighted events by the effective-sample-size method (Clopper-Pearson form by default; Wilson or Jeffreys on request) or the normal approximation, or, with a declared largest weight, by gamma limits that allow for unseen events of that weight; the binomial likelihood does not hold and the method is stated",
    "invocation": {
     "kind": "cli",
     "output": "json-stdout",
@@ -344,6 +344,10 @@
      {
       "flag": "--method",
       "input": "method"
+     },
+     {
+      "flag": "--max-weight",
+      "input": "max_weight"
      },
      {
       "flag": "--n-boot",
@@ -376,8 +380,15 @@
      "kind": "parameter",
      "unit": "n/a",
      "required": false,
-     "constraint": "ess-clopper-pearson, ess-wilson, ess-jeffreys or normal",
+     "constraint": "ess-clopper-pearson, ess-wilson, ess-jeffreys or normal; not together with max_weight",
      "default": "ess-clopper-pearson"
+    },
+    {
+     "name": "max_weight",
+     "kind": "parameter",
+     "unit": "unit of the weights",
+     "required": false,
+     "constraint": "largest weight any event of the population can have, finite and at least the largest in the sample; needs positive weights; selects the method gamma-max-weight; studied at the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973, refused above 0.9973; at 0.95 one end alone can miss in up to about 0.05 of the cases (twice the nominal 0.025)"
     },
     {
      "name": "n_boot",
@@ -418,6 +429,11 @@
      "unit": "1"
     },
     {
+     "name": "not_used",
+     "kind": "diagnostic",
+     "unit": "1"
+    },
+    {
      "name": "n_eff",
      "kind": "count",
      "unit": "1"
@@ -434,6 +450,11 @@
     }
    ],
    "failure_states": [
+    {
+     "exit_code": 1,
+     "status": "unsupported-range",
+     "meaning": "--max-weight with a level above 0.9973: no interval is given (interval null), the numbers are under not_used"
+    },
     {
      "exit_code": 2,
      "status": "invalid-input",
@@ -491,6 +512,29 @@
        "overridable": true
       },
       "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated"
+     },
+     {
+      "id": "largest-weight-declared",
+      "check": {
+       "computed": "max_weight_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a class of events that the sample misses is not covered, and the sample cannot show it. Studied: 100 events, a class of probability 0.01 with 30 or 100 times the weight of the others: coverage 0.55 and 0.63 at 0.6827, 0.63 at 0.95; down to 0.06 and 0.08 for 30 events and a class of probability 0.002 with 250 times the weight"
+     },
+     {
+      "id": "declared-maximum-level",
+      "check": {
+       "computed": "cl_with_max_weight",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.9973,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "with --max-weight the interval is given up to the level 0.9973 only. Its two registered studies covered the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973; nothing is known above. Without the wider limits used above 0.95 it covered less than its level (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100), so a higher level needs its own study"
      }
     ],
     "shared": {
@@ -675,6 +719,15 @@
        "overridable": true
       },
       "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated"
+     },
+     {
+      "id": "largest-weight-declared",
+      "check": {
+       "computed": "max_weight_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a class of events that the sample misses is not covered, and the sample cannot show it. Studied: 100 events, a class of probability 0.01 with 30 or 100 times the weight of the others: coverage 0.56 at 0.6827, 0.64 and 0.63 at 0.95. This method takes no declared largest weight, so it warns in every run"
      }
     ],
     "shared": {
