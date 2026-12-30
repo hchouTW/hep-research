@@ -30408,7 +30408,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-170. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-170.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -30566,7 +30566,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-170. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-170.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -30798,7 +30798,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-177. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-177.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -30981,7 +30981,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-171. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-171.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -31207,7 +31207,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-171. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-171.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -31446,7 +31446,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-172. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-172.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -31602,7 +31602,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-173. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-173.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -32151,7 +32151,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-174. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-174.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -32325,7 +32325,7 @@
     "synthetic inputs only",
     "the property test of tests/core/test_properties.py had the same defect (eigenvalues of the raw matrix); since 801370a86 it judges the matrices divided by their declared sigmas, and it fails on the 0.93.0 script"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-175. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-175.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -32544,7 +32544,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-176. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-176.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -32685,7 +32685,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-178. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-178.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -32837,7 +32837,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-178. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-178.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -33320,7 +33320,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-174. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-174.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -37870,7 +37870,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-198. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-198.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -38018,7 +38018,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-199. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-199.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -38444,7 +38444,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-200. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-200.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",
@@ -38593,7 +38593,7 @@
     "the oracles were written by the assistant on third-party algorithms",
     "synthetic inputs only"
    ],
-   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-202. Not signed off.",
+   "note": "VALIDATION HEPSTATS-STEP-SCRIPTS. Advisory SFA-2026-202.",
    "review": {
     "by": "maintainer (hchouTW)",
     "date": "2026-12-29",

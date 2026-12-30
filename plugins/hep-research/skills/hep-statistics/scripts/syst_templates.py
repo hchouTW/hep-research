@@ -11,7 +11,8 @@ _ShapeModel: Poisson bins, mu s + b, unit-constrained nuisances.
 
 Subcommands (each is an operation of contracts/tool_contracts/syst_templates.json):
   fit          mu_hat and its Hessian sigma for a template set, on the observed counts or on the Asimov data set
-               (--compare-on), with the positivity guard at every evaluated parameter point.
+               (--compare-on), with the positivity guard at every evaluated parameter point. With a piecewise interpolation
+               (code0, code1) also mu_errors, the lower and upper error where the profile -ln L is 1/2 above its minimum.
   positivity   per nuisance and jointly, where the expected yield of a sample in a bin reaches zero or below as the
                nuisances move (histosys code0 and code4p, normsys code0, the additive sum of several shape shifts),
                and the largest symmetric box |theta| <= a in which every yield stays positive (to declare as a bound).
@@ -278,7 +279,17 @@ def asimov(ts: TemplateSet, mu: float) -> tuple[list, list]:
 
 SIDE_TOL = 0.02     # an error of mu may lie this far outside the errors of the sides of a kink
 KINK_NOTE = ("no-error: the best fit lies at 0 of {}, where its piecewise interpolation (code0 or code1) changes its slope. mu_hat is certified, "
-             "but -ln L has no second derivative there and so no Hessian error; use code4p or code4, or a profile interval")
+             "but -ln L has no second derivative there and so no Hessian error; use code4p or code4, or a profile interval (mu_errors of the operation fit)")
+SIDES_DIFFER = 1.1  # [Proposal] ratio of the errors of the two sides of a kink above which one error of mu does not describe the fit
+SIDES_NOTE = ("two-errors: the best fit lies at 0 of {}, where its piecewise interpolation (code0 or code1) changes its slope: the error of mu is {:.4g} "
+              "or {:.4g}, depending on the side, and sigma_mu = {:.4g} lies between them. Quote the lower and the upper error (mu_errors of the "
+              "operation fit); a change given in units of sigma_mu depends on this choice")
+PROFILE_LEVEL = 0.5  # rise of the profile -ln L at the ends of the errors of mu
+PROFILE_TOL = 1e-4   # deviation of the rise there at which the search for an end stops, relative to the level (half of it in the error)
+
+
+def _piecewise(d: dict) -> bool:
+    return d.get("interpolation", "code0" if d["kind"].endswith("_shape") else "") in ("code0", "code1")
 
 
 def _one_side(d: dict, sign: int, bins: list) -> dict:
@@ -341,7 +352,7 @@ def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: f
     for j, v in fixed.items():
         x0[1 + j] = float(v)
     free = [0] + [1 + j for j in range(k) if j not in fixed]
-    kinks = [1 + j for j, d in enumerate(ts.nuis) if d.get("interpolation", "code0" if d["kind"].endswith("_shape") else "") in ("code0", "code1")]
+    kinks = [1 + j for j, d in enumerate(ts.nuis) if _piecewise(d)]
     found = iv._Lowest(f, free, lower, upper, kinks)
     found.plain = lambda x: model.nll(x[0], list(x[1:]), counts, aux)
     found.attempt(x0)
@@ -388,6 +399,9 @@ def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: f
                     out["sigma_mu"] = None if held else errors[0]      # differences taken across a kink mix the two sides
                 if out["sigma_mu"] is not None:
                     on = None
+                    if held and errors and max(errors) > SIDES_DIFFER * min(errors):
+                        out["sigma_mu_sides"] = [min(errors), max(errors)]
+                        out["two_errors"] = SIDES_NOTE.format(", ".join(ts.names[i - 1] for i in held), min(errors), max(errors), out["sigma_mu"])
             if on is not None and on.nll <= r.nll + iv.DNLL_TOL:       # the minimum is on the kink itself: the Hessian beside it has no meaning
                 r, hess, out["mu_hat"], out["theta"], out["nll"] = on, None, on.x[0], dict(zip(ts.names, on.x[1:])), on.nll
                 out["at_bound"] = {("mu" if i == 0 else ts.names[i - 1]): s for i, s in on.at_bound.items()}
@@ -400,8 +414,64 @@ def fit_set(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: f
     return out
 
 
+def profile_errors(ts: TemplateSet, counts: list, aux: list, guard: Guard, poi_lower: float, fit: dict) -> dict:
+    """The lower and upper error of mu: the distances at which -ln L, minimized over the nuisances, lies 1/2 above the best fit. A side is
+    None where mu reaches its bound first (minus_at_bound), where no end is found, or where an expected yield is not positive at the end.
+    Raises intervals.LowerMinimum when a point lies below the best fit."""
+    k, bound = ts.k, guard.bound
+    lower, upper = [poi_lower] + [None if bound is None else -bound] * k, [None] + [bound] * k
+    nuisances = list(range(1, 1 + k))
+    kinks = [i for i in nuisances if _piecewise(ts.nuis[i - 1])]
+
+    def f(x):
+        return ts.model.nll(x[0], list(x[1:]), counts, aux)
+
+    def lowest(mu, starts, search):
+        found = iv._Lowest(f, nuisances, lower, upper, kinks)
+        for s in starts:
+            found.attempt([mu, *s[1:]])
+        if found.ok and search:
+            iv.other_minima(found, {i: (0.0, 1.0) for i in nuisances})
+        r = found.result()
+        if r.ok and r.nll < fit["nll"] - iv.DNLL_TOL:
+            raise iv.LowerMinimum(r.x)
+        return r if r.ok else None
+
+    def end(direction, search):
+        """(mu, at the bound) of one end, None without one."""
+        near = [(fit["mu_hat"], fit["x"])]
+
+        def rise(mu):
+            r = lowest(mu, [min(near, key=lambda q: abs(q[0] - mu))[1], *([fit["x"]] if search else [])], search)
+            if r is None:
+                return None
+            height = r.nll - fit["nll"]
+            if height < PROFILE_LEVEL:
+                near.append((mu, r.x))
+            return PROFILE_LEVEL if abs(height - PROFILE_LEVEL) < PROFILE_TOL * PROFILE_LEVEL else max(0.0, height)
+        scale = fit["sigma_mu"] or max(0.1 * abs(fit["mu_hat"]), 0.1)
+        v, at_bound, ok = iv._crossing(rise, fit["mu_hat"], scale, poi_lower if direction < 0 else None, direction, PROFILE_LEVEL)
+        if not ok:                                                       # the scan met another minimum or a failed fit
+            return None if search else end(direction, True)
+        if at_bound:
+            return v, True
+        r = lowest(v, [min(near, key=lambda q: abs(q[0] - v))[1], fit["x"]], True)
+        if r is None or guard.bad_bins(r.x[1:], v):
+            return None
+        if r.nll - fit["nll"] < (1.0 - iv.END_TOL) * PROFILE_LEVEL:      # another minimum lies lower there: every fit looks for it
+            return None if search else end(direction, True)
+        return v, False
+    out: dict = {"level_delta_nll": PROFILE_LEVEL}
+    for key, direction in (("minus", -1), ("plus", 1)):
+        at = end(direction, False)
+        out[key] = abs(at[0] - fit["mu_hat"]) if at and not at[1] else None
+        if at and at[1]:
+            out[f"{key}_at_bound"] = True
+    return out
+
+
 def _public(fit: dict) -> dict:
-    return {k: v for k, v in fit.items() if k != "x"}
+    return {k: v for k, v in fit.items() if k not in ("x", "two_errors")}
 
 
 def compare(without: dict, with_: dict) -> dict:
@@ -471,7 +541,7 @@ class Run:
             self.several = True
         self.unsearched = any("other_minima_not_searched" in f for f in self.fits)
         out.setdefault("warnings", []).extend(iv.minima_messages(self.several, list(self.one_sided), rate=iv.TEMPLATE_RATE.format(0.3), unsearched=self.unsearched))
-        out["warnings"] += list(dict.fromkeys(f["no_sigma"] for f in self.fits if "no_sigma" in f))
+        out["warnings"] += list(dict.fromkeys(f[key] for key in ("no_sigma", "two_errors") for f in self.fits if key in f))
         if not out["warnings"]:
             del out["warnings"]
         if self.fits:
@@ -492,7 +562,24 @@ def _settings(run: Run) -> dict:
 def op_fit(run: Run, doc: dict) -> dict:
     ts = load_set(doc, run.ctx)
     r = run.fit(ts)
-    return {"operation": "fit", "settings": _settings(run), "result": _public(r)}
+    errors = None
+    if any(_piecewise(d) for d in ts.nuis):
+        counts, aux = run.dataset_for(ts)
+        for _ in range(iv.MAX_RESTARTS):
+            if not r["ok"] or "mu" in r.get("at_bound", {}):
+                break
+            try:
+                errors = profile_errors(ts, counts, aux, run.guards[-1], run.poi_lower, r)
+                break
+            except iv.LowerMinimum as exc:                  # the best fit was not the lowest minimum: again from there
+                again = run.fit(ts, start=exc.x)
+                if again["ok"] and again["nll"] < r["nll"]:
+                    run.fits.remove(r)
+                    r = again
+                else:
+                    r["ok"] = False
+                    r["reasons"].append("global_above_conditional")
+    return {"operation": "fit", "settings": _settings(run), "result": {**_public(r), **({"mu_errors": errors} if errors else {})}}
 
 
 # --------------------------------------------------------------------------------------------- positivity

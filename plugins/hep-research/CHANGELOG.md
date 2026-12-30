@@ -3,6 +3,15 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+- `syst_templates.py fit`: a template set with a piecewise interpolation (`code0`, `code1`) also gives `mu_errors`, the lower and upper error of mu where the profile -ln L
+  lies 1/2 above its minimum. They exist too where the best fit lies on the kink at theta = 0 and there is no Hessian error. New warning `two-errors` (with
+  `sigma_mu_sides`) where the two sides of such a kink have errors that differ by more than 10 %: `sigma_mu` lies between them (+20 % and -1 %: 1.30, the sides
+  4.46 and 0.93). mu_hat and `sigma_mu` are unchanged, unless the search for the errors finds a lower minimum: then the fit is repeated from there. Such a fit takes
+  about a second, up to half a minute with eight nuisances.
+- Records only: 17 signed ledger entries of 0.96.0 no longer say "Not signed off" in their notes; the follow-up on the macOS run of `g4sim_digi` is closed (it passed).
+
 ## 0.96.0 (2026-12-29)
 
 Minor release (PR #542): science corrections of the statistics tools, the detector-simulation scripts and the Geant4 study benchmarks. 81 new ledger entries, 63 of them S1 (a wrong
