@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Rows X1 to X3 of the card: is an `ok` near the truth with 1 to 5 features? Whole tool, default training.
+"""Rows X1 to X5 of the card: is an `ok` near the truth with 1 to 5 features? Whole tool, default training except in X5.
 
-  feature_study.py run X1|X1-torch|X2|X3 OUT_FOLDER [--toys FIRST STOP] [--processes N] [--pilot]
+  feature_study.py run X1|X1-torch|X2|X3|X4|X5 OUT_FOLDER [--toys FIRST STOP] [--processes N] [--pilot]
   feature_study.py judge FOLDER --out FILE [--pilot]
 X1: fixed cases, every feature shifted. X2: random settings, each drawn from the seed of its toy. X3: the measured sample has the density of the
-simulation, 1 to 5 features: false alarms. A result is beyond the tolerance if the mean of a
+simulation, 1 to 5 features: false alarms. X4: the tests at detector level alone, on two independent samples: rate of false alarms, and how often the stated
+smallest shift is found. X5: as X2 with random numbers of trees, depth, leaf limit, rate and folds: does the verdict hold for a bad training? A result is beyond the tolerance if the mean of a
 particle-level feature is off by more than 0.05 widths of the truth plus 3 standard errors of the measured mean, or the yield by more than 0.03 plus 3 relative
 standard errors; the reference is the truth of the measured sample itself. --pilot: other seeds, never counted.
 """
@@ -20,14 +21,16 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import omnifold_toys as toys  # noqa: E402
 
-BASE_SEED = {"X1": 900_000, "X1-torch": 910_000, "X2": 920_000, "X3": 930_000}
+BASE_SEED = {"X1": 900_000, "X1-torch": 910_000, "X2": 920_000, "X3": 930_000, "X4": 935_000, "X5": 940_000}
 PILOT_SEED = 50_000_000  # added with --pilot
 # features, events, shift with alternating sign, smearing, correlation, iterations
 CASES = [(1, 5_000, 1.0, 0.5, 0.0, 5), (1, 10_000, 1.0, 0.5, 0.0, 5), (2, 10_000, 0.7, 0.5, 0.0, 5), (3, 10_000, 0.5, 0.3, 0.0, 5), (3, 40_000, 0.5, 0.5, 0.0, 5),
          (3, 10_000, 0.4, 0.5, 0.6, 5), (4, 10_000, 0.4, 0.5, 0.0, 5), (5, 10_000, 0.3, 0.5, 0.0, 5), (5, 40_000, 0.4, 0.5, 0.0, 5), (5, 5_000, 0.3, 0.5, 0.3, 5)]
 CASES_TORCH = [CASES[k] for k in (1, 2, 5, 7)]
 CASES_EQUAL = [(d, n, 0.0, 0.5, 0.0, 3) for d in (1, 2, 3, 5) for n in (3_000, 10_000)]
-TOYS = {"X1": 20 * len(CASES), "X1-torch": 5 * len(CASES_TORCH), "X2": 400, "X3": 25 * len(CASES_EQUAL)}
+TOYS = {"X1": 20 * len(CASES), "X1-torch": 5 * len(CASES_TORCH), "X2": 400, "X3": 25 * len(CASES_EQUAL), "X4": 6, "X5": 200}
+CASES_TESTS = [(d, n) for d in (1, 2, 5) for n in (2_000, 20_000)]  # features, events of each sample
+REPEATS = 400
 SEEN = 10 ** 6
 SHAPES = ("gauss", "exponential", "two peaks", "long tails")
 
@@ -96,7 +99,30 @@ def fixed(row: str, number: int, seed: int) -> dict:
     return {"case": case, **outcome(result, t, truth, events, time.time() - start)}
 
 
-def random_setting(number: int, seed: int) -> dict:
+def level_tests(number: int, seed: int) -> dict:
+    """The tests at detector level for two samples of one density, and with the first feature shifted by the stated smallest shift. Half of the pairs have
+    lognormal weights in the simulation."""
+    d, events = CASES_TESTS[number]
+    names = [f"r{j}" for j in range(d)]
+    config = {"detector_features": names, "particle_features": names, "background": "none", "limits": toys.omnifold_train.LIMITS}
+    alarms = found = 0
+    for repeat in range(REPEATS):
+        rng = np.random.default_rng([seed, repeat])
+        X, seen = correlated(rng, events, d, 0.3), correlated(rng, events, d, 0.3)
+        weight, passed, groups = rng.lognormal(0, 0.6, events) if repeat % 2 else np.ones(events), np.ones(events, dtype=bool), np.arange(events)
+        simulation = toys.omnifold_train.Sample(None, groups, None, weight, passed, passed, X, X)
+        for shift in (False, True):
+            if shift:
+                seen[:, 0] += report["smallest_shift_found"]["r0"] * seen[:, 0].std()
+            report, _ = toys.omnifold_train.detector_tests(np, config, simulation, weight, toys.omnifold_train.Sample(None, groups, None, passed.astype(float), X_detector=seen), None)
+            if shift:
+                found += report["failed"] > 0
+            else:
+                alarms += report["failed"] > 0
+    return {"features": d, "events": events, "pairs": REPEATS, "false_alarms": alarms, "stated_shift_found": found}
+
+
+def random_setting(number: int, seed: int, any_training: bool = False) -> dict:
     """One draw of everything; the setting is part of the output."""
     rng = np.random.default_rng([seed, 1])
     d = int(rng.integers(1, 6))
@@ -136,6 +162,12 @@ def random_setting(number: int, seed: int) -> dict:
         simulation={"id": "id", "group": "id", "particle_selection": "pass_particle", "detector_selection": "pass_detector", "weight": "w"},
         negative_weights="signed" if s["weights"] == "signed" else "none", fakes="prior" if s["fakes"] else "none", inefficiency="learned" if s["efficiency"] else "none",
         background=entry)
+    if any_training:
+        config["folds"] = s["folds"] = int(rng.integers(2, 11))
+        if s["backend"] == "xgboost":
+            config["training"] = s["training"] = {
+                "rounds": int(10 ** rng.uniform(0.5, 2.5)), "rounds_of_averages": int(10 ** rng.uniform(0.5, 2.5)), "max_depth": int(rng.integers(1, 7)),
+                "min_child_weight": float(10 ** rng.uniform(0, 2)), "learning_rate": float(10 ** rng.uniform(-1.5, -0.5))}
     start = time.time()
     result = toys.run_tool({**simulation, **named("t", t), **named("r", r)}, {"id": np.arange(len(seen)) + SEEN, **named("r", seen)}, config, background=background)
     return {"setting": s, **outcome(result, t, truth, len(seen), time.time() - start)}
@@ -144,7 +176,7 @@ def random_setting(number: int, seed: int) -> dict:
 def one_toy(job) -> dict:
     row, number, pilot = job
     seed = BASE_SEED[row] + number + (PILOT_SEED if pilot else 0)
-    return {"toy": number, **(random_setting(number, seed) if row == "X2" else fixed(row, number, seed))}
+    return {"toy": number, **(random_setting(number, seed, row == "X5") if row in ("X2", "X5") else level_tests(number, seed) if row == "X4" else fixed(row, number, seed))}
 
 
 def largest(values) -> float | None:
@@ -176,9 +208,15 @@ def judge(folder: Path) -> dict:
         results = [t for path in sorted(folder.rglob(f"feature-{row}-[0-9]*.json")) for t in json.loads(path.read_text())]
         if sorted(t["toy"] for t in results) != list(range(wanted)):
             raise SystemExit(f"{row}: need the toys 0 to {wanted - 1} once each, got {len(results)}")
+        if row == "X4":
+            pairs = sum(t["pairs"] for t in results)
+            entry = out[row] = {"cases": sorted(results, key=lambda t: t["toy"]), "all": {
+                "false_alarms": sum(t["false_alarms"] for t in results) / pairs, "stated_shift_found": sum(t["stated_shift_found"] for t in results) / pairs}}
+            entry["passed"] = all(t["false_alarms"] <= 0.08 * t["pairs"] and t["stated_shift_found"] >= 0.85 * t["pairs"] for t in results)
+            continue
         entry = out[row] = {"all": table_of(results), "core_hours": sum(t["seconds"] for t in results) / 3600}
         whole = entry["all"]
-        if row == "X2":
+        if row in ("X2", "X5"):
             for name, key, values in (("features", "features", range(1, 6)), ("backend", "backend", ("xgboost", "torch")), ("weights", "weights", ("equal", "lognormal", "signed"))):
                 entry[f"by_{name}"] = {v: table_of([t for t in results if t["setting"][key] == v]) for v in values}
             entry["by_iterations"] = {f"{a} to {b}": table_of([t for t in results if a <= t["setting"]["iterations"] <= b]) for a, b in ((2, 3), (4, 6), (7, 10))}
@@ -190,7 +228,11 @@ def judge(folder: Path) -> dict:
             entry["reasons_of_wrong_results"] = {name: {"toys": sum(name in s for s in bad), "alone": sum(s == {name} for s in bad)}
                                                  for bad in [[s for s, t in zip(sets, results) if t.get("beyond", True) and t["verdict"] != "ok"]]
                                                  for name in sorted(set().union(*bad))}
-            entry["passed"] = whole["ok"] > 0 and whole["share_beyond"] <= 0.03 and whole["share_of_good_results_lost"] <= 0.4
+            late = table_of([t for t in results if t["setting"]["iterations"] >= 4])
+            entry["4_iterations_or_more"] = late
+            entry["passed"] = whole["ok"] > 0 and whole["share_beyond"] <= (0.03 if row == "X2" else 0.05)
+            if row == "X2":
+                entry["passed"] = entry["passed"] and whole["share_of_good_results_lost"] <= 0.35 and late["share_of_good_results_lost"] <= 0.2
         else:
             cases = {"X1": CASES, "X1-torch": CASES_TORCH, "X3": CASES_EQUAL}[row]
             entry["cases"] = [{"case": dict(zip(("features", "events", "shift", "smearing", "correlation", "iterations"), case)),

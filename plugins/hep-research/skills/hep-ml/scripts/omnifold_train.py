@@ -120,8 +120,8 @@ UNMATCHED = ("none", "learned", "prior")
 BACKGROUNDS = ("add-to-simulation", "subtract-from-data")
 REGIONS = ("control", "sideband", "unblinded")
 SOURCES = ("measured", "simulation")
-TRAINING = {"xgboost": {"rounds": 1000, "patience": 20, "validation_fraction": 0.2, "rounds_of_averages": 100, "max_depth": 3, "learning_rate": 0.1,
-                        "min_child_weight": 10, "subsample": 0.8, "reg_lambda": 1},
+TRAINING = {"xgboost": {"rounds": 50, "rounds_of_averages": 100, "max_depth": 3, "learning_rate": 0.1, "min_child_weight": 30, "subsample": 0.8,
+                        "reg_lambda": 1},
             "torch": {"hidden_dim": 64, "epochs": 30, "learning_rate": 0.002, "batch_size": 1024, "weight_decay": 1e-4, "patience": 5,
                       "validation_fraction": 0.2}}
 WHOLE = ("rounds", "rounds_of_averages", "max_depth", "hidden_dim", "epochs", "batch_size", "patience")
@@ -304,7 +304,7 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
             defaults += [f"{name}.{k}" for k in given if k not in entry]
         config[name] = {**given, **entry}
     for name, value in config["limits"].items():
-        number(value, f"limits.{name}", 0, 1e300 if name in ("effective_events", "refolding_distance", "refolding_rise") else 1)
+        number(value, f"limits.{name}", 1e-12 if name == "detector_error_rate" else 0, 1e300 if name in ("effective_events", "refolding_distance", "refolding_rise") else 1)
     if not isinstance(config["missing_quantity_values"], list):
         raise InputError("missing_quantity_values: need a list of numbers")
     for value in config["missing_quantity_values"]:
@@ -318,7 +318,7 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
         raise InputError(f"bootstrap.sources: need some of {', '.join(SOURCES)}")
     for name, value in config["training"].items():
         low, high = {"validation_fraction": (0.01, 0.9), "subsample": (0.01, 1), "learning_rate": (1e-9, 10)}.get(
-            name, (1 if name in WHOLE and (name, config["backend"]) != ("patience", "xgboost") else 0, 1e9))
+            name, (1 if name in WHOLE else 0, 1e9))
         number(value, f"training.{name}", low, high, whole=name in WHOLE)
     config["histograms"] = check_histograms(config["histograms"])
     return config, sorted(defaults)
@@ -521,55 +521,30 @@ class XgboostTrainer:
         return max([1.0, *(float((part ** 2).sum() * len(part) / part.sum() ** 2) for part in classes if len(part))])
 
     def fit(self, X, label, weight, groups, seed: int, start=None, average: bool = False):
-        """The model and its number of trees. start: a margin per row from which the trees go on. average: a conditional mean, learned with a
-        fixed number of trees. Otherwise the loss on held-out groups ends the training, at 0 trees if none lowers it."""
+        """start: a margin per row from which the trees go on. average: a conditional mean, which has less noise than step 1 and more trees."""
         import numpy as np
-        settings, xgboost = self.settings, self.xgboost
-        rounds, patience = (settings["rounds_of_averages"], 0) if average else (settings["rounds"], settings["patience"])
-        held = np.zeros(len(label), dtype=bool)
-        if patience:
-            units = np.unique(groups)
-            drawn = np.random.default_rng(seed).permutation(units)[:max(1, round(settings["validation_fraction"] * len(units)))]
-            held = np.isin(groups, drawn)
-            if held.all():
-                raise Unfinished("incomplete", verdict="inconclusive", reason="too-few-groups", detail="stopping needs groups for training and for validation")
-        signed = (weight < 0).any()
+        settings, signed = self.settings, (weight < 0).any()
+        rounds = settings["rounds_of_averages" if average else "rounds"]
         options = {"max_depth": settings["max_depth"], "eta": settings["learning_rate"],
-                   "min_child_weight": settings["min_child_weight"] * self.weight_of_an_event(weight[~held], label[~held]),
+                   "min_child_weight": settings["min_child_weight"] * self.weight_of_an_event(weight, label),
                    "subsample": settings["subsample"], "lambda": settings["reg_lambda"], "tree_method": "hist", "nthread": self.threads,
-                   "seed": seed % 2 ** 31, "verbosity": 0, "base_score": 0.0 if signed else 0.5,
-                   **({"disable_default_eval_metric": 1} if signed else {"objective": "binary:logistic", "eval_metric": "logloss"})}
-
-        def matrix(rows):
-            return xgboost.DMatrix(X[rows], label=label[rows], weight=None if signed else weight[rows], nthread=self.threads,
-                                   base_margin=None if start is None else start[rows])
+                   "seed": seed % 2 ** 31, "verbosity": 0}
+        if not signed:
+            return self.xgboost.train({**options, "objective": "binary:logistic", "base_score": 0.5},
+                                      self.xgboost.DMatrix(X, label=label, weight=weight, base_margin=start, nthread=self.threads), rounds)
 
         def signed_logistic(margin, _):  # xgboost refuses negative weights, so they enter through the gradient
             p = 1 / (1 + np.exp(-margin))
-            return weight[~held] * (p - label[~held]), weight[~held] * p * (1 - p)
-
-        def loss(margin, _=None):
-            return "loss", float((weight[held] * (np.logaddexp(0, margin) - label[held] * margin)).sum() / abs(weight[held].sum()))
-        more = {"obj": signed_logistic} if signed else {}
-        if not patience:
-            return xgboost.train(options, matrix(~held), rounds, **more), rounds
-        before = loss(np.zeros(int(held.sum())) if start is None else start[held])[1]
-        history: dict = {}
-        model = xgboost.train(options, matrix(~held), rounds, evals=[(matrix(held), "held")], early_stopping_rounds=patience, verbose_eval=False,
-                              evals_result=history, **more, **({"custom_metric": loss} if signed else {}))
-        best = min(next(iter(history["held"].values())))
-        return model, model.best_iteration + 1 if best < before else 0
+            return weight * (p - label), weight * p * (1 - p)
+        return self.xgboost.train({**options, "base_score": 0.0, "disable_default_eval_metric": 1},
+                                  self.xgboost.DMatrix(X, label=label, base_margin=start, nthread=self.threads), rounds, obj=signed_logistic)
 
     def margin(self, model, X, start=None):
-        import numpy as np
-        booster, trees = model
-        if not trees:
-            return np.zeros(len(X)) if start is None else start.astype(float)
-        return booster.predict(self.xgboost.DMatrix(X, nthread=self.threads, base_margin=start), output_margin=True, iteration_range=(0, trees)).astype(float)
+        return model.predict(self.xgboost.DMatrix(X, base_margin=start, nthread=self.threads), output_margin=True).astype(float)
 
     @staticmethod
     def content(model) -> bytes:
-        return bytes(model[0].save_raw("ubj")) + str(model[1]).encode()
+        return bytes(model.save_raw("ubj"))
 
 
 class TorchTrainer:
@@ -584,7 +559,7 @@ class TorchTrainer:
         self.versions = {"torch": torch.__version__}
 
     def fit(self, X, label, weight, groups, seed: int, start=None, average: bool = False):
-        """Every network starts anew; start and average are for the trees, which would need many more of them without."""
+        """start: a margin per row that is added to the output of the network, so that it learns the difference from there. average is not used."""
         import numpy as np
         settings, loop = self.settings, self.loop
         loop.seed_everything(seed % 2 ** 31)
@@ -596,8 +571,9 @@ class TorchTrainer:
         held = np.isin(groups, drawn)
         if held.all():
             raise Unfinished("incomplete", verdict="inconclusive", reason="too-few-groups", detail="a network needs groups for training and for validation")
-        network = self.models.build_model({"type": "MLPClassifier", "input_dim": X.shape[1], "hidden_dim": settings["hidden_dim"],
-                                           "num_classes": 1, "dropout": 0.0})
+        network = self.with_start(self.models.build_model({"type": "MLPClassifier", "input_dim": X.shape[1], "hidden_dim": settings["hidden_dim"],
+                                                           "num_classes": 1, "dropout": 0.0}))
+        inputs = self.columns(inputs, start)
         batches = loop.batch_loader(inputs[~held], label[~held].astype(np.float32), weight[~held], batch_size=settings["batch_size"],
                                     seed=seed % 2 ** 31)
         tensors = [self.torch.as_tensor(a, dtype=self.torch.float32) for a in (inputs[held], label[held], weight[held])]
@@ -614,9 +590,26 @@ class TorchTrainer:
             raise Unfinished("incomplete", verdict="inconclusive", reason="training-failed", detail=str(exc)) from None
         return network, mean, spread
 
+    def with_start(self, network):
+        """The network with one more input, the last one, that is added to its output."""
+        class WithStart(self.torch.nn.Module):
+            def __init__(self) -> None:
+                super().__init__()
+                self.network = network
+
+            def forward(self, rows):
+                found = self.network(rows[:, :-1])
+                return found + rows[:, -1].reshape([-1] + [1] * (found.ndim - 1))
+        return WithStart()
+
+    @staticmethod
+    def columns(inputs, start):
+        import numpy as np
+        return np.column_stack([inputs, np.zeros(len(inputs)) if start is None else start]).astype(np.float32)
+
     def margin(self, model, X, start=None):
         network, mean, spread = model
-        return self.loop.predict(network, ((X - mean) / spread).astype("float32"), output_kind="raw")[:, 0]
+        return self.loop.predict(network, self.columns(((X - mean) / spread).astype("float32"), start), output_kind="raw")[:, 0]
 
     @staticmethod
     def content(model) -> bytes:
@@ -1161,6 +1154,22 @@ def cells_of(np, sample: tuple, edges: list, columns: list):
     return shares, (table.T @ table).toarray() - mixed - mixed.T + np.outer(shares, shares) * float((sums ** 2).sum())
 
 
+def particle_shifts(np, config: dict, simulation: Sample, weight, found: list) -> dict:
+    """The shift of the mean of each particle-level feature, in its widths, that moves the mean of a detector-level feature by the shift that is
+    found there; None if no detector-level feature follows it. From a linear fit of the detector level to the particle level in the simulation."""
+    both = simulation.particle & simulation.detector
+    T, R, root = simulation.X_particle[both].astype(float), simulation.X_detector[both].astype(float), np.sqrt(np.abs(weight[both]))[:, None]
+    share = root[:, 0] ** 2 / float((root ** 2).sum())
+    T, R = T - share @ T, R - share @ R
+    width, spread = np.sqrt(share @ T ** 2), np.sqrt(share @ R ** 2)
+    slopes = np.linalg.lstsq(T / np.where(width > 0, width, 1.0) * root, R * root, rcond=None)[0]  # per width of the particle-level feature
+    result = {}
+    for j, name in enumerate(config["particle_features"]):
+        sizes = [size / abs(slope) for size, slope, s in zip(found, slopes[j], spread) if abs(slope) > 0.01 * s > 0]
+        result[name] = min(sizes) if sizes and math.isfinite(min(sizes)) else None
+    return result
+
+
 def detector_tests(np, config: dict, simulation: Sample, weight, measured: Sample, background: Sample | None) -> tuple[dict, list[str]]:
     """Does the reweighted simulation describe the measured sample at detector level? No classifier and no number of trees is involved.
 
@@ -1206,6 +1215,7 @@ def detector_tests(np, config: dict, simulation: Sample, weight, measured: Sampl
     z = float(norm.isf(0.25 * limits["detector_error_rate"] / max(means, 1)))
     errors = {entry["test"]: entry["error"] for entry in found if "error" in entry}
     smallest = {name: (z + 1.28) * errors[text] / float(width) for name, text, width in zip(names, labels["mean"], first["width"][0]) if text in errors and width > 0}
+    at_particle = particle_shifts(np, config, simulation, weight, [(z + 1.28) * errors.get(text, math.inf) for text in labels["mean"]])
     failed = sorted((entry for entry in found if entry["probability"] < entry["limit"]), key=lambda entry: entry["probability"] / entry["limit"])
     reasons = []
     if failed:
@@ -1218,7 +1228,8 @@ def detector_tests(np, config: dict, simulation: Sample, weight, measured: Sampl
     if coarse > limits["detector_resolution"]:
         reasons.append(f"the samples are too small to check the result at detector level: only a shift of {coarse:.2g} widths would be found (limit "
                        f"detector_resolution {limits['detector_resolution']:g})")
-    return {"status": "ran", "tests": len(found), "failed": len(failed), "smallest_shift_found": smallest, "results": found}, reasons
+    return {"status": "ran", "tests": len(found), "failed": len(failed), "smallest_shift_found": smallest, "smallest_particle_shift_found": at_particle,
+            "results": found}, reasons
 
 
 def convergence(np, config: dict, simulation: Sample, w, nominal, effective: float) -> tuple[dict, str | None]:
@@ -1377,6 +1388,13 @@ def run(args) -> tuple[str, dict]:
     refolded, not_closer = refolding(np, config, simulation, w, measured, background, nominal, inputs["measured"]["effective_events"])
     described, not_described = detector_tests(np, config, simulation, w * nominal[-1], measured, background)
     reasons += found + not_closer + not_described
+    hidden = {name: size for name, size in described.get("smallest_particle_shift_found", {}).items() if size is None or size > config["limits"]["detector_resolution"]}
+    if hidden:
+        notes.append("the detector level shows only a large error of the mean at particle level: " + ", ".join(
+            f"{name}: {'none, no detector-level feature follows it' if size is None else f'from {size:.2g} widths'}" for name, size in hidden.items()))
+    if inputs["simulation_with_both_levels"]["effective_events"] < inputs["measured"]["effective_events"]:
+        notes.append(f"the simulation has fewer effective events ({inputs['simulation_with_both_levels']['effective_events']:.3g}) than the measured sample "
+                     f"({inputs['measured']['effective_events']:.3g}): its fluctuations dominate the error, and no check of the verdict covers them")
     converged, moving = convergence(np, config, simulation, w, nominal, inputs["measured"]["effective_events"])
     if moving and config["stopping"] == "early":
         notes.append(f"{moving}. Stopping is declared \"early\": the bias toward the simulation belongs to the uncertainty (hep-statistics)")
