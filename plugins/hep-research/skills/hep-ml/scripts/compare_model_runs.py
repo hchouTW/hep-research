@@ -247,6 +247,7 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
         detectable = minimum_detectable_effect(
             difference_stdev, min(len(baseline), len(variant)))
 
+    best = "min" if lower_is_better else "max"
     noise_floor = max(baseline_summary["spread"], variant_summary["spread"])
     method = "bootstrap"
     p_value = None
@@ -285,7 +286,7 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
         "seed_noise_floor": noise_floor,
         "exceeds_noise_floor": abs(mean_difference) > noise_floor,
         "minimum_detectable_effect": detectable,
-        "best_of_n_difference": (sign * (variant_summary["max"] - baseline_summary["max"])),
+        "best_of_n_difference": sign * (variant_summary[best] - baseline_summary[best]),
         "uncertainty": {
             "test_sample_variance": None,  # unknown: seed scores do not carry it
             "seed_variance": (difference_stdev ** 2 / len(differences) if paired else
