@@ -70,5 +70,12 @@
  {"text": "200 beside 15: 12.8%", "record": "fix-5/follow-ups.md", "record_text": "12 of 200 beside 60 of 15: 256, 12.8% (259)"},
  {"text": "48 of 48 and 16 of 16 met", "record": "l/state.yaml", "record_text": "cases: 48, met: 48"},
  {"text": "16 held-out models", "record": "l/state.yaml", "record_text": "cases: 16, met: 16"},
- {"text": "10.0 s, 643 MB", "record": "l/state.yaml", "record_text": "seconds: 10.0, peak_memory_mb: 643"}
+ {"text": "10.0 s, 643 MB", "record": "l/state.yaml", "record_text": "seconds: 10.0, peak_memory_mb: 643"},
+ {"text": "mean z of the null runs -0.06 (0.05)", "record": "k/studies/rows-result.json", "record_text": "-0.058,\n     0.05,"},
+ {"text": "6 of 400 and", "record": "k/studies/spread-result.json", "record_text": "\"failed, no-k-folding\": 1,\n    \"failed, random-sign-sculpting\": 3,\n    \"failed, sculpting\": 2"},
+ {"text": "0 of 250 called", "record": "k/state.yaml", "record_text": "failed: \"0 of 250\""},
+ {"text": "214 s, 0.89 GB per process", "record": "k/state.yaml", "record_text": "seconds: 214, peak_memory_of_one_process_gb: 0.89"},
+ {"text": "| 42 (30 with 100 and with 200 runs) |", "record": "k/follow-ups.md", "record_text": "42 of 2,000 redrawn tests `failed`, the limit was 34 (100 runs: 30, 200 runs: 30)"},
+ {"text": "15% of perfectly good pools give 42 or more", "record": "k/follow-ups.md", "record_text": "15% give 42 or more"},
+ {"text": "(19% of redrawn tests passed", "record": "k/studies/spread-result.json", "record_text": "\"passed, no-bump-found\": 185"}
 ]

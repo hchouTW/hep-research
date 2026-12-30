@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 TEXTS = {"changelog": "CHANGELOG.md", "readme": "skills/hep-ml/README.md", "matrix": "docs/capability-matrix.md",
          "map": "docs/capability-map.json", "validation": "VALIDATION.md", "follow_ups": "docs/dev/hep-ml/follow-ups.md"}
 STALE = re.compile(r"in preparation|registered only|not-implemented|headings only|stays under 8 KiB|no `bdt` job", re.I)
-PARKED = re.compile(r"omnifold_train|weak_supervision_tests")  # until K and H are merged
+PARKED = re.compile(r"omnifold_train|omnifold-training")  # a lane that is not merged leaves no trace
 MARK = re.compile(r"OPEN-(?:JN-6|FIX-2|FIX-5|Q3|K|H)\b")
 PRIVATE = re.compile(r"/(?:ceph|home|scratch)/|\b\w+-wn\d+|" + re.escape(getpass.getuser()), re.I)  # shared paths, nodes, the user
 P0_SHA256 = "b93721d3271e65c13c275cae9a6d13687bebbc84a2f85f086ea9aeaec78a3056"  # the P0 entries as on the release branch, ae6ebad46

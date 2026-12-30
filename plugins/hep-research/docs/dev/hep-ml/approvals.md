@@ -23,3 +23,7 @@ Date 2026-12-28. Origin: `author` (answers of that day), `discovered` (driver `f
 | Total budget raised from 1,000 to 1,100 core-hours, for the packages L, K and H (2026-12-29: "allow use more core-hour", answer to exactly this question). Report at 80% of it (880) | yes | author |
 | P0 release branch: take in PR #540 and repeat the affected tests; no other session merges into `main` until the release is out (2026-12-29: "yes") | replaced by the next row | author |
 | Order of releases: the AMS-02 data of PR #540 first, as 0.95.0, by another session; then the hep-ml corrections as 0.96.0 (2026-12-29: "go ahead"). Not included: signatures, push, publication | yes | author |
+| Stop of 2026-12-29 ("stable finish current jobs. stop new jobs."), lifted on 2026-12-30 ("go ahead task") | done | author |
+| Order of releases, as reported by the author's other sessions on 2026-12-30: 0.95.0 AMS-02 data, 0.96.0 statistics, 0.97.0 trigger fixes with PR #544 and #545, then the hep-ml corrections | yes; replaces the row above | author |
+| WP-H: cluster jobs of its worker for the study and the broken variants, at most 20 core-hours in round 2 (2026-12-30) | yes | author |
+| WP-H: a second worker, with its cluster jobs, within the 70 core-hours of WP-H (2026-12-30: "yes, let a new worker take over H") | yes | author |

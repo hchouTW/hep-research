@@ -9225,6 +9225,7 @@ repository. A condition was not edited after its result; where the card changed 
 | `calibration.py` (q2) | 192 cases of 1,000 toys, seed 20270101; 450 old calls | correct maps called `biased` in 0.31% on average, at most 1.4% in a case; one condition not met; old calls unchanged |
 | `check_training_inputs.py`, parts with few groups (fix-5) | 21 conditions fixed before the run, seed 20262001, 2,000 toys for most rows; groups of different size, seed 20263001, 2,000 toys per case | 21 of 21 met: 10 runs beside 50, false findings 3.25% (level 5%), a move of one standard deviation found in 100 of 100. Runs of 120 rows beside 30 that share a value: 9.5%; 200 beside 15: 12.8% (limit of the method, named in the output) |
 | `compare_quantized_scores.py` (l) | coverage and verdicts in 48 toy cases, base seed 20261228 plus the task; 16 held-out models; 1,000,000 events | 48 of 48 and 16 of 16 met; 10.0 s, 643 MB. Repaired after the last review: weights near the ends of double precision; a test gives them units from about 1e-301 to 1e304 and gets the same report |
+| `weak_supervision_tests.py` (k) | good chain with the installed trainer, 500 runs, seed 30101; error rates: 400 tests of 100 runs with random scores (seed 33000), 250 independent tests of 500 runs with a linear classifier (seed 34000); sculpting with random sign, 5 seeds | passed, mean z of the null runs -0.06 (0.05); 6 of 400 and 0 of 250 called `failed` (limits 11 and 8); 5 of 5 `failed` as they must. 5,000,000 events, 100 runs: 214 s, 0.89 GB per process |
 | Labels from data (q3) | contaminated samples, sWeights, tag and probe; seeds 20261228 to 20261237, 20262228 to 20262237, 20263228 to 20263237 | conditions met; 30 numbers and 15 phrases of the page equal the records. For row R6 (varying purity) the commits do not show that the tolerance was fixed before the first computation |
 | Split test, tables and sentinels in the BDT tools (jn-6) | time stamps in bursts, cut to milliseconds or tenths, 40 seeds a case; training names with noise; 200,000 rows in 5 formats against the code before | 0 honest samples refused (before up to 38 of 40); noisy names alone refused in 40 of 40, among 100,000 new events of 3 rows each 0 of 40 (before 36), only a warning; time 0.99 to 1.01, memory 0.99 to 1.00 |
 | Behaviour cases (m1) | 24 cases against written right and wrong answers | the graders separate them; no model has answered |
@@ -9247,12 +9248,14 @@ The conditions were left as they stand in the cards.
 | p2: error on channels not in training larger in every training | smaller in 1 of 20 and 1 of 10 trainings | judged a wrong condition: some training channels are harder; mean difference 0.26 (0.07) |
 | p2: warnings on coverage | no warning in 5 of 20 trainings; a needless one in 1 of 10 | the first was a fault and is repaired; the second a wrong condition |
 | q2: `biased` in at most 10% after a Platt map of calibrated scores | about 15% to 85% in 16 of 192 cases | judged a wrong condition: these maps are wrong. The tool warns |
+| k: 1% `failed` in 2,000 tests of 500 runs drawn again from one pool (row E2, limit 34) | 42 (30 with 100 and with 200 runs) | judged a wrong condition: the tests share the chance deviations of one pool, and 15% of perfectly good pools give 42 or more. Replaced by the 250 independent tests above, with a linear classifier; not repeated with the BDT |
 
 Limits found on the way: the stated power of `generative_report.py` is about 0.03 above the one found (0.924 against 0.890, and 0.745 against 0.710). The predicted uncertainty of the pulse network covers 59% to
 62% on channels that were not in training. In 88 of 177 cases of q2 too few maps were right to measure how often a right map is called `biased`. In q1 a named cut fed by 12 runs in the judged half closes in 6% of the cases without a difference.
 Noisy names of training events are only warned about by `apply_bdt.py` when they stand among many new events
 with several rows each. The upper limit of a relative efficiency change of `compare_quantized_scores.py` missed the truth in 8% instead of 5% of the toys
-when the efficiency more than doubled (review 2 of l). With two events at one point `cell_resample` can leave an event negative while its count says 0, as in earlier versions; `train_bdt.py` ends as `incomplete` then, the network trainer warns.
+when the efficiency more than doubled (review 2 of l). A pass of `weak_supervision_tests.py` with 100 runs does not exclude
+a spread of z 1.4 times that of the reference (19% of redrawn tests passed for sculpting with random sign), and shuffled fold labels are not detected. With two events at one point `cell_resample` can leave an event negative while its count says 0, as in earlier versions; `train_bdt.py` ends as `incomplete` then, the network trainer warns.
 
 ### Not run
 
@@ -9260,11 +9263,9 @@ when the efficiency more than doubled (review 2 of l). With two events at one po
 - No run of the 24 behaviour cases with a model, and no live rerun of the routing cases: both cost money and need the author.
 - No public benchmark (WP-M2), no recorded data, no detector pulses from an instrument.
 - No scores of a real firmware emulation, no weights that depend strongly on the score, for `compare_quantized_scores.py`.
+- The rows of `weak_supervision_tests.py` in the join of the trainers (jn-5); the lane ran the same two cases, a good chain and sculpting, with the installed trainer.
+- No recorded sidebands, no network and no background template for `weak_supervision_tests.py`.
 - The pyhf half of the template check with real BDT scores passes on the cluster and never runs in CI, because no CI job has xgboost and pyhf together.
 - The times and memory at 1,000,000 events and more are single measurements.
-
-### Not merged yet
-
-<!-- OPEN-K: null and injection tests of selections trained on data --> <!-- OPEN-H: training side of OmniFold -->
 
 Passing checks show software consistency, not physical validity.

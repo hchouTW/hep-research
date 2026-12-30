@@ -106,7 +106,7 @@ In v1 (capability IDs of the map, by owner; the state of each is in the map):
 - hep-statistics: fits-and-limits, covariance-and-combinations, unfolding, bayesian, time-series, split-consistency, roofit-status, pdf-reweighting-and-profiling, global-pdf-fits, positron-flux-source-term-fits, lepton-charge-sign-transition-fits, simulator-parameter-calibration
 - hep-theory: theory-predictions, recasting, physical-data, relativistic-kinematics, cosmic-ray-propagation, nuclear-physics-entry, neutrino-oscillations, dark-matter-phenomenology, dis-structure-functions, drell-yan, nuclear-parton-effects, polarized-dis, sidis-and-tmd, small-x-saturation, exclusive-and-gpd
 - hep-computing: partition-and-batch, root-and-columnar-io, reproducibility, task-authoring, semantic-naming
-- hep-ml: ml-training, bdt-pipeline, ml-eras, ml-input-checks, ml-hyperparameter-search, ml-corrected-inputs, ml-score-application, ml-generated-samples, ml-sbi-diagnostics, ml-quantized-comparison, ml-detector-signals
+- hep-ml: ml-training, bdt-pipeline, ml-eras, ml-input-checks, ml-hyperparameter-search, ml-corrected-inputs, ml-score-application, ml-generated-samples, ml-sbi-diagnostics, ml-quantized-comparison, ml-null-and-injection-tests, ml-detector-signals
 - hep-citations: literature-verification
 - hep-authoring: claims-to-results, terminology, papers-and-numbers
 - hep-review: recorded-review

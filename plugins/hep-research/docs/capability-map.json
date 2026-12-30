@@ -530,6 +530,16 @@
    ]
   },
   {
+   "id": "ml-null-and-injection-tests",
+   "capability": "Null and injection tests of a selection trained on data",
+   "owner": "hep-ml",
+   "state": "tool",
+   "v1": true,
+   "items": [
+    "WP-K"
+   ]
+  },
+  {
    "id": "ml-detector-signals",
    "capability": "Machine learning on detector signals, with a worked example on synthetic pulses",
    "owner": "hep-ml",

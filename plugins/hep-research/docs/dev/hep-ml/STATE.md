@@ -41,3 +41,4 @@ interfaces: {version: 4, changes: ["4: reader accepts unnamed columns and other 
 - 2026-12-29 05:33 UTC train 30 landed: FIX-5 (whole-group permutation in the split check)
 - 2026-12-29 06:13 UTC train 31 landed: L (comparison of a quantized model)
 - 2026-12-29 06:14 UTC train 31 landed: L (comparison of a quantized model)
+- 2026-12-30 11:48 UTC train 32 landed: K (null and injection tests)

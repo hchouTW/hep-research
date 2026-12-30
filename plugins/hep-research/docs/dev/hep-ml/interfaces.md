@@ -1,6 +1,8 @@
 # Interfaces, version 6
 
-Version 6: `one_population` in the split test (I5; FIX-5); the parts for lane L are back (I3). Additions only.
+Version 6: `one_population` in the split test (I5; FIX-5); the parts for lane L are back (I3), and so are the page section and the tool of lane K. Additions only.
+`weak_supervision_tests.py`: `--config` and `--out-dir` are required. `--background` is required unless the configuration has a `generator`; `--signal` only with
+`injection`. The stub of S1 required all four, so every call that was valid then still is.
 
 Version 5 (after JN-6): the parts for the parked lanes H, K and L are out (`score_pair_problems`, the file of another tool, their page sections); every other part is built,
 no script is a stub. One function for sentinels, `table_reader.sentinel_forms`.
@@ -479,6 +481,7 @@ Each lane edits only its own heading (level 2) in a shared page. The headings ar
 | `ml-analysis-decorrelation-and-systematics.md` | Systematic variations as templates | E |
 | | Correcting simulated inputs to data | Q1 |
 | `ml-analysis-training-and-data.md` | Input checks before training | O1 |
+| | Null and injection tests | K |
 | `ml-analysis-validation-and-deployment.md` | Comparing a quantized model | L |
 | `hyperparameter-search.md` | Running a hyperparameter search | G |
 | `data-strategy.md` | Training labels from data | Q3 |

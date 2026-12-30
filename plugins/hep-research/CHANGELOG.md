@@ -72,7 +72,7 @@ Software checks establish contract consistency only, not physical validity.
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
 <!-- HEP-ML-P0 end -->
 <!-- HEP-ML-STRENGTHENING begin -->
-- hep-ml: eight new scripts, a worked example on detector pulses, one new page on it, one on searches, and more functions in the trainers. Every check ran on
+- hep-ml: nine new scripts, a worked example on detector pulses, one new page on it, one on searches, and more functions in the trainers. Every check ran on
   synthetic samples; no result is a physics validation. What was checked, what was not met and what was not run stands in
   [VALIDATION.md](VALIDATION.md), HEP-ML-STRENGTHENING. What a user of 0.93.0 gets differently is in the list "Changes of behavior" below.
 - hep-ml, new `scripts/apply_bdt.py` scores data, further backgrounds or variations with the fold models of a `train_bdt.py` run, each event by the
@@ -127,7 +127,13 @@ Software checks establish contract consistency only, not physical validity.
   targets for which each model gets its own cut, change of efficiency and rejection per class and bin, reachable efficiencies of tied scores, and scores beyond the range of a declared number format
   (clipped, wrapped or other). The uncertainties are those of the events that migrate; heavy events and whole groups that did not migrate widen them, and a chosen cut widens them by
   every pair of cuts that the events do not exclude. The verdict is `pass`, `fail` or `inconclusive` against declared tolerances; none has a default. **Limits**: a target needs many events: a
-  tolerance of 0.01 on the signal efficiency at 1% background needs roughly 30,000 to 60,000 background events, and coarse scores may never pass. Not run with the emulation of a real firmware project. <!-- OPEN-K: null and injection tests of selections trained on data --> <!-- OPEN-H: training side of OmniFold -->
+  tolerance of 0.01 on the signal efficiency at 1% background needs roughly 30,000 to 60,000 background events, and coarse scores may never pass. Not run with the emulation of a real firmware project.
+- hep-ml, new `scripts/weak_supervision_tests.py` repeats a weakly supervised selection (CWoLa with `train_bdt.py`, or a user command) on samples without signal and with injected signal.
+  The local z of the signal region comes from the fit of `core/stats/background_families.py`. Random scores test the fit, permuted features test the folds and give the width of z, and then the runs of
+  the chain are judged with an error rate of 1%: uniform p-values, mean above zero, spread above that of the reference. Verdicts: passed, failed (exit 1), inconclusive (exit 3), each with a reason;
+  a run that finds nothing with a power below 0.8 is inconclusive. Copies of events in different folds are refused. It has no option for data of a signal region, and all significances are local.
+  **Limits**: a pass needs about 90 runs with the defaults, and a pass with 100 runs does not exclude a spread of z 1.4 times that of the reference. Write the column `fold`: without it even a good chain mostly ends as
+  `fold-offset` with up to 200 runs. Shuffled fold labels are not detected. No event weights. Tested on synthetic samples only, not on recorded sidebands.
 - hep-ml, new page `references/detector-signal-ml.md` (waveforms, cluster and hit splitting, learned particle identification, digitization, deployment), linked from seven pages of hep-detector, with the
   asset `assets/waveform_regressor.py`: a small network with a predicted uncertainty on synthetic pulses, against the optimal filter, a template fit and the posterior mean. The page says where the
   filter is as good. **Limit**: outside the training domain and on channels that were not in training the predicted uncertainty is too small (coverage 59% to 62% for one sigma); the tool warns.

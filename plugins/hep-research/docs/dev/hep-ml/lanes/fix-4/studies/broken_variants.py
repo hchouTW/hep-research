@@ -17,6 +17,7 @@ VARIANTS = [
     ("P0 entry changed", "CHANGELOG.md", "an AUC near 0.5.", "an AUC near 0.6."),
     ("tool called unbuilt", "docs/capability-matrix.md", "planted sentinels,", "registered only, planted sentinels,"),
     ("parked tool promised", "skills/hep-ml/README.md", "- `sbi_diagnostics.py`:", "- `omnifold_train.py`:"),
+    ("wrong name of the tool of K", "CHANGELOG.md", "new `scripts/weak_supervision_tests.py`", "new `scripts/weak_supervision_test.py`"),
     ("wrong option in the README", "skills/hep-ml/README.md", "`--mode hash --salt`", "`--mode hash --salts`"),
     ("number changed", "VALIDATION.md", "0.4955 (0.0051)", "0.4965 (0.0051)"),
     ("condition left out", "VALIDATION.md", "| 1.089 |", "| met |"),

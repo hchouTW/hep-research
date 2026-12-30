@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 377313,
+   "bytes": 385629,
    "uncited": 0
   },
   "hep-review": {
@@ -4466,6 +4466,7 @@
     "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md",
     "skills/hep-ml/references/data-strategy.md",
     "skills/hep-ml/references/detector-signal-ml.md",
+    "skills/hep-ml/references/ml-analysis-training-and-data.md",
     "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
@@ -4769,7 +4770,7 @@
     "skills/hep-ml/references/serving-architecture.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "485e96cb0 2026-10-17"
+   "last_commit": "6b9a88edc 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/fast-simulation-validation.md",
@@ -4890,6 +4891,7 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
+    "skills/hep-ml/references/ml-analysis-training-and-data.md",
     "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
     "skills/hep-ml/references/ml-analysis.md",
     "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
@@ -4905,8 +4907,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 18520,
-   "lines": 190,
+   "bytes": 26807,
+   "lines": 271,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
@@ -4916,6 +4918,7 @@
     "skills/hep-ml/references/reproducibility.md",
     "skills/hep-ml/references/training-at-scale.md",
     "skills/hep-ml/scripts/check_training_inputs.py",
+    "skills/hep-ml/scripts/weak_supervision_tests.py",
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
@@ -4937,7 +4940,7 @@
     "tests/skills/hep_ml/test_lane_p1.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "786523be2 2026-12-29"
+   "last_commit": "6b9a88edc 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-weights.md",
@@ -4966,7 +4969,7 @@
   {
    "path": "skills/hep-ml/references/ml-analysis.md",
    "owner": "hep-ml",
-   "bytes": 8049,
+   "bytes": 8078,
    "lines": 90,
    "linked_from_skill_md": true,
    "cited_by": [

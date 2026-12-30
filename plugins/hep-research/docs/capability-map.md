@@ -64,6 +64,7 @@ session, so this map was rebuilt rather than copied; differences from the plan's
 | ml-generated-samples | Report on a generated sample against full simulation | hep-ml | tool | yes | WP-I |  |
 | ml-sbi-diagnostics | Diagnostics of posterior draws and ratio estimates | hep-ml | tool | yes | WP-J |  |
 | ml-quantized-comparison | Comparison of a quantized model with its original from two score files | hep-ml | tool | yes | WP-L |  |
+| ml-null-and-injection-tests | Null and injection tests of a selection trained on data | hep-ml | tool | yes | WP-K |  |
 | ml-detector-signals | Machine learning on detector signals, with a worked example on synthetic pulses | hep-ml | tool | yes | WP-P |  |
 | literature-verification | Literature and citation verification, read levels, literature records, planned claims to recheck | hep-citations | tool | yes | Com1 |  |
 | claims-to-results | Claims linked to results, manuscript checks, citations checked against literature records | hep-authoring | tool | yes | Com2 |  |
