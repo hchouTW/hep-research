@@ -842,6 +842,26 @@ class RefusalTests(TrainerCase):
         self.assertEqual(caught.exception.code, 2)
         self.assertIn("not one of", err.getvalue())
 
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "PyYAML not installed")
+    def test_options_with_several_values_in_the_configuration_file(self):
+        """A single value is a list of one, as on the command line; a wrong one is refused with the name of its key."""
+        path = self.dir / "c.yaml"
+        for text, key, expected in (("status: observed", "status", ["observed"]), ("status: [preliminary, observed]", "status", ["preliminary", "observed"]),
+                                    ("working_points: 0.4", "working_points", [0.4]), ("working_points: ['0.4', 0.6]", "working_points", [0.4, 0.6]),
+                                    ("missing-values: [-999, a=5]", "missing_values", ["-999", "a=5"])):
+            path.write_text(text)
+            with self.subTest(text=text):
+                self.assertEqual(getattr(train_classifier.parse_args(["--config", str(path)]), key), expected)
+        for text, message in (("status: wrong", "'status' in .*: 'wrong' is not one of"), ("status: [observed, 5]", "'status' in .*: 5 is not one of"),
+                              ("working_points: high", "'working_points' in .*: could not convert"), ("working_points: [[0.4]]", "'working_points' in ")):
+            path.write_text(text)
+            with self.subTest(text=text), self.assertRaises(SystemExit) as caught, contextlib.redirect_stderr(io.StringIO()) as err:
+                train_classifier.parse_args(["--config", str(path)])
+            self.assertEqual(caught.exception.code, 2)
+            self.assertRegex(err.getvalue(), message)
+        path.write_text("data:\n  status: observed\n")       # the built-in sample is synthetic
+        self.refused("'observed' cannot stand beside 'synthetic'", "--config", path)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -21,6 +21,7 @@ answers:
   FIX7-R2-m1: {done: "the colon test reads through bdt_inputs too; variant caught"}
   FIX7-S2-m1: {done: "the page names the maps for which the size of the offset error was measured", evidence: "<work root>/lanes/fix-7/review-2-stat"}
 review_3: {FIX7-R3-m1: "done: follow-ups of FIX-8, label check of train_classifier.py"}
+review_4: {FIX7-R4-m1: "done: --config of train_classifier.py, a single value for an option with several is a list of one"}
 merge_of_fix_8: {commit: 4d9ece6c3, by_hand: "ledger, advisories 140 and 141 of FIX-8 first, then 142 of FIX-7; the sidecar of inference.py holds the entries of both units"}
 found_beside_them: ["compare_quantized_scores.py and write_ml_artifact.py dropped labels or warnings of the calibration", "inference.py --run-summary-out had no label"]
 acceptance: {E1: met, E2: met, E3: met, E4: met, E5: not run (packages missing), W1: met, L1: met, L2: met, C1: met, N1: met on the score files of the review, V: "all caught, after two tests were made sharper"}

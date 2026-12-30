@@ -228,7 +228,7 @@ Software checks establish contract consistency only, not physical validity.
   - `assets/train_classifier.py`, other numbers: `--num-workers` is 0 by default (it was 2), and the order of the batches no longer depends on the workers. A run with the old default gets another order
     from the second epoch on and so other numbers for the same seed; the mean AUC over five seeds differed by 0.00006, the spread between seeds was 0.0043. A run with `--num-workers 0` keeps its numbers.
   - `assets/train_classifier.py`, **refused now**: a class label that is no whole number (1.7 was read as 1), a CSV file with blank lines inside or repeated column names, a feature named twice, the id or label
-    column among the features, sizes of 0, a dropout outside 0 to 1, an unknown `--device`, `--status observed` beside `synthetic` (the built-in sample has this label) or `asimov`. When a training starts, summary, scores and log of an earlier run in the same folder are removed.
+    column among the features, sizes of 0, a dropout outside 0 to 1, an unknown `--device`, `--status observed` beside `synthetic` (the built-in sample has this label) or `asimov`. In a `--config` file a single text or number for `status` or `working_points` is one value now; `status: observed` was split into letters. When a training starts, summary, scores and log of an earlier run in the same folder are removed.
   - `assets/inference.py`: scores of present checkpoints trained in fp32 do not change (up to 4,096 rows exactly, beyond that and with a calibration within 1e-6). **Refused now** (exit 2, nothing written):
 
     | Refused | Remedy |

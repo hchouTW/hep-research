@@ -242,8 +242,12 @@ def config_defaults(path: str, parser: argparse.ArgumentParser) -> dict:
             raise ValueError(f"unknown config key {key!r} in {path}")
         if dest in NAME_LISTS and isinstance(value, list):
             value = ",".join(map(str, value))
-        if dest == "missing_values" and value is not None:
-            value = [str(v) for v in (value if isinstance(value, list) else [value])]
+        if value is not None and (isinstance(options[dest], argparse._AppendAction) or options[dest].nargs == "+"):  # these hold a list
+            convert = str if dest == "missing_values" else options[dest].type or (lambda v: v)
+            try:
+                value = [convert(v) for v in (value if isinstance(value, list) else [value])]
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"config key {key!r} in {path}: {exc}") from None
         choices = options[dest].choices
         unknown = [v for v in (value if isinstance(value, list) else [value]) if choices and v not in choices]
         if unknown and value is not None:

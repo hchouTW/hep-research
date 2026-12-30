@@ -80,6 +80,8 @@ VARIANTS = [
      "if conflict := label_conflict(status_labels(args)):", "if conflict := None:"),
     ("label: the built-in sample is not looked at", TESTS + "test_train_classifier_tasks.RefusalTests.test_status_labels_that_no_artifact_can_carry", TRAINER,
      "if conflict := label_conflict(status_labels(args)):", "if conflict := label_conflict(args.status or []):"),
+    ("label: a text in the configuration file is split into letters", TESTS + "test_train_classifier_tasks.RefusalTests.test_options_with_several_values_in_the_configuration_file",
+     TRAINER, "(value if isinstance(value, list) else [value])]\n            except", "value]\n            except"),
     ("label: every pair with observed is refused", HAND + "test_labels_that_no_artifact_can_carry_are_refused_before_the_training", SHARED,
      'if "observed" in labels and simulated:', 'if "observed" in labels and len(labels) > 1:'),
     ("label: not in the export", LABELS, EXPORT, "labels = labels_of_the_run(src)", "labels = None"),
