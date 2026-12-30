@@ -4,6 +4,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PLUGIN = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PLUGIN))
@@ -138,6 +139,23 @@ class Rounds(unittest.TestCase):
         self.assertEqual([e[0] for e in ends], sorted(e[0] for e in ends))
         far = minima.explore(expand, first, {0: (0.0, 1.0)}, [0], [None], [None], lambda v: math.sqrt(2.0 * v))
         self.assertAlmostEqual(far[0][1][0], 8.0, delta=0.6)
+
+
+class OutOfRange(unittest.TestCase):
+    def test_a_slope_near_the_largest_double_is_outside_the_domain(self):
+        """The whitened slope overflows to inf and -inf, whose sum raised ValueError."""
+        curvature = [[1e-20 if a == b else 5e-21 for b in range(3)] for a in range(3)]
+        expand = minima.Differences(lambda x: 1e300 * math.fsum(x), curvature, [0, 1, 2])
+        self.assertEqual(expand([1.0, 1.0, 1.0]), (math.inf, None, None))
+
+    def test_products_that_overflow_with_finite_terms(self):
+        """Steep and level parameters together: each whitened slope is finite, its product with the matrix is not."""
+        curvature = [[1.0, 1e10, -1e10], [1e10, 4e20, 0.0], [-1e10, 0.0, 4e20]]
+        slopes = (1e299, 1e308, 1e308)
+        expand = minima.Differences(lambda x: math.fsum(s * v for s, v in zip(slopes, x)), curvature, [0, 1, 2])
+        expand.h = curvature
+        with mock.patch.object(expand, "_local", lambda x, fx: curvature):
+            self.assertEqual(expand([0.1, 0.1, 0.1])[1:], (None, None))
 
 
 if __name__ == "__main__":

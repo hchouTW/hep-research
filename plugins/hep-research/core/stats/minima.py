@@ -156,16 +156,21 @@ class Differences:
                         h[a][b] += y[a] * y[b] / sy - hs[a] * hs[b] / shs
         if not all(math.isfinite(v) for row in (*h, g) for v in row):
             return math.inf, None, None                 # out of the range of a double: as outside the domain
-        self.h, self.last = h, ([x[i] for i in self.free], g)
+        kept, self.h, self.last = (self.h, self.last), h, ([x[i] for i in self.free], g)
         try:
             low, _ = cholesky(self.h, "curvature", semidefinite=True)
         except LinAlgError:
             return fx, None, None
         if not all(low[a][a] > 0.0 for a in range(len(g))):
             return fx, None, None                       # singular within rounding
-        k, res = len(g), []
+        k = len(g)
+        res: list = []
         for a in range(k):
-            res.append((g[a] - math.fsum(low[a][b] * res[b] for b in range(a))) / low[a][a])
+            terms = [low[a][b] * res[b] for b in range(a)]
+            res.append((g[a] - math.fsum(terms)) / low[a][a] if all(map(math.isfinite, terms)) else math.inf)
+            if not math.isfinite(res[a]):               # likewise; the matrix of the last good point stays
+                self.h, self.last = kept
+                return math.inf, None, None
         return fx, [[low[b][a] for b in range(k)] for a in range(k)], res
 
 

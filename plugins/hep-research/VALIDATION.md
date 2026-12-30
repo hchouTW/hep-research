@@ -12219,3 +12219,30 @@ them with both variations on one side; tolerance 3 %. Same seeds, same time for 
 
 All wrong errors belong to fits with a nuisance within 0.001 of its kink. Wrong errors were as small as 0.08 times the smaller side. The other CI failure on macOS was a test: a line fit that cannot
 resolve its errors has the status `refused`, not `failed`.
+
+## HEPSTATS-TEMPLATE-PROFILE-ERRORS (2026-12-30, Slurm and login node, E6): lower and upper error of mu of a template fit
+
+The known limits of HEPSTATS-TEMPLATE-KINK-SIGMA: one number between two different sides of a kink, and more than half of the random fits on a kink without an error. `syst_templates.py fit` now gives
+`mu_errors` from the profile -ln L (rise 1/2) when the set has a piecewise interpolation. `sigma_mu` is unchanged; `two-errors` warns where the sides differ by more than 10 %.
+
+Judge: an own likelihood, minimized by SciPy (L-BFGS-B) from 2 or 3 starts on every combination of the sides of the kinks. An end is good when the rise there is 0.5 within 0.01 and no earlier end is
+seen at four points before it. Random sets as in HEPSTATS-TEMPLATE-KINK-SIGMA, `--poi-lower` 0 or -50, code of `fbbe5adb`.
+
+| | 1 to 3 nuisances | 3 to 5 nuisances |
+|---|---|---|
+| random sets | 49,366 | 9,475 |
+| ends given, good | 86,825 | 16,125 |
+| of these in fits without a Hessian error | 37,263 | 10,161 |
+| lower bound of mu reached first, right | 7,997 | 1,925 |
+| wrong | 0 | 0 |
+| no end given | 58 | 52 |
+| fit refused / mu at its bound, no errors given | 33 / 1,893 | 33 / 390 |
+| traceback | 0 | 1 |
+| time per set, mean / largest | 0.4 s / 17 s | 2.0 s / 86 s |
+
+An end is missing where a fit at fixed mu could not be certified (13 of the 110 looked at); such a result now has the warning `error-side-missing`. The traceback (`-inf + inf in fsum`) came from the
+shared search `core/stats/minima.py`, where a slope near the largest double overflowed; such a point now counts as outside the domain. That fault stopped a run, it gave no wrong number.
+Limits: synthetic sets with at most five nuisances; eight were only timed. The judge shares the assumption that the minima lie near its starts.
+
+Repeat with the final code (`5c80c050`), 8 of the 32 seeds, 15,044 random sets: 26,492 ends given and 2,463 lower bounds reached first, none wrong; 33 ends not given; no traceback; largest time 81 s.
+Full run of `5c80c050` on Slurm: 12 of 12 test parts pass, static part 31 pass, 0 fail, 2 skip.
