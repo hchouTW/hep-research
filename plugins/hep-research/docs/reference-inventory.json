@@ -5064,7 +5064,7 @@
     "skills/hep-ml/scripts/omnifold_train.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "20630c54c 2026-12-30"
+   "last_commit": "e1ab65cae 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",

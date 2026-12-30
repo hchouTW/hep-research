@@ -344,7 +344,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `ml-analysis.md` | hep-ml | 8.1 | yes | 28 | hep-detector, hep-measurement | 342d7920e 2026-12-30 |
 | `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | 9257d7b5d 2026-10-15 |
 | `multivariate-analysis-bdt-nn.md` | hep-ml | 37.3 | yes | 15 | hep-detector | 5de1c57a4 2026-12-29 |
-| `omnifold-training.md` | hep-ml | 20.7 | no | 4 | - | 20630c54c 2026-12-30 |
+| `omnifold-training.md` | hep-ml | 20.7 | no | 4 | - | e1ab65cae 2026-12-30 |
 | `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | 9257d7b5d 2026-10-15 |
 | `parallelism-strategy.md` | hep-ml | 3.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `particle-and-jet-architectures.md` | hep-ml | 8.5 | yes | 8 | - | 9257d7b5d 2026-10-15 |
