@@ -1,0 +1,15 @@
+unit: FIX-9
+status: ready for the review
+branch: task/hep-ml-fix-9
+base: 39751d474
+taken_in: {lane_H: 7fd14dec3, task_hep_ml: f14008415}   # FIX-7, JN-5 and interfaces version 9
+commits: {A1: fcbd38a3a, A3: fbe07aaa1, A5_quantile: ffdda4f5e, A2_and_rest_of_A5: 150842134, A4_tests: c965ff54a, writer: b1b16ab04}
+card_changes:
+  - "T1, before the first run of the repaired code: values below 1000 are unchanged bit by bit for tails from 1e-7 on only; closer to 1 the earlier sum loses digits"
+  - "added after the card on the coordinator's word: the warning of write_ml_artifact.py for a verdict that is no pass"
+parent_runs: "every evidence test was seen to fail by assertion on the parent commit of its fix and to pass on the fix; rows in VALIDATION.md"
+marker_and_type_faults: "repaired earlier on this branch (3c52b34bb, b1670f20e, dd6595a06); this unit adds tests, entries and advisories"
+broken_variants: {total: 36, caught: 36, unchanged_copy: passes}   # two were not caught at first: tests of very small values and of records of train_bdt.py were added; one was given the test that covers it
+stored_outputs: "examples/ml-classifier-to-inference: results.json and report.md are the same with the repaired domain check"
+core_hours: 0   # login node only; no Slurm job
+gates: not run

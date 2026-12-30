@@ -23254,6 +23254,979 @@
      ]
     }
    ]
+  },
+  {
+   "id": "SURROGATE-DOMAIN-UNITS",
+   "title": "The training-domain check dropped directions with less than 1e-10 of the largest variance in the units of the table, and took a feature whose spread is below 1e-9 for constant. One feature with a large spread (an energy in MeV) hid the correlations of the others, and queries far outside the training were called inside without a message. The axes are those of the correlation matrix now, a constant is judged by its own size, and dropped directions are named",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "domain check, units of the features"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_a_constant_is_judged_by_its_own_size",
+    "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_distance_against_scipy_with_one_feature_in_small_units",
+    "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_dropped_directions_are_named",
+    "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_ten_change_no_status",
+    "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_two_change_nothing",
+    "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_the_broken_relation_is_seen_in_every_unit",
+    "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_an_energy_in_small_units_hides_no_other_feature"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "features in single precision that obey an exact relation can still give false alarms: their rounding is larger than the tolerance of the relation",
+    "a record of an earlier version keeps its verdicts, with a warning; it is not repaired",
+    "a constant is recognized by a spread below 1e-9 of its size; one stored in mixed precision can have a larger spread"
+   ],
+   "note": "Present in the script since 2f919b667 (0.6.17), in the trainer and inference.py since 7011baaf8 (0.10.0), which took the method over from the script with ML-DOMAIN. For features of similar spread the verdicts are those of 0.99.1 and the distances agree within 1e-9 (test_features_of_similar_spread_keep_their_distances, passes on the parent). The tests of old records and of the new warnings call a new method and are errors on the parent; they are no evidence here. bdt_records.fit_domain_model (domain models of train_bdt.py) has axes of its own and was right. VALIDATION SURROGATE-DOMAIN-UNITS. Advisory SFA-2026-217.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_distance_against_scipy_with_one_feature_in_small_units",
+     "basis": "third-party",
+     "detail": "scipy.spatial.distance.mahalanobis with the inverse covariance of the same fit part, computed in units in which every spread is of order one",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "8f7be1e669ae0287511dd0de519d154a921e4e2f",
+    "fix": "fcbd38a3a69552ce7270ef129a7273d86e7c3cae",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_distance_against_scipy_with_one_feature_in_small_units",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SURROGATE-DOMAIN-UNITS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_the_broken_relation_is_seen_in_every_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SURROGATE-DOMAIN-UNITS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_two_change_nothing",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SURROGATE-DOMAIN-UNITS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_ten_change_no_status",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SURROGATE-DOMAIN-UNITS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_a_constant_is_judged_by_its_own_size",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SURROGATE-DOMAIN-UNITS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_dropped_directions_are_named",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SURROGATE-DOMAIN-UNITS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_an_energy_in_small_units_hides_no_other_feature",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "SURROGATE-DOMAIN-UNITS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::_Whitener",
+     "mutation": "revert",
+     "detail": "axes in the units of the table",
+     "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_a_constant_is_judged_by_its_own_size",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_distance_against_scipy_with_one_feature_in_small_units",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_dropped_directions_are_named",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_ten_change_no_status",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_two_change_nothing",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_the_broken_relation_is_seen_in_every_unit",
+      "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_an_energy_in_small_units_hides_no_other_feature"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::_Whitener",
+     "mutation": "revert",
+     "detail": "a constant is judged against 1",
+     "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_a_constant_is_judged_by_its_own_size",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_ten_change_no_status",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_two_change_nothing",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_the_broken_relation_is_seen_in_every_unit"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::_Whitener",
+     "mutation": "other",
+     "detail": "the spread of very small values vanishes",
+     "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_two_change_nothing"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::_Whitener",
+     "mutation": "other",
+     "detail": "residuals in the units of the table",
+     "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_ten_change_no_status",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_two_change_nothing"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::DomainModel.warnings",
+     "mutation": "other",
+     "detail": "no warning for a relation",
+     "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_dropped_directions_are_named",
+      "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_a_relation_between_features_is_named_by_every_tool"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::DomainModel.warnings",
+     "mutation": "other",
+     "detail": "an older record says nothing about dropped directions",
+     "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RecordsOfEarlierVersions::test_they_keep_their_verdicts_and_say_what_they_do_not_see",
+      "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_a_checkpoint_of_an_earlier_version_says_what_it_does_not_see"
+     ]
+    }
+   ],
+   "regression_of": [
+    "ML-DOMAIN"
+   ]
+  },
+  {
+   "id": "BEST-OF-N-LOWER-IS-BETTER",
+   "title": "best_of_n_difference of compare_model_runs.py compared the largest scores also when lower is better, so the worst runs, and the remark on best-of-N followed it. The best scores are compared now",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "compare_model_runs.py, best of n"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_a_score_and_its_negative_give_the_same_answer",
+    "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_against_numpy",
+    "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_every_pair_of_short_score_lists",
+    "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_the_advice_of_the_script"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [],
+   "note": "Present since the script exists (351029c0b, 0.3.0). Verdict, interval, p-value and the other fields did not use this number. The direction higher is better is the negative control: its values are unchanged. VALIDATION BEST-OF-N-LOWER-IS-BETTER. Advisory SFA-2026-218.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_every_pair_of_short_score_lists",
+     "basis": "exhaustive",
+     "detail": "all 6,400 pairs of score lists of length 2 and 3 with values 0 to 3, in both directions; the best score is the one that no other score of its list beats",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_against_numpy",
+     "basis": "third-party",
+     "detail": "differences of numpy.min and numpy.max, 200 pairs of lists of 2 to 8 normal scores",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "fcbd38a3a69552ce7270ef129a7273d86e7c3cae",
+    "fix": "fbe07aaa19b662810f49879d7047ec40ae9a1a4d",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_every_pair_of_short_score_lists",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BEST-OF-N-LOWER-IS-BETTER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_against_numpy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BEST-OF-N-LOWER-IS-BETTER",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_a_score_and_its_negative_give_the_same_answer",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BEST-OF-N-LOWER-IS-BETTER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_the_advice_of_the_script",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BEST-OF-N-LOWER-IS-BETTER",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::compare",
+     "mutation": "revert",
+     "detail": "best of n from the largest scores",
+     "killed_by": [
+      "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_a_score_and_its_negative_give_the_same_answer",
+      "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_against_numpy",
+      "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_every_pair_of_short_score_lists",
+      "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_the_advice_of_the_script"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::compare",
+     "mutation": "other",
+     "detail": "best of n from the smallest scores always",
+     "killed_by": [
+      "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_a_score_and_its_negative_give_the_same_answer",
+      "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_against_numpy",
+      "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_every_pair_of_short_score_lists",
+      "tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_the_advice_of_the_script"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "STUDENT-T-QUANTILE-RANGE",
+   "title": "student_t_quantile of compare_model_runs.py searched between -1000 and 1000 and returned the end of that range beyond it, so an interval of very few seeds at a high level was too narrow without a message. The far tail is computed from the tail probability now, and a level whose tail is below 1e-12 is refused",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "compare_model_runs.py, intervals at high levels"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_a_level_that_a_float_cannot_hold_is_refused",
+    "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_interval_of_two_seeds_at_a_high_level",
+    "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_against_the_integral_of_the_density",
+    "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_beyond_1000",
+    "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_far_tails_against_scipy",
+    "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_scales_like_its_tail"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "invariant",
+    "symbolic"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [],
+   "note": "Present since fd637dcc8 (0.10.0), the fix ML-SMALL-C10, which brought this quantile. Reached only with one degree of freedom (two pairs) and a level above 0.99936, or with fractional degrees of freedom near one in an unpaired comparison. On a grid of 11,182 quantiles inside the old range and with tails above 1e-7 the values are the same bit by bit (15 degrees of freedom from 1 to 10,000). VALIDATION STUDENT-T-QUANTILE-RANGE. Advisory SFA-2026-221.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_far_tails_against_scipy",
+     "basis": "third-party",
+     "detail": "scipy.stats.t.isf for nine degrees of freedom from 1 to 60 and tails from 0.4 to 1.1e-12",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "symbolic",
+     "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_against_the_integral_of_the_density",
+     "basis": "third-party",
+     "detail": "SymPy integrates the density of its own StudentT from the quantile to infinity, 1 to 6 degrees of freedom; the integral is the tail probability",
+     "requires": {
+      "core": [
+       "numpy",
+       "sympy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "fbe07aaa19b662810f49879d7047ec40ae9a1a4d",
+    "fix": "ffdda4f5e425ade7e98e072a47b3a94891cb6f1e",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_far_tails_against_scipy",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STUDENT-T-QUANTILE-RANGE",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_against_the_integral_of_the_density",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STUDENT-T-QUANTILE-RANGE",
+     "requires": {
+      "core": [
+       "numpy",
+       "sympy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_beyond_1000",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STUDENT-T-QUANTILE-RANGE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_scales_like_its_tail",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STUDENT-T-QUANTILE-RANGE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_interval_of_two_seeds_at_a_high_level",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STUDENT-T-QUANTILE-RANGE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_a_level_that_a_float_cannot_hold_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "STUDENT-T-QUANTILE-RANGE",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::student_t_quantile",
+     "mutation": "revert",
+     "detail": "the quantile ends at 1000",
+     "killed_by": [
+      "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_interval_of_two_seeds_at_a_high_level",
+      "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_against_the_integral_of_the_density",
+      "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_beyond_1000",
+      "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_far_tails_against_scipy",
+      "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_scales_like_its_tail"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::student_t_quantile",
+     "mutation": "other",
+     "detail": "the far quantile without its sign",
+     "killed_by": [
+      "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_beyond_1000"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/compare_model_runs.py::student_t_quantile",
+     "mutation": "other",
+     "detail": "a tail that a float cannot hold is taken",
+     "killed_by": [
+      "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_a_level_that_a_float_cannot_hold_is_refused"
+     ]
+    }
+   ],
+   "regression_of": [
+    "ML-SMALL-C10"
+   ]
+  },
+  {
+   "id": "BDT-MARKER-SINGLE-PRECISION",
+   "title": "train_bdt.py compared a number declared in missing_values in double precision with the column. In a single-precision column a marker such as -999.1 is stored as another number, so the marked values were trained and scored as values, with status ok and no warning. Both forms of the marker are missing now, and the run warns",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "train_bdt.py, markers in single precision"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_marker_with_one_decimal",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_markers_against_the_missing_argument_of_xgboost",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_precision_of_the_column_does_not_matter"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "the xgboost backend only; the reading is the same for scikit-learn"
+   ],
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1. Markers that single precision holds exactly (-999, -1) and double columns were right. The follow-up moved the rule into the shared reader. VALIDATION and this entry were added after the fix. VALIDATION BDT-MARKER-SINGLE-PRECISION. Advisory SFA-2026-219.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_marker_with_one_decimal",
+     "basis": "exhaustive",
+     "detail": "all 198 markers from -9.9 to 9.9 with one decimal, each in its own feature, in a single and in a double column; by construction the scores are those of the table with NaN in the same places",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_markers_against_the_missing_argument_of_xgboost",
+     "basis": "third-party",
+     "detail": "the saved fold models of the run, evaluated by XGBoost with its own argument missing= on the table with markers",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "a5cc302a1229c8f3702c708e6bbcc608c4a7f88c",
+    "fix": "3c52b34bbe4ab39ea4dd11165839f171c7e133b8",
+    "follow_up": [
+     "59cff042ad9a10c7779a813936dd6f0304661b55"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_marker_with_one_decimal",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-MARKER-SINGLE-PRECISION",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_markers_against_the_missing_argument_of_xgboost",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-MARKER-SINGLE-PRECISION",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_precision_of_the_column_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-MARKER-SINGLE-PRECISION",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/assets/table_reader.py::sentinel_forms",
+     "mutation": "revert",
+     "detail": "only the marker as written",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_marker_with_one_decimal",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_markers_against_the_missing_argument_of_xgboost",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_precision_of_the_column_does_not_matter"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/bdt_inputs.py::mark_missing",
+     "mutation": "other",
+     "detail": "the neighbours of a marker count as missing",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_markers_against_the_missing_argument_of_xgboost"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BDT-MARKER-LIST-IGNORED",
+   "title": "train_bdt.py ignored missing_values that was a list or a text instead of a map from features to numbers. The markers were trained and scored as values, with status ok and no warning. Such a configuration is refused now",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "train_bdt.py, missing_values that is no map"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_missing_values_of_every_other_kind_is_refused",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_no_run_scores_a_listed_marker_as_a_number",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_number_that_marks_a_missing_value_does_not_matter"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "an empty list and an empty text are still taken: they declare no marker"
+   ],
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1 for a list and a text. A number, true or false ended with a traceback there. VALIDATION BDT-MARKER-LIST-IGNORED. Advisory SFA-2026-219.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_missing_values_of_every_other_kind_is_refused",
+     "basis": "exhaustive",
+     "detail": "every kind of JSON value that is no map (list of numbers, pairs, maps or texts, text, number, true, false); only a map names the feature of a marker, so each must be refused",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_no_run_scores_a_listed_marker_as_a_number",
+     "basis": "third-party",
+     "detail": "a run with status ok must have the scores that XGBoost gives with its own argument missing=, for a map, a list, pairs and a text",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "e645a5782fb6629e6514d1a73d4fa01646cc3c70",
+    "fix": "b1670f20e637a4809d7b66847085fbed1f848b99",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_missing_values_of_every_other_kind_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-MARKER-LIST-IGNORED",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_no_run_scores_a_listed_marker_as_a_number",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-MARKER-LIST-IGNORED",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_number_that_marks_a_missing_value_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-MARKER-LIST-IGNORED",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/assets/bdt_inputs.py::check_config",
+     "mutation": "revert",
+     "detail": "missing_values that is no map is ignored",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_missing_values_of_every_other_kind_is_refused",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_no_run_scores_a_listed_marker_as_a_number",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_number_that_marks_a_missing_value_does_not_matter"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BDT-PARQUET-PART-TYPES",
+   "title": "train_bdt.py read a Parquet folder with the column types of its first part. Values of the other parts were rounded to a narrower type without a message, so the model was trained and scored on other numbers. A part whose conversion can change values is refused now",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "train_bdt.py, Parquet parts of different types"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_pair_of_number_types",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_stored_values",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_order_of_the_parts_does_not_matter"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "the oracles need pyarrow too, which the vocabulary of requires does not know; the required bdt-backend job installs it",
+    "double to single precision is refused although it changes no score with xgboost, which uses single precision itself"
+   ],
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1: with a first part in half precision, a feature near 1000 and a separation of 0.2, the AUC went from 0.997 to 0.560 with status ok. The follow-up covers integers beside half precision. VALIDATION BDT-PARQUET-PART-TYPES. Advisory SFA-2026-220.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_pair_of_number_types",
+     "basis": "exhaustive",
+     "detail": "all 25 pairs of half, single and double precision and 16-bit and 64-bit integers for the two parts of a folder, values near 1000; the scores are those of the same values in double precision, or the run is refused",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_stored_values",
+     "basis": "third-party",
+     "detail": "each part read on its own by pyarrow.parquet.read_table and scored by XGBoost with the saved fold models",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "ef6355e9c38cc1fa221f73c9065e35cd1a7582c0",
+    "fix": "dd6595a06fcf76bd055acf9331ec586cb1d410b2",
+    "follow_up": [
+     "cdaa1b30caf60882bf6b331ae94f679540f8956f"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_pair_of_number_types",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-PARQUET-PART-TYPES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_stored_values",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-PARQUET-PART-TYPES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_order_of_the_parts_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-PARQUET-PART-TYPES",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/assets/table_reader.py::parquet_batches",
+     "mutation": "revert",
+     "detail": "parts are cast to the first type",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_pair_of_number_types",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_stored_values",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_order_of_the_parts_does_not_matter"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/table_reader.py::_keeps_values",
+     "mutation": "other",
+     "detail": "a wider floating-point part is taken",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_pair_of_number_types",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_stored_values",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_order_of_the_parts_does_not_matter"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/table_reader.py::_keeps_values",
+     "mutation": "other",
+     "detail": "an integer part is cast to half precision",
+     "killed_by": [
+      "tests/skills/hep_ml/test_table_reader_columnar.py::ParquetTests::test_parts_with_other_types"
+     ]
+    }
+   ]
   }
  ],
  "documentation_fixes": [

@@ -101,6 +101,8 @@ class SmallSeedComparisonTests(unittest.TestCase):
                 p = 1.0 - q
                 with self.subTest(df=df, q=q):
                     self.assertAlmostEqual(cmr.student_t_quantile(p, df) / stats.t.isf(1.0 - p, df), 1.0, delta=1e-8)
+        for df, q in ((1, 1e-4), (1.3, 1e-6), (3, 1e-9 / 1.5)):  # negative control: the end of the range before the fix would not pass here
+            self.assertLess(1000.0 / stats.t.isf(q, df), 1 - 1e-3)
 
     def test_student_t_quantile_scales_like_its_tail(self):
         """Invariant of a power-law tail: with df degrees of freedom a tail 100 times smaller lies 100^(1/df) times further out."""

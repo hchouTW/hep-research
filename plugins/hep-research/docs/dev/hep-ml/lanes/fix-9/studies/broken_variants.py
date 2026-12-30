@@ -52,7 +52,7 @@ VARIANTS = [
     ("revert: missing_values that is no map is ignored", INPUTS, 'raise InputError("missing_values must map features to numbers")', 'cfg["missing_values"] = {}', LISTS),
     ("revert: parts are cast to the first type", READER, "if not _keeps_values(stored, common) and fragment.count_rows():", "if False:", PARTS),
     ("a wider floating-point part is taken", READER, "return stored.bit_width <= common.bit_width", "return True", PARTS),
-    ("an integer part is cast to half precision", READER, "return stored.bit_width == 8", "return True", PARTS),
+    ("an integer part is cast to half precision", READER, "return stored.bit_width == 8", "return True", "test_table_reader_columnar.ParquetTests.test_parts_with_other_types"),
     ("a regression says signed weights", WEIGHTS, 'int(neg.sum()), state["regression"])', "int(neg.sum()))", REGRESSION),
     ("the record of a regression says signed weights", WEIGHTS, '"absolute values of the physical weights" if state["regression"] else ', "", REGRESSION),
     ("the two mean biases are not compared", EVALUATION, "if warning := signed_bias_warning(", "if False and signed_bias_warning(", REGRESSION),

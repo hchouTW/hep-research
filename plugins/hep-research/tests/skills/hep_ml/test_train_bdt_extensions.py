@@ -472,6 +472,9 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
             code, said, score, *_ = self.train(self.table(f"{kind}.npz", label, columns), names, missing_values=dict(zip(names, markers)))
             self.assertEqual(code, 0, said)
             self.assertEqual(score.tolist(), expected.tolist(), kind)
+            if kind == "f4":  # negative control: the markers as numbers, as before the fix, are seen
+                _, _, numbers, *_ = self.train(self.folder / "f4.npz", names)
+                self.assertGreater(np.abs(numbers - expected).max(), 0.01)
 
     def test_markers_against_the_missing_argument_of_xgboost(self):
         """Third party: DMatrix(missing=...) with the marker as the column holds it. A value next to the marker is a value."""
@@ -530,6 +533,9 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
                     self.assertEqual(code, 0 if isinstance(value, dict) else code, said)
                     if code == 0:
                         np.testing.assert_allclose(score, self.by_xgboost(out, fold, x, marker), rtol=0, atol=1e-6)
+                        right = score
+            _, _, score, *_ = self.train(data, ["f0", "f1"])  # negative control: the marker as a number, as before the fix, is seen
+            self.assertGreater(np.abs(score - right).max(), 0.01)
 
     def test_the_number_that_marks_a_missing_value_does_not_matter(self):
         """Invariant: another marker in the table and in the configuration changes no score, in every form that a run accepts."""
@@ -613,6 +619,8 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
                 if code == 0:
                     stored = np.concatenate([parquet.read_table(p)["f0"].to_numpy().astype("f8") for p in sorted(folder.iterdir())])
                     np.testing.assert_allclose(score, self.by_xgboost(out, fold, stored[:, None]), rtol=0, atol=1e-6)
+                    # negative control: every value in half precision, as before the fix with such a first part, is seen
+                    self.assertGreater(np.abs(score - self.by_xgboost(out, fold, stored.astype("f2").astype("f8")[:, None])).max(), 0.01)
 
 
 class ExternalScores(unittest.TestCase):

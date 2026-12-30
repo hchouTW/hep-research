@@ -9261,6 +9261,121 @@ The run and `apply_bdt.py` always used the rounds up to the best one; their outp
 
 Passing checks show software consistency, not physical validity.
 
+## SURROGATE-DOMAIN-UNITS (2026-12-30, E6): sci-fix, domain check, units of the features
+
+Parent `8f7be1e66`, fix `fcbd38a3a`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_distance_against_scipy_with_one_feature_in_small_units` | independent-implementation | fail (AssertionError: 3.244783 != np.float64(5.358207609199711) within 2e-06 delta (np.float64(2.1134246091997113) difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_the_broken_relation_is_seen_in_every_unit` | check | fail (AssertionError: Lists differ: ['inside', 'inside', 'inside', 'inside', 'inside', 'inside'] != ['outside', 'outside', 'outside', 'outside', 'outside', ) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_two_change_nothing` | check | fail (AssertionError: Items in the first set but not the second:) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_ten_change_no_status` | check | fail (AssertionError: Lists differ: ['ins[192 chars]e', 'inside', 'inside', 'inside', 'inside', 'i[1392 chars]ide'] != ['ins[192 chars]e', 'outside', 'insid) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_a_constant_is_judged_by_its_own_size` | check | fail (AssertionError: Lists differ: ['charge', 'time'] != ['charge']) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_dropped_directions_are_named` | check | fail (AssertionError: 5 != 2) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_an_energy_in_small_units_hides_no_other_feature` | check | fail (AssertionError: Lists differ: ['0',[392 chars]0', '1', '0', '0', '0', '0', '0', '0', '0', '0[5552 chars] '0'] != ['0',[392 chars]0', '0', '0', '0', '0) | pass | no | E6 |
+
+- mutant (revert), axes in the units of the table: killed by 7 test(s)
+- mutant (revert), a constant is judged against 1: killed by 4 test(s)
+- mutant (other), the spread of very small values vanishes: killed by 1 test(s)
+- mutant (other), residuals in the units of the table: killed by 2 test(s)
+- mutant (other), no warning for a relation: killed by 2 test(s)
+- mutant (other), an older record says nothing about dropped directions: killed by 2 test(s)
+
+Present in the script since 2f919b667 (0.6.17), in the trainer and inference.py since 7011baaf8 (0.10.0), which took the method over from the script with ML-DOMAIN. For features of similar spread the verdicts are those of 0.99.1 and the distances agree within 1e-9 (test_features_of_similar_spread_keep_their_distances, passes on the parent). The tests of old records and of the new warnings call a new method and are errors on the parent; they are no evidence here. bdt_records.fit_domain_model (domain models of train_bdt.py) has axes of its own and was right. Advisory SFA-2026-217.
+
+Passing checks show software consistency, not physical validity.
+
+## BEST-OF-N-LOWER-IS-BETTER (2026-12-30, E6): sci-fix, compare_model_runs.py, best of n
+
+Parent `fcbd38a3a`, fix `fbe07aaa1`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_every_pair_of_short_score_lists` | exhaustive | fail (AssertionError: Lists differ: [((0, 0), (0, 1)), ((0, 0), (0, 2)), ((0, [104065 chars] 2))] != []) | pass | no | E6 |
+| `tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_against_numpy` | independent-implementation | fail (AssertionError: -3.6317608655282765 != np.float64(-2.0428247237809716) within 1e-12 delta (np.float64(1.588936141747305) difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_a_score_and_its_negative_give_the_same_answer` | check | fail (AssertionError: 0.7478276634315603 != -0.08754074024179115 within 1e-12 delta (0.8353684036733514 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_the_advice_of_the_script` | check | fail (AssertionError: 3.8 != 0) | pass | no | E6 |
+
+- mutant (revert), best of n from the largest scores: killed by 4 test(s)
+- mutant (other), best of n from the smallest scores always: killed by 4 test(s)
+
+Present since the script exists (351029c0b, 0.3.0). Verdict, interval, p-value and the other fields did not use this number. The direction higher is better is the negative control: its values are unchanged. Advisory SFA-2026-218.
+
+Passing checks show software consistency, not physical validity.
+
+## STUDENT-T-QUANTILE-RANGE (2026-12-30, E6): sci-fix, compare_model_runs.py, intervals at high levels
+
+Parent `fbe07aaa1`, fix `ffdda4f5e`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_far_tails_against_scipy` | independent-implementation | fail (AssertionError: np.float64(0.31415927569437063) != 1.0 within 1e-08 delta (np.float64(0.6858407243056294) difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_against_the_integral_of_the_density` | symbolic | fail (AssertionError: 6.36619560161188 != 1.0 within 1e-07 delta (5.36619560161188 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_beyond_1000` | check | fail (AssertionError: 0.15707963397140057 != 1.0 within 1e-08 delta (0.8429203660285994 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_scales_like_its_tail` | check | fail (AssertionError: 0.01 != 1.0 within 0.001 delta (0.99 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_interval_of_two_seeds_at_a_high_level` | check | fail (AssertionError: 0.15707963397140062 != 1.0 within 1e-08 delta (0.8429203660285993 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_a_level_that_a_float_cannot_hold_is_refused` | check | fail (AssertionError: ValueError not raised) | pass | no | E6 |
+
+- mutant (revert), the quantile ends at 1000: killed by 5 test(s)
+- mutant (other), the far quantile without its sign: killed by 1 test(s)
+- mutant (other), a tail that a float cannot hold is taken: killed by 1 test(s)
+
+Present since fd637dcc8 (0.10.0), the fix ML-SMALL-C10, which brought this quantile. Reached only with one degree of freedom (two pairs) and a level above 0.99936, or with fractional degrees of freedom near one in an unpaired comparison. On a grid of 11,182 quantiles inside the old range and with tails above 1e-7 the values are the same bit by bit (15 degrees of freedom from 1 to 10,000). Advisory SFA-2026-221.
+
+Passing checks show software consistency, not physical validity.
+
+## BDT-MARKER-SINGLE-PRECISION (2026-12-30, E6): sci-fix, train_bdt.py, markers in single precision
+
+Parent `a5cc302a1`, fix `3c52b34bb`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_marker_with_one_decimal` | exhaustive | fail (AssertionError: Lists differ: [0.2461848258972168, 0.9844335317611694, 0.2[12086 chars]1694] != [0.10935552418231964, 0.9853097796440125, 0.[12242 cha) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_markers_against_the_missing_argument_of_xgboost` | independent-implementation | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-06 -999.1 Mismatched elements: 404 / 600 (67.3%)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_precision_of_the_column_does_not_matter` | check | fail (AssertionError: Lists differ: [0.46455809473991394, 0.41829830408096313, 0[12008 chars]0002] != [0.5543962121009827, 0.4763195812702179, 0.5[11989 cha) | pass | no | E6 |
+
+- mutant (revert), only the marker as written: killed by 3 test(s)
+- mutant (other), the neighbours of a marker count as missing: killed by 1 test(s)
+
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1. Markers that single precision holds exactly (-999, -1) and double columns were right. The follow-up moved the rule into the shared reader. VALIDATION and this entry were added after the fix. Advisory SFA-2026-219.
+
+Passing checks show software consistency, not physical validity.
+
+## BDT-MARKER-LIST-IGNORED (2026-12-30, E6): sci-fix, train_bdt.py, missing_values that is no map
+
+Parent `e645a5782`, fix `b1670f20e`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_missing_values_of_every_other_kind_is_refused` | exhaustive | fail (AssertionError: 0 != 2 : {'status': 'ok', 'status_label': 'synthetic', 'inputs': {'data': '/tmp/tmpaq4ivu2y/m.npz', 'config': '/tmp/tmpaq4ivu2y/c.json) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_no_run_scores_a_listed_marker_as_a_number` | independent-implementation | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-06) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_number_that_marks_a_missing_value_does_not_matter` | check | fail (AssertionError: Lists differ: [0.3479166328907013, 0.38207879662513733, 0.8[12003 chars]4197] != [0.38305604457855225, 0.5144897699356079, 0.7[12013 c) | pass | no | E6 |
+
+- mutant (revert), missing_values that is no map is ignored: killed by 3 test(s)
+
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1 for a list and a text. A number, true or false ended with a traceback there. Advisory SFA-2026-219.
+
+Passing checks show software consistency, not physical validity.
+
+## BDT-PARQUET-PART-TYPES (2026-12-30, E6): sci-fix, train_bdt.py, Parquet parts of different types
+
+Parent `ef6355e9c`, fix `dd6595a06`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_pair_of_number_types` | exhaustive | fail (AssertionError: Lists differ: [0.39073359966278076, 0.3131854832172394, 0.7[12021 chars]2394] != [0.3519259989261627, 0.30602172017097473, 0.7[12196 c) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_stored_values` | independent-implementation | fail (AssertionError: 0 != 2 : {'status': 'ok', 'status_label': 'synthetic', 'inputs': {'data': '/tmp/tmpz5towrao/s_f2_f8.parquet', 'config': '/tmp/tmpz5tow) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_order_of_the_parts_does_not_matter` | check | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-05 ('f2', 'f8') Mismatched elements: 600 / 600 (100%)) | pass | no | E6 |
+
+- mutant (revert), parts are cast to the first type: killed by 3 test(s)
+- mutant (other), a wider floating-point part is taken: killed by 3 test(s)
+- mutant (other), an integer part is cast to half precision: killed by 1 test(s)
+
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1: with a first part in half precision, a feature near 1000 and a separation of 0.2, the AUC went from 0.997 to 0.560 with status ok. The follow-up covers integers beside half precision. Advisory SFA-2026-220.
+
+Passing checks show software consistency, not physical validity.
+
 ## HEP-ML-STRENGTHENING (2026-12-28, E6): new tools and wider trainers of hep-ml
 
 All samples are SYNTHETIC. Environment: Linux (EL9) shared cluster, Python 3.13, NumPy 2.4.6, SciPy 1.17.1, xgboost 3.4.1, scikit-learn 1.9.1, PyTorch 2.14.1 on CPU,

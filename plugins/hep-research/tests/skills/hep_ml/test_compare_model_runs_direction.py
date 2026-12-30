@@ -69,6 +69,9 @@ class BestOfNTests(unittest.TestCase):
             wrong = [(b, v) for b in lists for v in lists
                      if self.difference(b, v, lower) != (best[b] - best[v] if lower else best[v] - best[b])]
             self.assertEqual(wrong, [], f"lower_is_better={lower}")
+            # negative control: the rule before the fix, the largest score in both directions
+            earlier = sum((max(b) - max(v) if lower else max(v) - max(b)) != (best[b] - best[v] if lower else best[v] - best[b]) for b in lists for v in lists)
+            self.assertEqual(earlier > 0, lower)
 
     def test_against_numpy(self):
         try:

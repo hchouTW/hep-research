@@ -84,18 +84,18 @@ Software checks establish contract consistency only, not physical validity.
   `best_iteration` used them all. **Changed results**: every export (JSON, UBJSON, ONNX, TMVA) of a model trained with `early_stopping_rounds`; in the synthetic
   samples of the tests the scores differed by up to 0.16 for a run of `train_bdt.py` and 0.26 for a small model. Models without early stopping are exported as before. The output field `rounds` gives the numbers.
   Export such models again. Not run: conversion by the real onnxmltools and ROOT packages, which were not installed; stand-ins check which model they are given.
-- sci-fix SURROGATE-DOMAIN-UNITS (S2, advisory SFA-2026-143; affected since 0.6.17, the network trainer and `inference.py` since 0.10.0): the training-domain check of
+- sci-fix SURROGATE-DOMAIN-UNITS (S2, advisory SFA-2026-217; affected since 0.6.17, the network trainer and `inference.py` since 0.10.0): the training-domain check of
   `check_surrogate_domain.py`, `train_classifier.py`, `train_emulator.py`, `waveform_regressor.py` and `inference.py` does not depend on the units of the features. Before, one feature with a large spread (an energy in MeV, about
   1e5 times the spread of the others) hid the correlations of all the others, and a feature that is small in its unit counted as constant, so points far outside the training were `inside`, without a message.
   **Changed verdicts**: new models with features of very different spread; with similar spreads verdicts stay and distances agree within rounding. New `warnings` name the features in an exact relation. A checkpoint
   or emulator of an earlier version keeps its verdicts, because its thresholds belong to its axes, and gives a warning that names the features to which it is nearly blind: train again then.
-- sci-fix BEST-OF-N-LOWER-IS-BETTER (S1, advisory SFA-2026-144; affected since 0.3.0): `best_of_n_difference` of `compare_model_runs.py` compares the smallest scores with `--lower-is-better`; it compared the
+- sci-fix BEST-OF-N-LOWER-IS-BETTER (S1, advisory SFA-2026-218; affected since 0.3.0): `best_of_n_difference` of `compare_model_runs.py` compares the smallest scores with `--lower-is-better`; it compared the
   largest, so the worst ones. **Changed results**: this field and the remark on best-of-N; verdict, interval and p-value did not use it.
-- sci-fix BDT-MARKER-SINGLE-PRECISION and BDT-MARKER-LIST-IGNORED (S1, advisory SFA-2026-145; affected since 0.14.0): `train_bdt.py` takes a declared marker such as -999.1 as missing in a single-precision column
+- sci-fix BDT-MARKER-SINGLE-PRECISION and BDT-MARKER-LIST-IGNORED (S1, advisory SFA-2026-219; affected since 0.14.0): `train_bdt.py` takes a declared marker such as -999.1 as missing in a single-precision column
   too, and refuses `missing_values` that is no map. Before, the marked values were trained and scored as numbers, with status `ok`. **Changed results**: every such run; in a synthetic sample scores moved by up to 0.29.
-- sci-fix BDT-PARQUET-PART-TYPES (S1, advisory SFA-2026-146; affected since 0.14.0): `train_bdt.py` refuses a Parquet folder whose parts store a needed column in different types when the type of the first part
+- sci-fix BDT-PARQUET-PART-TYPES (S1, advisory SFA-2026-220; affected since 0.14.0): `train_bdt.py` refuses a Parquet folder whose parts store a needed column in different types when the type of the first part
   cannot hold the values of the others. Before, they were rounded without a message: with a first part in half precision and values near 1000 the AUC of a synthetic sample fell from 0.997 to 0.560. Write the parts with one type.
-- sci-fix STUDENT-T-QUANTILE-RANGE (S1, advisory SFA-2026-147; affected since 0.10.0): the interval of `compare_model_runs.py` for few seeds does not stop at 1000 standard errors. **Changed results**: two pairs of seeds (one degree of freedom)
+- sci-fix STUDENT-T-QUANTILE-RANGE (S1, advisory SFA-2026-221; affected since 0.10.0): the interval of `compare_model_runs.py` for few seeds does not stop at 1000 standard errors. **Changed results**: two pairs of seeds (one degree of freedom)
   with a level above 0.99936; at 0.9999 the interval was 6.4 times too narrow. Other levels keep every digit. A level whose tail is below 1e-12 is refused.
 <!-- HEP-ML-STRENGTHENING begin -->
 - hep-ml: `scripts/domain_shift_report.py` names a column that looks like event weights when `--weight-column` is not given (`notes`), and the block for the `ml-artifact` holds
