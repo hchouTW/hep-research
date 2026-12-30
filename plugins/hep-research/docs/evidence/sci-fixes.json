@@ -40894,7 +40894,12 @@
       "tests/skills/hep_ml/test_train_bdt.py::XgboostBackend::test_the_warning_uses_the_selected_point"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-30",
+    "scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "BDT-ASIMOV-TIED-SCORES",
@@ -41059,7 +41064,12 @@
       "tests/skills/hep_ml/test_train_bdt.py::AsimovSelection::test_the_minimum_background_n_eff_acts_in_the_selection"
      ]
     }
-   ]
+   ],
+   "review": {
+    "by": "maintainer (hchouTW)",
+    "date": "2026-12-30",
+    "scope": "whole entry; S1, C4 D3, accepted as recorded with the stated gaps"
+   }
   },
   {
    "id": "BDT-EVENT-KEY-FORM",
