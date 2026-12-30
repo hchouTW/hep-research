@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "scripts"))  # check_surrogate_domain.DomainModel: one domain method (PML-WP0.7)
 from hep_metrics import cell_resample  # noqa: E402
-from table_reader import TableError, is_sentinel, read_table, table_columns  # noqa: E402
+from table_reader import TableError, is_sentinel, iter_table, read_table, table_columns  # noqa: E402
 
 CHECK_SCRIPT = HERE.parent / "scripts" / "check_split_integrity.py"
 SPLITS = ("train", "val", "test")
@@ -156,6 +156,23 @@ def stored_particles(table: dict, particle_features: list[str], mask_column: str
     return np.stack(columns, axis=2).astype(np.float64), mask
 
 
+def unused_masks(path, header: list[str], used, tree=None) -> list[str]:
+    """Columns that look like a particle mask nobody named: "mask" in the name and several values of 0 or 1 per row (looked at in
+    the first rows). A model that ignores such a column takes padding for real particles."""
+    def holds_flags(name):
+        try:
+            column = next(iter_table(path, [name], as_stored=[name], chunk_rows=1000, tree=tree))[name]
+        except TableError:  # of a kind that no particle column has either
+            return False
+        if column.dtype == object:  # a list column, one array per row
+            cells = [np.asarray(cell) for cell in column if isinstance(cell, (list, tuple, np.ndarray))]
+            column = np.concatenate(cells) if cells and all(c.ndim == 1 for c in cells) else np.empty(0, dtype=object)
+        elif column.ndim != 2:
+            return False
+        return column.size > 0 and column.dtype.kind in "biuf" and bool(np.isin(column, (0, 1)).all())
+    return [c for c in header if "mask" in c.lower() and c not in used and holds_flags(c)]
+
+
 def _numbers_per_event(path, table: dict, names: list[str]) -> np.ndarray:
     wrong = [name for name in names if table[name].ndim != 1 or table[name].dtype == object]
     if wrong:
@@ -172,7 +189,8 @@ def read_events(path, manifest, *, id_column="id", label_column="label", weight_
     features and label_names are lists (default: every other column; background and signal, or class_<i>). Returns
     {"ids", "x" [N, F], "y" [N], "w" [N], "features", "labels", "units", "weight_source", "grouping_key", "manifest",
     "task"}. task "regression": label_column is the numeric target, "y" is float64 and "labels" holds its name.
-    particle_features: particle columns of a set model (stored_particles), with "particles" and "mask" in the result;
+    particle_features: particle columns of a set model (stored_particles), with "particles" and "mask" in the result,
+    "particles_stored_as" (lists or arrays) and "unused_masks", the columns that look like a mask when none is named;
     features are then the event features, none by default. protected_column: read into "protected", not a feature unless
     features names it. parameter_columns: features whose value may be anything finite or not in background events, because
     draw_background_parameters replaces it. tree: the tree of a ROOT file.
@@ -243,6 +261,8 @@ def read_events(path, manifest, *, id_column="id", label_column="label", weight_
             raise InputError(f"{path}: non-finite value of the protected column {protected_column!r}")
     if particle_names:
         events["particles"], events["mask"] = stored_particles(table, particle_names, mask_column, path)
+        events["particles_stored_as"] = "lists" if table[particle_names[0]].dtype == object else "arrays"
+        events["unused_masks"] = [] if mask_column else unused_masks(path, header, wanted, tree)
         _particle_arrays(events["particles"], events["mask"], particle_names)  # refuses non-finite particles
     return events
 

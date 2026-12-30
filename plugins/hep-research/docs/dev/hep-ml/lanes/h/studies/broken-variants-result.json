@@ -1,0 +1,565 @@
+{
+ "variants": 92,
+ "caught": 91,
+ "missed": [
+  "added background with a free scale"
+ ],
+ "control": {
+  "caught": false,
+  "by": [],
+  "control_passes": true,
+  "tail": "........................................................\n----------------------------------------------------------------------\nRan 56 tests in 86.347s\n\nOK\n"
+ },
+ "results": {
+  "a missing declaration gets a default": {
+   "caught": true,
+   "by": [
+    "test_a_missing_declaration_is_named"
+   ]
+  },
+  "fakes dropped without a word": {
+   "caught": true,
+   "by": [
+    "test_a_declaration_that_the_table_contradicts"
+   ]
+  },
+  "negative weights accepted under none": {
+   "caught": true,
+   "by": [
+    "test_a_declaration_that_the_table_contradicts"
+   ]
+  },
+  "signed weights trained as absolute ones": {
+   "caught": true,
+   "by": [
+    "test_background_and_signed_weights"
+   ]
+  },
+  "ratio without the class sums": {
+   "caught": true,
+   "by": [
+    "test_two_folds_stay_stable"
+   ]
+  },
+  "ratio upside down": {
+   "caught": true,
+   "by": [
+    "test_network_backend"
+   ]
+  },
+  "step 1 ignores the push weights": {
+   "caught": true,
+   "by": [
+    "test_a_result_that_still_moves_is_not_converged"
+   ]
+  },
+  "omega without the push weights": {
+   "caught": true,
+   "by": [
+    "test_network_backend"
+   ]
+  },
+  "step 2 left out": {
+   "caught": true,
+   "by": [
+    "test_a_prior_that_does_not_reach_the_data_is_named"
+   ]
+  },
+  "incremental step used as full": {
+   "caught": true,
+   "by": [
+    "test_shifted_gaussian_follows_the_closed_form"
+   ]
+  },
+  "no scaling": {
+   "caught": true,
+   "by": [
+    "test_network_backend"
+   ]
+  },
+  "lost events keep the weight 1": {
+   "caught": true,
+   "by": [
+    "test_learned_fakes_and_prior_inefficiency_in_bins"
+   ]
+  },
+  "learned inefficiency is the prior one": {
+   "caught": true,
+   "by": [
+    "test_binned_limit_is_the_iterative_bayesian_unfolding"
+   ]
+  },
+  "learned fakes are the prior ones": {
+   "caught": true,
+   "by": [
+    "test_learned_fakes_and_prior_inefficiency_in_bins"
+   ]
+  },
+  "prior fakes are learned": {
+   "caught": true,
+   "by": [
+    "test_learned_fakes_and_prior_inefficiency_in_bins"
+   ]
+  },
+  "background added with the wrong sign": {
+   "caught": true,
+   "by": [
+    "test_background_and_signed_weights"
+   ]
+  },
+  "background ignored": {
+   "caught": true,
+   "by": [
+    "test_background_and_signed_weights"
+   ]
+  },
+  "events scored by their own model": {
+   "caught": true,
+   "by": [
+    "test_a_result_that_still_moves_is_not_converged"
+   ]
+  },
+  "no cross-fitting": {
+   "caught": true,
+   "by": [
+    "test_a_result_that_still_moves_is_not_converged"
+   ]
+  },
+  "folds by row": {
+   "caught": true,
+   "by": [
+    "test_folds_are_those_of_make_grouped_splits"
+   ]
+  },
+  "another salt": {
+   "caught": true,
+   "by": [
+    "test_units_and_a_feature_that_is_constant_in_one_sample"
+   ]
+  },
+  "Poisson number per row": {
+   "caught": true,
+   "by": [
+    "test_poisson_numbers_go_by_group_and_not_by_row"
+   ]
+  },
+  "one Poisson stream for all samples": {
+   "caught": true,
+   "by": [
+    "test_poisson_numbers_go_by_group_and_not_by_row"
+   ]
+  },
+  "bootstrap resamples the simulation always": {
+   "caught": true,
+   "by": [
+    "test_sources_of_the_bootstrap"
+   ]
+  },
+  "bootstrap leaves the data alone": {
+   "caught": true,
+   "by": [
+    "test_sources_of_the_bootstrap"
+   ]
+  },
+  "replica histograms without the Poisson weights": {
+   "caught": true,
+   "by": [
+    "test_members_replicas_and_priors"
+   ]
+  },
+  "members with one seed": {
+   "caught": true,
+   "by": [
+    "test_members_replicas_and_priors"
+   ]
+  },
+  "prior weights not used": {
+   "caught": true,
+   "by": [
+    "test_a_prior_that_does_not_reach_the_data_is_named"
+   ]
+  },
+  "prior dependence without the prior in the filling": {
+   "caught": true,
+   "by": [
+    "test_members_replicas_and_priors"
+   ]
+  },
+  "effective number of rows": {
+   "caught": true,
+   "by": [
+    "test_measured_sample_too_small_or_dominated"
+   ]
+  },
+  "events outside the range ignored": {
+   "caught": true,
+   "by": [
+    "test_units_and_a_feature_that_is_constant_in_one_sample"
+   ]
+  },
+  "dominance ignored": {
+   "caught": true,
+   "by": [
+    "test_one_event_with_most_of_the_weight_is_inconclusive"
+   ]
+  },
+  "support not judged": {
+   "caught": true,
+   "by": [
+    "test_background_explains_measured_events_without_simulation"
+   ]
+  },
+  "support of single features only": {
+   "caught": true,
+   "by": [
+    "test_measured_events_in_a_gap"
+   ]
+  },
+  "lost events not seen in the simulation": {
+   "caught": true,
+   "by": [
+    "test_lost_events_without_a_declaration"
+   ]
+  },
+  "background does not explain measured events": {
+   "caught": true,
+   "by": [
+    "test_background_explains_measured_events_without_simulation"
+   ]
+  },
+  "events without weight count as support": {
+   "caught": true,
+   "by": [
+    "test_units_and_a_feature_that_is_constant_in_one_sample"
+   ]
+  },
+  "a sample too small for the support test is ok": {
+   "caught": true,
+   "by": [
+    "test_simulation_too_small"
+   ]
+  },
+  "rounded numbers stay on their values": {
+   "caught": true,
+   "by": [
+    "test_many_equal_values_at_the_edge_are_no_empty_region"
+   ]
+  },
+  "measured sample not judged": {
+   "caught": true,
+   "by": [
+    "test_measured_sample_too_small_or_dominated"
+   ]
+  },
+  "background not taken off the measured sample": {
+   "caught": true,
+   "by": [
+    "test_measured_sample_too_small_or_dominated"
+   ]
+  },
+  "fakes not taken off the measured sample": {
+   "caught": true,
+   "by": [
+    "test_simulation_too_small"
+   ]
+  },
+  "measured rows instead of groups": {
+   "caught": true,
+   "by": [
+    "test_measured_sample_too_small_or_dominated"
+   ]
+  },
+  "placeholders accepted": {
+   "caught": true,
+   "by": [
+    "test_a_missing_quantity_of_a_selected_event_is_no_lost_event"
+   ]
+  },
+  "a placeholder that both samples hold is refused": {
+   "caught": true,
+   "by": [
+    "test_a_missing_quantity_of_a_selected_event_is_no_lost_event"
+   ]
+  },
+  "declared values of missing quantities ignored": {
+   "caught": true,
+   "by": [
+    "test_a_missing_quantity_of_a_selected_event_is_no_lost_event"
+   ]
+  },
+  "no relation of the levels not noticed": {
+   "caught": true,
+   "by": [
+    "test_detector_level_without_relation_to_the_particle_level"
+   ]
+  },
+  "prior that removes a region accepted": {
+   "caught": true,
+   "by": [
+    "test_prior_weights_without_support"
+   ]
+  },
+  "constant factor counts as a prior": {
+   "caught": true,
+   "by": [
+    "test_prior_weights_without_support"
+   ]
+  },
+  "failed closure ends the run": {
+   "caught": true,
+   "by": [
+    "test_a_closure_run_that_fails_keeps_the_result"
+   ]
+  },
+  "yield outside the edges not given": {
+   "caught": true,
+   "by": [
+    "test_the_part_outside_the_edges_is_given"
+   ]
+  },
+  "averages start anew": {
+   "caught": true,
+   "by": [
+    "test_network_backend"
+   ]
+  },
+  "the trees start anew": {
+   "caught": true,
+   "by": [
+    "test_a_result_that_still_moves_is_not_converged"
+   ]
+  },
+  "both start anew": {
+   "caught": true,
+   "by": [
+    "test_two_folds_stay_stable"
+   ]
+  },
+  "averages with the trees of step 1": {
+   "caught": true,
+   "by": [
+    "test_the_training_goes_on_from_the_start"
+   ]
+  },
+  "a network is always used": {
+   "caught": true,
+   "by": [
+    "test_a_network_that_learned_noise_is_not_used"
+   ]
+  },
+  "detector tests ignored": {
+   "caught": true,
+   "by": [
+    "test_several_features_share_the_trees"
+   ]
+  },
+  "detector tests without the priors": {
+   "caught": true,
+   "by": [
+    "test_a_prior_that_does_not_reach_the_data_is_named"
+   ]
+  },
+  "detector tests before the unfolding": {
+   "caught": true,
+   "by": [
+    "test_a_result_that_still_moves_is_not_converged"
+   ]
+  },
+  "errors by row in the detector tests": {
+   "caught": true,
+   "by": [
+    "test_the_tests_at_detector_level_by_hand"
+   ]
+  },
+  "error of one sample only": {
+   "caught": true,
+   "by": [
+    "test_a_check_that_can_see_little_says_so"
+   ]
+  },
+  "no correction for the number of tests": {
+   "caught": true,
+   "by": [
+    "test_a_missing_quantity_of_a_selected_event_is_no_lost_event"
+   ]
+  },
+  "pairs not compared": {
+   "caught": true,
+   "by": [
+    "test_several_features_share_the_trees"
+   ]
+  },
+  "covariances not compared": {
+   "caught": true,
+   "by": [
+    "test_several_features_share_the_trees"
+   ]
+  },
+  "cells without their covariance": {
+   "caught": true,
+   "by": [
+    "test_the_tests_at_detector_level_by_hand"
+   ]
+  },
+  "background left out of the detector tests": {
+   "caught": true,
+   "by": [
+    "test_background_explains_measured_events_without_simulation"
+   ]
+  },
+  "added background with a free scale": {
+   "caught": false,
+   "by": []
+  },
+  "stated smallest shift without its power": {
+   "caught": true,
+   "by": [
+    "test_a_check_that_can_see_little_says_so"
+   ]
+  },
+  "samples too small for the detector tests are ok": {
+   "caught": true,
+   "by": [
+    "test_a_check_that_can_see_little_says_so"
+   ]
+  },
+  "a feature that nothing follows is not named": {
+   "caught": true,
+   "by": [
+    "test_a_check_that_can_see_little_says_so"
+   ]
+  },
+  "leaves count weight, not events": {
+   "caught": true,
+   "by": [
+    "test_a_shift_of_one_width_does_not_run_away"
+   ]
+  },
+  "rise of the distance ignored": {
+   "caught": true,
+   "by": [
+    "test_a_rise_below_one_error_is_no_drift"
+   ]
+  },
+  "a rise within the error counts": {
+   "caught": true,
+   "by": [
+    "test_a_rise_below_one_error_is_no_drift"
+   ]
+  },
+  "a moving result is ok": {
+   "caught": true,
+   "by": [
+    "test_a_result_that_still_moves_is_not_converged"
+   ]
+  },
+  "width not looked at": {
+   "caught": true,
+   "by": [
+    "test_the_change_per_iteration"
+   ]
+  },
+  "distance to the data ignored": {
+   "caught": true,
+   "by": [
+    "test_iterations_that_move_away_from_the_data"
+   ]
+  },
+  "cell of a value from its own sample only": {
+   "caught": true,
+   "by": [
+    "test_many_equal_values_at_the_edge_are_no_empty_region"
+   ]
+  },
+  "the edge of a group forgotten in the stated share": {
+   "caught": true,
+   "by": [
+    "test_the_stated_smallest_share_is_found"
+   ]
+  },
+  "share of a repeated value ignored": {
+   "caught": true,
+   "by": [
+    "test_a_repeated_value_at_particle_level_must_be_declared"
+   ]
+  },
+  "repeated value without a warning": {
+   "caught": true,
+   "by": [
+    "test_a_repeated_value_at_particle_level_must_be_declared"
+   ]
+  },
+  "a ratio without a bound accepted": {
+   "caught": true,
+   "by": [
+    "test_a_probability_near_one_stays_finite"
+   ]
+  },
+  "covariance about zero": {
+   "caught": true,
+   "by": [
+    "test_members_replicas_and_priors"
+   ]
+  },
+  "upper edges in the next bin": {
+   "caught": true,
+   "by": [
+    "test_binned_limit_is_the_iterative_bayesian_unfolding"
+   ]
+  },
+  "closure without a second half": {
+   "caught": true,
+   "by": [
+    "test_the_halves_of_the_closure_share_no_group"
+   ]
+  },
+  "same events in other folds not reported": {
+   "caught": true,
+   "by": [
+    "test_same_events_in_two_folds_are_reported"
+   ]
+  },
+  "events without particle level get a weight": {
+   "caught": true,
+   "by": [
+    "test_learned_fakes_and_prior_inefficiency_in_bins"
+   ]
+  },
+  "output not cleaned after a signal": {
+   "caught": true,
+   "by": [
+    "test_nothing_is_overwritten_and_nothing_half_written"
+   ]
+  },
+  "existing folder replaced": {
+   "caught": true,
+   "by": [
+    "test_nothing_is_overwritten_and_nothing_half_written"
+   ]
+  },
+  "missing backend not caught": {
+   "caught": true,
+   "by": [
+    "test_a_missing_backend_is_named"
+   ]
+  },
+  "network without the class weights": {
+   "caught": true,
+   "by": [
+    "test_network_backend"
+   ]
+  },
+  "network output as a probability": {
+   "caught": true,
+   "by": [
+    "test_a_network_that_learned_noise_is_not_used"
+   ]
+  },
+  "ids kept in single precision": {
+   "caught": true,
+   "by": [
+    "test_damaged_tables"
+   ]
+  }
+ }
+}

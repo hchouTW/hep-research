@@ -22737,6 +22737,302 @@
    ]
   },
   {
+   "id": "NETWORK-SCORING-PRECISION",
+   "title": "train_classifier.py made its validation and test scores, and fixed its working points, in the precision of --precision (bf16 or fp16), and inference.py always predicted in fp32 without a message. Events that lay exactly on a cut in bf16 fell below it in fp32, always to one side. The trainer now scores in fp32 whatever the training steps use, records scoring_precision, and inference.py uses the recorded precision and warns when another one is used",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "network trainer and inference.py, precision of the scores"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_both_files_hold_the_double_precision_scores",
+    "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_events_above_it",
+    "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_same_events",
+    "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_regression_and_its_unit"
+   ],
+   "oracle_kinds": [
+    "independent-implementation",
+    "exhaustive",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "synthetic events and CPU only; fp16 needs CUDA and was not run",
+    "device and PyTorch build of the training are not compared at inference; in fp32 they change scores in the last digits, which moves only events that lie on a cut to that accuracy",
+    "a checkpoint of an earlier version is scored in its training precision, so that its recorded cuts fit; cuts that a user fixed on the fp32 scores of an earlier inference.py need --precision fp32, which the warning says"
+   ],
+   "note": "Present since the option bf16 exists (700402fa3, 0.6.17). Toy of 48,000 events with three Gaussian features, bf16: 1,385 distinct scores among 12,000 test events; at the recorded cuts the signal efficiency was 0.2970, 0.5003 and 0.6982 in the summary and 0.2948, 0.4978 and 0.6970 with inference.py. A run in fp32 writes byte-identical score files, weights and training log before and after the fix. Runs in bf16 or fp16 can select another epoch, because the validation is in fp32 too. The two tests with the new option or the new record are not listed as evidence: on the parent they end in an error. VALIDATION NETWORK-SCORING-PRECISION. Advisory SFA-2026-140. test_every_cut_passes_the_same_events compares the two files with each other and counts as an invariant only.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_both_files_hold_the_double_precision_scores",
+     "basis": "third-party",
+     "detail": "the stored layers evaluated with torch's own float64 kernels (torch.nn.functional.linear), put together in the test without the model classes, the prediction function or autocast; both files agree within 2e-6, about 16 roundings in single precision (parent: test_scores.csv differs by 1.6e-3)",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_events_above_it",
+     "basis": "exhaustive",
+     "detail": "a planted network whose output is its one standardized feature, 2,000 test events on a grid, and each of the 1,999 cuts in the middle between two neighbours: exactly the events above the cut pass, by construction. test_scores.csv and the output of inference.py are checked each by itself (parent: 1,011 cuts pass other events in test_scores.csv)",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "08a4bd18b0cc363591153a5f943c2d088cff295c",
+    "fix": "673c8c2e22d2be61fd341056590b53140bb79ba9",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_both_files_hold_the_double_precision_scores",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "NETWORK-SCORING-PRECISION",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_events_above_it",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "NETWORK-SCORING-PRECISION",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_same_events",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "NETWORK-SCORING-PRECISION",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_regression_and_its_unit",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "NETWORK-SCORING-PRECISION",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "torch"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/assets/train_classifier.py::run",
+     "mutation": "revert",
+     "detail": "scores in the precision of the training steps again",
+     "killed_by": [
+      "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_both_files_hold_the_double_precision_scores",
+      "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_events_above_it",
+      "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_same_events",
+      "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_regression_and_its_unit",
+      "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_records_and_warning_of_another_precision"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/inference.py::scoring_precision",
+     "mutation": "other",
+     "detail": "the recorded precision is ignored, always fp32",
+     "killed_by": [
+      "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_checkpoints_of_the_earlier_trainer"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/inference.py::scoring_precision",
+     "mutation": "other",
+     "detail": "a checkpoint without the record counts as scored in fp32",
+     "killed_by": [
+      "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_checkpoints_of_the_earlier_trainer"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/inference.py::scoring_precision",
+     "mutation": "other",
+     "detail": "no warning for another precision",
+     "killed_by": [
+      "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_checkpoints_of_the_earlier_trainer",
+      "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_records_and_warning_of_another_precision"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/train_classifier.py::load_resume_point",
+     "mutation": "other",
+     "detail": "a run whose epochs were selected in bf16 is resumed",
+     "killed_by": [
+      "tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_checkpoints_of_the_earlier_trainer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EXTERNAL-SCORES-ID-SPELLING",
+   "title": "The leakage check of inference.py --external-scores compared ids as stored text, unlike the split tools. A score on a training event whose id was spelled in another way (1000006.0 for 1000006, another case, an integer in the manifest) counted as not in the manifest and was written with status ok. Ids and folds are compared with canonical_key now",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "inference.py, leakage check of external scores"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_every_spelling_of_every_part",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_folds_in_another_spelling_and_ids_with_case"
+   ],
+   "oracle_kinds": [
+    "exhaustive"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "spellings outside the rule of the split tools (01, +1, 1e6 for 1) still count as other ids; the warning about ids that the manifest does not list says so",
+    "without the record assignment, ids that differ only in case are one id unless the manifest itself lists such a pair; a manifest of an earlier version made with case and without such a pair then takes another spelling of an id for the same event"
+   ],
+   "note": "Present since the option exists (3398e5c32, 0.14.0). Before the fix there was a warning about ids that the manifest does not list, which spoke of an incomplete manifest. The other callers of canonical_key are unchanged; the function itself is not changed. VALIDATION EXTERNAL-SCORES-ID-SPELLING. Advisory SFA-2026-141. The follow-up keeps ids apart that differ in case only: the first form of the fix merged them for manifests without a case rule, which refused honest scores. make_grouped_splits.py writes the case rule in every mode since then (test_ids_that_differ_in_case_only, a regression test without a parent record).",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_every_spelling_of_every_part",
+     "basis": "exhaustive",
+     "detail": "12 spellings of three ids, listed in the manifest as text, as integers and as floating-point numbers, in each of four parts or in none (15 manifests, 180 cases); by construction a score is refused exactly when its event was put into training or validation",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "673c8c2e22d2be61fd341056590b53140bb79ba9",
+    "fix": "57de9b0ddcf1cfbfdb75956ab3e05bf6be5fb9d0",
+    "follow_up": [
+     "fba4cae7dec65b3b1983ed0c643727b692c7968f"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_every_spelling_of_every_part",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EXTERNAL-SCORES-ID-SPELLING",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_folds_in_another_spelling_and_ids_with_case",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EXTERNAL-SCORES-ID-SPELLING",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/assets/inference.py::leakage_check",
+     "mutation": "revert",
+     "detail": "ids compared as stored",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_every_spelling_of_every_part",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_folds_in_another_spelling_and_ids_with_case"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/inference.py::leakage_check",
+     "mutation": "other",
+     "detail": "the case rule of the manifest is ignored",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_folds_in_another_spelling_and_ids_with_case"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/inference.py::leakage_check",
+     "mutation": "other",
+     "detail": "folds compared as text",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_folds_in_another_spelling_and_ids_with_case"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/inference.py::leakage_check",
+     "mutation": "other",
+     "detail": "ids of a manifest without a case rule are merged",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_ids_that_differ_in_case_only"
+     ]
+    }
+   ]
+  },
+  {
    "id": "BDT-EXPORT-ROUNDS-AFTER-BEST",
    "title": "export_bdt.py wrote every boosting round of a model that was trained with early stopping. The run and its scores use the rounds up to the best one only, so a program that evaluates the exported file gave other scores than the run. The export holds the rounds in use now",
    "changelog": {
@@ -22764,7 +23060,7 @@
     "the ONNX and TMVA files were not evaluated: the packages were not installed; stand-ins show that the converters are given the shortened model",
     "the finite domain is one small model with 12 rounds and 30 inputs"
    ],
-   "note": "Present since the script exists (3398e5c32, 0.14.0). Only models with early_stopping_rounds are affected; the model files of the run, scores.csv, metrics and apply_bdt.py were right. A model without the attribute best_iteration is exported whole, as before. The invariant (an export exported again is byte-identical) reads the new output field and is an error on the parent. VALIDATION BDT-EXPORT-ROUNDS-AFTER-BEST. Advisory SFA-2026-140.",
+   "note": "Present since the script exists (3398e5c32, 0.14.0). Only models with early_stopping_rounds are affected; the model files of the run, scores.csv, metrics and apply_bdt.py were right. A model without the attribute best_iteration is exported whole, as before. The invariant (an export exported again is byte-identical) reads the new output field and is an error on the parent. VALIDATION BDT-EXPORT-ROUNDS-AFTER-BEST. Advisory SFA-2026-142.",
    "independence": [
     {
      "kind": "exhaustive",

@@ -52,6 +52,10 @@ Long runs: --patience stops early. last.pt holds everything needed to go on: the
 the same result as an uninterrupted run (exactly on a CPU). --stop-after-epoch N ends this call after N epochs in total,
 exit 0, without touching the test split: it writes the checkpoints, training_log.json and val_scores.csv.
 
+Precision: --precision bf16 or fp16 is for the training steps only. The epoch selection, val_scores.csv, test_scores.csv, the
+working points and the closure use fp32 ("scoring_precision" in the summary and the checkpoints), as inference.py does: scores
+in bf16 have so few distinct values that many events lie exactly on a cut.
+
 On stdout: text lines while it runs, then one line of JSON with status and status_label, for a refused run too.
 All input files are read and checked before the training starts. Only then config.json is written, and the checkpoints,
 summary, scores and log of an earlier run in --output-dir are removed, so that files of two runs never stand side by side
@@ -95,6 +99,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 CONFIG_RENAMES = {"learning_rate": "lr", "type": "model"}
 NAME_LISTS = ("features", "label_names", "particle_columns", "parameter_columns", "domain_features")
+SCORING_PRECISION = "fp32"  # of every score that selects, is written or fixes a cut, whatever --precision says
 LARGE_SHARE_WITHOUT_PENALTY = 0.1  # [Proposal] share of the training batches without the DisCo penalty that gives a warning
 # options that may differ between the parts of a resumed run: places, and what does not change the numbers
 RESUME_FREE = {"output_dir", "resume", "stop_after_epoch", "device", "loader", "num_workers", "config", "status", "data",
@@ -195,7 +200,8 @@ def build_parser() -> argparse.ArgumentParser:
     train.add_argument("--weight-decay", type=float, default=1e-4)
     train.add_argument("--grad-clip", type=float, default=1.0)
     train.add_argument("--precision", choices=("fp32", "bf16", "fp16"), default="fp32",
-                       help="bf16 autocast on CPU or CUDA; fp16 (with a gradient scaler) on CUDA only")
+                       help="of the training steps: bf16 autocast on CPU or CUDA; fp16 (with a gradient scaler) on CUDA only. "
+                       "Scores are always computed in fp32")
     train.add_argument("--negative-weights", choices=("signed", "abs", "resample"), default="signed",
                        help="training treatment of negative weights; evaluation always keeps them signed. signed: "
                        "keep them (large batches); abs: train on |w| (biased where negative weights cluster; the bias "
@@ -370,6 +376,10 @@ def load_resume_point(args) -> dict | None:
         raise InputError(f"--resume {args.resume}: no resume state in this file; use last.pt")
     changed = [f"--{k.replace('_', '-')} ({first.get(k)} -> {v})" for k, v in vars(args).items()
                if k not in RESUME_FREE and first.get(k) != v]
+    recorded = (checkpoint.get("metadata") or {}).get("scoring_precision", first.get("precision"))
+    if recorded != SCORING_PRECISION:
+        raise InputError(f"--resume {args.resume}: the first part selected its best epoch on scores in {recorded}, this version uses "
+                         f"{SCORING_PRECISION}; the two do not compare. Train again from the start")
     if changed:
         raise InputError("a resumed run must keep its options (the learning-rate schedule depends on --epochs); changed: "
                          + ", ".join(changed))
@@ -518,6 +528,13 @@ def run(args) -> int:
         data = read_events(args.data, args.split_manifest, features=_names(args.features),
                            protected_column=args.protected_column, parameter_columns=parameters, **columns)
     closure = read_events(args.closure_data, None, features=data["features"], **columns) if args.closure_data else None
+    for path, events in ((args.data, data if args.data else {}), (args.closure_data, closure or {})):
+        if events.get("unused_masks"):
+            print(f"WARNING: --mask-column is not given, and {path} has the column(s) {events['unused_masks']} that look like a mask: "
+                  "every entry of the particle columns is taken as a real particle, padding too", file=sys.stderr)
+    if closure and particle_names and not args.mask_column and (data["particles_stored_as"], closure["particles_stored_as"]) == ("lists", "arrays"):
+        raise InputError(f"{args.closure_data} has arrays of particles without a mask, the training table lists: padding would count as "
+                         "particles. Store both in the same way")
     output_dir.mkdir(parents=True, exist_ok=True)
     configuration = json.dumps(vars(args), indent=2)  # written when the training starts
     if not args.data:
@@ -570,6 +587,7 @@ def run(args) -> int:
         cut, kept = first_particles(data["particles"][tr], data["mask"][tr], max_particles)
         preprocessing.append(fit_particle_standardization(cut, kept, particle_names))
         inputs_record = {"kind": "sets", "particle_features": particle_names, "mask": args.mask_column,
+                         "stored_as": data["particles_stored_as"],
                          "event_features": features, "max_particles": max_particles,
                          "truncated_fraction": float((count > max_particles).mean())}
         clash = [f for f in features if f == "multiplicity" or f.startswith(("sum:", "max:"))]
@@ -640,7 +658,7 @@ def run(args) -> int:
     metadata = {"status": status_labels(args), "task": args.task, "features": features, "units": data["units"], "labels": labels,
                 "model": model_config, "preprocessing": preprocessing, "training_domain": domain,
                 "weights": weights_metadata, "seeds": seeds, "precision": args.precision,
-                "grouping_key": data["grouping_key"], "split_manifest": str(Path(data["manifest"]).resolve()),
+                "scoring_precision": SCORING_PRECISION, "grouping_key": data["grouping_key"], "split_manifest": str(Path(data["manifest"]).resolve()),
                 "split_manifest_sha256": manifest_sha256}
     if inputs_record:
         metadata.update(inputs=inputs_record, domain_features=domain_names)
@@ -660,8 +678,8 @@ def run(args) -> int:
 
     def scores_of(model, inputs):
         if not regression:
-            return predict(model, inputs, device=device, precision=args.precision)
-        return predict(model, inputs, device=device, precision=args.precision, output_kind="raw")[:, 0]
+            return predict(model, inputs, device=device, precision=SCORING_PRECISION)
+        return predict(model, inputs, device=device, precision=SCORING_PRECISION, output_kind="raw")[:, 0]
 
     def train_model(strength: float, name: str = "", checkpoint: dict | None = None) -> tuple:
         """One training from the seed on; name: prefix of its checkpoint files. Returns the best model and the state."""
@@ -812,6 +830,7 @@ def run(args) -> int:
         "model_hash": weights_hash(best_path), "checkpoint": str(best_path.resolve()),
         "environment": {"torch_version": torch.__version__, "device": str(device), "precision": args.precision,
                         "seeds": seeds},
+        "scoring_precision": SCORING_PRECISION,
         "metrics": metrics, "scores": {"val": str(val_scores_path.resolve()), "test": str(scores_path.resolve())},
         **optional,
     }

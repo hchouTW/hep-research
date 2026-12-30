@@ -1265,6 +1265,13 @@
    ]
   },
   {
+   "path": "skills/hep-ml/scripts/omnifold_train.py",
+   "depth": 3,
+   "skills": [
+    "hep-ml"
+   ]
+  },
+  {
    "path": "skills/hep-ml/scripts/profile_dataloader.py",
    "depth": 3,
    "skills": [
@@ -2483,13 +2490,13 @@
   {
    "skill": "hep-ml",
    "name": "sensitivity_and_gof.py",
-   "source": "skills/hep-ml/references/robustness-and-distribution-shift.md:266",
+   "source": "skills/hep-ml/references/robustness-and-distribution-shift.md:267",
    "matches": []
   },
   {
    "skill": "hep-ml",
    "name": "syst_templates.py",
-   "source": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md:158",
+   "source": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md:161",
    "matches": []
   },
   {
@@ -2811,7 +2818,7 @@
   }
  ],
  "counts": {
-  "scripts": 288,
+  "scripts": 289,
   "unresolved": 109,
   "named_without_main": 51
  }

@@ -353,6 +353,17 @@ class NetworkChain(base.Workdir):
     def test_set_models_on_root_lists(self):
         self.set_models_on_lists(".root")
 
+    @unittest.skipUnless(installed(".parquet"), "pyarrow not installed")
+    def test_padded_arrays_and_lists_exchanged_after_the_training(self):
+        """Trained on arrays with a mask, lists give the same scores. Trained on lists, arrays are refused: nothing names their padding."""
+        for model in ("pfn", "part-lite"):
+            with self.subTest(model=model):
+                on_arrays, on_lists = self.trained(model, 2, ".npz"), self.trained(model, 2, ".parquet")
+                scores = [score_matrix(self.score(on_arrays, self.stored(2, suffix), f"{model}{suffix[1:]}")[0], ["score"]) for suffix in (".npz", ".parquet")]
+                np.testing.assert_allclose(scores[1], scores[0], atol=1e-6)
+                report = call(ASSETS / "inference.py", on_lists / "best.pt", "--input", self.stored(2, ".npz"), "--device", "cpu", code=(2,))
+                self.assertIn("trained on lists", report["error"])
+
     def test_text_tables_hold_no_particles(self):
         """A CSV column has one number per row: refused as a particle column, with the reason and without a traceback."""
         res = subprocess.run([sys.executable, "-B", str(ASSETS / "train_classifier.py"), "--data", str(self.stored(2, ".csv")), "--split-manifest",

@@ -1079,6 +1079,11 @@ def run(args) -> tuple[str, dict, list]:
         raise InputError("--out-dir: the results would overwrite an input")
     with tempfile.TemporaryDirectory(prefix="weak-supervision-") as folder:
         status, report, rows = carry_out(args, cfg, Path(folder))
+    named = {*cfg["features"], cfg["resonant_variable"], cfg["event_column"]}
+    for role in ("background", "signal"):
+        unused = [c for c in (table_reader.table_columns(used[role], tree=args.tree) if used[role] else []) if "weight" in c.lower() and c not in named]
+        if unused:
+            report.setdefault("notes", []).append(f"--{role}, not used: column {', '.join(unused)}; every row counts once")
     choices = {k: v for k, v in cfg.items() if k not in ("folder", "defaults_used", "region_bin")}
     report = {**report, "anomaly_validation": validation_block(report), "configuration": choices, "defaults_used": cfg["defaults_used"],
               "inputs": [{"role": role, "file": Path(p).name, "sha256": "sha256:" + file_hash(Path(p))} for role, p in used.items() if p]}

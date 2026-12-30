@@ -98,8 +98,8 @@ model-dependent.
 ## Validation report
 
 `<plugin root>/skills/hep-ml/scripts/generative_report.py` compares two tables of high-level features (`.csv`, `.npz`,
-`.parquet`, `.root`; one row per shower) in bins of the conditions and fills `generative_validation` of the
-`ml-artifact`. It does items 1 to 3 of the metrics; low-level inputs, closure and timing stay to be done.
+`.parquet`, `.root`; one row per shower) in bins of the conditions and prints the block `generative_validation` of the
+`ml-artifact`: copy it into the run summary of the training under this name, then run `scripts/write_ml_artifact.py`. It does items 1 to 3 of the metrics; low-level inputs, closure and timing stay to be done.
 
 ```bash
 python3 <plugin root>/skills/hep-ml/scripts/generative_report.py --reference full.npz --generated fast.npz --config report.json --out report_out.json

@@ -60,7 +60,7 @@ Input: a CSV file (header row), a JSON-lines file (.jsonl/.ndjson, one object pe
   --mode hash and --extend. Every row needs a unique --id-column value.
 Output: the split manifest (JSON) written to --out, in the format check_split_integrity.py reads: one ID list per
   split ("train"/"val"/"test", or "fold0".."foldK-1"), "groups" (ID -> normalized group), and, with --time-column,
-  "timestamps" (plus "temporal_order" in temporal mode), and, with --stratify-column, "strata". With --mode hash or --extend it also holds "assignment": mode, salt, seed,
+  "timestamps" (plus "temporal_order" in temporal mode), and, with --stratify-column, "strata". It also holds "assignment": mode, salt, seed,
   folds, fractions, group columns, case rule, tool version, and for --extend the SHA-256 of the old manifest. The splits
   of a hash manifest follow from this record alone. A composite group is
   written as a JSON list of its normalized parts (["7", "12"]), so parts that contain separators cannot collide. A summary (mode, seed, requested and achieved fractions,
@@ -544,13 +544,12 @@ def make_splits(rows, id_col, group_col, time_col=None, fractions=(0.6, 0.2, 0.2
         manifest["temporal_order"] = list(assignment)
     if row_stratum is not None:
         manifest["strata"] = {rid: row_stratum[rid] for rid in sorted(group_of)}
-    if mode == "hash" or old is not None:
-        manifest["assignment"] = {
-            "mode": mode, "salt": salt, "seed": seed if mode == "random-groups" else None, "folds": folds,
-            "fractions": None if folds else [float(f) for f in fractions], "group_columns": _group_columns(group_col),
-            "case_sensitive": case_sensitive, "tool_version": tool_version()}
-        if old is not None:
-            manifest["assignment"]["extended_from"] = old["sha256"]
+    manifest["assignment"] = {
+        "mode": mode, "salt": salt, "seed": seed if mode == "random-groups" else None, "folds": folds,
+        "fractions": None if folds else [float(f) for f in fractions], "group_columns": _group_columns(group_col),
+        "case_sensitive": case_sensitive, "tool_version": tool_version()}
+    if old is not None:
+        manifest["assignment"]["extended_from"] = old["sha256"]
 
     total = sum(len(ids) for ids in groups.values())
     per_split = {name: {"groups": len(gs), "rows": len(manifest[name]),
@@ -610,8 +609,7 @@ def make_splits(rows, id_col, group_col, time_col=None, fractions=(0.6, 0.2, 0.2
     }
     if warnings:
         summary["warnings"] = warnings
-    if "assignment" in manifest:
-        summary["assignment"] = manifest["assignment"]
+    summary["assignment"] = manifest["assignment"]
     if old is not None:
         summary["extension"] = {"old_manifest_sha256": old["sha256"], "groups_kept": len(groups) - len(keys),
                                 "groups_added": len(keys), "rows_added": sum(i not in old["groups"] for i in group_of),

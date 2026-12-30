@@ -5,7 +5,9 @@ Serves every model the trainer writes: classifiers and regressions, on a table o
 (checkpoint metadata "inputs"). The model is rebuilt from its configuration (training_models.build_model) and gets the
 stored preprocessing. The input table (CSV, .npz and every other format of table_reader.py) must hold every training
 column by name; order does not matter, extra columns are ignored. For sets it holds one column per particle feature,
-each [rows, particles] with the mask column of the checkpoint (True or 1: a real particle) or one list per row.
+each [rows, particles] with the mask column of the checkpoint (True or 1: a real particle), or one list per row without a mask,
+whichever of the two the training had. Arrays without a mask are refused for a model trained on lists, because padding would
+count as particles. An unused column that looks like a mask gives a warning.
 
 Rows without a score. A row with a non-finite feature that is no declared sentinel, or with a non-finite real particle,
 gets an empty score and counts as out of domain ("outside:non-finite"); the other rows are scored. Declared sentinels
@@ -54,8 +56,16 @@ the model_hash a calibration must name), --input (feature rows of the scored eve
 training rows: the same DomainModel is fitted on them and flags each scored row), --split-manifest (every scored id
 the manifest lists must be in its test part, or, for a k-fold manifest {fold0.., } with a "fold" column in SCORES, in
 the fold whose model scored it: a score on an event the model was trained on is refused, exit 1; scored ids the
-manifest does not list are kept with a warning, since the check cannot exclude that the model was trained on them),
+manifest does not list are kept with a warning, since the check cannot exclude that the model was trained on them; ids are
+compared as the split tools do, 1, 1.0 and "1" are one id, and without case unless the record "assignment" of the manifest says so, or a manifest without it lists ids that differ in case only),
 --calibration as above, and --run-summary-out (with --labels and --grouping-key) for write_ml_artifact.py.
+
+Precision. A cut fixed on scores of one precision fits scores of that precision only: scores in bf16 have few distinct values,
+many events lie exactly on a cut, and in fp32 a part of them falls below it. --precision recorded (default) uses the one in which
+the trainer made its validation and test scores ("scoring_precision" of the checkpoint; fp32 whatever the training steps used).
+Older checkpoints without this entry were scored in their training precision, so bf16 or fp16 is used for them, with a warning.
+"scoring_precision" in the summary and the sidecar has the precision used, the recorded one and that of the training; a warning
+says when the first two differ or the checkpoint names none.
 
 The checkpoint is loaded with weights_only=True (tensors and plain containers only); --unsafe-full-unpickle runs a
 full unpickle, which can execute arbitrary code: only for files you trust.
@@ -112,6 +122,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 from core.status import add_status_argument  # noqa: E402
 
 
+PRECISIONS = ("fp32", "bf16", "fp16")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("checkpoint", nargs="?", help="train_classifier.py checkpoint (not with --external-scores)")
@@ -141,6 +154,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "(split_manifest_sha256 in the checkpoint); a difference is reported. It also tells which rows "
                         "are training events, if the file named in the checkpoint is gone")
     parser.add_argument("--device", default="auto")
+    parser.add_argument("--precision", choices=("recorded", *PRECISIONS), default="recorded", help="precision of the scores "
+                        "(default: the one of the trainer's validation and test scores); fp16 on CUDA only")
     parser.add_argument("--batch-size", type=int, default=4096, help="rows per call of the model (memory only)")
     parser.add_argument("--unsafe-full-unpickle", action="store_true",
                         help="load with weights_only=False (full pickle, can run arbitrary code); only for files you trust")
@@ -158,7 +173,7 @@ from hand_over import (JUDGED, calibration_labels, calibration_texts, calibratio
                        label_warnings, log_odds_after, parse_with_label)
 from table_reader import MissingDependency, iter_table, table_columns  # noqa: E402
 from training_data import (InputError, apply_particle_preprocessing, apply_preprocessing, canonical_key,  # noqa: E402
-                           first_particles, is_sentinel, summary_features)
+                           first_particles, is_sentinel, summary_features, unused_masks)
 
 _EXTERNAL = __name__ == "__main__" and "--external-scores" in sys.argv[1:]
 try:
@@ -310,6 +325,30 @@ def parameter_ranges(meta: dict):
     return {} if record is None else record.get("range") if isinstance(record, dict) else None
 
 
+def scoring_precision(asked: str, meta: dict, device, warnings: list) -> dict:
+    """{"used", "recorded", "training"}: precision of the scores made here, of the trainer's validation and test scores (null when
+    the checkpoint does not tell) and of the training steps. See Precision in the docstring."""
+    training = meta.get("precision") if meta.get("precision") in PRECISIONS else None
+    recorded = meta.get("scoring_precision", training)
+    if recorded not in (*PRECISIONS, None):
+        raise InputError(f"the checkpoint has the unknown scoring_precision {recorded!r}")
+    if asked == "fp16" and device.type != "cuda":
+        raise InputError("--precision fp16 needs a CUDA device")
+    used = asked if asked != "recorded" else recorded or "fp32"
+    if used == "fp16" and device.type != "cuda":
+        used = "fp32"
+    if recorded is None:
+        warnings.append(f"the checkpoint does not say in which precision its validation and test scores were made; the scores here are in "
+                        f"{used}. If the two differ, cuts and calibrations made from the scores of the training do not fit exactly")
+    elif used != recorded:
+        warnings.append(f"the scores here are in {used}, but the validation and test scores of the training, with its working points, are in "
+                        f"{recorded}: events near a cut move, mostly to one side. Fix the cuts and the calibration again on scores in {used}")
+    elif used != "fp32":
+        warnings.append(f"scores in {used}, as the training made its validation and test scores and working points. Earlier versions of "
+                        "inference.py used fp32 for such a checkpoint: cuts fixed on their scores need --precision fp32")
+    return {"used": used, "recorded": recorded, "training": training}
+
+
 def load_model(ckpt: dict, device) -> "torch.nn.Module":
     """The network of a checkpoint. A configuration without "type" is the MLP, the only model of older trainers."""
     with refused_as("the model cannot be built from its configuration"):
@@ -372,10 +411,17 @@ def read_inputs(path: str, features: list[str], id_col: str, tree: str | None = 
     return ids, np.concatenate(parts)
 
 
-def particle_arrays(numbers: dict, mask, names: list[str]) -> tuple[np.ndarray, np.ndarray]:
+def particle_arrays(numbers: dict, mask, names: list[str], trained: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Particles [N, P, F] and mask [N, P] from one column per particle feature: arrays [N, P] with their mask (None:
-    every entry is a real particle), or one list per row, which is padded here."""
-    columns = [numbers[name] for name in names]
+    every entry is a real particle), or one list per row, which is padded here. trained: "inputs" of the checkpoint."""
+    columns, trained = [numbers[name] for name in names], trained or {}
+    if mask is None and not any(c.dtype == object for c in columns):
+        if trained.get("mask"):
+            raise InputError(f"training feature(s) missing from the input: {[trained['mask']]}, the mask of the particle arrays; only "
+                             "list columns need none")
+        if trained.get("stored_as") == "lists":
+            raise InputError(f"particle features {names} are arrays, but the model was trained on lists and has no mask column: padding "
+                             "would count as particles. Store one list of the real particles per row (Parquet or ROOT)")
     if any(c.dtype == object for c in columns):
         if mask is not None or not all(c.dtype == object for c in columns):
             raise InputError(f"particle features {names}: need list columns without a mask, or arrays only")
@@ -437,7 +483,7 @@ def model_inputs(numbers: dict, cells: dict, rows: int, meta: dict) -> dict:
     sets = kind["kind"] == "sets"
     if sets:
         names = kind["particle_features"]
-        particles, mask = particle_arrays(numbers, cells.get(kind["mask"]), names)
+        particles, mask = particle_arrays(numbers, cells.get(kind["mask"]), names, kind)
         usable &= ~(mask & ~np.isfinite(particles).all(axis=2)).any(axis=1)
         particles, mask = particles[usable], mask[usable]
     x, raw = x[usable], x[~usable]
@@ -722,13 +768,14 @@ def write_scored_sample(path: str, rows: dict, sidecar: dict) -> None:
     Path(f"{path}.json").write_text(json.dumps(sidecar, indent=1, allow_nan=False) + "\n", encoding="utf-8")
 
 
-def score_table(model, device, meta: dict, args, stored: list[str]) -> dict:
+def score_table(model, device, meta: dict, args, stored: list[str], header: list[str],
+                precision: str = "fp32") -> dict:
     """Every row of the input: ids, values [N, C] (NaN without a score), reasons, cells of the stored columns, counts.
-    stored: the kept columns, and the id column if the table has it."""
+    stored: the kept columns, and the id column if the table has it. header: all columns of the table."""
     inputs = meta.get("inputs") or {"kind": "table"}
     sets = inputs["kind"] == "sets"
     numeric = [*meta["features"], *(inputs["particle_features"] if sets else [])]
-    as_stored = list(dict.fromkeys([*stored, *([inputs["mask"]] if sets and inputs["mask"] else [])]))
+    as_stored = list(dict.fromkeys([*stored, *([inputs["mask"]] if sets and inputs["mask"] in header else [])]))
     kind = "raw" if meta.get("task") == "regression" else "probability"
     checked, domain = domain_features(meta), meta["training_domain"]
     out = {"ids": [], "values": [], "usable": [], "reasons": [], "cells": {c: [] for c in stored}, "truncated": 0,
@@ -737,7 +784,8 @@ def score_table(model, device, meta: dict, args, stored: list[str]) -> dict:
         part = model_inputs(numbers, cells, rows, meta)
         usable = part["usable"]
         with refused_as("the model does not take these inputs"):
-            scores = predict(model, part["inputs"], device=device, batch_size=args.batch_size, output_kind=kind)
+            scores = predict(model, part["inputs"], device=device, precision=precision, batch_size=args.batch_size,
+                             output_kind=kind)
         values = np.full((rows, 1 if scores.ndim == 1 else scores.shape[1]), np.nan)
         values[usable] = scores.reshape(len(scores), values.shape[1])
         by_domain = domain_flags(part["domain"], checked, domain) if usable.any() else []
@@ -785,8 +833,8 @@ def run(args) -> int:
     checked = domain_features(meta)
     if args.batch_size < 1:
         raise InputError("--batch-size must be positive")
-    header = input_columns(args.input, [*meta["features"], *(inputs["particle_features"] if sets else []),
-                                        *([inputs["mask"]] if sets and inputs["mask"] else [])], args.tree)
+    # the mask is not asked for here: a table with list columns needs none (particle_arrays refuses arrays without it)
+    header = input_columns(args.input, [*meta["features"], *(inputs["particle_features"] if sets else [])], args.tree)
     kept = output_requests(args, header)
     warnings = []
     declared = sample_declaration(args, warnings)
@@ -803,6 +851,12 @@ def run(args) -> int:
         elif recorded != current:
             summary["warnings"].append(f"split manifest {args.split_manifest} differs from the one the model was "
                                        "trained on: the train/val/test assignment may have changed")
+    ignored = unused_masks(args.input, header, [*meta["features"], *inputs["particle_features"], inputs["mask"]],
+                           args.tree) if sets and inputs["mask"] not in header else []
+    if ignored:
+        summary["warnings"].append(f"the column(s) {ignored} of the input look like a particle mask and are not used (the model "
+                                   f"{'has the mask column ' + repr(inputs['mask']) if inputs['mask'] else 'was trained without one'}): every "
+                                   "entry of the particle columns counts as a real particle")
     calibration = None
     run_labels = checkpoint_labels(ckpt)
     warnings += label_warnings(args.named_status, run_labels, "the training run")
@@ -815,7 +869,8 @@ def run(args) -> int:
         warnings += label_warnings(None, calibration_labels(calibration), "the calibration")
         summary["input_status_labels"] = list(dict.fromkeys([*run_labels, *calibration_labels(calibration)]))
     device = get_device(args.device)
-    scored = score_table(load_model(ckpt, device), device, meta, args, stored)
+    precision = summary["scoring_precision"] = scoring_precision(args.precision, meta, device, summary["warnings"])
+    scored = score_table(load_model(ckpt, device), device, meta, args, stored, header, precision["used"])
 
     ids, values, usable, reasons = scored["ids"], scored["values"], scored["usable"], scored["reasons"]
     if values.shape[1] != len(labels) and not (values.shape[1] == 1 and task == "classification" and len(labels) == 2):
@@ -899,7 +954,7 @@ def run(args) -> int:
                             "method": calibration["calibration"]["method"]} if calibration else None,
             "fold_rule": {"rule": "single-model", "k": None, "method": None, "salt": None, "reason": None, "fallback": None},
             **declared, "domain": {"checked": len(ids), "out_of_domain": n_ood, "not_checked": 0, **both},
-            "training_events": trained,
+            "training_events": trained, "scoring_precision": precision,
             **({"calibration_warnings": calibration_warnings(None, calibration)} if calibration else {}),
             "input_status_labels": summary["input_status_labels"], "status_label": args.status})
         summary["scored_sample"] = {"file": args.scored_sample, "sidecar": f"{args.scored_sample}.json"}
@@ -933,29 +988,39 @@ def leakage_check(ids: list[str], folds: list[str] | None, manifest_path: str) -
     them: scored_training_ids, which run_external refuses) and the scored ids the manifest does not list at all
     (ids_not_in_manifest). The second are not refused, since scoring real data or other samples is legitimate, but the
     check cannot exclude that the model was trained on them: missing_manifest_warning() states it.
+    Ids and folds are compared in the form of canonical_key, with the case rule of the manifest's "assignment". A
+    manifest without this rule is read with case if it lists ids that differ in case only: these are different events.
     """
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     if not isinstance(manifest, dict):
         raise InputError(f"{manifest_path}: a split manifest is a JSON object")
     kfold = sorted(k for k in manifest if k.startswith("fold"))
+    assignment = manifest.get("assignment")
+    with_case = assignment.get("case_sensitive") if isinstance(assignment, dict) else None
+    if not isinstance(with_case, bool):
+        listed = [i for part in (kfold or ("train", "val", "validation", "test")) for i in manifest.get(part, [])]
+        with_case = len({canonical_key(i, True) for i in listed}) > len({canonical_key(i) for i in listed})
+
+    def key(value):
+        return canonical_key(value, with_case)
     bad, missing = [], []
     if kfold:
         if folds is None:
             raise InputError("a k-fold manifest needs a 'fold' column in the score file (the fold whose model scored it)")
-        where = {i: k[len("fold"):] for k in kfold for i in manifest[k]}
+        where = {key(i): key(k[len("fold"):]) for k in kfold for i in manifest[k]}
         for i, f in zip(ids, folds):
-            if i not in where:
+            if key(i) not in where:
                 missing.append(i)
-            elif where[i] != str(f).strip():
+            elif where[key(i)] != key(f):
                 bad.append(i)
         rule = "each event scored by the model of its own fold (the model that did not see it)"
     else:
-        train = set(manifest.get("train", [])) | set(manifest.get("val", [])) | set(manifest.get("validation", []))
-        test = set(manifest.get("test", []))
-        bad = [i for i in ids if i in train]
-        missing = [i for i in ids if i not in train and i not in test]
+        train = {key(i) for part in ("train", "val", "validation") for i in manifest.get(part, [])}
+        test = {key(i) for i in manifest.get("test", [])}
+        bad = [i for i in ids if key(i) in train]
+        missing = [i for i in ids if key(i) not in train and key(i) not in test]
         rule = "every scored event in the manifest's test part"
-    return {"manifest": manifest_path, "rule": rule, "scored_training_ids": len(bad), "examples": bad[:20],
+    return {"manifest": manifest_path, "rule": rule, "case_sensitive": with_case, "scored_training_ids": len(bad), "examples": bad[:20],
             "ids_not_in_manifest": len(missing),
             "sha256": "sha256:" + hashlib.sha256(Path(manifest_path).read_bytes()).hexdigest()}
 
@@ -966,7 +1031,8 @@ def missing_manifest_warning(leak: dict) -> str | None:
     if not n:
         return None
     return (f"{n} scored event(s) are not in the split manifest, so the check cannot exclude that the model was "
-            "trained on them; if they are simulated events from the training sample, the manifest is incomplete")
+            "trained on them; if they are simulated events from the training sample, the manifest is incomplete or their "
+            "ids are spelled in another way there")
 
 
 def run_external(args) -> int:

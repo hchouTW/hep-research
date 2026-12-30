@@ -71,13 +71,23 @@ Software checks establish contract consistency only, not physical validity.
   `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
 <!-- HEP-ML-P0 end -->
-- sci-fix BDT-EXPORT-ROUNDS-AFTER-BEST (S1, advisory SFA-2026-140; affected since 0.14.0): `export_bdt.py` leaves out the boosting rounds after
+- sci-fix NETWORK-SCORING-PRECISION (S1, advisory SFA-2026-140; affected since 0.6.17): a network trained with `--precision bf16` or `fp16` got its validation and test scores and its
+  working points in that precision, and `inference.py` applied it in fp32 without a message, so that fewer events passed the recorded cuts (in a toy the signal efficiency was
+  lower by 1.4% of its value at 0.05 and by 0.5% at 0.5). `train_classifier.py` now makes every score in fp32 and records `scoring_precision`. **Changed results**: runs with bf16 or fp16; runs in fp32
+  are byte-identical. `inference.py` uses the recorded precision (new option `--precision`) and warns when another one is used. **Changed scores**: a checkpoint that an
+  earlier version trained in bf16 or fp16 is scored in that precision, which fits its recorded cuts; `--precision fp32` gives the scores of before.
+- sci-fix EXTERNAL-SCORES-ID-SPELLING (S2, advisory SFA-2026-141; affected since 0.14.0): the leakage check of `inference.py --external-scores` compares ids and folds as the split
+  tools do (7, 7.0 and "7" are one id, and case does not count unless the record `assignment` of the manifest says so, or a manifest without it lists ids that differ in case only). **Changed verdicts**: a score on a training event with its id in another
+  spelling is refused; before, it was written with a warning about ids that the manifest does not list.
+- sci-fix BDT-EXPORT-ROUNDS-AFTER-BEST (S1, advisory SFA-2026-142; affected since 0.14.0): `export_bdt.py` leaves out the boosting rounds after
   the best one of early stopping. The run and `apply_bdt.py` do not use them, but the exported file held them, and a program that knows nothing about
   `best_iteration` used them all. **Changed results**: every export (JSON, UBJSON, ONNX, TMVA) of a model trained with `early_stopping_rounds`; in the synthetic
   samples of the tests the scores differed by up to 0.16 for a run of `train_bdt.py` and 0.26 for a small model. Models without early stopping are exported as before. The output field `rounds` gives the numbers.
   Export such models again. Not run: conversion by the real onnxmltools and ROOT packages, which were not installed; stand-ins check which model they are given.
 <!-- HEP-ML-STRENGTHENING begin -->
-- hep-ml: nine new scripts, a worked example on detector pulses, one new page on it, one on searches, and more functions in the trainers. Every check ran on
+- hep-ml: `scripts/domain_shift_report.py` names a column that looks like event weights when `--weight-column` is not given (`notes`), and the block for the `ml-artifact` holds
+  `classifier_critical_auc`. Verdicts and numbers do not change.
+- hep-ml: ten new scripts, a worked example on detector pulses, one new page on it, one on searches, one on the training of OmniFold, and more functions in the trainers. Every check ran on
   synthetic samples; no result is a physics validation. What was checked, what was not met and what was not run stands in
   [VALIDATION.md](VALIDATION.md), HEP-ML-STRENGTHENING. What a user of 0.93.0 gets differently is in the list "Changes of behavior" below.
 - hep-ml, new `scripts/apply_bdt.py` scores data, further backgrounds or variations with the fold models of a `train_bdt.py` run, each event by the
@@ -141,6 +151,13 @@ Software checks establish contract consistency only, not physical validity.
   a run that finds nothing with a power below 0.8 is inconclusive. Copies of events in different folds are refused. It has no option for data of a signal region, and all significances are local.
   **Limits**: a pass needs about 90 runs with the defaults, and a pass with 100 runs does not exclude a spread of z 1.4 times that of the reference. Write the column `fold`: without it even a good chain mostly ends as
   `fold-offset` with up to 200 runs. Shuffled fold labels are not detected. No event weights. Tested on synthetic samples only, not on recorded sidebands.
+- hep-ml, new `scripts/omnifold_train.py` trains the reweighting steps of an unbinned unfolding (OmniFold) with XGBoost or the network trainer and writes a weight per event for every iteration, member,
+  bootstrap replica and alternative prior, with binned summaries and their replica covariance; page `references/omnifold-training.md`. Fakes, inefficiency, background and negative weights are required
+  declarations; one that is missing, or that the table contradicts, is refused. The verdict is `ok` or `inconclusive` (exit 3, the files are written). It is inconclusive when the simulation has fewer effective
+  events than the data and there are no replicas of the simulation, when measured events have no simulated counterpart, when tests without a classifier find that the unfolded simulation does not describe the data
+  at detector level (means, widths, pairs, cells), when it moves away from the data again, and when the last iteration still changed the result (unless stopping early is declared). **Limits**: `ok` speaks of means and
+  yield, not of widths, tails and correlations; a wrong detector response, a bias that the smearing hides and a structure of three features that no pair shows are not seen. It prefers no number of iterations and claims no
+  coverage; both belong to hep-statistics. Tested on synthetic samples only.
 - hep-ml, new page `references/detector-signal-ml.md` (waveforms, cluster and hit splitting, learned particle identification, digitization, deployment), linked from seven pages of hep-detector, with the
   asset `assets/waveform_regressor.py`: a small network with a predicted uncertainty on synthetic pulses, against the optimal filter, a template fit and the posterior mean. The page says where the
   filter is as good. **Limit**: outside the training domain and on channels that were not in training the predicted uncertainty is too small (coverage 59% to 62% for one sigma); the tool warns.
@@ -179,7 +196,7 @@ Software checks establish contract consistency only, not physical validity.
   their inputs as `input_status_labels` (`status_labels` in the last one), and a `--status` that differs from them gives a warning. `write_ml_artifact.py` adds the label of the calibration. The label `observed`
   of a run or a calibration goes into its `notes`, because the contract takes that status only from an input artifact; such a run summary was refused before.
 - hep-ml: `scripts/make_grouped_splits.py --mode hash --salt TEXT` makes the split of a group depend on the group and the salt only, so groups that come later move no other group; `--extend OLD_MANIFEST`
-  keeps the splits of any manifest. Manifests made this way hold the record `assignment`, which `check_split_integrity.py` verifies for the mode `hash`. `.npz`, `.parquet` and `.root` (`--tree`) tables are read too.
+  keeps the splits of any manifest. Every manifest holds the record `assignment`, which `check_split_integrity.py` verifies for the mode `hash`. `.npz`, `.parquet` and `.root` (`--tree`) tables are read too.
 - hep-ml: the help of `compare_model_runs.py` and the page on ablations say how far the interval is too narrow when scores are skewed from seed to seed.
 - hep-ml: the shared readers and rules are `assets/table_reader.py` (CSV, `.npz`, Parquet, ROOT with TTree and RNTuple; ids keep their last digit) and `assets/fold_rules.py`; `train_bdt.py` rests on
   `bdt_inputs.py`, `bdt_folds.py`, `bdt_weights.py`, `bdt_backends.py`, `bdt_evaluation.py` and `bdt_records.py`.
@@ -212,7 +229,7 @@ Software checks establish contract consistency only, not physical validity.
     from the second epoch on and so other numbers for the same seed; the mean AUC over five seeds differed by 0.00006, the spread between seeds was 0.0043. A run with `--num-workers 0` keeps its numbers.
   - `assets/train_classifier.py`, **refused now**: a class label that is no whole number (1.7 was read as 1), a CSV file with blank lines inside or repeated column names, a feature named twice, the id or label
     column among the features, sizes of 0, a dropout outside 0 to 1, an unknown `--device`. When a training starts, summary, scores and log of an earlier run in the same folder are removed.
-  - `assets/inference.py`: scores of present checkpoints do not change (up to 4,096 rows exactly, beyond that and with a calibration within 1e-6). **Refused now** (exit 2, nothing written):
+  - `assets/inference.py`: scores of present checkpoints trained in fp32 do not change (up to 4,096 rows exactly, beyond that and with a calibration within 1e-6). **Refused now** (exit 2, nothing written):
 
     | Refused | Remedy |
     | --- | --- |
@@ -232,7 +249,7 @@ Software checks establish contract consistency only, not physical validity.
     `--outcome-basis ece` gives the former outcome. Two-class calls without a new option keep their exit codes.
   - `assets/calibration.py`, **refused now**: an empty or blank id, in a CSV file (such cells counted as one repeated id before) and as a string in a JSON sample (it was taken as an ordinary id).
     In a JSON sample also an id list with a null or of another length than the scores.
-  - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls are byte-identical.
+  - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls hold the record `assignment` now (mode, seed, fractions, group columns, case rule); the rest is byte-identical.
   - `assets/training_data.py`: particle masks of the integers 0 and 1 are taken, other values are refused; `--negative-weights resample` of the network trainer warns when events keep a negative weight.
 <!-- HEP-ML-STRENGTHENING end -->
 <!-- IN-0.93.0 begin: released in 0.93.0 on main; T10 removes them here -->

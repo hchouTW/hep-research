@@ -988,6 +988,26 @@ class SetModelTests(InferenceCase):
         self.assertIs(self.network, network)
         np.testing.assert_allclose(self.scores(self.infer(self.arrays(**table))), self.one_by_one(full), atol=1e-5)
 
+    def test_a_mask_that_nobody_names(self):
+        """Arrays with padding and no mask: refused after a training on lists; otherwise the unused mask column is named."""
+        table, sets = self.padded(self.sets()), {"kind": "sets", "particle_features": ["p_pt", "p_eta"], "mask": None, "event_features": [],
+                                                 "max_particles": self.CUT, "truncated_fraction": 0.25}
+        full = {name: v for name, v in table.items() if name != "real"}
+        self.set_model(self.PARTICLE_FLOW, inputs={**sets, "stored_as": "lists"})
+        self.rejected(self.arrays(**full), says="trained on lists")
+        self.set_model(self.PARTICLE_FLOW, inputs={**sets, "stored_as": "arrays"})
+
+        def named(**more):
+            return [w for w in self.infer(self.arrays(**full, **more))["warnings"] if "look like a particle mask" in w]
+        self.assertEqual(named(), [])
+        for mask in (table["real"], table["real"].astype(np.int8), table["real"].astype(float)):
+            self.assertEqual(len(found := named(Mask=mask)), 1)
+            self.assertIn("['Mask']", found[0])
+        self.assertEqual(named(trigger_mask=np.arange(6), mask_word=np.arange(36).reshape(6, 6)), [])  # bits of a trigger, no particle mask
+        self.set_model(self.PARTICLE_FLOW)
+        self.rejected(self.arrays(**full), says="['real']")
+        self.assertEqual([w for w in self.infer(self.arrays(**table, mask=table["real"]))["warnings"] if "mask" in w], [])
+
     def test_non_finite_particles(self):
         """A bad value takes only its own row out, also in a particle beyond the cut."""
         sets = self.sets()
