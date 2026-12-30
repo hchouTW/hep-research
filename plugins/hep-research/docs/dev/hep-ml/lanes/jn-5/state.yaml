@@ -14,4 +14,7 @@ studies:
 core_hours: 8.2  # of at most 9
 review_rounds:
   1: {commit: bff8fa415, critical: 0, major: 0, minor: 3, answered: [j1, j2, j3]}
+second_part:  # the rows of WP-H and WP-K, 2026-12-30: records only, no product file changed
+  gates: "carried by train 35 (f22ab112f), whose product files are the same as here: static part, module tests, bdt, torch and readers parts passed"
+  acc: "counted rows of lanes H and K, listed in the card"
 next_action: none
