@@ -154,7 +154,8 @@ def menu(rng: random.Random, variables: tuple, extra: tuple = (), depth: int = 2
 
 def judged(ext: dict) -> set:
     rep = Report()
-    rules = DesignRules({"contract_version": CONTRACTS_VERSION, "extension": ext}, rep)
+    version = "3.40.0" if of_several_objects(ext) else CONTRACTS_VERSION
+    rules = DesignRules({"contract_version": version, "extension": ext}, rep)
     rules.plan_method("plan", rules.plans["plan"])
     return {f"{f.severity} {f.code.rsplit('td1_', 1)[-1]}" for f in rep.findings}
 
@@ -245,17 +246,19 @@ def seeds_bring_events(ext: dict) -> bool:
 
 
 def of_several_objects(ext: dict) -> bool:
-    """Whether two terms of a majority exclude each other on one variable, as for two muons of which one is forward and one backward. The events here
-    have one value of each variable, so they do not give the truth of such a menu: test_two_objects_under_one_name does."""
+    """Whether the rules may read one variable name as several objects: two terms of a majority name it, or a term of a majority names it and the
+    menu cuts on it from both sides. The events here have one value of each variable, which is how contracts 3.40.0 reads such a menu;
+    test_two_objects_under_one_name has events with several objects for the later reading."""
     def cuts(node: dict) -> list:
         return [node] if node["op"] == "threshold" else [c for t in node.get("terms", []) for c in cuts(t)]
 
-    def apart(node: dict) -> bool:
-        terms = node.get("terms", [])
-        return any(map(apart, terms)) or (node["op"] == "k-of-n" and node["k"] > 1 and any(
-            a["variable"] == b["variable"] and a["comparison"] == ">=" and b["comparison"] == "<=" and a["value"] > b["value"]
-            for i, one in enumerate(terms) for j, other in enumerate(terms) if i != j for a in cuts(one) for b in cuts(other)))
-    return any(apart(p["logic"]) for p in ext["paths"])
+    def majorities(node: dict) -> list:
+        return [node] * (node["op"] == "k-of-n") + [m for t in node.get("terms", []) for m in majorities(t)]
+    logics = [p["logic"] for p in ext["paths"]]
+    named = [Counter(v for t in m["terms"] for v in {c["variable"] for c in cuts(t)}) for logic in logics for m in majorities(logic)]
+    signs = {(c["variable"], c["comparison"]) for logic in logics for c in cuts(logic)}
+    return any({(v, ">="), (v, "<=")} <= signs for names in named for v in names) or any(
+        c > 1 for logic in logics for m in majorities(logic) if m["k"] > 1 for c in Counter(v for t in m["terms"] for v in {c["variable"] for c in cuts(t)}).values())
 
 
 def fired_at_random(ext: dict) -> list:
@@ -270,20 +273,21 @@ class BootstrapOracle(unittest.TestCase):
             variables = ("x", "y", "z")[:rng.randint(1, 3)]
             ext = menu(rng, variables)
             triggers = fired_at_random(ext)
-            if not seeds_bring_events(ext) or of_several_objects(ext) or (len(variables) == 3 and len(triggers) > 1):
+            if not seeds_bring_events(ext) or (len(variables) == 3 and len(triggers) > 1):
                 continue
             if rng.random() < 0.3:
                 size_by_column(rng, ext)
             events = Events({**{v: POINTS for v in variables}, **{t: (0, 1) for t in triggers}})
             want = expected(ext, events, {t: events.where(t, bool) for t in triggers})
             self.assertEqual(judged(ext), want, ext)
+            seen["several objects" if of_several_objects(ext) else "one object"] += 1
             seen[frozenset(want)] += 1
             seen["not counted"] += "warning column_not_counted" in want
             seen["open"] += "unresolved input_unknown" in want
             seen["columns differ"] += len({frozenset(expected_when_off(ext, events, {t: events.where(t, bool) for t in triggers}, 0, off))
                                            for column in worlds(ext) for off in column}) > 1 if done < 1000 else 0
             done += 1
-        self.assertGreater(min(seen["open"], seen["columns differ"], seen["not counted"]), 100, seen)
+        self.assertGreater(min(seen["open"], seen["columns differ"], seen["not counted"], seen["several objects"], seen["one object"]), 100, seen)
         self.assertGreater(min(seen[k] for k in (frozenset(), frozenset({"error chain_not_nested"}), frozenset({"error reference_not_looser"}),
                                                  frozenset({"warning chain_not_nested"}),
                                                  frozenset({"error reference_not_looser", "error chain_not_nested"}))), 50, seen)
@@ -295,7 +299,7 @@ class BootstrapOracle(unittest.TestCase):
         while done < 3000:
             variables = ("x", "y")[:rng.randint(1, 2)]
             ext = menu(rng, variables, signals, depth=1)
-            if not seeds_bring_events(ext) or of_several_objects(ext) or fired_at_random(ext):
+            if not seeds_bring_events(ext) or fired_at_random(ext):
                 continue
             done += 1
             got = judged(ext)
@@ -322,46 +326,90 @@ class BootstrapOracle(unittest.TestCase):
         self.assertGreater(min(seen.values()), 500, seen)
 
     def test_two_objects_under_one_name(self):
-        """Events with an energy and up to two muons, each at one of four angles. A pair is one muon above an angle and another one below a lower angle, by
-        one variable name. No verdict is wrong, whether the path, the reference, a seed or only one alternative asks for a pair."""
-        angles = (-2.0, -0.5, 0.5, 2.0)
-        events = [(energy, muons) for energy in POINTS for n in range(3) for muons in itertools.combinations_with_replacement(angles, n)]
+        """Events with an energy and up to three muons, each at one of five angles. The menus ask for pairs of muons by one name, whose cuts exclude each
+        other or overlap, for a muon together with a signal, for a plain muon, and have vetoes on all of these. An error is never wrong, neither
+        for a bootstrap nor for an implied reference. Most paths that never fire are found."""
+        angles = (-2.0, -0.6, 0.0, 0.6, 2.0)
+        events = [(energy, signals, muons) for energy in POINTS[::2] for signals in itertools.product((False, True), repeat=2)
+                  for n in range(4) for muons in itertools.combinations_with_replacement(angles, n)]
 
         def cut(name: str, sign: str, value: float) -> dict:
             return {"op": "threshold", "variable": name, "comparison": sign, "value": value, "unit": "1"}
 
-        def true(node: dict, energy: float, muons: tuple) -> bool:
+        def muon(node: dict, angle: float) -> bool:
+            return angle >= node["value"] if node["comparison"] == ">=" else angle <= node["value"]
+
+        def true(node: dict, event: tuple) -> bool:
+            energy, signals, muons = event
+            if "veto" in node and true(node["veto"], event):
+                return False
             if node["op"] == "threshold":
-                return (energy >= node["value"]) if node["comparison"] == ">=" else energy <= node["value"]
-            if node["op"] == "k-of-n":
-                above, below = (t["value"] for t in node["terms"])
-                return any(a >= above and b <= below for a, b in itertools.permutations(muons, 2))
-            return (all if node["op"] == "and" else any)(true(t, energy, muons) for t in node["terms"])
+                return {"x": lambda: energy >= node["value"], "a": lambda: signals[0], "b": lambda: signals[1],
+                        "eta": lambda: any(muon(node, m) for m in muons)}[node["variable"]]()
+            if node["op"] == "k-of-n":                            # each chosen term about a muon has a muon of its own
+                for chosen in itertools.combinations(node["terms"], node["k"]):
+                    about = [t for t in chosen if t["variable"] == "eta"]
+                    if all(true(t, event) for t in chosen if t["variable"] != "eta") and any(
+                            all(map(muon, about, some)) for some in itertools.permutations(muons, len(about))):
+                        return True
+                return False
+            return (all if node["op"] == "and" else any)(true(t, event) for t in node["terms"])
+
+        def about_muons(rng: random.Random) -> dict:
+            low, high = cut("eta", ">=", rng.choice((-1.0, 0.0, 1.0))), cut("eta", "<=", rng.choice((-1.0, 0.0, 1.0)))
+            a, b = cut("a", ">=", 1.0), cut("b", ">=", 1.0)
+            terms = rng.choice(([low, high], [low, cut("eta", ">=", rng.choice((0.0, 1.0)))], [a, low, high], [low, a], [high, b], [low], [a], [a, b]))
+            return terms[0] if len(terms) == 1 else {"op": "k-of-n", "k": rng.choice((1, 2, 2, 2)), "n": len(terms), "terms": terms}
 
         def logic(rng: random.Random) -> dict:
-            pair = {"op": "k-of-n", "k": 2, "n": 2, "terms": [cut("eta", ">=", rng.choice((0.0, 1.0))), cut("eta", "<=", rng.choice((-1.0, -0.1)))]}
-            energy = cut("x", ">=", rng.choice(CUTS))
-            return rng.choice((energy, energy, {"op": "and", "terms": [energy, pair]}, {"op": "or", "terms": [
-                cut("x", ">=", rng.choice(CUTS)), {"op": "and", "terms": [energy, pair]}]}))
+            energy, some = cut("x", ">=", rng.choice(CUTS)), [about_muons(rng) for _ in range(rng.choice((0, 1, 1, 2)))]
+            node: dict = {"op": "and", "terms": [energy, *some]} if some else energy
+            if rng.random() < 0.2:
+                node = {"op": "or", "terms": [cut("x", ">=", rng.choice(CUTS)), node]}
+            return {**node, "veto": rng.choice([*some, about_muons(rng)])} if rng.random() < 0.3 else node
         rng, seen = random.Random(37), Counter()
-        for _ in range(3000):
+        for _ in range(4000):
             paths = [{"id": k, "stage": stage, "logic": logic(rng), "seeds": [], "class": "event", "role": "physics", "streams": ["raw"], "probed_variables": ["x"]}
                      for k, stage in (("seed", "first"), ("path", "second"), ("reference", "second"))]
+            if rng.random() < 0.5:                                # the reference is a looser copy of the path
+                looser_copy = json.loads(json.dumps(paths[1]["logic"]))
+                for node in (n for t in [looser_copy, *looser_copy.get("terms", [])] for n in [t, *t.get("terms", [])] if n["op"] == "threshold" and n["variable"] in "xeta"):
+                    node["value"] += rng.choice((0.0, 1.0)) * (1 if node["comparison"] == "<=" else -1)
+                paths[2]["logic"] = looser_copy
             ext = {"mode": "new", "conditions": {"variables": []}, "prescale_columns": [{"id": "column", "intervals": {}, "prescales": {}}],
                    "graph": {"streams": [{"id": "raw"}], "stages": [{"id": "first", "kind": "hardware", "after": []}, {
                        "id": "second", "kind": "hardware", "after": ["first"]}]}, "paths": paths, "efficiency_plan": [{
                            "id": "plan", "path": "path", "method": "bootstrap", "reference_path": "reference", "both_fired_rule": "once",
                            "chain": {"variable": "x", "nested": True}}]}
             seed, path, reference = (p["logic"] for p in paths)
-            tight, loose = ({e for e in events if true(seed, *e) and true(node, *e)} for node in (path, reference))
-            reaches = any(b[0] < min((a[0] for a in tight if a[1] == b[1]), default=-math.inf) for b in loose)
-            got = judged(ext)
-            pairs = sum('"k-of-n"' in json.dumps(p["logic"]) for p in paths)
-            seen["with pairs" if pairs else "without", "open" if any(f.startswith("unresolved") for f in got) else "decided"] += 1
-            if tight:
-                self.assertFalse("error reference_not_looser" in got and reaches, ext)
-            self.assertFalse(any("chain_not_nested" in f for f in got) and tight <= loose, ext)
-        self.assertGreater(min(seen["with pairs", "open"], seen["with pairs", "decided"], seen["without", "decided"]), 100, seen)
+            tight, loose = ({e for e in events if true(seed, e) and true(node, e)} for node in (path, reference))
+            lowest: dict = {}
+            for energy, *rest in tight:
+                lowest[tuple(rest)] = min(energy, lowest.get(tuple(rest), math.inf))
+            reaches = any(energy < lowest.get(tuple(rest), -math.inf) for energy, *rest in loose)
+            rep = Report()
+            rules = DesignRules({"contract_version": CONTRACTS_VERSION, "extension": ext}, rep)
+            rules.paths_that_never_fire()
+            never = {f.path.rsplit(".", 1)[-1] for f in rep.findings}
+            for name, accepted in (("path", tight), ("reference", loose), ("seed", {e for e in events if true(seed, e)})):
+                self.assertFalse(name in never and accepted, (name, ext))
+                seen["never fires, " + ("found" if name in never else "not found")] += not accepted
+            rep = Report()
+            rules = DesignRules({"contract_version": CONTRACTS_VERSION, "extension": ext}, rep)
+            rules.plan_method("plan", rules.plans["plan"])
+            got = {f"{f.severity} {f.code.rsplit('td1_', 1)[-1]}" for f in rep.findings}
+            implied, _ = rules.compare_implied("path", "reference", frozenset(), 0)
+            seen["open" if any(f.startswith("unresolved") for f in got) else "decided"] += 1
+            if not tight:                                         # of a path that never fires nothing is asked about its reference
+                continue
+            self.assertFalse("error reference_not_looser" in got and reaches, ext)
+            self.assertFalse(any("chain_not_nested" in f and not f.startswith("unresolved") for f in got) and tight <= loose, ext)
+            for name, _, _ in implied:
+                seen["implied: " + name] += 1
+                self.assertFalse(name == "reference_not_implied" and tight <= loose, ext)
+                self.assertFalse(name == "reference_not_looser" and loose - tight, ext)
+        self.assertGreater(min(seen["open"], seen["decided"], seen["never fires, found"], seen["implied: reference_not_implied"], seen["implied: reference_not_looser"]), 100, seen)
+        self.assertGreater(seen["never fires, found"], seen["never fires, not found"], seen)
 
     def test_scores_of_a_model_and_working_point(self):
         """Score nodes, or thresholds on a score at the working point (not both in one menu: the two forms are not compared). In truth
@@ -385,7 +433,7 @@ class BootstrapOracle(unittest.TestCase):
             variables = ("x", "y")[:rng.randint(1, 2)]
             form = rng.choice((node, node, cut))
             ext = menu(rng, variables, (form,), depth=1)
-            if not seeds_bring_events(ext) or of_several_objects(ext) or fired_at_random(ext) or not any(scored(p["logic"]) for p in ext["paths"]):
+            if not seeds_bring_events(ext) or fired_at_random(ext) or not any(scored(p["logic"]) for p in ext["paths"]):
                 continue
             done += 1
             same = rng.random() < 0.4

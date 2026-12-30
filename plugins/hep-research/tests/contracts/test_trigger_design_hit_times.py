@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from contracts.trigger_design import RegionPair, accepts_nothing, node_region, with_origin  # noqa: E402
+from contracts.trigger_design import RegionPair, accepts_nothing, node_region, objects_of, with_origin  # noqa: E402
 
 CHANNELS = ("a", "b", "c")
 TIMES = tuple(0.5 * i for i in range(9))             # half the step of the windows, so that hits can lie between two of them
@@ -43,7 +43,7 @@ def coincidence(rng: random.Random, named: bool, most: int = 3) -> dict:
 
 
 def region(node: dict) -> list:
-    return node_region(with_origin(node, {"class": "event"}), "path")
+    return node_region(with_origin(node, {"class": "event"}), "path", objects_of(node))
 
 
 class HitTimes(unittest.TestCase):
@@ -79,7 +79,7 @@ class HitTimes(unittest.TestCase):
             if not timed:
                 del node["veto"]["window_s"]
             truth = not any(fires(node, hits) for hits in itertools.chain(self.events, self.repeated))
-            found = all(map(accepts_nothing, region(node)))
+            found = all(accepts_nothing(box, objects_of(node)) for box in region(node))
             seen[timed, truth, found] += 1
             with self.subTest(node=node):
                 self.assertIs(found, truth and not timed)

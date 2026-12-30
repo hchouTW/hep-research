@@ -1996,7 +1996,12 @@ class AcceptedDesigns(unittest.TestCase):
             "the same as an and with a window": both_hold(high, {**{k: v for k, v in prompt_delayed.items() if k not in ("k", "n")}, "op": "and"}),
             "a forward and a backward muon": both_hold(high, together(2, None, pulse("eta", 1.0), pulse("eta", -1.0, "<="))),
             "a burst after the same burst": with_veto(both_hold(high, hits), hits),
-            "a signal in a window after the same one": with_veto(both_hold(high, dict(HALO, window_s=1e-3)), dict(HALO, window_s=1e-3))}
+            "a signal in a window after the same one": with_veto(both_hold(high, dict(HALO, window_s=1e-3)), dict(HALO, window_s=1e-3)),
+            "a prompt and a delayed pulse, each with a counter": both_hold(high, together(2, 1e-7, pulse("pulse_energy", 20.0), a), together(
+                2, 1e-7, pulse("pulse_energy", 10.0, "<="), b)),
+            "a prompt pulse with two cuts": both_hold(high, together(
+                2, 1e-5, both_hold(pulse("pulse_energy", 20.0), pulse("pulse_energy", 5.0)), pulse("pulse_energy", 10.0, "<="))),
+            "one muon and no second one": with_veto(high, together(2, None, high, threshold("online_muon_pt", 5.0)))}
         wrong = ("path_never_fires", "reference_not_looser", "chain_not_nested", "reference_not_implied")
         for name, path in cases.items():
             for chain in (True, False):
@@ -2011,9 +2016,21 @@ class AcceptedDesigns(unittest.TestCase):
             seed["score"], path["score"] = {"model": "model_a"}, {"model": "model_b"}
             named(ext["paths"], "sw_muon_loose")["seeds"] = ["hw_random"]
         self.assertFalse({f for f in findings(two_models) if f.endswith(("path_never_fires", "reference_not_looser"))})
+
+        def pulses(prompt: float, delayed: float, *more: dict) -> dict:
+            return together(2, 1e-5, *more, pulse("pulse_energy", prompt), pulse("pulse_energy", delayed, "<="))
+        looser = {"the pair with looser cuts": (pulses(20.0, 10.0), pulses(8.0, 12.0)), "one of the two": (pulses(20.0, 10.0), pulse("pulse_energy", 5.0)),
+                  "two of three with looser cuts": (pulses(20.0, 10.0, a), pulses(8.0, 12.0, a))}
+        for (name, (strict, loose)), chain, in_seed in itertools.product(looser.items(), (True, False), (True, False)):
+            def pair(ext: dict, strict=strict, loose=loose, chain=chain, in_seed=in_seed) -> None:
+                muon_reference(high if in_seed else both_hold(high, strict), both_hold(low, loose), chain=chain)(ext)
+                if in_seed:
+                    named(ext["paths"], "hw_muon")["logic"] = both_hold(threshold("online_muon_pt", 20.0), strict)
+            with self.subTest(name=name, chain=chain, in_seed=in_seed):
+                self.assertFalse({f for f in findings(pair) if f.endswith(wrong)})
         only_there = findings(muon_reference(high, both_hold(low, prompt_delayed), chain=True))
-        self.assertIn("unresolved td1_chain_not_decided", only_there)
-        self.assertFalse({f for f in only_there if f.endswith(wrong)}, only_there)
+        self.assertIn("warning td1_chain_not_nested", only_there)  # the reference asks for a pair of pulses that the path does not need
+        self.assertFalse({f for f in only_there if f.startswith("error")}, only_there)
 
     def test_terms_of_several_objects_elsewhere_change_nothing(self):
         """A path that never fires is found beside a coincidence with a repeated name, in its own logic or in that of another path."""
@@ -2023,7 +2040,8 @@ class AcceptedDesigns(unittest.TestCase):
         high, jet = threshold("online_muon_pt", 28.0), threshold("online_jet_et", 50.0)
         never = {"a signal and its veto": with_veto(both_hold(high, HALO, pulses("pulse")), HALO),
                  "a jet above and below": both_hold(high, jet, dict(jet, comparison="<=", value=20.0), pulses("pulse")),
-                 "a veto on what is asked for": with_veto(both_hold(high), threshold("online_muon_pt", 10.0))}
+                 "a veto on what is asked for": with_veto(both_hold(high), threshold("online_muon_pt", 10.0)),
+                 "a pair and its veto": with_veto(both_hold(high, pulses("pulse")), {k: v for k, v in pulses("pulse").items() if k != "window_s"})}
         for name, path in never.items():
             edit = muon_reference(path, threshold("online_muon_pt", 10.0), chain=True)
 
