@@ -40382,7 +40382,8 @@
    "id": "MAX-WEIGHT-ONE-END-COVERAGE",
    "title": "efficiency.py weighted --max-weight at the level 0.95: one end of the interval alone missed the true efficiency in up to 0.030 of the cases with 1e4 events and 0.048 with 1e8 (nominal 0.025), and both ends together in 0.0513 at one of 2,160 large-sample points (nominal 0.05). The wider limits that the tool used above 0.95 are now used from 0.95 on; intervals at 0.95 with unequal weights get wider, those at other levels do not change",
    "changelog": {
-    "kind": "unreleased"
+    "kind": "release",
+    "release": "0.97.0"
    },
    "severity": "S1",
    "evidence_tests": [
