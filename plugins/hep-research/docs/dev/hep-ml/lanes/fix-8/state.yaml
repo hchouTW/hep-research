@@ -2,6 +2,8 @@ unit: FIX-8
 status: handed over for review, before the gates
 branch: task/hep-ml-fix-8
 base: 08a4bd18b
-commits: {M1: 673c8c2e2, m2: 57de9b0dd, m3: 8cd3115c8, templates: 873d51720, m1: a004d387a}
-broken_variants: {total: 15, caught: 15, unchanged_copy: passes, run: 1002}   # run 1001 is void: its copies lacked the plugin manifest, so three tests failed in the unchanged copy too
+commits: {M1: 673c8c2e2, m2: 57de9b0dd, m3: 8cd3115c8, templates: 873d51720, m1: a004d387a, later_findings: 8a25f7547}
+broken_variants: {total: 19, caught: 19, unchanged_copy: passes, run: 1006, commit: 8a25f7547}   # run 1001 is void: its copies lacked the plugin manifest, so three tests failed in the unchanged copy too
+light_checks: {commit: 8a25f7547, static: passed, own_modules: runs 1004 and 1007}
+core_hours: 1.9   # Slurm jobs 1001 to 1007 of this unit
 gates: {}
