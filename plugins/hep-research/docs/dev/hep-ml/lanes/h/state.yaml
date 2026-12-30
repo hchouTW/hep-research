@@ -1,5 +1,5 @@
 unit: H
-status: reviews 4 and 5 clean (0 critical, 0 major), all minor points done; gates run at the head of this commit, results with the orchestrator
+status: reviews 4 and 5 clean (0 critical, 0 major), all minor points done; gates passed, merged with train 34
 head_with_gates: a0a2a34713ddd0acce4eb7e55741986544495859  # before review 1; the tool has changed since
 head_of_the_tool_in_round_1: 05dcac6ff2f22717e523306e139ca77b5fcfa241  # all counted runs so far used it; the tool and its defaults have changed since
 base: 27e173696ccfc0bae0f86921f6f4e8c708d0df51
@@ -11,12 +11,12 @@ studies:   # the script did not change after the commit of the study
   broken_variants: {result: studies/broken-variants-result.json, first_run: "41 of 45 caught", after_new_tests: "the other 4 caught at fdbeb58f9; not all 45 again"}
   largest_input: {events_per_sample: 1000000, features: 4, trainings: 50, threads: 4, seconds: 266, peak_memory_gb: 1.2}
 gates_at_a0a2a3471: all passed
-gates: {G1: not-run, G2: not-run, G3: not-run, G4: not-run, G5: not-run, G6: not-run, G7: not-run, G8: not-run, G9: not-run, ACC: not-run}  # at the new head
+gates_at_e1ab65cae: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: pass, ACC: "pass by ruling: X1 and X2 not met", REVIEW: pass}   # from the ledger of the driver
 runs: {static: 927, modules: 928, backends: 929, readers: 930, study: [895, 904], broken_variants: [896, 905]}
 failed_runs:
   - "911 and 912 at 825c7ab59: names of experiments on the page, child processes without a time limit in the tests; both corrected"
   - "913, task 0 cancelled by the worker, the head had already changed; task 1 passed"
-core_hours: 48.5   # 13.3 before round 1, 7.3 in it, 11.9 in round 2, 16.0 by the second worker
+core_hours: 52.8   # ledger of the driver, all jobs; before the last gates 48.5: 13.3 before round 1, 7.3 in it, 11.9 in round 2, 16.0 by the second worker
 round_1:
   conditions_committed: 46b8a93971e0d8ae2cbbd8fecc78eef4ac20a160   # amended after a pilot with other seeds, in the commit of the code, before the counted runs
   row_G_at_a0a2a3471: "NOT MET with the default training (H-C1); stays recorded as failed at first"

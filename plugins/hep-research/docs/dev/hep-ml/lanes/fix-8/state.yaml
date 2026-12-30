@@ -13,5 +13,5 @@ gates_at_e01b1d524:   # none entered in the ledger
   ACC: {result: pass, run: 1027, note: "21 of 21 broken variants caught, the unchanged copy passes"}
 broken_variants: {total: 21, caught: 21, unchanged_copy: passes, run: 1016, commit: 46b6fe702}   # run 1001 is void: its copies lacked the plugin manifest, so three tests failed in the unchanged copy too
 light_checks: {commit: 46b6fe702, static: passed, own_modules: "runs 1004, 1007 and 1017; in 1017 one assertion of test_join_bdt_chain expected no record in the manifest, corrected after it"}
-core_hours: 2.9   # Slurm jobs 1001 to 1017 of this unit
-gates: "in the ledger of the driver, run on the head of this branch"
+core_hours: 10.0   # ledger of the driver, all jobs; 2.9 in jobs 1001 to 1017
+gates_at_4d9ece6c3: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass, REVIEW: pass}   # from the ledger of the driver; merged with train 35

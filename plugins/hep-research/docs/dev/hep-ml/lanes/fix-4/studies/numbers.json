@@ -51,7 +51,7 @@
  {"text": "others 95.8%, 93.4%, 94.6%", "record": "jn-4/state.yaml", "record_text": "bdt_class: 0.958, bdt_regr: 0.934, network_class: 0.9193, network_regr: 0.946"},
  {"text": "mean difference 0.26 (0.07)", "record": "p2/follow-ups.md", "record_text": "The mean difference is 0.26 (0.07)"},
  {"text": "no warning in 5 of 20 trainings; a needless one in 1 of 10", "record": "p2/state.yaml", "record_text": "W21: 5 of 20"},
- {"text": "16 of 192 cases", "record": "q2/state.yaml", "record_text": "biased NOT MET in 16 cases"},
+ {"text": "16 of 168 cases", "record": "q2/follow-ups.md", "record_text": "16 of 168 cases exceed it"},
  {"text": "0.924 against 0.890, and 0.745 against 0.710", "record": "i/follow-ups.md", "record_text": "0.745 (0.008) against 0.710 (0.019)"},
  {"text": "88 of 177 cases", "record": "q2/follow-ups.md", "record_text": "88 of 177 cases"},
  {"text": "62% on channels that were not in training", "record": "p2/follow-ups.md", "record_text": "coverage 59% to 62% on held-out channels"},
