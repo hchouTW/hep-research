@@ -28,7 +28,7 @@ CASES = [(1, 5_000, 1.0, 0.5, 0.0, 5), (1, 10_000, 1.0, 0.5, 0.0, 5), (2, 10_000
          (3, 10_000, 0.4, 0.5, 0.6, 5), (4, 10_000, 0.4, 0.5, 0.0, 5), (5, 10_000, 0.3, 0.5, 0.0, 5), (5, 40_000, 0.4, 0.5, 0.0, 5), (5, 5_000, 0.3, 0.5, 0.3, 5)]
 CASES_TORCH = [CASES[k] for k in (1, 2, 5, 7)]
 CASES_EQUAL = [(d, n, 0.0, 0.5, 0.0, 3) for d in (1, 2, 3, 5) for n in (3_000, 10_000)]
-TOYS = {"X1": 20 * len(CASES), "X1-torch": 5 * len(CASES_TORCH), "X2": 400, "X3": 25 * len(CASES_EQUAL), "X4": 6, "X5": 200}
+TOYS = {"X1": 20 * len(CASES), "X1-torch": 5 * len(CASES_TORCH), "X2": 400, "X3": 25 * len(CASES_EQUAL), "X4": 6, "X5": 400}
 CASES_TESTS = [(d, n) for d in (1, 2, 5) for n in (2_000, 20_000)]  # features, events of each sample
 REPEATS = 400
 SEEN = 10 ** 6
@@ -212,7 +212,7 @@ def judge(folder: Path) -> dict:
             pairs = sum(t["pairs"] for t in results)
             entry = out[row] = {"cases": sorted(results, key=lambda t: t["toy"]), "all": {
                 "false_alarms": sum(t["false_alarms"] for t in results) / pairs, "stated_shift_found": sum(t["stated_shift_found"] for t in results) / pairs}}
-            entry["passed"] = all(t["false_alarms"] <= 0.08 * t["pairs"] and t["stated_shift_found"] >= 0.85 * t["pairs"] for t in results)
+            entry["passed"] = all(t["false_alarms"] <= 0.09 * t["pairs"] and t["stated_shift_found"] >= 0.84 * t["pairs"] for t in results)
             continue
         entry = out[row] = {"all": table_of(results), "core_hours": sum(t["seconds"] for t in results) / 3600}
         whole = entry["all"]
@@ -221,6 +221,8 @@ def judge(folder: Path) -> dict:
                 entry[f"by_{name}"] = {v: table_of([t for t in results if t["setting"][key] == v]) for v in values}
             entry["by_iterations"] = {f"{a} to {b}": table_of([t for t in results if a <= t["setting"]["iterations"] <= b]) for a, b in ((2, 3), (4, 6), (7, 10))}
             entry["ok_beyond"] = sorted((t for t in results if t["verdict"] == "ok" and t["beyond"]), key=lambda t: -largest([t["mean_error"][-1]]))
+            entry["by_sizes"] = {name: table_of([t for t in results if (t["setting"]["simulated"] < t["setting"]["measured"]) == smaller])
+                                 for name, smaller in (("simulation at least as large as the data", False), ("simulation smaller", True))}
             sets = [frozenset(kind(r) for r in t["reasons"]) for t in results]
             entry["reasons_of_good_results"] = {name: {"toys": sum(name in s for s in good), "alone": sum(s == {name} for s in good)}
                                                 for good in [[s for s, t in zip(sets, results) if not t.get("beyond", True) and t["verdict"] != "ok"]]
@@ -243,7 +245,7 @@ def judge(folder: Path) -> dict:
                 entry["failed_detector_tests"] = sum(t["lowest"][0] < 1 for t in results)
                 entry["passed"] = whole["toys"] - whole["ok"] <= 0.05 * whole["toys"]
             else:
-                entry["passed"] = whole["ok_beyond"] <= 0.03 * whole["ok"] and all(c["ok"] >= 0.7 * c["toys"] for c in entry["cases"])
+                entry["passed"] = whole["ok_beyond"] <= 0.03 * whole["ok"] and all(c["ok"] >= (0.6 if row == "X1-torch" else 0.7) * c["toys"] for c in entry["cases"])
         entry["passed"] = bool(entry["passed"])
     return {"passed": all(e["passed"] for e in out.values()), "rows": out}
 

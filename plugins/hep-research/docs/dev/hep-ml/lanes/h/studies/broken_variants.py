@@ -19,7 +19,7 @@ VARIANTS = {
     "fakes dropped without a word": ("if config[name] == \"none\" and rows.any():", "if False:"),
     "negative weights accepted under none": ("if config[\"negative_weights\"] == \"none\" and (weight < 0).any():", "if False:"),
     "signed weights trained as absolute ones": ("            return weight * (p - label), weight * p * (1 - p)", "            return abs(weight) * (p - label), abs(weight) * p * (1 - p)"),
-    "ratio without the class sums": ("+ math.log(sums[0] / sums[1])", ""),
+    "ratio without the class sums": ("start_target[mine] - shift) + shift", "start_target[mine] - shift)"),
     "ratio upside down": ("return [np.exp(values) for values in found]", "return [np.exp(-values) for values in found]"),
     "step 1 ignores the push weights": ("current[:int(detector.sum())] = (w * push)[detector]", "current[:int(detector.sum())] = w[detector]"),
     "omega without the push weights": ("omega[detector] = push[detector] * ratio * scale", "omega[detector] = ratio * scale"),
@@ -66,6 +66,25 @@ VARIANTS = {
     "constant factor counts as a prior": ("varied[inside] *= float(w[inside].sum()) / float(varied[inside].sum())", "pass"),
     "failed closure ends the run": ("        except Unfinished as exc:  # half of the events", "        except ZeroDivisionError as exc:  # half of the events"),
     "yield outside the edges not given": ("low, high = self.rows & (values < entry[\"edges\"][0])", "low, high = self.rows & (values < -1e300)"),
+    "averages start anew": ("start_target[mine] - shift) + shift", "0 * start_target[mine]) + shift"),
+    "the trees start anew": ("groups[rows], self.number(seed, k), None if start is None else start[rows] - shift, label is None)", "groups[rows], self.number(seed, k), None if start is None else 0 * start[rows], label is None)"),
+    "both start anew": ("(X_all, fold_all, log_of(b * max(level, 1e-300)))", "(X_all, fold_all, log_of(0 * b + 1.0))"),
+    "averages with the trees of step 1": ("settings[\"rounds_of_averages\" if average else \"rounds\"]", "settings[\"rounds\"]"),
+    "a network is always used": ("network.size.fill_(0.0)", "pass"),
+    "detector tests ignored": ("    reasons += found + not_closer + not_described\n", "    reasons += found + not_closer\n"),
+    "detector tests without the priors": ("        found += detector_tests(np, config, simulation, varied", "        detector_tests(np, config, simulation, varied"),
+    "detector tests before the unfolding": ("detector_tests(np, config, simulation, w * nominal[-1], measured, background)", "detector_tests(np, config, simulation, w * nominal[0], measured, background)"),
+    "errors by row in the detector tests": ("return float((np.bincount(groups, share * influence) ** 2).sum())", "return float(((share * influence) ** 2).sum())"),
+    "error of one sample only": ("error = math.sqrt(x + y)", "error = math.sqrt(x)"),
+    "no correction for the number of tests": (" / (means if entry[\"test\"].startswith(\"the mean of\") else len(found) - means)", ""),
+    "pairs not compared": ("*((4, [i, j]) for i, j in pairs)", ""),
+    "covariances not compared": ("for kind, texts in labels.items():", "for kind, texts in list(labels.items())[:2]:"),
+    "cells without their covariance": ("- mixed - mixed.T", ""),
+    "background left out of the detector tests": ("            seen.append((extra[0], -extra[1], extra[2]))", "            pass"),
+    "added background with a free scale": ("simulated[0][1] * (wanted / reached)", "simulated[0][1]"),
+    "stated smallest shift without its power": ("(z + 1.28) * errors[text]", "z * errors[text]"),
+    "samples too small for the detector tests are ok": ("if coarse > limits[\"detector_resolution\"]:", "if False:"),
+    "a feature that nothing follows is not named": ("if abs(slope) > 0.01 * s > 0]", "if s > 0]"),
     "leaves count weight, not events": (" * self.weight_of_an_event(weight, label)", ""),
     "rise of the distance ignored": ("        if risen:\n", "        if False:\n"),
     "a rise within the error counts": ("max(after[best - 1], first) +", "after[best - 1] +"),
@@ -99,7 +118,7 @@ def run_variant(item, scratch: Path) -> tuple[str, dict]:
     copy = Path(tempfile.mkdtemp(dir=scratch)) / "plugin"
     shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns("docs", "evals", "examples", "profiles", "node_modules", ".git"))
     (copy / SCRIPT).write_text(text.replace(old, replacement) if old else text, encoding="utf-8")
-    done = subprocess.run([sys.executable, "-B", "-m", "unittest", TESTS.removesuffix(".py").replace("/", ".")], cwd=copy, capture_output=True, text=True,
+    done = subprocess.run([sys.executable, "-B", "-m", "unittest", *(["-f"] if old else []), TESTS.removesuffix(".py").replace("/", ".")], cwd=copy, capture_output=True, text=True,
                           env={**os.environ, "OMP_NUM_THREADS": "1"}, timeout=1800)
     failing = sorted(set(re.findall(r"^(?:FAIL|ERROR): (\w+)", done.stderr, re.MULTILINE)))
     shutil.rmtree(copy.parent, ignore_errors=True)

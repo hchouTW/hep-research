@@ -24,6 +24,7 @@ BIN_EDGES = [-9.0, -1.0, -0.4, 0.0, 0.4, 1.0, 9.0]
 SEEN = 10 ** 6  # first id of the measured events
 SELECTIONS = {"id": "id", "group": "id", "particle_selection": "pass_particle", "detector_selection": "pass_detector"}
 NORMAL = 1.0
+SLOW = {"stopping": "early", "limits": {"detector_error_rate": 1e-12}}  # both groups at the weight of the prior: 3% off after 5 iterations, which the verdict sees
 
 
 def contents(result) -> list:
@@ -74,7 +75,7 @@ def binned_limit(seed: int) -> dict:
     found = {}
     for name, folds, rounds in (("converged", 1, 200), ("cross-fitted", 5, 200), ("50 trees", 1, 50)):
         config = toys.configuration(particle_features=[f"t{j}" for j in names], detector_features=[f"r{j}" for j in names], folds=folds, seed=seed, stopping="early",  # compared iteration by iteration
-                                    training={"rounds": rounds, "subsample": 1.0}, histograms={"t": {"column": "t", "edges": BIN_EDGES}})
+                                    training={"rounds": rounds, "rounds_of_averages": rounds, "subsample": 1.0}, histograms={"t": {"column": "t", "edges": BIN_EDGES}})
         result = checked(toys.run_tool(toys.one_hot_table(simulation, BIN_EDGES, True), toys.one_hot_table(measured, BIN_EDGES, False), config))
         found[name] = np.abs((np.array(contents(result)) - expected) / np.sqrt(expected)).max(axis=1).tolist()
     return found
@@ -90,7 +91,7 @@ def unmatched(seed: int) -> dict:
         for inefficiency in ("learned", "prior", "left out"):
             left = inefficiency == "left out"
             table = {k: v[matched] for k, v in simulation.items()} if left else simulation
-            config = toys.configuration(fakes="none" if left else kind, inefficiency="none" if left else inefficiency, simulation=SELECTIONS, seed=seed)
+            config = toys.configuration(fakes="none" if left else kind, inefficiency="none" if left else inefficiency, simulation=SELECTIONS, seed=seed, **(SLOW if (kind, inefficiency) == ("prior", "prior") else {}))
             result = checked(toys.run_tool(table, measured, config))
             yields, mean, _ = moments(result["arrays"]["weight"], table["t"])
             found[f"fakes {kind}, inefficiency {inefficiency}"] = [(np.array(yields) / events).tolist(), mean]

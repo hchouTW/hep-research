@@ -25,7 +25,8 @@ from core.stats.statistical_toys import _unfold  # noqa: E402
 HAS_XGBOOST = importlib.util.find_spec("xgboost") is not None
 HAS_TORCH = importlib.util.find_spec("torch") is not None
 SMEARING, EDGES = 0.5, [-9.0, -1.0, -0.4, 0.0, 0.4, 1.0, 9.0]
-SMALL = {"effective_events": 1, "support_resolution": 1}  # for samples that are too small for a verdict
+SMALL = {"effective_events": 1, "support_resolution": 1, "detector_resolution": 1}  # for samples that are too small for a verdict
+EARLY = {"detector_error_rate": 1e-12, "detector_resolution": 1}  # compared iteration by iteration with an expected state that does not describe the data yet
 SELECTIONS = {"id": "id", "group": "id", "particle_selection": "pass_particle", "detector_selection": "pass_detector"}
 
 
@@ -186,7 +187,7 @@ class RatioTests(ToolCase):
         for step_two in ("full", "incremental"):
             with self.subTest(step_two):
                 sample = events(4, 20_000)
-                weights, *_ = self.unfold(sample, measured_part(events(5, 20_000, 0.2, 0.8, 10 ** 6)), configuration(step_two=step_two))
+                weights, *_ = self.unfold(sample, measured_part(events(5, 20_000, 0.2, 0.8, 10 ** 6)), configuration(step_two=step_two, limits=EARLY))
                 found = moments(weights["weight"], sample["t"])
                 np.testing.assert_allclose(found, closed_form(3), atol=0.035)
                 self.assertLess(abs(found[2, 1] - 0.8), abs(found[0, 1] - 0.8))
@@ -210,7 +211,7 @@ class RatioTests(ToolCase):
                  **{f"{level}{j}": (bins[level] == j) * 1.0 for level in "tr" for j in range(6)}}
         measured = {"id": seen["id"], **{f"r{j}": (seen_bin == j) * 1.0 for j in range(6)}}
         config = configuration(particle_features=[f"t{j}" for j in range(6)], detector_features=[f"r{j}" for j in range(6)], folds=1, inefficiency="learned",
-                               simulation={**SELECTIONS, "weight": "w"}, training={"rounds": 200, "subsample": 1.0})
+                               simulation={**SELECTIONS, "weight": "w"}, training={"rounds": 200, "rounds_of_averages": 200, "subsample": 1.0})
         counts = np.histogram2d(bins["r"][kept], bins["t"][kept], (np.arange(7), np.arange(7)), weights=weight[kept])[0]
         generated = np.bincount(bins["t"], weight, 6)
         response = counts / generated
@@ -245,8 +246,9 @@ class RatioTests(ToolCase):
         for fakes, inefficiency, expected in (("learned", "learned", (150.0, 150.0)), ("prior", "learned", (150.0, 100 * 1.5 * 150 / 140)),
                                               ("learned", "prior", (140.0, 140 * (0.8 * 150 / 140 + 0.2)))):
             with self.subTest(fakes=fakes, inefficiency=inefficiency):
-                weights, *_ = self.unfold(table, measured, configuration(simulation=SELECTIONS, fakes=fakes, inefficiency=inefficiency, iterations=2, folds=1,
-                                                                         histograms={}, training={"subsample": 1.0}, limits={"effective_events": 10, "support_resolution": 1}))
+                weights, _, report = self.unfold(table, measured, configuration(simulation=SELECTIONS, fakes=fakes, inefficiency=inefficiency, iterations=2, folds=1,
+                                                                         histograms={}, training={"subsample": 1.0}, limits={"effective_events": 10, "support_resolution": 1}), code=3)
+                self.assertEqual(report["reasons"], ["the detector level cannot be compared: no feature varies"])
                 np.testing.assert_allclose(weights["weight"].sum(axis=0), expected, rtol=1e-4)
 
     def test_background_and_signed_weights(self):
@@ -257,13 +259,13 @@ class RatioTests(ToolCase):
         for treatment in ("add-to-simulation", "subtract-from-data"):
             with self.subTest(treatment):
                 entry = {"treatment": treatment, "file": "background.npz", "id": "id", "group": "id", "weight": "w"}
-                weights, *_ = self.unfold(sample, measured, configuration(background=entry, negative_weights="signed", iterations=4), background=background)
+                weights, *_ = self.unfold(sample, measured, configuration(background=entry, negative_weights="signed", iterations=4, limits=EARLY), background=background)
                 self.assertAlmostEqual(weights["weight"][:, -1].sum() / 20_000, 1.0, delta=0.025)
                 self.assertAlmostEqual(moments(weights["weight"], sample["t"])[-1, 0], 0.2, delta=0.04)
         extra = events(14, 8000, 0.5, 0.7, 2 * 10 ** 6)  # 4,000 events of weight 1 and 4,000 of weight -1 cancel
         signed = {k: np.r_[sample[k], extra[k]] for k in sample}
         signed["w"] = np.r_[np.ones(24_000), -np.ones(4000)]
-        weights, *_ = self.unfold(signed, measured_part(seen), configuration(negative_weights="signed", simulation={"id": "id", "group": "id", "weight": "w"}))
+        weights, *_ = self.unfold(signed, measured_part(seen), configuration(negative_weights="signed", simulation={"id": "id", "group": "id", "weight": "w"}, limits=EARLY))
         self.assertTrue((weights["weight"][24_000:] < 0).all())
         np.testing.assert_allclose(moments(weights["weight"], signed["t"]), closed_form(3), atol=0.05)
 
@@ -271,7 +273,7 @@ class RatioTests(ToolCase):
         """Measured events in a region of their own: no infinite weight, and the verdict says that the yield went elsewhere."""
         sample, seen = events(15, 4000), events(16, 4000, first_id=10 ** 6)
         seen["r"][:400] += 20
-        loose = {"learning_rate": 1.0, "reg_lambda": 0, "min_child_weight": 0}
+        loose = {"learning_rate": 1.0, "reg_lambda": 0, "min_child_weight": 0, "rounds_of_averages": 12}
         code, report = self.call(sample, measured_part(seen), configuration(training={"rounds": 400, **loose}))
         self.assertEqual((code, report["reason"], self.out.exists()), (3, "ratio-not-finite", False))
         self.assertIn("events of one class only", report["detail"])
@@ -382,7 +384,9 @@ class NothingBehindItTests(ToolCase):
         weightless = {**sample, "w": np.where(sample["r"] > 1, 1e-9, 1.0)}  # events, but no weight
         inconclusive(self, weightless, seen, self.quick(simulation={"id": "id", "group": "id", "weight": "w"}), "almost no event, in r")
         inconclusive(self, sample, {**seen, "r": seen["r"] / 1000}, self.quick(), "of the simulated weight lies")
-        self.unfold(sample, {**seen, "r": np.round(seen["r"], 1)}, self.quick())  # rounded in one sample only: no region is empty
+        report = inconclusive(self, sample, {**seen, "r": np.round(seen["r"], 1)}, self.quick(iterations=4), "the width of r")  # rounded in one sample only
+        self.assertNotIn("almost no event", " ".join(report["reasons"]))  # no region is empty, but the trees learn the steps
+        self.unfold(sample, {**seen, "r": np.round(seen["r"], 2)}, self.quick())
         for constant_in in (0, 1):
             tables = [{**table, "s": np.random.default_rng(33 + i).normal(size=5000)} for i, table in enumerate((sample, seen))]
             tables[constant_in]["s"] = np.zeros(5000)
@@ -465,6 +469,147 @@ class NothingBehindItTests(ToolCase):
         record, reason = tool.convergence(np, config | {"particle_features": ["t"]}, one, ones, [ones, 1.05 * ones], 50.0)  # half an error is 0.07
         self.assertGreater(record["limit"], 0.07)
         self.assertIsNone(reason)
+
+    def several(self, seed: int, number: int, features: int, shift: float, first_id: int = 0) -> dict:
+        """Independent features, shifted by +shift, -shift, ..."""
+        rng = np.random.default_rng(seed)
+        t = rng.normal(size=(number, features)) + shift * np.where(np.arange(features) % 2, -1, 1)
+        r = t + rng.normal(0, SMEARING, t.shape)
+        return {"id": np.arange(first_id, first_id + number), **{f"t{j}": t[:, j] for j in range(features)}, **{f"r{j}": r[:, j] for j in range(features)}}
+
+    def names(self, level: str, features: int) -> list:
+        return [f"{level}{j}" for j in range(features)]
+
+    def test_several_features_share_the_trees(self):
+        """4 features: 50 trees do not learn all of them at once, the later iterations do. Trees that start anew stop at 0.09 widths."""
+        sample, seen = self.several(90, 10_000, 4, 0.4), self.several(91, 10_000, 4, 0.0)
+        sample, seen = {**seen, "id": sample["id"]}, {**sample, "id": sample["id"] + 10 ** 6}
+        config = self.quick(particle_features=self.names("t", 4), detector_features=self.names("r", 4), iterations=5, folds=5, stopping="converged")
+        weights, summary, _ = self.unfold(sample, {k: v for k, v in seen.items() if not k.startswith("t")}, config)
+        last = weights["weight"][:, -1]
+        for j in range(4):
+            self.assertAlmostEqual(last @ sample[f"t{j}"] / last.sum(), seen[f"t{j}"].mean(), delta=0.045)
+        self.assertEqual((summary["detector_tests"]["tests"], summary["detector_tests"]["failed"]), (4 * 3 + 6 * 2, 0))
+        # a training so short that the last iteration still misses the data, although it hardly moves
+        short = {**config, "training": {"rounds": 3, "rounds_of_averages": 3, "learning_rate": 0.03}}
+        report = inconclusive(self, sample, {k: v for k, v in seen.items() if not k.startswith("t")}, short, "does not describe the measured sample: ")
+        self.assertNotIn("not-converged", " ".join(report["reasons"]))
+
+    def test_two_folds_stay_stable(self):
+        """With a training that starts anew the difference between the two folds doubles in every iteration."""
+        for backend in ("xgboost", *(["torch"] if HAS_TORCH else [])):
+            with self.subTest(backend):
+                sample, seen = events(92, 5000), events(93, 5000, 0.5, 1.0, 10 ** 6)
+                weights, *_ = self.unfold(sample, measured_part(seen), self.quick(iterations=12, folds=2, backend=backend, limits={"last_change": 0.05}))
+                np.testing.assert_allclose(moments(weights["weight"], sample["t"])[[5, 11], 0], seen["t"].mean(), atol=0.06)
+                effective = weights["weight"].sum(axis=0) ** 2 / (weights["weight"] ** 2).sum(axis=0)
+                self.assertGreater(effective[11], 0.7 * effective[3])
+
+    def level_sample(self, X, weight=None, groups=None) -> "tool.Sample":
+        passed = np.ones(len(X), dtype=bool)
+        return tool.Sample(None, np.arange(len(X)) if groups is None else groups, None, np.ones(len(X)) if weight is None else weight, passed, passed, X, X)
+
+    def level_tests(self, simulated, measured, background=None, treatment="none", **limits) -> tuple:
+        names = self.names("r", simulated.X_detector.shape[1])
+        config = {"limits": {**tool.LIMITS, **limits}, "detector_features": names, "particle_features": names,
+                  "background": "none" if background is None else {"treatment": treatment}}
+        return tool.detector_tests(np, config, simulated, simulated.weight, measured, background)
+
+    def test_the_tests_at_detector_level_by_hand(self):
+        rng = np.random.default_rng(94)
+        X, Y, weight = rng.normal(size=(4000, 2)), rng.normal(size=(3000, 2)), rng.choice([0.5, 2.0], 4000)
+        Y[:, 1] = 0.6 * Y[:, 0] + 0.8 * Y[:, 1]
+        report, reasons = self.level_tests(self.level_sample(X, weight), self.level_sample(Y))
+        found = {entry["test"]: entry for entry in report["results"]}
+        self.assertEqual(len(found), 2 * 3 + 2)
+        first, second = np.average(X, axis=0, weights=weight), Y.mean(axis=0)
+        error = np.sqrt((weight ** 2 @ (X - first) ** 2) / weight.sum() ** 2 + Y.var(axis=0) / 3000)
+        for j in range(2):
+            entry = found[f"the mean of r{j}"]
+            self.assertAlmostEqual(entry["difference"], first[j] - second[j])
+            self.assertAlmostEqual(entry["error"], error[j])
+            self.assertAlmostEqual(entry["limit"], 0.05 / 2 / 2)
+            self.assertAlmostEqual(found[f"the width of r{j}"]["limit"], 0.05 / 2 / 6)
+            self.assertAlmostEqual(found[f"the width of r{j}"]["error"], (1 / 3000 / 2 + (weight ** 2).sum() / weight.sum() ** 2 / 2) ** 0.5, delta=0.002)
+            self.assertAlmostEqual(report["smallest_shift_found"][f"r{j}"], (2.4977 + 1.28) * error[j] / Y[:, j].std(), places=3)
+        self.assertEqual(report["failed"], 2)  # only the pair shows the correlation
+        self.assertIn("r1 and r0", reasons[0])
+        self.assertLess(found["the covariance of r1 and r0"]["probability"], 1e-9)
+        self.assertLess(found["the shares in cells of r1 and r0"]["probability"], 1e-9)
+        # counts in cells by hand, equal weights
+        report, _ = self.level_tests(self.level_sample(X[:, :1]), self.level_sample(Y[:, :1]))
+        cells = report["results"][-1]
+        edges = [-np.inf, *np.quantile(Y[:, 0], np.linspace(0, 1, 11)[1:-1]), np.inf]
+        a, b = np.histogram(X[:, 0], edges)[0] / 4000, np.histogram(Y[:, 0], edges)[0] / 3000
+        covariance = (np.diag(a) - np.outer(a, a)) / 4000 + (np.diag(b) - np.outer(b, b)) / 3000
+        self.assertEqual(cells["degrees_of_freedom"], 9)
+        self.assertAlmostEqual(cells["chi_square"], float((a - b)[1:] @ np.linalg.solve(covariance[1:, 1:], (a - b)[1:])), places=6)
+        # two peaks with the mean and the width of the data: only the cells differ
+        peaks = np.where(rng.random((4000, 1)) < 0.5, -0.9, 0.9) + rng.normal(0, 0.19 ** 0.5, (4000, 1))
+        report, reasons = self.level_tests(self.level_sample(peaks), self.level_sample(rng.normal(size=(4000, 1))))
+        self.assertIn("the shares in cells of r0", reasons[0])
+        # rows of one group are one event
+        groups = np.repeat(np.arange(400), 10)
+        copies = self.level_tests(self.level_sample(np.repeat(X[:400], 10, axis=0), groups=groups), self.level_sample(Y))[0]["results"][0]
+        self.assertAlmostEqual(copies["error"], (X[:400, 0].var() / 400 + Y[:, 0].var() / 3000) ** 0.5)
+
+    def test_background_in_the_tests_at_detector_level(self):
+        rng = np.random.default_rng(95)
+        X, Y = rng.normal(size=(8000, 1)), np.r_[rng.normal(size=(8000, 1)), rng.normal(3, 0.5, (2000, 1))]
+        background = self.level_sample(rng.normal(3, 0.5, (8000, 1)), np.full(8000, 0.25))
+        for treatment in ("add-to-simulation", "subtract-from-data"):
+            self.assertEqual(self.level_tests(self.level_sample(X), self.level_sample(Y), background, treatment)[1], [], treatment)
+        self.assertTrue(self.level_tests(self.level_sample(X), self.level_sample(Y))[1])
+
+    def test_rates_of_the_tests_at_detector_level(self):
+        """Independent samples: false alarms near 5%, and the stated smallest shift is found in about 9 of 10."""
+        alarms = found = 0
+        for seed in range(150):
+            rng = np.random.default_rng([96, seed])
+            X, Y = rng.normal(size=(1500, 3)), rng.normal(size=(1500, 3))
+            report, _ = self.level_tests(self.level_sample(X), self.level_sample(Y))
+            alarms += report["failed"] > 0
+            Y[:, 2] -= report["smallest_shift_found"]["r2"] * Y[:, 2].std()
+            found += self.level_tests(self.level_sample(X), self.level_sample(Y))[0]["failed"] > 0
+        self.assertLess(alarms, 17)
+        self.assertGreater(alarms, 0)
+        self.assertGreater(found, 118)
+
+    def test_a_check_that_can_see_little_says_so(self):
+        rng = np.random.default_rng(97)
+        few = [self.level_sample(rng.normal(size=(300, 1))) for _ in range(2)]
+        self.assertIn("too small to check the result at detector level", self.level_tests(*few)[1][0])
+        sample, seen = events(98, 4000), measured_part(events(99, 8000, first_id=10 ** 6))
+        sample["u"] = rng.normal(size=4000)  # nothing measured follows it
+        sample["s"], seen["s"] = 0.25 * sample["t"] + rng.normal(size=4000), rng.normal(0, 1.03, 8000)
+        _, summary, _ = self.unfold(sample, {k: seen[k] for k in ("id", "s")}, self.quick(particle_features=["t", "u"], detector_features=["s"]))
+        text = " ".join(summary["warnings"])
+        self.assertIn("u: none, no detector-level feature follows it", text)
+        self.assertIn("t: from 0.", text)
+        self.assertIn("fewer effective events (4e+03) than the measured sample (8e+03)", text)
+        shifts = summary["detector_tests"]["smallest_particle_shift_found"]
+        self.assertIsNone(shifts["u"])
+        self.assertAlmostEqual(shifts["t"], summary["detector_tests"]["smallest_shift_found"]["s"] * 1.03 / 0.25, delta=0.06)
+
+    def test_a_prior_that_does_not_reach_the_data_is_named(self):
+        sample, seen = events(100, 10_000), measured_part(events(101, 10_000, first_id=10 ** 6))
+        sample["v"] = np.exp(-0.5 * (sample["t"] - 0.7) ** 2)
+        report = inconclusive(self, sample, seen, self.quick(limits={"refolding_distance": 9}), "prior weights v: after the last iteration the reweighted simulation does "
+                              "not describe the measured sample", options=("--prior-weights", "v"))
+        self.assertTrue(all(reason.startswith("prior weights v") for reason in report["reasons"]), report["reasons"])
+
+    def test_the_training_goes_on_from_the_start(self):
+        rng = np.random.default_rng(102)
+        X, start = rng.normal(size=(3000, 1)).astype(np.float32), rng.normal(size=3000)
+        label, weight, groups = 1 / (1 + np.exp(-start)), np.ones(3000), np.arange(3000)  # the start is the answer: nothing to learn
+        for sign in (1, -1):  # -1: the way through the gradient
+            weight[:10] = sign
+            trainer = tool.XgboostTrainer({**tool.TRAINING["xgboost"], "subsample": 1.0}, 1)
+            np.testing.assert_allclose(trainer.margin(trainer.fit(X, label, weight, groups, 1, start, True), X, start), start, atol=1e-3)
+        with mock.patch.object(trainer.xgboost, "train") as train:
+            for average, rounds in ((False, 50), (True, 100)):
+                trainer.fit(X, label, np.abs(weight), groups, 1, start, average)
+                self.assertEqual(train.call_args.args[2], rounds)
 
     def test_iterations_that_move_away_from_the_data(self):
         sample, seen = events(60, 10_000), measured_part(events(61, 10_000, 1.0, 1.0, 10 ** 6))
@@ -582,17 +727,17 @@ class RunTests(ToolCase):
         seen_rows, scored = [], []
 
         class Recorder(tool.XgboostTrainer):
-            def fit(self, X, label, weight, groups, seed):
-                model = super().fit(X, label, weight, groups, seed)
+            def fit(self, X, label, weight, groups, *rest):
+                model = super().fit(X, label, weight, groups, *rest)
                 seen_rows.append((model, set(X[:, 0].tolist())))
                 return model
 
-            def margin(self, model, X):
+            def margin(self, model, X, start=None):
                 scored.append(({x for m, rows in seen_rows if m is model for x in rows}, set(X[:, 0].tolist())))
-                return super().margin(model, X)
+                return super().margin(model, X, start)
         with mock.patch.object(tool, "XgboostTrainer", Recorder):
             self.unfold(sample, measured_part(events(25, 600, first_id=10 ** 6)), configuration(
-                simulation={"id": "id", "group": "run"}, iterations=1, limits={"effective_events": 1}))
+                simulation={"id": "id", "group": "run"}, iterations=1, limits=SMALL))
         self.assertTrue(scored)
         group = {np.float32(v): g for level in "tr" for v, g in zip(sample[level], sample["run"])}
         for trained, applied in scored:
@@ -622,7 +767,7 @@ class RunTests(ToolCase):
         sample = events(28, 1500)
         sample["v"] = np.exp(0.5 * sample["t"])
         sample["constant"] = np.full(1500, 7.0)
-        config = configuration(iterations=2, members=3, bootstrap={"replicas": 4}, folds=2, training={"rounds": 20})
+        config = configuration(iterations=2, members=3, bootstrap={"replicas": 4}, folds=2, training={"rounds": 20}, limits=EARLY)
         weights, summary, report = self.unfold(sample, measured_part(events(29, 1500, 0.2, 0.8, 10 ** 6)), config, "--prior-weights", "v", "constant")
         self.assertEqual({k: v.shape for k, v in weights.items() if v.ndim > 1},
                          {"weight": (1500, 2), "member_weight": (1500, 3, 2), "replica_weight": (1500, 4, 2), "prior_variation_weight": (1500, 2, 2)})
@@ -670,7 +815,7 @@ class RunTests(ToolCase):
 
     def test_closure_run_and_artifact(self):
         sample = events(34, 6000)
-        _, summary, _ = self.unfold(sample, measured_part(events(35, 6000, 0.2, 0.8, 10 ** 6)), configuration(closure=True, iterations=2))
+        _, summary, _ = self.unfold(sample, measured_part(events(35, 6000, 0.2, 0.8, 10 ** 6)), configuration(closure=True, iterations=2, limits=EARLY))
         closure = summary["reweighting_validation"]["closure"]
         self.assertEqual(closure["status"], "ran")
         for entry in closure["iterations"]:
@@ -769,11 +914,22 @@ class BackendTests(ToolCase):
         extra = events(41, 8000, 1.0, 0.7, 2 * 10 ** 6)
         table = {k: np.r_[sample[k], extra[k]] for k in sample}
         table["w"] = np.r_[np.ones(10_000), -np.ones(4000)]
-        config = configuration(backend="torch", folds=2, iterations=2, negative_weights="signed", simulation={"id": "id", "group": "id", "weight": "w"})
+        config = configuration(backend="torch", folds=2, iterations=2, limits=EARLY, negative_weights="signed", simulation={"id": "id", "group": "id", "weight": "w"})
         weights, summary, _ = self.unfold(table, measured_part(events(42, 6000, 0.2, 0.8, 10 ** 6)), config)
         np.testing.assert_allclose(moments(weights["weight"], table["t"]), closed_form(2), atol=0.12)
         self.assertAlmostEqual(weights["weight"][:, 0].sum(), 6000, delta=1)
         self.assertTrue(summary["environment"]["framework"].startswith("torch 2"))
+
+    @unittest.skipUnless(HAS_TORCH, "PyTorch not installed")
+    def test_a_network_that_learned_noise_is_not_used(self):
+        rng = np.random.default_rng(43)
+        trainer = tool.TorchTrainer(tool.TRAINING["torch"], 1)
+        X, start = rng.normal(size=(2000, 1)).astype(np.float32), rng.normal(size=2000)
+        for shift, used in ((0.0, 0.0), (1.0, 1.0)):
+            label = 1 / (1 + np.exp(-start - shift * X[:, 0]))
+            model = trainer.fit(X, label, np.ones(2000), np.arange(2000), 1, start)
+            self.assertEqual(float(model[0].size), used)
+            np.testing.assert_allclose(trainer.margin(model, X, start), start + shift * X[:, 0], atol=1.0 if used else 1e-6)
 
 
 if __name__ == "__main__":

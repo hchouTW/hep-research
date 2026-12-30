@@ -4,7 +4,7 @@ head_with_gates: a0a2a34713ddd0acce4eb7e55741986544495859  # before review 1; th
 head_of_the_tool_in_round_1: 05dcac6ff2f22717e523306e139ca77b5fcfa241  # all counted runs so far used it; the tool and its defaults have changed since
 base: 27e173696ccfc0bae0f86921f6f4e8c708d0df51
 interfaces: {I1: used, I4: used, I7: used, I9: used}
-card_committed_before_the_counted_runs: 765bd36ee   # not changed since
+card_committed_before_the_counted_runs: 765bd36ee   # rows A to G; card.md was amended later in every round, each time before the counted runs of that round
 studies:   # the script did not change after the commit of the study
   rows: {commit: 765bd36ee, not_met: [], result: studies/result.json}
   rows_C1_and_D4: {commit: fdbeb58f9, why: "the reference of C1 in the study script had two variables of one name and stopped, D4 was behind it in the same task; no toy of either row had been counted"}

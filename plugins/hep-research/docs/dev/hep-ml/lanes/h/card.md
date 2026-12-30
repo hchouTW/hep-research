@@ -95,6 +95,42 @@ Cause of H2-C1, from `studies/drift_cause.py` (pilot seeds, one change at a time
 - If W1 misses its limit, it is reported; the defaults are not tuned on the counted seeds.
 - Hours of this round: at most 20 without gates.
 
+**Second worker, round 1 (conditions written before the counted runs; pilots with seeds that are never counted, `--pilot` and toy numbers above 5,000).**
+
+Not met at 648e367f1 (review 3, H3-C1): with 3 to 5 features every mean is up to 0.09 widths off toward the simulation, more iterations do not help, verdict `ok`.
+
+Cause, tested with one change at a time (1 to 6 features, 5,000 to 40,000 events, shifts of 0.2 to 1 width, correlations 0 to 0.6, 6 toys each):
+- Step 2 learned the whole push weight anew in every iteration with 50 trees that all features share. What it missed was missed again each time. With the same step 1 and
+  200 trees in step 2 the bias at 4 features went from -0.084 to -0.002.
+- A step 2 that starts anew has a second fault, found on the way: with 2 folds the difference between the folds doubles in every iteration, with both backends (means off by 0.4 widths
+  after 10 iterations; the verdict was `inconclusive` in the runs seen).
+- The drift of H2-C1 is the noise of step 1 where few events have large weights. A leaf limit of 30 effective events in place of 10 removes it (at most 0.01 between iterations 5 and 20).
+
+Design chosen: steps 1b, 2 and 2b go on from the function of the last iteration (both backends); 50 trees in step 1, 100 in the averages, leaf limit 30. A network that does not lower the
+held-out loss is not used. Tried and dropped: step 1 stopped by a held-out loss (it stops while the bias is still 0.02 to 0.04, and lost more good results), one chain of trainings per fold without
+cross-fitting inside (biased toward the simulation by 0.02 to 0.05), a network used only if its gain is above one error (stops at a bias of 0.05).
+
+Verdict: tests at detector level after the last iteration that do not involve a classifier (`detector_tests`): mean, width and 10 cells per feature, covariance and 4 by 4 cells per pair; false alarms in at most
+5% over all of them for independent samples; the smallest shift that is found is in the output, for the detector level and through the linear response for the particle level.
+
+"Beyond" as in W1: a mean off by more than 0.05 widths + 3 standard errors, in any feature, or the yield by more than 0.03 + 3 standard errors.
+
+| Id | Check | Expected value and tolerance | Basis |
+| --- | --- | --- | --- |
+| X1 | Fixed cases with 1 to 5 features, all shifted, 5,000 to 40,000 events, one with correlation 0.6; xgboost 20 toys, network 5 toys per case | at most 3% of the `ok` results beyond; in each case at least 70% `ok` (network 60%); bias and error of the width reported | known truth |
+| X2 | Blind search, 400 settings: 1 to 5 features of four shapes, correlations, equal, lognormal and signed weights, 2,000 to 50,000 events in each sample, lost events, fakes, background, 2 to 10 iterations, a tenth with the network | at most 3% of the `ok` results beyond. Of the good results at most 35% are `inconclusive`, with 4 or more iterations at most 20%. Reported by number of features, backend, weights, iterations and sizes, with the widths | known truth |
+| X3 | Data with the density of the simulation, 1, 2, 3 and 5 features, 3,000 and 10,000 events, 25 toys each | at most 5% not `ok` | known truth |
+| X4 | The tests at detector level alone, two independent samples, 1, 2 and 5 features, 2,000 and 20,000 events, 400 pairs each | false alarms in at most 9% of each case (nominal 5%); the stated smallest shift found in at least 84% (nominal 90%) | known truth |
+| X5 | As X2, 400 settings, with random numbers of trees (3 to 316 in either step), depth 1 to 6, leaf limit 1 to 100, rate 0.03 to 0.3, 2 to 10 folds | at most 5% of the `ok` results beyond: the verdict must not rest on a good training | known truth |
+| X6 | W1, W4b, V4 and A1 to F1 again at the final code, same seeds | as before | as above |
+
+- V1 to V3 are not repeated: the support test is unchanged.
+- Pilots at these settings: X2 1 of 294 `ok` beyond, 83 of 376 good results lost; X5 4 of 96.
+- X6, D1: the case with both groups at the weight of the prior is 3% off after 5 iterations by construction, and the new tests see it. The row compares iteration by iteration with the integration on a grid,
+  so this one case now declares that it stops early and switches the tests off (`detector_error_rate` 1e-12). Its tolerance is unchanged. C1 trains the averages with the number of trees of its variant.
+- Not a row, but a change of an earlier statement: data rounded to one decimal against unrounded simulation were `ok` in a unit test. The trees learn the steps, the width is 7% to 13% off. It is `inconclusive` now.
+- Hours of this round: at most 25.
+
 - Broken variants that must be caught by a test: listed in `studies/broken_variants.py`.
 - Gates G1 to G9 and ACC.
 - Core-hours: 45 (studies 10, gates of two rounds 30, repeats 5); hard limit 70.

@@ -13,6 +13,8 @@ One iteration, for simulated events with the weight w and the push weight nu (1 
   step 1b   events without detector level ("inefficiency"): learned = the mean of omega at the same particle-level features
   step 2    classifier at particle level, w omega against w; its ratio is the new nu, a function of the particle-level features
   step 2b   events without particle level ("fakes"): learned = the mean of nu at the same detector-level features
+The training of steps 1b, 2 and 2b goes on from the function of the iteration before. So what a short training did not learn is learned in
+later iterations; a training that starts anew stops at the same wrong ratio every time, and with 2 folds its error doubles per iteration.
 A ratio is exp(classifier margin) times the ratio of the class sums, so that a probability near 1 gives no division by zero. With
 "renormalize" every ratio is scaled so that the reweighted sum equals the target sum. Every event is scored by a model of the other folds.
 
@@ -40,12 +42,14 @@ Optional, with defaults: folds 5 (1: no cross-fitting), fold_salt "omnifold", me
   closure true (an extra run: one half of the simulation unfolds the other), bootstrap {"replicas": 0, "sources": ["measured",
   "simulation"], "members": 1}, histograms {name: {"column": particle-level column, "edges": [...]}}, limits {"effective_events": 100,
   "effective_fraction": 0.01, "largest_share": 0.05, "unsupported_share": 0.01, "unmatched_share": 0.05,
-  "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5, "repeated_share": 0.01, "last_change": 0.02}, missing_quantity_values [] (values that mark a missing
+  "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5, "repeated_share": 0.01, "last_change": 0.02,
+  "detector_error_rate": 0.05, "detector_resolution": 0.2}, missing_quantity_values [] (values that mark a missing
   quantity in a selected event, or that are real although they repeat, such as exact zeros)
-  training, xgboost: rounds 50, max_depth 3, learning_rate 0.1, min_child_weight 10 (in effective events: it grows with the spread of the
-                     weights), subsample 0.8, reg_lambda 1
+  training, xgboost: rounds 50 (trees of step 1), rounds_of_averages 100 (of steps 1b, 2, 2b), max_depth 3, learning_rate 0.1, min_child_weight 30
+                     (in effective events: it grows with the spread of the weights), subsample 0.8, reg_lambda 1. Studied with 1 to 5 features
+                     and 2,000 to 50,000 events
   training, torch:   hidden_dim 64, epochs 30, learning_rate 0.002, batch_size 1024, weight_decay 0.0001, patience 5,
-                     validation_fraction 0.2
+                     validation_fraction 0.2. A network that does not lower the loss of the validation part is not used
 --prior-weights A B: columns of --simulation with a positive factor per event, a function of the particle-level features. Each one is an
   alternative starting distribution and gives a full run beside the nominal one. The particle-level sum is kept, so only the shape counts.
 
@@ -55,7 +59,10 @@ Verdict "inconclusive" (the reasons say which one): too few effective groups, or
   together; "support" in the output gives the smallest share that is found); a reweighted simulation that comes no closer to the measured
   sample at detector level, stays more than refolding_distance errors away after the last iteration, or moves away again by more than
   refolding_rise errors after an earlier iteration, counted from one error at least ("refolding" in the output: the largest difference of the cumulative distributions
-  per iteration, and the iteration where it is smallest, which is no recommendation); more than repeated_share of the weight on one
+  per iteration, and the iteration where it is smallest, which is no recommendation); a reweighted simulation that after the last iteration does not
+  have the mean, width and shares of 10 bins of every detector-level feature, or the covariance and shares of 4 x 4 cells of every pair, of the
+  measured sample less background ("detector_tests": no classifier is involved; detector_error_rate is the rate of false alarms over all
+  tests together for two independent samples), or samples so small that a shift of the mean by detector_resolution widths would not be found; more than repeated_share of the weight on one
   repeated value in every feature of a level, not listed in missing_quantity_values (events without that level that are not declared?);
   not-converged: the last iteration still changed the yield, or the mean or width of a particle-level feature, by more than last_change (relative,
   or in units of that width; at least half a statistical error; "convergence" in the output has the change per iteration). Use more iterations, or
@@ -588,18 +595,26 @@ class TorchTrainer:
             loop.fit(network, batches, validation, loop.classification_loss, fixed)
         except loop.FitError as exc:
             raise Unfinished("incomplete", verdict="inconclusive", reason="training-failed", detail=str(exc)) from None
+        with self.torch.inference_mode():
+            margins = np.column_stack([network(tensors[0]).numpy().reshape(-1), inputs[held, -1]]).astype(float)
+        losses = weight[held][:, None] * (np.logaddexp(0, margins) - label[held][:, None] * margins)
+        if float(losses[:, 0].sum()) >= float(losses[:, 1].sum()):  # no better on the held-out rows: it learned noise, and the start stays as it is
+            network.size.fill_(0.0)
         return network, mean, spread
 
     def with_start(self, network):
-        """The network with one more input, the last one, that is added to its output."""
-        class WithStart(self.torch.nn.Module):
+        """The network with one more input, the last one, that is added to its output. size: 1, or 0 to leave only that input."""
+        torch = self.torch
+
+        class WithStart(torch.nn.Module):
             def __init__(self) -> None:
                 super().__init__()
                 self.network = network
+                self.register_buffer("size", torch.ones(()))
 
             def forward(self, rows):
                 found = self.network(rows[:, :-1])
-                return found + rows[:, -1].reshape([-1] + [1] * (found.ndim - 1))
+                return self.size * found + rows[:, -1].reshape([-1] + [1] * (found.ndim - 1))
         return WithStart()
 
     @staticmethod
