@@ -39,8 +39,9 @@ Optional, with defaults: folds 5 (1: no cross-fitting), fold_salt "omnifold", me
   closure true (an extra run: one half of the simulation unfolds the other), bootstrap {"replicas": 0, "sources": ["measured",
   "simulation"], "members": 1}, histograms {name: {"column": particle-level column, "edges": [...]}}, limits {"effective_events": 100,
   "effective_fraction": 0.01, "largest_share": 0.05, "unsupported_share": 0.01, "unmatched_share": 0.05,
-  "support_resolution": 0.15, "refolding": 0.9}, missing_quantity_values [] (values that mark a missing quantity in a selected event)
-  training, xgboost: rounds 100, max_depth 3, learning_rate 0.1, min_child_weight 10, subsample 0.8, reg_lambda 1
+  "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5}, missing_quantity_values [] (values that mark a missing quantity in a selected event)
+  training, xgboost: rounds 50, max_depth 3, learning_rate 0.1, min_child_weight 10 (in effective events: it grows with the spread of the
+                     weights), subsample 0.8, reg_lambda 1
   training, torch:   hidden_dim 64, epochs 30, learning_rate 0.002, batch_size 1024, weight_decay 0.0001, patience 5,
                      validation_fraction 0.2
 --prior-weights A B: columns of --simulation with a positive factor per event, a function of the particle-level features. Each one is an
@@ -49,8 +50,10 @@ Optional, with defaults: folds 5 (1: no cross-fitting), fold_salt "omnifold", me
 Verdict "inconclusive" (the reasons say which one): too few effective groups, or one group with too large a share, in the measured sample less
   background and fakes, in the simulation with both levels, or in the unfolded weights; more than unsupported_share of the measured weight where the
   simulation has almost no event, or more than unmatched_share of the simulation where almost nothing was measured (one feature, two, or all
-  together; "support" in the output gives the smallest share that is found); a detector level that the reweighting does not bring closer to the
-  data. The same holds for each --prior-weights.
+  together; "support" in the output gives the smallest share that is found); a reweighted simulation that comes no closer to the measured
+  sample at detector level, stays more than refolding_distance errors away after the last iteration, or moves away again by more than
+  refolding_rise errors after an earlier iteration ("refolding" in the output: the largest difference of the cumulative distributions
+  per iteration, and the iteration where it is smallest, which is no recommendation). The same holds for each --prior-weights.
 Output in --out-dir (a new folder, written at the end in one step; an interrupted run leaves nothing):
   weights.npz       one row per simulated event, in the order of the table: id, in_particle_selection, simulation_weight and weight
                     [events, iterations], the weight that describes the unfolded particle level (0 outside its selection); if there are
@@ -111,13 +114,13 @@ UNMATCHED = ("none", "learned", "prior")
 BACKGROUNDS = ("add-to-simulation", "subtract-from-data")
 REGIONS = ("control", "sideband", "unblinded")
 SOURCES = ("measured", "simulation")
-TRAINING = {"xgboost": {"rounds": 100, "max_depth": 3, "learning_rate": 0.1, "min_child_weight": 10, "subsample": 0.8, "reg_lambda": 1},
+TRAINING = {"xgboost": {"rounds": 50, "max_depth": 3, "learning_rate": 0.1, "min_child_weight": 10, "subsample": 0.8, "reg_lambda": 1},
             "torch": {"hidden_dim": 64, "epochs": 30, "learning_rate": 0.002, "batch_size": 1024, "weight_decay": 1e-4, "patience": 5,
                       "validation_fraction": 0.2}}
 WHOLE = ("rounds", "max_depth", "hidden_dim", "epochs", "batch_size", "patience")
 # [Proposal] all of them. Below 100 effective events the relative error of a yield is above 10% from the simulation alone.
 LIMITS = {"effective_events": 100, "effective_fraction": 0.01, "largest_share": 0.05, "unsupported_share": 0.01, "unmatched_share": 0.05,
-          "support_resolution": 0.15, "refolding": 0.9}
+          "support_resolution": 0.15, "refolding": 0.9, "refolding_distance": 3, "refolding_rise": 0.5}
 DEFAULTS = {"folds": 5, "fold_salt": "omnifold", "members": 5, "combine": "mean", "seed": 0, "backend": "xgboost", "training": {},
             "step_two": "full", "renormalize": True, "closure": True, "histograms": {}, "limits": LIMITS, "missing_quantity_values": [],
             "bootstrap": {"replicas": 0, "sources": list(SOURCES), "members": 1}}
@@ -291,7 +294,7 @@ def check_config(document: dict) -> tuple[dict, list[str]]:
             defaults += [f"{name}.{k}" for k in given if k not in entry]
         config[name] = {**given, **entry}
     for name, value in config["limits"].items():
-        number(value, f"limits.{name}", 0, 1e300 if name == "effective_events" else 1)
+        number(value, f"limits.{name}", 0, 1e300 if name in ("effective_events", "refolding_distance", "refolding_rise") else 1)
     if not isinstance(config["missing_quantity_values"], list):
         raise InputError("missing_quantity_values: need a list of numbers")
     for value in config["missing_quantity_values"]:
@@ -431,22 +434,31 @@ def read_sample(np, path, entry: dict, config: dict, folder: Path, role: str, pr
                   feature_matrix(np, path, table, config["detector_features"], detector, "detector"), extra), groups
 
 
-def check_placeholders(np, simulation: Sample, measured: Sample, config: dict) -> None:
+def check_placeholders(np, simulation: Sample, measured: Sample, config: dict, notes: list[str]) -> None:
     """Refuse simulated events that pass a selection but hold only usual default values (-999, 9999, -1 below a positive feature) at that level.
 
-    At detector level a value that the measured sample holds as well is no such mark. Rule: usual-default of check_training_inputs.py."""
+    Another value that repeats in an otherwise continuous feature gives a warning: it can be real, for example many exact zeros. At detector
+    level a value that the measured sample holds as well is no mark. Rules: sentinel_values of check_training_inputs.py."""
     from check_training_inputs import sentinel_values
     for level, rows, X, names, seen in (("detector", simulation.detector, simulation.X_detector, config["detector_features"], measured.X_detector),
                                         ("particle", simulation.particle, simulation.X_particle, config["particle_features"], None)):
-        marked, values = rows.copy(), []
+        marked, repeated, values, frequent = rows.copy(), rows.copy(), [], []
         for j, name in enumerate(names):
             column = X[rows, j].astype(float)
-            defaults = {value for rule, value, _, reason in sentinel_values(np, column, config["missing_quantity_values"], 10, 20.0)
-                        if rule == "usual-default" and reason is None and (seen is None or not (seen[:, j] == np.float32(value)).any())}
+            found = {value: rule for rule, value, _, reason in sentinel_values(np, column, config["missing_quantity_values"], 10, 20.0)
+                     if reason is None and (seen is None or not (seen[:, j] == np.float32(value)).any())}
+            defaults = {value for value, rule in found.items() if rule == "usual-default"}
             marked &= np.isin(X[:, j], [np.float32(v) for v in defaults])
+            repeated &= np.isin(X[:, j], [np.float32(v) for v in found])
             values += [f"{name} = {v:g}" for v in sorted(defaults)]
+            frequent += [f"{name} = {v:g}" for v in sorted(found)]
+        selection_name, declaration = ("detector_selection", "inefficiency") if level == "detector" else ("particle_selection", "fakes")
+        if repeated.any() and not marked.any():
+            notes.append(f"{int(repeated.sum())} simulated event(s), {float(simulation.weight[repeated].sum() / simulation.weight[rows].sum()):.3g} of the "
+                         f"weight, hold one repeated value in every {level}-level feature ({', '.join(frequent)}). If they have no {level} level, the yield is "
+                         f"wrong by them: name a column in simulation.{selection_name} and declare {declaration}. If the value is real, list it in "
+                         "missing_quantity_values")
         if marked.any():
-            selection_name, declaration = ("detector_selection", "inefficiency") if level == "detector" else ("particle_selection", "fakes")
             raise InputError(f"{int(marked.sum())} simulated event(s) count as passing the {level}-level selection, but hold only default values there "
                              f"({', '.join(values)}). If these events have no {level} level, name a column of 0 and 1 in "
                              f"simulation.{selection_name} and declare {declaration}. If the values mark a missing quantity of a "
@@ -485,10 +497,19 @@ class XgboostTrainer:
         self.xgboost, self.settings, self.threads = xgboost, settings, threads
         self.versions = {"xgboost": xgboost.__version__}
 
+    @staticmethod
+    def weight_of_an_event(weight, label) -> float:
+        """Sum w^2 / sum w over the mean weight, for the class where it is larger; 1 for equal weights. A leaf limit in units of the mean
+        weight would let one or two events of large weight fill a leaf, and their noise then grows from iteration to iteration."""
+        import numpy as np
+        classes = [part[part > 0] for part in (np.abs(weight * label), np.abs(weight * (1 - label)))]
+        return max([1.0, *(float((part ** 2).sum() * len(part) / part.sum() ** 2) for part in classes if len(part))])
+
     def fit(self, X, label, weight, groups, seed: int):
         import numpy as np
         settings = self.settings
-        options = {"max_depth": settings["max_depth"], "eta": settings["learning_rate"], "min_child_weight": settings["min_child_weight"],
+        options = {"max_depth": settings["max_depth"], "eta": settings["learning_rate"],
+                   "min_child_weight": settings["min_child_weight"] * self.weight_of_an_event(weight, label),
                    "subsample": settings["subsample"], "lambda": settings["reg_lambda"], "tree_method": "hist", "nthread": self.threads,
                    "seed": seed % 2 ** 31, "verbosity": 0}
         if (weight >= 0).all():
@@ -873,7 +894,7 @@ class SupportTest:
         self.parts = [self.thinned(kept[0], self.size, net / float(simulation[1].sum())), self.thinned(kept[1], self.size, 1.0)]
         if background is not None:
             self.parts.append(self.thinned(background, 2 * SUPPORT_EVENTS, 1.0))
-        together = np.concatenate([np.column_stack([self.spread_ties(column) for column in X.T]) for X, _, _ in self.parts])
+        together = np.column_stack([self.spread_ties([X[:, j] for X, _, _ in self.parts]) for j in range(len(names))])
         ranks = np.column_stack([rankdata(column) for column in together.T]) + self.rng.uniform(-0.25, 0.25, together.shape)  # breaks ties
         ends = np.cumsum([0, *(len(X) for X, _, _ in self.parts)])
         self.ranks = [ranks[a:b] for a, b in zip(ends, ends[1:])]
@@ -894,17 +915,33 @@ class SupportTest:
             X, weight, groups = X[rows], weight[rows], groups[rows]
         return X, weight * scale, groups
 
-    def spread_ties(self, column):
-        """A repeated value among 20 or more distinct ones becomes uniform in its cell, so that numbers rounded in one sample only still meet the other."""
+    def spread_ties(self, columns):
+        """The samples of one feature, one after the other. A value that repeats becomes uniform in its cell, so that numbers rounded in one
+        sample only still meet the other. The cell of a value is the same in every sample: the largest one that a sample gives it. Features
+        with fewer than 20 values stay as they are, and so does a sample with fewer than 10."""
         np = self.np
-        column = column.astype(float)
-        distinct, inverse, counts = np.unique(column, return_inverse=True, return_counts=True)
-        if len(distinct) < 20 or counts.max() == 1:
-            return column
-        half = np.diff(distinct) / 2
-        below, above = np.r_[half[0], half], np.r_[half, half[-1]]
-        cells = self.rng.uniform(distinct[inverse] - below[inverse], distinct[inverse] + above[inverse])
-        return np.where(counts[inverse] > 1, cells, column)
+        columns = [column.astype(float) for column in columns]
+        tables = [np.unique(column, return_inverse=True, return_counts=True) for column in columns]
+        if max(len(distinct) for distinct, _, _ in tables) < 20:
+            return np.concatenate(columns)
+        cells = []  # value, lower and upper end, for the values that repeat
+        for distinct, _, counts in tables:
+            if len(distinct) >= 10:
+                half, many = np.diff(distinct) / 2, counts > 1
+                cells.append(np.column_stack([distinct, distinct - np.r_[half[0], half], distinct + np.r_[half, half[-1]]])[many])
+        value, low, high = np.concatenate(cells).T if cells else np.empty((3, 0))
+        if not len(value):
+            return np.concatenate(columns)
+        values, at = np.unique(value, return_inverse=True)
+        lower, upper = np.full(len(values), np.inf), np.full(len(values), -np.inf)
+        np.minimum.at(lower, at, low)
+        np.maximum.at(upper, at, high)
+        out = []
+        for column, (distinct, inverse, counts) in zip(columns, tables):
+            place = np.minimum(np.searchsorted(values, column), len(values) - 1)
+            spread = (values[place] == column) & (counts[inverse] > 1) & (len(distinct) >= 10)
+            out.append(np.where(spread, self.rng.uniform(lower[place], upper[place]), column))
+        return np.concatenate(out)
 
     def widen_for_groups(self) -> None:
         """More neighbours if the nearest events belong to few groups, for example objects of one event: they are no independent events."""
@@ -918,8 +955,9 @@ class SupportTest:
                 self.neighbours *= 2
 
     def resolution(self, limit: float) -> float:
-        """The share that a compact group of events needs to be found."""
-        return max(1.5 * limit, 2 * self.neighbours / self.size)
+        """The share that a compact group of events needs to be found. The events at its edge, about 3/4 of the neighbours, count as supported;
+        the rest of neighbours * 1.5 is for the fluctuation of the group."""
+        return max(1.5 * limit, limit + 1.5 * self.neighbours / self.size, 2 * self.neighbours / self.size)
 
     def share(self, own: int) -> dict:
         """own 1: measured events without simulation; own 0: simulated events without measured ones. The largest share over the sets of features."""
@@ -985,9 +1023,13 @@ def largest_distance(np, first, second) -> float:
     return float(np.abs(np.cumsum(steps[order])[ends]).max())
 
 
-def refolding(np, config: dict, simulation: Sample, w, measured: Sample, background: Sample | None, nominal) -> tuple[dict, list[str]]:
-    """Does the reweighted simulation come closer to the measured sample at detector level? If not, the levels have nothing to do with each other."""
-    rows, record, reasons = simulation.detector, {}, []
+def refolding(np, config: dict, simulation: Sample, w, measured: Sample, background: Sample | None, nominal, effective: float) -> tuple[dict, list[str]]:
+    """Does the reweighted simulation come closer to the measured sample at detector level, near enough, and does it stay there?
+
+    Distances are the largest difference of two cumulative distributions, for each detector feature. Their error is that of two samples
+    with these effective numbers; effective: that of the measured sample. The iterations use the same events, so a rise is judged against a part
+    of the error at the start, which does not grow with the weights."""
+    rows, record, reasons, limits = simulation.detector, {}, [], config["limits"]
     added = config["background"] != "none" and config["background"]["treatment"] == "add-to-simulation"
     for j, name in enumerate(config["detector_features"]):
         seen, simulated = (measured.X_detector[:, j], measured.weight), simulation.X_detector[rows, j]
@@ -1000,14 +1042,30 @@ def refolding(np, config: dict, simulation: Sample, w, measured: Sample, backgro
                 scaled = weight * (float(seen[1].sum()) - float(background.weight.sum())) / float(weight.sum())
                 return largest_distance(np, (np.concatenate([values, extra]), np.concatenate([scaled, background.weight])), seen)
             return largest_distance(np, (values, weight), (np.concatenate([seen[0], extra]), np.concatenate([seen[1], -background.weight])))
-        record[name] = {"before": distance(w[rows]), "after": [distance((w * nu)[rows]) for nu in nominal]}
-    error = math.sqrt(1 / max(1.0, concentration(np, measured.weight, measured.groups)[0])
-                      + 1 / max(1.0, concentration(np, w[rows], simulation.groups[rows])[0]))
+        after = [distance((w * nu)[rows]) for nu in nominal]
+        record[name] = {"before": distance(w[rows]), "after": after, "smallest_at_iteration": int(np.argmin(after)) + 1}
+
+    def error(weight) -> float:
+        return math.sqrt(1 / max(1.0, effective) + 1 / max(1.0, concentration(np, weight[rows], simulation.groups[rows])[0]))
+    first, last = error(w), error(w * nominal[-1])
     name = max(record, key=lambda n: record[n]["before"])
     before, after = record[name]["before"], record[name]["after"][-1]
-    if before > 5 * error and after > config["limits"]["refolding"] * before:
+    if before > 5 * first and after > limits["refolding"] * before:
         reasons.append(f"the unfolded simulation is no closer to the measured {name} than before: distance {after:.3g} after the last iteration, {before:.3g} "
-                       f"at the start (limit refolding {config['limits']['refolding']:g}). Do the particle-level features determine {name}?")
+                       f"at the start (limit refolding {limits['refolding']:g}). Do the particle-level features determine {name}?")
+    for name, entry in record.items():
+        after, best = entry["after"], entry["smallest_at_iteration"]
+        entry["error"] = last
+        if after[-1] > max(limits["refolding_distance"] * last, 0.01):
+            reasons.append(f"after the last iteration the reweighted simulation does not describe the measured {name}: distance {after[-1]:.3g}, error {last:.2g} "
+                           f"(limit refolding_distance {limits['refolding_distance']:g} errors). More iterations, a longer training, or a response that does "
+                           "not fit the data?")
+        risen = [i + 1 for i in range(best, len(after)) if after[i] > after[best - 1] + limits["refolding_rise"] * first]
+        if risen:
+            entry["risen_at_iterations"] = risen
+            reasons.append(f"iteration {', '.join(map(str, risen))}: the reweighted simulation moves away from the measured {name} again, distance "
+                           f"{after[best - 1]:.3g} at iteration {best} and {after[risen[-1] - 1]:.3g} at iteration {risen[-1]} (limit refolding_rise "
+                           f"{limits['refolding_rise']:g} errors of {first:.2g}): the weights follow noise")
     return record, reasons
 
 
@@ -1113,7 +1171,7 @@ def run(args) -> tuple[str, dict]:
     notes: list[str] = []
     simulation, measured, background, texts = read_all(np, args, config, folder, notes)
     unmatched = check_unmatched(np, simulation, config, notes)
-    check_placeholders(np, simulation, measured, config)
+    check_placeholders(np, simulation, measured, config, notes)
     note_features(np, simulation, measured, config, notes)
     inputs, reasons = judge_inputs(np, config, simulation, measured, background)
     support, found = judge_support(np, config, simulation, simulation.weight, measured, background)
@@ -1139,7 +1197,7 @@ def run(args) -> tuple[str, dict]:
     model_hash = "sha256:" + unfolding.hash.hexdigest()
     nominal = combined(np, all_members, config["combine"])
     checks, found = judge(np, config, simulation, w, nominal, records)
-    refolded, not_closer = refolding(np, config, simulation, w, measured, background, nominal)
+    refolded, not_closer = refolding(np, config, simulation, w, measured, background, nominal, inputs["measured"]["effective_events"])
     reasons += found + not_closer
     print(f"nominal run done: {unfolding.trainings} trainings", file=sys.stderr)
     replica_runs = []
@@ -1172,6 +1230,7 @@ def run(args) -> tuple[str, dict]:
             if removed > config["limits"]["unsupported_share"] else []
         found += judge(np, config, simulation, varied, prior_runs[name][1], prior_records)[1]
         found += judge_support(np, config, simulation, varied, measured, background)[1]
+        found += refolding(np, config, simulation, varied, measured, background, prior_runs[name][1], inputs["measured"]["effective_events"])[1]
         reasons += [f"prior weights {name}: {text}" for text in found]
     closure = {"status": "not-run", "reason": "closure is false in --config"}
     if config["closure"]:

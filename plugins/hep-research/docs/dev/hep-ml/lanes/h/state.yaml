@@ -1,7 +1,7 @@
 unit: H
-status: fix round 1 built and studied; stopped by the coordinator before the gates; NOT GATED at the new head
+status: fix round 2 coded, unit tests pass; NOT STUDIED (counted rows W1 to W5 not run) and NOT GATED
 head_with_gates: a0a2a34713ddd0acce4eb7e55741986544495859  # before review 1; the tool has changed since
-head_of_the_tool: 05dcac6ff2f22717e523306e139ca77b5fcfa241  # omnifold_train.py unchanged after it; all counted runs of round 1 use it
+head_of_the_tool_in_round_1: 05dcac6ff2f22717e523306e139ca77b5fcfa241  # all counted runs so far used it; the tool and its defaults have changed since
 base: 27e173696ccfc0bae0f86921f6f4e8c708d0df51
 interfaces: {I1: used, I4: used, I7: used, I9: used}
 card_committed_before_the_counted_runs: 765bd36ee   # not changed since
@@ -34,3 +34,14 @@ round_1:
 open_points:
   - the coverage study is one toy model at 1, 3 and 5 iterations; no claim
   - see follow-ups.md
+round_2:
+  not_met_at_ffb562734: [V1 as stated for n of about 4000 to 10000 (H2-M2), V2 and V3 with a spike at the edge (H2-M1), drift with verdict ok (H2-C1)]
+  H2-C1: {cause: "cross-fitting in step 1 with few simulated events of large weight; studies/drift_cause.py, pilot toys", change: "min_child_weight counts effective events, rounds 50; verdict on the refolded distance per iteration", evidence_for_the_defaults: "8 pilot toys of one shift and one size only; W1 decides"}
+  H2-M1: {change: one cell per repeated value for all samples, tests: yes, counted: no}
+  H2-M2: {change: "stated share max(1.5 limit, limit + 60/n, 80/n)", tests: "7 sizes, 10 toys each", counted: no}
+  H2-M3: {change: warning for a repeated value, list on the page completed, tests: yes}
+  H2-m1: {change: sentence on the page}
+  H2-m2: {change: reference dropped}
+  counted_rows: {W1: not-run, W2: not-run, W3: not-run, W4: not-run, W5: not-run}
+  broken_variants: "70 listed, not run"
+  jobs: "none submitted: the permission check of the session blocked the submission; it needs the word of the user"

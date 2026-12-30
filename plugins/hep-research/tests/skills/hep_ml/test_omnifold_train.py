@@ -415,6 +415,78 @@ class NothingBehindItTests(ToolCase):
         for entry in summary["reweighting_validation"]["prior_dependence"]["priors"]["ten"]:
             self.assertAlmostEqual(entry["yield_relative_shift"], 0, delta=1e-6)
 
+    def test_a_shift_of_one_width_does_not_run_away(self):
+        """Leaves count effective events; with leaves in units of the mean weight the mean went on to 1.02 to 1.27."""
+        for seed, number in ((60, 10_000), (62, 10_000), (64, 5_000)):
+            with self.subTest(seed=seed):
+                sample, seen = events(seed, number), events(seed + 1, number, 1.0, 1.0, 10 ** 6)
+                weights, summary, _ = self.unfold(sample, measured_part(seen), self.quick(iterations=5, folds=5))
+                self.assertAlmostEqual(moments(weights["weight"], sample["t"])[-1, 0], seen["t"].mean(), delta=0.06)
+                self.assertLess(summary["refolding"]["r"]["after"][-1], 3 * summary["refolding"]["r"]["error"])
+
+    def test_iterations_that_move_away_from_the_data(self):
+        sample, seen = events(60, 10_000), measured_part(events(61, 10_000, 1.0, 1.0, 10 ** 6))
+        noisy = {"rounds": 300, "min_child_weight": 0.1, "max_depth": 6}
+        report = inconclusive(self, sample, seen, self.quick(iterations=5, folds=5, training=noisy), "moves away from the measured r again")
+        entry = report["refolding"]["r"]
+        self.assertEqual(entry["smallest_at_iteration"], int(np.argmin(entry["after"])) + 1)
+        self.assertIn(5, entry["risen_at_iterations"])
+        inconclusive(self, sample, seen, self.quick(training={"rounds": 5}), "does not describe the measured r")  # stopped too early
+
+    def test_the_weight_of_an_event_in_a_leaf(self):
+        label = np.array([0.0, 0.0, 0.0, 0.0, 1.0, 1.0])
+        self.assertEqual(tool.XgboostTrainer.weight_of_an_event(np.full(6, 3.0), label), 1)
+        self.assertAlmostEqual(tool.XgboostTrainer.weight_of_an_event(np.array([1.0, 1.0, 1.0, 5.0, 2.0, 2.0]), label), 28 * 4 / 64)
+
+    def test_many_equal_values_at_the_edge_are_no_empty_region(self):
+        """Exact zeros in both samples; the first other value differs between them."""
+        def zeros(seed, share, features):
+            rng = np.random.default_rng(seed)
+            return np.where(rng.random((8000, features)) < share, 0.0, rng.exponential(1, (8000, features)))
+        for share, features in ((0.3, 1), (0.05, 2), (0.3, 2)):
+            for seed in range(3):
+                with self.subTest(share=share, features=features, seed=seed):
+                    self.assertEqual(self.support(zeros(seed, share, features), zeros(seed + 100, share, features))[1], [])
+        self.assertTrue(self.support(zeros(1, 0, 1), zeros(2, 0.3, 1))[1])  # in the measured sample only
+
+    def support(self, simulated, measured) -> tuple:
+        ones = [np.ones(len(X)) for X in (simulated, measured)]
+        one, other = (tool.Sample(None, np.arange(len(X)), None, w, w > 0, w > 0, None, X.astype(np.float32)) for X, w in zip((simulated, measured), ones))
+        config = {"limits": tool.LIMITS, "detector_features": [f"r{j}" for j in range(simulated.shape[1])], "seed": 0}
+        return tool.judge_support(np, config, one, ones[0], other, None)
+
+    def test_the_stated_smallest_share_is_found(self):
+        """Between 2,000 and 20,000 events, where the events at the edge of the group matter."""
+        for number in (2000, 4000, 5000, 6000, 8000, 10_000, 14_000):
+            found = 0
+            for seed in range(10):
+                rng = np.random.default_rng([seed, number])
+                simulated, measured = (np.where(rng.random(number) < 0.5, 0, 20) + rng.normal(0, 1.1, number) for _ in range(2))
+                share = max(0.015, 0.01 + 60 / number, 80 / number)
+                inside = rng.random(number) < share
+                measured[inside] = rng.normal(10, 0.5, inside.sum())
+                record, reasons = self.support(simulated[:, None], measured[:, None])
+                self.assertAlmostEqual(record["measured_without_simulation"]["smallest_share_found"], share)
+                found += bool(reasons)
+            self.assertGreaterEqual(found, 9, number)
+
+    def test_a_repeated_value_at_particle_level_gives_a_warning(self):
+        sample, seen = events(70, 10_000), measured_part(events(71, 12_000, first_id=10 ** 6))
+        fakes = events(72, 2000, first_id=10_000)
+        for value in (-5.0, 0.0):  # events without a particle level, none declared
+            table = {k: np.r_[sample[k], fakes[k]] for k in sample}
+            table["t"][10_000:] = value
+            _, summary, _ = self.unfold(table, seen, self.quick())
+            self.assertIn(f"2000 simulated event(s), 0.167 of the weight, hold one repeated value in every particle-level feature (t = {value:g})",
+                          " ".join(summary["warnings"]))
+            _, summary, _ = self.unfold(table, seen, self.quick(missing_quantity_values=[value]))
+            self.assertNotIn("repeated value", " ".join(summary["warnings"]))
+        rng = np.random.default_rng(73)
+        for t in (rng.poisson(6, 10_000), rng.integers(0, 3, 10_000), np.round(rng.normal(size=10_000), 1)):  # counts, codes, rounded numbers
+            tables = [{"id": np.arange(10_000) + k * 10 ** 6, "t": t.astype(float), "r": t + rng.normal(0, 0.5, 10_000)} for k in (0, 1)]
+            _, summary, _ = self.unfold(tables[0], measured_part(tables[1]), self.quick())
+            self.assertNotIn("repeated value", " ".join(summary["warnings"]))
+
     def test_detector_level_without_relation_to_the_particle_level(self):
         sample = events(42, 5000)
         sample["t"] = sample["t"][::-1].copy()

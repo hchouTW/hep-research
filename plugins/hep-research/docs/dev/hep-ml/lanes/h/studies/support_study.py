@@ -41,7 +41,8 @@ def with_noise(rng, X, features: int):
 
 
 def smallest_share(n: int) -> float:
-    return max(1.5 * tool.LIMITS["unsupported_share"], 2 * tool.SUPPORT_NEIGHBOURS / min(n, tool.SUPPORT_EVENTS))
+    limit, per_event = tool.LIMITS["unsupported_share"], tool.SUPPORT_NEIGHBOURS / min(n, tool.SUPPORT_EVENTS)
+    return max(1.5 * limit, limit + 1.5 * per_event, 2 * per_event)
 
 
 def empty_region(rng, n: int, kind: str, features: int, factor: float) -> dict:
@@ -79,6 +80,9 @@ def other_shape(rng, kind: str) -> dict:
         return judged(rng.normal(size=(n, 2)), np.round(rng.normal(size=(n, 2)), 1))
     if kind == "counts":  # whole numbers in both
         return judged(rng.poisson(4, (n, 2)).astype(float), rng.poisson(5, (n, 2)).astype(float))
+    if kind.startswith("zeros"):  # exact zeros in both, otherwise exponential
+        _, percent, features = kind.split()
+        return judged(*(np.where(rng.random((n, int(features))) < int(percent) / 100, 0.0, rng.exponential(1.0, (n, int(features)))) for _ in range(2)))
     centers = [np.repeat(rng.normal(size=(n // 5, 2)), 5, axis=0) + rng.normal(0, 0.01, (n, 2)) for _ in range(2)]
     return judged(*centers, groups=np.arange(n) // 5)
 
@@ -105,10 +109,10 @@ def whole_tool(rng, backend: str, kind: str, extra: int, seed: int) -> dict:
 
 
 CASES = {"V1": {f"{kind}, {features} feature(s), n {n}": (empty_region, (n, kind, features, 1.0), 20 if n > 100_000 else 100)
-                for n in (2_000, 20_000, 200_000) for kind, features in (("gap", 1), ("corner", 2), ("gap", 5), ("corner", 5))},
+                for n in (2_000, 3_000, 4_000, 5_000, 6_000, 7_000, 8_000, 10_000, 14_000, 20_000, 200_000) for kind, features in (("gap", 1), ("corner", 2), ("gap", 5), ("corner", 5))},
          "V2": {f"{features} feature(s), {'long tails' if tails else 'Gaussian'}, n {n}": (equal_densities, (n, features, tails), 20 if n == 100_000 else 100)
                 for n in (1_000, 5_000, 20_000, 100_000) for features in (1, 2, 5, 10) for tails in (False, True)},
-         "V3": {kind: (other_shape, (kind,), 100) for kind in ("truth 0.2 0.8", "truth 0.3 1.2", "exponential", "slices", "groups", "rounded", "counts")},
+         "V3": {kind: (other_shape, (kind,), 100) for kind in ("truth 0.2 0.8", "truth 0.3 1.2", "exponential", "slices", "groups", "rounded", "counts", "zeros 5 2", "zeros 30 1", "zeros 30 2")},
          "V4": {f"{backend}, {kind}, {extra} events": (whole_tool, (backend, kind, extra), 5) for backend in ("xgboost", "torch")
                 for kind, extra in (("gap", 400), ("gap", 1_000), ("gap", 2_000), ("corner", 600))}}
 FOUND_AT_LEAST, FALSE_AT_MOST = 0.95, 0.02

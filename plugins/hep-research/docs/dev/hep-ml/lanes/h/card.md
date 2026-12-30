@@ -68,6 +68,22 @@ Support test, once per run and without the classifier: both samples are thinned 
 - Limit for the largest share of one group: 0.05 (was 0.1), for the simulated and the measured sample.
 - Core-hours of this round: 25, total 38 of 45.
 
+**Round 2 of fixes (conditions written before the counted runs; rows of earlier rounds stay as recorded).**
+
+Not met at ffb562734 (review 2): V1 as stated, for n from about 4,000 to 10,000 (H2-M2); V2 and V3 for a feature with a spike at its edge (H2-M1); the iterations run away for a shift of one width and the verdict is `ok` (H2-C1).
+
+Cause of H2-C1, from `studies/drift_cause.py` (pilot seeds, one change at a time, 4 to 8 toys): step 1 with cross-fitting. Out of fold the reweighted simulation of a region no longer sums to the data there, and with few simulated events of large weight the mean of the ratio lies above the ratio of the means, in every iteration again. Without cross-fitting in step 1, or with a smooth fit in step 1, there is no drift. `min_child_weight` counted weight, so one or two heavy events filled a leaf. Remedy: the leaf limit counts effective events, and 50 rounds instead of 100. The defaults were chosen on toys of one shift and size only (10,000 events, one width); W1 is the test of that choice.
+
+| Id | Check | Expected value and tolerance | Basis |
+| --- | --- | --- | --- |
+| W1 | Shift of the truth by 0.5, 0.7, 1 and 1.5 widths, 5,000, 10,000 and 40,000 events, whole tool with defaults, 5 iterations; xgboost 20 toys, network 5 toys per case; beside it iterative Bayesian unfolding of the same samples (40 by 40 bins) | of the `ok` results of a backend at most 5% have a mean wrong by more than 0.05 + 3 standard errors of the measured mean, and none by more than 0.15 + 3 standard errors; share of `inconclusive` reported for each case; at 0.5 and 0.7 widths at least 90% `ok` | known truth |
+| W2 | V1 at n = 2,000, 3,000, 4,000, 5,000, 6,000, 7,000, 8,000, 10,000, 14,000, 20,000 and 200,000 with the new stated share max(1.5 limit, limit + 60 / n, 80 / n) | found in at least 95% of each case | known truth |
+| W3 | V2 again; V3 with 5% exact zeros in 2 features and 30% in 1 and 2 features, both samples | `inconclusive` in at most 2% of each case | known truth |
+| W4 | Blind search: 400 random settings (shape, shift, width, size, smearing, efficiency, fakes, background, iterations), seeds not looked at before | reported as a table: share of `ok` with a yield or mean beyond the error stated in the script, and the worst case. Condition: at most 5% of the `ok` results | known truth |
+| W5 | A1 to F1 and V4 again at the final code | as before | as above |
+
+- Hours of this round: at most 20 without gates.
+
 - Broken variants that must be caught by a test: listed in `studies/broken_variants.py`.
 - Gates G1 to G9 and ACC.
 - Core-hours: 45 (studies 10, gates of two rounds 30, repeats 5); hard limit 70.

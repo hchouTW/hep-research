@@ -20,7 +20,7 @@ Each simulated event has a particle level t, a detector level r and a weight w. 
 | 2b | r: matched events with w nu against the same with w | nu for fakes |
 
 - Steps 1 and 2 follow the two steps after Eq. (3) in [O]; 1b and 2b are steps (ii)(b) and (ii)(e) in Section 2 of [S]. [O] writes step 2 as the old nu
-  times a ratio to the simulation with the old nu (`step_two: incremental` here); the table shows the default `full`, as in step (ii)(d) of [S].
+  times a ratio to the simulation with the old nu (`step_two: incremental` here); the table shows the default `full`.
 - With binned inputs the method is iterative Bayesian unfolding ([O], Eq. 4 and the text after it; [G], Section II). Test it that way once: one-hot bin
   features and a classifier that has converged. 200 trees at rate 0.1 agree with the D'Agostini iterations; 50 do not.
 - Stopping after a finite number of iterations is the regularization: less variance, more bias toward the prior ([O], Appendix).
@@ -39,7 +39,7 @@ The tool refuses a configuration that lacks one of these, and one that the table
 | `negative_weights` | `none`, `signed` | `signed` trains and evaluates with the sign |
 
 - **The table must hold the unmatched events**, with a column of 0 and 1 for each selection. With `none` the tool refuses events that fail one of these columns, nan, and
-  events with only default values at one level (-999, 9999, -1 below a positive feature). If they were removed before, `none` passes and the result is wrong: in the toy of the tests
+  events with only default values at one level (-999, 9999, -1 below a positive feature). Another value that repeats in every feature of a level gives a warning. If they were removed before, `none` passes and the result is wrong: in the toy of the tests
   (efficiency 0.5 to 0.9, 15% fakes) the yield is off by about 11%. Declared, it comes back.
 - [S] (Section 2) gives the average weight or a weight of 1 as the two choices for unmatched events. [G] (Section III.D.b) quotes better convergence for the
   average weight than for including these events directly.
@@ -58,6 +58,9 @@ The tool refuses a configuration that lacks one of these, and one that the table
 - The ratio is exp(margin) of the classifier times the ratio of the class sums. It does not go through p / (1 - p), so p near 1 is no division by zero.
 - With `renormalize` each ratio is scaled so that the reweighted sum equals the target sum. The factor is in `checks` (`reached_over_wanted`); one far from 1
   means a badly trained ratio.
+- **Few heavy events and cross-fitting.** Out of fold the reweighted simulation of a region does not sum to the data there. Where a few simulated events with
+  large weights carry a region, for example the tail toward which the truth is shifted, the ratio is then too large on average, and again in every iteration.
+  So the leaf limit `min_child_weight` counts effective events: it is multiplied by the spread of the weights. More rounds or deeper trees bring the drift back.
 - Reweighting cannot create events: measured events where the simulation has none put their yield on other events. The classifier does not show this
   reliably, so a test without one runs first (next section).
 
@@ -70,16 +73,21 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 | Enough events | `effective_events` = (sum W)^2 / sum W^2 over the **groups**, and the largest share of one group: for the measured sample less background and fakes, for the simulation with both levels, and for the unfolded weights of each iteration |
 | Support | At most `unsupported_share` of the measured weight where the simulation has almost no event, and at most `unmatched_share` of the simulation where almost nothing was measured |
 | Relation of the levels | If the samples differed clearly at the start, the last iteration brings the simulation at least 10% closer (`refolding`) in the detector feature that differed most |
+| Description of the data | After the last iteration the largest difference of the cumulative distributions is below `refolding_distance` errors in every detector feature. It shows a training or a number of iterations that is too small, and some wrong responses |
+| No drift | No iteration is farther from the data than an earlier one by more than `refolding_rise` errors. `smallest_at_iteration` names the nearest iteration; it is no recommendation, because a choice made on the data needs its own study |
 | Alternative priors | All of this, and no part of the unfolded yield where the factor removes the simulation |
 
 - **Support test.** An event has no counterpart if the ball around it that holds its 40 nearest events of its own sample holds at most 2 of the other one. It runs
-  in ranks, for each feature, each pair and all together. It finds a compact group of events with a share of max(1.5%, 80 / n), n being the
-  smaller sample (at most 100,000 are used); the output has the number for the run (`smallest_share_found`). Measured on toys: such a group is found in 99% to
-  100% of them (n = 2,000 to 200,000, up to 5 features), and equal densities never failed (100 toys per case for n = 1,000 to 20,000, 20 for 100,000; 1 to 10 features).
+  in ranks, for each feature, each pair and all together. It finds a compact group of events with a share of max(1.5%, 1% + 60 / n, 80 / n), n being the
+  smaller sample (at most 100,000 are used); the output has the number for the run (`smallest_share_found`). Measured on toys: equal densities never failed (100
+  toys per case for n = 1,000 to 20,000, 20 for 100,000; 1 to 10 features without repeated values).
 - Not found: smaller or widely spread groups, and an empty combination of three or more features that no pair shows, unless the ball in all features sees it.
+- A simulation that is much broader than the data is allowed, but it exceeds `unmatched_share`: raise that limit after a look at the feature that is named.
 - **What gives `ok` although the result is wrong**, because one pair of samples cannot show it: a detector response that differs between data and simulation
   (scale, shift, resolution, sign), a wrong luminosity where absolute numbers count, background or lost events that were removed before without a
-  declaration, truth events where the simulation is empty at particle level, a selection that differs slightly, repeated events with new ids.
+  declaration, truth events where the simulation is empty at particle level, a selection that differs slightly, repeated events with new ids. With a warning only: fakes or lost
+  events that hold an unusual repeated value and are not declared. A bias smaller than `refolding_distance` errors at detector level is not seen either, and it
+  can be larger at particle level.
 
 ## Cross-fitting, ensembles, replicas, priors
 
