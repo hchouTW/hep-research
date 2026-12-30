@@ -7,3 +7,4 @@
 the repository ever held such a file or mentioned these numbers (`git log --all`, checked 2026-10-22); the 26
 advisories of commit `6e7274c3` were numbered within SFA-2026-004 to -035, and the six unused numbers were left out
 then. The reason was not recorded. They are not withdrawn advisories, so they carry no OSV `withdrawn` tombstone.
+SFA-2026-213 to -259 were left free on 2026-12-30 so that parallel branches do not take the same number.

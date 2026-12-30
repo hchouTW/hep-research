@@ -12247,6 +12247,30 @@ Limits: synthetic sets with at most five nuisances; eight were only timed. The j
 Repeat with the final code (`5c80c050`), 8 of the 32 seeds, 15,044 random sets: 26,492 ends given and 2,463 lower bounds reached first, none wrong; 33 ends not given; no traceback; largest time 81 s.
 Full run of `5c80c050` on Slurm: 12 of 12 test parts pass, static part 31 pass, 0 fail, 2 skip.
 
+## HEPSTATS-WEIGHTED-EFFICIENCY-ONE-END (2026-12-30, login node, E6): the wider limits of `weighted --max-weight` at the level 0.95
+
+Parent `8fb77cc4d`, fix `dcdecbb81`. Maintainer decision of 2026-12-30 on the proposal in `docs/dev/hep-measurement/follow-ups.md`. The evidence is the registered study of
+HEPSTATS-WEIGHTED-EFFICIENCY-MAX-WEIGHT-HIGH-LEVEL, which computed both forms at 0.95 as a control level. Its rules H1 and H2 were applied to 0.95 after the fact:
+
+| Level 0.95, all 2,315 points | before (plain limits) | now (wider limits) | allowed |
+|---|---|---|---|
+| largest two-sided miss | 0.0513 | 0.0491 | 0.0510 |
+| largest miss, upper end below the truth | 0.0475 | 0.0250 | 0.0255 |
+| largest miss, lower end above the truth | 0.0352 | 0.0250 | 0.0255 |
+
+| Check | Result |
+|---|---|
+| 2,100 random samples of 2 to 3000 events at 10 levels, against 0.96.0 | only 0.95 differs (2,083 of 2,100; the others have equal weights or no difference in rounding); there equal to the studied form bit for bit; at most 1.13 times wider |
+| levels below, 209 large-sample points: largest miss of one end alone, plain limits | 0.146 at 0.6827 (nominal 0.159), 0.091 at 0.80 (0.100), 0.052 at 0.90 (0.050): the plain limits stay below 0.95 |
+| `test_each_end_alone_against_exact_binomial_sums` | parent: fail (0.0297 and 0.0295); fix: pass |
+| `test_both_ends_against_scipy_quadrature` | parent: fail; fix: pass (1e-7) |
+| `test_the_interval_never_shrinks_and_grows_with_the_level` | parent: fail; fix: pass |
+| `test_equal_weights_keep_the_exact_binomial_interval` | parent: pass; fix: pass |
+| `test_negative_control_the_plain_gamma_limits` | parent: pass; fix: pass |
+| mutants: wider limits only above 0.95; lower end plain; upper end plain | 3 of 3 killed |
+
+The wider limits have no published source or proof. Passing checks show software consistency, not physical validity.
+
 ## TRIGSEL-GAPS (2026-12-29): the known gaps of the trigger-design rules, contracts 3.41.0
 
 TD0 and TD1 deduce what a veto rejects and what a coincidence implies (`contracts/trigger_design.py`, from `DEDUCTIONS_FROM` on). An answer is given only where
@@ -12281,16 +12305,18 @@ variable, so it was taken out: these designs are unresolved, not errors. Passing
 
 ## 0.97.0 release check (2026-12-30, CI, Slurm and login node)
 
-Release branch `release/0.97.0`, based on `a0fc2aad`, the head of PR #546. Minor release, approved by the maintainer on 2026-12-30:
+Release branch `release/0.97.0`, based on `a2097891`, the head of PR #546 with main `881b32b4` merged in. Minor release, approved by the maintainer on 2026-12-30:
 - PR #546: known gaps of the trigger-design rules (contracts 3.41.0), routing of trigger questions (section TRIGSEL-GAPS); PR #544: errors on both sides in `syst_templates.py fit`;
-- `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged; no new ledger entry.
+- PR #545: one new ledger entry, MAX-WEIGHT-ONE-END-COVERAGE (S1, signed off by the maintainer), advisory SFA-2026-260;
+- `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
 
-What changed on the release branch: version 0.97.0 in the same 15 files as 0.96.0; a CHANGELOG `0.97.0` section made from the former `Unreleased` entries; the manifest window of the plugin's
+What changed on the release branch: version 0.97.0 in the same 15 files as 0.96.0; a CHANGELOG `0.97.0` section made from the former `Unreleased` entries; the ledger
+entry and its advisory name the release; the manifest window of the plugin's
 `.gitattributes` moves to 0.73.1..0.97.0 (0.73.0 dropped). No committed output is regenerated.
 
 | Check | Result |
 |---|---|
-| full run at `aa12f78a` (PR #546; the later commit moves one section of this file): 4 unit parts and 23 slow modules on Slurm, static part on the login node | pass (1,069 modules, 23 slow modules, static, naming) |
+| full run at `a2097891` (PR #546 with main): 4 unit parts and 23 slow modules on Slurm, static part on the login node | pass (1070 modules, 23 slow modules, static, naming) |
 | CI on PR #546 at its final head | required to pass before its merge |
 | version, manifest, documentation and routing checks on the release branch | pass |
 | CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |

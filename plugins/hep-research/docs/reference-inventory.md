@@ -12,7 +12,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 | hep-citations | 11 | 97 | 0 |
 | hep-computing | 41 | 406 | 0 |
 | hep-detector | 88 | 1535 | 0 |
-| hep-measurement | 15 | 245 | 0 |
+| hep-measurement | 15 | 246 | 0 |
 | hep-ml | 43 | 209 | 0 |
 | hep-review | 12 | 59 | 0 |
 | hep-statistics | 29 | 644 | 0 |
@@ -310,7 +310,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `cosmic-ray-measurements.md` | hep-measurement | 24.6 | yes | 11 | hep-detector, hep-statistics | 8cfd31152 2026-12-26 |
 | `dis-measurements.md` | hep-measurement | 24.8 | no | 9 | hep-detector, hep-theory | b933c462c 2026-12-27 |
 | `hep-measurement-guide.md` | hep-measurement | 15.7 | yes | 12 | hep-detector | 72dd0429b 2026-12-27 |
-| `histograms-efficiencies.md` | hep-measurement | 12.7 | yes | 17 | hep-computing, hep-detector, hep-statistics | d6f383e47 2026-12-28 |
+| `histograms-efficiencies.md` | hep-measurement | 13.1 | yes | 17 | hep-computing, hep-detector, hep-statistics | d6f383e47 2026-12-28 |
 | `measurements-and-unfolding.md` | hep-measurement | 19.0 | yes | 14 | hep-detector, hep-statistics | ee1df07d1 2026-12-27 |
 | `rare-event-and-neutrino-measurements.md` | hep-measurement | 7.7 | no | 11 | hep-detector, hep-statistics | ee1df07d1 2026-12-27 |
 | `rare-signal-efficiency.md` | hep-measurement | 11.2 | no | 6 | - | e4d0ea2f9 2026-12-24 |

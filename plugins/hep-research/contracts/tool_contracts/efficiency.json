@@ -388,7 +388,7 @@
      "kind": "parameter",
      "unit": "unit of the weights",
      "required": false,
-     "constraint": "largest weight any event of the population can have, finite and at least the largest in the sample; needs positive weights; selects the method gamma-max-weight; studied at the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973, refused above 0.9973; at 0.95 one end alone can miss in up to about 0.05 of the cases (twice the nominal 0.025)"
+     "constraint": "largest weight any event of the population can have, finite and at least the largest in the sample; needs positive weights; selects the method gamma-max-weight; studied at the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973, refused above 0.9973; wider limits from 0.95 on, where one end alone also keeps its level; below 0.95 do not quote one end alone"
     },
     {
      "name": "n_boot",
@@ -534,7 +534,7 @@
        "proposal": false,
        "overridable": false
       },
-      "reason": "with --max-weight the interval is given up to the level 0.9973 only. Its two registered studies covered the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973; nothing is known above. Without the wider limits used above 0.95 it covered less than its level (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100), so a higher level needs its own study"
+      "reason": "with --max-weight the interval is given up to the level 0.9973 only. Its two registered studies covered the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973; nothing is known above. Without the wider limits used from 0.95 on it covered less than its level (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100), so a higher level needs its own study"
      }
     ],
     "shared": {
