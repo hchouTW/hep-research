@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-071",
  "published": "2026-12-08T00:00:00Z",
- "modified": "2026-12-08T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
  "severity": "S1",
  "ledger": [
   "ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR"
@@ -19,13 +19,17 @@
      "events": [
       {
        "introduced": "0.14.0"
+      },
+      {
+       "fixed": "0.81.0"
       }
      ]
     }
    ],
    "database_specific": {
     "introduced_commit": "b92ecb24b13d95f684cccbdd14de74315606cf17",
-    "fixed_commit": "a821208bd61fac6e9606ece2f36603e9ff95d79a"
+    "fixed_commit": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
+    "fixed_basis": "fixed in a821208bd with the follow-ups d49bfefd4 and 515e4df64 (hep-statistics R7b), all first released in 0.81.0"
    }
   }
  ],

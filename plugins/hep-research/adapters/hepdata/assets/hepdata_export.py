@@ -15,8 +15,13 @@ What it writes into --out:
   gaussian:false side with per-bin values ("x (+)" or "x (-)" without its other side), such a side whose other
   side is not marked gaussian false or has no per-bin values (a covariance only), and a side of such a pair given
   twice, are refused, naming them;
-- `<table>-covariance.yaml`, when the artifact's covariance is present: the full matrix, one entry per pair of bins,
-  each bin given by its range, so hepdata_record.py reads it back by labels.
+- `<table>-covariance.yaml`, when an uncertainty component names a covariance file (with or without per-bin values):
+  the full matrix, one entry per pair of bins, each bin given by its range, so hepdata_record.py reads it back by
+  labels. Several files give `<table>-covariance-1.yaml`, `-2.yaml` and so on, one per file. A file that several
+  components name describes them together: it is written once, with all their names, and components without per-bin
+  values share one error from its diagonal; when only some of them have per-bin values, it is refused.
+A covariance of the record (`extension.covariance`) that no component names is not written, because the record does not
+say which errors it describes; the output then has `not_written` with the reason.
 Status labels are never dropped: a synthetic, asimov, preliminary or unvalidated artifact says so in the submission
 comment, every table description and a `phrases` keyword ("status: synthetic").
 
@@ -26,9 +31,10 @@ to upload, archive the folder's files (tar czf submission.tar.gz -C DIR .).
 
 Usage: hepdata_export.py --artifact RECORD.json --out DIR [--table-name "Table 1"] [--description TEXT]
        [--engine plain|hepdata_lib]
-Exit 0 written, 1 refused (invalid artifact, unsupported shape, missing covariance file, a lone, mixed-flag,
-mixed-form or doubled asymmetric side), 2 bad arguments or an unreadable --artifact file (status rejected),
-3 --engine hepdata_lib without hepdata_lib (status missing-dependency).
+Exit 0 written, 1 refused (invalid artifact, unsupported shape, a covariance file missing or outside the artifact's
+folder, a covariance shared by components with and without per-bin values, a lone, mixed-flag, mixed-form or doubled
+asymmetric side), 2 bad arguments or an unreadable --artifact file (status rejected), 3 --engine hepdata_lib without
+hepdata_lib (status missing-dependency).
 Standard library only for the plain engine.
 """
 from __future__ import annotations
@@ -99,8 +105,59 @@ def _qualifiers(doc: dict) -> list[dict]:
     return out
 
 
-def _errors(payload: dict, n: int, base: Path) -> tuple[list[list[dict]], dict | None]:
-    """Per-bin error lists, and the covariance matrix with its file name when one is referenced."""
+def _covariance_files(doc, base: Path) -> list[Path]:
+    """The covariance files that the components name; the document is not validated yet, so any shape is accepted."""
+    ext = doc.get("extension") if isinstance(doc, dict) else None
+    names = set()
+    for key in ("data", "values"):
+        payload = ext.get(key) if isinstance(ext, dict) else None
+        comps = payload.get("uncertainties") if isinstance(payload, dict) else None
+        for c in comps if isinstance(comps, list) else []:
+            if isinstance(c, dict) and isinstance(c.get("covariance_ref"), str) and c["covariance_ref"]:
+                names.add(c["covariance_ref"])
+    return [base / n for n in sorted(names)]
+
+
+def _covariances(comps: list[dict], n: int, base: Path) -> list[dict]:
+    """The covariance matrices that the components name, one per file, each with the names it describes."""
+    covs: dict[str, dict] = {}
+    for c in comps:
+        name = c.get("covariance_ref")
+        if not name:
+            continue
+        if name not in covs:
+            ref = base / name
+            if not ref.resolve().is_relative_to(base.resolve()):  # as contracts/response_adapter.py for a matrix_ref
+                raise Refused(f"covariance file {name} resolves outside the artifact folder")
+            if not ref.is_file():
+                raise Refused(f"covariance file {name} not found next to the artifact")
+            matrix = json.loads(ref.read_text(encoding="utf-8"))["matrix"]
+            if len(matrix) != n or any(len(r) != n for r in matrix):
+                raise Refused(f"covariance {name} is not {n} x {n}")
+            covs[name] = {"matrix": matrix, "components": []}
+        covs[name]["components"].append(c)
+    for name, cov in covs.items():
+        cov["label"] = "; ".join(c["name"] for c in cov["components"])  # as hepdata_record.py --covariance-of takes them
+        bare = [c["name"] for c in cov["components"] if "values" not in c]
+        if bare and len(bare) != len(cov["components"]):
+            raise Refused(f"covariance {name} describes '{cov['label']}' together, but '{'; '.join(bare)}' has no "
+                          "per-bin values while another has them; its diagonal would count twice: give per-bin values "
+                          "to all of them or to none")
+    return list(covs.values())
+
+
+def _not_written(doc: dict) -> list[str]:
+    """What the submission leaves out: the record's covariance when no uncertainty component names it."""
+    block = doc["extension"].get("covariance")
+    ref = block.get("ref") if isinstance(block, dict) and block.get("status") == "present" else None
+    if not ref or ref in {c.get("covariance_ref") for c in _payload(doc).get("uncertainties") or []}:
+        return []
+    return [f"covariance {ref}: no uncertainty component names it (covariance_ref), so the record does not say which "
+            "errors it describes"]
+
+
+def _errors(payload: dict, n: int, base: Path) -> tuple[list[list[dict]], list[dict]]:
+    """Per-bin error lists, and every covariance matrix that the components name."""
     errors: list[list[dict]] = [[] for _ in range(n)]
     comps = payload.get("uncertainties") or []
     paired = {}
@@ -134,7 +191,7 @@ def _errors(payload: dict, n: int, base: Path) -> tuple[list[list[dict]], dict |
                       "(gaussian false, no per-bin values) are the two sides of one asymmetric error given in "
                       "different forms; neither is written nor symmetrized: give both sides gaussian false with "
                       "per-bin values")
-    cov = None
+    covs = _covariances(comps, n, base)
     for c in comps:
         m = re.fullmatch(r"(.*) \(([+-])\)", c["name"])
         if m and m.group(1) in paired:
@@ -149,26 +206,24 @@ def _errors(payload: dict, n: int, base: Path) -> tuple[list[list[dict]], dict |
             for i in range(n):
                 errors[i].append({"symerror": c["values"][i], "label": c["name"]})
         elif c.get("covariance_ref"):
-            ref = base / c["covariance_ref"]
-            if not ref.is_file():
-                raise Refused(f"covariance file {c['covariance_ref']} not found next to the artifact")
-            matrix = json.loads(ref.read_text(encoding="utf-8"))["matrix"]
-            if len(matrix) != n or any(len(r) != n for r in matrix):
-                raise Refused(f"covariance {c['covariance_ref']} is not {n} x {n}")
-            cov = {"matrix": matrix, "label": c["name"], "file": c["covariance_ref"]}
+            cov = next(v for v in covs if any(x is c for x in v["components"]))
+            if cov["components"][0] is not c:  # its diagonal is written once, with the names of all its components
+                continue
             for i in range(n):
-                errors[i].append({"symerror": math.sqrt(max(matrix[i][i], 0.0)),
-                                  "label": f"{c['name']}, from the covariance diagonal"})
+                errors[i].append({"symerror": math.sqrt(max(cov["matrix"][i][i], 0.0)),
+                                  "label": f"{cov['label']}, from the covariance diagonal"})
         else:
             raise Refused(f"uncertainty '{c['name']}' has neither per-bin values nor a covariance; nothing to write")
-    return errors, cov
+    return errors, covs
 
 
 def build_tables(doc: dict, base: Path, table_name: str, description: str, permit=None,
                  inputs=()) -> tuple[str, list[tuple[dict, dict]]]:
     # publication is formal use: in protected mode it needs a formal-use permit covering the inputs (contracts/permit.py)
-    guard("hepdata_export.build_tables", paths=[base, *inputs], use="formal",
-          formal_check=permit_checker(permit) if permit else None, formal_paths=list(inputs) or [base])
+    # and the covariance files, whose numbers are published too
+    files = _covariance_files(doc, base)
+    guard("hepdata_export.build_tables", paths=[base, *inputs, *files], use="formal",
+          formal_check=permit_checker(permit) if permit else None, formal_paths=[*(list(inputs) or [base]), *files])
     rep = validate_artifact(doc)
     if not rep.ok:
         raise Refused("the artifact does not validate: " + "; ".join(f"{f.path} {f.code}" for f in rep.errors[:5]))
@@ -184,7 +239,7 @@ def build_tables(doc: dict, base: Path, table_name: str, description: str, permi
     flagged = [s for s in statuses if s in FLAGGED]
     note = f"{' and '.join(s.upper() for s in flagged)} values, not a measurement. " if flagged else ""
     n = len(values)
-    errors, cov = _errors(payload, n, base)
+    errors, covs = _errors(payload, n, base)
     var = variables[0]
     unit = payload.get("unit") or obs.get("unit", "")
     keywords = [{"name": "observables", "values": [obs.get("quantity", "")]},
@@ -197,7 +252,8 @@ def build_tables(doc: dict, base: Path, table_name: str, description: str, permi
     slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", table_name).strip("_") or "table"
     entries = [({"name": table_name, "description": note + (description or doc.get("objective", "")),
                  "keywords": keywords, "data_file": f"{slug}.yaml"}, table)]
-    if cov:
+    for k, cov in enumerate(covs, 1):
+        number = str(k) if len(covs) > 1 else ""  # one matrix keeps the plain name
         cells = [(i, j) for i in range(n) for j in range(n)]
         rng = [{"low": edges[i], "high": edges[i + 1]} for i in range(n)]
         cov_table = {"independent_variables": [
@@ -205,9 +261,9 @@ def build_tables(doc: dict, base: Path, table_name: str, description: str, permi
             {"header": {"name": f"{var['name']} (column)", "units": var.get("unit", "")}, "values": [rng[j] for _, j in cells]}],
             "dependent_variables": [{"header": {"name": f"Covariance of {cov['label']}", "units": f"({unit})^2"},
                                      "values": [{"value": cov["matrix"][i][j]} for i, j in cells]}]}
-        entries.append(({"name": f"{table_name} covariance", "keywords": keywords,
+        entries.append(({"name": f"{table_name} covariance {number}".rstrip(), "keywords": keywords,
                          "description": note + f"Covariance matrix of '{cov['label']}' for {table_name}, one entry per pair of bins.",
-                         "data_file": f"{slug}-covariance.yaml"}, cov_table))
+                         "data_file": f"{slug}-covariance{number and '-' + number}.yaml"}, cov_table))
     comment = note + f"{doc.get('objective', '')} Written from {doc['artifact_type']} {doc.get('artifact_id', '')} " \
                      f"by hep-research adapters/hepdata/assets/hepdata_export.py; status: {', '.join(statuses)}."
     return comment, entries
@@ -292,7 +348,9 @@ def main(argv=None) -> int:
     except (OSError, ValueError, KeyError) as exc:
         print(json.dumps({"status": "failed", "reason": f"{type(exc).__name__}: {exc}"}))
         return 1
-    print(json.dumps({"status": "written", "out": str(args.out), "files": files, "engine": args.engine}))
+    left = _not_written(doc)
+    print(json.dumps({"status": "written", "out": str(args.out), "files": files, "engine": args.engine,
+                      **({"not_written": left} if left else {})}))
     return 0
 
 

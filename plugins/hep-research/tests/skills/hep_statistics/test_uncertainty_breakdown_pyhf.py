@@ -162,6 +162,8 @@ def stand_in_pyhf():
                     self.samples.append((self.offsets[ch["name"]], list(s["data"]), mods))
             self.constrained = [i for i, n in enumerate(self.config.par_order)
                                 if self.config.kinds[n] == "normsys"]
+            self.config.nmaindata = self.nbins
+            self.config.auxdata_order = [self.config.par_order[i] for i in self.constrained]
 
         def expected(self, q):
             nu = [0.0] * self.nbins
@@ -172,6 +174,9 @@ def stand_in_pyhf():
                 for k, y in enumerate(ys):
                     nu[off + k] += f * y
             return nu
+
+        def expected_actualdata(self, q):
+            return np.array(self.expected(q))
 
         def logpdf(self, q, pyhf_data):
             q = [float(v) for v in q]

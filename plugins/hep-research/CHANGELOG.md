@@ -19,6 +19,1080 @@ Software checks establish contract consistency only, not physical validity.
   defects. `statistics-multi-step` is measured again on Linux and returns to `evaluated-scope`: 100 of 102 planted defects found,
   with a warning for false alarms (5 of 15). `statistics-single-page` stays `needs-reassessment`.
 
+## 0.97.0 (2026-12-30)
+
+Minor release (PR #544, #545, #548): errors on both sides for template fits, the routing of trigger questions, and one science correction (S1, signed off by the maintainer; advisory
+SFA-2026-260). Contracts 3.40.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
+
+**Changed results:** intervals of `efficiency.py weighted --max-weight` at `--cl 0.95` with unequal weights become wider. Repeat such a result of 0.96.0. New output: `mu_errors` in
+`syst_templates.py fit`.
+
+Known limits: the trigger-design rules still do not notice three kinds of wrong design, as since 0.94.0: a path that can never fire; a reference that is efficient by construction and
+states an `implied_reference`; a reference that is looser only where it cannot fire. New rules for them were tried and held back, since a review found right designs that they refuse.
+
+- The descriptions of hep-measurement, hep-detector and hep-statistics name more trigger topics: thresholds, score cuts and what to discard within a rate or
+  bandwidth limit (hep-measurement); accidentals, dead time and prescale size (hep-detector); trigger turn-on fits (hep-statistics). In live runs 23 of 32
+  trigger questions reached the right skill before, and all 32 with the final text. Eight new routing cases.
+- hep-ml hands a cut on a trained score under a trigger-rate or bandwidth budget to hep-measurement.
+- sci-fix MAX-WEIGHT-ONE-END-COVERAGE (S1, advisory SFA-2026-260; affected: 0.96.0): `efficiency.py weighted --max-weight` uses its wider limits from the level 0.95 on, not only
+  above it. **Changed results**: intervals at `--cl 0.95` with unequal weights, 5 to 8 % wider in the median and at most 24 % with 1e4 to 1e8 events, at most 13 % with up to 3000.
+  Before, one end alone missed in up to 0.030 of the cases with 1e4 events and 0.048 with 1e8 (nominal 0.025). One end can now be quoted from 0.95 on. Other levels do not change.
+- `syst_templates.py fit`: a template set with a piecewise interpolation (`code0`, `code1`) also gives `mu_errors`, the lower and upper error of mu where the profile -ln L
+  lies 1/2 above its minimum. They exist too where the best fit lies on the kink at theta = 0 and there is no Hessian error. New warning `two-errors` (with
+  `sigma_mu_sides`) where the two sides of such a kink have errors that differ by more than 10 %: `sigma_mu` lies between them (+20 % and -1 %: 1.30, the sides
+  4.46 and 0.93). mu_hat and `sigma_mu` are unchanged, unless the search for the errors finds a lower minimum: then the fit is repeated from there. Such a fit takes
+  about a second, half a minute with eight nuisances, in rare cases more than a minute. A side without a certified end is null, with the warning `error-side-missing`.
+- The search for other minima (`core/stats/minima.py`) no longer stops with a traceback (`-inf + inf in fsum`) where a slope is near the largest double: such a point counts as outside
+  the domain. Accepted results do not change.
+- Records only: 17 signed ledger entries of 0.96.0 no longer say "Not signed off" in their notes; the follow-up on the macOS run of `g4sim_digi` is closed (it passed).
+
+## 0.96.0 (2026-12-29)
+
+Minor release (PR #542): science corrections of the statistics tools, the detector-simulation scripts and the Geant4 study benchmarks. 81 new ledger entries, 63 of them S1 (a wrong
+result without a sign of it), all S1 entries signed off by the maintainer; advisories SFA-2026-140 to 149 and 160 to 212. Earlier results can be wrong: scan a project with
+`tools/scifix_advisories.py scan PROJECT_DIR`. Contracts 3.40.0, `CORE_VERSION` 2.7.0 and the profiles are unchanged; adapter `geant4` 0.22.1.
+
+Known limits: a minimum of -ln L that no start of the search reaches is not found, and in the last judging runs three results stayed wrong, each with a warning. The toys of
+`shape-limit` and `shape-significance` look for no other minima. An asymptotic `cls` limit takes 0.7 s in the median (0.2 to 0.3 s before), in rare cases about 3 minutes.
+
+- sci-fix INTERVALS-POI-UNIT (S1, advisory SFA-2026-205; affected since 0.81.0): the limits of `intervals.py cls` and `pcl` and the exact interval of
+  `neyman` do not depend on the unit of the POI. **Changed results**: 28.5 instead of 12.2 events at 1e-9 POI units per signal event, and an empty
+  exact interval instead of [0.94, 8.80]. Repeat an asymptotic limit below 1e-3 in the unit of the POI, a CLs+b limit that is null with status ok, and
+  an exact interval with `signal_per_unit_poi` above 10 or empty (400 random inputs each, units 1e-12 to 1e4 and 1e-8 to 2: none of 97 and 257 changed
+  results missed). The default `--step` of `neyman` is now 0.001 signal events instead of 0.001 POI units; a given `--step` stays in POI units and is
+  refused outside 1e-4 to 0.1 signal events. An empty interval has the status `incomplete` (exit 3), also when no signal value accepts the count. The
+  default search ends at the POI's upper bound, where it was refused. `resonance_search.py interference-interval`: a grid value on the positivity
+  bound moves by rounding only, for a `g_range` below 1e-9 too.
+- sci-fix CLS-ASYMPTOTIC-TAIL (S1, advisory SFA-2026-204; affected since 0.5.0, `intervals.py cls` since 0.81.0): the observed asymptotic CLs limit no
+  longer jumps to a false step of CLs. **Changed results**: 1.056 instead of 3.764 for ordinary data (three background templates that share three
+  nuisances), 2.81 instead of 0.19 (two bins, 60 events over 125 each), 2.99 instead of 158620 (0 events over 880). Repeat an observed limit of
+  `intervals.py cls`, `multibin-limit`, `shape-limit` or `expected_bands.py asymptotic-limit-bands` when its CLs+b limit lies below the median
+  expected CLs+b limit.
+- `intervals.py cls` and `pcl` (asymptotic): a CLs+b limit or band not found because `--poi-range` is short is named in the warning
+  `limit-beyond-grid`; the status does not change. A CLs limit beyond the POI's upper bound is named in the refusal (exit 2, before: `fit_failed`). A
+  `--poi-range` that ends below the limit no longer causes a refusal when the limits lie below the POI's upper bound.
+- sci-fix UPPER-TAIL-P-VALUE (S1, advisory SFA-2026-203; affected since 0.14.0, 0.81.0 or 0.89.0 by script): p-values below 1e-13 keep their digits,
+  and are no longer 0 below 1e-16, in `intervals.py lrt` (`z_asymptotic` is finite for every q), `background_functions.py signal-fit` and
+  `order-select` (F test), `split_consistency.py` (`p_sidak`), `tail_extrapolation.py` (target `sf`) and `data_driven_background.py` (weighted kappa
+  test). `expected_bands.py power-curve`: `n_critical` 68 instead of 67 for b = 20 at z = 8.2, and no traceback from z = 8.3. Ordinary p-values change
+  in the last digits only.
+- sci-fix POISSON-CLS-UNDERFLOW (S1, advisory SFA-2026-203; affected since 0.3.0): `poisson_diagnostics.py cls-limit` for a count far below a
+  background above 709 events: 3.00 instead of 1.13 (0 events over 744), and no traceback beyond 745. Other limits are identical.
+- sci-fix LIKELIHOOD-LIMITS-TINY-BACKGROUND-ERROR (S1, advisory SFA-2026-201; affected since 0.3.0): in `likelihood_limits.py` and
+  `expected_bands.py` an error of the background below 1e-9 of the background counts as no error. **Changed results**: a tiny error written for
+  "none", such as 1e-18, gave wrong limits with exit 0, because rounding was divided by it (`multibin-limit` 0.26 instead of 2.02, `profile-cls`
+  10.30 instead of 6.44). A filler background such as 1e-16 with an error of its own size had the same fault (31.79 instead of 7.218). An error of exactly 0, and every ordinary error, gives the same result as before.
+- sci-fix INTERVALS-WIDE-PARAMETER (S1, advisory SFA-2026-193; affected since 0.81.0): a parameter much wider than its unit (a signal strength
+  with 1e-5 events per unit) is fitted. **Changed results**: it was held at its start value or on its bound with exit 0. Example: `lrt` p 0.5
+  instead of 6.3 standard deviations, `cls` limit 5.0e6 instead of 2.5e6. Affected: `intervals.py` and the tools that use its fits.
+- sci-fix INTERVALS-OTHER-MINIMUM (S1, advisory SFA-2026-194; affected since 0.81.0): the fits of the data, of the Asimov data set of asymptotic `cls` and
+  `pcl`, and of toys look for other minima of -ln L and use the lowest one found. Several minima are ordinary when the up and down factors of a systematic lie
+  on the same side, also for one of 1 to 3 %. Each constrained nuisance is displaced by 0.75, 1.5, 3, 6, 12 ... widths, as far as a pull can go; a free
+  oscillation mass splitting is scanned in steps that follow the oscillation; each limit is checked in the full search. **Changed results**, all with exit 0 in
+  0.93.0: upper end printed 1.5878, right 2.2105; lower end printed 1.210, right 1.1155 (CL 0.95, one 2 % same-side systematic); `lrt` t printed 16.2, right
+  11.6; median expected `cls` limit printed 0.285, right 0.794; template fit printed 1.832, right 1.791; oscillation dm2 printed 2.355, right 2.700;
+  `multi_era_fit.py` normalization printed 0, right 1.22 (-ln L 4.38 lower; exit 1). Affected: `intervals.py`, `uncertainty_breakdown.py`, `syst_templates.py`,
+  `multi_era_fit.py`, `oscillation_stats.py`. A parameter on its bound, such as a normalization of 0, is also tried off it with the others refitted. New output:
+  `several_minima`, warnings `several-minima`, `several-minima-possible` and `several-minima-not-searched`. An asymptotic CLs+b limit where the other parameters
+  take up the whole signal in the Asimov data is no longer set by rounding and has the warning `clsb-limit-without-width`. Limit: a minimum that no start
+  reaches is not found (random models of the tests: fewer than 0.6 % of the accepted `cls` results at 95 % CL; other inputs can be worse).
+- robust-fix INTERVALS-OTHER-MINIMUM: `cls`, `pcl`, `lrt`, `neyman` and `profile` give a result when the best fit is not unique (two contributions of the same
+  shape; warning `best-fit-not-unique`), also in one-bin models; `profile` then prints `mu_hat` null and `mu_hat_range` when the POI itself is not determined.
+  `wald` is refused. Refusals say why in plain words. Many cards with more than 1e8 events that were refused give limits. Median CPU time of asymptotic `cls`
+  0.7 s (0.93.0: 0.2 to 0.3 s), longest 186 s.
+- sci-fix TEMPLATE-FIT-KINK-SIGMA (S1, advisory SFA-2026-212; affected since 0.81.0): `syst_templates.py`: with the best fit at theta = 0 of a nuisance with piecewise
+  interpolation (`code0`, the default of shapes, or `code1`) the error of mu mixed the two sides of the kink. **Changed results**, exit 0 in 0.95.0: far too small when
+  both variations lie on one side of the nominal yields (612 background events in one bin, +10 % both ways: printed 0.90, right 2.37). An error outside those of the two
+  sides is no longer given (`no_sigma`), and operations that need one refuse; use `code4p`, `code4` or a profile interval.
+- sci-fix LIKELIHOOD-LIMITS-OTHER-MINIMUM (S1, advisory SFA-2026-206; affected since 0.3.0): `shape-limit`, `shape-significance`, `shape-gof` and `contour` took
+  one start per fit and now use the same search and warnings. **Changed results**, status ok in 0.93.0: observed limit printed 2.075, right 2.037; q0 printed
+  183.2, right 167.5, and printed 13.39, right 1.956; goodness of fit printed 12.35, right 10.67. An input with simulated-event errors (`mc_stat`) and same-side
+  systematics no longer ends with a traceback (ZeroDivisionError, OverflowError), and an accepted fit takes the place of a refused one that ended higher. Fits
+  that end on the kink of a piecewise interpolation are accepted when -ln L rises on both sides. `shape-limit` fails when its two results for the same median
+  expected limit differ. The toys of `shape-limit` and `shape-significance` look for no other minima.
+- robust-fix MULTI-ERA-MINIMA-WARNINGS: `multi_era_fit.py` reports several minima for every POI, not for the last one only, and also when the fit is refused or
+  on a bound.
+- sci-fix TWO-SAMPLE-DISTANCE-OFFSET (S1, advisory SFA-2026-195; affected since 0.81.0): the energy and MMD tests of `two_sample.py` are right for
+  data far from zero with `--scale none`. **Changed results**: 120 times in unix seconds gave p 0.752 instead of 0.014 and a negative energy distance.
+  Repeat a result whose largest |coordinate| is above 100 times its pooled standard deviation (with `--scale pooled-std`: 1e4 times; there only missed
+  ties of small samples). The nearest-neighbour test missed ties between distances of repeated or stepped values with either scale (steps of 0.1 near
+  1000: p 0.295 instead of 0.535); repeat it above 100 times. 7,000 random inputs: none of the changed p-values missed. The `ad` and `ks` statistics
+  are not affected.
+- sci-fix SHAPE-LIMIT-SIGNAL-UNIT (S1, advisory SFA-2026-196; affected since 0.3.0): shape-limit, shape-significance and contour of
+  `likelihood_limits.py` do not depend on the unit of the signal yields. **Changed results**: a significance of 0.0016 instead of 0.73 for 5e-6 signal
+  events per unit strength. For yields above about 1e4 events only the best fit was off (1.374 instead of 1.304 at 1.6e6). Repeat a result whose
+  signal yields sum to less than 1e-4 or to more than 1e3 events (11,104 random two-bin inputs with small and 1,060 with small and large yields: 14
+  and 14 wrong, none missed). Other inputs with an error of mu below 1e-3 or above 10 could be reported as failed and now give a result. Results with
+  an ordinary unit change by less than 1e-5 of the error of mu.
+- sci-fix BOUNDED-MINIMUM-FIXED-STEP (S1, advisory SFA-2026-197; affected since 0.87.0): conditional toys of a built-in `binned-poisson` model are
+  generated at the best fit also when a free factor multiplies a large simulated yield. **Changed results**: the generation point was up to several
+  standard deviations off. Repeat toys of a model with a free parameter whose error is below 1e-3 in its unit (3,801 random models on 0.93.0: none of
+  731 wrong points missed). The effect on a p-value was not measured.
+- sci-fix CALO-SHAPE-SMALL-FLAT-TERM (S1, advisory SFA-2026-190; affected since 0.71.0): calorimeter_resolution.py --shape-fit: the flat term is a
+  small number in the internal units, and the finite-difference step 1e-4 was wider than its value or its error. With a floor constrained by a
+  control sample the fit could print a wrong floor with exit 0, mostly 0 (110,000 entries, control floor 0.088 +- 0.008 per GeV: 0 instead of
+  0.088). A free floor, whose result always carries a failed status and exit 1, was refused, shifted (42.9 +- 7.0 instead of 39.6 +- 6.8 entries) or
+  0 (9,876 entries: 0 instead of 14.1 +- 7.0). Such a fit is now repeated in units of the conditional widths, and a floor stays at 0 only if the
+  minimum is there. **Changed results**: repeat a --shape-fit result of gauss_plus_const or gauss_late_tail_const whose flat term was constrained
+  (also with exit 0) or free (exit 1); as a precaution, a result of any model with more than 1e7 entries. Fits with a fixed floor or without one
+  were right in 990 random tests. Other fits change by less than 5e-4 of an error.
+- sci-fix RING-MIRROR-PATH-LOST (S1, advisory SFA-2026-192; affected since 0.71.0): cherenkov_ring_reconstruction.py with a spherical mirror:
+  Newton-Raphson for the reflection point did not converge, or left the interval, for part of the geometry, and the pixel was treated as unreachable
+  without a message (theta null, no expected signal, wrong ln L). Bisection between the two directions now finds the point. **Changed results**:
+  repeat spherical-mirror input in which the directions from the mirror centre to an emission point and to a pixel differ by more than 60 degrees,
+  or one of the two is farther than 0.87 radii from the centre; a hit with theta_rad null inside the acceptance is a sign of it. A point that was
+  found before is the same number.
+- sci-fix BACKGROUND-PROFILE-LARGE-COUNTS (S2, advisory SFA-2026-191; affected since 0.81.0): data_driven_background.py (abcd, on-off,
+  matrix-method, fake-factor): with counts of about 1e6 and more the errors of the nuisances are below the finite-difference step, and n ln n hides
+  the curvature by rounding; good inputs were reported as failed. The profiles now use steps of the size of the error and -ln L relative to its
+  minimum in each count. **Changed results**: refused runs can be repeated; accepted ones need no repeat. Estimates and ends change by at most 3e-3
+  of the half width; matrix-method above 1e8 events by up to 2.6e-2, where the old estimate lay beside the closed form.
+- sci-fix CORE-NEWTON-NARROW-MINIMUM (S2, advisory SFA-2026-191; affected since 0.81.0): the core-newton component of the sampler-optimizer
+  extension point returned a point beside a minimum narrower than its step 1e-4 max(1, |x|), or the end of a failed fit, without a sign; it now
+  refines the step until the value no longer falls, and raises an error for a failed fit. **Changed results**: repeat every use from Python. A fit
+  whose step was fine enough is identical.
+- sci-fix GRID-FIT-AXIS-UNIT (S1, advisory SFA-2026-170): covariance_fit.py, tabulated grid: with a linear axis far
+  from order one (D0 near 3e28 cm^2/s) the minimizer stopped at its start, with exit 0; it now works in units of the
+  axis range.
+- sci-fix DEGENERACY-SCAN-AXIS-UNIT (S1, advisory SFA-2026-170): degeneracy.py: in a scan with a linear axis far from
+  order one the other parameters did not follow, so the profile was too high; the minimizer works in units of the axis
+  ranges, and a slope is judged in them.
+  **Changed results** (affected since: `covariance_fit.py` 0.11.0, `degeneracy.py` 0.43.0): run an older result again
+  when the input's grid has a linear axis with a range outside 0.1 to 100.
+- sci-fix SWEIGHTED-ASYMPTOTIC-STEP (S1, advisory SFA-2026-171): sweighted_fit.py: the asymptotic lifetime uncertainty
+  came from differences with a step of 1e-6 max(1, |x|): wrong by orders of magnitude for times in seconds and for
+  large samples; the derivatives are now in closed form.
+- sci-fix SWEIGHTED-YIELDS-UNDAMPED-NEWTON (S1, advisory SFA-2026-171): sweighted_fit.py: a full Newton step of the
+  two-component yield fit could leave the region of positive density and end at another stationary point with exit 0
+  (-153 signal events instead of 1499); steps are halved until they stay inside, as in SFA-2026-180.
+  **Changed results** (affected since: `sweighted_fit.py` 0.6.11): run an older result again when sigma.asymptotic was
+  used, whatever the sample; or a negative signal or background yield is printed.
+- sci-fix MODEL-COMPARISON-PARAMETER-UNIT (S1, advisory SFA-2026-172): model_comparison.py: parameters with errors far
+  from one (strengths of 1e-8, slopes of 1e-3), and parameters in a box narrower than their error, were put on their
+  bound or not fitted, so q, p-values, information criteria and chi-bar weights were wrong with status ok; fits and
+  derivatives now use the parameter's error, or the width of its box, as unit.
+  **Changed results** (affected since: `model_comparison.py` 0.81.0): run an older result again when a fitted or
+  tested parameter has an error below 0.002 max(1, |value|) or above 10 in the unit of the input.
+- sci-fix COVARIANCE-FIT-DOF-ABSOLUTE-STEP (S1, advisory SFA-2026-173): covariance_fit.py: fitted parameters were
+  counted from a Jacobian with the step 1e-6 in the user's unit, so a mass in eV or a flux below about 1e-8 gave too
+  many degrees of freedom and a wrong p-value; step, matrix and threshold now have no unit.
+- sci-fix COVARIANCE-FIT-PARAMETER-UNIT (S1, advisory SFA-2026-173): covariance_fit.py: a small parameter next to a
+  bound, or in a box narrower than its error, was put on the bound (a flux of 1.9e-8, 3.9 sigma from zero, printed as
+  0); the error of a parameter above about 1e4 times its error was up to a factor 2 too large (a line position); fits
+  of fluxes far from one were refused; search and Hessian now use every parameter's error, centred on the fit.
+  **Changed results** (affected since: `covariance_fit.py` 0.6.11): run an older result again when the printed dof is
+  not the number of points minus the number of free parameters (plus constraints); or a parameter is printed on its
+  bound; or a printed error is below 0.002 max(1, |value|) or above 10.
+- sci-fix LOOK-ELSEWHERE-NEWTON-STOP (S1, advisory SFA-2026-174): look_elsewhere.py: the fit of the signal strength
+  stopped after one step when the strength is below about 1e-12 in the unit of the templates, so q0 was too low (42.0
+  instead of 59.5) and the p-value too large; the stop is relative to the strength's error.
+- sci-fix RESONANCE-CONSTANT-RATIO-SCALE (S1, advisory SFA-2026-174): resonance_search.py: ratios of interference to
+  signal that differ by less than 1e-9 in the user's unit counted as constant, so for couplings below about 1e-9 the
+  closed-form p-value for a constant ratio was used for any pattern; the tolerance is relative.
+  **Changed results** (affected since: `look_elsewhere.py` 0.3.0, `resonance_search.py` 0.82.0): run an older result
+  again when the templates are given per unit cross-section or flux, and the fitted strength or its error is below
+  1e-9; or resonance_search printed asymptotic_p and interference over signal is below 1e-8 in every bin.
+- sci-fix BUILD-COVARIANCE-PSD-SCALE (S1, advisory SFA-2026-175): build_covariance.py: the positive-semidefinite check
+  had an absolute tolerance, so for errors below about 1e-5, or a small block beside a large one, a matrix that is no
+  covariance passed; the check uses the matrix scaled to unit diagonal.
+  **Changed results** (affected since: `build_covariance.py` 0.14.0): run an older result again when the largest
+  variance is below 1, or the smallest is below 1e-4 of the largest, or a printed min_eigenvalue is negative; run
+  build_covariance.py again on the same input (a good matrix passes unchanged).
+- sci-fix PROPAGATION-FIT-AXIS-UNIT (S1, advisory SFA-2026-176): propagation_fit.py: with a linear axis far from order
+  one (D0 in cm^2/s, a potential in MV; the default scale) the parameter could lose its error, the error of the other
+  parameters was too small, the degrees of freedom one too high and a degenerate direction was reported, with status
+  converged; steps and thresholds now use the parameters' errors and the width of the axis.
+  **Changed results** (affected since: `propagation_fit.py` 0.43.0): run an older result again when the input has a
+  parameter without scale log (linear is the default) and its domain width is outside 0.05 to 1000, or the printed
+  error of a parameter is null, or dof is not the number of points minus the number of free parameters.
+- sci-fix DEGENERACY-SCAN-EMPTY-INTERVAL (S1, advisory SFA-2026-177): degeneracy.py: when no scan point lay within the
+  threshold, flat_interval was printed with min above max, and a plane scan crashed; the interval now comes from the
+  best fit and the scan points next to it, with a warning.
+  **Changed results** (affected since: `degeneracy.py` 0.43.0, `covariance_fit.py` 0.43.0): run an older result again
+  when flat_interval has min above max.
+- sci-fix COMBINE-LIKELIHOODS-SEARCH-UNIT (S1, advisory SFA-2026-178): combine_likelihoods.py: for a parameter range
+  far from one (a cross-section in cm^2) the combined value was a point of the search grid, up to 0.35 of the error
+  from the maximum, and the interval ends had the same tolerance problem; the search uses the width of the range.
+- sci-fix PARTIAL-POOLING-REML-TOLERANCE (S1, advisory SFA-2026-178): partial_pooling.py: the spread between groups
+  was searched with an absolute tolerance in tau^2, wrong for standard errors below about 1e-5, and a valid tau = 0
+  was refused below about 1e-4; both tolerances now follow the errors.
+  **Changed results** (affected since: `combine_likelihoods.py` 0.81.0, `partial_pooling.py` 0.81.0): run an older
+  result again when the parameter range is outside 0.1 to 100, or the largest standard error of the groups is below
+  0.01.
+- sci-fix TIME-FIT-UNIT-OF-TIME (S2, advisory SFA-2026-179): amplitude_and_angular.py time-fit: with times in seconds
+  the fit was refused; it now uses the lifetime as unit.
+- sci-fix COVARIANCE-INPUT-CHECK-SCALE (S2, advisory SFA-2026-179): split_consistency.py, efficiency.py,
+  oscillation_stats.py and state_space.py accepted an asymmetric matrix, split_consistency.py and efficiency.py also
+  one with a correlation above one, as covariance when its entries are small, or small beside a large one; the checks
+  are made on the correlation matrix.
+- sci-fix MODEL-COMPARISON-P-AT-ZERO (S2, advisory SFA-2026-179): model_comparison.py: for a strength on its bound
+  under the null the asymptotic p was 1 at q = 0 and 0.5 at q = 1e-16, so a rounding of q decided; at q = 0 it is now
+  P(q > 0): 1 for a two-sided test, 1 minus the weight at zero (0.5 for one parameter) for a bounded one, and
+  p_value_rule says which.
+  **Changed results** (affected since: `amplitude_and_angular.py` 0.82.0, `split_consistency.py` 0.14.0,
+  `efficiency.py` 0.81.0, `oscillation_stats.py` 0.82.0, `state_space.py` 0.82.0, `model_comparison.py` 0.81.0): run
+  an older result again when the covariance given to split_consistency, efficiency corrected-yield or
+  oscillation_stats is asymmetric or has a correlation above one; or model_comparison printed q_observed below 1e-9
+  for a tested parameter on its bound. A refused time fit gave no number.
+- sci-fix TIME-FIT-LOCAL-MINIMUM (S1, advisory SFA-2026-198): amplitude_and_angular.py time-fit: with dm and S or C
+  free and a few hundred events the fit from one start could end in a minimum of -ln L in dm that is not the lowest,
+  or in the mirror image (-dm, -S), with exit 0 and not the same one in every unit; dm is now scanned over the start
+  +- 3 / tau and the lowest minimum found there is given, also when the first fit ends at dm near 0 with a very large S.
+  `dm_search.window` is the scanned range, `dm_search.point_near_zero` the extra point beside it. A minimum outside the
+  window is not found.
+  **Changed results** (affected since: `amplitude_and_angular.py` 0.82.0): run an older result again when dm was free
+  together with S or C in time-fit; the output does not show whether a lower minimum exists.
+- sci-fix TIME-FIT-ZERO-ERROR (S1, advisory SFA-2026-199): amplitude_and_angular.py time-fit: where the data fix only
+  the product of dm and S, the errors of both were printed as 0.0 or null with status ok; the covariance must now be
+  positive definite, else all errors are null and the fit fails (exit 1).
+  **Changed results** (affected since: `amplitude_and_angular.py` 0.82.0): run an older result again when an entry of
+  uncertainty is 0.0 or null.
+- sci-fix GRID-FIT-KINK (S1, advisory SFA-2026-200): covariance_fit.py, tabulated grid: the interpolated chi2 has
+  kinks at the grid nodes; with correlated parameters, or one parameter and the normalization nuisance, the minimizer
+  stopped at a kink above the minimum, with exit 0, in the fit and in the points of a profile scan; the search now
+  goes on inside the cells it touches, also from the 16 lowest nodes and, in the fit and the scan points, from the
+  lowest points that a linearized prediction gives for the cells from their centre and corners, and keeps the lowest end. Whether the fit converged is judged at that end.
+  A point of a direction scan whose search left the box is now found on its edge (`converged_by`: `cells`).
+  A warning says when a grid has too many cells to look at all that can hold a lower chi2.
+  **Changed results** (affected since: `covariance_fit.py` 0.11.0, `degeneracy.py` 0.43.0): run an older result again
+  when covariance_fit fitted a tabulated grid (grid.parameters) with two or more parameters, or with one and a
+  normalization nuisance; the output does not show whether a lower minimum exists.
+- sci-fix GRID-FIT-NODE-ERROR (S1, advisory SFA-2026-202): covariance_fit.py, tabulated grid: for a best fit on a grid
+  node the error used the width of one cell on both sides, and rounding chose the cell; between cells of unequal width
+  the error was wrong (up to 30 % in random problems) and the mirrored problem gave another one; each side now uses its
+  own cell.
+  **Changed results** (affected since: `covariance_fit.py` 0.11.0): run an older result again when the best fit of a
+  parameter is an inner grid node whose two cells have unequal widths (on a log axis: unequal in ln).
+- These fixes make some tools slower than 0.93.0, by the factors in VALIDATION HEPSTATS-STEP-SCRIPTS: tabulated grids
+  3 times (40 x 40 nodes) to about 45 times (4^5 nodes, about 25 s), 21-point grid scans 13 to 25 times (four parameters: 55 s),
+  time-fit 5 to 7 times (20,000 events: 8.8 s, with resolution 36 s), other covariance_fit models 3 to 4 times.
+- sci-fix SWEIGHTED-YIELD-STOP (S4): sweighted_fit.py: the yield fit stopped on a step of 1e-10 events, which rounding
+  does not reach from about 1e5 events on, so some large samples were refused; the tolerance grows with the sample.
+- sci-fix MODEL-COMPARISON-NARROW-MINIMUM (S4): model_comparison.py: the fit's verdict called newton_fit, whose fixed
+  step is longer than the error of precise parameters, so models with errors below about 1e-4 were refused; it calls
+  resolved_fit.
+- sci-fix PROPAGATION-TOYS-AXIS-UNIT (S4): propagation_fit.py: toy and closure studies with a linear axis far from
+  order one stopped (toy-failure-threshold); the fits on the response model now run in units of the axis widths.
+- sci-fix PROPAGATION-VERDICT-STEP (S4): propagation_fit.py: the verdict's fixed difference step is longer than the
+  error of precise parameters or on a narrow axis, so right fits ended as failed; the step is 0.02 of the error.
+- `examples/bc-propagation-fit`: new committed output (cross-section set B: chi2 16.518 to 16.354, D0/L 8.775e27 to
+  8.797e27, 0.15 of its error; toys: mean pull 0.016 to 0.031).
+- `amplitude_and_angular.py time-fit` has the new output `dm_search` (window, points, minima), `model_comparison.py`
+  `p_value_rule` (at q = 0). A tabulated-grid fit warns when the best fit is on a node. In covariance_fit,
+  model_comparison, degeneracy, combine_likelihoods, propagation_fit and time-fit no parameter keeps the user's unit
+  any more: ordinary results move by at most 2e-4 of their error, and in fits with bounds they are closer to the exact
+  minimum (6e-6 instead of 2e-4 of an error).
+- `examples/pbar-p-curvature-offset`: the committed output has a new last digit (delta_hat 2.06344e-4 to 2.06351e-4,
+  0.0007 of its error; pull 0.6190 to 0.6198).
+- sci-fix UNBINNED-SWEIGHTS-YIELDS-UNDAMPED-NEWTON (S1, advisory SFA-2026-180; affected since 0.81.0): unbinned_fit.py weighted-fit with sWeights:
+  the Newton fit of the yields took full steps and could leave the region where every event density is positive, ending at another stationary point
+  with a negative yield (20,000 events, 10 % signal of width 0.05: yields -9882 and 29882 instead of 1929 and 18071), or stop with a singular
+  matrix; the wrong sWeights entered the fit. Each step is now halved until every density is positive and -ln L does not rise, and a large sample no
+  longer fails on rounding. **Changed results**: results to repeat: weights.kind sweights: with two components, sum_w is greater than the number of
+  events; with three or more components the output does not show it. Repeat every sWeights fit with three or more components, and one with two
+  components whose sum_w is greater than the number of events. Runs refused with "did not converge", "Singular matrix" or "the sum of weights must
+  be positive" can be repeated. With two components, old yields that were right change by at most 6e-13 sqrt(N).
+- sci-fix UNBINNED-SWEIGHTS-COVARIANCE-FIXED-STEP (S1, advisory SFA-2026-181; affected since 0.81.0): unbinned_fit.py weighted-fit with sWeights:
+  the covariance took derivatives with respect to W, whose entries are of order 1/N, with the step 1e-6; from about 1e5 events the errors were wrong
+  (500,000 events, 10 % signal: 437 instead of 395 for the total yield). The derivatives are now exact. **Changed results**: results to repeat:
+  weights.kind sweights with more than 30,000 events. Repeat the fit with the fixed version. Below 30,000 events the errors change by less than 7e-4
+  relative.
+- sci-fix UNBINNED-PROFILE-ROOT-ABSOLUTE-TOLERANCE (S1, advisory SFA-2026-182; affected since 0.3.0): unbinned_fit.py: the ends of the profile
+  interval were located to 1e-6 max(1, error), so a parameter whose error is small in the unit of the data got a wrong end with exit 0 (up to 0.38
+  errors off when the error is below 1e-6 in that unit; 2 % of the error at 1e-5); now 1e-6 of the error. **Changed results**: results to repeat:
+  profile_interval of a parameter whose value in hesse_errors is below 1e-3. Repeat the fit with the fixed version, or give the data in a unit in
+  which the error is of order 1. With an error above 1e-3 the ends change by less than 1.4e-4 of the error.
+- sci-fix UNBINNED-UNIT-DEPENDENT-FAILURES (S2, advisory SFA-2026-189; affected since 0.3.0): unbinned_fit.py refused good fits of data in very
+  small or very large units: the distance to a bound was compared with 1e-6 max(1, range), and the eigenvalues of the raw covariance or Hessian were
+  lost in rounding; both tests are now free of the unit. **Changed results**: fits refused for this reason can be repeated. Fits that were accepted
+  keep their verdict in the units tested (x ranges 1e-3 to 1e7).
+- sci-fix SPECTRUM-TRANSFORM-ZERO-FLUX-BIN-ERROR (S1, advisory SFA-2026-183; affected since 0.14.0): spectrum_transform.py: with the constant
+  within-bin shape, and in the default mode (one isotope, no --to-edges: mapped edges), a source bin with zero or very small flux lost its
+  uncertainty (0.05 instead of 0.255 when merged with a neighbour; 0 instead of 0.433 with mapped edges, where rounding leaves a sliver of the
+  neighbour), because the finite-difference step was scaled to its value; the derivative of this linear transform is now exact. **Changed results**:
+  results to repeat: no --to-edges with one isotope (within_bin_shape "exact (mapped edges)"), or within_bin_shape constant; and an input bin with
+  zero flux or below 1e-7 of the largest value. Repeat the transform with the fixed version. Errors outside the rule are identical in the default
+  mode; with the constant shape they change by less than 5e-4 relative; the power-law shape does not change.
+- sci-fix CR-SPECTRUM-FREE-BREAK-AT-SEARCH-LIMIT (S1, advisory SFA-2026-184; affected since 0.11.0): cr_spectrum_powerlaw_fit.py --free-break: a
+  best break at an end of the search range (second lowest to second highest energy) was printed as fitted with an uncertainty and exit 0 (true break
+  11, printed 14.14 with index_below 2.58 instead of 2.0, chi2 0). There the break and the index beyond it are degenerate; they are now null, with
+  break_at_search_limit and exit 3. **Changed results**: results to repeat: break_free true and break_energy within 0.1 % of the second lowest or
+  second highest entry of point_energies. Do not use the break or the index beyond it: the data do not determine them. Repeat the fit (exit 3 states
+  the case), add points beyond the break, or fix the break with a stated reason. Every other output number is identical.
+- sci-fix CR-SPECTRUM-LAFFERTY-WYATT-RISING (S1, advisory SFA-2026-185; affected since 0.11.0): cr_spectrum_powerlaw_fit.py --bin-centre
+  lafferty-wyatt: the search assumed a falling spectrum, so for a rising or flat one every centre became a bin edge (J = E: index -1.158 +- 0.007
+  instead of -1). Rising, flat and peaked spectra now get the point where the model equals its bin mean. **Changed results**: results to repeat: a
+  run with --bin-centre lafferty-wyatt whose index, index_below or index_above is below 0.01. Repeat the fit with the fixed version. Falling
+  spectra: the index changes by less than 1.2e-11 of its error; indices near 1 were right before.
+- sci-fix PYHF-NUISANCE-ERROR-FIXED-STEP (S1, advisory SFA-2026-186; affected since 0.3.0): pyhf_nuisance_diagnostics.py: the Hessian used the step
+  1e-4 max(1, |p|). For a large nominal signal yield it spans many errors (yield 4e5: the fit stayed at its start and was printed), for a large
+  likelihood with correlated parameters it is lost in rounding (nominal signal 13.6 on 4512 +- 17 % background events: error 24 % too large). The
+  likelihood of 5e5 and more events per channel hid the curvature by rounding too (1.5e6 events, 20 % background uncertainty: 2.4 instead of 7.2).
+  Steps are now 1e-3 to 1e-2 of each error, -ln L is summed as differences per bin, and a fit or refit that stopped before the minimum is continued
+  with Newton steps, or refused; the errors are taken at the minimum itself, not where the minimizer stops. **Changed results**: results to repeat:
+  poi_sigma_hessian below 0.02 or above 1; or poi_hat within 0.1
+  poi_sigma_hessian of the start value of the POI (1 unless the workspace sets it); or a rho in poi_correlations above 0.9 in size; or a nominal
+  signal yield above 1e5; or more than 30,000 observed events in a channel. Repeat the run with the fixed version. If it refuses the fit, rescale the
+  nominal signal so that the signal strength is of order 1. A signal strength at its bound is accepted, as before. A second, deeper minimum is not
+  found, as in 0.93.0. The run time is 2 to 7 times longer. Otherwise the error changes by less than 2 % relative; the two committed workspaces by
+  less than 6e-5.
+- sci-fix ISOTOPE-FRACTION-INTERVAL-ABSOLUTE-RESOLUTION (S1, advisory SFA-2026-187; affected since 0.81.0): isotope_fraction.py: the ends of the
+  profile interval were located to 1e-5 in the fraction, wider than the whole interval of a fraction near 0 or 1 in a large sample (no event of the
+  isotope among 1e5: upper end 0.31 events instead of 0.50; among 1e6: 3.05). They are now located to 1 % of their distance from the best fit.
+  **Changed results**: results to repeat: profile_interval_68 with an end closer than 1e-3 to the fraction (other than an end at 0 or 1). Repeat the
+  fit with the fixed version. Other intervals are identical.
+- sci-fix PYHF-CARD-CONDITIONAL-FIT-FIXED-STEP (S1, advisory SFA-2026-188; affected since 0.86.0): model_card.py: the conditional fit of the
+  nuisances before toys used the step 1e-4 max(1, |x|). A free normalization whose error is below 1e-2 got a wrong value without a message, for
+  example 0 (nominal yield 1e5 or more), so toys would be generated at a wrong point, or the fit was refused. The step now shrinks to 1e-2 of the
+  error. **Changed results**: results to repeat: a toy ensemble of a pyhf model card in which a free normalization has a nominal yield above 30
+  times the square root of the observed events. Repeat the toys with the fixed version, or rescale the nominal yield so that the normalization is of
+  order 1. Otherwise -ln L changes by less than 1e-8.
+- sci-fix HEPDATA-COVARIANCE-SYMMETRY-ABSOLUTE-TOLERANCE (S2, advisory SFA-2026-189; affected since 0.3.0): hepdata_record.py accepted an asymmetric
+  covariance matrix when its entries are small (errors of 1e-5 or less in the unit of the table), because the symmetry check had an absolute
+  tolerance of 1e-9; the tolerance is now relative to the errors of the two bins. **Changed results**: repeat the import of a matrix whose entries
+  m_ij and m_ji differ by more than 1e-9 of the errors. The numbers of an accepted record are unchanged; for errors above 1 the tolerance is now
+  wider, 1e-9 of the errors.
+- sci-fix HISTOGRAM-CHECK-ABSOLUTE-TOLERANCE (S2, advisory SFA-2026-189; affected since 0.14.0): check_histogram_errors.py had an absolute tolerance
+  of 1e-9: with small weights it did not see passed > total (weights below 1e-9) or a weighted fill without Sumw2 (weights near 1e-12), and reported
+  ok; the tolerance is now relative. **Changed results**: repeat checks with status ok and a bin content below 1. With all contents of 1 or more
+  every verdict was the same.
+- sci-fix BACKGROUND-YIELD-ERROR-ROUNDING (S1, advisory SFA-2026-160; affected since 0.81.0): `background_functions.py` signal-fit and spurious-signal
+  print the right error of a signal yield that is small against the background. **Changed results**: only errors; 3e6 events: 78 instead of 622.
+  Repeat a result with |yield| below 0.2 sqrt(N), N > 5e3 the events in the fit range (in about 2,000 random fits of two authors this rule misses one
+  error that was off by more than 1%, by 1.6%). A Landau background in a small unit (GeV) and backgrounds with 1e6 to 1e10 events converge instead of
+  being refused (65 of 144 random fits). Up to about 1e8 events the yields move by less than 1e-4 of an error; above, 2 of those fits had stopped with
+  a yield near 0, up to 1.3 errors off, and the rule names them.
+- sci-fix TEMPLATE-FIT-HESSIAN-ROUNDING (S1, advisory SFA-2026-161; affected since 0.3.0): `template_fit.py` prints the right errors with large
+  samples. **Changed results**: errors, covariances and the error inflation. Repeat a fit with more than 1e5 data events, with more than 1e5 simulated
+  events in a template, or with an outcome other than `converged` (497 random yields: 71 parent errors off by more than 1%, none missed by this rule).
+  When similar templates magnify the rounding so that the errors of yields above 0 change with the step, the covariance is `unstable` and the outcome
+  `covariance-warning`: do not use these errors. The errors of two nearly identical templates are of little use in any case, since the likelihood is
+  not a parabola.
+- sci-fix RESAMPLE-PERMUTATION-TIE-TOLERANCE (S1, advisory SFA-2026-162; affected since 0.81.0): `resample.py permutation` does not depend on the unit
+  of the data. **Changed results**: p-values of data with a spread below about 1e-8 (lifetimes in seconds) were too large, up to 1 instead of 1e-4;
+  for values above about 1e4 with repeated values or a common step they were too small (0.125 instead of 0.219), because ties were missed. Repeat a
+  test whose values spread over less than 1e-7 in their unit, or whose largest |value| is above 5e3 with repeated values or a common step (6,000
+  random inputs: none of 1,824 changed p-values missed).
+- sci-fix TWO-SAMPLE-ENERGY-TIE-TOLERANCE (S1, advisory SFA-2026-163; affected since 0.81.0): the energy test of `two_sample.py` with `--scale none`
+  does not depend on the unit. **Changed results**: p-values of data with a spread below about 1e-8 were too large, up to 1. Repeat such a test when
+  the coordinates spread over less than 1e-7 in their unit (500 random inputs: none of 160 changed p-values missed). `--scale pooled-std` and the
+  other statistics are not affected.
+- sci-fix POOLING-REML-ABSOLUTE-SCALE (S1, advisory SFA-2026-164; affected since 0.70.0): the pooled spread of `core/simcal/pooling.py` (Python calls)
+  does not depend on the unit. **Changed results**: spreads and limits with a segment error below 0.01 or above 100 can have been wrong (180 random
+  inputs: none of 66 wrong ones missed by this rule). `simcal_fit.py pool` is not affected.
+- sci-fix FISHER-MIXED-UNITS-DEGENERATE (S2, advisory SFA-2026-165; affected since 0.43.0): parameters in very different units no longer give a false
+  degenerate direction in `fisher_forecast.py`, `covariance_fit.py` and `propagation_fit.py`. **Changed results**: errors that were missing are
+  printed; the axes of such a matrix carry `"axes": "unit-diagonal"` and the condition number is that of the rescaled matrix. Printed errors were
+  right. Repeat only results that reported a degenerate direction. Matrices that passed before give identical output.
+- sci-fix SHAPE-FIT-FALSE-BOUND (S2, advisory SFA-2026-166; affected since 0.81.0): `shapes.py fit` no longer warns that a lifetime in seconds ended
+  at its bound 0. Numbers are unchanged; only the false warning goes away. No result needs to be repeated.
+- sci-fix EMULATOR-CONSTANT-OBSERVABLE-SCALE (S1, advisory SFA-2026-167; affected since 0.70.0): `simcal_emulator.py` fits observables in a small
+  unit. **Changed results**: an observable whose training values have a standard deviation below 1e-12 had a wrong correlation length and the variance
+  0; train it again (300 random inputs: none of 67 changed ones missed). Also a parameter whose range is below 1e-12 is held to its design box, and
+  its spot-check points are compared in its range, also by `simcal_reweight.py` and `simcal_kernel_check.py`: a missing spot check of such a parameter
+  is now reported.
+- sci-fix TEMPLATE-FIT-NAIVE-STALLED (S1, advisory SFA-2026-168; affected since 0.3.0): the fits of `template_fit.py` reach their maximum. **Changed
+  results**: naive and Barlow-Beeston yields, with their errors; 46 events beside 2.5e6 gave the naive yield 0, 2 beside 1e6 gave 2.16 +- 1.53 instead
+  of 2.00 +- 1.41. Repeat a fit with three or more templates, with more than 1e6 data events, with a yield below 100 events, or with an outcome other
+  than `converged` (1,090 random yields: 129 changed by more than 0.02 errors, this rule misses two, by 0.024). Among fits outside the rule an outside
+  review found 7 more, 0.02 to 0.07 errors off. A gain below 1e-4 in ln L leaves the old numbers. Likelihood evaluations against 0.93.0: ordinary fits
+  (converged there) median 1.06 times, total 1.21 times, largest 2.3 times; 354 random fits, many of which 0.93.0 left below the maximum: median 1.07,
+  total 1.6; weighted fits: median 1.08, total 1.44; toys 0.98.
+- sci-fix SIMULATOR-FIT-ABSOLUTE-BOUND (S1, advisory SFA-2026-169; affected since 0.67.0): the engine minimizer (`core/simulator_inference/fit.py`)
+  fits a parameter within 1e-12 of a bound instead of returning its start.
+- sci-fix COMMON-SCALE-SEARCH-RANGE (S1, advisory SFA-2026-169; affected since 0.3.0): `likelihood_limits.py` with a `common_scale` background
+  uncertainty finds a scale above 1 + 12 sigma + 5 (data that far above the background).
+- sci-fix UNFOLDING-QUANTILE-RANGE (S1, advisory SFA-2026-169; affected since 0.6.11): the chi2 quantile of the unfolding coverage is right for tails
+  below 1e-10.
+- sci-fix FISHER-JACOBIAN-STEP (S1, advisory SFA-2026-169; affected since 0.81.0): `fisher.py jacobian` refuses a parameter whose step does not
+  resolve the derivative (`FisherError`, with the advice to change the unit). A weak slope on a large mean, lost only to rounding, is taken with a
+  step up to 1000 times larger, or refused; before, the column could be 0.
+- sci-fix INTERVALS-WALD-SIGMA-STEP (S1, advisory SFA-2026-147; affected since 0.81.0): the Wald error of `intervals.py`, and the Hessian
+  errors of `uncertainty_breakdown.py`, `syst_templates.py`, `multi_era_fit.py` and `matrix_element_likelihood.py`, are checked against their
+  finite-difference step and against differences along the principal axes. **Changed results**: errors were wrong with exit 0 for a parameter
+  known to less than about 1e-3 of its unit (185.7 instead of 99.2 at n 657, efficiency 5.4e-4 +- 28 %), and by rounding from about 5e4 events
+  in all (up to 15 % in ordinary cards, 27 % in `syst_templates.py`, a factor 7 in two-bin cards with almost degenerate nuisances). When no
+  error is stable to 1 % (a choice), `wald` is refused with the new condition `sigma-step-error`, and the other tools give no error and say why.
+- sci-fix PROPAGATION-PROFILE-BOUND-NOT-REACHED (S1, advisory SFA-2026-148; affected since 0.43.0): `propagation_fit.py` gives a domain
+  bound as `bound-without-crossing` only after it evaluated the bound. **Changed results**: a profile that is flat over more than about 2,000
+  sigma printed the bound (1e12 instead of the crossing at 1.0e6 in the example); it now gives the crossing. **New output value**: an end that the
+  scan does not reach has the kind `not-reached`, the value null and `scanned_to`.
+- sci-fix MODEL-SPEC-TOY-POINT-STEP (S1, advisory SFA-2026-149; affected since 0.81.0): toys of a built-in `binned-poisson` model
+  (`lrt-toys`, `neyman`, `cls`) are generated at the conditional best fit also when a nuisance is small in its own unit. **Changed results**: the
+  generation point was up to 6.3 conditional standard deviations off, or the toys were refused; `lrt-toys` could print p 0.017 with exit 0
+  where the exact value is 0.156 (n 3902).
+- `core/simulation`: the message for a Poisson mean above the limit gives enough digits (it could read "1e+12 is above 1e+12").
+- hep-statistics: the simulator-parameter row says to load hep-detector for detector types and their parameters. No description changes. The question `st-simcal-2` still
+  opens hep-statistics alone in 9 of 24 runs; the answer reads the right page in those too.
+- sci-fix INTERVALS-PROFILE-STEP-TOO-COARSE (S1, advisory SFA-2026-146; affected since 0.81.0, `likelihood_limits.py` since 0.3.0):
+  every fit of the core fitter is judged again in standard deviations along the principal axes of its Hessian, and repeated in these axes, or
+  refused, when it does not pass; the built-in likelihood is summed relative to its saturated value, so its rounding does not grow with the
+  counts (printed -ln L values keep their meaning). **Changed results**: a parameter known to less than about 1e-3 of its unit, max(1, |value|)
+  (an efficiency of 0.007, a luminosity or yield factor, a signal strength in a large unit), can have given a wrong best fit, a wrong lower or
+  upper end, or a false minimum on a bound with exit 0, or no fit. Examples: best fit 66226 instead of 58507 (n 66226, efficiency 0.00688
+  +- 20 %); upper end 6.30e7 instead of 8.58e6 (n 18370, efficiency 0.38 +- 0.3797, CL 0.6827). Affected: `intervals.py`,
+  `matrix_element_likelihood.py`, `oscillation_stats.py`, `resonance_search.py`, `point_source.py`, `uncertainty_breakdown.py`,
+  `syst_templates.py`, `multi_era_fit.py`, and `likelihood_limits.py` `shape-limit`, `shape-significance` and `contour`. Run such older results
+  again. New refusal: reason `no_certificate`, the same for `wald`, `profile`, `lrt`, `cls`, `neyman` and all toys.
+- `rare_event_limits.py rolke`: the tool contract declares the output `replaced_fits`.
+- sci-fix ROLKE-FLAT-PROFILE-END (S1, advisory SFA-2026-141; affected since 0.82.0): `rare_event_limits.py rolke` no longer
+  accepts a fit beside the minimum of a flat profile; every fit takes the exact minimum. **Changed results**, also printed ones with status ok: a
+  Gaussian efficiency whose relative width is just below 1 / z (0.608 at CL 0.90, 0.510 at 0.95), for example an upper end of 333940.2 instead of
+  143254.6 (n 100, b 2, efficiency 0.5 +- 0.3038, CL 0.9); and all trials passed at a high CL (4.3e10 instead of 7.5e7 at 1 of 1, n 30000,
+  CL 0.9999999). Check any older result with a Gaussian efficiency, or with all trials passed, whose upper end is above 2000 sqrt(n): in 3,524
+  compared inputs no other result changed by more than 1 %. Other intervals move by about the tolerance of the fit.
+- sci-fix ROLKE-FIT-FAILED-CONVEX (S2, advisory SFA-2026-140; affected since 0.82.0): a Rolke fit that does not converge takes the exact
+  minimum of the convex problem. **Changed results**: 340 of the 3,465 inputs that failed now give an interval, and 36 now fail as unbounded, with
+  the reason; toy runs with no OFF event have no failed fits (152 before at 999 of 1000). The new output `replaced_fits` counts the replaced fits of
+  the asymptotic interval, of the toys' generation points and of the toy construction.
+- sci-fix ROLKE-KNOWN-BACKGROUND-FLOOR (S1, advisory SFA-2026-143; affected since 0.82.0): `rolke` uses a known `--b` below 0.001 as given,
+  not 0.001. **Changed results**: both ends move up by (0.001 - b) / e; n 1, b 0, CL 0.9 gives a lower end of 0.1057 instead of 0.1047. With
+  `--b 0` and events the lower end is above 0, also where it is tiny (2.7e-8 at n 1, CL 0.99999999): the scan now stops at a relative width,
+  which moves other ends by less than 1e-7. A toy row at signal 0 has `t_obs` null with a `note`.
+- sci-fix ROLKE-ENSEMBLE-CHECK-CONSTANT-AUX (S2, advisory SFA-2026-144; affected since 0.82.0): `rolke --toys` no longer fails on
+  `ensemble-consistency` because all inspected toys have equal auxiliary counts, when the declared ensemble can give toys as constant as these with
+  probability 1e-3 or more at every grid value (all trials passed with e = 1, a known background and efficiency, one toy, or few toys that agree by
+  chance). **Changed results**: such runs are `ok` (or `incomplete` for another reason) instead of `failed`; the check is `not-checked` and states
+  the bound p^(T - 1) for T toys. In that range a real mismatch is not seen; elsewhere it still fails.
+
+The toy failures first recorded for efficiencies near 1 (49 of 50, 99 of 100) were already fixed in 0.91.0.
+- sci-fix GEANT4-TOLERANCE-SE-OWN-MEAN (S1, advisory SFA-2026-208; affected since 0.19.0): `geant4_benchmarks.py`, stopping-power, range and
+  longitudinal-profile benchmarks: the statistical part of the tolerance (k x SE) is in units of the reference, as the difference
+  it is compared with. **Changed results**: `tolerance`, the detection limit and verdicts next to the edge (a value 5.9 % above
+  the reference with SE 1 % passes, one 6.1 % below fails; before, both were the other way round).
+- sci-fix GEANT4-DL-CONTROL-TOLERANCE (S1, advisory SFA-2026-209; affected since 0.39.0): the detection limit of every reference and
+  setup-matched benchmark uses the larger tolerance of the nominal and the control. **Changed results**: `detection_limit_relative` rises for
+  controls with a larger standard error than the nominal (about 14 to 25 % was missing at twice the error, 26 to 39 % at four times), and a
+  shift equal to the limit is caught with a probability of at least about 0.977 there too (before: 0.83 to 0.92, and 0.41 to 0.67). For a
+  control more precise than the nominal the limit does not fall below what the nominal's own tolerance can resolve. New key
+  `controls[].tolerance_total`.
+- sci-fix GEANT4-LOSS-SE-MOVING-REFERENCE (S1, advisory SFA-2026-210; affected since 0.19.0): stopping-power benchmark: the Bethe reference is
+  taken at the mean energy of the run and moves with the measured loss; the standard error and the shift of a control include that.
+  **Changed results** in thick slabs: `relative_se`, `se_of_shift`, `shift`, tolerance and limit (100 MeV protons: 6 % too large at a loss
+  of 0.14 of the energy, 12 % at 0.25). `plan-controls` expects the injected density change itself. New keys
+  `thin_slab_approximation.loss_fraction` and `.loss_ratio_response`.
+- sci-fix GEANT4-LOSS-MEAN-ENERGY-LIMIT (S2, advisory SFA-2026-211; affected since 0.19.0): stopping-power benchmark: not applicable (exit 3) when
+  the estimated error of its reference exceeds a tenth of the declared accuracy. The estimate adds the error of Bethe at the mean energy and
+  the path excess by multiple scattering, from the study spec alone, before the run is read. **Changed results**: thick slabs, and light or
+  slow particles in heavy material, had a verdict before although the reference was off (2.5 % for 100 MeV muons and 4 % for 10 MeV muons that
+  lose 0.29 of their energy in lead, with perfect physics); many slabs whose verdict was right get none now. At 3 % accuracy 100 MeV protons are
+  judged up to a loss of 0.35 in silicon and 0.18 in lead, 100 MeV muons up to 0.17 and 0.045. A slab beyond the range is not applicable instead of
+  refused (exit 2). A not-applicable result no longer carries `geant4`, `reference_value`, `relative_difference`, `tolerance` and `selection`.
+  Use a thinner slab (or the range benchmark for protons and alphas), and give the material's `radiation_length_mm` in the study spec: without it the shortest of all
+  elements is assumed; a value that is not a finite number above 0 is refused (exit 2). An accuracy of 0 gives no verdict. New keys `thin_slab_approximation.mean_energy_error`, `.path_excess`, `.reference_error`, `.reference_error_limit`,
+  `.radiation_length_g_cm2` and `.radiation_length_from_spec`.
+- sci-fix GEANT4-HADRONIC-EM-SCALE-OWN-RESPONSE (S1, advisory SFA-2026-142; affected since 0.71.0): hadronic-response benchmark with a power-law
+  reference: the calibration part of the tolerance (`tolerance.parts.em_scale`) is in units of the reference. **Changed results**: for a
+  response a fraction x above the reference it was a factor 1 / (1 + x) too small, too large below; verdicts change only next to the edge.
+- The output of `examples/geant4-thin-silicon` is regenerated: the detection limit of the most-probable-loss study is 0.0720 (was 0.0700); no
+  verdict or label changes. Its stopping-power study spec gives the radiation length of silicon.
+- hep-statistics: `efficiency.py weighted --max-weight W` declares the largest weight that an event of the population can have and
+  gives an interval that allows for unseen events of that weight (method `gamma-max-weight`: gamma limits of the passing and
+  failing weight sums, combined into one interval; Clopper-Pearson when all weights equal W). Its registered study (148 synthetic
+  points) found at least 0.687 at the level 0.6827 and 0.951 at 0.95. At 0.95 one end alone can miss in up to
+  about 0.05 of the cases (twice the nominal 0.025). With 1e7 events or more the two-sided coverage falls slightly below 0.95 (0.946 with 1e10). The interval is wider than the default: median 2.41, 1.36, 1.09 and 1.05 times at 30, 150, 700 and
+  3000 events, at most 6.3 times (level 0.6827). Coverage is not proven in general.
+  - Levels above 0.95 up to 0.9973 use wider limits, a method of our own without a published source or proof. Their registered study (2315 synthetic
+    points, 30 to 1e8 events) found no point below the level: lowest coverage 0.9708 at 0.97, 0.9904 at 0.99 and 0.9974 at 0.9973. Each end alone missed at
+    most 0.0148, 0.0049 and 0.0013 (nominal 0.015, 0.005, 0.00135).
+  - Above 0.9973 the run is refused (exit 1, `interval` null, numbers under `not_used`), because nothing was studied there.
+- sci-fix WEIGHTED-EFFICIENCY-MISSED-CLASS-UNWARNED (S2, advisory SFA-2026-207; affected since 0.81.0): every run of
+  `weighted` without `--max-weight` and every run of `weighted-bootstrap`, also with signed weights, warns that a class of events
+  missing from the sample is not covered; `--max-weight` is advised only where it is accepted. Before, 100 events that lack a class of probability 0.01 with 30 times the weight could
+  give an interval without the true efficiency and no warning. **No number changes**: both intervals are the same.
+- Measurement-spec with `blinding.mode`: the advisory search for a hidden value (`measurement.blinding_value_given`) has a second
+  detector next to its patterns, which reads the text as tokens (`contracts/hidden_value.py`). A spec without a mode keeps its outcome.
+  - Now found: numbers in words (`hidden offset of three MeV`, simple Chinese numerals and names), `hidden offset (3)`, `[3.25 MeV]`,
+    `-> 3.25`, `1e-3`, `has the value 3.25 MeV`, `is roughly 3.25 MeV`, `blinding phase 1.2 rad`, a key `hiddenOffset`,
+    `a hidden 3.1 MeV offset`, `set the hidden offset to 3.25 MeV`.
+  - No longer refused: 14 named kinds of number (`EXEMPTIONS`), among them `applied to 1.5 fb^-1`, `is 1 of 2 methods`, `salt events of 2 kinds`,
+    `the 95 % CL limit`, a month with a year, `a 128-bit number`. They are off where the same words can give the hidden quantity:
+    `12 of 340 salt events` and `blinded p-value = 0.03` are found as before.
+  - The search also runs after a type error elsewhere in the spec, so the review is `blocked` and not `needs-work`.
+  - A found value is also withheld from other findings when they give it with its unit or in the other form (`three MeV`, `3 MeV`, `3.0 MeV`;
+    `twenty-five`, `25`).
+- **sci-fix (S1), RNG-POISSON-LARGE-MEAN, SFA-2026-145: Poisson means above 1e12 are refused**: at very large means rounding decided
+  the acceptance test of the Poisson sampler, in Python and in `g4sim_digi` alike, and the variance of the draws was too large
+  (up to 1.1 times the mean at 1e14, 1.3 at 1e15, 1.8 at 1e18). A digitization job whose `dark_rate_per_ns` x `gate_ns` is above
+  1e12 now gives the error `dark-counts` before anything is drawn. No realistic sensor comes near it (1 GHz over 1 ms is 1e6), so
+  such a job most likely has a wrong unit. Draws at or below the limit are unchanged.
+  The `g4sim_digi` program refuses such a job too when it is started by hand (exit 2, same text, no output file; geant4 adapter 0.22.1).
+  Its source hash changed and G5 is confirmed for the new one: **rebuild `g4sim_digi`**.
+  Evidence: VALIDATION RNG-POISSON-LARGE-MEAN.
+- **Poisson draws of the response pipeline no longer depend on how Python was compiled**: at a mean of 30 or more,
+  `core/simulation/rng.py` used `math.lgamma`. On macOS arm64 CPython compiles it with fused multiply-adds, which moves its
+  last bit, so at very large means (1 of 200 test draws at 4.5e13; 3 % of draws at 4.5e14) Python drew another count than
+  `g4sim_digi` and than Python on Linux. The module now has its own `log_gamma`, the unfused algorithm that `g4sim_digi`
+  already follows. Draws on Linux x86_64 are unchanged. This item changes no C++, and `g4sim_digi`
+  still runs only on Linux x86_64. Self-check caches of `g4sim_digi` are renewed once, because the hash of `rng.py`
+  enters their key. Evidence: VALIDATION G4SIM-DIGI-LOG-GAMMA.
+- Routing evaluation: a case can record a documented hand-over (`handover_from`); used by two simulator-tuning cases. No skill text changes.
+- Evidence: G4SIM-DIGI-INT64-RANGE raised to the minimum grade; new oracle tests for three other science corrections, whose grades stay.
+  Six corrections stay below the minimum, each with the reason. Tests and records only.
+  Evidence: VALIDATION SCIFIX-EVIDENCE-RAISE-REST.
+
+## 0.95.0 (2026-12-29)
+
+Minor release (PR #540): the AMS-02 paper on heavy cosmic nuclei, PRL 136, 241002. Profile `experiment:ams-02` 2.5.0; contracts 3.40.0, `CORE_VERSION` 2.7.0, the other
+profiles and the adapter versions unchanged. No tool changes and no earlier result changes. The release regenerates no committed output.
+
+- **AMS-02: the heavy-nuclei paper PRL 136, 241002 (2026; doi 10.1103/d2vf-fw3v) is recorded in full.** Ten new dataset records with values from the
+  official AMS tables: the P, Cl, Ar, K and Ca fluxes, the F and S fluxes updated to 13.5 years, and the P/S, Cl/Ar and K/Ca ratios (the Si flux was
+  there already). Every number was compared with the tables of the PDF. The Supplemental Material is now read; new claims C258-C264 hold the flux
+  definition, the systematic errors, the selection, the primary and secondary components, the fits and the four classes of elements. Two points for users
+  are noted in the records: the header of the official P/S file says "P/Si", and the Cl/Ar ratio at 441-660 GV (0.2878) is not the quotient of the two
+  published fluxes (0.394); the paper's figures show the same difference. The latest-result list was checked again on 2026-12-29.
+  Profile `experiment:ams-02` 2.5.0 (from 2.4.0).
+- CI: `tools/optional_modules.json` lists `test_trigger_rate` for the extras `columnar` and `root-uproot`. The job `optional-selection` failed on main since
+  PR #538 because this list missed the module; the test itself passed.
+
+## 0.94.0 (2026-12-29)
+
+Minor release (PR #538): joint design of triggers and offline selections. Contracts 3.40.0 with the new artifact type `trigger-design`, `CORE_VERSION` 2.7.0, profiles
+`experiment:ams-02` 2.4.0 and `experiment:eic` 0.6.3; adapter versions unchanged. Five new scripts in hep-detector, opt-in options of `efficiency.py turn-on`, two reference
+pages and three worked examples on synthetic data. Existing artifacts keep their validation results, and no earlier result changes. The descriptions of hep-detector and
+hep-measurement change. The release regenerates no committed output.
+
+Known limits: the rules do not notice three kinds of wrong trigger design, among them a path that can never fire (`docs/dev/trigger-selection/gates/T6.md`). hep-ml does not yet
+point to hep-measurement for a cut on a trained score under a rate budget. The routing changes were checked from the texts, not with a live model.
+
+- trigger-selection, corrections of the tools (phase T6). `trigger_emulation_check.py online-inputs` recognises single precision written with 7, 8 or 9
+  digits, and whole numbers above 2^24, so the same digitized numbers are no longer flagged as different. `trigger_rate.py` stops early on menus with
+  too many kept patterns, where it needed half a minute and 0.9 GB, and its help says which copies of events are noticed. The warning of
+  `trigger_selection_optimize.py` says when `best_judged_design` exceeds a limit on the evaluation sample. The rules of `trigger-design/1` count the
+  settings of the conditions for each prescale column on their own, so they no longer use up the comparisons of later columns; the limit of 200000 other
+  comparisons for a plan still leaves columns of a very large menu undecided. The comparison of
+  such menus is faster, with a limit of its own; two cases that got no or a wrong finding (a score beside a threshold on another score, a random trigger in an
+  earlier stage than an unknown prescale) are unresolved. The warning on a plateau
+  bound of `efficiency.py turn-on` gives the ratio of distance and quoted error for `plateau_value` itself, if `--range` ends at or above the first plateau point.
+  Examples: the records of the collider and streaming runs name their inputs and are dated after the samples they hold, and those of the collider run follow
+  `--seed`. The space example runs the tools with one linear-algebra thread, so the hashes in its output do not depend on the number of threads; its README
+  names those that can differ on another processor. Most numbers quoted in the READMEs are held by tests.
+- trigger-selection, routing and documents (phase T5). hep-detector names "trigger rates and logic" and hep-measurement "joint trigger and selection
+  design" in the description and the Owns line. hep-measurement owns the choice of trigger settings under budgets, with or without the offline cuts;
+  hep-detector computes and measures for given settings and runs the optimizer; hep-statistics fits turn-ons; hep-ml trains scores. New hand-over
+  chain, journey J17 and 26 routing cases in English and Traditional Chinese. A cut on a trained score under a rate budget belongs to
+  hep-measurement, a working point from the ROC curve alone to hep-ml; the use of recorded prescaled triggers belongs to hep-measurement.
+  `check_routing_static.py` compares the hand-over chains of contract, journey table and cases, and `check_wiring.py` asks that the matrix row of a
+  new capability names its id. The capability map has `trigger-selection-optimization` and
+  `joint-trigger-selection-design`. Static routing checks only; no live routing run was made.
+- **Profile `experiment:ams-02` 2.4.0 (from 2.3.0).** `scripts/audit_analysis_spec.py --trigger-design FILE` checks a `trigger-design` with the
+  specification. It refuses one that does not validate, one whose physics-trigger efficiency is not measured with `unbiased-stream` on a path of role
+  `unbiased`, and one without a rule for events that fire both triggers. A rule with a marker for later work (TBD,
+  "to be decided", 待定) is refused, too. Every other rule stays an open item for a reader, so a specification with such a plan is at best "acceptable
+  with open inputs". The specification names the design in the new optional field
+  `trigger_design_ref` (`ref`, `sha256`); a different hash is an error. A path with the logic `accept` is measured at the physics paths that feed it.
+  Two unbiased triggers that can fire together without a stated prescale are a warning. A physics path that is off everywhere is a warning of the audit,
+  but the contract still asks for its efficiency plan. Specifications without the field and calls without the option keep their outcome.
+  Two claims on unbiased triggers with their sources: `ams02:C255` (arXiv:1402.0467) and `ams02:C256` (arXiv:2006.13210).
+- **Profile `experiment:eic` 0.6.3 (from 0.6.2).** The readout module says how a streaming data reduction is recorded in a `trigger-design`
+  (class `self-trigger-channel`, rule TD8). No new fact on ePIC.
+- trigger-selection, worked examples (phase T4), all synthetic. `examples/trigger-collider-two-level` (two trigger levels, three pileup columns, joint
+  against sequential design, tag-and-probe and an orthogonal reference), `examples/trigger-space-spectrometer` (rate along an orbit cutoff, prescales by
+  charge, live fraction, accidental coincidences) and `examples/trigger-streaming-reduction` (self-triggered readout, unreduced slices, waveform injection,
+  burst monitor). Each designs a trigger under budgets, measures its efficiency by two methods and compares them; a planted correlation in one method shows
+  what that comparison can and cannot find. The collider example shows that its gain comes from a first sequential step that ignores the plateau rule:
+  with the cuts of the joint design as its goal the gain remains, and with the rule added it is 0. `efficiency.py turn-on` converges for a plateau close to 1, where it refused a good fit before. For a plateau on its bound 1, or closer to
+  it than 3 errors, `amplitude_lower_limit` gives the amplitude where the profile deviance is 1 higher (no fixed coverage), and a warning states this
+  distance in units of the quoted error, which can be too small or too large. The streaming example states the uncertainty of its fake-burst rates, computed
+  from the measured hits, with the rate of the background interactions taken as known, and its sensitivity to that rate. `trigger_emulation_check.py
+  online-inputs` gives the rounding step at a typical value, and says that a constant must be subtracted in full precision before the values are
+  stored: subtracted from stored values, it makes equal distributions look different.
+- trigger-selection, schema revision (phase T4): `trigger-design/1` replaces the release candidate `1-rc`, which is refused; the contracts version is
+  3.40.0. All 15 rows of correct designs that the rules refused now pass, each with wrong neighbours that stay refused
+  (`tests/contracts/test_trigger_design_accepted_designs.py`). New: operator `accept`; `required_seeds` and `implied_reference`; `subsystems` and
+  `purpose` of a path; budget `averaged_over_columns` and `threads_per_core`; dead-time models `measured` and `throttled`; source class
+  `online-monitoring`; plan method `simulation` and `result`; search methods `none` and `other`, `figure_of_merit_value`; prescales that are no
+  integers; `window_s` by channel; `veto` on a path with seeds; window convention `sliding-window` and test `control-count` for a window
+  multiplicity. Stricter: `unresolved_inputs` names each open field by its full path; a window multiplicity states its accidentals; one
+  unknown edge no longer hides a gap; missing optimism of a cross-fitted figure is unresolved. New warnings for a prescale that is not stated
+  and a shared seed that nobody measures. Decisions: `docs/dev/trigger-selection/schema-decisions.md`.
+  Further points of the rules: the number, window and thresholds of a count with terms are compared as one condition, and a veto as a condition of its own;
+  counts known only by their number are not compared between different `subsystems`. One `accept` path that takes everything makes a stage
+  unreduced, with the event rate of its inflow; it may state its rate with or without the dead time of the stage that feeds it. Implied references that are not
+  looser, or that lose all events, are errors (`reference_not_looser`, `reference_loses_all`); a reference that misses events only for a mixture of its
+  further conditions is unresolved. A rate-table file is checked like an inline table, and the budgets are judged with its totals; a mean over the
+  columns contains the live fraction. An unknown read limit is unresolved where it decides, a reversed one is an error. What is open in a variation that
+  need not hold is a warning, unless the variation has no numbers at all. Seeds that are off ask for no plan. Warnings for a stage that makes events
+  smaller, a variation taken from monitoring and an uncertainty of 0. Known limits: `docs/dev/trigger-selection/rule-inputs.md`.
+- trigger-selection, expressiveness suite (phase T3). Eight published trigger architectures are encoded as `trigger-design` files with structure only
+  (`tests/contracts/trigger_design_expressiveness/`, status `illustrative`, not in the upload): a two-level collider trigger, a software trigger with a
+  buffer, e+e- low multiplicity, a space spectrometer, a neutrino telescope, a liquid-argon detector with a burst trigger, a self-triggered xenon
+  detector and an anomaly-score path. No schema or rule changes; the gaps found are the input of the single schema revision
+  (`docs/dev/trigger-selection/schema-gaps.md`).
+- trigger-selection, joint design (phase T2). `skills/hep-detector/scripts/trigger_selection_optimize.py` searches online thresholds, logic, menu, prescales,
+  event content and offline cuts together under rate and bandwidth budgets in every prescale column (`grid`, `nsga2`, `knapsack` with an upper bound,
+  `user-candidates`). Live fractions are computed per condition bin and OR rates from per-event decisions. The chosen design is evaluated on events that did
+  not choose it, with optimism, flatness and uncertainties (per event across condition bins and processes); samples are
+  refused as shared only on a probability that holds for any distribution, a few equal events give a warning, and an `event_key` decides. A figure from the
+  sample that chose it is labelled `optimization-biased`, and every output carries the labels of all inputs that enter it. The plateau condition is rule TD5 of
+  the contract. The uncertainties of a cross-fitted figure and of its optimism are always `unknown`, because no rule tested on toys holds when a
+  budget decides between designs; an evaluation sample gives them. Limits that no rate event can test are `unknown`. No file is written over
+  another one, and files of others or hand-edited ones stay; use one output folder for each run. Writes a draft `trigger-design`, a
+  `computational-run`, the Pareto front and a `cutflow/1`. Demonstrated on synthetic data only. New hep-measurement reference `trigger-and-selection-design.md`: nine steps from the registered objective to the closure test, each with the
+  `trigger-design` fields it fills. The hep-measurement guide is shorter by 443 bytes before the new row, with no rule, tool or link removed.
+- trigger-selection, tools and reference page (phase T1). hep-detector:
+  `trigger_rate.py` (OR, unique and per-path rates and bandwidth of a menu from recorded events, with coherent or independent prescales,
+  budgets with headroom and extrapolation in one condition; `unknown` with a reason for rates that need events which the recording could
+  not have kept; every extrapolated quantity is tested against the form at its own points: a contradicted one is `unknown`, one that the
+  points cannot test is named as only assumed, and a budget is judged only on a supported one `[Proposal]`; 95 % upper limits for quantities without
+  events, prescales of the seeds included; writes `trigger-rate-table/1`), `reference_sizing.py` (largest integer
+  prescale, or smallest unreduced fraction, for a target efficiency uncertainty in every bin; a warning where the subtracted background makes the
+  first-order width too small `[Proposal]`), `coincidence_logic.py` (k-of-n efficiency,
+  accidental rates under two window conventions with validity flag and bound, outside it the exact rate (pulse overlap) and a simulation,
+  veto losses, live fraction, burst triggers) and
+  `trigger_emulation_check.py` (decisions matched by event key, equal only as the same integer or the same text, with exact intervals; Kolmogorov-Smirnov comparison of the online inputs
+  in declared bins, at the lower floating-point precision of the two files), each tested against independent references on synthetic data only. New reference
+  `trigger-system-design.md`, linked from the Resources table and three neighbouring references.
+  hep-statistics, `efficiency.py turn-on`: opt-in options `--shape` (erf, logistic, Gompertz), `--with-falling-edge`, `--range` with
+  `--threshold-fraction` (plateau value over a declared range, threshold with a profile-likelihood interval, tabulated curve),
+  `--shape-spread`, `--secondary-bins` and `--weighted-events`; the output without them is unchanged. The fit is the lowest minimum
+  of a scan over all positions and widths, however good the first fit looks. A lowest minimum whose position and width the points do
+  not determine, such as a step between two points, is a counted failure, and one bad secondary bin does not discard the others.
+  The threshold interval goes on past second minima and is null, with a reason, where the likelihood does not limit it. The
+  extension takes up to 10000 distinct x (1500 with a falling edge); more are refused with the advice to use bins of x. New warnings
+  `deviance-per-degree-of-freedom` (above 5 `[Proposal]`) and `turn-on-weights-comparable` (below 0.8 `[Proposal]`).
+  Contract: `kept_fraction` is precise for large independent prescales.
+  hep-authoring: the word list for short summaries knows the label `illustrative`.
+- trigger-selection, contract fields (phase T0; the version numbers are provisional until the task's final merge).
+  Contracts 3.40.0 (minor): the artifact type `trigger-design` (schema `trigger-design/1`; its release candidate was revised once, see T4) for a joint
+  trigger and offline selection design, with rules TD0 to TD13 in `contracts/trigger_design.py`: graph and prescale coverage,
+  efficiency plans, reference sizing, OR rates recomputed from exclusive bit patterns, budgets with headroom, plateau cuts,
+  disjoint samples, accidentals, unreduced samples, evidence, live-time objective and event-level combinations. Budget
+  verdicts are derived, never read. What a design leaves out (a stage budget, dead-time model or rates, robustness, the
+  objective, the offline binding, sample names, the cuts or the sizing of a reference) is unresolved; a block
+  that does not apply says `not-applicable`. The same holds for seeds, the order of the stages, the tag path, the figure of
+  merit and an offline binding that is linked to no trigger variable; what only completes the description (uncertainties,
+  limits, the record of the search, input rates that do not match) is a warning. The pattern table holds the paths of its
+  stage and no others. Seeds `[]` name no particular seed: every path of the stages before then counts as one, with its cuts
+  and prescales. A reference whose prescale differs between the prescale columns is sized by column
+  (`sizing.bins[].columns`), and may be off where no path that it measures runs. Every physics path has its own offline
+  binding for the variables that it and its seeds cut on. For a bootstrap, "the reference is looser" and "T2 implies T1" are
+  decided in each prescale column on the events that both paths accept by their logic, their scores (model and working point) and
+  the seeds that are on there; what an unstated condition leaves open is unresolved, and what
+  fails only in columns that the sizing does not count is a warning.
+  An unreduced fraction is compared with the sizing and with the random trigger in each prescale column
+  (`unreduced_sample.columns` where the share differs), also where the stage runs and the random trigger is off. Where all paths of a stage are off, no rate or live time is needed. A
+  listed `unknown` is unresolved and never an error. Errors are also budget shares of a stage above 1 in total, an offline cut
+  outside the analysis range, and an optimization data sample that reads a signal region. `contracts/trigger_design.py check`
+  adds the parts that need other files (rate-table
+  file, registration before the search, evidence ids, exposure record, blinded data); `rate-table` validates the new
+  `trigger-rate-table/1` format. New statuses: `illustrative` (sticky; fails the publication gate) and `provisional`
+  (simulated rates; not sticky, a warning one step downstream). A measurement-spec can bind a design with
+  `trigger_design_ref` and `corrections[].trigger_plan_ref`, which need the capability `measurement:trigger-design-v1`;
+  these rules hold for a
+  specification of any contract version: the capability is declared, the design is in `inputs[]` with its hash, and each trigger-efficiency correction
+  names its plan.
+  `CORE_VERSION` 2.7.0: the two labels in `core.status.ARTIFACT_LABELS`, also accepted by `--data-status` of the skill
+  scripts. Artifacts of contracts 3.37 and earlier that use none of the new fields keep their outcome.
+  The comparison gate (`carried_statuses`) and `build_response.py --input-record` carry `illustrative` on, and
+  `result_artifact.py --label` and `write_ml_artifact.py --status` accept it. A paper blueprint can name a `trigger-design`. The study records of the example `geant4-thin-silicon` have the new hashes of two scripts; no number changes.
+
+## 0.93.0 (2026-12-28)
+
+Minor release (PR #536): contracts 3.39.0, three science corrections (one S1, two S2) and an optional blinding mode.
+**Changed results** in two places (details below): comparisons in which a correction is applied twice, and the detection limit of
+negative controls in the Geant4 stopping-power benchmark. The descriptions of hep-theory and hep-measurement change.
+`CORE_VERSION` 2.6.0, adapter and profile versions unchanged. The upload package ships the newest 30 release manifests. The
+release regenerates no committed output.
+
+Known limits: the Geant4 detection limit is too optimistic for a control with a larger standard error than the nominal run (study
+protocol), and the question `st-simcal-2` still opens hep-statistics in most runs.
+
+- sci-fix GATE-CORRECTION-SPELLING-NOT-READ (S2, advisory SFA-2026-132; affected since 0.3.0): the comparison gate compares the effects
+  of the data's `corrections[]`, of the plan and of the prediction without case and separators. **Changed results**: a correction
+  applied twice under two spellings (`efficiency`, `Efficiency`) is not comparable; before, the gate said nothing. Signed off by the maintainer on 2026-12-28.
+- sci-fix GATE-TOP-LEVELS-NOT-CORRECTED (S2, advisory SFA-2026-133; affected since 0.14.0): data at `top-of-instrument` and
+  `top-of-atmosphere` count as corrected, as the core vocabulary defines them. **Changed results**: a plan that applies an effect
+  which such data list in `corrections[]` or `included_corrections` is not comparable; before, there was no message or only a
+  note. The same holds without a plan, if the prediction itself lists in `included_corrections` an effect of the data's
+  `corrections[]`. At detector level and at a profile's own level an effect in `corrections[]` gives a note.
+  Signed off by the maintainer on 2026-12-28.
+- sci-fix GEANT4-LOSS-SE-OWN-MEAN (S1, advisory SFA-2026-134; affected since 0.39.0): `geant4_benchmarks.py`, stopping-power benchmark, gives
+  the standard error in units of the reference, as the shift. **Changed results**: `relative_se`, `se_of_shift` and
+  `detection_limit_relative`; for example, the limit was 8 % too low for a control shifted by +0.2 and 12 % too high for -0.2 (nominal
+  scatter 2 %, control scatter four times that). Verdicts of the nominal run do not change. The output of `examples/geant4-thin-silicon` is regenerated
+  (limits change by at most 0.2 %). Signed off by the maintainer on 2026-12-28.
+- Descriptions: hep-theory hands fits to data and of time variations to hep-statistics, and hep-measurement names failed cross-checks. To stay
+  within the length limit, hep-theory no longer names event-generation physics (it still owns it) and hep-measurement drops "with
+  or without a profile".
+- hep-statistics: `covariance_fit.py` (tabulated-grid fits) and `propagation_fit.py` report the notes of the comparison gate
+  under `gate`. Results and exit codes are unchanged.
+- Contracts 3.39.0 (minor; an artifact without `blinding.mode` keeps its validator outcome): optional `blinding.mode` in a
+  measurement-spec, with the values `region`, `hidden-offset` and `salting`.
+  - `hidden-offset`: needs `blinding.hidden_parameter`, the name of the hidden parameter or offset
+    (`measurement.blinding_hidden_parameter_missing`). A mask is no longer needed for it. An offset named as a region of the
+    mask, the form used until now, stays valid.
+  - A spec that already had a `mode` key with another text, which no rule read before, is an error now (`schema.enum`).
+  - `salting`: needs `blinding.procedure_ref`, a reference to the collaboration's procedure
+    (`measurement.blinding_procedure_missing`), and still needs its mask.
+  - While a spec with one of these modes (or a mode still `unknown`) is blinded, an entry that gives the hidden value is the error
+    `measurement.blinding_value_given`. Messages, paths
+    and review lines are withheld where they repeat a value that was found. The search is partial: no finding is not proof.
+  - The mode protects no data and authorizes nothing. The project's `blinding` block does not change.
+- Science-correction ledger: evidence of 50 older entries raised to the minimum of their severity (23 S1, 27 S2) with new tests; no result
+  changes. The maintainer renewed the sign-off of the 23 S1 entries on 2026-12-28.
+- hep-measurement: `review_measurement_spec.py` rates the three new errors as `blocked`. The field guide and the pages on
+  parameter measurements, on salting and on the review describe the modes.
+
+## 0.92.1 (2026-12-27)
+
+Patch release (PR #534): one science correction of the comparison gate (S2) and the late record of another one from 0.92.0.
+**Changed results** only for data that list a correction in `observable.included_corrections` (details below). No skill
+description changes. `CORE_VERSION` 2.6.0, contracts 3.38.0, adapter and profile versions unchanged. The upload package ships
+the newest 30 release manifests. No committed output is regenerated by the release.
+
+- sci-fix GATE-INCLUDED-CORRECTIONS-NOT-READ (S2, advisory SFA-2026-130; affected since 0.3.0): the comparison gate compared the
+  effects applied to the prediction only with `corrections[]` of the data, not with `observable.included_corrections`.
+  **Changed results**, only for data that list a correction there:
+  - the plan applies the same effect, and the data are at level `unfolded`, `particle-fiducial`, `parton` or `parameter`: not
+    comparable; before, the gate said nothing. Case and separators of the names are ignored. The same holds at every level
+    for a radiative correction of data that state `with-radiation`;
+  - the data are at another level (`detector`, `top-of-atmosphere`, ...): a note only;
+  - both observables list the effect and the plan does not apply it: a note, since both describe one observable.
+  Both sides may still end at one stated radiative level without radiation. `normalization` is not judged. No field changes and
+  no artifact changes its validator outcome (contracts stay at 3.38.0). Signed off by the maintainer on 2026-12-27.
+- Record of a change in 0.92.0: sci-fix GATE-RADIATIVE-CATEGORY-NOT-READ (S2, advisory SFA-2026-131; affected 0.89.0 to 0.91.3). The
+  gate finds a radiative correction of the data also by its category. The entry of 0.92.0 describes the change but wrongly
+  says that no science correction is included. Nothing changes again in this release. Signed off by the maintainer on 2026-12-27.
+
+## 0.92.0 (2026-12-27)
+
+Minor release (PR #532): contracts 3.38.0. The comparison gate reads the QED radiative level, masses and lifetimes have a level of
+their own, and the validation plan can hold results. A comparison can change its result only where a radiative level is
+stated or the data list a radiative correction (details below). No skill description changes, and no science correction or
+advisory is included. `CORE_VERSION` 2.6.0, adapter and profile versions unchanged. The upload package ships the newest 30
+release manifests. No committed output is regenerated by the release.
+
+- Contracts 3.38.0 (minor; an older artifact keeps its validator outcome unless it already used a new key name with another type
+  or value, which was a warning; no committed artifact does):
+  - The comparison gate reads `observable.radiative_level`. A prediction and a measurement that state different QED radiative
+    levels (for example `born` and `with-radiation`) are no longer comparable; before, the gate said nothing. A level stated on
+    one side only is a note. A step that applies the effect `radiative_correction` (`apply-correction`, or a `forward-fold`
+    that includes it) may name its levels in `from` and `to`, which brings the prediction to the level of the data; a step
+    without them leaves a stated level unresolved.
+  - The gate finds a radiative correction of the data also by its `category`, so applying it to the prediction too is refused when
+    the entry has an `effect_id` of its own, as in the documented example. It is allowed when both sides end at the same stated
+    level without radiation.
+  - New level `parameter` for a mass, a lifetime or a frequency, in place of the placeholder `particle-fiducial`.
+    The two do not compare: declare a `level-identification` step for a record written with the placeholder.
+  - `cross_checks[]` and `method_validation_plan[]` accept `evidence_ids` and `notes`, and a plan entry also `result_ref` and
+    `outcome` once its test has run.
+- hep-statistics: the help of `tail_extrapolation.py` says that its two scale-factor conditions do not apply to a background tail,
+  where the ledger lists them as `pass`.
+
+## 0.91.3 (2026-12-27)
+
+Patch release (PR #530): five small open items of the hep-measurement task. One new warning of the artifact validator; no
+skill description, result, status or exit code changes, and no science correction or advisory is included. `CORE_VERSION`
+2.6.0, contracts 3.37.0, adapter and profile versions unchanged. The upload package ships the newest 30 release manifests. No
+committed output is regenerated by the release.
+
+- hep-measurement: new warning `measurement.unresolved_entry_ambiguous`. A field marked `unknown` or `not-provided` counts as
+  listed when an entry of `unresolved_inputs` merely mentions its name as a word, for example `sample` in a sentence about
+  something else. The validator now asks for an entry that starts with the field or gives its path ("period: not provided
+  yet"). Results and exit codes are unchanged: the entry still counts as listed (no contracts step).
+- Sources: `sky_anisotropy.py` no longer cites an equation number of Sommers 2001 that no open version confirms, also in the
+  `provenance` text of its planning exposure map and the `note` of its report; the papers of Sullivan (1971) and Linsley (1975)
+  are marked `to-verify` where the tools name them. Formulas and numbers unchanged.
+- hep-detector: the page on nuclear interactions points to the survival section of the correction chain.
+- Test only: two behaviour cases (English, Chinese) on folding an unexplained failed cross-check into the systematic
+  uncertainty.
+
+## 0.91.2 (2026-12-27)
+
+Patch release (PR #528): the text of hep-detector hands the tuning of a simulator over to hep-statistics. No skill description,
+script, result, status or exit code changes, and no science correction or advisory is included. `CORE_VERSION` 2.6.0,
+contracts 3.37.0, adapter and profile versions unchanged. The upload package ships the newest 30 release manifests. No
+committed output is regenerated by the release.
+
+- hep-detector: the skill text says to load hep-statistics for tuning simulator parameters to data (simcal), before the fit is
+  planned. Requests that opened hep-detector first often got a plain chi-square scan instead of the simcal procedure
+  (VALIDATION SIMULATOR-TUNING-HANDOVER). Skill descriptions unchanged.
+
+## 0.91.1 (2026-12-26)
+
+Patch release (PR #526): more requests reach the skill that owns them. Two skill descriptions change, those of hep-detector
+and hep-citations. No script, result, status or exit code changes, and no science correction or advisory is included.
+`CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged. The upload package ships the newest 30
+release manifests. No committed output is regenerated by the release.
+
+- hep-detector: the skill description names nuclear survival, stability, beam tests and burn-in, and hands Geant4 tuning to
+  hep-statistics. hep-citations: a detector's field, size or channel count goes to hep-detector, also when the source is asked
+  for. Requests for them went to other skills or to none. Two questions on simulator tuning still do not route reliably
+  (VALIDATION REMAINING-MISROUTES-ROUTING).
+- Test only: routing cases may name a skill that can be loaded before the question (`ask_after`); one expected owner corrected,
+  input files added to two cases, four new cases.
+
+## 0.91.0 (2026-12-26)
+
+Minor release (PRs #520 to #524) with six signed-off science corrections. **Changed results**, check earlier outputs against the
+advisories:
+- `efficiency.py weighted`: the default interval covered too little with few events of the rarer outcome; the new default is
+  wider (WEIGHTED-EFFICIENCY-COVERAGE, S1, SFA-2026-107, affected 0.81.0 to 0.90.1);
+- `template_fit.py`: fits with a yield at 0 could stop with a traceback or report a lower maximum as `ok`
+  (TEMPLATE-FIT-YIELD-AT-ZERO, S2, SFA-2026-104), and weighted fits with a shape nuisance could settle where an empty bin has a
+  negative mean (WBB-NEGATIVE-BIN-MEAN, S2, SFA-2026-103), both affected 0.3.0 to 0.90.1;
+- `rare_event_limits.py rolke` with a binomial efficiency close to 1 (ROLKE-BINOMIAL-EFFICIENCY-COORDINATE, S2, SFA-2026-105,
+  affected 0.82.0 to 0.90.1);
+- `sky_anisotropy.py multipole`: a warning against a right `--lmax` (SKY-LMAX-SENSITIVITY-REFIT, S2, SFA-2026-106, affected
+  0.82.0 to 0.90.1);
+- `hepdata_export.py`: covariance matrices left out without a message (HEPDATA-EXPORT-COVARIANCES-DROPPED, S2, SFA-2026-102,
+  affected 0.4.0 to 0.90.1).
+
+An `--applicability` override of the condition `effective-sample-size` of `efficiency.py weighted` is refused now. Requests for
+charge-sign confusion and DIS event reconstruction reach hep-detector. `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and
+profile versions unchanged. The upload package ships the newest 30 release manifests. No committed output is regenerated by the
+release.
+
+- hep-detector: the skill description names charge-sign confusion (`charge_confusion_rate.py`) and DIS event reconstruction
+  (`dis-kinematic-reconstruction.md`). Requests for them went to hep-statistics, hep-measurement or hep-theory. Two routing
+  tests corrected: `st-simcal-nat-2` expects hep-detector, which owns the parameters of a detector type, and `t19-turns-3`
+  gets a synthetic finished fit to write up. Four routing cases added (589).
+
+- Test only: `test_g4sim_digi_assess` no longer asserts that the saving projected from two times measured during the test is
+  positive, which failed on busy nodes. It checks that both times are positive and that the saving is their difference.
+
+- sci-fix HEPDATA-EXPORT-COVARIANCES-DROPPED (S2, advisory SFA-2026-102; affected since 0.4.0): `hepdata_export.py` left
+  covariance matrices out of the HEPData submission without a message. **Changed results**, only for records with such
+  components:
+  - several components with a covariance file each: every matrix is written (`<table>-covariance-1.yaml`, `-2.yaml`, ...);
+    before, only the last one;
+  - a component with per-bin values and a covariance file, as `hepdata_record.py` writes it: the matrix is written; before,
+    it was left out;
+  - one file named by several components: written once with all their names, and its diagonal enters the errors once; before,
+    once per component. If only some of them have per-bin values, the export is refused.
+  A covariance of the record that no component names is still not written, but the output now says so (`not_written`). A
+  covariance file outside the artifact's folder is refused. In protected mode the formal-use permit must also cover the
+  covariance files. One matrix keeps its file name, and no committed record gives a different submission. Signed off by
+  the maintainer on 2026-12-26.
+
+- sci-fix WBB-NEGATIVE-BIN-MEAN (S2, advisory SFA-2026-103; affected since 0.3.0): `template_fit.py wbb-fit` and
+  `wbb-toys` with a shape nuisance could report a point where the shape shift makes the mean of an empty data bin negative,
+  because the likelihood left out the constraint of the simulated contents there. **Changed results** for such fits. Signed off by the maintainer on 2026-12-26.
+- sci-fix TEMPLATE-FIT-YIELD-AT-ZERO (S2, advisory SFA-2026-104; affected since 0.3.0): template fits whose best yield is 0.
+  **Changed results**, only for such fits:
+  - `wbb-fit`, `wbb-toys`, `eff-fit`, `eff-toys` with nuisances give a result where they stopped with a traceback;
+  - these and, less often, `bb-fit` and `bb-toys` could report a lower one of several maxima as `ok`; they now start from
+    more points and keep the highest (a fit takes a few times longer);
+  - a yield at 0 has `error: null` instead of about 1e-153, and no pull in the toys.
+  With nuisances a few extreme inputs can still end at a lower maximum (VALIDATION). Signed off by the maintainer on 2026-12-26.
+- sci-fix ROLKE-BINOMIAL-EFFICIENCY-COORDINATE (S2, advisory SFA-2026-105; affected since 0.82.0): `rare_event_limits.py
+  rolke` with a binomial efficiency close to 1 failed, or counted good toys as failed, because the fit stopped at the edge of
+  the efficiency. **Changed results**: such runs now give an interval, and a run with toys can give another one. Ends of
+  runs that worked before change by about 1e-7. Signed off by the maintainer on 2026-12-26.
+- sci-fix SKY-LMAX-SENSITIVITY-REFIT (S2, advisory SFA-2026-106; affected since 0.82.0): `sky_anisotropy.py multipole` no
+  longer warns against a right `--lmax` because the fit at lmax - 1 differs; only the refit at lmax + 1 is judged. New
+  output `coupling.dipole_error_growth` and new warning `dipole-error-growth` (above 10 `[Proposal]`). No fitted number
+  changes. Signed off by the maintainer on 2026-12-26.
+
+- sci-fix WEIGHTED-EFFICIENCY-COVERAGE (S1, advisory SFA-2026-107; affected since 0.81.0): the default interval of
+  `efficiency.py weighted` covered too little with few events of the rarer outcome. **Changed results**:
+  - the default is `ess-clopper-pearson`, 1.04 to 2.8 times as wide as before; `--method ess-wilson` gives the old one;
+  - only signed or zero weights go to the bootstrap, no longer fewer than 10 effective events. The condition
+    `effective-sample-size` is gone, and an override that names it is not accepted any more;
+  - `weighted` and `weighted-bootstrap` warn (`rarer-outcome-effective-count`) when Kish's count of the passing or failing
+    events is below 10 `[Proposal]`. New output keys `n_eff_kish_pass`, `n_eff_kish_fail`, `n_eff_used`.
+  A registered study passed its four criteria. No interval is safe when a rare class of events carries very large
+  weights (histograms-efficiencies.md). Signed off by the maintainer on 2026-12-26.
+
+## 0.90.1 (2026-12-25)
+
+Patch release (PRs #516 and #518): more requests reach the skill that owns them. The description of hep-measurement names
+three topics that it owned without saying so. No script, result, status or exit code changes, and no science correction or
+advisory is included. `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged. The upload package
+ships the newest 30 release manifests. No committed output is regenerated by the release.
+
+- hep-measurement: the skill description names the conversion of a measured flux from rigidity to kinetic energy per
+  nucleon (`spectrum_transform.py`). Requests for it went to hep-theory, whose description names cosmic-ray propagation
+  since 2026-10-23. Three routing cases added (579), one of them a theory prediction that must stay with hep-theory.
+- hep-measurement: the skill description names isotope fractions from mass templates (`isotope_fraction.py`) and
+  first-harmonic anisotropy (`anisotropy.py`). Most requests for them went to hep-statistics or hep-detector. Six routing
+  cases added (585), three of them neighbours that must stay with hep-statistics or hep-detector.
+
+## 0.90.0 (2026-12-25)
+
+Minor release (PRs #511 to #515). `resonance_search.py interference-interval` tests couplings beyond the nominal positivity
+bound, with a passed preregistered coverage study. Three signed-off corrections: intervals of `charge-scale` for digitized
+signals without `signal_step` could be too short without a warning (CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED, S1, advisory
+SFA-2026-100, affected 0.86.0 to 0.89.0); the toy p-value of `isotope_fraction.py` (ISOTOPE-FRACTION-TOY-P-VALUE, S1,
+SFA-2026-099, affected 0.81.0 to 0.89.0); and two caution labels that four places did not carry on (STICKY-LABEL-LOCAL-COPIES,
+S2, SFA-2026-101, affected 0.81.0 to 0.89.0). One text correction on bootstrap covariances (S3). **Changed results:** see the
+entries below. Check earlier `charge-scale` results without `signal_step`, and results derived from inputs labelled
+`optimization-biased` or `component-unclosed`, against the advisories. The three advisories get their `fixed` 0.90.0 event and the
+ledger entries name release 0.90.0. `CORE_VERSION` 2.6.0, contracts 3.37.0, adapter and profile versions unchanged. The upload
+package ships the newest 30 release manifests. No committed output is regenerated by the release.
+
+- sci-fix CHARGE-SCALE-DIGITIZED-SIGNALS-UNFLAGGED (S1, advisory SFA-2026-100; affected since 0.86.0): `charge-scale` of
+  `beam_test_checks.py` (hep-detector) refuses digitized signals that share values when `signal_step` is missing, but took
+  ADC counts with an event-by-event correction (common mode) or with many slightly different channel gains as continuous.
+  The intervals of their medians are too short: with a common mode of 0.15 to 0.2 steps the 95% slope interval missed in
+  29 to 49 of 100 synthetic runs, 13 to 30 of them without any warning. The tool cannot recognize such signals, so every median without `signal_step` now carries a
+  warning that asks for it; the numbers do not change. **Changed results:** a step far too small is now refused in small samples
+  too (with 20 events per charge a correct step is also refused in about 15% of the runs with six charges, with 50 in none);
+  one overflow value or one value of zeros at the end of continuous signals no longer makes them "digitized", so these inputs
+  are accepted again, with a warning; new warnings for many equal smallest values and for an unused `signal_step` with
+  `peak: mean`. The output has the new key `signal_step`. Signed off by the maintainer on 2026-12-25.
+- `resonance_search.py interference-interval` tests couplings beyond the nominal expected-yield positivity bound. A grid
+  value of g where an expected count is negative at the nominal nuisances, but not at pulled ones, was left out. The
+  conditional ensembles now test every such g, with toys generated at the conditional best fit on the data; plug-in tests
+  those that its `--theta-gen` point allows; `unconditional-prior` still tests none. The warning `excluded-g-reachable`
+  names every one that is left out and why, and `tested-beyond-nominal-bound` says that such g were tested. **Changed output** for runs with nuisances and such a grid value: more rows
+  (`excluded_at_nominal`, `theta_gen`), and branches, outer ends and CLs limits that can reach beyond the nominal bound;
+  these runs take longer (up to 5 times in our examples). In the evidence `left_out_but_reachable_g` is now an object by
+  reason, and `prior_widths` is gone. A preregistered coverage study of the new rule passed (14 truths, one nuisance of 1% to
+  20%, pulls up to 3; Feldman-Cousins 0.951 and CLs 0.950 over the truths at CL 0.95; VALIDATION HEPSTATS-FUP6-DOM8-COVERAGE).
+- `interference-interval` warns (`limit-across-untested-g`) when the crossing of a CLs limit lies across g that are
+  not tested, also without nuisances. The limits do not change.
+- `resonance_search.py interference-interval` with a conditional ensemble no longer refuses a run (exit 2, "no toy is
+  generated", since 0.87.0) when the best nuisances on the data lie on the positivity bound at a grid value, or a grid
+  value is next to the nominal bound: the toys are drawn at the tool's own conditional best fit, and
+  `generation.tool_fit_g` lists these g. Rows that were given before are unchanged.
+- sci-fix BOOTSTRAP-FINITE-REPLICA-CORRECTIONS (S3, wrong guidance): hep-statistics said that the Hartlap and
+  Sellentin-Heavens corrections do not apply to a covariance from a bootstrap of the observed events, against
+  hep-measurement and against Hartlap et al. (astro-ph/0608064, Sec. 5). Given the events the replicas are independent
+  draws, so the corrections of `covariance_fit.py --covariance-from-samples` do cover the finite number of replicas. They
+  do not replace replicas, and the error of the bootstrap covariance itself stays. Changed: `resampling.md`,
+  `core-stats-commands.md`, the help and one warning message of `covariance_fit.py`, and the reason of its condition
+  `data-independent-of-samples`, which still warns. No number, status or exit code changes.
+- sci-fix ISOTOPE-FRACTION-TOY-P-VALUE (S1, advisory SFA-2026-099; affected since 0.81.0): the toy-calibrated 68.27%
+  interval of `isotope_fraction.py fit` (bins at a valid boundary minimum) had its own copy of the accept rule corrected in
+  0.88.0, and still accepted a fraction when (k + failed) / n > 1 - CL. The p-value is now (k + failed + 1) / (n + 1).
+  **Changed results:** at the default 100 toys no accept decision and no interval changes; the printed p-values grow slightly,
+  and `end_mc_error` by about 1%. With some other `--boundary-toys` (for example 20, 200, 300, 500, 1000, 2000) one more
+  count is accepted, so an interval can grow. The exact coverage without nuisances was 0.6816 with 200 toys and is now
+  0.6866. Signed off by the maintainer on 2026-12-25.
+- sci-fix STICKY-LABEL-LOCAL-COPIES (S2, advisory SFA-2026-101; affected since 0.81.0): four places kept their own list of the
+  labels that a consumer must carry, and missed `optimization-biased` and `component-unclosed` (contracts 3.32.0). They now
+  use the list of `contracts/validate.py`. **Changed results**, only for an input or a claim with one of these labels:
+  `carried_statuses` of `contracts/comparison/gate.py`, and of a `covariance_fit.py` grid fit, contains the label;
+  `check_adaptation.py` gives the error `adaptation.status_dropped` when a statement leaves it out; `audit_claims.py`
+  warns when such a result is worded as measured; and `build_response.py --input-record` writes the response with the
+  label instead of refusing it. An artifact that lists its inputs with their status was already checked. No number, no
+  comparable verdict and no shipped artifact changes. A test now fails when a new propagating label is missing in such a
+  list. Signed off by the maintainer on 2026-12-25.
+
+## 0.89.0 (2026-12-25)
+
+Minor release (PR #508). It strengthens hep-measurement: planned cross-checks, injection and closure tests, correction
+factors beyond their control sample, parameter measurements, rare signals, and DIS and polarization measurements, with new
+review rules. Contracts 3.37.0 (minor) adds optional measurement-spec fields. **Changed results:** a measurement-spec that
+already used one of the new field names with another shape, or a near-miss of one, can now get an error;
+`review_measurement_spec.py --markdown` prints warnings that were only in the JSON output. No earlier number changes.
+Known limit: `efficiency.py weighted` and `weighted-bootstrap` can cover less often than stated with few events of the rarer
+outcome; the reference says when. `CORE_VERSION` 2.6.0, adapter and profile versions unchanged. The upload package ships the
+newest 30 release manifests. No committed output is regenerated by the release.
+
+- hep-measurement strengthening, contract fields (package WP-0). New optional measurement-spec fields: `cross_checks[]`,
+  `method_validation_plan[]`, `corrections[].extrapolation`, `corrections[].proxy_species` and
+  `observable.radiative_level`; `systematics[].proposed_scheme` may be a list with one entry per covariance block. New
+  correction effects `radiative_correction` and `relative_luminosity`. Every shipped artifact keeps its findings. A spec
+  that already used one of these names with another shape (for example `proposed_scheme` as an object), or a near-miss
+  of one (`crosschecks`), can now get an error where it had a warning or nothing. Contracts 3.37.0 (minor, from
+  3.36.0; no rule is gated by the version) covers the fields of all hep-measurement packages below.
+- hep-measurement validation design (package WP-A). `references/analysis-validation.md` gains three sections: which
+  hep-statistics tool judges which cross-check and what to do with a passed or failed one (Barlow, hep-ex/0207026,
+  Sec. 4), a null-test list, and injection and closure tests fixed before unblinding. New script
+  `skills/hep-measurement/scripts/compare_analyses.py`: Barlow's bounds on the error of the difference of two methods on
+  the same data, and the conversion of `cutflow_stats.py variation` and `poisson_bootstrap.py covariance` outputs into
+  `split_consistency.py` input. `review_measurement_spec.py` gains `crosscheck.passed_folded_into_systematic`,
+  `crosscheck.disposition_mismatch`, `methodval.injection_plan_missing` (warnings) and `methodval.threshold_missing`
+  (error); they run only on specs that declare `cross_checks` or `method_validation_plan`. The guide corrects a proposal
+  to add a passed cross-check's difference to the systematic uncertainty before answering.
+- hep-measurement references on weights (package WP-D). `references/histograms-efficiencies.md` gains the bias of the
+  weighted efficiency estimator (Dembinski and Schmelling, arXiv:2110.00294), the conditions of ROOT's TEfficiency with
+  weights, and a link to the tag-and-probe tool. It also states a measured limitation of `efficiency.py weighted` and
+  `weighted-bootstrap`: with few events of the rarer outcome both can cover less often than the nominal level, more so
+  with widely spread weights. The tool is unchanged. `references/weights-normalization.md` gains "Non-collider weights":
+  generation-spectrum reweighting, generated counts, prescales and live time per trigger, and weights that depend on the
+  outcome.
+- hep-measurement correction chain (package WP-B). `references/correction-chain.md` gains the extrapolation of a
+  data/simulation correction factor beyond its control sample and the survival in the material for any species;
+  `references/systematics.md` a correlation model for each source of `build_covariance.py` and the limit of the Hartlap
+  factor; `references/analysis-validation.md` the closure of the whole correction chain with directed tests.
+  `skills/hep-statistics/scripts/tail_extrapolation.py` accepts `"target": "sf"`: it fits a correction factor, validates
+  each family, gives values with their covariance and refuses points beyond the declared `max_range` (condition
+  `sf-range-within-max-range`); a poor fit is a warning (`sf-fit-describes-factors`). Extrapolations of background tails
+  give the same numbers as before; their assumption ledger lists these two conditions as `pass`, although they do not
+  apply to them.
+  `review_measurement_spec.py` gains `sfextrap.range_undeclared` (error) and `covscheme.model_invalid` (warning, for
+  `proposed_scheme` lists only).
+- hep-measurement parameters and rare signals (package WP-E). `references/measurements-and-unfolding.md` gains "Parameter
+  measurements": for a mass, a lifetime or an asymmetry a calibration chain takes the place of the efficiency chain, with
+  the distortions of the fitted distribution, fit-model bias, and offset against scale uncertainties. New reference
+  `references/rare-signal-efficiency.md`: the efficiency of a signal without a control sample, from neighbouring species
+  factor by factor, and the absorption of an antinucleus with a published cross-section range (arXiv:2005.11122).
+  `review_measurement_spec.py` gains `signal.efficiency_unvalidated` (warning): a correction with `proxy_species` and
+  without `evidence_ids`. One behaviour case, `l2-meas-mass-efficiency-chain`.
+- hep-measurement DIS and polarization reference (package WP-G). New page
+  `skills/hep-measurement/references/dis-measurements.md`: the radiative level, the place of the QED radiative
+  correction in the chain, binning, backgrounds, normalization, and beam-polarization asymmetries (relative luminosity
+  as an offset, polarization as a scale, null tests, dilution, radiative corrections) for colliders and fixed targets.
+  `skills/hep-theory/references/event-generation.md` gains "QED radiation in lepton scattering".
+  `review_measurement_spec.py` gains `dis.radiative_level_invalid` (error) for an `observable.radiative_level` that is
+  not `born`, `non-radiative` or `with-radiation`; a spec without the field is reviewed as before.
+- hep-measurement citations (package WP-F). `references/cosmic-ray-measurements.md` says why the maximum multipole order
+  is fixed first: with an unseen part of the sky the errors grow exponentially with it (Billoir and Deligny,
+  arXiv:0710.2290), and what the `lmax-sensitivity` warning of `sky_anisotropy.py` means at L + 1 and at L - 1. Sommers
+  2001 is no longer cited for the joint fit, which that paper does not support. In `references/correction-chain.md` the
+  acceptance of two coaxial discs is derived and tested from the page. For Linsley 1975 and Sullivan 1971 no open copy
+  was found; they stay `to-verify`. No script changes.
+- Behaviour cases for hep-measurement's "Check first" table (package WP-I1): 16 cases in
+  `evals/behavior/cases/l2_execution.json`, one per row in English and in Traditional Chinese (tag `check-first`). Each
+  asks for a mistake of the table; the answer has to correct it at the start.
+- hep-measurement behaviour cases for wrong methods (package WP-I2). Eight cases `l2-meas-wrong-*` in
+  `evals/behavior/cases/l2_execution.json`: a passed cross-check added to the systematic uncertainty (English and
+  Chinese), signal injected into blinded signal-region data, a DIS cross section without its radiative level, a scale
+  factor used beyond its declared range, a survival correction dropped from an antiproton-to-proton ratio, 25
+  bootstrap replicas for 20 bins with the Hartlap factor said to make up for the small number, and a closure test on
+  the sample that built the corrections. They are graded offline; no model was run. `references/systematics.md` is
+  corrected: the Hartlap factor does remove the average bias of the inverse of a bootstrap covariance, but it does not
+  replace replicas. `tests/skills/hep_measurement/test_bootstrap_inverse.py` computes both statements.
+- hep-measurement whole-branch review. `review_measurement_spec.py --markdown` prints the warnings, which were only in
+  the JSON output; a review without warnings prints as before. `references/systematics.md` gives the correlation model
+  of an asymmetry's scale error, which changes sign with the asymmetry. The pages say how to blind a fitted value with
+  a hidden offset, what a parameter or an asymmetry has as `normalization`, `level` and `bin_semantics`, and what to
+  subtract in a closure test with weighted events; the review checklist has the rules of the new fields. The DIS page
+  of hep-detector no longer says that bin factors are not used or that hep-theory computes the correction, and links
+  the procedure.
+
+## 0.88.0 (2026-12-24)
+
+Minor release (PRs #503 to #507). It corrects toy-based Neyman and Feldman-Cousins intervals, which covered slightly less
+than their stated level with a finite number of toys (NEYMAN-TOY-P-VALUE, S1, advisory SFA-2026-098, affected 0.81.0 to
+0.87.0). **Changed results:** toy p-values are (k + 1) / (n + 1), so they grow slightly, and accepted sets can only grow. Check
+earlier results with few toys, or with CL 0.95 and above, against the advisory. A fit step that overflows no longer ends the
+builtin model in a traceback. The advisory gets its `fixed` 0.88.0 event and the ledger entry names release 0.88.0.
+`CORE_VERSION` 2.6.0, contracts 3.36.0, adapter and profile versions unchanged. The upload package ships the newest 30 release
+manifests. No committed output is regenerated by the release.
+
+- robust-fix BUILTIN-FACTOR-OVERFLOW (S4): the builtin binned-poisson model of `core/stats/model_spec.py` ended in an
+  `OverflowError` when a fit step tried a nuisance value so large that its normalization factor overflows, for example
+  42 observed events where 120 are expected with a 20% background uncertainty. Such a step now counts as outside the
+  domain and is rejected. Runs that gave a result before are unchanged.
+- sci-fix NEYMAN-TOY-P-VALUE (S1, advisory SFA-2026-098; affected 0.81.0 to 0.87.0): toy-based Neyman and Feldman-Cousins
+  intervals accepted a value when k / n of the toys exceeded 1 - CL, which covers slightly less than stated: 0.941 at CL
+  0.95 with 100 toys, 0.949 with 1000. The toy p-value is now (k + 1) / (n + 1). **Changed results:** printed toy p-values
+  grow slightly, and accepted sets can only grow. It applies to `core/stats/intervals.py` (`neyman` with toys, and `wald`
+  and `profile` routed to it), `resonance_search.py interference-interval --construction fc` and `oscillation_stats.py`.
+  The maintainer signed off the correction.
+- CI and tests only: the workflow `platforms-rerun` restarts nightly macOS jobs that GitHub gave no machine, at most three
+  times and never after a real failure. `test_detsim_run` waits until a pid file has its text, and `test_g4sim_digi_fuzz`
+  runs only on Linux x86_64, the one platform on which `g4sim_digi` is validated.
+- SFA-2026-072 to SFA-2026-084 now name 0.81.0 as the fixed release (they named none, so later versions were still listed
+  as affected), and 15 ledger entries name that release. No fix changes.
+- Test only: the weighted-mean check of `covariance_fit.py fit` allows 2e-4 of the error instead of 1e-6, which rounding
+  of a large chi2 can exceed. VALIDATION HEPSTATS-FOLLOWUPS-081 also explains the slightly low average coverage of the
+  `interference-interval` study: the accept rule k / n > 1 - CL gives 0.9491 with 1000 toys, and 0.941 with 100.
+
+- Evidence for two isotope-fraction corrections released in 0.81.0 (ISOTOPE-FRACTION-TRAPPED-START and
+  ISOTOPE-FRACTION-BOUNDARY-HESSIAN-ERROR, S1): new tests against scipy fits with their own likelihood, a closed form,
+  and the behavior before each fix (`tests/skills/hep_measurement/test_isotope_fraction_evidence.py`). Both are now
+  graded C3 D3. No tool code or output changes.
+- SFA-2026-069, SFA-2026-070 and SFA-2026-071 now name 0.81.0 as the fixed release; they named none, so later versions
+  were still listed as affected. The maintainer signed off the three
+  corrections.
+
 ## 0.87.0 (2026-12-24)
 
 Minor release (PRs #498, #500 and #501). It corrects two more faults of model-spec documents, present in 0.81.0 to 0.86.0:

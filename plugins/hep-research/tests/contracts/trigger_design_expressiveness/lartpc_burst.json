@@ -1,0 +1,869 @@
+{
+ "contract_version": "3.40.0",
+ "artifact_id": "lartpc-burst-structure",
+ "artifact_type": "trigger-design",
+ "objective": "Structure-only encoding of the published trigger architecture of a large liquid-argon time projection chamber with a burst trigger; not a design and not a result.",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.92.0",
+  "contracts": "3.40.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-measurement",
+  "created": "2026-12-27",
+  "evidence_ids": [
+   "arxiv:2002.03010"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "illustrative"
+ ],
+ "unresolved_inputs": [
+  "graph.stages[0].budget.headroom: the source states no headroom",
+  "graph.stages[0].budget.buffer_bytes: the source gives the size for one readout unit, not for the module",
+  "graph.stages[1].budget.headroom: the source states no headroom",
+  "graph.stages[1].budget.bandwidth_Bps: the source gives the expected data rate of the primitives, not a limit",
+  "graph.stages[1].budget.latency_s: the source states no latency of this stage",
+  "graph.stages[1].unreduced_sample.fraction: the source gives the number of random triggers per day, not a share of the events",
+  "graph.stages[2].budget.headroom: the source states no headroom",
+  "graph.stages[2].budget.cpu_s_per_event: under study in the source, no value",
+  "graph.stages[2].budget.farm_cores: the source gives the number of servers, not of cores",
+  "graph.stages[2].budget.latency_s: under study in the source, no value",
+  "graph.stages[2].unreduced_sample.fraction: the source gives the number of random triggers per day, not a share of the events",
+  "graph.stages[3].budget.headroom: the source states no headroom",
+  "graph.stages[3].budget.latency_s: the source states no latency of this stage",
+  "graph.stages[4].budget.headroom: the source states no headroom",
+  "graph.stages[4].budget.rate_hz: the source limits the readout rate of four modules together, not of this stage",
+  "graph.stages[4].budget.cpu_s_per_event: under study in the source, no value",
+  "graph.stages[4].budget.latency_s: under study in the source, no value",
+  "graph.stages[5].budget.headroom: the source states no headroom",
+  "graph.stages[5].budget.buffer_bytes: the source gives the size for one readout unit (2 TB) and a number of burst records, not a size for the module",
+  "graph.stages[5].budget.bandwidth_Bps: the source gives two statements that do not agree: the full data rate, and a lower rate in Tbit/s (7.3.2)",
+  "graph.stages[6].budget.headroom: the source states no headroom",
+  "graph.stages[6].budget.buffer_bytes: the source gives a rough lower bound for all modules together",
+  "graph.stages[7].budget.headroom: the source states no headroom",
+  "graph.stages[7].budget.cpu_s_per_event: under study in the source, no value",
+  "graph.streams[2].event_size_bytes: the source gives a range for one primitive",
+  "paths[0].logic.terms[0].value: configurable in the source, no value",
+  "paths[0].logic.terms[0].unit: the source defines the threshold relative to the noise level and names no unit",
+  "paths[0].logic.terms[1].value: configurable in the source, no value",
+  "paths[0].logic.terms[1].unit: the source gives no value and so no unit for the minimum time",
+  "paths[2].logic.value: the source gives an upper bound only",
+  "paths[6].budget_share: the source reserves no share of a rate budget for random triggers",
+  "paths[9].prescale: the source says that a prescale is used and gives no value",
+  "paths[10].logic.minimum_multiplicity: the source says 'a suitable number' and gives no value",
+  "paths[10].logic.accidentals.rate_hz: the source allots one fake burst per month; a rate in Hz would need a length of the month that it does not give",
+  "paths[13].budget_share: the source reserves no share of a rate budget for random triggers",
+  "paths[15].class: the source is still studying the algorithm",
+  "paths[16].class: the source is still studying the algorithm",
+  "rate_estimate.source_class: the source gives an expected rate and not the kind of sample",
+  "efficiency_plan[0].reference_path: the source names no reference sample"
+ ],
+ "extension": {
+  "schema": "trigger-design/1",
+  "mode": "new",
+  "conditions": {
+   "variables": [
+    {
+     "name": "operation",
+     "values": [
+      "physics-data-taking"
+     ],
+     "notes": "The source has no condition that changes a prescale. Special calibration and debugging runs use other partitions of the detector at the same time."
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2002.03010"
+   ]
+  },
+  "prescale_columns": [
+   {
+    "id": "nominal",
+    "intervals": {},
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ]
+   }
+  ],
+  "graph": {
+   "evidence_ids": [
+    "arxiv:2002.03010"
+   ],
+   "notes": "One detector module. Raw data wait in the raw data buffer while primitives, candidates and the module-level decision are formed; the trigger command then reads the selected channels and times back from it. Only the branch of the time projection chamber is encoded: the photon detectors have their own primitives and candidates in parallel, and both branches are combined at the module-level trigger.",
+   "stages": [
+    {
+     "id": "raw_data_buffer",
+     "kind": "buffer",
+     "streaming": true,
+     "after": [],
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ],
+     "inputs": [
+      {
+       "name": "continuous waveforms of the time projection chamber",
+       "kind": "primitive"
+      },
+      {
+       "name": "zero-suppressed photon detector data",
+       "kind": "primitive"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "buffer_s": 10,
+      "bandwidth_Bps": 1500000000000.0,
+      "buffer_bytes": "unknown",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ],
+      "notes": "buffer_s: all data are kept while up to 10 s of data are processed for the burst decision. bandwidth_Bps: the full stream of one module, which this stage accepts and does not reduce."
+     },
+     "dead_time": {
+      "model": "none",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ],
+      "notes": "The requirement is data taking without dead time."
+     }
+    },
+    {
+     "id": "primitive_generation",
+     "kind": "front-end-self-trigger",
+     "streaming": true,
+     "after": [
+      "raw_data_buffer"
+     ],
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ],
+     "inputs": [
+      {
+       "name": "noise-filtered waveforms of the collection channels",
+       "kind": "primitive"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "bandwidth_Bps": "unknown",
+      "latency_s": "unknown",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ]
+     },
+     "dead_time": {
+      "model": "none",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ]
+     },
+     "unreduced_sample": {
+      "kind": "random-trigger",
+      "fraction": "unknown",
+      "sizing_plan": "primitive_threshold_efficiency",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ],
+      "notes": "The source lists random triggers and their number per day; it gives no purpose, kept share or sizing."
+     },
+     "notes": "Programmable logic in the baseline design; runs beside the buffer on the same stream."
+    },
+    {
+     "id": "candidate_generation",
+     "kind": "software",
+     "streaming": true,
+     "after": [
+      "primitive_generation"
+     ],
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ],
+     "inputs": [
+      {
+       "name": "trigger primitives of contiguous parts of the module",
+       "kind": "primitive"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "cpu_s_per_event": "unknown",
+      "farm_cores": "unknown",
+      "latency_s": "unknown",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ]
+     },
+     "dead_time": {
+      "model": "none",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ]
+     },
+     "unreduced_sample": {
+      "kind": "random-trigger",
+      "fraction": "unknown",
+      "sizing_plan": "primitive_threshold_efficiency",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ],
+      "notes": "The same random triggers as for the primitives: they need no candidate. The source gives no purpose, kept share or sizing."
+     },
+     "notes": "Reads the primitives only, not the waveforms."
+    },
+    {
+     "id": "external_trigger_interface",
+     "kind": "software",
+     "after": [],
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ],
+     "inputs": [
+      {
+       "name": "beam spill times",
+       "kind": "object"
+      },
+      {
+       "name": "burst trigger commands of the other detector modules",
+       "kind": "object"
+      },
+      {
+       "name": "calibration system signals",
+       "kind": "object"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "latency_s": "unknown",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ]
+     },
+     "dead_time": {
+      "model": "none",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ]
+     },
+     "notes": "The source does not say where random triggers are generated; they are placed here because they need no candidate."
+    },
+    {
+     "id": "module_level_trigger",
+     "kind": "software",
+     "after": [
+      "candidate_generation",
+      "external_trigger_interface"
+     ],
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ],
+     "inputs": [
+      {
+       "name": "trigger candidates of the whole module",
+       "kind": "object"
+      },
+      {
+       "name": "external trigger information",
+       "kind": "object"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "rate_hz": "unknown",
+      "cpu_s_per_event": "unknown",
+      "latency_s": "unknown",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ],
+      "notes": "The source limits the localized readout rate of four modules together and allots a mean rate to burst triggers; neither is a limit of this stage alone."
+     },
+     "dead_time": {
+      "model": "none",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ]
+     }
+    },
+    {
+     "id": "burst_store",
+     "kind": "buffer",
+     "after": [
+      "module_level_trigger",
+      "raw_data_buffer"
+     ],
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "buffer_bytes": "unknown",
+      "bandwidth_Bps": "unknown",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ],
+      "notes": "Solid-state storage beside the raw data buffer that takes the full stream after a burst trigger and is read out slowly. bandwidth_Bps: the source asks for the full data rate and also names a rate that is lower than its full stream."
+     },
+     "dead_time": {
+      "model": "none",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ]
+     }
+    },
+    {
+     "id": "output_buffer",
+     "kind": "buffer",
+     "after": [
+      "module_level_trigger",
+      "raw_data_buffer",
+      "burst_store"
+     ],
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "buffer_s": 604800,
+      "buffer_bytes": "unknown",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ],
+      "notes": "Holds built event records on the surface; about one week of the nominal output of the whole far detector."
+     },
+     "dead_time": {
+      "model": "none",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ]
+     }
+    },
+    {
+     "id": "high_level_filter",
+     "kind": "filter",
+     "after": [
+      "output_buffer"
+     ],
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ],
+     "inputs": [
+      {
+       "name": "built event records",
+       "kind": "object"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "storage_or_downlink_Bps": 1250000000.0,
+      "cpu_s_per_event": "unknown",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ],
+      "notes": "Average storage throughput that the source requires of one module; not a limit of the filter itself."
+     },
+     "dead_time": {
+      "model": "none",
+      "evidence_ids": [
+       "arxiv:2002.03010"
+      ]
+     },
+     "notes": "Optional down-selection and reduction of event records. One passage of the source puts the filter before the output buffer."
+    }
+   ],
+   "streams": [
+    {
+     "id": "localized_record",
+     "event_content": "raw data of the module over the localized readout window",
+     "event_size_bytes": 6500000000.0,
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ]
+    },
+    {
+     "id": "extended_record",
+     "event_content": "raw data of the module over the extended readout window of a burst",
+     "event_size_bytes": 120000000000000.0,
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ]
+    },
+    {
+     "id": "trigger_primitives",
+     "event_content": "trigger primitives only",
+     "event_size_bytes": "unknown",
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ],
+     "notes": "The source gives a range for the size of one primitive; permanent storage is not required."
+    }
+   ]
+  },
+  "paths": [
+   {
+    "id": "channel_primitive",
+    "stage": "primitive_generation",
+    "class": "self-trigger-channel",
+    "role": "physics",
+    "seeds": [],
+    "streams": [
+     "trigger_primitives"
+    ],
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "waveform_over_noise_level",
+       "comparison": ">=",
+       "value": "unknown",
+       "unit": "unknown"
+      },
+      {
+       "op": "threshold",
+       "variable": "time_over_threshold",
+       "comparison": ">=",
+       "value": "unknown",
+       "unit": "unknown"
+      }
+     ]
+    },
+    "probed_variables": [
+     "waveform_over_noise_level",
+     "time_over_threshold"
+    ],
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ],
+    "notes": "One threshold in units of the noise and a minimum time above it, both configurable."
+   },
+   {
+    "id": "high_energy_candidate",
+    "stage": "candidate_generation",
+    "class": "event",
+    "role": "physics",
+    "seeds": [
+     "channel_primitive"
+    ],
+    "logic": {
+     "op": "threshold",
+     "variable": "candidate_visible_energy",
+     "comparison": ">=",
+     "value": 10,
+     "unit": "MeV",
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ]
+    },
+    "probed_variables": [
+     "candidate_visible_energy"
+    ],
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ],
+    "notes": "Effective threshold: the target is half efficiency at this visible energy. Primitives are first clustered in channel and time."
+   },
+   {
+    "id": "low_energy_candidate",
+    "stage": "candidate_generation",
+    "class": "event",
+    "role": "physics",
+    "seeds": [
+     "channel_primitive"
+    ],
+    "logic": {
+     "op": "threshold",
+     "variable": "candidate_visible_energy",
+     "comparison": ">=",
+     "value": "unknown",
+     "unit": "MeV"
+    },
+    "probed_variables": [
+     "candidate_visible_energy"
+    ],
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ],
+    "notes": "The source says at or below the threshold of the high-energy candidates. Primitives are first clustered in channel and time."
+   },
+   {
+    "id": "beam_spill_prediction",
+    "stage": "external_trigger_interface",
+    "class": "external",
+    "role": "monitoring",
+    "seeds": [],
+    "logic": {
+     "op": "external",
+     "signal": "predicted beam spill time",
+     "cut_variables": [
+      "beam_spill_time"
+     ]
+    },
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ]
+   },
+   {
+    "id": "burst_command_of_other_module",
+    "stage": "external_trigger_interface",
+    "class": "external",
+    "role": "physics",
+    "seeds": [],
+    "logic": {
+     "op": "external",
+     "signal": "burst trigger command of another detector module",
+     "cut_variables": [
+      "burst_command"
+     ]
+    },
+    "probed_variables": [
+     "burst_command"
+    ],
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ]
+   },
+   {
+    "id": "calibration_command",
+    "stage": "external_trigger_interface",
+    "class": "external",
+    "role": "calibration",
+    "seeds": [],
+    "logic": {
+     "op": "external",
+     "signal": "time-synchronous command that fires a calibration system",
+     "cut_variables": [
+      "calibration_command_time"
+     ]
+    },
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ]
+   },
+   {
+    "id": "random_request",
+    "stage": "external_trigger_interface",
+    "class": "periodic-random",
+    "role": "unbiased",
+    "seeds": [],
+    "logic": {
+     "op": "random",
+     "rate_hz": 0.0005208333333333333,
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ]
+    },
+    "budget_share": "unknown",
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ]
+   },
+   {
+    "id": "localized_high_energy",
+    "stage": "module_level_trigger",
+    "class": "event",
+    "role": "physics",
+    "seeds": [
+     "high_energy_candidate"
+    ],
+    "logic": {
+     "op": "threshold",
+     "variable": "candidate_visible_energy",
+     "comparison": ">=",
+     "value": 10,
+     "unit": "MeV",
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ]
+    },
+    "probed_variables": [
+     "candidate_visible_energy"
+    ],
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ],
+    "notes": "Effective threshold, approximate. The trigger cuts on the summed charge of a candidate, and the source gives no value for that cut; full efficiency is required at a higher energy."
+   },
+   {
+    "id": "beam_coincidence",
+    "stage": "module_level_trigger",
+    "class": "event",
+    "role": "physics",
+    "seeds": [
+     "high_energy_candidate",
+     "low_energy_candidate"
+    ],
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "candidate_visible_energy",
+       "comparison": ">=",
+       "value": 10,
+       "unit": "MeV",
+       "evidence_ids": [
+        "arxiv:2002.03010"
+       ]
+      },
+      {
+       "op": "external",
+       "signal": "predicted beam spill time",
+       "cut_variables": [
+        "beam_spill_time"
+       ]
+      }
+     ]
+    },
+    "probed_variables": [
+     "candidate_visible_energy",
+     "beam_spill_time"
+    ],
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ]
+   },
+   {
+    "id": "single_low_energy_interaction",
+    "stage": "module_level_trigger",
+    "class": "event",
+    "role": "physics",
+    "seeds": [
+     "low_energy_candidate"
+    ],
+    "logic": {
+     "op": "threshold",
+     "variable": "candidate_visible_energy",
+     "comparison": ">=",
+     "value": 10,
+     "unit": "MeV",
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ]
+    },
+    "prescale": "unknown",
+    "probed_variables": [
+     "candidate_visible_energy"
+    ],
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ],
+    "notes": "Normally prescaled to limit the data volume."
+   },
+   {
+    "id": "extended_low_energy_burst",
+    "stage": "module_level_trigger",
+    "class": "time-window-multiplicity",
+    "role": "physics",
+    "seeds": [
+     "low_energy_candidate"
+    ],
+    "logic": {
+     "op": "window-multiplicity",
+     "minimum_multiplicity": "unknown",
+     "window_s": 10,
+     "cut_variables": [
+      "candidate_multiplicity"
+     ],
+     "accidentals": {
+      "rate_hz": "unknown",
+      "treatment": "simulated"
+     },
+     "evidence_ids": [
+      "arxiv:2002.03010"
+     ],
+     "notes": "Integration period of up to 10 s over the whole module; isolated low-energy candidates are counted."
+    },
+    "probed_variables": [
+     "candidate_multiplicity"
+    ],
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ]
+   },
+   {
+    "id": "burst_from_other_module",
+    "stage": "module_level_trigger",
+    "class": "external",
+    "role": "physics",
+    "seeds": [
+     "burst_command_of_other_module"
+    ],
+    "logic": {
+     "op": "external",
+     "signal": "burst trigger command of another detector module",
+     "cut_variables": [
+      "burst_command"
+     ]
+    },
+    "probed_variables": [
+     "burst_command"
+    ],
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ]
+   },
+   {
+    "id": "calibration_readout",
+    "stage": "module_level_trigger",
+    "class": "calibration",
+    "role": "calibration",
+    "seeds": [
+     "calibration_command"
+    ],
+    "logic": {
+     "op": "external",
+     "signal": "fixed interval after the calibration command",
+     "cut_variables": [
+      "calibration_command_time"
+     ]
+    },
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ]
+   },
+   {
+    "id": "random_readout",
+    "stage": "module_level_trigger",
+    "class": "periodic-random",
+    "role": "unbiased",
+    "seeds": [
+     "random_request"
+    ],
+    "logic": {
+     "op": "external",
+     "signal": "random trigger request",
+     "cut_variables": []
+    },
+    "budget_share": "unknown",
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ]
+   },
+   {
+    "id": "burst_recording",
+    "stage": "burst_store",
+    "class": "event",
+    "role": "physics",
+    "seeds": [
+     "extended_low_energy_burst",
+     "burst_from_other_module"
+    ],
+    "logic": {
+     "op": "accept"
+    },
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ],
+    "notes": "No further selection: burst triggers alone use this store."
+   },
+   {
+    "id": "localized_record_filter",
+    "stage": "high_level_filter",
+    "class": "unknown",
+    "role": "physics",
+    "seeds": [
+     "localized_high_energy",
+     "beam_coincidence",
+     "single_low_energy_interaction",
+     "calibration_readout",
+     "random_readout"
+    ],
+    "streams": [
+     "localized_record"
+    ],
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ],
+    "notes": "Algorithm under study in the source."
+   },
+   {
+    "id": "extended_record_filter",
+    "stage": "high_level_filter",
+    "class": "unknown",
+    "role": "physics",
+    "seeds": [
+     "burst_recording"
+    ],
+    "streams": [
+     "extended_record"
+    ],
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ],
+    "notes": "Algorithm under study in the source."
+   }
+  ],
+  "rate_estimate": {
+   "source_class": "unknown",
+   "evidence_ids": [
+    "arxiv:2002.03010"
+   ],
+   "notes": "Expected primitives of one module, dominated by the decay of argon-39; the source gives no rates of the other stages that belong to one path and one module.",
+   "columns": [
+    {
+     "column": "nominal",
+     "stages": [
+      {
+       "stage": "primitive_generation",
+       "or_rate_hz": 10000000.0,
+       "bandwidth_Bps": 200000000.0,
+       "evidence_ids": [
+        "arxiv:2002.03010"
+       ],
+       "pattern_table": {
+        "prescale_state": "after-prescale",
+        "patterns": [
+         {
+          "paths": [
+           "channel_primitive"
+          ],
+          "rate_hz": 10000000.0,
+          "bandwidth_Bps": 200000000.0
+         }
+        ],
+        "evidence_ids": [
+         "arxiv:2002.03010"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "efficiency_plan": [
+   {
+    "id": "primitive_threshold_efficiency",
+    "path": "channel_primitive",
+    "method": "simulation",
+    "reference_path": "unknown",
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ],
+    "notes": "The source studies charge collection efficiency against the hit threshold in simulation."
+   },
+   {
+    "id": "localized_efficiency",
+    "path": "localized_high_energy",
+    "method": "simulation",
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ],
+    "notes": "The source uses simulated events."
+   },
+   {
+    "id": "burst_efficiency",
+    "path": "extended_low_energy_burst",
+    "method": "simulation",
+    "evidence_ids": [
+     "arxiv:2002.03010"
+    ],
+    "notes": "The source uses simulated bursts at an allowed rate of fake triggers."
+   }
+  ]
+ }
+}

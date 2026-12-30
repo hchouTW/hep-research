@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-199",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "TIME-FIT-ZERO-ERROR"
+ ],
+ "summary": "amplitude_and_angular.py time-fit: where the data fix only the product of dm and S, the errors of both were printed as 0.0 or null with status ok; the covariance must now be positive definite, else all errors are null and the fit fails (exit 1).",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/amplitude_and_angular.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "b0d4284427b50101095de711cd716a36e45e8935",
+    "introduced_basis": "time-fit was added in this commit; versions before 0.93.0 were not run for this advisory",
+    "fixed_commit": "0564b453ee6edbb72058e78953e44e9e04796b4a",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "uncertainties and covariance of a tagged decay-time fit"
+  ],
+  "bias": "an error of 0.0, or none, for a parameter that the data do not fix",
+  "trigger": "dm free together with S, and an oscillation too slow for the range of the data"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-statistics/scripts/amplitude_and_angular.py"
+   ],
+   "how_to_recognize": "an entry of uncertainty is 0.0 or null"
+  }
+ },
+ "remedy": "Do not use these values. Take dm out of free and give its known value, then run time-fit again.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/0564b453ee6edbb72058e78953e44e9e04796b4a"
+ ]
+}

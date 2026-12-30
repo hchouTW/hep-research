@@ -40,10 +40,15 @@ Commands:
   offset_rows = o: the event matched to row j belongs to row j + o. from_event_range holds the start with about 95 %.
 - charge-scale: model (linear: S = a Z^2; quenching: S = a Z^2/(1 + c Z^2)), groups [{Z, signals}] with Z from
   detectors independent of the device, peak (median or mean), resamples, evaluate_z? (inside the measured range).
-  For the median, digitized signals need signal_step (the ADC step in the unit of the signals; with channel gains the
-  nominal one): they are spread uniformly over one step before the bootstrap. The step is not guessed: signals that
-  share values without it are refused, as are peaks so narrow that rounding can shift the median by more than its
-  error, step^3/(64 width^2). A step too small by a factor 2 is not always noticed.
+  For the median, digitized signals need signal_step (the ADC step, or the rounding of stored values, in the unit of
+  the signals; with channel gains the nominal one): they are spread uniformly over one step before the bootstrap. The
+  step is not guessed. Without it, signals that share values are refused (one value at an end, such as an overflow bin
+  or zeros, does not count), but ADC counts with an event-by-event correction (common mode) or many slightly different
+  channel gains share none: they are not recognized, and the intervals are then too short. So every median without
+  signal_step carries a warning. Peaks so narrow that rounding can shift the median by more than its error,
+  step^3/(64 width^2), are refused. A step that is too small is not always noticed, whatever the factor, above all in
+  small samples; below about 50 events a correct step is sometimes refused as too small. peak: mean takes no step and
+  needs a spread of at least half a step.
 - plan: efficiency, half_width, confidence_level, probability, search_limit, fractions? {name: value},
   demonstrate? {efficiency, alpha}. Smallest n from which the Clopper-Pearson half-width stays <= half_width with the
   declared probability up to search_limit (exact binomial sums; no monotonic behaviour assumed).
@@ -611,11 +616,20 @@ def peak(x, name, resamples, rng):
     return stat(x), resample.bootstrap_replicates(x, stat, resamples, rng)
 
 
-def dense(x) -> bool:
+def without_end(x) -> np.ndarray:
+    """the signals without the more populated of their smallest and largest value (zeros, overflow bin), if it holds less
+    than half of them: otherwise it is the median, or a digitized peak"""
+    low, high = x == x.min(), x == x.max()
+    end = high if high.sum() >= low.sum() else low
+    return x if 2 * end.sum() >= len(x) else x[~end]
+
+
+def dense(x, raw) -> bool:
     """is the median usable: do the values lie close together compared with its error, about IQR/sqrt(n)?
 
     The gap that holds a random point of the central half (sum of squares over sum) is compared with the error. In a
-    small sample gaps arise by chance: one that a smooth peak exceeds in about one of a million groups is accepted."""
+    small sample gaps arise by chance: one that a smooth peak exceeds in about one of a million groups is accepted, but
+    only if the signals before any spreading, raw, hardly repeat."""
     lo, hi = np.quantile(x, (0.25, 0.75), method="lower")
     if hi == lo:  # one value holds half of the events
         lo, hi = x.min(), x.max()
@@ -624,7 +638,8 @@ def dense(x) -> bool:
     gaps, n = np.diff(np.unique(x[(x >= lo) & (x <= hi)])), len(x)
     if (gaps ** 2).sum() / gaps.sum() <= DENSE * (hi - lo) / math.sqrt(n):
         return True
-    return len(np.unique(x)) > (1 - TIED) * n and bool(gaps.max() <= 4 * (hi - lo) * math.log(n * 1e6) / n)
+    rest = without_end(raw)
+    return len(rest) - len(np.unique(rest)) < TIED * n and bool(gaps.max() <= 4 * (hi - lo) * math.log(n * 1e6) / n)
 
 
 def coarse(x) -> bool:
@@ -632,11 +647,12 @@ def coarse(x) -> bool:
 
     Rounding shifts a channel with share q of the events by up to half a step, together the median by a variance of
     step^2 sum(q^2)/12. Against the variance of the median, pi/2 width^2/n, that is 0.19 r step/width, where r is the
-    mean number of other events with the same value. At r <= SHARED the error is right to 3 % from one step width on."""
-    counts = np.unique(x, return_counts=True)[1]
-    if len(counts) < 2:
+    mean number of other events with the same value. At r <= SHARED the error is right to 3 % from one step width on.
+    One value at an end is not counted: an overflow bin or zeros do not make continuous signals digitized."""
+    if x.min() == x.max():
         return False  # no spread: reported by the caller
-    return bool((counts * (counts - 1)).sum() > SHARED * len(x)) or not dense(x)
+    counts = np.unique(without_end(x), return_counts=True)[1]
+    return bool((counts * (counts - 1)).sum() > SHARED * len(x)) or not dense(x, x)
 
 
 MODELS = {"linear": (("a",), lambda z, a: a * z ** 2),
@@ -652,6 +668,12 @@ def charge_scale(doc, seed):
     how = doc.get("peak", "median")
     if how not in ("median", "mean"):
         raise InputError("peak: median or mean")
+    if how == "median" and not declared:
+        warnings.append("no signal_step: the signals are taken as continuous. ADC counts with an event-by-event correction "
+                        "(common mode) or many slightly different channel gains are not recognized, and the intervals are "
+                        "then too short: declare signal_step for digitized signals")
+    if how == "mean" and declared:
+        warnings.append("signal_step is not used with peak: mean")
     cl = _num(doc, "confidence_level", 0.95, 0, 1, True)
     resamples = _int(doc, "resamples", 500, low=50, high=100000)
     rng, rows, stepped, biases = random.Random(seed), [], [], []
@@ -662,15 +684,24 @@ def charge_scale(doc, seed):
         if top >= max(5, 0.01 * len(x)) and top > x.count(below):
             warnings.append(f"Z = {charge:g}: {top} of {len(x)} signals equal the largest one: if the readout is at full scale, "
                             "the peak is too low")
+        smallest = min(x)
+        bottom, above = x.count(smallest), min((v for v in x if v > smallest), default=smallest)
+        if bottom >= 0.01 * len(x) and bottom - x.count(above) > 3 * math.sqrt(bottom + x.count(above)):  # not by chance
+            warnings.append(f"Z = {charge:g}: {bottom} of {len(x)} signals equal the smallest one: if these are zeros of lost or "
+                            "suppressed signals, the peak is too low")
         if how == "median" and not declared and coarse(np.array(x)):
-            raise Refused(f"Z = {charge:g}: many events share the same values (digitized signals): declare signal_step, the "
-                          "ADC step in the unit of the signals, also after a pedestal or gain correction, or use peak: mean")
+            raise Refused(f"Z = {charge:g}: many events share the same values (digitized signals, or half of them at one end): "
+                          "declare signal_step, the ADC step or the rounding of stored values in the unit of the signals, also "
+                          "after a pedestal or gain correction, or use peak: mean (needs a spread of at least half a step)")
         if how == "median" and declared:
-            step = declared
+            step, raw = declared, np.array(x)
             smooth = random.Random(f"{seed}/{charge}")
             x = [v + step * (smooth.random() - 0.5) for v in x]
-            if not dense(np.array(x)):
-                raise Refused(f"Z = {charge:g}: the signals lie further apart than the step {step:g}: check signal_step")
+            if min(x) == max(x):  # identical signals and a step below the rounding of the numbers
+                raise InputError("signals: a group without spread has no bootstrap error")
+            if not dense(np.array(x), raw):
+                raise Refused(f"Z = {charge:g}: the signals lie further apart than the step {step:g}: check signal_step "
+                              "(below about 50 events this can also happen by chance)")
             q = np.quantile(x, (0.25, 0.35, 0.5, 0.65, 0.75))
             width = math.sqrt(max((q[4] - q[0]) ** 2 / 1.349 ** 2 - step ** 2 / 6, 0.0))  # rounding and spreading: 1/12 each
             shift = step ** 3 / (64 * max(width, step / 4) ** 2)  # largest one over the place in a step, Gaussian peak
@@ -714,7 +745,8 @@ def charge_scale(doc, seed):
     for r, f in zip(rows, fit):
         r.update(fit=float(f), pull=float((r["peak"] - f) / r["u_peak"]))
     err = np.sqrt(np.diag(cov))
-    out = {"model": doc["model"], "groups": rows, "confidence_level": cl, "measured_range": [float(z.min()), float(z.max())],
+    out = {"model": doc["model"], "signal_step": declared or None, "groups": rows, "confidence_level": cl,
+           "measured_range": [float(z.min()), float(z.max())],
            "parameters": {k: {"value": float(v), "u": float(e), "interval": [float(v - q * e), float(v + q * e)]}
                           for k, v, e in zip(names, par, err)},
            "parameter_covariance": cov.tolist(), "interval_method": "peak: percentile bootstrap, central; parameters: "

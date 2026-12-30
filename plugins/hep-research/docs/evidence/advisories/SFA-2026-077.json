@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-077",
  "published": "2026-12-08T00:00:00Z",
- "modified": "2026-12-08T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
  "severity": "S2",
  "ledger": [
   "COVARIANCE-FIT-SINGLE-START-POOR-FIT-UNWARNED"
@@ -19,13 +19,17 @@
      "events": [
       {
        "introduced": "0.6.11"
+      },
+      {
+       "fixed": "0.81.0"
       }
      ]
     }
    ],
    "database_specific": {
     "introduced_commit": "f866d4afa5fabadfea5258f7dd2427d17e539057",
-    "fixed_commit": "d49bfefd46b76eefc312e15452e6fa32f3e12d2e"
+    "fixed_commit": "d49bfefd46b76eefc312e15452e6fa32f3e12d2e",
+    "fixed_basis": "fixed in d49bfefd4 with the follow-up 515e4df64 (hep-statistics R7b), first released in 0.81.0"
    }
   }
  ],

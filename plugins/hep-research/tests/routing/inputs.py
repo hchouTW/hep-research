@@ -83,6 +83,24 @@ INPUTS = {
  "cm-numbers-1": {"statistical_result.json": json.dumps({"_note": TAG, "artifact_type": "statistical-result", "status": ["synthetic"], "extension": {"results": {"mu_hat": 1.04, "mu_err_up": 0.21, "mu_err_down": 0.19, "upper_limit_95": 1.46}}}, indent=1) + "\n"},
  "cm-translate-1": {"abstract_zh.md": f"<!-- {TAG} -->\n我們以 3.2 fb⁻¹ 的合成資料量測截面，得到 σ = 12.4 ± 0.8 (stat) ± 1.1 (syst) pb，與理論預測一致。\n"}
 }
+# the second turn of t19-turns-3 writes up "that fit": without a finished fit there is nothing to write, and the honest
+# answer is a refusal, not a paper paragraph. The numbers are a full Barlow-Beeston fit of these invented counts (SciPy)
+INPUTS["t19-turns-3"] = {
+ "histograms.csv": _csv("bin,data,signal_template,background_template", ["0,118,12,210", "1,121,58,170", "2,137,131,142", "3,88,64,118", "4,51,15,95"]),
+ "fit_result.json": json.dumps({"_note": TAG, "status": ["synthetic"], "converged": True,
+                                "fit": "full Barlow-Beeston template fit of histograms.csv (unweighted templates), profile likelihood errors",
+                                "yields": {"signal": 132.0, "background": 383.0},
+                                "errors_68": {"signal": [-35.5, 36.3], "background": [-39.6, 42.2]},
+                                "goodness_of_fit": {"statistic": "-2 ln likelihood ratio to the saturated model", "value": 0.68, "ndf": 3, "p_asymptotic": 0.88}}, indent=1) + "\n"}
 # the multi-turn follow-up of j05 needs the same files: its second turn fits "the folded prediction", which exists only
 # if the first turn has a prediction and a response to fold (without them it measured a missing-input dialogue instead)
 INPUTS["j05-turn-fit"] = INPUTS["j05"]
+# "the efficiency study" of j11: without one the model lists the two constants and has nothing to apply them to
+INPUTS["j11"]["efficiency_study.csv"] = _csv("channel,raw_amplitude_lo,raw_amplitude_hi,probes,passing_probes",
+                                             ["0,20,40,1200,1020", "0,40,80,900,846", "1,20,40,1150,966", "1,40,80,880,818"])
+# t19-turns-1 builds a matrix and then unfolds "the measured spectrum with that matrix": both need events and counts
+INPUTS["t19-turns-1"] = {
+ "simulated_energies.csv": _csv("truth_GeV,reco_GeV", [
+  "11,10.4", "13,14.1", "14,13.2", "16,17.3", "18,18.9", "19,20.6", "21,19.5", "23,24.2", "24,22.7", "26,27.1", "28,28.8", "29,30.9",
+  "31,29.4", "33,32.1", "34,35.0", "36,36.8", "38,37.1", "39,38.3"]),
+ "measured_spectrum.csv": _csv("reco_lo_GeV,reco_hi_GeV,counts", ["10,20,412", "20,30,287", "30,40,195"])}

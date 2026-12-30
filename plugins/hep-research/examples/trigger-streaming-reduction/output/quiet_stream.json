@@ -1,0 +1,10 @@
+{
+ "sample": "quiet-stream",
+ "status": [
+  "synthetic"
+ ],
+ "made_by": "burst_monitor in run.py",
+ "seed": 16,
+ "live_time_s": 1.0,
+ "intensity": "high"
+}

@@ -414,7 +414,7 @@ def significance_bands(s: float, b: float, sigma_b: float, toys: int, seed: int)
     """Expected discovery significance under s + b: median Asimov Z and toy quantiles of Z (exact enumeration with a
     known background)."""
     s, b = _num(s, "s", 0.0, MAX_B, strict_low=True), _num(b, "b", 0.0, MAX_B, strict_low=True)
-    sigma_b = _num(sigma_b, "sigma_b", 0.0, 100.0)
+    sigma_b = limits_mod._background_error(_num(sigma_b, "sigma_b", 0.0, 100.0), b)
     toys, seed = _toys_seed(toys, seed)
     rng = random.Random(seed)
     values = []
@@ -476,7 +476,7 @@ def _wilson(k: int, n: int, z: float = 1.0) -> tuple[float, float]:
 
 def _n_critical(b: float, z: float) -> int:
     """Smallest n with P(N >= n | b) <= 1 - Phi(z) (the exact discovery threshold of a known-background count)."""
-    log_alpha = math.log(_ND.cdf(-z)) if z < 37 else -0.5 * z * z - math.log(z * math.sqrt(2 * math.pi))
+    log_alpha = math.log(0.5 * math.erfc(z / math.sqrt(2.0))) if z < 37 else -0.5 * z * z - math.log(z * math.sqrt(2 * math.pi))
     m = max(0, int(b))
     while _poisson.log_sf(m, b) > log_alpha:
         m += 1
@@ -489,7 +489,7 @@ def power_curve(s_values, b: float, z: float = 3.0, sigma_b: float = 0.0, toys: 
     """Discovery probability P(Z >= z | s + b) for each s: exact with a known background, toys with sigma_b."""
     b = _num(b, "b", 0.0, MAX_B, strict_low=True)
     z = _num(z, "z", 0.0, 30.0, strict_low=True)
-    sigma_b = _num(sigma_b, "sigma_b", 0.0, 100.0)
+    sigma_b = limits_mod._background_error(_num(sigma_b, "sigma_b", 0.0, 100.0), b)
     if not isinstance(s_values, (list, tuple)) or not s_values or len(s_values) > 200:
         raise BandsError("s_values must be a list of 1..200 signal values")
     s_values = [_num(v, "s", 0.0, MAX_B) for v in s_values]
@@ -678,7 +678,7 @@ def _toy_limit_bands(args, ctx) -> dict:
     if args.b is None:
         raise BandsError("give --b (counting experiment) or --input")
     b = _num(args.b, "b", 0.0, MAX_B)
-    sig = _num(args.sigma_b, "sigma_b", 0.0, 100.0)
+    sig = limits_mod._background_error(_num(args.sigma_b, "sigma_b", 0.0, 100.0), b)
     if sig > 0:
         if args.n is None:
             raise BandsError("--sigma-b needs --n (the profiled background of the observed count sets the toys)")

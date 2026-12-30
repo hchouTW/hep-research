@@ -110,6 +110,7 @@ isospin). Status `analytic-derivation` within the parton model; the model itself
   Vogt coefficient functions, synthetic-only (no published F_L benchmark read).
 - QED radiative corrections: predictions are Born level by default. Comparing with radiatively corrected data is a
   transformation declared in `contracts/comparison/gate.py`, not a silent correction.
+  Generators and uncertainty: [QED radiation](event-generation.md#qed-radiation-in-lepton-scattering).
 
 ## Heavy quarks, target mass, higher twist (rules)
 

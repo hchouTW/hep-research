@@ -185,6 +185,46 @@ class FarMinimum(unittest.TestCase):
             self.assertAlmostEqual(fit.x[0], float(res.x), delta=1e-4)
             self.assertAlmostEqual(f(fit.x), float(res.fun), delta=1e-6)
 
+    def test_every_stationary_point_from_sympy(self):
+        """Oracle (symbolic): the likelihood is built from sympy.stats' Poisson densities; the numerator of its
+        derivative is a polynomial in g with integer coefficients, and SymPy isolates every real root of it. The lowest
+        of these stationary points with positive expected counts is the global minimum, with no start value and no
+        grid (at an end of an allowed interval a bin with events has -ln L = infinity; the ends of g_range are
+        compared too). First data set: exactly the expected counts of g = 9/2 (55, 91), so that the root is 9/2.
+        g_hat to 1e-4 and q to 1e-5, as in the other tests; negative control: the shallower minimum gives another q."""
+        try:
+            import sympy as sp
+            from sympy.stats import Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        g = sp.Symbol("g", real=True)
+        b, s, i, ends = (100, 100), (20, 20), (-100, -92), (-2, 5)
+        nu = [y + x * g + z * g ** 2 for y, x, z in zip(b, i, s)]
+        rate = sp.Symbol("rate", positive=True)
+        for n in ((55, 91), (63, 84), (48, 99), (55, 59)):
+            terms = [-sp.expand_log(sp.log(density(Poisson("N", rate))(k)), force=True) for k in n]
+            nll = sum(v.subs(rate, m) for v, m in zip(terms, nu))
+            slope = sp.Poly(sp.numer(sp.together(sp.diff(nll, g))), g)
+            points = [r for r in sp.real_roots(slope) if ends[0] < r < ends[1]] + [sp.Integer(e) for e in ends]
+            points = [r for r in points if all(sp.N(m.subs(g, r), 30) > 0 for m in nu)]
+            value = {r: sp.N(nll.subs(g, r), 30) for r in points}
+            low = min(points, key=value.get)
+            if n == (55, 91):
+                self.assertEqual(low, sp.Rational(9, 2))
+            minima = [r for r in points if r not in ends and sp.N(sp.diff(nll, g, 2).subs(g, r), 30) > 0]
+            self.assertEqual(len(minima), 2)                      # one on each side of the excluded interval
+            q0 = sp.N(nll.subs(g, 0), 30)
+            doc = {"background": list(b), "signal": list(s), "interference": list(i), "observed": list(n),
+                   "g_range": list(ends)}
+            code, out = call(["interference-test", "--toys", "5", "--seed", "5", *ENS], doc)
+            with self.subTest(n=n):
+                self.assertIn(code, (0, 3), out)
+                self.assertAlmostEqual(out["points"][0]["g_hat"], float(low), delta=1e-4)
+                self.assertAlmostEqual(out["points"][0]["q"], float(2 * (q0 - value[low])), delta=1e-5)
+                for r in minima:
+                    if r != low:
+                        self.assertGreater(abs(out["points"][0]["q"] - float(2 * (q0 - value[r]))), 0.1)
+
     def test_mirrored_case(self):
         """g -> -g with I -> -I: the far interval is at negative g; every number mirrors."""
         for how in ("fc", "cls"):

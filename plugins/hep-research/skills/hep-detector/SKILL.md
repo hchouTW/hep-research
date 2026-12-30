@@ -1,11 +1,11 @@
 ---
 name: hep-detector
-description: "Use when the deliverable is how a detector responds: signal formation and readout, radiation damage, design principles and trade-offs, sourced facts on large experiments' detectors, reconstruction (tracking, vertexing, calorimetry, particle identification, timing, Cherenkov/RICH ring reconstruction, TOP (time-of-propagation) counters, transition radiation (TRD), TOF, muon systems), calibration and alignment, efficiency and resolution (tag-and-probe, truth matching, Crystal Ball shapes), detector simulation (Geant4), data/MC agreement, conditions and their provenance, response matrices, folding a prediction through the response, parametrized response for recasting, geomagnetic cutoff backtracing (OTSO). For collider, fixed-target, neutrino, rare-event and astroparticle instruments. Load it first even for a quick question on a named detector. Not for: measurement design (hep-measurement); unfolding, fits, limits (hep-statistics); theory (hep-theory); code (hep-computing); ML training (hep-ml)."
+description: "Use when the deliverable is how a detector responds: signal formation and readout, radiation damage, design principles and trade-offs, sourced facts on large experiments' detectors, reconstruction (tracking, vertexing, calorimetry, particle identification, timing, Cherenkov/RICH ring reconstruction, TRD, TOF, muon systems, charge-sign confusion, DIS event reconstruction), nuclear survival, calibration and alignment, stability, beam tests, burn-in, efficiency and resolution (tag-and-probe, truth matching), trigger rates and logic, accidentals, dead time, prescale size, detector simulation (Geant4), data/MC agreement, conditions and their provenance, response matrices, folding a prediction through the response, parametrized response for recasting, geomagnetic cutoff backtracing. Also astroparticle instruments. Load it first even for a quick estimate or named detector. Not for: measurements (hep-measurement); unfolding, fits, Geant4 tuning (hep-statistics); theory (hep-theory); code (hep-computing); ML (hep-ml)."
 ---
 
 # hep-detector: detector performance and response
 
-**Owns:** signal formation, reconstruction (including reconstruction method routing), detector calibration, alignment, efficiency and resolution, truth matching, detector simulation, data/MC comparison, parametrized response for recasting, response matrices, forward folding of predictions, double-counting checks, detector design principles, sourced detector atlas.
+**Owns:** signal formation, reconstruction (including reconstruction method routing), detector calibration, alignment, efficiency and resolution, truth matching, trigger rates and logic, detector simulation, data/MC comparison, parametrized response for recasting, response matrices, forward folding of predictions, double-counting checks, detector design principles, sourced detector atlas.
 **Typical artifacts:** `response` (truth/reco axes, orientation, normalization, what sits inside the matrix, intended use), folded `prediction`, performance reports, conditions provenance.
 **Never:** invent detector facts; detector specifics come from an experiment profile, the user, the sourced detector atlas, or are `unknown`. Inference on top of a response belongs to hep-statistics.
 
@@ -44,24 +44,24 @@ description: "Use when the deliverable is how a detector responds: signal format
 
 | Request | Read or run |
 |---|---|
-| Any detector question, routing | [principles summary](references/detector-principles-summary.md) |
+| Any detector question, routing | [principles](references/detector-principles-summary.md) |
 | Resolution, efficiency (weighted, binned), tag-and-probe, truth matching | [performance](references/reconstruction-performance-and-truth-matching.md); `tag_and_probe_efficiency.py` |
 | Tracking, vertexing, multiple scattering | [tracking](references/tracking-and-vertexing.md); `multiple_scattering.py` |
-| Design, trade-offs, layouts meeting a resolution | [design principles](references/detector-design-principles.md); `tracker_resolution.py` |
-| Synthetic spectrometer events and periods (seeded) | `toy_spectrometer.py` |
+| Design, trade-offs, layouts meeting a resolution | [design](references/detector-design-principles.md); `tracker_resolution.py` |
+| Synthetic seeded spectrometer events and periods | `toy_spectrometer.py` |
 | Calorimeter response and resolution | [calorimetry](references/calorimetry-ecal-hcal.md); `calorimeter_resolution.py` |
-| Reconstruction method: estimator choice; track and vertex finding; photon-counting likelihood (water Cherenkov, scintillator, neutrino telescopes, light-pattern positions) | [estimator choice](references/detector-measurement-framework.md#choosing-the-estimator), [tracking](references/tracking-and-vertexing.md#track-finding-strategies), [photon likelihood](references/photon-likelihood-reconstruction.md) |
+| Reconstruction method: estimator; track and vertex finding; photon-counting likelihood (water Cherenkov, scintillator, neutrino telescopes, light-pattern positions) | [estimator](references/detector-measurement-framework.md#choosing-the-estimator), [tracking](references/tracking-and-vertexing.md#track-finding-strategies), [likelihood](references/photon-likelihood-reconstruction.md) |
 | PID: TOF, dE/dx, RICH; many samples (charge, LLR) | [PID](references/particle-identification.md); `pid_separation_power.py`, `cherenkov_angle.py`, `multisample_pid.py` |
-| Signal formation, readout, front-end electronics | [front end](references/front-end-electronics-and-signal-processing.md); `frontend_response.py` |
-| Response matrices, folding; build from events; mix or stack eras; species migration | [response and folding](references/response-and-forward-folding.md); `build_response.py`, `mix_period_responses.py`, `species_response.py` |
-| Data/MC agreement, detector systematics | [data/MC validation](references/data-mc-validation-and-detector-systematics.md) |
+| Signal formation, readout, front-end electronics | [readout](references/front-end-electronics-and-signal-processing.md); `frontend_response.py` |
+| Response matrices, folding; build from events; mix or stack eras; species migration | [response](references/response-and-forward-folding.md); `build_response.py`, `mix_period_responses.py`, `species_response.py` |
+| Data/MC agreement, detector systematics | [validation](references/data-mc-validation-and-detector-systematics.md) |
 | Calibration, alignment, conditions; stability, eras, an added layer | [calibration](references/calibration-and-alignment.md); `stability_monitor.py` |
 | Calibration residual (scale, curvature offset, resolution) | `propagate_scale_distortion.py` |
-| Triggers, luminosity, pileup | [triggers and pileup](references/triggers-luminosity-pileup.md); `pileup_reweight.py` |
-| Simulation (Geant4); simulator calibration per detector type | [simulation](references/detector-simulation.md), [simulator calibration (simcal) specializations](references/simulation-calibration/index.md) |
-| Charge-sign confusion; nuclei in material (survival, feed-down) | [charge confusion](references/charge-confusion.md), [nuclear interactions](references/nuclear-interactions-in-detector-material.md); `charge_confusion_rate.py`, `survival_feeddown.py` |
-| Space-based and balloon instruments | [space-based](references/space-based-direct-detection.md) |
-| Air showers, X_max | [air showers](references/extensive-air-showers.md); `xmax_gaisser_hillas.py` |
+| Triggers, luminosity, pileup; trigger rates, bandwidth, coincidence logic, latency, emulation, burst and streaming reduction | [triggers](references/triggers-luminosity-pileup.md), [design](references/trigger-system-design.md); `pileup_reweight.py` |
+| Simulation (Geant4); simulator parameters per detector type | [simulation](references/detector-simulation.md), [simcal](references/simulation-calibration/index.md); tuning: load hep-statistics |
+| Charge-sign confusion; nuclei in material (survival, feed-down) | [confusion](references/charge-confusion.md), [nuclei](references/nuclear-interactions-in-detector-material.md); `charge_confusion_rate.py`, `survival_feeddown.py` |
+| Space and balloon instruments | [space](references/space-based-direct-detection.md) |
+| Air showers, X_max | [showers](references/extensive-air-showers.md); `xmax_gaisser_hillas.py` |
 | A named experiment's detector | the bound profile, else `detector_atlas.py query` (claim ids; `unknown` if absent); ask which configuration |
 
 Scripts in `<plugin root>/skills/hep-detector/scripts/` (read `--help` first); example inputs in `assets/`. Folder guide for people: [README.md](README.md).
@@ -72,8 +72,10 @@ Scripts in `<plugin root>/skills/hep-detector/scripts/` (read `--help` first); e
 |---|---|---|
 | Truth-level prediction to fold | from hep-theory | `prediction` |
 | Unfolding, fits on the response | hep-statistics | `response` |
-| Tag-and-probe pass/fail fit, pileup systematics | hep-statistics | performance report |
+| Tuning simulator parameters to data (simcal; for example Geant4 to beam-test data) | hep-statistics: load it before planning the fit or asking for inputs | parameters of the detector type |
+| Tag-and-probe pass/fail fit, turn-on fit, pileup systematics | hep-statistics | performance report |
 | Measurement design using these numbers | hep-measurement | `response` / report |
+| Choosing trigger settings under budgets | hep-measurement | `trigger-rate-table`, sizing, optimizer run |
 | Simulation production, conditions code | hep-computing | `computational-run` |
 | ML-based reconstruction or calibration; training a learned fast simulation or ML response model | hep-ml | `ml-artifact` |
 | Writing up results | hep-authoring | report |

@@ -47,6 +47,8 @@ ANI_EVENTS = 'ra_deg\n10.0\n200.0\n300.0\n'
 # '{f}' is replaced by a file written from the given text; a dict of texts writes one file per placeholder ('{f}',
 # '{g}'). 'json' reports the status label under status; 'run-json' (core/status.py, F-04) a run status under status
 # and the label under status_label.
+METHODS = json.dumps({'analyses': [{'id': 'fit', 'values': [100.0], 'sigmas': [5.0]},
+                                   {'id': 'count', 'values': [110.0], 'sigmas': [13.0]}], 'sigma_0': [3.0]})
 CASES = {
     'extract_names.py': ((['--surface', 'N9', '--root', str(ROOT / 'skills' / 'hep-measurement' / 'assets'), '--out',
                            'inv.json'], None), (['--surface', 'N99', '--root', '.', '--out', 'inv.json'], None), None,
@@ -89,6 +91,9 @@ CASES = {
     'review_analysis_change.py': ((['{f}'], json.dumps(CHANGES)),
                                   (['{f}'], '{"changes": [{"id": "c", "old": NaN}]}'),
                                   (['{f}'], '{"changes": ['), 'json'),
+    'compare_analyses.py': ((['bounds', '--input', '{f}'], METHODS),
+                            (['bounds', '--input', '{f}'], METHODS.replace('13.0', 'NaN')),
+                            (['bounds', '--input', '{f}'], '{"analyses": ['), 'run-json'),
     'review_measurement_spec.py': ((['{f}'], (ROOT / 'skills/hep-measurement/assets/measurement_spec.template.json').read_text()),
                                    (['{f}'], '{"artifact_type": "measurement-spec", "x": NaN}'),
                                    (['{f}'], '{"artifact_type": '), 'json'),

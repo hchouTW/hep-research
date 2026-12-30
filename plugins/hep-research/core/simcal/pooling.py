@@ -518,8 +518,11 @@ def reml_loglik(lin: Lin, tau) -> float:
     return _reml_parts(lin, np.asarray(tau, float) ** 2)[0]
 
 
-def _maximize(lin: Lin, v0: np.ndarray, fixed: dict | None = None, iters: int = 200) -> tuple[np.ndarray, float]:
-    """Projected Fisher scoring on v = tau_pool^2 in [0, tau_bound^2] with step halving; `fixed` {j: v_j}."""
+def _maximize(lin: Lin, v0: np.ndarray, scale: np.ndarray, fixed: dict | None = None,
+              iters: int = 200) -> tuple[np.ndarray, float]:
+    """Projected Fisher scoring on v = tau_pool^2 in [0, tau_bound^2] with step halving; `fixed` {j: v_j}. The ridge and
+    the stopping rule apply to v / scale (the squared segment standard errors), so that the unit of a parameter does not
+    matter."""
     fixed = fixed or {}
     hi = lin.tau_bound ** 2
     v = np.clip(np.asarray(v0, float).copy(), 0.0, hi)
@@ -537,7 +540,8 @@ def _maximize(lin: Lin, v0: np.ndarray, fixed: dict | None = None, iters: int = 
         fi = np.flatnonzero(free)
         try:
             step = np.zeros(v.size)
-            step[fi] = linalg.solve(info[np.ix_(fi, fi)] + 1e-12 * np.eye(fi.size), g[fi], assume_a="pos")
+            step[fi] = scale[fi] * linalg.solve(info[np.ix_(fi, fi)] * np.outer(scale[fi], scale[fi])
+                                                + 1e-12 * np.eye(fi.size), g[fi] * scale[fi], assume_a="pos")
         except (linalg.LinAlgError, ValueError):
             step = np.zeros(v.size)
             step[fi] = g[fi] / np.maximum(np.diag(info)[fi], 1e-300)
@@ -551,7 +555,7 @@ def _maximize(lin: Lin, v0: np.ndarray, fixed: dict | None = None, iters: int = 
                 v, ll, parts = nv, nll, nparts
                 break
             t *= 0.5
-        if not moved or np.max(np.abs(t * step)) <= 1e-10 * max(1.0, float(np.max(v))):
+        if not moved or np.max(np.abs(t * step / scale)) <= 1e-10 * max(1.0, float(np.max(v / scale))):
             break
     return v, ll
 
@@ -579,7 +583,7 @@ def reml(lin: Lin, intervals: bool = True) -> TauEstimate:
     and, per parameter, the profile likelihood-ratio set {t : q(t) <= 2.706}."""
     se = lin.segment_sigma()
     P = len(lin.cols)
-    cands = [_maximize(lin, np.zeros(P)), _maximize(lin, se ** 2)]
+    cands = [_maximize(lin, np.zeros(P), se ** 2), _maximize(lin, se ** 2, se ** 2)]
     v, ll = max(cands, key=lambda c: c[1])
     v[v < 1e-14 * np.maximum(se ** 2, 1e-300)] = 0.0
     if v.any():
@@ -591,7 +595,7 @@ def reml(lin: Lin, intervals: bool = True) -> TauEstimate:
             def q(t, j=j):
                 if P == 1:
                     return 2.0 * (ll - _reml_parts(lin, np.array([t * t]))[0])
-                return 2.0 * (ll - _maximize(lin, v, {j: t * t})[1])
+                return 2.0 * (ll - _maximize(lin, v, se ** 2, {j: t * t})[1])
             q0[j] = max(q(0.0), 0.0)
             cov[j] = q0[j] <= TAU_POOL_C
             b = float(lin.tau_bound[j])
@@ -599,9 +603,9 @@ def reml(lin: Lin, intervals: bool = True) -> TauEstimate:
                 upper[j] = b
                 atb.append(j)
             else:
-                upper[j] = optimize.brentq(lambda t: q(t) - TAU_POOL_C, tau[j], b, xtol=1e-6 * max(se[j], 1e-12))
+                upper[j] = optimize.brentq(lambda t: q(t) - TAU_POOL_C, tau[j], b, xtol=1e-6 * se[j])
             lower[j] = 0.0 if cov[j] else optimize.brentq(lambda t: q(t) - TAU_POOL_C, 0.0, tau[j],
-                                                          xtol=1e-6 * max(se[j], 1e-12))
+                                                          xtol=1e-6 * se[j])
     return TauEstimate(tau, ll, lower, upper, cov, q0, atb, se)
 
 

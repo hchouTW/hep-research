@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-076",
  "published": "2026-12-08T00:00:00Z",
- "modified": "2026-12-08T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
  "severity": "S2",
  "ledger": [
   "CALORIMETER-SHAPE-FIT-WARNINGS-DROPPED"
@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.71.0"
+      },
+      {
+       "fixed": "0.81.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "99d4baf4e8c426e506094a415cae10767ee1f54c",
     "fixed_commit": "a821208bd61fac6e9606ece2f36603e9ff95d79a",
-    "introduced_basis": "calorimeter_resolution.py exists since 0.11.0, but its --shape-fit mode, whose minimizer block dropped the warnings, was added in 99d4baf4e (first released in 0.71.0)"
+    "introduced_basis": "calorimeter_resolution.py exists since 0.11.0, but its --shape-fit mode, whose minimizer block dropped the warnings, was added in 99d4baf4e (first released in 0.71.0)",
+    "fixed_basis": "fixed in a821208bd (hep-statistics R7b), first released in 0.81.0"
    }
   }
  ],

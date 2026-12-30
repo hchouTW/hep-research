@@ -1,0 +1,1653 @@
+{
+ "contract_version": "3.40.0",
+ "artifact_id": "illustrative-collider-two-level",
+ "artifact_type": "trigger-design",
+ "objective": "Structure-only encoding of a published two-level collider trigger architecture with prescale columns, scouting and parking; it is not a design and not a result.",
+ "bindings": {
+  "experiments": [],
+  "theory": []
+ },
+ "versions": {
+  "plugin": "0.92.0",
+  "contracts": "3.40.0",
+  "profiles": {}
+ },
+ "provenance": {
+  "producer_skill": "hep-measurement",
+  "created": "2026-12-27",
+  "evidence_ids": [
+   "arxiv:2006.10165",
+   "arxiv:2309.05466",
+   "arxiv:2403.16134"
+  ]
+ },
+ "inputs": [],
+ "outputs": [],
+ "status": [
+  "illustrative"
+ ],
+ "unresolved_inputs": [
+  "conditions.variables[0].low: the source names no lower end of the operating range",
+  "prescale_columns[0].prescales.hw_zero_bias: the source gives no prescale value",
+  "prescale_columns[1].prescales.hw_zero_bias: the source gives no prescale value",
+  "prescale_columns[1].prescales.hw_central_muon_setting_1: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[1].prescales.sw_displaced_muon_setting_1: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[2].prescales.hw_zero_bias: the source gives no prescale value",
+  "prescale_columns[2].prescales.hw_central_muon_setting_1: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[2].prescales.sw_displaced_muon_setting_1: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[2].prescales.hw_central_muon_setting_2: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[2].prescales.sw_displaced_muon_setting_2: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[3].prescales.hw_zero_bias: the source gives no prescale value",
+  "prescale_columns[3].prescales.hw_central_muon_setting_1: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[3].prescales.sw_displaced_muon_setting_1: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[3].prescales.hw_central_muon_setting_2: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[3].prescales.sw_displaced_muon_setting_2: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[3].prescales.hw_central_muon_setting_3: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[3].prescales.sw_displaced_muon_setting_3: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[4].prescales.hw_zero_bias: the source gives no prescale value",
+  "prescale_columns[4].prescales.hw_central_muon_setting_1: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[4].prescales.sw_displaced_muon_setting_1: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[4].prescales.hw_central_muon_setting_2: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[4].prescales.sw_displaced_muon_setting_2: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[4].prescales.hw_central_muon_setting_3: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[4].prescales.sw_displaced_muon_setting_3: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[4].prescales.hw_central_muon_setting_4: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[4].prescales.sw_displaced_muon_setting_4: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[5].intervals.instantaneous_luminosity.low: the source names no lower end of the operating range",
+  "prescale_columns[5].prescales.hw_zero_bias: the source gives no prescale value",
+  "prescale_columns[5].prescales.hw_central_muon_setting_1: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[5].prescales.sw_displaced_muon_setting_1: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[5].prescales.hw_central_muon_setting_2: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[5].prescales.sw_displaced_muon_setting_2: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[5].prescales.hw_central_muon_setting_3: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[5].prescales.sw_displaced_muon_setting_3: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[5].prescales.hw_central_muon_setting_4: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[5].prescales.sw_displaced_muon_setting_4: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[5].prescales.hw_central_muon_setting_5: the trigger is enabled in this column; the source gives no prescale value",
+  "prescale_columns[5].prescales.sw_displaced_muon_setting_5: the trigger is enabled in this column; the source gives no prescale value",
+  "graph.stages[0].budget.headroom: no headroom is stated",
+  "graph.stages[0].budget.bandwidth_Bps: not given for this stage and column",
+  "graph.stages[0].dead_time.model: not stated in the sources read",
+  "graph.stages[1].budget.headroom: no headroom is stated",
+  "graph.stages[1].budget.rate_hz: not stated in the sources read",
+  "graph.stages[1].budget.bandwidth_Bps: not given for this stage and column",
+  "graph.stages[1].dead_time.model: not stated in the sources read",
+  "graph.stages[2].budget.headroom: no headroom is stated",
+  "graph.stages[2].budget.buffer_s: not stated in the sources read",
+  "graph.stages[2].dead_time.model: not stated in the sources read",
+  "graph.streams[1].event_size_bytes: not stated in the sources read",
+  "graph.streams[4].event_size_bytes: not stated in the sources read",
+  "paths[2].prescale: the source gives no prescale value",
+  "paths[11].prescale: the source gives no prescale value",
+  "paths[12].prescale: the source gives no prescale value",
+  "paths[13].prescale: the source gives no prescale value",
+  "paths[14].prescale: the source gives no prescale value",
+  "paths[15].prescale: the source gives no prescale value",
+  "paths[16].prescale: the source gives no prescale value",
+  "paths[17].prescale: the source gives no prescale value",
+  "paths[18].prescale: the source gives no prescale value",
+  "paths[19].prescale: the source gives no prescale value",
+  "paths[20].prescale: the source gives no prescale value",
+  "paths[21].prescale: the source gives no prescale value",
+  "paths[22].prescale: the source gives no prescale value",
+  "paths[23].prescale: the source gives no prescale value",
+  "paths[24].prescale: the source gives no prescale value",
+  "paths[25].prescale: the source gives no prescale value",
+  "paths[26].prescale: the source gives no prescale value",
+  "paths[27].prescale: the source gives no prescale value",
+  "paths[28].prescale: the source gives no prescale value",
+  "paths[29].prescale: the source gives no prescale value",
+  "rate_estimate.columns[0].stages[0].or_rate_hz: not given for this stage and column",
+  "rate_estimate.columns[0].stages[0].bandwidth_Bps: not given for this stage and column",
+  "rate_estimate.columns[0].stages[1].or_rate_hz: not given for this stage and column",
+  "rate_estimate.columns[0].stages[1].bandwidth_Bps: not given for this stage and column",
+  "rate_estimate.columns[1].stages[0].or_rate_hz: not given for this stage and column",
+  "rate_estimate.columns[1].stages[0].bandwidth_Bps: not given for this stage and column",
+  "rate_estimate.columns[1].stages[1].or_rate_hz: not given for this stage and column",
+  "rate_estimate.columns[1].stages[1].bandwidth_Bps: not given for this stage and column",
+  "rate_estimate.columns[2].stages[0].or_rate_hz: not given for this stage and column",
+  "rate_estimate.columns[2].stages[0].bandwidth_Bps: not given for this stage and column",
+  "rate_estimate.columns[2].stages[1].or_rate_hz: not given for this stage and column",
+  "rate_estimate.columns[2].stages[1].bandwidth_Bps: not given for this stage and column",
+  "rate_estimate.columns[3].stages[0].or_rate_hz: not given for this stage and column",
+  "rate_estimate.columns[3].stages[0].bandwidth_Bps: not given for this stage and column",
+  "rate_estimate.columns[3].stages[1].or_rate_hz: not given for this stage and column",
+  "rate_estimate.columns[3].stages[1].bandwidth_Bps: not given for this stage and column",
+  "rate_estimate.columns[4].stages[0].or_rate_hz: not given for this stage and column",
+  "rate_estimate.columns[4].stages[0].bandwidth_Bps: not given for this stage and column",
+  "rate_estimate.columns[4].stages[1].or_rate_hz: not given for this stage and column",
+  "rate_estimate.columns[4].stages[1].bandwidth_Bps: not given for this stage and column",
+  "efficiency_plan[1].reference_path: the triggers of the reference data sets are not named",
+  "efficiency_plan[1].combination.independence_test: the source reports no test",
+  "offline_binding[2].combination.independence_test: the source reports no test"
+ ],
+ "extension": {
+  "schema": "trigger-design/1",
+  "mode": "new",
+  "conditions": {
+   "variables": [
+    {
+     "name": "instantaneous_luminosity",
+     "unit": "1e34 cm^-2 s^-1",
+     "low": "unknown",
+     "high": 2.0
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2403.16134"
+   ],
+   "notes": "Columns follow the intra-fill settings of a typical 2018 fill. The source names no lower end of the operating range."
+  },
+  "prescale_columns": [
+   {
+    "id": "start_of_fill",
+    "intervals": {
+     "instantaneous_luminosity": {
+      "low": 1.7,
+      "high": 2.0
+     }
+    },
+    "prescales": {
+     "hw_zero_bias": "unknown",
+     "hw_central_muon_setting_1": 0,
+     "sw_displaced_muon_setting_1": 0,
+     "hw_central_muon_setting_2": 0,
+     "sw_displaced_muon_setting_2": 0,
+     "hw_central_muon_setting_3": 0,
+     "sw_displaced_muon_setting_3": 0,
+     "hw_central_muon_setting_4": 0,
+     "sw_displaced_muon_setting_4": 0,
+     "hw_central_muon_setting_5": 0,
+     "sw_displaced_muon_setting_5": 0
+    },
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ],
+    "notes": "Prescale 0 states that the source enables no dedicated trigger here. The source gives no prescale value for the enabled triggers."
+   },
+   {
+    "id": "setting_1",
+    "intervals": {
+     "instantaneous_luminosity": {
+      "low": 1.5,
+      "high": 1.7
+     }
+    },
+    "prescales": {
+     "hw_zero_bias": "unknown",
+     "hw_central_muon_setting_1": "unknown",
+     "sw_displaced_muon_setting_1": "unknown",
+     "hw_central_muon_setting_2": 0,
+     "sw_displaced_muon_setting_2": 0,
+     "hw_central_muon_setting_3": 0,
+     "sw_displaced_muon_setting_3": 0,
+     "hw_central_muon_setting_4": 0,
+     "sw_displaced_muon_setting_4": 0,
+     "hw_central_muon_setting_5": 0,
+     "sw_displaced_muon_setting_5": 0
+    },
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "setting_2",
+    "intervals": {
+     "instantaneous_luminosity": {
+      "low": 1.3,
+      "high": 1.5
+     }
+    },
+    "prescales": {
+     "hw_zero_bias": "unknown",
+     "hw_central_muon_setting_1": "unknown",
+     "sw_displaced_muon_setting_1": "unknown",
+     "hw_central_muon_setting_2": "unknown",
+     "sw_displaced_muon_setting_2": "unknown",
+     "hw_central_muon_setting_3": 0,
+     "sw_displaced_muon_setting_3": 0,
+     "hw_central_muon_setting_4": 0,
+     "sw_displaced_muon_setting_4": 0,
+     "hw_central_muon_setting_5": 0,
+     "sw_displaced_muon_setting_5": 0
+    },
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "setting_3",
+    "intervals": {
+     "instantaneous_luminosity": {
+      "low": 1.1,
+      "high": 1.3
+     }
+    },
+    "prescales": {
+     "hw_zero_bias": "unknown",
+     "hw_central_muon_setting_1": "unknown",
+     "sw_displaced_muon_setting_1": "unknown",
+     "hw_central_muon_setting_2": "unknown",
+     "sw_displaced_muon_setting_2": "unknown",
+     "hw_central_muon_setting_3": "unknown",
+     "sw_displaced_muon_setting_3": "unknown",
+     "hw_central_muon_setting_4": 0,
+     "sw_displaced_muon_setting_4": 0,
+     "hw_central_muon_setting_5": 0,
+     "sw_displaced_muon_setting_5": 0
+    },
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "setting_4",
+    "intervals": {
+     "instantaneous_luminosity": {
+      "low": 0.9,
+      "high": 1.1
+     }
+    },
+    "prescales": {
+     "hw_zero_bias": "unknown",
+     "hw_central_muon_setting_1": "unknown",
+     "sw_displaced_muon_setting_1": "unknown",
+     "hw_central_muon_setting_2": "unknown",
+     "sw_displaced_muon_setting_2": "unknown",
+     "hw_central_muon_setting_3": "unknown",
+     "sw_displaced_muon_setting_3": "unknown",
+     "hw_central_muon_setting_4": "unknown",
+     "sw_displaced_muon_setting_4": "unknown",
+     "hw_central_muon_setting_5": 0,
+     "sw_displaced_muon_setting_5": 0
+    },
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "setting_5",
+    "intervals": {
+     "instantaneous_luminosity": {
+      "low": "unknown",
+      "high": 0.9
+     }
+    },
+    "prescales": {
+     "hw_zero_bias": "unknown",
+     "hw_central_muon_setting_1": "unknown",
+     "sw_displaced_muon_setting_1": "unknown",
+     "hw_central_muon_setting_2": "unknown",
+     "sw_displaced_muon_setting_2": "unknown",
+     "hw_central_muon_setting_3": "unknown",
+     "sw_displaced_muon_setting_3": "unknown",
+     "hw_central_muon_setting_4": "unknown",
+     "sw_displaced_muon_setting_4": "unknown",
+     "hw_central_muon_setting_5": "unknown",
+     "sw_displaced_muon_setting_5": "unknown"
+    },
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   }
+  ],
+  "graph": {
+   "stages": [
+    {
+     "id": "hardware",
+     "kind": "hardware",
+     "streaming": false,
+     "after": [],
+     "inputs": [
+      {
+       "name": "calorimeter trigger primitives",
+       "kind": "primitive",
+       "online_resolution": "coarse granularity and precision"
+      },
+      {
+       "name": "muon detector trigger primitives",
+       "kind": "primitive",
+       "online_resolution": "coarse granularity and precision"
+      }
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "rate_hz": 90000.0,
+      "latency_s": 4e-06,
+      "bandwidth_Bps": "unknown",
+      "evidence_ids": [
+       "arxiv:2403.16134",
+       "arxiv:2006.10165"
+      ],
+      "notes": "The 90 kHz are the constraint of 2018 operation; the readout limit is quoted as about 100 kHz. Source units kHz and microseconds."
+     },
+     "dead_time": {
+      "model": "unknown",
+      "live_fraction_target": 0.99,
+      "evidence_ids": [
+       "arxiv:2403.16134"
+      ],
+      "notes": "Approximate: one minus the largest dead time of the readout for which the thresholds are tuned. No model is given."
+     },
+     "evidence_ids": [
+      "arxiv:2403.16134",
+      "arxiv:2006.10165"
+     ]
+    },
+    {
+     "id": "software",
+     "kind": "software",
+     "streaming": false,
+     "after": [
+      "hardware"
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "rate_hz": "unknown",
+      "bandwidth_Bps": "unknown",
+      "cpu_s_per_event": 0.6,
+      "farm_cores": 30000,
+      "evidence_ids": [
+       "arxiv:2403.16134"
+      ],
+      "notes": "Both limits are quoted as approximate. The source does not say whether the time counts per core or per thread. Source unit ms."
+     },
+     "dead_time": {
+      "model": "unknown"
+     },
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ]
+    },
+    {
+     "id": "local_storage_buffer",
+     "kind": "buffer",
+     "streaming": false,
+     "after": [
+      "software"
+     ],
+     "budget": {
+      "headroom": "unknown",
+      "buffer_bytes": 500000000000000.0,
+      "buffer_s": "unknown",
+      "storage_or_downlink_Bps": 3000000000.0,
+      "averaged_over_columns": [
+       "storage_or_downlink_Bps"
+      ],
+      "evidence_ids": [
+       "arxiv:2403.16134",
+       "arxiv:2309.05466"
+      ],
+      "notes": "Weekly average over all streams, of which the source allocates 2 GB/s to parking and 1 GB/s to the core streams. While data are taken the transfer limit is 2 GB/s. The capacity is the value of the storage system in Run 2; source unit TB, taken as 1e12 bytes."
+     },
+     "dead_time": {
+      "model": "unknown"
+     },
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ],
+     "notes": "Temporary storage at the experiment site before the transfer to permanent tape storage."
+    }
+   ],
+   "streams": [
+    {
+     "id": "standard",
+     "event_content": "full detector raw data; prompt offline reconstruction, after about 48 hours",
+     "event_size_bytes": 1000000.0,
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ],
+     "notes": "Approximate; source unit MB, taken as 1e6 bytes."
+    },
+    {
+     "id": "parking",
+     "event_content": "full detector raw data, stored unprocessed on tape; offline reconstruction delayed until computing resources are free",
+     "event_size_bytes": "unknown",
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ],
+     "notes": "The source states that the event size depends linearly on the instantaneous luminosity."
+    },
+    {
+     "id": "scouting_calorimeter",
+     "event_content": "reduced: calorimeter jets, missing transverse momentum, energy density, muons and dimuon vertices reconstructed online; no raw data, no offline reconstruction",
+     "event_size_bytes": 8900.0,
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ],
+     "notes": "Source unit KB, taken as 1000 bytes."
+    },
+    {
+     "id": "scouting_particle_flow",
+     "event_content": "reduced: particle-flow candidates, jets, leptons, photons, missing transverse momentum, energy density and primary vertices reconstructed online; no raw data, no offline reconstruction",
+     "event_size_bytes": 14800.0,
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ],
+     "notes": "Source unit KB, taken as 1000 bytes."
+    },
+    {
+     "id": "scouting_validation",
+     "event_content": "scouting event content and the complete raw detector output",
+     "event_size_bytes": "unknown",
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ]
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2403.16134"
+   ]
+  },
+  "paths": [
+   {
+    "id": "hw_single_muon",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_pt",
+       "comparison": ">=",
+       "value": 22,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_station_count",
+       "comparison": ">=",
+       "value": 3,
+       "notes": "Tight quality, required of each muon of the path."
+      }
+     ]
+    },
+    "prescale": 1,
+    "probed_variables": [
+     "hardware_muon_pt",
+     "hardware_muon_station_count"
+    ],
+    "notes": "Both cuts apply to the same muon candidate.",
+    "evidence_ids": [
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "hw_dimuon_high_pt",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_leading_muon_pt",
+       "comparison": ">=",
+       "value": 15,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_subleading_muon_pt",
+       "comparison": ">=",
+       "value": 7,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_smallest_station_count",
+       "comparison": ">=",
+       "value": 2,
+       "notes": "Medium quality, required of each muon of the path."
+      }
+     ]
+    },
+    "prescale": 1,
+    "evidence_ids": [
+     "arxiv:2403.16134",
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "hw_dimuon_mass_window",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_subleading_muon_pt",
+       "comparison": ">=",
+       "value": 4.5,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_largest_abs_eta",
+       "comparison": "<=",
+       "value": 2.0
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_charge_product",
+       "comparison": "<=",
+       "value": -1,
+       "notes": "Opposite charge: the product of the two charges, in units of the elementary charge, is -1."
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_mass",
+       "comparison": ">=",
+       "value": 7,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_mass",
+       "comparison": "<=",
+       "value": 18,
+       "unit": "GeV"
+      }
+     ]
+    },
+    "prescale": "unknown",
+    "notes": "The sources state no muon quality for this path.",
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "hw_dimuon_mass",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_subleading_muon_pt",
+       "comparison": ">=",
+       "value": 4.5,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_largest_abs_eta",
+       "comparison": "<=",
+       "value": 2.0
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_charge_product",
+       "comparison": "<=",
+       "value": -1,
+       "notes": "Opposite charge: the product of the two charges, in units of the elementary charge, is -1."
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_mass",
+       "comparison": ">=",
+       "value": 7,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_smallest_station_count",
+       "comparison": ">=",
+       "value": 3,
+       "notes": "Tight quality, required of each muon of the path."
+      }
+     ]
+    },
+    "prescale": 1,
+    "evidence_ids": [
+     "arxiv:2403.16134",
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "hw_dimuon_central_collimated",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_subleading_muon_pt",
+       "comparison": ">=",
+       "value": 0,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_largest_abs_eta",
+       "comparison": "<=",
+       "value": 1.5
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_charge_product",
+       "comparison": "<=",
+       "value": -1,
+       "notes": "Opposite charge: the product of the two charges, in units of the elementary charge, is -1."
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_delta_r",
+       "comparison": "<=",
+       "value": 1.4
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_smallest_station_count",
+       "comparison": ">=",
+       "value": 3,
+       "notes": "Tight quality, required of each muon of the path."
+      }
+     ]
+    },
+    "prescale": 1,
+    "evidence_ids": [
+     "arxiv:2403.16134",
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "hw_dimuon_collimated",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_subleading_muon_pt",
+       "comparison": ">=",
+       "value": 4,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_largest_abs_eta",
+       "comparison": "<=",
+       "value": 2.5
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_charge_product",
+       "comparison": "<=",
+       "value": -1,
+       "notes": "Opposite charge: the product of the two charges, in units of the elementary charge, is -1."
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_delta_r",
+       "comparison": "<=",
+       "value": 1.2
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dimuon_smallest_station_count",
+       "comparison": ">=",
+       "value": 3,
+       "notes": "Tight quality, required of each muon of the path."
+      }
+     ]
+    },
+    "prescale": 1,
+    "evidence_ids": [
+     "arxiv:2403.16134",
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "hw_trimuon",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_leading_muon_pt",
+       "comparison": ">=",
+       "value": 5,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_subleading_muon_pt",
+       "comparison": ">=",
+       "value": 3,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_third_muon_pt",
+       "comparison": ">=",
+       "value": 3,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_trimuon_smallest_station_count",
+       "comparison": ">=",
+       "value": 2,
+       "notes": "Medium quality, required of each muon of the path."
+      }
+     ]
+    },
+    "prescale": 1,
+    "evidence_ids": [
+     "arxiv:2403.16134",
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "hw_ht",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "hardware_ht",
+     "comparison": ">=",
+     "value": 360,
+     "unit": "GeV"
+    },
+    "prescale": 1,
+    "evidence_ids": [
+     "arxiv:2403.16134",
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "hw_single_jet",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "hardware_leading_jet_pt",
+     "comparison": ">=",
+     "value": 180,
+     "unit": "GeV"
+    },
+    "prescale": 1,
+    "evidence_ids": [
+     "arxiv:2403.16134",
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "hw_dijet_mass",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_subleading_jet_pt",
+       "comparison": ">=",
+       "value": 30,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dijet_largest_abs_eta",
+       "comparison": "<=",
+       "value": 2.5
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dijet_delta_eta",
+       "comparison": "<=",
+       "value": 1.5
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_dijet_mass",
+       "comparison": ">=",
+       "value": 300,
+       "unit": "GeV"
+      }
+     ]
+    },
+    "prescale": 1,
+    "evidence_ids": [
+     "arxiv:2403.16134",
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "hw_single_photon",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "hardware_photon_pt",
+     "comparison": ">=",
+     "value": 60,
+     "unit": "GeV"
+    },
+    "prescale": 1,
+    "evidence_ids": [
+     "arxiv:2403.16134",
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "hw_central_muon_setting_1",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_pt",
+       "comparison": ">=",
+       "value": 12,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_abs_eta",
+       "comparison": "<=",
+       "value": 1.5
+      }
+     ]
+    },
+    "prescale": "unknown",
+    "notes": "Both cuts apply to the same muon candidate.",
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "hw_central_muon_setting_2",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_pt",
+       "comparison": ">=",
+       "value": 10,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_abs_eta",
+       "comparison": "<=",
+       "value": 1.5
+      }
+     ]
+    },
+    "prescale": "unknown",
+    "notes": "Both cuts apply to the same muon candidate.",
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "hw_central_muon_setting_3",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_pt",
+       "comparison": ">=",
+       "value": 9,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_abs_eta",
+       "comparison": "<=",
+       "value": 1.5
+      }
+     ]
+    },
+    "prescale": "unknown",
+    "notes": "Both cuts apply to the same muon candidate.",
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "hw_central_muon_setting_4",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_pt",
+       "comparison": ">=",
+       "value": 8,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_abs_eta",
+       "comparison": "<=",
+       "value": 1.5
+      }
+     ]
+    },
+    "prescale": "unknown",
+    "notes": "Both cuts apply to the same muon candidate.",
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "hw_central_muon_setting_5",
+    "stage": "hardware",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_pt",
+       "comparison": ">=",
+       "value": 7,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "hardware_muon_abs_eta",
+       "comparison": "<=",
+       "value": 1.5
+      }
+     ]
+    },
+    "prescale": "unknown",
+    "notes": "Both cuts apply to the same muon candidate.",
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "hw_zero_bias",
+    "stage": "hardware",
+    "class": "external",
+    "role": "unbiased",
+    "logic": {
+     "op": "external",
+     "signal": "coincidence of the two beam pick-up monitors: a crossing of proton bunches",
+     "cut_variables": []
+    },
+    "prescale": "unknown",
+    "notes": "Prescaled trigger that requires only colliding bunches; used to estimate the rate of the hardware menu.",
+    "evidence_ids": [
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "sw_isolated_muon",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "software_isolated_muon_pt",
+     "comparison": ">=",
+     "value": 24,
+     "unit": "GeV"
+    },
+    "seeds": [
+     "hw_single_muon"
+    ],
+    "prescale": "unknown",
+    "streams": [
+     "standard"
+    ],
+    "evidence_ids": [
+     "arxiv:2309.05466",
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "sw_dimuon",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "software_leading_muon_pt",
+       "comparison": ">=",
+       "value": 17,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "software_subleading_muon_pt",
+       "comparison": ">=",
+       "value": 8,
+       "unit": "GeV"
+      }
+     ]
+    },
+    "prescale": "unknown",
+    "streams": [
+     "standard"
+    ],
+    "notes": "The hardware seeds of this path are not named in the sources read.",
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "sw_scouting_dimuon",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "software_subleading_muon_pt",
+     "comparison": ">=",
+     "value": 3,
+     "unit": "GeV",
+     "notes": "At least two muons, each above the threshold; no pointing to the interaction point."
+    },
+    "seeds": [
+     "hw_single_muon",
+     "hw_dimuon_high_pt",
+     "hw_dimuon_mass_window",
+     "hw_dimuon_mass",
+     "hw_dimuon_central_collimated",
+     "hw_dimuon_collimated",
+     "hw_trimuon"
+    ],
+    "prescale": "unknown",
+    "streams": [
+     "scouting_calorimeter"
+    ],
+    "probed_variables": [
+     "software_subleading_muon_pt"
+    ],
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "sw_scouting_calorimeter_ht",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "software_calorimeter_ht",
+     "comparison": ">=",
+     "value": 250,
+     "unit": "GeV"
+    },
+    "seeds": [
+     "hw_ht"
+    ],
+    "prescale": "unknown",
+    "streams": [
+     "scouting_calorimeter"
+    ],
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "sw_scouting_particle_flow_ht",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "software_particle_flow_ht",
+     "comparison": ">=",
+     "value": 410,
+     "unit": "GeV"
+    },
+    "seeds": [
+     "hw_ht"
+    ],
+    "prescale": "unknown",
+    "streams": [
+     "scouting_particle_flow"
+    ],
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "sw_scouting_jets",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "seeds": [
+     "hw_single_jet",
+     "hw_dijet_mass"
+    ],
+    "logic": {
+     "op": "accept"
+    },
+    "prescale": "unknown",
+    "streams": [
+     "scouting_particle_flow"
+    ],
+    "notes": "The source lists no software threshold ('-'): every event of the seeds is kept.",
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "sw_scouting_photon",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "threshold",
+     "variable": "software_photon_pt",
+     "comparison": ">=",
+     "value": 200,
+     "unit": "GeV"
+    },
+    "seeds": [
+     "hw_single_photon"
+    ],
+    "prescale": "unknown",
+    "streams": [
+     "scouting_particle_flow"
+    ],
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "sw_scouting_validation",
+    "stage": "software",
+    "class": "event",
+    "role": "monitoring",
+    "seeds": [
+     "sw_scouting_dimuon",
+     "sw_scouting_calorimeter_ht",
+     "sw_scouting_particle_flow_ht",
+     "sw_scouting_jets",
+     "sw_scouting_photon"
+    ],
+    "prescale": "unknown",
+    "streams": [
+     "scouting_validation"
+    ],
+    "notes": "Subset of the scouting events, kept at a much lower rate; how the subset is chosen is not stated.",
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "sw_displaced_muon_setting_1",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "software_muon_pt",
+       "comparison": ">=",
+       "value": 12,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "software_muon_impact_parameter_significance",
+       "comparison": ">=",
+       "value": 6
+      }
+     ]
+    },
+    "seeds": [
+     "hw_central_muon_setting_1"
+    ],
+    "prescale": "unknown",
+    "streams": [
+     "parking"
+    ],
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "sw_displaced_muon_setting_2",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "software_muon_pt",
+       "comparison": ">=",
+       "value": 9,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "software_muon_impact_parameter_significance",
+       "comparison": ">=",
+       "value": 6
+      }
+     ]
+    },
+    "seeds": [
+     "hw_central_muon_setting_2"
+    ],
+    "prescale": "unknown",
+    "streams": [
+     "parking"
+    ],
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "sw_displaced_muon_setting_3",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "software_muon_pt",
+       "comparison": ">=",
+       "value": 9,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "software_muon_impact_parameter_significance",
+       "comparison": ">=",
+       "value": 5
+      }
+     ]
+    },
+    "seeds": [
+     "hw_central_muon_setting_3"
+    ],
+    "prescale": "unknown",
+    "streams": [
+     "parking"
+    ],
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "sw_displaced_muon_setting_4",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "software_muon_pt",
+       "comparison": ">=",
+       "value": 8,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "software_muon_impact_parameter_significance",
+       "comparison": ">=",
+       "value": 5
+      }
+     ]
+    },
+    "seeds": [
+     "hw_central_muon_setting_4"
+    ],
+    "prescale": "unknown",
+    "streams": [
+     "parking"
+    ],
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "sw_displaced_muon_setting_5",
+    "stage": "software",
+    "class": "event",
+    "role": "physics",
+    "logic": {
+     "op": "and",
+     "terms": [
+      {
+       "op": "threshold",
+       "variable": "software_muon_pt",
+       "comparison": ">=",
+       "value": 7,
+       "unit": "GeV"
+      },
+      {
+       "op": "threshold",
+       "variable": "software_muon_impact_parameter_significance",
+       "comparison": ">=",
+       "value": 4
+      }
+     ]
+    },
+    "seeds": [
+     "hw_central_muon_setting_5"
+    ],
+    "prescale": "unknown",
+    "streams": [
+     "parking"
+    ],
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   }
+  ],
+  "rate_estimate": {
+   "source_class": "online-monitoring",
+   "columns": [
+    {
+     "column": "setting_1",
+     "stages": [
+      {
+       "stage": "hardware",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "paths": [
+        {
+         "path": "hw_central_muon_setting_1",
+         "rate_hz": 20000.0,
+         "notes": "peak rate; source unit kHz"
+        }
+       ]
+      },
+      {
+       "stage": "software",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "paths": [
+        {
+         "path": "sw_displaced_muon_setting_1",
+         "rate_hz": 1500.0,
+         "notes": "peak rate; source unit kHz"
+        }
+       ]
+      }
+     ],
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ]
+    },
+    {
+     "column": "setting_2",
+     "stages": [
+      {
+       "stage": "hardware",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "paths": [
+        {
+         "path": "hw_central_muon_setting_2",
+         "rate_hz": 30000.0,
+         "notes": "peak rate; source unit kHz"
+        }
+       ]
+      },
+      {
+       "stage": "software",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "paths": [
+        {
+         "path": "sw_displaced_muon_setting_2",
+         "rate_hz": 2800.0,
+         "notes": "peak rate; source unit kHz"
+        }
+       ]
+      }
+     ],
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ]
+    },
+    {
+     "column": "setting_3",
+     "stages": [
+      {
+       "stage": "hardware",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "paths": [
+        {
+         "path": "hw_central_muon_setting_3",
+         "rate_hz": 32000.0,
+         "notes": "peak rate; source unit kHz"
+        }
+       ]
+      },
+      {
+       "stage": "software",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "paths": [
+        {
+         "path": "sw_displaced_muon_setting_3",
+         "rate_hz": 3000.0,
+         "notes": "peak rate; source unit kHz"
+        }
+       ]
+      }
+     ],
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ]
+    },
+    {
+     "column": "setting_4",
+     "stages": [
+      {
+       "stage": "hardware",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "paths": [
+        {
+         "path": "hw_central_muon_setting_4",
+         "rate_hz": 43000.0,
+         "notes": "peak rate; source unit kHz"
+        }
+       ]
+      },
+      {
+       "stage": "software",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "paths": [
+        {
+         "path": "sw_displaced_muon_setting_4",
+         "rate_hz": 3700.0,
+         "notes": "peak rate; source unit kHz"
+        }
+       ]
+      }
+     ],
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ]
+    },
+    {
+     "column": "setting_5",
+     "stages": [
+      {
+       "stage": "hardware",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "paths": [
+        {
+         "path": "hw_central_muon_setting_5",
+         "rate_hz": 53000.0,
+         "notes": "peak rate; source unit kHz"
+        }
+       ]
+      },
+      {
+       "stage": "software",
+       "or_rate_hz": "unknown",
+       "bandwidth_Bps": "unknown",
+       "paths": [
+        {
+         "path": "sw_displaced_muon_setting_5",
+         "rate_hz": 5400.0,
+         "notes": "peak rate; source unit kHz"
+        }
+       ]
+      }
+     ],
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ]
+    }
+   ],
+   "evidence_ids": [
+    "arxiv:2403.16134"
+   ],
+   "notes": "Peak rates of the enabled muon setting in a typical 2018 fill, measured online."
+  },
+  "efficiency_plan": [
+   {
+    "id": "single_muon_tag_and_probe",
+    "path": "hw_single_muon",
+    "method": "tag-and-probe",
+    "reference_path": "sw_isolated_muon",
+    "tag_and_probe": {
+     "tag": "isolated offline muon from preselected Drell-Yan events, matched to the muon of the isolated single-muon software path",
+     "probe": "second offline muon, separated from the tag",
+     "event_fired_by": "tag",
+     "notes": "A probe passes when a hardware muon of the triggering bunch crossing matches it."
+    },
+    "evidence_ids": [
+     "arxiv:2006.10165"
+    ]
+   },
+   {
+    "id": "scouting_dimuon_orthogonal",
+    "path": "sw_scouting_dimuon",
+    "method": "orthogonal-reference",
+    "reference_path": "unknown",
+    "combination": {
+     "built_from": "event-level-measurement",
+     "independence_assumption": "Independence of the two muons is not assumed: the source measures the efficiency of the muon pair in two dimensions, to account for correlations between the muons in the hardware algorithms.",
+     "independence_test": "unknown",
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ]
+    },
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ],
+    "notes": "The source uses data sets that are independent of the presence of muons and does not name their triggers."
+   }
+  ],
+  "offline_binding": [
+   {
+    "id": "standard_leading_muon_pt",
+    "variable": "offline_leading_muon_pt",
+    "unit": "GeV",
+    "trigger_variables": [
+     "software_leading_muon_pt"
+    ],
+    "paths": [
+     "sw_dimuon"
+    ],
+    "cut": {
+     "low": 20
+    },
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "standard_subleading_muon_pt",
+    "variable": "offline_subleading_muon_pt",
+    "unit": "GeV",
+    "trigger_variables": [
+     "software_subleading_muon_pt"
+    ],
+    "paths": [
+     "sw_dimuon"
+    ],
+    "cut": {
+     "low": 10
+    },
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   },
+   {
+    "id": "scouting_subleading_muon_pt",
+    "variable": "offline_subleading_muon_pt",
+    "unit": "GeV",
+    "trigger_variables": [
+     "software_subleading_muon_pt"
+    ],
+    "paths": [
+     "sw_scouting_dimuon"
+    ],
+    "cut": {
+     "low": 4
+    },
+    "object_multiplicity": 2,
+    "combination": {
+     "built_from": "event-level-measurement",
+     "independence_assumption": "Independence of the two muons is not assumed: the source measures the efficiency of the muon pair in two dimensions, to account for correlations between the muons in the hardware algorithms.",
+     "independence_test": "unknown",
+     "evidence_ids": [
+      "arxiv:2403.16134"
+     ]
+    },
+    "evidence_ids": [
+     "arxiv:2403.16134"
+    ]
+   }
+  ],
+  "notes": "Selected paths of the 2018 menu; the complete menu is not listed in the sources."
+ }
+}

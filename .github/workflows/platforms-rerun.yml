@@ -1,0 +1,50 @@
+# platforms-rerun: restarts the jobs of the nightly `platforms` run that GitHub never gave a machine ("The job was not
+# acquired by Runner of type hosted"), at most three times per run. It restarts nothing when any job failed for another
+# reason, so a real failure is never repeated until it passes. Only runs started by the schedule are looked at.
+# It polls instead of using the workflow_run event: what GITHUB_TOKEN starts triggers no further workflow, so a second
+# restart might never come. actions: write is needed to restart a run; nothing is checked out and no code of the
+# repository runs here.
+name: platforms-rerun
+on:
+  schedule:
+    - cron: "23 */2 * * *"  # every two hours: the nightly run often starts hours late
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  checks: read
+
+concurrency:
+  group: platforms-rerun
+  cancel-in-progress: false
+
+jobs:
+  rerun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Restart the nightly run if only missing machines stopped it
+        run: |
+          set -euo pipefail
+          read -r run attempt status conclusion age < <(gh api "repos/$GH_REPO/actions/workflows/platforms.yml/runs?event=schedule&per_page=1" \
+            -q '.workflow_runs[0] | "\(.id) \(.run_attempt) \(.status) \(.conclusion) \((now - (.created_at | fromdate)) / 3600 | floor)"')
+          echo "nightly run $run: attempt $attempt, $status, $conclusion, created $age h ago"
+          if [ "$status" != completed ] || [ "$conclusion" = success ]; then echo "nothing to restart"; exit 0; fi
+          if [ "$attempt" -ge 4 ]; then echo "three restarts used"; exit 0; fi
+          if [ "$age" -ge 48 ]; then echo "too old"; exit 0; fi
+          lost=0
+          while IFS=$'\t' read -r id name; do
+            [ "$name" = macos-complete ] && continue  # it only gathers the other jobs' records
+            if gh api "repos/$GH_REPO/check-runs/$id/annotations" -q '.[].message' | grep -q "not acquired by Runner"; then
+              echo "no machine: $name"; lost=$((lost + 1))
+            else
+              echo "stopped for another reason: $name; not restarted"; exit 0
+            fi
+          done < <(gh api "repos/$GH_REPO/actions/runs/$run/jobs?filter=latest&per_page=100" \
+            -q '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.id)\t\(.name)"')
+          if [ "$lost" -eq 0 ]; then echo "nothing to restart"; exit 0; fi
+          ${DRY_RUN:+echo would run:} gh run rerun "$run" --failed
+          echo "restart $attempt of 3 for $lost job(s)"

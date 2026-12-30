@@ -1,12 +1,12 @@
 ---
 name: hep-measurement
-description: "Use when the deliverable is the design or review of an experimental measurement in particle or astroparticle physics: estimand and observable definition, event/candidate selection and cutflows, background estimation (control regions, ABCD, sidebands), correction chains (efficiency, acceptance, exposure, live time, luminosity), the physical sources of systematic uncertainties and their evaluation plan, blinding policy, and verdict-first measurement review. For collider, fixed-target, neutrino and cosmic-ray measurements, with or without a profile. Load it first even for a quick question on a named experiment's beams or run conditions for a measurement. Not for: detector performance (hep-detector); likelihoods, limits, unfolding, combinations (hep-statistics); theory or model-vs-data comparison (hep-theory); code (hep-computing); ML (hep-ml); write-ups (hep-authoring)."
+description: "Use when the deliverable is the design or review of a particle or astroparticle physics measurement: estimand and observable definition, event/candidate selection and cutflows, joint trigger and selection design (thresholds, score cuts, what to discard within a rate or bandwidth limit), background estimation (control regions, ABCD, sidebands), correction chains (efficiency, acceptance, exposure, live time, luminosity), converting a flux from rigidity to kinetic energy per nucleon, isotope fractions from mass templates, first-harmonic anisotropy, the physical sources of systematic uncertainties and their evaluation plan, failed cross-checks, blinding policy, and verdict-first measurement review. Load it first even for a quick question on a named experiment's beams or run conditions for a measurement. Not for: detector performance (hep-detector); likelihoods, limits, unfolding, combinations (hep-statistics); theory, model-data comparison (hep-theory); code (hep-computing); ML (hep-ml); writing (hep-authoring)."
 ---
 
 # hep-measurement: measurement design and review
 
-**Owns:** experimental design, estimands, selections, backgrounds, correction chains, physical sources of systematics, their correlation evidence and evaluation plan, measurement review, blinding design advice (the blinding policy itself belongs to the collaboration).
-**Typical artifacts:** `measurement-spec` (selection, background and systematics ledgers inside it).
+**Owns:** experimental design, estimands, selections, joint trigger and selection design, backgrounds, correction chains, physical sources of systematics, their correlation evidence and evaluation plan, measurement review, blinding design advice (the blinding policy itself belongs to the collaboration).
+**Typical artifacts:** `measurement-spec` (selection, background and systematics ledgers inside it), `trigger-design`.
 **Never:** invent experiment conventions, cut values, efficiencies or resolutions; write theory derivations; encode correlations in the likelihood.
 **Correlations:** hep-measurement supplies the physical correlation evidence and a proposed scheme with its justification; hep-statistics encodes it in the likelihood and checks positive semidefiniteness.
 
@@ -46,12 +46,12 @@ description: "Use when the deliverable is the design or review of an experimenta
 | Request | Read or run |
 |---|---|
 | Any measurement question: check-first proposals, invariants, routing | [analysis guide](references/hep-measurement-guide.md) |
-| Design, triggers, optimization, blinding | [analysis design](references/analysis-design.md); `mask_blinded_bins.py` (synthetic only) |
+| Design, triggers, score cut under a rate budget, optimization, blinding | [analysis design](references/analysis-design.md), [trigger with selection](references/trigger-and-selection-design.md); `mask_blinded_bins.py` (synthetic only) |
 | Estimand, fiducial definitions, result levels | [measurements and unfolding](references/measurements-and-unfolding.md) |
 | Efficiencies, acceptance from generation, exposure, live/collection time, luminosity, POT | [correction chain](references/correction-chain.md); `acceptance_from_generation.py`, `collection_time.py` |
 | Backgrounds: control regions, ABCD, sidebands | [backgrounds](references/backgrounds.md) |
 | Physical sources of systematics, variations, scaling class | [systematics](references/systematics.md); `check_systematic_variations.py`, `systematics_table_tex.py` |
-| Normalization, signed weights, cutflows, yields | [weights and normalization](references/weights-normalization.md); `make_yield_table.py` |
+| Normalization, signed weights, prescaled data, cutflows, yields | [weights and normalization](references/weights-normalization.md); `make_yield_table.py` |
 | Histograms, efficiencies with uncertainties | [histograms and efficiencies](references/histograms-efficiencies.md) |
 | Validation, review checks, preservation | [analysis validation](references/analysis-validation.md) |
 | Review a spec or a change; deliverables | [review and artifacts](references/review-and-artifacts.md); `review_measurement_spec.py`, `review_analysis_change.py` |
@@ -67,9 +67,10 @@ Scripts in `<plugin root>/skills/hep-measurement/scripts/` (read `--help` first;
 | Need | Hand to | Artifact |
 |---|---|---|
 | Response matrix, efficiency or resolution evidence | hep-detector | `response` |
-| Likelihood, intervals, unfolding, covariance assembly | hep-statistics | `measurement-spec` + inputs |
+| Trigger rates, reference sizing, optimizer run | hep-detector | `trigger-rate-table`, `computational-run` |
+| Likelihood, intervals, turn-on fit, unfolding, covariance assembly | hep-statistics | `measurement-spec` + inputs |
 | Prediction to compare against | hep-theory | `prediction` |
-| Classifier or BDT training, working point | hep-ml | `ml-artifact` |
+| Classifier or BDT training; working point from the ROC curve alone | hep-ml | `ml-artifact` |
 | Pipeline code, partition/merge, run manifests | hep-computing | `computational-run` |
 | Write-up | hep-authoring | `communication` |
 

@@ -118,6 +118,8 @@ baseline together. There are two ways out:
   different rate), dead time (measured live time) and baseline (from random triggers of the same period). Show that the result
   does not depend on the rate.
 
+Rates, buffers and live time of a trigger designed for such periods: [trigger system design](trigger-system-design.md).
+
 In both cases events and exposure, or luminosity, must use the `same choice`: remove whole periods from both (O9), as in the
 [correction chain](../../hep-measurement/references/correction-chain.md). A veto of single events is not
 contained in the exposure: its loss must be measured separately, for example with random triggers. A veto of time windows is. Extend the window beyond the visible disturbance: baselines and

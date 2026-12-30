@@ -1,0 +1,58 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-130",
+ "published": "2026-12-27T00:00:00Z",
+ "modified": "2026-12-27T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "GATE-INCLUDED-CORRECTIONS-NOT-READ"
+ ],
+ "summary": "The comparison gate called a prediction and a measurement comparable although the plan applied a correction to the prediction that the data already contain, when the data list it only in observable.included_corrections.",
+ "affected": [
+  {
+   "paths": [
+    "contracts/comparison/gate.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      },
+      {
+       "fixed": "0.92.1"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "fixed_commit": "7d4c7359284f8fc33d5d8b433e750fc4d9710824",
+    "introduced_basis": "the gate was added in this commit with this behaviour; first release that contains it",
+    "fixed_basis": "fixed on fix/gate-included-corrections (PR #534), released in 0.92.1"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "the status 'comparable' of contracts/comparison/gate.py and of the tools that call it with a transformation plan"
+  ],
+  "bias": "the correction is applied on both sides, so the prediction is off by the size of that correction and a fit or a comparison built on the verdict inherits it; no number is written by the gate itself",
+  "trigger": "a dataset-record or measurement-spec whose observable.included_corrections names an effect that is not in its corrections[], and a plan with that effect in an apply-correction or forward-fold step; the data are at level unfolded, particle-fiducial, parton or parameter, or they state radiative_level with-radiation and the effect is radiative_correction. At other levels (top-of-atmosphere, detector, ...) the fixed gate only gives a note"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "contracts/comparison/gate.py"
+   ],
+   "how_to_recognize": "the gate output says comparable, and an effect in final_prediction_state.corrections that a step of its transformations applied is also listed in observable.included_corrections of the measurement"
+  }
+ },
+ "remedy": "Run the gate again with the fixed version. Where it reports the correction, remove the step from the plan, or compare with data without that correction.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/0eb73da1d638ea1da56befcc844a5d7a3460c26a",
+  "https://github.com/hchouTW/hep-research/commit/7d4c7359284f8fc33d5d8b433e750fc4d9710824"
+ ]
+}

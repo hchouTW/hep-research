@@ -1,6 +1,6 @@
 ---
 name: hep-statistics
-description: "Use when the deliverable is statistical inference or its diagnostics in physics: likelihoods, binned and unbinned fits, template fits, fits of model parameters to published data points with their covariance, intervals and limits (Feldman-Cousins, CLs, profile likelihood), Bayesian posteriors (priors, samplers, convergence), significance and look-elsewhere effects, low or zero counts, nuisance parameters, covariance assembly and validation, unfolding with regularization and coverage, fits that use a folded prediction, toys and Asimov datasets, goodness of fit, model comparison, combinations across datasets or experiments, PDF reweighting/profiling and PDF fits, simulator parameter calibration, RooFit/RooStats, pyhf. Load it first even for a quick limit or fit, and for inference outside v1 (global propagation fits), saying what it cannot cover. Not for: producing missing physics inputs or selections (hep-measurement, hep-detector), predictions (hep-theory); code (hep-computing)."
+description: "Use when the deliverable is statistical inference or its diagnostics in physics: likelihoods, binned and unbinned fits, template fits, trigger turn-on fits, fits of model parameters to published data points with their covariance, intervals and limits (Feldman-Cousins, CLs, profile likelihood), Bayesian posteriors (priors, samplers, convergence), significance and look-elsewhere effects, low or zero counts, nuisance parameters, covariance assembly and validation, unfolding with regularization and coverage, fits that use a folded prediction, toys and Asimov datasets, goodness of fit, model comparison, combinations across datasets or experiments, PDF reweighting/profiling and PDF fits, simulator parameter calibration, RooFit/RooStats, pyhf. Load it first even for a quick limit or fit, and for inference outside v1 (global propagation fits), saying what it cannot cover. Not for: producing missing physics inputs or selections (hep-measurement, hep-detector), predictions (hep-theory); code (hep-computing)."
 ---
 
 # hep-statistics: inference
@@ -35,7 +35,7 @@ A handed-over artifact, even for one number: first `contracts/validate.py <file>
 | Ratio with covariance | `cs/statistical_toys.py ratio-cov` (counts <= 1e5) | counts >= 1e4: `ratio-cov-analytic` |
 | Background tail from a control region | `sc/tail_extrapolation.py --input` (validated; envelope kept apart) | then `cls-limit`, `profile-cls` |
 | MCMC posterior (Bayesian) | `sc/bayes_diagnostics.py posterior` (evidence, bayes-factor), or a user's sampler then `diagnose`, then `result_artifact.py --paradigm bayesian` | SBC: `sc/bayes_calibration.py sbc` |
-| Simulator parameters (simcal) | [simcal](references/simcal.md): `sc/simcal_chain.py check`, `p4` | detector types: hep-detector |
+| Simulator parameters (simcal) | [simcal](references/simcal.md): `sc/simcal_chain.py check`, `p4` | detector types and their parameters: load hep-detector |
 | **Test, significance**: discovery | `cs/likelihood_limits.py profile-significance`; bins: `shape-significance`; ON/OFF: `sc/li_ma_significance.py` | a scan: next row |
 | Scan look-elsewhere | `sc/look_elsewhere.py brute`, `gross-vitells`; 2D: `sc/look_elsewhere_2d.py euler` | `sc/global_significance.py run` |
 | **Consistency, GoF**: counts vs fitted templates (toys) | `sc/sensitivity_and_gof.py gof` | with nuisances: `cs/likelihood_limits.py shape-gof` |
@@ -54,7 +54,7 @@ A handed-over artifact, even for one number: first `contracts/validate.py <file>
 |---|---|
 | Which core/stats tool, conventions, caps, exit codes | [core/stats guide](references/core-stats-guide.md); per module: [command reference](references/core-stats-commands.md) |
 | Hypotheses, p-values, intervals, what a result means | [inference recipes](references/inference-recipes.md), [inference reasoning](references/statistical-inference-for-physics.md) |
-| Likelihood construction, template and weighted fits | [likelihood fitting](references/likelihood-fitting.md); `covariance_fit.py`, `sweighted_fit.py` |
+| Likelihood construction, template and weighted fits; trigger turn-on | [likelihood fitting](references/likelihood-fitting.md); `covariance_fit.py`, `sweighted_fit.py`, `efficiency.py turn-on` |
 | Systematics in the likelihood: constraints, interpolation | [nuisance modeling](references/nuisance-modeling.md) |
 | pyhf, HistFactory, Combine | [statistical tools](references/statistical-tools.md); `<plugin root>/adapters/pyhf-combine/` |
 | Unfolding, regularization, coverage | [unfolding](references/unfolding.md); `<plugin root>/adapters/unfolding/` |

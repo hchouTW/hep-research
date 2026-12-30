@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-082",
  "published": "2026-12-13T00:00:00Z",
- "modified": "2026-12-13T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
  "severity": "S2",
  "ledger": [
   "GEANT4-TABLE-ASYMMETRIC-INTERVAL-HALF-SUM"
@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.39.0"
+      },
+      {
+       "fixed": "0.81.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "2d86c2f84f555682faaf8e1b123669accd6231ec",
     "fixed_commit": "f96276983153f1b143405de3e8867c438a517529",
-    "introduced_basis": "the table subcommand and its half-sum component were added by 2d86c2f84 (Geant4 program stage B2, adapter 0.4.0), first released in 0.39.0"
+    "introduced_basis": "the table subcommand and its half-sum component were added by 2d86c2f84 (Geant4 program stage B2, adapter 0.4.0), first released in 0.39.0",
+    "fixed_basis": "fixed in f96276983 with the follow-up 0f701a761 (Geant4 adapter FIX-GEANT4-ASYM), first released in 0.81.0"
    }
   }
  ],

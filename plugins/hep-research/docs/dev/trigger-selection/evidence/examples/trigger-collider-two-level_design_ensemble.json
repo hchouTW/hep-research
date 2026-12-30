@@ -1,0 +1,80 @@
+{
+ "status": [
+  "synthetic"
+ ],
+ "seeds": [
+  7000000,
+  7001999
+ ],
+ "studies": 2000,
+ "studies_without_result": [],
+ "gain": {
+  "mean": 0.232301,
+  "spread": 0.112359,
+  "relative_mean": 0.0546105,
+  "quantiles": {
+   "0.025": 0.0,
+   "0.16": 0.135573,
+   "0.5": 0.252833,
+   "0.84": 0.329983,
+   "0.975": 0.408744
+  },
+  "share_of_same_design": 0.0205,
+  "share_with_gain_and_uncertainty_zero": 0.1285,
+  "others": {
+   "mean": 0.266553,
+   "spread": 0.0731851,
+   "mean_paired_uncertainty": 0.0707201,
+   "smallest_in_paired_uncertainties": -0.849394
+  },
+  "studies_that_fail_e2": 0
+ },
+ "most_frequent_pair": {
+  "designs": "[45.0, 120.0, 49.0, 168.0] against [28.0, 130.0, 49.0, 178.0]",
+  "studies": 554,
+  "spread_of_gain": 0.0706842,
+  "mean_paired_uncertainty": 0.0680713
+ },
+ "optimism": {
+  "mean": 0.0304225,
+  "spread": 0.166444,
+  "mean_uncertainty": 0.168315
+ },
+ "budgets": {
+  "nominal": {
+   "share_that_holds": 1.0,
+   "largest use of hlt bandwidth_Bps": 0.900428,
+   "largest use of l1 rate_hz": 0.849301,
+   "largest use of hlt rate_hz": 0.640659
+  },
+  "background_rate_up": {
+   "share_that_holds": 1.0,
+   "largest use of hlt bandwidth_Bps": 0.990471,
+   "largest use of l1 rate_hz": 0.934231,
+   "largest use of hlt rate_hz": 0.704725
+  },
+  "met_scale_up": {
+   "share_that_holds": 1.0,
+   "largest use of hlt bandwidth_Bps": 0.966946,
+   "largest use of l1 rate_hz": 0.872082,
+   "largest use of hlt rate_hz": 0.677423
+  },
+  "lepton_scale_up": {
+   "share_that_holds": 1.0,
+   "largest use of hlt bandwidth_Bps": 0.908828,
+   "largest use of l1 rate_hz": 0.861826,
+   "largest use of hlt rate_hz": 0.645315
+  },
+  "met_noise_up": {
+   "share_that_holds": 1.0,
+   "largest use of hlt bandwidth_Bps": 0.940173,
+   "largest use of l1 rate_hz": 0.897114,
+   "largest use of hlt rate_hz": 0.658065
+  }
+ },
+ "added_path": {
+  "studies": 500,
+  "holds": 500,
+  "smallest_relative_figure_in_a_variation": 0.953487
+ }
+}

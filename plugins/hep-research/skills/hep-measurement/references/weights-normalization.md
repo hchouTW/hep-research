@@ -45,3 +45,69 @@ B-tag event weights can depend on both tagged and untagged jets. Untagged object
 ## Cutflows
 
 For each step, report the selection name, N, sumw, and sqrt(sumw2), separated by data/process as appropriate. Unweighted counts for nested cuts should not increase; signed yields can increase. Inspect extreme weights and negative-weight fractions before and after selections. Use a consistent histogram-flow policy. The machine-readable form of such a cutflow is `cutflow/1` (validated by `contracts/cutflow.py`; example `skills/hep-measurement/assets/cutflow.synthetic.json`; `make_yield_table.py --cutflow` renders it).
+
+## Non-collider weights
+
+For simulation thrown with a chosen spectrum and for prescaled data. The normalization of such a simulation comes from
+the generated events and the exposure, not from a cross section and a luminosity.
+
+**Generation-spectrum reweighting.** Events generated with the density `g(x)`, normalized over the generated range,
+represent a target density `t(x)` with the weight `w = t(x_true)/g(x_true)`.
+
+- Take x at the true value of the generated particle, never at the reconstructed value: a weight at the reconstructed
+  value changes the migration between bins.
+- Normalize per generated event. For particles crossing a generation surface with a flux `Phi(x)`,
+  `w = Phi(x_true) G_gen T / (N_gen g(x_true))`, with the generation factor G_gen, the live time T and all N_gen
+  generated events, also those that missed the instrument. The angular law of the generation must be that of the flux.
+  The sum of w over the selected events is then the expected count.
+- If every generated particle is forced to interact, as is usual for neutrinos, multiply w by its interaction
+  probability: the cross section times the number of targets per area along its path, when this is much smaller than 1
+  ([neutrinos](rare-event-and-neutrino-measurements.md#neutrino-measurements-flux-cross-section-and-nearfar)).
+- A test beam has no flux through a surface: normalize to the number of beam particles,
+  `w = N_beam t(x_true) / (N_gen g(x_true))`, with `t` normalized to 1 like `g`. Count N_beam and N_gen at the same
+  place, for example both on the beam trigger counter.
+- For samples i with the same surface and angular law but different ranges or spectra, use `sum_i N_i g_i(x_true)` in
+  place of `N_gen g(x_true)`, with `g_i = 0` outside the range of sample i. This counts an overlap of the ranges once.
+- Give the effective count (above, "Negative weights") per analysis bin. The value for the whole sample says little
+  about a single bin.
+- A range with `g = 0` cannot be recovered by any weight. Generate beyond the analysis range by more than the migration
+  reaches, or state the missing part.
+- If the target is the spectrum being measured, the weights depend on the result: iterate until the result is stable
+  and report the remaining change.
+
+**Generated counts.** N_gen is read from the production record, not from the selected or skimmed events; a job that kept
+no event still counts. The declaration of the generation and the acceptance per bin are in
+[acceptance from generation records](correction-chain.md#acceptance-from-generation-records), computed by
+`acceptance_from_generation.py`.
+
+**Prescales and live time per trigger.** Use one of two ways, never both: weight each event by the prescale of its
+trigger in its run, or keep unit weights and divide the exposure of that trigger by the prescale, period by period.
+At a collider the luminosity takes the place of the exposure.
+Triggers can differ in live time as well as in prescale, so each has its own exposure. When the prescale cancels in an
+efficiency: [trigger efficiency from data](analysis-design.md#trigger-efficiency-from-data). The formulas and the
+combination of several triggers:
+[prescales](../../hep-detector/references/triggers-luminosity-pileup.md#prescales) and
+[live time](../../hep-detector/references/triggers-luminosity-pileup.md#dead-time-and-live-time).
+
+**Does the weight depend on the outcome?** In an efficiency, ask what the weight knows about passing.
+
+- It does not depend on the outcome, and the efficiency is the same for all weights: the weighted ratio is unbiased.
+- Weight and efficiency depend on the same event property, as in spectrum reweighting: the ratio estimates the average
+  over the target spectrum and is biased in small samples
+  ([bias of the weighted estimator](histograms-efficiencies.md#efficiencies)).
+- The weight is set by the outcome itself. Two cases are right:
+  - the inverse of the probability that the event was recorded, for example a failing event kept by a trigger with
+    prescale d (weight d) and a passing event always kept (weight 1);
+  - a pair of weights, each the data/simulation ratio of the probability of the observed outcome: SF for passing and
+    `(1 - SF eps)/(1 - eps)` for failing, with the simulated efficiency eps. The pair keeps the expected total. For
+    eps = 0.80 and SF = 0.90 the failing weight is 1.4 and the weighted ratio is 0.72. For tagged and untagged jets:
+    [b-tagging](../../hep-detector/references/physics-objects-jets-btagging-met.md#b-tagging).
+
+  A factor applied to passing events only, with failing events left at 1, must not enter the denominator: in the same
+  example the ratio with the factor in both sums is 0.72/0.92 = 0.783 instead of 0.72. More events do not remove this
+  error.
+
+Worked example (synthetic): 1.0e6 events are generated as 1/x between 1 and 100 and weighted to `x^-2.7` in the same
+range. The bin from 50 to 100 holds 1.505e5 generated events with an effective count of 1.352e5 (90%); generated
+directly as `x^-2.7`, it would hold 896. The effective count of the whole sample is 2.55e5 (26%), because the weights
+vary by a factor 2500 over the full range but only by 3.2 inside the bin.

@@ -446,16 +446,16 @@
     "dois": [
       "10.1103/d2vf-fw3v"
     ],
-    "url": null,
+    "url": "https://journals.aps.org/prl/abstract/10.1103/d2vf-fw3v",
     "locator_text": "10.1103/d2vf-fw3v",
-    "inspire_record_id": null,
+    "inspire_record_id": "3175455",
     "arxiv_ids": [],
     "tier": 1,
     "tier_range": null,
     "tier_text": "1",
     "verification_level": "full-text",
-    "verification_note": "main article only",
-    "verification_date": "2026-09-20",
+    "verification_note": "main article and Supplemental Material (39 pages, Tables SI-SXV)",
+    "verification_date": "2026-12-29",
     "publication_date": "2026-06-17",
     "data_taking_period": {
       "start": "2011-05-19",
@@ -466,7 +466,7 @@
     "superseded_by": [],
     "supersession_note": null,
     "notes": null,
-    "verification_limitations": "Supplemental Material not opened, so per-cut definitions and many tables are missing.",
+    "verification_limitations": "Main article read on 2026-09-20 and again on 2026-12-29 (publisher PDF, CC BY 4.0); Supplemental Material read on 2026-12-29: text and Tables SI-SXV; of the figures only the data points of Figs. 3, 4 and S9 were read off, to compare them with the tables. The official CSV tables were compared number by number with Tables SI-SXI of the PDF.",
     "formal_status": "published"
   },
   {
@@ -2368,5 +2368,97 @@
     "notes": "No arXiv version in INSPIRE or the arXiv API; VizieR J/ApJ/831/18 holds only the model Tables 13-16. The erratum corrects text, Table 5 and 11 notes, Fig. 19 and Eq. (12), not Tables 7 and 8",
     "verification_limitations": "Read for the H and He spectra (Sections 1 and 3, Tables 2, 7, 8 and their notes) and the erratum; the model sections were not checked",
     "formal_status": "other-experiment"
+  },
+  {
+    "id": "ams02:S82",
+    "title": "Primary Cosmic Ray Proton Flux Measured by AMS-02 (CosPA2013, Honolulu), arXiv:1402.0467",
+    "authors": "C. Consolandi, on behalf of the AMS-02 Collaboration",
+    "year": 2014,
+    "year_text": "2014 (presented 2013-11)",
+    "dois": [],
+    "url": "https://arxiv.org/abs/1402.0467",
+    "locator_text": "arXiv:1402.0467; INSPIRE 1279896",
+    "inspire_record_id": "1279896",
+    "arxiv_ids": [
+      "1402.0467"
+    ],
+    "tier": 3,
+    "tier_range": null,
+    "tier_text": "3 (conference proceedings by an AMS author, on behalf of the Collaboration)",
+    "verification_level": "full-text",
+    "verification_note": "arXiv PDF v2 read 2026-12-28 as extracted text: Sections 2, 5 and 7 (trigger efficiency, error estimation)",
+    "verification_date": "2026-12-28",
+    "publication_date": "2014-02-06",
+    "data_taking_period": {
+      "start": "2011-05-19",
+      "end": "2013-05-19",
+      "note": "first two years"
+    },
+    "supersedes": [],
+    "superseded_by": [],
+    "supersession_note": null,
+    "notes": "PDF sha256 f9c0340aa753ffe938d4af87d5a99b42b370a244fc717a532ddccb647402f859",
+    "verification_limitations": "Proceedings; read for the trigger efficiency only. Its proton flux and errors precede the journal result (S06), which is the one to quote for the flux.",
+    "formal_status": "preliminary"
+  },
+  {
+    "id": "ams02:S83",
+    "title": "Precision measurement of the cosmic-ray electron and positron fluxes as a function of time and energy with the Alpha Magnetic Spectrometer on the International Space Station (PhD thesis, RWTH Aachen), arXiv:2006.13210",
+    "authors": "N. Zimmermann (supervisors S. Schael, C. Wiebusch)",
+    "year": 2020,
+    "year_text": "2020",
+    "dois": [
+      "10.18154/RWTH-2020-02650"
+    ],
+    "url": "https://arxiv.org/abs/2006.13210",
+    "locator_text": "arXiv:2006.13210; INSPIRE 1796260",
+    "inspire_record_id": "1796260",
+    "arxiv_ids": [
+      "2006.13210"
+    ],
+    "tier": 3,
+    "tier_range": null,
+    "tier_text": "3 (PhD thesis by an AMS author)",
+    "verification_level": "full-text",
+    "verification_note": "arXiv PDF v1 read 2026-12-28 as extracted text: Section 3.8 (pp. 40-41) and Section 4.5.2 (pp. 94-96)",
+    "verification_date": "2026-12-28",
+    "publication_date": "2020-06-22",
+    "data_taking_period": {
+      "start": "2011-05-20",
+      "end": "2017-11-12",
+      "note": "the 6.5 years of the thesis's data set"
+    },
+    "supersedes": [],
+    "superseded_by": [],
+    "supersession_note": null,
+    "notes": "PDF sha256 65b1a4d60fb1f108f920282b7dda68f7ba94996b9cd7d4816651be33bd279275",
+    "verification_limitations": "Thesis, not peer reviewed; read for the trigger and its efficiency only.",
+    "formal_status": "secondary"
+  },
+  {
+    "id": "ams02:S84",
+    "title": "Latest-result check: INSPIRE query of published AMS Collaboration papers since 2018, and all AMS records since 2025 (2026-12-29)",
+    "authors": "INSPIRE query `collaboration:\"AMS\" and date>2018 and tc:p` and `collaboration:\"AMS\" and date>=2025`, sorted mostrecent",
+    "year": 2026,
+    "year_text": "2026-12-29",
+    "dois": [],
+    "url": null,
+    "locator_text": "inspirehep.net API",
+    "inspire_record_id": null,
+    "arxiv_ids": [],
+    "tier": 1,
+    "tier_range": null,
+    "tier_text": "1 (metadata)",
+    "verification_level": "metadata-only",
+    "verification_note": null,
+    "verification_date": "2026-12-29",
+    "publication_date": null,
+    "data_taking_period": null,
+    "supersedes": [],
+    "superseded_by": [],
+    "supersession_note": null,
+    "notes": "A query result, not a paper: 22 published records since 2018 (newest PRL 136, 241002, 2026-06-17) and 11 records of any type since 2025, the same counts as on 2026-11-22 (S80)",
+    "verification_limitations": "Titles and publication info only; the conference papers were not read",
+    "formal_status": "reference"
   }
 ]

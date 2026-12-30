@@ -2,7 +2,7 @@
  "format": "hep-research-scifix-advisory/2",
  "id": "SFA-2026-080",
  "published": "2026-12-12T00:00:00Z",
- "modified": "2026-12-12T00:00:00Z",
+ "modified": "2026-12-24T00:00:00Z",
  "severity": "S2",
  "ledger": [
   "PDF-REWEIGHTING-NEFF-OVERFLOW"
@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.36.0"
+      },
+      {
+       "fixed": "0.81.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "6c7b8ea31ff6e45c3df030388f28586f67eca8f1",
     "fixed_commit": "00ed5539cfb6de3f6aacb44a12698d14d537a06e",
-    "introduced_basis": "pdf_reweighting.py and its neff function were added by 6c7b8ea31 (hadron structure phase 7, S12), first released in 0.36.0; the formula log(N / w) is unchanged from then until the fix"
+    "introduced_basis": "pdf_reweighting.py and its neff function were added by 6c7b8ea31 (hadron structure phase 7, S12), first released in 0.36.0; the formula log(N / w) is unchanged from then until the fix",
+    "fixed_basis": "fixed in 00ed5539c (hep-statistics T2-F1), first released in 0.81.0"
    }
   }
  ],

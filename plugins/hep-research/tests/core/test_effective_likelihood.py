@@ -289,7 +289,7 @@ class Toys(unittest.TestCase):
         orig, calls = tf._fit_eff_full, {"n": 0}
 
         def forced(*a, **k):
-            y, th, cov, llv, dg = orig(*a, **k)
+            y, th, cov, llv, dg = orig(*a[:7], **k)      # without the maximum already known: every start is fitted
             calls["n"] += 1
             if calls["n"] % 5 in (1, 2):
                 y = [y[0], 1e-9]

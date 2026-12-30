@@ -4,7 +4,8 @@ How a nucleus that crosses the material of an instrument is lost (survival) or t
 the instrument then counts (feed-down), and how the two corrections enter a measurement. The cross-section
 conventions (inelastic or charge-changing, targets, straight-ahead approximation, uncertainty model) are in
 `<plugin root>/skills/hep-theory/references/nuclear-cross-sections.md`; the order of the corrections in the chain is in
-`<plugin root>/skills/hep-measurement/references/correction-chain.md` ("Nuclei and isotopes"). The tool is
+`<plugin root>/skills/hep-measurement/references/correction-chain.md` ("Survival in the material", and "Nuclei and
+isotopes" for the feed-down). The tool is
 `scripts/survival_feeddown.py`.
 
 ## Survival

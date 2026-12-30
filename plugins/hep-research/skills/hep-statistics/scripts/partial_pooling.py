@@ -88,7 +88,7 @@ OPERATIONS = ("reml", "bayes")
 DEFAULT_CL = (0.68, 0.95)
 GRID = 400                  # grid points of the tau search (the multistart of the REML maximization)
 TMAX_FACTOR = 10.0          # T_max = TMAX_FACTOR * max(range of the estimates, largest standard error)
-KKT_REL = 1e-8              # |dl/dtau2| at 0 below KKT_REL * sum(w^2) / 2: weakly active (second order decides)
+KKT_REL = 1e-8              # |dl/dtau2| at 0 below KKT_REL * sum(w) / 2: weakly active (second order decides)
 GAUSS_STEPS = (1.0, 2.0)    # profile points theta_hat +- k se of the stage1-gaussian check
 TAU_SEED_OFFSET = 1 << 21   # theta_g draws use toy_seed(seed, TAU_SEED_OFFSET + g)
 MAX_GROUPS = 100_000
@@ -197,13 +197,13 @@ def reml_tau(y, s) -> dict:
         return out
     lo, hi = float(taus[max(k - 1, 0)] ** 2), float(taus[k + 1] ** 2)
     res = optimize.minimize_scalar(lambda t2: -reml_loglik(y, s2, t2), bounds=(lo, hi), method="bounded",
-                                   options={"xatol": 1e-12 * max(1.0, hi)})
+                                   options={"xatol": 1e-12 * hi})
     t2 = float(res.x)
     if -float(res.fun) < ll[k]:
         t2 = float(taus[k] ** 2)
     g0 = reml_gradient(y, s2, 0.0)
     w0 = 1.0 / s2
-    scale = 0.5 * float(np.sum(w0 * w0))
+    scale = 0.5 * float(np.sum(w0))      # the unit of g0, 1 / tau^2
     tol = KKT_REL * scale
     zero = g0 <= tol and reml_loglik(y, s2, 0.0) >= reml_loglik(y, s2, t2) - 1e-12 * max(1.0, abs(ll[k]))
     out.update(at_upper=False, at_zero=bool(zero))
@@ -421,7 +421,8 @@ def _stage1(run: Run, ctx, groups, names, par) -> Groups:
         se = math.nan
         if fit.ok:
             try:
-                cov = np.linalg.inv(mc.information(model, fit.theta, free))
+                info, units = mc.scaled_information(model, fit.theta, free)
+                cov = np.linalg.inv(info) * np.outer(units, units)
                 se = float(math.sqrt(cov[free.index(par), free.index(par)])) \
                     if cov[free.index(par), free.index(par)] > 0 else math.nan
             except np.linalg.LinAlgError:

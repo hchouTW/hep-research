@@ -1,0 +1,64 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-160",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "BACKGROUND-YIELD-ERROR-ROUNDING"
+ ],
+ "summary": "background_functions.py signal-fit and spurious-signal: with a large background and a fitted signal yield that is small against its error, the printed error of the yield was wrong with exit 0, by factors up to 8 in the inputs tried. The yields and the likelihood values were right up to about 1e8 events; above, a fit could also stop with the yield near 0 (0 instead of -40910 +- 31766 with 6.8e9 events).",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/background_families.py",
+    "skills/hep-statistics/scripts/background_functions.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "1852d04c87c0b088c77c23b7bfa0301eaba35e7d",
+    "introduced_basis": "poisson_hessian was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "a609cf584dc3d76d02a7d7ab0dc21b70b322247a",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "error of the signal yield",
+   "error columns of the spurious-signal table",
+   "pulls and significances computed from these errors",
+   "above about 1e8 events also the yield"
+  ],
+  "bias": "in both directions: 622 instead of 78 with 3e6 events; in the grid of 588 fits up to 0.2% at 1e4 events, 2.9% at 1e5, 21% at 1e6",
+  "trigger": "more than about 5e3 events in the fit range and a fitted yield close to zero"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/background_families.py",
+    "skills/hep-statistics/scripts/background_functions.py"
+   ],
+   "how_to_recognize": "a signal-fit or spurious-signal result with |yield| below 0.2 sqrt(N), N the events in the fit range, and N above 5e3; a fit reported as not converged with a Landau background in a small unit or with more than 1e7 events"
+  }
+ },
+ "remedy": "Repeat the fit with the fixed version. Up to about 1e8 events the yield does not change; recompute what uses its error.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/655dc939c007e4c3f95a19fe7021e5960f03634b",
+  "https://github.com/hchouTW/hep-research/commit/f34db672b8686a7882a427f1519fb4c0ae8db309",
+  "https://github.com/hchouTW/hep-research/commit/a609cf584dc3d76d02a7d7ab0dc21b70b322247a"
+ ]
+}

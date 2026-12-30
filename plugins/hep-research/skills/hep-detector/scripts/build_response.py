@@ -77,7 +77,7 @@ from contracts import trace  # noqa: E402
 from contracts.identity import plugin_release  # noqa: E402
 from contracts.response_adapter import fold as adapter_fold  # noqa: E402
 from contracts.response_adapter import to_validator_input  # noqa: E402
-from contracts.validate import Vocabulary, validate_artifact  # noqa: E402
+from contracts.validate import STICKY_STATUSES, Vocabulary, validate_artifact  # noqa: E402
 from core.stats.validate_response import validate_response  # noqa: E402
 from core.status import ARTIFACT_LABELS as STATUSES_ALL, add_status_argument, exit_code  # noqa: E402
 
@@ -278,9 +278,6 @@ def envelope(args, ext: dict) -> dict:
             "extension": ext}
 
 
-STICKY = ("failed", "unvalidated", "preliminary", "synthetic", "asimov", "user-supplied")
-
-
 def linked_inputs(args) -> list[dict]:
     """--input-record: artifacts the events came from (for example Geant4 run records), as inputs with sha256 and
     their status, refs relative to --project-root (default the folder of --out)."""
@@ -307,7 +304,7 @@ def linked_inputs(args) -> list[dict]:
 def labels(args) -> list[str]:
     """--status, every --also-status, and every propagating label the linked inputs carry."""
     out = [args.status] + list(args.also_status or [])
-    out += [s for i in linked_inputs(args) for s in i["status"] if s in STICKY]
+    out += [s for i in linked_inputs(args) for s in i["status"] if s in STICKY_STATUSES]
     return list(dict.fromkeys(out))
 
 

@@ -15,7 +15,7 @@ Profile `experiment:ams-02` adds AMS-02 knowledge to the core skills; it is neve
 | Specification, ledger or formal review as deliverable | `modules/methods/analysis-artifacts.md` (audit with `scripts/audit_analysis_spec.py`) |
 | Time-resolved flux or ratio, solar cycle, periodicity | `modules/periods/time-dependent-analysis.md` |
 | What AMS published, "latest", is a paper real | `modules/sources/source-policy.md`, then `evidence/index.md` |
-| Latest result per observable (checked 2026-11-22), superseded versions | `evidence/latest-results.json`, then the record it names |
+| Latest result per observable (checked 2026-12-29), superseded versions | `evidence/latest-results.json`, then the record it names |
 | Published AMS values (fluxes, ratios, per-rotation series) | `datasets/` records with `ams02:transcription`; rotations present and missing per series in `evidence/rotation-lists.json` |
 | Other experiments' data, CRDB, SSDC database | `modules/sources/cosmic-ray-databases.md` |
 | Intended behavior on sample requests | `modules/methods/worked-examples.md` |

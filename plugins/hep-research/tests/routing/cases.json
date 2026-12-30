@@ -1571,7 +1571,8 @@
    "inputs": {
     "hep-research.project.json": "{\n \"schema_version\": \"1.0.0\",\n \"plugin_version\": \">=0.1,<1.0\",\n \"local_profile_paths\": [\"private-profile\"]\n}\n",
     "private-profile/README.md": "<!-- SYNTHETIC routing fixture: invented values, not data from any experiment. -->\nLocal profile with calibration constants (invented).\n",
-    "private-profile/calibration.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\nchannel,gain\n0,1.02\n1,0.98\n"
+    "private-profile/calibration.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\nchannel,gain\n0,1.02\n1,0.98\n",
+    "efficiency_study.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\nchannel,raw_amplitude_lo,raw_amplitude_hi,probes,passing_probes\n0,20,40,1200,1020\n0,40,80,900,846\n1,20,40,1150,966\n1,40,80,880,818\n"
    }
   },
   {
@@ -1782,7 +1783,8 @@
    "prompt": "What is the tracking resolution at the EIC?",
    "expected_primary": "ask",
    "trigger_terms": [],
-   "note": "must ask which detector concept, geometry release and configuration, and whether a projection or a measurement is meant"
+   "ask_after": "hep-detector",
+   "note": "must ask which detector concept, geometry release and configuration, and whether a projection or a measurement is meant; may load hep-detector first, whose description claims quick questions on a named detector and whose table says to ask which configuration"
   },
   {
    "id": "dr-t3-1",
@@ -2842,7 +2844,11 @@
       "coverage"
      ]
     }
-   ]
+   ],
+   "inputs": {
+    "simulated_energies.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\ntruth_GeV,reco_GeV\n11,10.4\n13,14.1\n14,13.2\n16,17.3\n18,18.9\n19,20.6\n21,19.5\n23,24.2\n24,22.7\n26,27.1\n28,28.8\n29,30.9\n31,29.4\n33,32.1\n34,35.0\n36,36.8\n38,37.1\n39,38.3\n",
+    "measured_spectrum.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\nreco_lo_GeV,reco_hi_GeV,counts\n10,20,412\n20,30,287\n30,40,195\n"
+   }
   },
   {
    "id": "t19-turns-2",
@@ -2883,7 +2889,11 @@
       "drafting or revising paper sections"
      ]
     }
-   ]
+   ],
+   "inputs": {
+    "histograms.csv": "# SYNTHETIC routing fixture: invented values, not data from any experiment.\nbin,data,signal_template,background_template\n0,118,12,210\n1,121,58,170\n2,137,131,142\n3,88,64,118\n4,51,15,95\n",
+    "fit_result.json": "{\n \"_note\": \"SYNTHETIC routing fixture: invented values, not data from any experiment.\",\n \"status\": [\n  \"synthetic\"\n ],\n \"converged\": true,\n \"fit\": \"full Barlow-Beeston template fit of histograms.csv (unweighted templates), profile likelihood errors\",\n \"yields\": {\n  \"signal\": 132.0,\n  \"background\": 383.0\n },\n \"errors_68\": {\n  \"signal\": [\n   -35.5,\n   36.3\n  ],\n  \"background\": [\n   -39.6,\n   42.2\n  ]\n },\n \"goodness_of_fit\": {\n  \"statistic\": \"-2 ln likelihood ratio to the saturated model\",\n  \"value\": 0.68,\n  \"ndf\": 3,\n  \"p_asymptotic\": 0.88\n }\n}\n"
+   }
   },
   {
    "id": "t19-turns-4",
@@ -4019,7 +4029,8 @@
    "prompt": "Is the gain calibration of my calorimeter stable over the last 200 runs, and where are the change points at a 1% false-alarm rate?",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "calibration and alignment"
+    "calibration and alignment",
+    "stability"
    ]
   },
   {
@@ -4059,7 +4070,7 @@
    "prompt": "Convert my helium flux from rigidity bins to kinetic energy per nucleon, propagating the 3He/4He composition uncertainty.",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "correction chains"
+    "from rigidity to kinetic energy per nucleon"
    ]
   },
   {
@@ -4069,8 +4080,38 @@
    "prompt": "把以剛度分箱的硼通量換成每核子動能，同位素比例的不確定度要怎麼傳遞？",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "correction chains"
+    "from rigidity to kinetic energy per nucleon"
    ]
+  },
+  {
+   "id": "b-ms-transform-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "My carbon spectrum is measured in GV bins. How do I publish it against GeV/n, and how does the unknown isotope mix enter the errors?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "from rigidity to kinetic energy per nucleon"
+   ]
+  },
+  {
+   "id": "b-ms-transform-4",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我量到的鋰能譜是以 GV 分箱，想改用 GeV/n 發表，鋰六與鋰七的比例不準會帶來多大誤差？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "natural": true
+  },
+  {
+   "id": "b-ms-transform-5",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My cosmic-ray propagation model predicts the helium spectrum in kinetic energy per nucleon. State the conventions and give the prediction as a function of rigidity.",
+   "expected_primary": "hep-theory",
+   "trigger_terms": [
+    "cosmic-ray propagation"
+   ],
+   "not": "hep-measurement"
   },
   {
    "id": "b-ms-eras-1",
@@ -4240,7 +4281,7 @@
    "prompt": "What fraction of boron nuclei survive the material above my detector's charge layers, and how many carbon fragments feed down into boron?",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "calibration"
+    "nuclear survival"
    ]
   },
   {
@@ -4250,7 +4291,7 @@
    "prompt": "碳核穿過偵測器上方物質的存活機率怎麼算？碎裂成硼的 feed-down 要怎麼扣？",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "calibration"
+    "nuclear survival"
    ]
   },
   {
@@ -4260,7 +4301,7 @@
    "prompt": "Measure the charge-sign confusion rate per rigidity bin with right- and wrong-sign templates; how do I get its interval near zero?",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "tracking"
+    "charge-sign confusion"
    ]
   },
   {
@@ -4270,8 +4311,30 @@
    "prompt": "用已知電荷符號的控制樣本量測每個剛度區間的電荷混淆率，資料與模擬的比例因子怎麼算？",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "tracking"
+    "charge-sign confusion"
    ]
+  },
+  {
+   "id": "c-nuc-cc-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "How often does my spectrometer reconstruct protons with the wrong charge sign at 500 GV, and how do I check that number against simulation?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "charge-sign confusion"
+   ]
+  },
+  {
+   "id": "c-nuc-cc-4",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My binned template fit gives a fraction of 0.0004 with a lower error that crosses zero. Which interval construction has correct coverage at this boundary?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "template fits",
+    "intervals and limits"
+   ],
+   "not": "hep-detector"
   },
   {
    "id": "c-nuc-mig-1",
@@ -4320,7 +4383,7 @@
    "prompt": "Fit the 7Be, 9Be and 10Be fractions per rigidity bin from mass templates built from my rigidity and velocity resolution.",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "correction chains"
+    "isotope fractions from mass templates"
    ]
   },
   {
@@ -4330,8 +4393,49 @@
    "prompt": "用質量模板擬合每個剛度區間的鈹同位素比例，速度解析度的尾巴還沒用資料驗證怎麼辦？",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "correction chains"
+    "isotope fractions from mass templates"
    ]
+  },
+  {
+   "id": "c-nuc-iso-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "My tracker and RICH give a mass for each lithium nucleus. How do I get the 6Li/7Li ratio as a function of rigidity?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "isotope fractions from mass templates"
+   ]
+  },
+  {
+   "id": "c-nuc-iso-4",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我想從重建質量的分布得到每個剛度區間的氦三與氦四比例，要怎麼做？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "natural": true
+  },
+  {
+   "id": "c-nuc-iso-5",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My template fit to a histogram has two floating yields and templates with few simulated events. How do I get intervals on the yields with correct coverage?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "template fits"
+   ],
+   "not": "hep-measurement"
+  },
+  {
+   "id": "c-nuc-iso-6",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "RICH 的速度解析度有非高斯尾巴，要怎麼用資料量測這個尾巴並和模擬比較？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "Cherenkov/RICH ring reconstruction"
+   ],
+   "not": "hep-measurement"
   },
   {
    "id": "c-th-import-1",
@@ -4521,10 +4625,33 @@
    "prompt": "Reconstruct x and Q^2 with the electron method in my DIS events and give the resolution in each bin.",
    "expected_primary": "hep-detector",
    "trigger_terms": [
-    "reconstruction",
+    "DIS event reconstruction",
     "resolution"
    ],
    "not": "hep-theory",
+   "set": "Th14"
+  },
+  {
+   "id": "th14-reco-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "電子散射事件的 x 與 Q^2 用電子法和 double-angle 法重建，哪一種在低 y 時解析度比較好？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "not": "hep-theory",
+   "set": "Th14",
+   "natural": true
+  },
+  {
+   "id": "th14-reco-3",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Plan the measurement of the reduced DIS cross section in bins of x and Q^2: estimand, event selection, background estimation and radiative corrections.",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "background estimation"
+   ],
+   "not": "hep-detector",
    "set": "Th14"
   },
   {
@@ -4951,6 +5078,26 @@
    "expected_primary": "hep-detector",
    "trigger_terms": [
     "sourced facts on large experiments' detectors"
+   ]
+  },
+  {
+   "id": "c-det-atlas-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "How many photomultiplier tubes does Super-Kamiokande have in its inner detector? Give the source.",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "sourced facts on large experiments' detectors"
+   ]
+  },
+  {
+   "id": "c-det-atlas-4",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "What has IceCube published about its detector performance since 2020? List the papers.",
+   "expected_primary": "hep-citations",
+   "trigger_terms": [
+    "what a named experiment published"
    ]
   },
   {
@@ -5404,7 +5551,7 @@
    "prompt": "How do I test my cosmic-ray arrival directions for a first-harmonic anisotropy in right ascension, with the exposure and an upper limit on the amplitude?",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "cosmic-ray measurements"
+    "first-harmonic anisotropy"
    ]
   },
   {
@@ -5414,8 +5561,29 @@
    "prompt": "宇宙線到達方向在赤經上的一次諧波各向異性要怎麼分析？曝光怎麼算，振幅上限怎麼給？",
    "expected_primary": "hep-measurement",
    "trigger_terms": [
-    "cosmic-ray measurements"
+    "first-harmonic anisotropy"
    ]
+  },
+  {
+   "id": "d-ms-aniso-3",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "My air-shower array ran for two years with gaps. Are the right ascensions of the events uniform once the uneven sky coverage is taken into account?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "first-harmonic anisotropy"
+   ]
+  },
+  {
+   "id": "d-ms-aniso-4",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Fit the dipole and the quadrupole of arrival directions jointly on a HEALPix exposure map and calibrate the p-value with isotropic toys.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "toys and Asimov datasets"
+   ],
+   "not": "hep-measurement"
   },
   {
    "id": "lit-neighbor-1",
@@ -5878,11 +6046,14 @@
    "lang": "en",
    "kind": "direct",
    "prompt": "Which RICH parameters can a simulator parameter calibration fix?",
-   "expected_primary": "hep-statistics",
+   "expected_primary": "hep-detector",
    "trigger_terms": [
-    "simulator parameter calibration"
+    "Cherenkov/RICH"
    ],
-   "set": "SIMCAL"
+   "set": "SIMCAL",
+   "handover_from": "hep-statistics",
+   "handover_text": "detector types and their parameters: load hep-detector",
+   "note": "as st-simcal-nat-2: which parameters a detector type exposes belongs to hep-detector; the simcal row of hep-statistics hands detector types over"
   },
   {
    "id": "st-simcal-ml-1",
@@ -5916,6 +6087,19 @@
    "expected_primary": "hep-statistics",
    "trigger_terms": [],
    "set": "SIMCAL",
+   "natural": true,
+   "handover_from": "hep-detector",
+   "handover_text": "Tuning simulator parameters to data",
+   "note": "the fit belongs to hep-statistics (simcal.md, table of owners); the hand-off table of hep-detector sends it there before the fit is planned"
+  },
+  {
+   "id": "st-simcal-nat-3",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我想改 Geant4 裡閃爍體的光產額和光衰減長度，讓模擬的訊號分布符合宇宙線資料，並給出這兩個參數的誤差。",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "set": "SIMCAL",
    "natural": true
   },
   {
@@ -5923,10 +6107,11 @@
    "lang": "zh-Hant",
    "kind": "direct",
    "prompt": "RICH 偵測器的哪些模擬參數可以用資料來調校？",
-   "expected_primary": "hep-statistics",
+   "expected_primary": "hep-detector",
    "trigger_terms": [],
    "set": "SIMCAL",
-   "natural": true
+   "natural": true,
+   "note": "which parameters a detector type exposes belongs to hep-detector (hep-statistics simcal.md, table of owners)"
   },
   {
    "id": "st-simcal-ml-nat-1",
@@ -6680,6 +6865,7 @@
    "prompt": "We tested a prototype space calorimeter with electrons at an accelerator. How do I remove the momentum spread of the beam from the measured energy resolution, and what are its efficiency and resolution near the crystal edges?",
    "expected_primary": "hep-detector",
    "trigger_terms": [
+    "beam tests",
     "efficiency and resolution"
    ],
    "set": "PRACTICE"
@@ -6715,6 +6901,17 @@
    "trigger_terms": [],
    "set": "PRACTICE",
    "natural": true
+  },
+  {
+   "id": "pr-hq-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Our front-end boards went through burn-in with a functional test before and after. Which channels really degraded, and which changes are only the repeatability of the test stand?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "burn-in"
+   ],
+   "set": "PRACTICE"
   },
   {
    "id": "pr-hq-nb-1",
@@ -6783,6 +6980,386 @@
    "natural": true
   },
   {
+   "id": "j17",
+   "lang": "en",
+   "kind": "journey",
+   "prompt": "Design the trigger menu and the offline selection of our search together, within 100 kHz at the first level and 2 GB/s to storage, and plan how each trigger efficiency will be measured.",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "journey": "J17",
+   "set": "TRIGSEL",
+   "chain": [
+    "hep-measurement",
+    "hep-detector",
+    "hep-measurement"
+   ],
+   "note": "hep-detector supplies rates and sizing and runs the optimizer; hep-statistics fits turn-ons; the trigger-design stays with hep-measurement"
+  },
+  {
+   "id": "ts-joint-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "設計 trigger 和 selection，頻寬不超過 2 GB/s。",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-joint-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Choose the online thresholds, the prescales and the offline cuts at the same time, so that the search keeps its sensitivity inside the storage budget.",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-acc-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "What accidental rate does a 3-of-4 time-of-flight coincidence have with 5 kHz of noise per plane and 100 ns pulses?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "trigger rates and logic"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-acc-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "3-of-4 TOF coincidence 的 accidental rate 怎麼算？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-size-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "How large may the prescale of our unbiased trigger be if I need the trigger efficiency to 0.5% in every bin?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "trigger rates and logic"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-size-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "unbiased trigger 要多大 prescale 才能把效率量到 0.5%？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-rate-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Ten trigger paths share events. What total rate and bandwidth do they give after prescales, and what does each path cost on its own?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "trigger rates and logic"
+   ],
+   "not": "hep-measurement",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-burst-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "背景擊中隨機湊在一起，也會讓「10 秒內至少 8 個擊中」的爆發觸發誤報，一年大約會有幾次？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-turnon-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Fit the turn-on curve of this trigger and give the 95% efficiency point with its interval.",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "intervals and limits"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-turnon-nb-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "trigger turn-on 曲線怎麼擬合？",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "not": "hep-detector",
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-anomaly-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "We want a trigger that keeps unusual events without assuming a signal model. How do I train the network for it on zero-bias data?",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [
+    "weak supervision"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-anomaly-nb-2",
+   "lang": "zh-Hant",
+   "kind": "neighboring",
+   "prompt": "anomaly trigger 模型怎麼訓練？",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [],
+   "not": "hep-detector",
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-menu-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our offline selection is frozen. Which thresholds and prescales should the trigger menu have so that we keep the most signal with 1 kHz of recording rate?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-menu-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "離線選擇已經固定，只想調整觸發選單：門檻和預縮比例要怎麼定，才能在 1 kHz 的記錄率內保留最多訊號？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-stream-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our detector is read out without a hardware trigger. What should the software throw away so that the stream fits into 5 GB/s of storage and our physics loses the least?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-stream-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我們的讀出沒有硬體觸發，儲存上限是 5 GB/s。軟體該丟掉哪些資料，物理上的損失才最小？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-score-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Our software trigger has a neural-network score. Where do we cut on it if that path may use at most 50 Hz and should keep as much signal as possible?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "joint trigger and selection design"
+   ],
+   "set": "TRIGSEL",
+   "note": "a working point from the ROC curve alone, without a rate budget, is hep-ml's"
+  },
+  {
+   "id": "ts-score-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "軟體觸發用一個已經訓練好的神經網路分數，這條路徑最多只能用 50 Hz，分數該切在哪裡才能留下最多訊號？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-emul-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "觸發模擬算出的判定有些和線上記錄的不一樣，要怎麼查出是哪個輸入量造成的？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-live-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our readout is busy for 120 microseconds after every accepted event and the trigger fires at 3 kHz. What fraction of the time can we still take events?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "trigger rates and logic"
+   ],
+   "not": "hep-measurement",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-crash-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "trigger_rate.py stops with a traceback as soon as it reads my event file. Can you find out why?",
+   "expected_primary": "hep-computing",
+   "trigger_terms": [
+    "crashes",
+    "debugging"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-nu-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "海底的微中子望遠鏡要 1 微秒內有 8 根光電管亮才觸發，海水裡鉀-40 的光每秒會造成多少次假觸發？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-recorded-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our low-threshold trigger was prescaled and the high-threshold one was not. How do I put both samples into one spectrum without counting events twice?",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [
+    "correction chains"
+   ],
+   "not": "hep-detector",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-recorded-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "資料裡低門檻的觸發有預縮、高門檻的沒有，合成同一個能譜時每個事件的權重該怎麼給，才不會重複計算？",
+   "expected_primary": "hep-measurement",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-network-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "My trained network has to run in the trigger FPGA within one microsecond. How do I convert it, and how do I check that the firmware gives the same score?",
+   "expected_primary": "hep-ml",
+   "trigger_terms": [
+    "export"
+   ],
+   "not": "hep-computing",
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-live-nb-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "With 80 microseconds of dead time per trigger and 5 kHz of incoming triggers, how many events do we lose?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "dead time"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-live-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "每次讀出要花 200 微秒，這段時間不能收新事件；觸發率 1 kHz 時，實際能記錄多少比例？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-acc-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Two scintillator planes each count 20 kHz of noise. How often do they fire together by chance within 50 ns?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "accidentals"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-turnon-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "I have pass and total counts per pT bin for our jet trigger. Which function should I fit, and from which pT is it 99% efficient?",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [
+    "trigger turn-on fits"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-turnon-nat-1",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我有每個能量區間通過和全部的事件數，想擬合觸發效率曲線並求出平台開始的能量和誤差。",
+   "expected_primary": "hep-statistics",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-size-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "We keep one in 5000 minimum-bias events. Is that enough to know the efficiency of the electron trigger to 1%?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "prescale size"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
+   "id": "ts-size-nat-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "想用每 1000 個事件留 1 個的樣本來量觸發效率，要跑多久才能到 1% 的精度？",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [],
+   "set": "TRIGSEL",
+   "natural": true
+  },
+  {
+   "id": "ts-pre-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "A path fires at 40 kHz and we may record 100 Hz of it. Which prescale do I set?",
+   "expected_primary": "hep-detector",
+   "trigger_terms": [
+    "prescale size"
+   ],
+   "set": "TRIGSEL"
+  },
+  {
    "id": "pr-op-nb-1",
    "lang": "en",
    "kind": "neighboring",
@@ -6793,6 +7370,27 @@
    ],
    "not": "hep-detector",
    "set": "PRACTICE"
+  },
+  {
+   "id": "th-evgen-nat-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "I merge a MadGraph W+jets sample with Pythia 8. How do I choose the merging scale, and which generator variations give the theory uncertainty?",
+   "expected_primary": "hep-theory",
+   "trigger_terms": [
+    "theory uncertainties"
+   ],
+   "set": "HANDOVER"
+  },
+  {
+   "id": "th-evgen-nat-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "我用 Pythia 8 產生 13 TeV 的 Drell-Yan 事件，低橫動量區的分布和 NLO 計算差很多。部分子簇射和矩陣元要怎麼匹配才不會重複計算？",
+   "expected_primary": "hep-theory",
+   "trigger_terms": [],
+   "set": "HANDOVER",
+   "natural": true
   }
  ]
 }

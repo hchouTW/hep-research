@@ -1,0 +1,165 @@
+{
+ "truth": [
+  0.04628495567713689,
+  0.14545162683159926,
+  0.34332115433803445,
+  0.6153152635052742,
+  0.8467523136618778,
+  0.9563463081679635,
+  0.9787019710626308,
+  0.9799891179544284,
+  0.9799999977283494,
+  0.9800000000000004
+ ],
+ "expected_probes": [
+  1169.0871025416934,
+  1112.8328825948224,
+  1157.5434104404721,
+  1153.692220304164,
+  1146.8437535179175,
+  1179.3861856989251,
+  1155.4027139324949,
+  1147.3972706798013,
+  1174.436036295076,
+  1118.5299391461485
+ ],
+ "smallest_expected_count": 22.370598782922492,
+ "nominal": {
+  "loss_per_interaction": 0.0,
+  "slices_left": 0.9999999999999996,
+  "shift_by_bin_in_sigma": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "mean_shift": 0.0,
+  "power_closed_form": 0.0005009369137857222,
+  "check_difference_expected": 0.0,
+  "check_sigma": 0.003868787823146373,
+  "check_shift_in_sigma": 0.0,
+  "check_z_spread": 0.9794827681301678,
+  "flagged": 39,
+  "replicas": 4000,
+  "unreduced": {
+   "mean_pull": 0.007197924889878095,
+   "mean_pull_error": 0.004976709589814159,
+   "width": 0.9977544904676616,
+   "largest_correlation": 0.031462697845058625,
+   "coverage": 0.714225,
+   "power_from_ensemble": 0.0014336542147870006,
+   "gates_failed": 0,
+   "gates": 20
+  },
+  "injected": {
+   "mean_pull": 0.005113624479834017,
+   "mean_pull_error": 0.004942016753673631,
+   "width": 0.9987075217632929,
+   "largest_correlation": 0.03676059402515738,
+   "coverage": 0.71915,
+   "power_from_ensemble": 0.0009779702620808135,
+   "gates_failed": 0,
+   "gates": 20
+  }
+ },
+ "weak": {
+  "loss_per_interaction": 0.007,
+  "slices_left": 0.9680239813398023,
+  "shift_by_bin_in_sigma": [
+   0.16586542412837985,
+   0.2536344842123638,
+   0.33968735400273187,
+   0.36690821487148684,
+   0.30256882392759915,
+   0.14676194875699092,
+   0.016434736025077522,
+   0.00020069298884998842,
+   6.076268053384248e-08,
+   -1.0437801903892006e-13
+  ],
+  "mean_shift": 0.15920617396760559,
+  "power_closed_form": 0.999935906638395,
+  "check_difference_expected": 0.0018118756003883366,
+  "check_sigma": 0.003901139903411869,
+  "check_shift_in_sigma": 0.4644477371354208,
+  "check_z_spread": 0.9872411478873565,
+  "flagged": 55,
+  "replicas": 4000,
+  "unreduced": {
+   "mean_pull": 0.16116652235263382,
+   "mean_pull_error": 0.004987634035354206,
+   "width": 1.0110785123608008,
+   "largest_correlation": 0.05172543756632931,
+   "coverage": 0.70335,
+   "power_from_ensemble": 0.9999569596825583,
+   "gates_failed": 20,
+   "gates": 20
+  },
+  "injected": {
+   "mean_pull": 0.004584928926317862,
+   "mean_pull_error": 0.004931802201909188,
+   "width": 1.0088904193544896,
+   "largest_correlation": 0.034418278270323864,
+   "coverage": 0.7121,
+   "power_from_ensemble": 0.0008823269246307023,
+   "gates_failed": 0,
+   "gates": 20
+  }
+ },
+ "strong": {
+  "loss_per_interaction": 0.14,
+  "slices_left": 0.5543313407290626,
+  "shift_by_bin_in_sigma": [
+   2.7218486845353005,
+   3.98766492902844,
+   5.031235637945489,
+   5.015329464904916,
+   3.73907543144125,
+   1.6050316157256064,
+   0.15486277540871363,
+   0.001576168874701934,
+   3.754085554784525e-07,
+   -1.1847916036434382e-13
+  ],
+  "mean_shift": 2.2256625083272854,
+  "power_closed_form": 1.0,
+  "check_difference_expected": 0.033621536044152564,
+  "check_sigma": 0.004581679440372242,
+  "check_shift_in_sigma": 7.338255869210474,
+  "check_z_spread": 0.9839966245575338,
+  "flagged": 4000,
+  "replicas": 4000,
+  "unreduced": {
+   "mean_pull": 2.225983077203672,
+   "mean_pull_error": 0.004951427255448901,
+   "width": 2.259148484022213,
+   "largest_correlation": 0.046117564829688956,
+   "coverage": 0.33405,
+   "power_from_ensemble": 1.0,
+   "gates_failed": 20,
+   "gates": 20
+  },
+  "injected": {
+   "mean_pull": -0.002659694208011918,
+   "mean_pull_error": 0.005028029001734471,
+   "width": 1.010758429308899,
+   "largest_correlation": 0.03537496824103644,
+   "coverage": 0.71615,
+   "power_from_ensemble": 0.0008080548268352754,
+   "gates_failed": 0,
+   "gates": 20
+  }
+ },
+ "binomial_gates": {
+  "gates": 2000,
+  "unreduced_failed": 4,
+  "injected_failed": 4,
+  "either_failed": 8
+ }
+}

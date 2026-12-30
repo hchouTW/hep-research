@@ -30,14 +30,14 @@ CASE_J45 = {"background": [100.0] * 10, "observed": [102, 111, 126, 127, 86, 29,
             "g_range": [-2.0, 5.0]}
 
 
-def interval(doc, how, toys, points, seed, ensemble="conditional-fixed-aux"):
+def interval(doc, how, toys, points, seed, ensemble="conditional-fixed-aux", level=0.95):
     with tempfile.TemporaryDirectory() as work:
         p = Path(work) / "in.json"
         p.write_text(json.dumps(doc))
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             code = rs.main(["interference-interval", "--input", str(p), "--construction", how, "--toys", str(toys),
-                            "--seed", str(seed), "--points", str(points), "--ensemble", ensemble])
+                            "--seed", str(seed), "--points", str(points), "--ensemble", ensemble, "--cl", str(level)])
     return code, json.loads(buf.getvalue())
 
 
@@ -77,6 +77,27 @@ class OuterEnds(unittest.TestCase):
         (a, c), = out["allowed_branches"]
         (a2, c2), = out["allowed_branches_outer"]
         self.assertTrue(a2 <= inside[0] < a and c < inside[1] <= c2, (a2, a, inside, c, c2))
+
+    def test_ends_printed_by_feldman_and_cousins(self):
+        """Oracle (published): the intervals for the mean of a Poisson count without background printed by Feldman and
+        Cousins (arXiv:physics/9711021v2, Table IV, 90 % C.L., p. 37, and Table VI, 95 % C.L., p. 38, column b = 0).
+        One bin, nu = n0 (1 + g) >= 0 (S negligible), n0 observed, so the printed mean mu is g = mu / n0 - 1. The step
+        of the grid is chosen from the printed ends only, so that each lies in the outer half of a step (where the old
+        outer value left it out) with the next values clear of the level. Both ends must lie inside the outer range and
+        beyond the accepted values; negative control: they lie outside the range of half a step."""
+        for n0, level, low, high, step, count in ((10, 0.90, 5.50, 16.50, 4.5, 4), (5, 0.95, 1.84, 11.26, 7.0, 3)):
+            doc = {"background": [float(n0)], "observed": [n0], "signal": [1e-6], "interference": [float(n0)],
+                   "g_range": [-1.0, count * step / n0 - 1.0]}
+            code, out = interval(doc, "fc", 200, count + 1, 17, level=level)
+            with self.subTest(n0=n0, level=level):
+                self.assertEqual(code, 0, out)
+                (a, c), = out["allowed_branches"]
+                (a2, c2), = out["allowed_branches_outer"]
+                ends = (low / n0 - 1.0, high / n0 - 1.0)
+                grid = [r["g"] for r in out["rows"]]            # the tool adds g = 0 to the equal steps
+                below, above = max(g for g in grid if g < a), min(g for g in grid if g > c)
+                self.assertTrue(ends[0] < 0.5 * (below + a) and 0.5 * (c + above) < ends[1], (a, c, ends))
+                self.assertTrue(a2 <= ends[0] and ends[1] <= c2, (a2, c2, ends))
 
     def test_case_j_beyond_the_excluded_interval(self):
         """Data at g = 4.5, on the values of the default grid from -0.075: 4.60 is accepted and 4.62 is

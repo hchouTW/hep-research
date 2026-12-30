@@ -481,7 +481,7 @@ class RefusalsAndFailures(unittest.TestCase):
 
     def test_hessian_not_positive_definite_refuses(self):
         model = quadratic(cov_from(SIG, CORR_MIXED))
-        with mock.patch.object(TOOL.Engine, "covariance", lambda self, x, frozen=(): (None, list(self.free))):
+        with mock.patch.object(TOOL.Engine, "covariance", lambda self, x, frozen=(), watch=None: (None, list(self.free))):
             for out in (run_impacts(model), run_breakdown(model)):
                 item = ledger(out)["hessian-pd"]
                 self.assertEqual((item["result"], item["action"]), ("fail", "none"))

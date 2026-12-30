@@ -345,6 +345,14 @@ class Scans(unittest.TestCase):
         self.assertEqual(mixing["result"], "pass")                 # dm2 undefined at zero mixing: no edge warning
         self.assertTrue(all(r["accepted"] for r in glo["rows"] if r["sin2_2theta"] == 0.0))
 
+    def test_toy_p_value_counts_the_data_as_one_toy(self):
+        """(k + 1) / (n + 1) (NEYMAN-TOY-P-VALUE): k / n under-covers for a finite number of toys. The raster takes its
+        p-values from core/stats/intervals.py neyman_grid (tests/core/test_neyman_toy_p_value.py)."""
+        _, out = cli("global-scan", self.DOC, *self.ARGS)
+        for r in out["rows"]:
+            self.assertAlmostEqual(r["p"], (r["k"] + 1) / (r["n"] + 1), delta=1e-12)
+            self.assertEqual(r["accepted"], r["p"] > 1.0 - out["cl"])
+
     def test_global_scan_determinism(self):
         _, a = cli("global-scan", self.DOC, *self.ARGS)
         _, b = cli("global-scan", self.DOC, *self.ARGS)
@@ -535,10 +543,10 @@ class MassOrderingToys(unittest.TestCase):
         doc, mu_no, mu_io = ordering_input()
         real = O._fit_hyp
 
-        def flaky(model, exp, dataset):
+        def flaky(model, exp, dataset, look=None):
             if dataset is not None and isinstance(dataset["observed"][0], int) and dataset["observed"][0] % 7 == 0:
                 return iv.Fit(model.init(), math.inf, False, ["injected"])
-            return real(model, exp, dataset)
+            return real(model, exp, dataset, look)
         from core.stats import intervals as iv
         args = SimpleNamespace(toys=60, seed=47, ensemble="plug-in")
         with mock.patch.object(O, "_fit_hyp", flaky):

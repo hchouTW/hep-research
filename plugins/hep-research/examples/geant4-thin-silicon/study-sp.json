@@ -41,7 +41,8 @@
     "Cbar": 4.4355,
     "delta0": 0.14
    },
-   "reference_source": "PDG Atomic and Nuclear Properties, silicon, 2024 edition: density 2.329 g/cm3, A 28.0855(3) g/mol (Z/A = 14/28.0855), I 173.0 eV, Sternheimer coefficients a, k, x0, x1, Cbar, delta0 from the header of MUE/muE_silicon_Si.txt (refdata/pdg-silicon-2024.json); never from the Geant4 material dump",
+   "radiation_length_mm": 93.69,
+   "reference_source": "PDG Atomic and Nuclear Properties, silicon, 2024 edition: density 2.329 g/cm3, A 28.0855(3) g/mol (Z/A = 14/28.0855), I 173.0 eV, Sternheimer coefficients a, k, x0, x1, Cbar, delta0 from the header of MUE/muE_silicon_Si.txt (refdata/pdg-silicon-2024.json), radiation length 21.82 g/cm2 / 2.329 g/cm3 (PDG 2024, core/constants/data/elements-ciaaw-pdg-2024.json); never from the Geant4 material dump",
    "reference_origin": "independent"
   }
  ],

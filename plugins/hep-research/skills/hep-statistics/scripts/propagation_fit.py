@@ -340,6 +340,8 @@ NOMINAL = 0.6827
 # EDM_TOL_BASE, NOISE_* and RESPONSE_SURFACE_* below are copies of fit_diagnostics' constants (R7c): fit_diagnostics
 # reads its own, so patching these copies changes nothing; patch core.stats.fit_diagnostics instead
 EDM_TOL_BASE = _fd.EDM_TOL  # core/stats/fit_diagnostics.py EDM_TOL (1e-5, checked equal in the tests); never loosened
+PROFILE_DOUBLINGS = 60      # step doublings of a profile scan before its end is reported as not reached
+VERDICT_STEP = 0.02         # difference step of the verdict, in conditional sigma, for a parameter without a stated step
 EXACT_FLAT = 1e-8           # eigenvalue ratio of an exactly flat direction (held for the convergence verdict)
 NU_BOUNDS = (1e-3, 10.0)    # multipliers of components
 # noise-aware convergence (optimizer.noise, K1; VALIDATION.md CRPROP-K1): EDM <= max(EDM_TOL, k x sigma of -2 ln L)
@@ -1452,6 +1454,7 @@ def _gate(ds: Dataset, pred: dict, labels, plan: dict, registry_entry, point_key
     return {"dataset": ds.name, "comparable": True, "status": res.get("status"),
             "carried_statuses": res.get("carried_statuses") or [],
             "run_record_not_compared": {k: pp[k] for k in run_record_keys if k in pp},
+            **({"notes": res["notes"]} if res.get("notes") else {}),
             **({"bin_semantics_aligned": aligned} if aligned else {})}
 
 
@@ -1716,12 +1719,11 @@ class Model:
         return names, scales, bounds
 
     def steps(self, names):
-        """Difference steps in the fit coordinates of names, or None when no parameter states one (then the
-        optimizer's own steps and 1e-4 x max(1, |t|) are used, as for a provider without numerical noise)."""
+        """Difference steps in the fit coordinates of names that the user states, or None when no parameter states one
+        (then the optimizer's own steps and those of _verdict_steps are used, as for a provider without numerical
+        noise)."""
         given = [self.params[n]["step"] for n in names]
-        if all(g is None for g in given):
-            return None
-        return [g for g in given]
+        return None if all(g is None for g in given) else given
 
     def values(self, names, scales, t, fixed) -> dict:
         """Natural values at fit coordinates t; a value that leaves the domain only by the rounding of exp(ln p) is set
@@ -1834,11 +1836,12 @@ def _whitened_jacobian(model, names, scales, t, fixed, nu, step=1e-4, bounds=Non
     k = len(names)
     bounds = bounds or model.coords(names)[2]
     stated = list(steps) if steps is not None else (model.steps(names) or [None] * k)
+    default = [step * (max(1.0, abs(x)) if s == "log" else u) for s, u, x in zip(scales, _axis_units(scales, bounds), t)]
     comps0 = model.ev.components(model.values(names, scales, t, fixed))
     mult = _multipliers(model, nu)
     cols = []
     for i in range(k):
-        h = stated[i] if stated[i] is not None else step * max(1.0, abs(t[i]))
+        h = stated[i] if stated[i] is not None else default[i]
         tp, tm = list(t), list(t)
         tp[i] = min(t[i] + h, bounds[i][1])
         tm[i] = max(t[i] - h, bounds[i][0])
@@ -1880,6 +1883,34 @@ def _difference_jacobian(fun, steps, lo, hi):
             cols.append((fun(tp) - f0) / h)
         return np.array(cols).T
     return jac
+
+
+def _axis_units(scales, bounds) -> list:
+    """Unit of each fit coordinate: the width of the domain for a linear axis (a D0 in cm^2/s and a potential in MV have
+    no size of their own), 1 for a log axis."""
+    return [1.0 if s == "log" else b - a for s, (a, b) in zip(scales, bounds)]
+
+
+def _solve(resid, t0, lo, hi, steps, scales, **options):
+    """optimize.least_squares (trf) in the units of _axis_units: a linear axis counts from its lower end in widths of its
+    domain, where the optimizer's own difference steps fit whatever the unit; the result is in the coordinates of t0.
+    With a stated step for every parameter the axes stay as they are (the steps are the user's)."""
+    lo, hi, t0 = (np.asarray(v, dtype=float) for v in (lo, hi, t0))
+    linear = np.array([s != "log" for s in scales], dtype=bool)
+    if steps is not None and all(h is not None for h in steps):
+        linear[:] = False
+    origin, unit = np.where(linear, lo, 0.0), np.where(linear, hi - lo, 1.0)
+
+    def fun(y):
+        return resid(np.clip(origin + unit * y, lo, hi) if linear.any() else y)
+    low, high = (lo - origin) / unit, (hi - origin) / unit
+    if steps is not None:
+        steps = [None if h is None else h / u for h, u in zip(steps, unit)]
+    res = optimize.least_squares(fun, (t0 - origin) / unit, jac=_difference_jacobian(fun, steps, low, high),
+                                 bounds=(low, high), method="trf", x_scale="jac", **options)
+    if linear.any():
+        res.x, res.jac = np.clip(origin + unit * res.x, lo, hi), res.jac / unit
+    return res
 
 
 def _central_jacobian(fun, steps, lo, hi):
@@ -2211,10 +2242,8 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
                     f"-2 ln L {search_rec['predicted_decrease']:.3g} <= {SEARCH_STOP_DECREASE}; the verdict judges its "
                     "point")
         else:
-            res = optimize.least_squares(resid, t_start, jac=_difference_jacobian(resid, jac_steps, lo, hi),
-                                         bounds=(lo, hi), method="trf", x_scale="jac",
-                                         max_nfev=opt["max_iterations"], xtol=1e-12, ftol=1e-12,
-                                         gtol=1e-10)
+            res = _solve(resid, t_start, lo, hi, jac_steps, scales, max_nfev=opt["max_iterations"], xtol=1e-12,
+                         ftol=1e-12, gtol=1e-10)
             t_hat, jac, stop = res.x, res.jac, str(res.message)
             if steps is not None:
                 t_hat = _snap_to_bounds(nll, t_hat, steps, lo, hi)
@@ -2224,7 +2253,7 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
         degenerate = []
         if names:
             cond, eig, degenerate, keep = fisher_screen(F, names, span)
-            held = _exactly_flat(F)
+            held = _exactly_flat(_in_units(F, span)[0])
             for n in opt.get("hold") or ():   # F1C-R10: coordinates held for the verdict by declaration
                 if n not in names:
                     raise FitInputError(f"optimizer.hold: {n!r} is not a free parameter of family {family['name']!r}")
@@ -2251,6 +2280,8 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
             t_hat = np.asarray(verdict.pop("x"), dtype=float)
             polish = 0
         else:
+            if noise_cfg is None and names:
+                v_steps = _verdict_steps(steps, jac, t_hat, lo, hi)
             verdict = _verdict(nll, t_hat, bounds, held, v_steps, polish, **v_kw) if names else {
                 "status": "converged", "reasons": [], "judged": [], "held": [], "at_bound": [], "kkt": []}
         if polish and "x" in verdict:   # optimizer.polish_steps (F1): the verdict judged the polished point
@@ -2294,7 +2325,7 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
     model.ev.barrier("fisher")
     if k and model.has_priors():
         Ffull[:k, :k] += model.prior_fisher(names, scales, t_hat)
-    cov_full, flat_mask = _pinv_kept(Ffull)
+    cov_full, flat_mask = _pinv_kept(Ffull, hi - lo)
     n_free_nu = model.n_nu
     n_constrained = k + n_free_nu - int(flat_mask.sum())
     dof = (model.n_points() + sum(1 for n in model.nuisances if n["prior_sigma"] is not None) + len(r_prior)
@@ -2331,7 +2362,8 @@ def fit_family(model, family, opt, fixed_global, start=None, ys=None, aux=None):
     out["fisher_full"] = {"coordinates": [p["fit_coordinate"] for p in params] + [n["name"] for n in model.nuisances],
                           "matrix": Ffull.tolist()}
     out["_internal"] = {"names": names, "scales": scales, "bounds": bounds, "t_hat": t_hat, "nu": nu, "fixed": fixed,
-                        "degenerate": degenerate, "cov_full": cov_full, "nll": nll, "Ffull": Ffull}
+                        "degenerate": degenerate, "cov_full": cov_full, "nll": nll, "Ffull": Ffull,
+                        **dict(zip(("Ffull_in_units", "units"), _in_units(Ffull, hi - lo)))}
     return out
 
 
@@ -2515,7 +2547,9 @@ def break_toys(model, family, fixed_global, doc) -> dict:
 def profile_interval(model, fit, name, opt):
     """Profile delta chi2 = 1 interval of one free parameter with the provider (the other coordinates profiled by
     least_squares, the multipliers exactly). An end on a domain bound is reported as such (kind "bound"); the width on
-    each side is the one-sided interval width used at a boundary."""
+    each side is the one-sided interval width used at a boundary. A domain bound that was evaluated and lies inside the
+    interval has the kind "bound-without-crossing". "not-reached", without a value: the scan, whose step doubles from
+    sigma, met a point where delta chi2 is not a finite number, or did not come to the bound in PROFILE_DOUBLINGS steps."""
     fi = fit["_internal"]
     names, scales, bounds, t_hat = fi["names"], fi["scales"], fi["bounds"], np.asarray(fi["t_hat"], dtype=float)
     i = names.index(name)
@@ -2534,15 +2568,15 @@ def profile_interval(model, fit, name, opt):
             data_part = model.profiled(model.ev.components(model.values(names, scales, t, fi["fixed"])))[0]
             return np.concatenate([data_part, model.prior_residuals(names, scales, t)])
         if others:
-            res = optimize.least_squares(resid, np.clip(t_hat[others], lo, hi), bounds=(lo, hi), method="trf",
-                                         jac=_difference_jacobian(resid, steps, lo, hi),
-                                         x_scale="jac", max_nfev=opt["max_iterations"],
-                                         xtol=1e-12, ftol=1e-12, gtol=1e-10)
+            res = _solve(resid, np.clip(t_hat[others], lo, hi), lo, hi, steps, [scales[j] for j in others],
+                         max_nfev=opt["max_iterations"], xtol=1e-12, ftol=1e-12, gtol=1e-10)
             r = res.fun
         else:
             r = resid(np.zeros(0))
         return float(r @ r) - chi2_min
-    sig = fit["parameters"][i]["sigma_coordinate"] or 0.05 * (bounds[i][1] - bounds[i][0])
+    sig = fit["parameters"][i]["sigma_coordinate"]
+    if not (sig and np.isfinite(sig)):
+        sig = 0.05 * (bounds[i][1] - bounds[i][0])
     ends = {}
     for side, key in ((-1, "lower"), (1, "upper")):
         edge = bounds[i][0] if side < 0 else bounds[i][1]
@@ -2550,15 +2584,22 @@ def profile_interval(model, fit, name, opt):
             ends[key] = {"value": _natural(edge, scales[i]), "kind": "bound", "width_coordinate": 0.0}
             continue
         step, x_in, x_out = sig, float(t_hat[i]), None
-        for _ in range(12):
+        for _ in range(PROFILE_DOUBLINGS):
             x = float(np.clip(t_hat[i] + side * step, bounds[i][0], bounds[i][1]))
-            if delta(x) >= 1.0:
+            rise = delta(x)
+            if not np.isfinite(rise):
+                break
+            if rise >= 1.0:
                 x_out = x
                 break
             x_in = x
             if x == edge:
                 break
             step *= 2.0
+        if x_out is None and x_in != edge:
+            ends[key] = {"value": None, "kind": "not-reached", "width_coordinate": None,
+                         "scanned_to": _natural(x_in, scales[i])}
+            continue
         if x_out is None:
             ends[key] = {"value": _natural(edge, scales[i]), "kind": "bound-without-crossing",
                          "width_coordinate": abs(edge - float(t_hat[i]))}
@@ -2569,9 +2610,38 @@ def profile_interval(model, fit, name, opt):
     return {"parameter": name, "coordinate": fit["parameters"][i]["fit_coordinate"], "threshold": 1.0, **ends}
 
 
+def _verdict_steps(steps, jac, x, lo, hi):
+    """The verdict's difference steps: those the user states, else VERDICT_STEP conditional sigma (from the residuals'
+    Jacobian), at most a hundredth of the box and half the way to a bound that x is not on. A fixed step has a
+    truncation error that looks like a missed minimum where it is longer than the error of the parameter."""
+    root = np.sqrt(np.sum(np.asarray(jac, dtype=float) ** 2, axis=0))
+    out = [None] * len(root) if steps is None else list(steps)
+    lo, hi = ([None] * len(root), [None] * len(root)) if lo is None else (lo, hi)
+    for i, (c, v, a, b) in enumerate(zip(root, x, lo, hi)):
+        if out[i] is not None:
+            continue
+        h = VERDICT_STEP / float(c) if np.isfinite(c) and c > 0 else math.inf
+        if a is not None and np.isfinite(b - a):
+            h = min(h, 1e-2 * (b - a), *(0.5 * d for d in (v - a, b - v) if d > 1e-9 * (b - a)))
+        out[i] = float(h) if math.isfinite(h) and h > 0 else None
+    return out
+
+
+def _in_units(F, widths):
+    """The Fisher matrix in the parameters' own sizes, and these: the conditional error 1 / sqrt(F_ii), at most the width
+    of the domain (a parameter that the box holds tighter than the data). widths: of the leading coordinates; the
+    multipliers have none. Flatness and inverse do not depend on the units of the parameters then."""
+    d = np.diag(F)
+    u = np.where(d > 0, 1.0 / np.sqrt(np.where(d > 0, d, 1.0)), math.inf)
+    u[:len(widths)] = np.minimum(u[:len(widths)], widths)
+    u[~np.isfinite(u)] = 1.0
+    return F * np.outer(u, u), u
+
+
 def _exactly_flat(F, ratio=EXACT_FLAT) -> set:
     """Coordinates held for the verdict: for each eigen-direction with eigenvalue below ratio x the largest (an exact
-    degeneracy, not a weakly constrained one), the coordinate with the largest component not yet held."""
+    degeneracy, not a weakly constrained one), the coordinate with the largest component not yet held. F is given in
+    the parameters' own sizes (_in_units)."""
     ev, vec = np.linalg.eigh(0.5 * (F + F.T))
     lam_max = max(float(ev[-1]), 1e-300)
     held: set = set()
@@ -2587,15 +2657,17 @@ def _along_flat(i, degenerate) -> bool:
     return any(abs(v[i]) > 0.1 for _, v, _ in degenerate)
 
 
-def _pinv_kept(F):
-    """Inverse over the constrained directions (eigenvalues above 1e-10 of the largest); mask of flat directions."""
+def _pinv_kept(F, widths):
+    """Inverse over the constrained directions (eigenvalues above 1e-10 of the largest, in the parameters' own sizes);
+    mask of flat directions."""
     if F.size == 0:
         return F, np.zeros(0, dtype=bool)
+    F, u = _in_units(F, widths)
     ev, vec = np.linalg.eigh(0.5 * (F + F.T))
     lam_max = max(float(ev[-1]), 1e-300)
     flat = ev <= 1e-10 * lam_max
     cov = sum((np.outer(v, v) / lam for lam, v, f in zip(ev, vec.T, flat) if not f), np.zeros_like(F))
-    return cov, flat
+    return cov * np.outer(u, u), flat
 
 
 # --------------------------------------------------------------------------- response model
@@ -2712,6 +2784,18 @@ class SurrogateFit:
         # that fails in p is retried in w = p^2 (L1, VALIDATION.md CRPROP-L1); index -> domain maximum
         self.squared = {i: dom[n][1] for i, n in enumerate(names) if model.params[n].get("enters_squared")}
         self.last_square = False
+        self.origin, self.unit, self.view = None, None, None
+        far = [i for i, s in enumerate(self.scales) if s != "log"]
+        if far:   # the fits run in a view of this object where a linear axis goes from 0 to 1
+            view = copy.copy(self)
+            view.box = (self.lo, self.hi)
+            view.origin, view.unit = np.zeros(len(self.lo)), np.ones(len(self.lo))
+            for i in far:
+                view.unit[i] = self.hi[i] - self.lo[i]
+                view.origin[i] = 0.0 if i in self.squared else self.lo[i]   # w = p^2 needs p itself
+            view.lo, view.hi = (self.lo - view.origin) / view.unit, (self.hi - view.origin) / view.unit
+            view.squared = {i: m / view.unit[i] for i, m in self.squared.items()}
+            self.view = view
 
     def full_t(self, z):
         t = np.zeros(len(self.rm.names))
@@ -2722,6 +2806,8 @@ class SurrogateFit:
         return t
 
     def resid(self, z, ys, aux):
+        if self.origin is not None:
+            z = np.clip(self.origin + self.unit * z, *self.box)
         comps = self.rm.components(self.full_t(z[:self.k]))
         return self.model.residual_at(comps, z[self.k:], ys, aux, self.chol)
 
@@ -2733,6 +2819,18 @@ class SurrogateFit:
         """Minimize; constraint = ("index", i, value) or ("direction", v, z_ref). Returns (chi2, z, ok, reason).
         A provider evaluated directly (kind "provider") that refuses a point out of its domain fails the fit.
         last_square tells whether the result came from the retries in w = p^2 (parameters declared enters_squared)."""
+        if self.view is not None:
+            origin, unit = self.view.origin, self.view.unit
+            if constraint is not None and constraint[0] == "index":
+                i = constraint[1]
+                constraint = ("index", i, (constraint[2] - origin[i]) / unit[i])
+            elif constraint is not None:   # v . z is fixed when (v unit) . (z in units) is
+                v = constraint[1] * unit
+                constraint = ("direction", v / np.linalg.norm(v), (constraint[2] - origin) / unit)
+            value, z, ok, reason = self.view.fit(ys, aux, (np.asarray(start, dtype=float) - origin) / unit, opt,
+                                                 constraint)
+            self.last_square = self.view.last_square
+            return value, origin + unit * z, ok, reason
         self.last_square = False
         try:
             return self._fit(ys, aux, start, opt, constraint)
@@ -2845,12 +2943,13 @@ class SurrogateFit:
         if steps is not None:   # a difference step never straddles a bound the point is close to but not on
             steps = [None if h is None else (h if min(x - a, b - x) <= 0 else min(h, 0.5 * min(x - a, b - x)))
                      for h, x, (a, b) in zip(steps, w, bounds)]
-        v = _verdict(nll, w, bounds, set(), steps)
+        judged = _verdict_steps(steps, res.jac, w, lo, hi)
+        v = _verdict(nll, w, bounds, set(), judged)
         if steps is not None and v["status"] != "converged" and set(v["reasons"]) <= {"gradient_not_small",
                                                                                        "max_iterations"}:
             # a nearly flat direction (a parameter not identifiable under the toy's null, e.g. V_A near 0) leaves
             # the optimizer short of the minimum: a few damped Newton steps finish it before the verdict
-            v = _verdict(nll, w, bounds, set(), steps, polish=30)
+            v = _verdict(nll, w, bounds, set(), judged, polish=30)
             w = np.asarray(v["x"], dtype=float)
             z = to_z(w)
         return v["status"] == "converged", ("ok" if v["status"] == "converged" else "not-converged"), z
@@ -2861,6 +2960,8 @@ class SurrogateFit:
         same Jacobian steps, bound snapping and verdict steps as fit_family: a provider evaluated directly
         (an emulator) has rounding noise far above scipy's default relative steps of 1e-8."""
         stated = self.model.steps(self.names)
+        if self.origin is not None and stated is not None:   # a view: in its units
+            stated = [None if h is None else h / u for h, u in zip(stated, self.unit)]
         if stated is None or n_w != len(self.lo):
             return None
         return list(stated) + [None] * (n_w - self.k)
@@ -2938,7 +3039,7 @@ def run_toys(model, family, truth, tcfg, rm_cfg, opt, fixed_global):
     nu_true = np.array([float(truth.get(n["name"], n["aux"])) for n in model.nuisances])
     aux_true = list(nu_true)
     F = _fisher_full(model, names, scales, list(t_true), fixed, nu_true)
-    cov, flat = _pinv_kept(F)
+    cov, flat = _pinv_kept(F, [b - a for a, b in bounds])
     if flat.any():
         raise FitRefused("flat-direction-in-toys", f"family {family['name']} has an exactly flat direction at the truth; "
                          "coverage of a parameter along it is undefined: fix it or add data that break it")
@@ -2947,7 +3048,11 @@ def run_toys(model, family, truth, tcfg, rm_cfg, opt, fixed_global):
     sf = SurrogateFit(model, rm, names, scales, {}, (names, bounds))
     mu_true = _mu_exact(model, names, scales, list(t_true), fixed, nu_true)
     z_true = np.concatenate([t_true, nu_true])
-    ev, vec = np.linalg.eigh(0.5 * (F + F.T))
+    unit = np.append(_axis_units(scales, bounds), np.ones(model.n_nu))
+    Fu = F * np.outer(unit, unit)
+    ev, vec = np.linalg.eigh(0.5 * (Fu + Fu.T))
+    vec = vec / unit[:, None]       # the test fixes the projection v . z, which in units of the axes is (v / unit) . z
+    vec[:, 0] /= np.linalg.norm(vec[:, 0])
     flattest = vec[:, 0] * (1 if vec[np.argmax(np.abs(vec[:, 0])), 0] > 0 else -1)
     coords = [f"ln({n})" if s == "log" else n for n, s in zip(names, scales)] + [n["name"] for n in model.nuisances]
     tests = []
@@ -3318,7 +3423,7 @@ def run_engine_closure(model, family, ccfg, rm_cfg, opt, fixed_global):
     nu_true = np.array([float(n["aux"]) for n in model.nuisances])
     aux_true = list(nu_true)
     F = _fisher_full(model, names, scales, list(t_c), fixed, nu_true)
-    cov, flat = _pinv_kept(F)
+    cov, flat = _pinv_kept(F, [b - a for a, b in bounds])
     if flat.any():
         raise FitRefused("flat-direction-in-closure", f"family {family['name']} has an exactly flat direction at the "
                          "truth; closure of a parameter along it is undefined: fix it or add data that break it")
@@ -3395,7 +3500,7 @@ def run_posterior(model, fit, pcfg, rm_cfg, opt, rm=None):
     from bayes_diagnostics import diagnose
     fi = fit["_internal"]
     names, scales, bounds = fi["names"], fi["scales"], fi["bounds"]
-    if _exactly_flat(fi["Ffull"]):
+    if _exactly_flat(fi.get("Ffull_in_units", fi["Ffull"])):
         raise FitRefused("flat-direction-in-posterior", f"family {fit['family']} has an exactly flat direction; its "
                          "posterior along it is the prior")
     k = len(names)
@@ -3407,7 +3512,7 @@ def run_posterior(model, fit, pcfg, rm_cfg, opt, rm=None):
     sf = SurrogateFit(model, rm, names, scales, {}, (names, bounds))
     aux = [n["aux"] for n in model.nuisances]
     z_hat = np.concatenate([fi["t_hat"], fi["nu"]])
-    prop = (2.38 ** 2 / len(z_hat)) * fi["cov_full"] + 1e-12 * np.eye(len(z_hat))
+    prop = (2.38 ** 2 / len(z_hat)) * fi["cov_full"] + 1e-12 * np.eye(len(z_hat)) * fi.get("units", 1.0) ** 2
     L = np.linalg.cholesky(prop)
     chains_n, steps = pcfg["chains"], pcfg["steps"]
     burn = int(steps * pcfg.get("burn_fraction", 0.5))

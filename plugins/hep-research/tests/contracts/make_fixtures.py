@@ -478,6 +478,10 @@ VALID = {
     "prediction_v26_binned_envelope.json": prediction_v26(uncertainties=envelope_unc(
         values=None, bounds={"lower": [0.9, 0.9, 0.9, 0.9], "upper": [1.1, 1.1, 1.1, 1.1]})),
     "measurement_v26.json": measurement_v26(),
+    "measurement_v339_hidden_offset.json": measurement_v26(lambda d, e: e.update(blinding={
+        "blinded": True, "mode": "hidden-offset", "hidden_parameter": "synthetic fitted parameter"})),
+    "measurement_v339_salting.json": measurement_v26(lambda d, e: e["blinding"].update(
+        mode="salting", procedure_ref="synthetic collaboration note")),
 }
 
 bad = {}
@@ -621,6 +625,18 @@ MEAS_INVALID = {
 }
 for _name, (_fn, _code) in MEAS_INVALID.items():
     bad[f"measurement_v26_{_name}.json"] = (measurement_v26(_fn), [_code])
+BLINDING_MODE_INVALID = {
+    "blinding_mode_unknown": (lambda d, e: e["blinding"].update(mode="offset"), "schema.enum"),
+    "hidden_offset_unnamed": (lambda d, e: e.update(blinding={"blinded": True, "mode": "hidden-offset"}),
+                              "measurement.blinding_hidden_parameter_missing"),
+    "hidden_offset_value_given": (lambda d, e: e.update(blinding={
+        "blinded": True, "mode": "hidden-offset", "hidden_parameter": "fitted mass", "offset": 3.2}), "measurement.blinding_value_given"),
+    "salting_no_mask": (lambda d, e: e.update(blinding={"blinded": True, "mode": "salting", "procedure_ref": "synthetic note"}),
+                        "measurement.blinding_mask_missing"),
+    "salting_no_procedure": (lambda d, e: e["blinding"].update(mode="salting"), "measurement.blinding_procedure_missing"),
+}  # contracts 3.39.0; an unknown mode is a schema error, so these are not among the rules that older contracts skip
+for _name, (_fn, _code) in BLINDING_MODE_INVALID.items():
+    bad[f"measurement_v339_{_name}.json"] = (measurement_v26(_fn), [_code])
 # contracts 2.6.0 statistical-result hardening (STH-T1): one fixture per new error code
 _COV = {"check": "toys", "method": "seeded toys (synthetic)", "n_toys": 1000, "coverage": 0.951, "cl": 0.95}
 bad["statres_v26_coverage_cl_mismatch.json"] = (statres_v26(coverage={**_COV, "cl": 0.68, "coverage": 0.69}), ["stats.coverage_cl_mismatch"])
@@ -953,6 +969,49 @@ def write_review_fixtures() -> None:
         (REVIEW_OUT / "invalid" / name).write_text(json.dumps(doc, indent=1) + "\n")
         cases["invalid"][name] = codes
     (REVIEW_OUT / "cases.json").write_text(json.dumps(cases, indent=1) + "\n")
+
+
+# trigger-design (contracts 3.40.0): the single-file cases of tests/contracts/trigger_design_fixtures.py, one per defect
+from trigger_design_fixtures import INVALID as TRIGGER_INVALID, UNRESOLVED as TRIGGER_UNRESOLVED  # noqa: E402
+from trigger_design_fixtures import CAPABILITY, VALID as TRIGGER_VALID, WARNING as TRIGGER_WARNING  # noqa: E402
+VALID.update({f"{k}.json": d for k, d in TRIGGER_VALID.items()})
+bad.update({f"{k}.json": c for k, c in TRIGGER_INVALID.items()})
+UNRESOLVED.update({f"{k}.json": c for k, c in TRIGGER_UNRESOLVED.items()})
+WARNING.update({f"{k}.json": c for k, c in TRIGGER_WARNING.items()})
+
+
+def measurement_bound(mutate=None):
+    """measurement-spec bound to a trigger-design (capability measurement:trigger-design-v1)."""
+    def bind(doc, ext):
+        doc["required_capabilities"] = [CAPABILITY]
+        doc["inputs"] = [{"ref": "trigger_design.json", "artifact_type": "trigger-design", "sha256": "0" * 64}]
+        ext["trigger_design_ref"] = "trigger_design.json"
+        ext["corrections"][0]["trigger_plan_ref"] = "muon_orthogonal"
+        if mutate:
+            mutate(doc, ext)
+    return measurement_v26(bind)
+
+
+VALID["measurement_trigger_design.json"] = measurement_bound()
+bad["measurement_trigger_design_without_capability.json"] = (measurement_bound(lambda d, e: d.pop("required_capabilities")),
+                                                             ["measurement.trigger_design_capability_missing"])
+bad["measurement_trigger_design_no_plan.json"] = (measurement_bound(lambda d, e: e["corrections"][0].pop("trigger_plan_ref")),
+                                                  ["measurement.trigger_plan_ref_missing"])
+bad["measurement_trigger_design_not_an_input.json"] = (measurement_bound(lambda d, e: d.update(inputs=[])),
+                                                       ["measurement.trigger_design_input_missing"])
+# one trigger-efficiency correction names its plan, a second one does not
+bad["measurement_trigger_design_second_no_plan.json"] = (measurement_bound(lambda d, e: e["corrections"].append(
+    dict({k: v for k, v in e["corrections"][0].items() if k != "trigger_plan_ref"}, effect_id="second_trigger_efficiency"))),
+                                                         ["measurement.trigger_plan_ref_missing"])
+# the binding rule holds in a specification that names an older contract version
+bad["measurement_trigger_design_older_version.json"] = (measurement_bound(lambda d, e: (
+    d.update(contract_version="3.39.0", inputs=[]), d["versions"].update(contracts="3.39.0"), e["corrections"][0].pop("trigger_plan_ref"))),
+                                                        ["measurement.trigger_design_input_missing", "measurement.trigger_plan_ref_missing"])
+# a valid artifact that inherits 'illustrative' from a design: the publication gate alone refuses it (gate.illustrative)
+VALID["statres_illustrative.json"] = dict(statres_v26(assumption_ledger=[]), status=["illustrative"], inputs=[
+    {"ref": "trigger_design.json", "artifact_type": "trigger-design", "sha256": "0" * 64, "status": ["illustrative"]}])
+bad["statres_illustrative_observed.json"] = (dict(statres_v26(), status=["illustrative", "observed"]), ["status.conflict"])
+bad["statres_illustrative_validated.json"] = (dict(statres_v26(), status=["illustrative", "validated-in-scope"]), ["status.conflict"])
 
 
 def main() -> None:

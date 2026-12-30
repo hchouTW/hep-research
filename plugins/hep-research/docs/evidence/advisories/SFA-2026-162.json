@@ -1,0 +1,58 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-162",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "RESAMPLE-PERMUTATION-TIE-TOLERANCE"
+ ],
+ "summary": "resample.py permutation: for data in a small unit (a spread below about 1e-8, for example lifetimes in seconds) the p-value was too large, up to 1, with exit 0. For values of about 1e4 and more with repeated values or a common step, ties were missed and the p-value was too small (0.125 instead of 0.219).",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/resample.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3cbdcb1da28424e7ad5168caf5cc21d06c73611c",
+    "introduced_basis": "the permutation test was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "188544471ed111d7cab41937e67a7a1028501416",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "permutation p-value of a difference of means or medians"
+  ],
+  "bias": "small unit: too large (a real difference was missed); large values: too small (up to 0.09 in the inputs tried). 1,824 of 6,000 random inputs with values from 1e-14 to 1e9 changed",
+  "trigger": "data whose spread is below about 1e-8 in the unit of the input, or values above about 1e4 with repeated values or a common step"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/resample.py"
+   ],
+   "how_to_recognize": "a permutation result for values whose spread (largest minus smallest) is below 1e-7 in the unit of the input, or whose largest |value| is above 5e3 with repeated values or a common step"
+  }
+ },
+ "remedy": "Repeat the test with the fixed version, or give the data with a constant subtracted and in a unit in which their spread is near 1.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/ae927cf319da22fd8f23233ff53b8a6a7e66bf0c",
+  "https://github.com/hchouTW/hep-research/commit/188544471ed111d7cab41937e67a7a1028501416"
+ ]
+}

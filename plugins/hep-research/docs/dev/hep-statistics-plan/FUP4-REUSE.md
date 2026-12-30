@@ -380,7 +380,8 @@ None (T1 is integrated; no P1 item).
   interior (n' 1, 49 of 50, b 1: (0, 0.98)), so the earlier "not the e = 1 defect" was wrong: it is a fitter
   limitation of the same origin. Fewer fail than at FORK (50 of 49 seed 123457: 68 -> 60; 200 of 197 seed 55501:
   97 -> 94). The failures are flagged and the runs stay incomplete. Remedy: O10.
-- O10 (open, for a later package; orchestrator ruling 2026-12-20): binomial toy fits with k' near m and n' <= b stop
+- O10 (**done 2026-12-26** by sci-fix ROLKE-BINOMIAL-EFFICIENCY-COORDINATE: the efficiency is fitted in its logit; a start at
+  k' / m does not help; orchestrator ruling 2026-12-20): binomial toy fits with k' near m and n' <= b stop
   at the internal bound e = 1 - 1e-9 although the minimum is interior. A start or refit of e at k' / m for binomial
   toys (rolke's model or toy generator) would remove these failed toys. That would change toys results (fewer
   failed toys, statuses), so it is a sci-fix for its own package. Not done here.
@@ -391,6 +392,6 @@ None (T1 is integrated; no P1 item).
   tolerance in rolke or in `intervals.Problem.profile` would change released numbers (A4 #8) and is for the
   orchestrator to decide. Also pre-existing: a known b = 0 is fixed at 1e-3 (`b0 = max(b, 1e-3)`), which shifts
   lower ends near 0 slightly (review r2 note).
-- O7 (note, review r2 S3): inputs such as 9999 of 10000 trials at n 3 end as "the fit on the data failed
+- O7 (**done 2026-12-26**, same fix; note, review r2 S3): inputs such as 9999 of 10000 trials at n 3 end as "the fit on the data failed
   (boundary_not_a_minimum)" (failed JSON; FORK: a traceback): a limit of the core fitter at e near 1, not a wrong
   number.

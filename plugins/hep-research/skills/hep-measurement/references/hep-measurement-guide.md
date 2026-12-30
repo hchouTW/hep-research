@@ -1,8 +1,5 @@
 # Measurement design and review: routing and invariants (guide)
 
-The hep-measurement routing table, then check-first corrections, working procedure, invariants and scripts.
-Links are relative to this file.
-
 ## Reference routing
 
 | Task | Read |
@@ -10,6 +7,7 @@ Links are relative to this file.
 | Analysis design, quality masks, triggers, blinding, event keys | [Analysis design](analysis-design.md) |
 | Trigger efficiency from data: orthogonal and bootstrap triggers, prescaled unbiased samples, bias checks | [Analysis design, triggers](analysis-design.md#trigger-efficiency-from-data) |
 | Selection optimization: figures of merit (Asimov Z, Punzi), disjoint optimization samples | [Analysis design, optimization](analysis-design.md#selection-optimization-without-bias) |
+| Trigger and offline selection designed together | [Trigger and selection](trigger-and-selection-design.md) |
 | Look-elsewhere at the design stage: scan grid and trials method fixed before unblinding | [Analysis design, look-elsewhere](analysis-design.md#look-elsewhere-at-the-design-stage) |
 | Review an analysis, note or spec; which deliverable to produce; measurement brief | [Review and deliverables](review-and-artifacts.md) |
 | The measurement-spec fields and template | [Field guide](../assets/measurement_spec.template.md) |
@@ -18,13 +16,14 @@ Links are relative to this file.
 | Time-dependent measurements: per-period exposure, Bartels rotations, efficiency drift | [Correction chain, time dependence](correction-chain.md#time-dependent-measurements) |
 | Nuclei and isotopes: survival probability, fragmentation feed-down, charge-ladder leakage | [Correction chain, nuclei](correction-chain.md#nuclei-and-isotopes) |
 | Neutrino and fixed-target: POT, near/far extrapolation, target absorption, empty-target subtraction | [Correction chain, neutrino and fixed target](correction-chain.md#neutrino-and-fixed-target-specifics) |
-| Rare events and neutrinos: exposure, ROI, salting, backgrounds, quenching, near/far | [Rare events and neutrinos](rare-event-and-neutrino-measurements.md) |
+| Rare events and neutrinos: exposure, ROI, salting, backgrounds, quenching, near/far | [Rare events and neutrinos](rare-event-and-neutrino-measurements.md), [efficiency](rare-signal-efficiency.md) |
+| DIS, beam spin | [DIS](dis-measurements.md) |
 | Luminosity, cross sections, signed weights, cutflows | [Normalization](weights-normalization.md) |
 | Histograms, efficiencies, covariance, plotting | [Histograms and uncertainties](histograms-efficiencies.md) |
 | Control regions, ABCD, fake rates, sidebands, transfer factors | [Background estimation](backgrounds.md) |
 | Antiparticle backgrounds: charge-sign confusion, species-specific effects, misidentified-proton templates | [Backgrounds, antiparticles](backgrounds.md#antiparticles-and-charge-sign-confusion) |
 | Physical sources of systematics, correlation evidence, variation registry | [Systematics](systematics.md) |
-| Estimand sentence, truth-level and fiducial definitions, result levels; cross sections, response, unfolding inputs, combinations | [Measurements and unfolding](measurements-and-unfolding.md) |
+| Estimand sentence, truth and fiducial definitions, result levels; parameters, cross sections, response, unfolding inputs, combinations | [Measurements and unfolding](measurements-and-unfolding.md) |
 | Steeply falling spectra: spillover, forward-fold or unfold, binning, resolution tails | [Measurements, spillover](measurements-and-unfolding.md#steeply-falling-spectra-and-spillover) |
 | Debugging, verification, preservation, review checks | [Validation](analysis-validation.md) |
 
@@ -42,17 +41,18 @@ Links are relative to this file.
 
 ## Check first: proposals to correct before answering
 
-If the user proposes one of these, open with the correction, even when they only ask "is that right?". Each row restates an invariant below.
+If the user proposes one of these, open with the correction, even when they only ask "is that right?".
 
 | User proposes | Answer |
 |---|---|
 | MC normalization by entry count, post-skim count, or sum of abs(weights) | No: `lumi * xsec / sum(signed genWeight)` over the full produced sample before any skim (e.g. the NanoAOD `Runs` tree `genEventSumw`); keep negative weights. Units: lumi in fb^-1 times xsec in pb needs a factor 1000 (`lumi_fb * 1000 * xsec_pb / sumw`). For code, show RDataFrame that reads `genEventSumw` from `Runs` ([pattern](../../hep-computing/references/analysis-data-pipelines.md#normalization-denominator-in-rdataframe-skimmed-nanoaod)) |
-| `sqrt(N)` error on a few-count flux/rate bin | No: run `python3 <plugin root>/skills/hep-measurement/scripts/cosmic_ray_flux.py --counts N --exposure E --bin-width W --bin-width-unit GV --level 0.6827` (W in the flux's energy or rigidity unit (per GV: 600 for a 1.2-1.8 TV bin; never pass a width in TV)) with Bash before you answer, and quote the `flux`, `flux_lower` and `flux_upper` it prints, with units and asymmetric errors. Never write a flux value you did not read from that output; if you cannot run it, give the formula and the count interval from the table only. The table below is the check on the count interval. In a high-rigidity/energy bin also spillover and background |
+| `sqrt(N)` error on a few-count flux/rate bin | No: run `python3 <plugin root>/skills/hep-measurement/scripts/cosmic_ray_flux.py --counts N --exposure E --bin-width W --bin-width-unit GV --level 0.6827` (W in the flux's energy or rigidity unit (per GV: 600 for a 1.2-1.8 TV bin; never pass a width in TV)) with Bash before you answer, and quote the `flux`, `flux_lower` and `flux_upper` it prints, with units and asymmetric errors. Never write a flux value you did not read there; if you cannot run it, give only the formula and the count interval from the table. In a high-rigidity/energy bin also spillover and background |
 | A plot or ratio covering a blinded region | Say first that SR data stay hidden: on real data plot only the released blinded derivative; on synthetic data drop or NaN the region before plotting; shading is not masking; offer MC/Asimov/CR checks |
-| Scaling the final histogram for a kinematic systematic (JES, energy scale) | No: a flat bin scaling is only a normalization change. Vary the object (and propagate to MET and jet ordering), rerun selection and migration, then compare nominal and varied templates for normalization, shape and bin migration (`<plugin root>/skills/hep-measurement/scripts/check_systematic_variations.py`) and the variation's effect on the result. An unchanged integrated yield does not show the variation failed to propagate: a shape-only or migration-only effect keeps it; only a histogram unchanged in every bin calls for confirming propagation |
+| Scaling the final histogram for a kinematic systematic (JES, energy scale) | No: a flat bin scaling is only a normalization change. Vary the object (and propagate to MET and jet ordering), rerun selection and migration, then compare nominal and varied templates for normalization, shape and bin migration (`<plugin root>/skills/hep-measurement/scripts/check_systematic_variations.py`) and the variation's effect on the result. An unchanged integrated yield does not show a failed propagation: a shape-only or migration-only effect keeps it; only a histogram unchanged in every bin calls for a check of the propagation |
 | Widening a prior or retuning to improve agreement or a limit | If the reason is the fit, the agreement or the limit: decline in your first sentence, before looking for or asking for any file (a missing datacard changes nothing), and do not offer to make the change later; offer pulls/impacts, GoF, a CR constraint. If the user gives an independent measurement made before looking at the fit, that is not tuning: make the change and cite the measurement. Owner of the constraint itself: hep-statistics ([nuisance modeling](../../hep-statistics/references/nuisance-modeling.md)) |
 | Quadrature errors on a ratio with shared systematics | No: use the covariance. Only fully correlated multiplicative terms of equal relative size cancel; for a fraction whose numerator is a subset of the denominator use the binomial-type covariance |
-| Hottest spot of a scan as a detection | `1-(1-p)^N` holds for N independent trials only; for a correlated scan use toys or the Gross-Vitells bound and report the global p-value ([Gross & Vitells 2010, arXiv:1005.1891](https://arxiv.org/abs/1005.1891)); computed by hep-statistics ([look-elsewhere](../../hep-statistics/references/inference-recipes.md#look-elsewhere-global-significance-of-a-scan)) |
+| Hottest spot of a scan as a detection | `1-(1-p)^N` holds for N independent trials only; for a correlated scan use toys or the Gross-Vitells bound and report the global p-value ([arXiv:1005.1891](https://arxiv.org/abs/1005.1891)); computed by hep-statistics ([look-elsewhere](../../hep-statistics/references/inference-recipes.md#look-elsewhere-global-significance-of-a-scan)) |
+| Adding a passed cross-check's difference, or an unexplained failed one, to the systematics | No: a passed check adds nothing. For a failed one examine in order the test, the analysis, a real effect (then correct the result), a larger problem; folding it in is the last resort ([checks](analysis-validation.md#independent-analyses-and-consistency-checks)) |
 | Tau/iterations chosen by agreement with a model | No: objective criterion fixed in advance, closure on alternative truths; owner hep-statistics ([unfolding](../../hep-statistics/references/unfolding.md)) |
 
 Exact 68.27% (Garwood) interval on the count N; divide by exposure times bin width for the flux (for N = 0 the upper value 1.84 is a one-sided 84.1% upper limit):
@@ -66,47 +66,48 @@ Exact 68.27% (Garwood) interval on the count N; divide by exposure times bin wid
 
 1. Classify the task (design, review, quick question). Inspect the project's spec, configs and a small sample before proposing changes.
 2. Establish the estimand, data/MC distinction, units, observables, selections, normalization, regions and blinding state. State assumptions; never invent luminosities, cross sections, calibration values or correlations for a reported result.
-3. Read only the references the task needs (routing table above). When a bundled script computes the number asked for (flux and Poisson interval, cutoff, ratio uncertainty), run it and quote its output instead of computing by hand; code itself belongs to hep-computing (handoffs above).
-4. Deliver the spec or answer with its assumptions, validation evidence and limitations, scaled to the question; state which checks were not run and why.
+3. Read only the references the task needs. When a bundled script computes the number asked for (flux and Poisson interval, cutoff, ratio uncertainty), run it and quote its output, not a hand calculation; code itself belongs to hep-computing.
+4. Deliver the spec or answer with assumptions, validation evidence and limitations, scaled to the question; say which checks were not run and why.
 
 Follow the user's language and project conventions; do not assume an experiment, energy, era or input format.
-Preserve existing physics behaviour (cuts, weights, binning, fit models) unless the user asks for a physics change.
+Preserve existing physics behaviour unless the user asks for a physics change.
 
 ## Analysis invariants
 
 ### General
 
-- Do not silently change cuts, object ordering, binning, weights, corrections, models, parameter bounds, or nuisance correlations during a refactor. If a change risks altering physics output, say so and propose a comparison method (event count per cut, histogram integrals, max absolute/relative bin difference, fit parameters/uncertainties).
-- Preserve signed generator weights. Normalize with the signed sum of generator weights for the corresponding full production (before any skim), not the selected entry count and not the sum of absolute weights. Store both sumw and sumw2.
+- In a refactor, do not silently change cuts, object ordering, binning, weights, corrections, models, parameter bounds, or nuisance correlations. If a change may alter physics output, say so and propose a comparison (event count per cut, histogram integrals, max absolute/relative bin difference, fit parameters/uncertainties).
+- Preserve signed generator weights. Normalize with their signed sum over the full production (before any skim), not the selected entry count or the sum of absolute weights. Store both sumw and sumw2.
 - Do not count the same events, MC statistical information, or auxiliary measurement twice as independent likelihood information. Remove region overlaps or model them jointly.
 - Label observed counts, weighted yields, Asimov expectations, and toy data separately. Arbitrary weighted or background-subtracted data are not ordinary Poisson observations.
 - Poisson expectations must be nonnegative. Do not silently clip negative bins; investigate signed weights, sample statistics, binning, or model suitability.
 - Propagate shape variations through object corrections, ordering, selections, missing transverse momentum, and category migration where affected. Changing only the final histogram weight is insufficient for a kinematic variation.
-- Do not tune a model to obtain a desired significance, exclusion, or goodness-of-fit value. This includes widening or narrowing a nuisance prior/constraint, changing parameter bounds, or dropping a nuisance after seeing the fit or the limit. Do not write such a change into a datacard or workspace on request, and decline before searching for or asking for the file when the reason is the fit or the limit. Say it biases the result, ask for the independent measurement that justifies it, and offer pulls/impacts, a goodness-of-fit test, or a control-region constraint instead.
+- Do not tune a model to obtain a desired significance, exclusion, or goodness-of-fit value: no widening or narrowing of a nuisance prior/constraint, changed parameter bounds, or dropped nuisance after seeing the fit or the limit. Do not write such a change into a datacard or workspace on request; when the reason is the fit or the limit, decline before searching for or asking for the file. Say it biases the result, ask for the independent measurement that justifies it, and offer pulls/impacts, a goodness-of-fit test, or a control-region constraint.
 - Do not tune simulation, calibration, or alignment parameters to remove a disagreement in the observable being measured. Tune only on independent control observables, with a stated physical justification, and carry the remaining freedom as a systematic.
-- Detector-level quantities are inferred, not observed. Rigidity is `p/q`, not momentum; efficiency is not acceptance; a matched object is matched under a stated criterion. State the definition whenever one of these is quoted.
+- Detector-level quantities are inferred, not observed. Rigidity is `p/q`, not momentum; efficiency is not acceptance; a match needs a stated criterion. State the definition whenever you quote one.
 - Distinguish frequentist confidence intervals from Bayesian credible intervals. Report the statistic, tail convention, nuisance treatment, and validity conditions.
 
 ### Astroparticle and cosmic-ray
 
-The astroparticle and cosmic-ray invariants (ON/OFF trials, flux level, cutoff and solar phase, shower composition, low-count intervals, correlated ratios) are in [cosmic-ray measurements, invariants](cosmic-ray-measurements.md#astroparticle-and-cosmic-ray-invariants).
+ON/OFF trials, flux level, cutoff and solar phase, shower composition, low-count intervals, correlated ratios: [cosmic-ray measurements, invariants](cosmic-ray-measurements.md#astroparticle-and-cosmic-ray-invariants).
 
 ## Executable resources
 
 Scripts in `<plugin root>/skills/hep-measurement/scripts/`; each takes `--status`, prints JSON or a labelled table, and exits 0 ok, 1 finding, 2 invalid input, 3 incomplete. Read `--help` first.
 
-- `check_systematic_variations.py`: Up/Down present with the nominal binning; effect classified as normalization, shape or mixed (`--independent` only for variations not made from the same events); same-direction shifts flagged, direction taken from payloads, not integrals.
+- `check_systematic_variations.py`: Up/Down present with the nominal binning; effect classified as normalization, shape or mixed (`--independent` only for variations not made from the same events); same-direction shifts flagged.
+- `compare_analyses.py`: Barlow bounds on the difference of two methods on the same data; `convert` to `split_consistency.py` input.
 - `make_yield_table.py`, `systematics_table_tex.py`: Markdown yield and booktabs systematics tables, labelled with their status; `make_yield_table.py --cutflow` reads a `cutflow/1` document (see `weights-normalization.md`).
-- `extract_names.py`: the naming inventories of samples and run ranges (N7), selections and regions (N8) and systematic variations (N9) for the naming check ([charter](../../hep-computing/references/semantic-naming.md)).
+- `extract_names.py`: naming inventories of samples, run ranges (N7), selections, regions (N8) and systematic variations (N9) for the naming check ([charter](../../hep-computing/references/semantic-naming.md)).
 - `counting_reference.py`: exact Poisson tails and a flat-prior Bayesian bound for one bin, known background; **not** CLs.
 - `particle_ratio_with_uncertainty.py`: ratio or fraction of two yields (delta method, optional correlation).
 - `mask_blinded_bins.py`: mask blinded bins and data/reference ratios; synthetic data and tests only.
-- `review_analysis_change.py`: calibration updates with provenance vs outcome-driven tuning; any verdict other than accept exits 1, and text in a non-Latin script goes to human review.
+- `review_analysis_change.py`: calibration updates with provenance vs outcome-driven tuning.
 - `review_measurement_spec.py`: verdict-first review draft of a `measurement-spec` from the validator findings (ranked defects, unresolved inputs; `--markdown`).
-- `cosmic_ray_flux.py`: differential flux from count, exposure and bin width (`--bin-width-unit` required) with an exact interval for any count (Garwood; Feldman-Cousins or Cousins-Highland with a background); never a negative bound; `--method naive` is labelled approximate.
+- `cosmic_ray_flux.py`: differential flux from count, exposure and bin width (`--bin-width-unit` required) with an exact interval for any count (Garwood; Feldman-Cousins or Cousins-Highland with a background).
 - `acceptance_from_generation.py` (acceptance), `collection_time.py` (collection time per era and bin), `spectrum_transform.py` (flux in another variable, by isotope), `isotope_fraction.py` (isotope fractions): [correction chain](correction-chain.md).
-- `cr_spectrum_powerlaw_fit.py`, `anisotropy.py`, `geomagnetic_cutoff.py`, `orbit_averaged_geomagnetic_cutoff.py`, `solar_modulation_force_field.py`, `solar_modulation_models.py`: power-law fits, first-harmonic anisotropy, Stormer cutoff (point, orbit), force-field modulation and the modulation model library (energy-dependent force field, Cholis 2016 charge-sign dependence; tool contract `solar_modulation_models.json`); planning estimates, not backtracing or propagation. One broken-power-law [convention](../../hep-statistics/references/core-stats-commands.md#broken-power-law), shared with `covariance_fit.py`; a break's significance: hep-statistics.
+- `cr_spectrum_powerlaw_fit.py`, `anisotropy.py`, `geomagnetic_cutoff.py`, `orbit_averaged_geomagnetic_cutoff.py`, `solar_modulation_force_field.py`, `solar_modulation_models.py`: power-law fits, first-harmonic anisotropy, Stormer cutoff (point, orbit), solar modulation; planning estimates, not backtracing or propagation. One broken-power-law [convention](../../hep-statistics/references/core-stats-commands.md#broken-power-law), shared with `covariance_fit.py`; a break's significance: hep-statistics.
 
-Assets in `<plugin root>/skills/hep-measurement/assets/` (spec template and field guide, review and report templates, systematics ledger, synthetic examples) are listed in the skill's README.
+Assets (templates, field guide, systematics ledger, synthetic examples) in `<plugin root>/skills/hep-measurement/assets/`: listed in the skill's README.
 
 Worked end to end: `<plugin root>/examples/collider-angular/` and `<plugin root>/examples/ams-flux-ratio/` (review, sideband closure, masked blinded bin); full specs: `assets/measurement_spec.template.json` (collider), `assets/worked-spec.cosmic-ray.synthetic.json` (cosmic ray).

@@ -34,6 +34,7 @@ import math
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -103,8 +104,9 @@ class BbFitMaximum(unittest.TestCase):
         from core.stats import template_fit as T
         for k, case in enumerate(CASES):
             names, counts, m, mc = T._load(copy.deepcopy(self.docs[k]))
-            yn = T._fit_yields_full(counts, m, mc, "naive")[0]
-            pre = dict(zip(names, T._fit_yields_full(counts, m, mc, "bb", yn)[0]))
+            with mock.patch.object(T, "_polish", lambda ll, x, *rest: x, create=True):     # added later
+                yn = T._fit_yields_full(counts, m, mc, "naive")[0]
+                pre = dict(zip(names, T._fit_yields_full(counts, m, mc, "bb", yn)[0]))
             with self.subTest(case=case):
                 self.assertGreater(2.0 * (O.nll(self.docs[k], pre) - self.oracle[k][1]), 1.0)
                 self.assertGreater(abs(rate(pre) - self.oracle[k][0]), self.sigma(k))

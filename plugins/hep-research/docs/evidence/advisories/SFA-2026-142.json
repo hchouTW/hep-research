@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-142",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "GEANT4-HADRONIC-EM-SCALE-OWN-RESPONSE"
+ ],
+ "summary": "The calibration part (em_scale) of the tolerance of the Geant4 hadronic-response benchmark with a power-law reference was relative to the run's own response, but it is added to a tolerance on a difference in units of the reference.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.71.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "897050a79fa5502a18da026ac63567bb8fa72b20",
+    "fixed_commit": "cd585bb88de52230c3f6f469c9c1a73bc02cadc5",
+    "introduced_basis": "the commit that adds the hadronic-response benchmark",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "tolerance.parts.em_scale, tolerance.total and, near the edge, the verdict of the hadronic-response benchmark with a power-law/1 reference; detection_limit_relative through the tolerance"
+  ],
+  "bias": "calibration part of the tolerance too small by 1 / (1 + x) for a response a fraction x above the reference, too large below",
+  "trigger": "a hadronic-response benchmark with published.form power-law/1 whose response is off the reference"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-detector/scripts/geant4_benchmarks.py"
+   ],
+   "how_to_recognize": "published_fit.form is power-law/1, geant4 differs from reference_value and the result was made by an affected version; with one section em_scale equals the relative uncertainty of gev_per_mip"
+  }
+ },
+ "remedy": "Run geant4_benchmarks.py again on the stored summaries or crossings with the fixed version; no Geant4 run is needed.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/cd585bb88de52230c3f6f469c9c1a73bc02cadc5"
+ ]
+}

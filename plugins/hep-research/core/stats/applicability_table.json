@@ -271,6 +271,20 @@
       "reason": "the Hessian of the free parameters at the MLE must be positive definite; otherwise no Wald error exists (use profile or neyman)"
      },
      {
+      "id": "sigma-step-error",
+      "check": {
+       "computed": "sigma_step_error",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.01,
+       "proposal": true,
+       "overridable": false
+      },
+      "reason": "the error of sigma from the finite-difference step, estimated as twice its largest change at two and three times the step, must be at most this fraction (1 % is a choice, intervals.SIGMA_STEP_TOL); otherwise no Wald error is given (use profile or neyman)"
+     },
+     {
       "id": "hessian-conditioning",
       "check": {
        "computed": "condition_number",
@@ -5160,7 +5174,7 @@
        "declared": "data-independent-of-samples"
       },
       "on_fail": "warn",
-      "reason": "the Hartlap and Sellentin-Heavens corrections need a data vector independent of the replicas the covariance was estimated from (replicas generated from the model, never resampled from the data in the fit); only the user can declare it (--applicability declarations); undeclared, the result is not certainly wrong (replicas generated from the model are independent of y), so the tool warns (refuse is for certainly wrong results, spec Part B section 3.5)"
+      "reason": "the Hartlap and Sellentin-Heavens corrections are derived for a data vector independent of the replicas (replicas generated from the model); only the user can declare it (--applicability declarations). In a bootstrap of the observed events the replicas are independent draws given the data, so the corrections cover the finite number of replicas but not the error of the bootstrap covariance itself. Undeclared, the result is not certainly wrong, so the tool warns (refuse is for certainly wrong results, spec Part B section 3.5)"
      },
      {
       "id": "samples-exceed-dimension",
@@ -5314,7 +5328,7 @@
        "declared": "data-independent-of-samples"
       },
       "on_fail": "warn",
-      "reason": "the Hartlap and Sellentin-Heavens corrections need a data vector independent of the replicas the covariance was estimated from (replicas generated from the model, never resampled from the data in the fit); only the user can declare it (--applicability declarations); undeclared, the result is not certainly wrong (replicas generated from the model are independent of y), so the tool warns (refuse is for certainly wrong results, spec Part B section 3.5)"
+      "reason": "the Hartlap and Sellentin-Heavens corrections are derived for a data vector independent of the replicas (replicas generated from the model); only the user can declare it (--applicability declarations). In a bootstrap of the observed events the replicas are independent draws given the data, so the corrections cover the finite number of replicas but not the error of the bootstrap covariance itself. Undeclared, the result is not certainly wrong, so the tool warns (refuse is for certainly wrong results, spec Part B section 3.5)"
      },
      {
       "id": "samples-exceed-dimension",
@@ -7258,19 +7272,41 @@
       "reason": "an effective sample size is defined only for positive weights; with signed or zero weights the efficiency can leave [0, 1]"
      },
      {
-      "id": "effective-sample-size",
+      "id": "rarer-outcome-effective-count",
       "check": {
-       "computed": "effective_sample_size",
+       "computed": "rarer_outcome_kish_count",
        "op": ">="
       },
-      "on_fail": "route",
+      "on_fail": "warn",
       "threshold": {
        "value": 10.0,
        "proposal": true,
        "overridable": true
       },
-      "route_to": "weighted-bootstrap",
-      "reason": "with a small effective sample size the sum-of-squared-weights approximations are unreliable"
+      "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated"
+     },
+     {
+      "id": "largest-weight-declared",
+      "check": {
+       "computed": "max_weight_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a class of events that the sample misses is not covered, and the sample cannot show it. Studied: 100 events, a class of probability 0.01 with 30 or 100 times the weight of the others: coverage 0.55 and 0.63 at 0.6827, 0.63 at 0.95; down to 0.06 and 0.08 for 30 events and a class of probability 0.002 with 250 times the weight"
+     },
+     {
+      "id": "declared-maximum-level",
+      "check": {
+       "computed": "cl_with_max_weight",
+       "op": "<="
+      },
+      "on_fail": "refuse",
+      "threshold": {
+       "value": 0.9973,
+       "proposal": false,
+       "overridable": false
+      },
+      "reason": "with --max-weight the interval is given up to the level 0.9973 only. Its two registered studies covered the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973; nothing is known above. Without the wider limits used from 0.95 on it covered less than its level (0.9954 at 0.9973 for 3000 events of weight 1 and on average 5 of weight 100), so a higher level needs its own study"
      }
     ],
     "shared": {
@@ -7331,6 +7367,29 @@
       },
       "on_fail": "warn",
       "reason": "with signed weights the interval can leave [0, 1]; it is not clipped, and is not a probability interval there"
+     },
+     {
+      "id": "rarer-outcome-effective-count",
+      "check": {
+       "computed": "rarer_outcome_kish_count",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "with few effective events that pass, or that fail, the sample may miss events with large weights, and the interval can cover less often than stated"
+     },
+     {
+      "id": "largest-weight-declared",
+      "check": {
+       "computed": "max_weight_declared",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "a class of events that the sample misses is not covered, and the sample cannot show it. Studied: 100 events, a class of probability 0.01 with 30 or 100 times the weight of the others: coverage 0.56 at 0.6827, 0.64 and 0.63 at 0.95. This method takes no declared largest weight, so it warns in every run"
      }
     ],
     "shared": {
@@ -7386,6 +7445,112 @@
        "overridable": true
       },
       "reason": "the deviance follows chi2 only when every expected passing and failing count is large; below the threshold the asymptotic p-value is withheld"
+     },
+     {
+      "id": "deviance-per-degree-of-freedom",
+      "check": {
+       "computed": "max_deviance_per_dof",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 5.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "opt-in extension: the fitted curve does not describe the points; the threshold and its interval belong to a wrong model, and the deviance can have several minima: try another shape, --free-plateau, or a pedestal subtracted before the fit"
+     },
+     {
+      "id": "threshold-interval-found",
+      "check": {
+       "computed": "interval_roots_found",
+       "op": "true"
+      },
+      "on_fail": "fail",
+      "reason": "opt-in extension: both endpoints of the profile-likelihood interval must be found; a missing endpoint is counted and never reported as an interval"
+     },
+     {
+      "id": "range-covered-by-points",
+      "check": {
+       "computed": "range_covered_by_points",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "opt-in extension: the declared range reaches more than one point spacing beyond the points, so the plateau value or the threshold is an extrapolation of the fitted shape"
+     },
+     {
+      "id": "plateau-reached",
+      "check": {
+       "computed": "plateau_to_amplitude",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.99,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "opt-in extension: the largest value of the curve inside the declared range is well below its amplitude A: the range does not reach the plateau, and the threshold refers to the end of the range"
+     },
+     {
+      "id": "fixed-amplitude-supported",
+      "check": {
+       "computed": "fixed_amplitude_deviance_cost",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 4.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "opt-in extension: the deviance falls by more than this when the amplitude A is left free, so the data do not support the fixed A, and the threshold can be far off: use --free-plateau"
+     },
+     {
+      "id": "falling-edge-in-data",
+      "check": {
+       "computed": "scan_reaches_falling_midpoint",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "opt-in extension: no point above the plateau falls to half of it, so position and width of the falling edge are poorly determined and strongly correlated"
+     },
+     {
+      "id": "event-weights-positive",
+      "check": {
+       "computed": "all_weights_positive",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "opt-in extension: an effective number of trials is defined only for positive weights"
+     },
+     {
+      "id": "turn-on-effective-trials",
+      "check": {
+       "computed": "min_effective_trials",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "opt-in extension: with a small effective number of trials in a point the binomial likelihood at effective counts is unreliable"
+     },
+     {
+      "id": "turn-on-weights-comparable",
+      "check": {
+       "computed": "min_kish_share",
+       "op": ">="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 0.8,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "opt-in extension: the weights in a point are very unequal, (sum w)^2/(events sum w^2) below the threshold; the n_eff of `weighted` then overstates the information and the threshold interval covers too little (68.27 % interval, 2000 toys with 30 points and 300 events per point, statistical error 0.011: 0.584 for exponential weights, 0.364 when 5 % of the events have weight 20)"
      }
     ],
     "shared": {
@@ -7404,7 +7569,10 @@
     },
     "validated_range": [],
     "validated_by": [
-     "tests/skills/hep_statistics/test_efficiency.py"
+     "tests/skills/hep_statistics/test_efficiency.py",
+     "tests/skills/hep_statistics/test_efficiency_turn_on.py",
+     "tests/skills/hep_statistics/test_efficiency_turn_on_minima.py",
+     "tests/skills/hep_statistics/test_efficiency_turn_on_outputs.py"
     ]
    },
    "turn-on-chi2": {
@@ -12395,6 +12563,20 @@
       "reason": "a large condition number of K (a small sky fraction with a large lmax) makes the joint fit amplify noise: the coefficients and their covariances are correct in the Gaussian limit but very uncertain; consider a smaller lmax (declared before looking)"
      },
      {
+      "id": "dipole-error-growth",
+      "check": {
+       "computed": "dipole_error_ratio_to_lmax_1",
+       "op": "<="
+      },
+      "on_fail": "warn",
+      "threshold": {
+       "value": 10.0,
+       "proposal": true,
+       "overridable": true
+      },
+      "reason": "on a partial sky the errors of the jointly fitted dipole grow about exponentially with lmax (Billoir and Deligny 2008), long before the condition number of K reaches its limit: along its worst direction the dipole error is more than this many times that of a fit at lmax = 1 on the same map"
+     },
+     {
       "id": "intensity-positive",
       "check": {
        "computed": "fitted_intensity_positive",
@@ -12420,7 +12602,7 @@
      {
       "id": "lmax-sensitivity",
       "check": {
-       "computed": "smallest_lmax_shift_p",
+       "computed": "lmax_plus_1_shift_p",
        "op": ">="
       },
       "on_fail": "warn",
@@ -12429,7 +12611,7 @@
        "proposal": true,
        "overridable": true
       },
-      "reason": "the dipole is conditional on the declared lmax: refitted at lmax - 1 and lmax + 1 the dipole vector shifts by more than isotropy allows, so higher multipoles couple into it; report the dependence. With --toys the shift chi2 (the covariance difference of the nested fits) is calibrated with the same isotropic toys as the amplitude (p_toys, the p checked); without toys its chi2 p is valid only in the Gaussian limit (gaussian-limit), and is miscalibrated at a few thousand events on a partial sky"
+      "reason": "the dipole is conditional on the declared lmax: refitted at lmax + 1 the dipole vector shifts by more than isotropy allows, so multipoles above lmax couple into it (or the exposure is wrong); report the dependence. The refit at lmax - 1 is reported but not judged: a shift there says that l = lmax is needed, which is no evidence against the declared lmax. With --toys the shift chi2 (the covariance difference of the nested fits) is calibrated with the same isotropic toys as the amplitude (p_toys, the p checked); without toys its chi2 p is valid only in the Gaussian limit (gaussian-limit), and is miscalibrated at a few thousand events on a partial sky"
      },
      {
       "id": "analytic-null",
@@ -13555,6 +13737,24 @@
        "overridable": false
       },
       "reason": "with fewer than two models passing their validation the envelope has zero width (or is empty) by construction: the model uncertainty was not assessed"
+     },
+     {
+      "id": "sf-range-within-max-range",
+      "check": {
+       "computed": "target_sf_points_within_max_range",
+       "op": "true"
+      },
+      "on_fail": "refuse",
+      "reason": "target sf: a point lies beyond the declared max_range of the correction-factor extrapolation, so no value is given (always true for a background tail)"
+     },
+     {
+      "id": "sf-fit-describes-factors",
+      "check": {
+       "computed": "nominal_sf_fit_describes_factors",
+       "op": "true"
+      },
+      "on_fail": "warn",
+      "reason": "target sf: the nominal family does not describe the factors in the control region (p-value below 0.01, systematics included); the validation tests only their mean deviation and can miss this (always true for a background tail)"
      }
     ],
     "shared": {
@@ -13574,6 +13774,7 @@
     "validated_range": [],
     "validated_by": [
      "tests/skills/hep_statistics/test_tail_extrapolation.py",
+     "tests/skills/hep_statistics/test_sf_extrapolation.py",
      "tests/core/test_step0_robust.py"
     ]
    }

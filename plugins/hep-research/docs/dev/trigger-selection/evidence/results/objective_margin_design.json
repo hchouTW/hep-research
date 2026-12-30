@@ -1,0 +1,45 @@
+{
+ "seed": 501,
+ "fast": false,
+ "numpy": "2.4.6",
+ "E2_false_fail_2.6_sigma": 0.004661188023718747,
+ "E2_false_fail_2_sigma": 0.022750131948179195,
+ "E3_false_fail_one_test": {
+  "3.0": 0.5,
+  "5.33": 0.009903075559164245,
+  "5.4": 0.008197535924596114,
+  "5.58": 0.004940015757770645,
+  "5.65": 0.004024588542758303
+ },
+ "E3_false_fail_two_tests_at_most": {
+  "5.33": 0.01980615111832849,
+  "5.4": 0.016395071849192228,
+  "5.58": 0.00988003151554129,
+  "5.65": 0.008049177085516605
+ },
+ "expected_margin_for_0.5_percent_per_test": 5.5758293035489,
+ "required_ensemble_estimate": {
+  "lower bound 5.33": {
+   "500": 5.632072533008574,
+   "2000": 5.477130888348218,
+   "10000": 5.394872941777404
+  },
+  "lower bound 5.58": {
+   "500": 5.895374609571131,
+   "2000": 5.73359877526849,
+   "10000": 5.647722039036818
+  }
+ },
+ "replicas_for_5.4_with_lower_bound_5.33": 8605,
+ "margin_error_formula": 0.09132360045464699,
+ "margin_error_simulated": 0.09428080308861743,
+ "live_fraction_identities": {
+  "binned_minus_mean_recorded": 1.010012382556564,
+  "covariance_term": 1.0100123825565641,
+  "binned_minus_mean_input": 1.4479042837500273,
+  "covariance_plus_jensen_term": 1.4479042837500309,
+  "jensen_term": 0.4378919011934667
+ },
+ "wall_seconds": 0.2,
+ "peak_process_memory_MB": 248
+}

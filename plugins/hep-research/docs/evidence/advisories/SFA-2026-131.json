@@ -1,0 +1,58 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-131",
+ "published": "2026-12-27T00:00:00Z",
+ "modified": "2026-12-27T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "GATE-RADIATIVE-CATEGORY-NOT-READ"
+ ],
+ "summary": "The comparison gate did not recognize a radiative correction of the data that has an effect_id of its own and the category radiative_correction, and called a prediction comparable although the plan applied the radiative correction to it too.",
+ "affected": [
+  {
+   "paths": [
+    "contracts/comparison/gate.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.89.0"
+      },
+      {
+       "fixed": "0.92.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "8346444b520803104997a18bb3446906f9a1010c",
+    "fixed_commit": "75af583198c1d5276cfc6c555288ed8f8986de44",
+    "introduced_basis": "the category radiative_correction was added in this commit and the gate did not read it; first release that contains it; earlier releases behave the same for a record that used this name as free text",
+    "fixed_basis": "fixed on feat/measurement-decisions (PR #532), released in 0.92.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "the status 'comparable' of contracts/comparison/gate.py and of the tools that call it with a transformation plan"
+  ],
+  "bias": "the radiative correction is applied on both sides, so the prediction is off by its size and a fit or a comparison built on the verdict inherits it; no number is written by the gate itself",
+  "trigger": "a dataset-record or measurement-spec at a corrected level (unfolded, particle-fiducial, parton) with an entry of corrections[] of category radiative_correction whose effect_id is another name, and a plan with the effect radiative_correction"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "contracts/comparison/gate.py"
+   ],
+   "how_to_recognize": "the gate output says comparable, a step of its transformations applies radiative_correction, and corrections[] of the measurement has an entry of that category"
+  }
+ },
+ "remedy": "Run the gate again with the fixed version. Where it reports the correction, remove the step from the plan, or compare with data without that correction.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/b933c462cb1a2fa918b11a387487efebaf3182da",
+  "https://github.com/hchouTW/hep-research/commit/75af583198c1d5276cfc6c555288ed8f8986de44"
+ ]
+}

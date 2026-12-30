@@ -204,33 +204,27 @@ class Engine:
         self.nuisances = [model.names[i] for i in self.free if i != self.p]
         self.f = self.prob.nll_fn()
         self.n_fits = 0
+        self.no_covariance: str | None = None
         self.failed_fits = 0
 
     def fit(self, fixed: dict | None = None, starts=()) -> iv.Fit:
-        """Bounded fit with the parameters of fixed (index -> value) held; starts are tried in order, then init."""
-        fixed = fixed or {}
-        free = [i for i in self.free if i not in fixed]
-        best = None
-        for s in list(starts) + [self.model.init()]:
-            x0 = [float(v) for v in s]
-            for i, v in fixed.items():
-                x0[i] = float(v)
-            x0 = [self.prob._inside(i, v) if i in free else v for i, v in enumerate(x0)]
-            r = iv._bounded_fit(self.f, x0, free, self.prob.lower, self.prob.upper)
-            self.n_fits += 1
-            if best is None or (r.ok and (not best.ok or r.nll < best.nll - 1e-12)):
-                best = r
-            if best.ok:
-                break
-        if not best.ok:
-            self.failed_fits += 1
+        """The fit of intervals.Problem (its starts, and its search for other minima) with the parameters of fixed (index -> value)
+        held."""
+        best = self.prob.fit_held(fixed or {}, starts)
+        self.n_fits += 1
+        self.failed_fits += not best.ok
         return best
 
-    def covariance(self, x, frozen=()) -> tuple[dict | None, list]:
+    def covariance(self, x, frozen=(), watch=None) -> tuple[dict | None, list]:
         """Inverse finite-difference Hessian of -ln L in the free parameters not frozen, at x: ({(i, j): C_ij}, idx),
-        or (None, idx) when the Hessian is not positive definite."""
+        or (None, idx) when the Hessian is not positive definite, or a sigma of watch (default: all) depends on the
+        finite-difference step (intervals.checked_hessian); no_covariance then says which."""
+        self.no_covariance = None
         idx = [i for i in self.free if i not in set(frozen)]
-        hess = iv._hessian(self.f, x, idx)
+        hess, _ = iv.checked_hessian(self.f, x, idx, watch)
+        if hess is None:
+            self.no_covariance = iv.STEP_REFUSAL
+            return None, idx
         try:
             cholesky(hess, "Hessian", error=BreakdownError)
             cols = solve(hess, [[1.0 if r == c else 0.0 for c in range(len(idx))] for r in range(len(idx))],
@@ -249,7 +243,8 @@ class Engine:
         def rise(mu):
             if mu not in cache:
                 c = self.fit({**frozen, self.p: mu}, [x_hat])
-                cache[mu] = (c.nll - nll_hat) if c.ok else None
+                # a fit below the minimum given as nll_hat: that was not the minimum, and there is no width around it
+                cache[mu] = (c.nll - nll_hat) if c.ok and c.nll >= nll_hat - iv.DNLL_TOL else None
             return cache[mu]
         out: dict = {}
         for key, direction, limit in (("up", +1, hi_b), ("down", -1, lo_b)):
@@ -296,6 +291,15 @@ def _common(eng: Engine, op: str) -> dict:
             "conventions": dict(CONVENTIONS), "seed": None}
 
 
+def _several(eng: Engine, out: dict) -> None:
+    """The result says when the data were seen to have several minima, or when the model easily has them."""
+    seen = eng.prob.several_minima()
+    if seen:
+        out["several_minima"] = seen
+    if eng.prob.minima_warnings():
+        out.setdefault("warnings", []).extend(eng.prob.minima_warnings())
+
+
 def _fits(eng: Engine) -> dict:
     return {"fits": eng.n_fits, "failed": eng.failed_fits}
 
@@ -311,12 +315,12 @@ def impacts(eng: Engine, prefit: dict, ctx) -> dict:
         out["status"] = "failed"
         return out
     cov, idx = eng.covariance(glob.x)
-    ctx.check("hessian-pd", cov is not None)
+    ctx.check("hessian-pd", cov is not None, message=eng.no_covariance)
     if cov is None:
         return out
     p = eng.p
     mu_hat, sig_mu = glob.x[p], math.sqrt(cov[(p, p)])
-    out["best_fit"] = {"poi_hat": mu_hat, "poi_sigma_hessian": sig_mu, "nll": glob.nll}
+    out["best_fit"] = {"poi_hat": mu_hat, "poi_sigma_hessian": sig_mu, "nll": glob.nll + glob.constant}
     missing_width = [n for n in eng.nuisances if n not in prefit]
     ctx.check("prefit-widths-declared", not missing_width,
               evidence={"without_width": missing_width} if missing_width else None)
@@ -382,6 +386,7 @@ def impacts(eng: Engine, prefit: dict, ctx) -> dict:
     ctx.check("refits-converged", not failures, evidence={"failed": [f["fit"] for f in failures]} if failures else None)
     out["failures"] = failures
     out["fit_count"] = _fits(eng)
+    _several(eng, out)
     return out
 
 
@@ -399,11 +404,11 @@ class _Widths:
         """{side: width} at the minimum x_hat (frozen held), or None on a failure (recorded)."""
         eng = self.eng
         if self.method == "hessian":
-            cov, _ = eng.covariance(x_hat, frozen)
+            cov, _ = eng.covariance(x_hat, frozen, [eng.p])
             if cov is None:
                 self.hessian_ok = False
                 self.failures.append({"fit": f"{label} Hessian", "status": "failed",
-                                      "reasons": ["hessian_not_positive_definite"]})
+                                      "reasons": ["sigma_step_error" if eng.no_covariance else "hessian_not_positive_definite"]})
                 return None
             return {"symmetric": math.sqrt(cov[(eng.p, eng.p)])}
         w = eng.profile_width(x_hat, nll_hat, frozen, scale)
@@ -465,15 +470,15 @@ def breakdown(eng: Engine, prefit: dict, groups: dict, method: str, stat_definit
     at_bound_refits: list = []
     widths = _Widths(eng, method, ctx, failures)
     p = eng.p
-    cov0, _ = eng.covariance(glob.x)
+    cov0, _ = eng.covariance(glob.x, watch=[p])
     if method == "hessian":
-        ctx.check("hessian-pd", cov0 is not None)
+        ctx.check("hessian-pd", cov0 is not None, message=eng.no_covariance)
         if cov0 is None:
             return out
     scale = math.sqrt(cov0[(p, p)]) if cov0 is not None else 0.1 * max(1.0, abs(glob.x[p]))
     sides = widths.sides
     total = widths.at("total", glob.x, glob.nll, {}, scale)
-    out["best_fit"] = {"poi_hat": glob.x[p], "nll": glob.nll}
+    out["best_fit"] = {"poi_hat": glob.x[p], "nll": glob.nll + glob.constant}
     out["total"] = total
 
     def frozen_at_hat(members) -> dict:
@@ -575,6 +580,7 @@ def breakdown(eng: Engine, prefit: dict, groups: dict, method: str, stat_definit
               evidence={"failed": [f["fit"] for f in failures]} if failures else None)
     out["failures"] = failures
     out["fit_count"] = _fits(eng)
+    _several(eng, out)
     out["artifact_uncertainty_breakdown"] = {
         "method": "group-freeze", "order": list(groups),
         "groups": [{"name": g, "freeze_one": {s: freeze_one[g][s]["component"] for s in sides},

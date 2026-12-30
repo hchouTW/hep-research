@@ -318,8 +318,8 @@ class ProfileInterval(unittest.TestCase):
 
     def test_brent_interval_equals_the_shared_engine_over_levels(self):
         """FUP4-REUSE (gate-4 G4-3): the same oracle over confidence levels (68.27, 90, 95 %) and with and without a
-        profiled nuisance; the reason for keeping Brent is the count of conditional fits, at most a third of the
-        shared engine's (each is a full MEM fit: about 10 against 52 measured at the CLI default integration)."""
+        profiled nuisance. Both need few conditional fits (each is a full MEM fit): about 10 each, where the shared
+        engine's bisection needed 52 up to 0.93.0."""
         from core.stats import intervals
         tf = dict(AFB["transfer_function"], scale_uncertainty=0.1, shift_uncertainty=0.02)
         for model, cls in ((doc(AFB), (0.6827, 0.9, 0.95)), (doc(AFB, transfer_function=tf), (0.95,))):
@@ -341,7 +341,7 @@ class ProfileInterval(unittest.TestCase):
                 for key in ("lower", "upper"):
                     self.assertTrue(ours[f"{key}_bracketed"] and ref[f"{key}_bracketed"], (cl, ours, ref))
                     self.assertLess(abs(ours[key] - ref[key]), 2 * me.PROFILE_XTOL * sigma, (cl, key, ours, ref))
-                self.assertLessEqual(3 * ours["conditional_fits"], len(calls), (cl, ours["conditional_fits"], len(calls)))
+                self.assertLessEqual(max(ours["conditional_fits"], len(calls)), 20, (cl, ours["conditional_fits"], len(calls)))
 
     def test_same_seed_same_likelihood(self):
         spec = me.Spec(TOP)

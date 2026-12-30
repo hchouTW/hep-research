@@ -16,7 +16,10 @@
   "measurement_protons_on_target.json",
   "measurement_ratio.json",
   "measurement_target_exposure.json",
+  "measurement_trigger_design.json",
   "measurement_v26.json",
+  "measurement_v339_hidden_offset.json",
+  "measurement_v339_salting.json",
   "ml_artifact.json",
   "ml_artifact_v25.json",
   "ml_v28_inference_sbi.json",
@@ -35,6 +38,7 @@
   "statres_bayesian.json",
   "statres_bayesian_rhat_warning.json",
   "statres_frequentist.json",
+  "statres_illustrative.json",
   "statres_scan_global.json",
   "statres_v26.json",
   "statres_v26_bayesian.json",
@@ -47,7 +51,19 @@
   "theory_spec_v26_analytic_checked.json",
   "theory_spec_v26_asymptotic.json",
   "theory_spec_v26_inapplicable_listed.json",
-  "theory_spec_v26_propagation.json"
+  "theory_spec_v26_propagation.json",
+  "trigger_design.json",
+  "trigger_design_coincidence_veto.json",
+  "trigger_design_complete.json",
+  "trigger_design_cross_fitting.json",
+  "trigger_design_illustrative.json",
+  "trigger_design_incremental.json",
+  "trigger_design_provisional.json",
+  "trigger_design_raw_bits_coherent.json",
+  "trigger_design_raw_bits_independent.json",
+  "trigger_design_raw_bits_two_prescales.json",
+  "trigger_design_sized_by_column.json",
+  "trigger_design_wide_plateau_with_reason.json"
  ],
  "invalid": {
   "theory_experiment_field.json": [
@@ -322,6 +338,21 @@
   "measurement_v26_misspelled_key.json": [
    "measurement.misspelled_key"
   ],
+  "measurement_v339_blinding_mode_unknown.json": [
+   "schema.enum"
+  ],
+  "measurement_v339_hidden_offset_unnamed.json": [
+   "measurement.blinding_hidden_parameter_missing"
+  ],
+  "measurement_v339_hidden_offset_value_given.json": [
+   "measurement.blinding_value_given"
+  ],
+  "measurement_v339_salting_no_mask.json": [
+   "measurement.blinding_mask_missing"
+  ],
+  "measurement_v339_salting_no_procedure.json": [
+   "measurement.blinding_procedure_missing"
+  ],
   "statres_v26_coverage_cl_mismatch.json": [
    "stats.coverage_cl_mismatch"
   ],
@@ -472,6 +503,268 @@
   ],
   "statres_v28_observable_source_unlinked.json": [
    "stats.observable_source_unlinked"
+  ],
+  "trigger_design_td0_duplicate_id.json": [
+   "trigger_design.td0_duplicate_id"
+  ],
+  "trigger_design_td0_unresolved_seed.json": [
+   "trigger_design.td0_unresolved_id"
+  ],
+  "trigger_design_td0_stage_cycle.json": [
+   "trigger_design.td0_cycle"
+  ],
+  "trigger_design_td0_seed_cycle.json": [
+   "trigger_design.td0_cycle"
+  ],
+  "trigger_design_td0_no_output_stream.json": [
+   "trigger_design.td0_no_output_stream"
+  ],
+  "trigger_design_td0_column_gap.json": [
+   "trigger_design.td0_condition_gap"
+  ],
+  "trigger_design_td0_column_overlap.json": [
+   "trigger_design.td0_condition_overlap"
+  ],
+  "trigger_design_td0_logic_incomplete.json": [
+   "trigger_design.td0_logic_incomplete"
+  ],
+  "trigger_design_td0_incremental_without_menu.json": [
+   "trigger_design.td0_existing_menu_missing"
+  ],
+  "trigger_design_td0_repeated_column.json": [
+   "trigger_design.td0_repeated_row"
+  ],
+  "trigger_design_td0_repeated_live_time.json": [
+   "trigger_design.td0_repeated_row"
+  ],
+  "trigger_design_td0_illustrative_stage_cycle.json": [
+   "trigger_design.td0_cycle"
+  ],
+  "trigger_design_td1_plan_missing.json": [
+   "trigger_design.td1_plan_missing"
+  ],
+  "trigger_design_td1_reference_cuts_probed_variable.json": [
+   "trigger_design.td1_reference_not_independent"
+  ],
+  "trigger_design_td1_reference_seed_cuts_probed_variable.json": [
+   "trigger_design.td1_reference_not_independent"
+  ],
+  "trigger_design_td1_bootstrap_not_looser.json": [
+   "trigger_design.td1_reference_not_looser"
+  ],
+  "trigger_design_td1_bootstrap_looser_than_seed_only.json": [
+   "trigger_design.td1_reference_not_looser",
+   "trigger_design.td1_chain_not_nested"
+  ],
+  "trigger_design_td1_not_nested.json": [
+   "trigger_design.td1_non_nested_term_missing"
+  ],
+  "trigger_design_td1_probe_fires_event.json": [
+   "trigger_design.td1_probe_fires_event"
+  ],
+  "trigger_design_td1_injection_missing.json": [
+   "trigger_design.td1_injection_missing"
+  ],
+  "trigger_design_td1_bias_check_missing.json": [
+   "trigger_design.td1_bias_check_missing"
+  ],
+  "trigger_design_td1_bias_check_without_result.json": [
+   "trigger_design.td1_bias_check_result_missing"
+  ],
+  "trigger_design_td2_zero_budget_share.json": [
+   "trigger_design.td2_budget_share_missing"
+  ],
+  "trigger_design_td2_reference_switched_off.json": [
+   "trigger_design.td2_path_switched_off"
+  ],
+  "trigger_design_td2_sizing_missing.json": [
+   "trigger_design.td2_sizing_missing"
+  ],
+  "trigger_design_td2_target_not_met.json": [
+   "trigger_design.td2_target_not_met"
+  ],
+  "trigger_design_td2_background_ignored.json": [
+   "trigger_design.td2_target_not_met"
+  ],
+  "trigger_design_td2_prescale_not_sized.json": [
+   "trigger_design.td2_prescale_larger_than_sized"
+  ],
+  "trigger_design_td2_fraction_not_kept.json": [
+   "trigger_design.td2_prescale_larger_than_sized"
+  ],
+  "trigger_design_td2_monitoring_reference_switched_off.json": [
+   "trigger_design.td2_path_switched_off"
+  ],
+  "trigger_design_td2_background_without_estimate.json": [
+   "trigger_design.td2_sizing_incomplete"
+  ],
+  "trigger_design_td2_too_few_events.json": [
+   "trigger_design.td2_too_few_events"
+  ],
+  "trigger_design_td3_rate_sum_of_paths.json": [
+   "trigger_design.td3_or_rate_mismatch"
+  ],
+  "trigger_design_td3_bandwidth_one_stream.json": [
+   "trigger_design.td3_bandwidth_mismatch"
+  ],
+  "trigger_design_td3_unique_rate.json": [
+   "trigger_design.td3_path_rate_mismatch"
+  ],
+  "trigger_design_td3_prescale_models_mixed.json": [
+   "trigger_design.td3_or_rate_mismatch",
+   "trigger_design.td3_bandwidth_mismatch"
+  ],
+  "trigger_design_td3_pattern_repeated.json": [
+   "trigger_design.td3_pattern_repeated"
+  ],
+  "trigger_design_td3_stream_split_incomplete.json": [
+   "trigger_design.td3_table_incomplete"
+  ],
+  "trigger_design_td3_pattern_table_missing.json": [
+   "trigger_design.td3_pattern_table_missing"
+  ],
+  "trigger_design_td3_illustrative_rate_mismatch.json": [
+   "trigger_design.td3_or_rate_mismatch"
+  ],
+  "trigger_design_td4_headroom_ignored.json": [
+   "trigger_design.td4_budget_exceeded"
+  ],
+  "trigger_design_td4_farm_too_small.json": [
+   "trigger_design.td4_budget_exceeded"
+  ],
+  "trigger_design_td4_must_hold_variation.json": [
+   "trigger_design.td4_budget_exceeded"
+  ],
+  "trigger_design_td4_column_missing.json": [
+   "trigger_design.td4_column_missing"
+  ],
+  "trigger_design_td4_usage_missing.json": [
+   "trigger_design.td4_usage_missing"
+  ],
+  "trigger_design_td4_live_fraction.json": [
+   "trigger_design.td4_live_fraction_below_target"
+  ],
+  "trigger_design_td4_target_not_met.json": [
+   "trigger_design.td4_target_not_met"
+  ],
+  "trigger_design_td5_off_plateau_low.json": [
+   "trigger_design.td5_off_plateau"
+  ],
+  "trigger_design_td5_efficiency_falls_at_high_end.json": [
+   "trigger_design.td5_off_plateau"
+  ],
+  "trigger_design_td5_wide_plateau_without_reason.json": [
+   "trigger_design.td5_delta_plateau_reason_missing"
+  ],
+  "trigger_design_td5_turn_on_applied_without_uncertainty.json": [
+   "trigger_design.td5_shape_uncertainty_missing"
+  ],
+  "trigger_design_td5_margin_not_kept.json": [
+   "trigger_design.td5_margin_not_kept"
+  ],
+  "trigger_design_td6_same_sample.json": [
+   "trigger_design.td6_samples_not_disjoint"
+  ],
+  "trigger_design_td6_same_file.json": [
+   "trigger_design.td6_samples_not_disjoint"
+  ],
+  "trigger_design_td6_measurement_sample.json": [
+   "trigger_design.td6_measurement_sample_used"
+  ],
+  "trigger_design_td6_cross_fitting_too_small.json": [
+   "trigger_design.td6_cross_fitting_too_small"
+  ],
+  "trigger_design_td7_accidentals_missing.json": [
+   "trigger_design.td7_statement_missing"
+  ],
+  "trigger_design_td7_treatment_missing.json": [
+   "trigger_design.td7_statement_missing",
+   "trigger_design.td7_validity_variable_missing"
+  ],
+  "trigger_design_td7_veto_losses_missing.json": [
+   "trigger_design.td7_statement_missing"
+  ],
+  "trigger_design_td7_formula_outside_validity.json": [
+   "trigger_design.td7_formula_outside_validity"
+  ],
+  "trigger_design_td7_validity_flag_wrong.json": [
+   "trigger_design.td7_validity_flag_wrong"
+  ],
+  "trigger_design_td8_no_unreduced_sample.json": [
+   "trigger_design.td8_unreduced_sample_missing"
+  ],
+  "trigger_design_td8_streaming_stage.json": [
+   "trigger_design.td8_unreduced_sample_missing"
+  ],
+  "trigger_design_td8_fraction_below_sizing.json": [
+   "trigger_design.td8_fraction_too_small"
+  ],
+  "trigger_design_td9_no_evidence.json": [
+   "trigger_design.td9_evidence_missing"
+  ],
+  "trigger_design_td9_illustrative_no_evidence.json": [
+   "trigger_design.td9_evidence_missing"
+  ],
+  "trigger_design_td10_not_provisional.json": [
+   "trigger_design.td10_not_provisional"
+  ],
+  "trigger_design_td10_simulated_sample_other_class.json": [
+   "trigger_design.td10_source_class_mismatch"
+  ],
+  "trigger_design_td11_live_fraction_left_out.json": [
+   "trigger_design.td11_live_fraction_missing"
+  ],
+  "trigger_design_td11_mean_rate.json": [
+   "trigger_design.td11_not_summed_over_bins"
+  ],
+  "trigger_design_td11_live_time_counted_twice.json": [
+   "trigger_design.td11_live_time_counted_twice"
+  ],
+  "trigger_design_td12_independence_not_tested.json": [
+   "trigger_design.td12_independence_not_tested"
+  ],
+  "trigger_design_td12_combination_missing.json": [
+   "trigger_design.td12_combination_missing"
+  ],
+  "trigger_design_unknown_not_listed.json": [
+   "trigger_design.unresolved_not_listed"
+  ],
+  "trigger_design_contract_too_old.json": [
+   "trigger_design.contract_too_old"
+  ],
+  "trigger_design_illustrative_observed.json": [
+   "status.conflict"
+  ],
+  "trigger_design_provisional_validated.json": [
+   "status.conflict"
+  ],
+  "trigger_design_validated_with_unresolved.json": [
+   "trigger_design.validated_with_unresolved"
+  ],
+  "trigger_design_collider_field.json": [
+   "schema.additional"
+  ],
+  "measurement_trigger_design_without_capability.json": [
+   "measurement.trigger_design_capability_missing"
+  ],
+  "measurement_trigger_design_no_plan.json": [
+   "measurement.trigger_plan_ref_missing"
+  ],
+  "measurement_trigger_design_not_an_input.json": [
+   "measurement.trigger_design_input_missing"
+  ],
+  "measurement_trigger_design_second_no_plan.json": [
+   "measurement.trigger_plan_ref_missing"
+  ],
+  "measurement_trigger_design_older_version.json": [
+   "measurement.trigger_design_input_missing",
+   "measurement.trigger_plan_ref_missing"
+  ],
+  "statres_illustrative_observed.json": [
+   "status.conflict"
+  ],
+  "statres_illustrative_validated.json": [
+   "status.conflict"
   ]
  },
  "unresolved": {
@@ -556,6 +849,49 @@
   ],
   "ml_v28_calibration_not_improving.json": [
    "ml.calibration_not_improving"
+  ],
+  "trigger_design_td1_physics_path_without_logic.json": [
+   "trigger_design.td1_path_logic_not_stated"
+  ],
+  "trigger_design_td1_reference_without_logic.json": [
+   "trigger_design.td1_reference_cuts_not_stated"
+  ],
+  "trigger_design_td1_opaque_reference.json": [
+   "trigger_design.td1_reference_cuts_not_stated"
+  ],
+  "trigger_design_td2_reference_without_plan.json": [
+   "trigger_design.td2_path_not_sized"
+  ],
+  "trigger_design_td2_sizing_without_samples.json": [
+   "trigger_design.td2_sizing_samples_not_stated"
+  ],
+  "trigger_design_td4_budget_omitted.json": [
+   "trigger_design.td4_budget_not_stated"
+  ],
+  "trigger_design_td4_dead_time_omitted.json": [
+   "trigger_design.td4_dead_time_not_stated"
+  ],
+  "trigger_design_td4_robustness_omitted.json": [
+   "trigger_design.td4_robustness_not_stated"
+  ],
+  "trigger_design_td5_offline_binding_omitted.json": [
+   "trigger_design.td5_offline_binding_not_stated"
+  ],
+  "trigger_design_td11_objective_omitted.json": [
+   "trigger_design.td11_objective_not_stated"
+  ],
+  "trigger_design_td13_rate_samples_omitted.json": [
+   "trigger_design.td13_rate_samples_not_stated"
+  ],
+  "trigger_design_td13_sample_not_named.json": [
+   "trigger_design.td13_sample_not_named"
+  ],
+  "trigger_design_bias_check_planned.json": [
+   "trigger_design.td1_bias_check_not_run"
+  ],
+  "trigger_design_unknown_listed.json": [
+   "trigger_design.input_unresolved",
+   "trigger_design.td2_input_unknown"
   ]
  },
  "warning": {
@@ -580,6 +916,36 @@
   "ml_v28_environment_free_text.json": [
    "ml.precision_free_text",
    "ml.device_free_text"
+  ],
+  "trigger_design_illustrative_td1_plan_missing.json": [
+   "trigger_design.td1_plan_missing"
+  ],
+  "trigger_design_illustrative_td2_zero_budget_share.json": [
+   "trigger_design.td2_budget_share_missing"
+  ],
+  "trigger_design_illustrative_td4_headroom_ignored.json": [
+   "trigger_design.td4_budget_exceeded"
+  ],
+  "trigger_design_illustrative_td5_efficiency_falls_at_high_end.json": [
+   "trigger_design.td5_off_plateau"
+  ],
+  "trigger_design_illustrative_td7_accidentals_missing.json": [
+   "trigger_design.td7_statement_missing"
+  ],
+  "trigger_design_illustrative_td8_no_unreduced_sample.json": [
+   "trigger_design.td8_unreduced_sample_missing"
+  ],
+  "trigger_design_illustrative_td10_simulated_sample_other_class.json": [
+   "trigger_design.td10_source_class_mismatch"
+  ],
+  "trigger_design_illustrative_td11_mean_rate.json": [
+   "trigger_design.td11_not_summed_over_bins"
+  ],
+  "trigger_design_illustrative_td12_combination_missing.json": [
+   "trigger_design.td12_combination_missing"
+  ],
+  "trigger_design_accidental_unknown.json": [
+   "trigger_design.input_unresolved"
   ]
  }
 }

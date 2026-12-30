@@ -3,7 +3,8 @@
 Complements the trigger/luminosity cautions already listed in
 [analysis-design.md](../../hep-measurement/references/analysis-design.md) and the weight-composition
 conventions in [weights-normalization.md](../../hep-measurement/references/weights-normalization.md)
-with the concrete measurement and reweighting methodology.
+with the concrete measurement and reweighting methodology. Designing a trigger (rates, budgets, coincidence logic, emulation,
+reference samples): [trigger system design](trigger-system-design.md).
 
 ## Tag-and-probe efficiency measurement
 

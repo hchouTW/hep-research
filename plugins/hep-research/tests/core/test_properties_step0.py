@@ -29,7 +29,7 @@ for _p in (str(ROOT), str(SCRIPTS)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from tests.core.test_properties import HAVE, SKIP, fast, given, st  # noqa: E402
+from tests.core.test_properties import HAVE, SKIP, example, fast, given, st  # noqa: E402
 from core.stats import likelihood_limits as ll  # noqa: E402
 
 HAVE_NUMPY = importlib.util.find_spec("numpy") is not None
@@ -117,9 +117,14 @@ class CovarianceFitProperties(unittest.TestCase):
     @fast(30)
     @given(st.lists(st.tuples(st.floats(-10, 10, allow_nan=False), st.floats(0.05, 3.0, allow_nan=False)),
                     min_size=2, max_size=8))
+    @example([(6.0, 0.0546875), (0.0, 1.0), (-6.5, 0.125)])
+    @example([(10.0, 2.577380554867339), (10.0, 1.1862250433503676), (6.436707473839125, 0.05), (10.0, 0.05),
+              (-10.0, 0.05), (-10.0, 0.05), (-10.0, 0.4293494436432674)])
     def test_constant_fit_with_a_diagonal_covariance_is_the_weighted_mean(self, rows):
         """covariance_fit fit, model constant: the GLS estimate with a diagonal covariance is sum(y/s^2)/sum(1/s^2),
-        within 1e-6 of its standard error (the fit stops at a step far below its error, not at machine precision)."""
+        within 2e-4 of its standard error. The minimizer takes its gradient from differences of chi2, so rounding of
+        chi2 limits it: points hundreds of errors apart give chi2 up to 3.2e5 here and a miss of about
+        eps chi2 error / (2 step) = 4e-5 errors (largest seen in 39863 random inputs: 4.4e-5)."""
         import numpy as np
         import covariance_fit as cf
         y = np.array([v for v, _ in rows])
@@ -127,7 +132,7 @@ class CovarianceFitProperties(unittest.TestCase):
         r = cf.fit(y, np.diag(s2), "constant")
         want = float(np.sum(y / s2) / np.sum(1 / s2))
         got = float(r["theta"][0])
-        self.assertLessEqual(abs(got - want), 1e-6 * float(r["theta_errors"][0]))
+        self.assertLessEqual(abs(got - want), 2e-4 * float(r["theta_errors"][0]))
 
 
 @unittest.skipUnless(HAVE, SKIP)

@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-133",
+ "published": "2026-12-27T00:00:00Z",
+ "modified": "2026-12-27T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "GATE-TOP-LEVELS-NOT-CORRECTED"
+ ],
+ "summary": "The comparison gate called a prediction and a measurement at top-of-instrument or top-of-atmosphere comparable although the plan applied a correction to the prediction that the data already contain.",
+ "affected": [
+  {
+   "paths": [
+    "contracts/comparison/gate.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      },
+      {
+       "fixed": "0.93.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "7a58495463cddaf5ab033710cf773a317a29f4d6",
+    "fixed_commit": "c638f6abf6ff50c2883036e909bf587e5b7a4fee",
+    "introduced_basis": "the two levels were added in this commit without a change of the gate; first release that contains it",
+    "fixed_basis": "fixed on evidence/raise-weak-records (PR #536), released in 0.93.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "the status 'comparable' of contracts/comparison/gate.py and of the tools that call it with a transformation plan"
+  ],
+  "bias": "the correction is applied on both sides, so the prediction is off by the size of that correction and a fit or a comparison built on the verdict inherits it; no number is written by the gate itself",
+  "trigger": "a dataset-record or measurement-spec at level top-of-instrument or top-of-atmosphere that names an effect in corrections[] or observable.included_corrections, and a plan with that effect in an apply-correction step; or, without a plan, an effect in corrections[] that the prediction lists in its observable.included_corrections"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "contracts/comparison/gate.py"
+   ],
+   "how_to_recognize": "the gate output says comparable for data at one of the two levels, and an effect in final_prediction_state.corrections that a step of its transformations applied is also listed in corrections[] or observable.included_corrections of the measurement; or an effect in corrections[] of the measurement is listed in observable.included_corrections of the prediction"
+  }
+ },
+ "remedy": "Run the gate again with the fixed version. Where it reports the correction, remove the step from the plan, or compare with data without that correction.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/c638f6abf6ff50c2883036e909bf587e5b7a4fee"
+ ]
+}

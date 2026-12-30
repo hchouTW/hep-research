@@ -1,0 +1,165 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-147",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "INTERVALS-WALD-SIGMA-STEP"
+ ],
+ "summary": "The Wald error of core/stats/intervals.py and the Hessian errors of uncertainty_breakdown, syst_templates, multi_era_fit and matrix_element come from finite differences with a fixed step that was not checked. The error could be wrong with exit 0 for a parameter known to less than about 1e-3 of its unit, and by rounding from about 5e4 events in all, also without degenerate nuisances.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/intervals.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "89b4ce7a15385c1d257fb19a44547b9e87ef75fc",
+    "introduced_basis": "wald was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/uncertainty_breakdown.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "fc31cf6e65fdfa8af44c1bcc3a6d9cbd57d66a46",
+    "introduced_basis": "the tool was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/syst_templates.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "03be35fd96bb0d3d9f6ebf12b83e86a83bfee17a",
+    "introduced_basis": "the tool was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-statistics/scripts/multi_era_fit.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "4754aac9b7bb36d663dfea6cb8fe45a4c341d0b3",
+    "introduced_basis": "the tool was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  },
+  {
+   "paths": [
+    "core/stats/matrix_element.py",
+    "skills/hep-statistics/scripts/matrix_element_likelihood.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.82.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3522077153f7ec93af90fd8234eb17c53ff91285",
+    "introduced_basis": "matrix_element.py, which prints the sigma of wald, was added in this commit; read, not run for this defect",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "sigma and the interval of wald",
+   "total and component errors of uncertainty_breakdown",
+   "sigma_mu of syst_templates",
+   "sigma_hessian of multi_era_fit",
+   "Wald sigma of matrix_element"
+  ],
+  "bias": "in either direction: 99.2 instead of 185.7 (n 657, efficiency 5.4e-4 +- 28 %); up to 27 % in syst_templates and a factor 7 in two-bin cards with many events per bin; up to 15 % in ordinary cards with 5e4 to 1e6 events (25 of 328 random ones off by more than 1 %)",
+  "trigger": "a parameter whose conditional uncertainty is below 1e-3 of max(1, |value|); or many events (from about 5e4)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py",
+    "core/stats/matrix_element.py",
+    "skills/hep-statistics/scripts/matrix_element_likelihood.py",
+    "skills/hep-statistics/scripts/uncertainty_breakdown.py",
+    "skills/hep-statistics/scripts/syst_templates.py",
+    "skills/hep-statistics/scripts/multi_era_fit.py"
+   ],
+   "how_to_recognize": "a Hessian error of a result with a parameter whose conditional uncertainty is below 1e-3 of max(1, |value|), or with sigma^2 |ln L| / max(1, value^2) above 300 for the parameter of interest (ln L as the tool evaluates it, without the constant terms), or with a parameter whose uncertainty is above about 1e3 units, or a best fit at its start value or on a bound. The limit 300 replaces 1e5, which missed 22 of 108 wrong errors. In 418 results of new random problems (not used to choose it) the rule found all 74 wrong errors; it also marks about half of the right ones. An error that disagrees with the profile interval of the same run is a sign too. The rule is not complete: in a later review it missed 2 of 29 wrong errors of cards with two-sided systematics and 2 of 32 of cards with same-side ones"
+  }
+ },
+ "remedy": "Run again with the fixed version, or use the profile interval.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/9014bedd55379fee03146777f66465ffbea1db40",
+  "https://github.com/hchouTW/hep-research/commit/6a6c3582b987244140811a0afd21eda3fb0bf0a1",
+  "https://github.com/hchouTW/hep-research/commit/092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+ ]
+}

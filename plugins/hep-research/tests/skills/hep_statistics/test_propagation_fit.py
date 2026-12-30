@@ -926,7 +926,10 @@ class UsineProvider(unittest.TestCase):
             rec["extension"]["observable"] = observable
             ds = pf.Dataset("d", rec, "B/C", self.work)
             return pf._gate(ds, pred, ["synthetic"], self.doc["config"]["gate_plan"], entry, keys, run_keys)
-        self.assertTrue(gate(copy.deepcopy(pred["observable"]))["comparable"])
+        plain = gate(copy.deepcopy(pred["observable"]))
+        self.assertTrue(plain["comparable"])
+        noted = gate({**copy.deepcopy(pred["observable"]), "radiative_level": "born"})  # a note of the gate is passed on
+        self.assertEqual([n["field"] for n in noted["notes"] if n not in plain.get("notes", [])], ["radiative_level"])
         p2 = copy.deepcopy(pred["observable"])
         p2["bin_semantics"] = "bin-integrated"
         p2["conventions"].pop("energy_variable")

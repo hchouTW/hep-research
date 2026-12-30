@@ -66,7 +66,7 @@ import sys
 
 STATUSES = ("synthetic", "asimov", "observed", "preliminary", "failed", "unvalidated", "user-supplied",
             "validated-in-scope", "projection", "outside-validated-range",
-            "optimization-biased", "component-unclosed")  # contracts/vocab/core.json artifact_statuses
+            "optimization-biased", "component-unclosed", "illustrative", "provisional")  # contracts/vocab/core.json artifact_statuses
 RESERVED_KEYS = {"groups", "timestamps", "temporal_order", "roles", "strata", "_comment"}
 NULL_MARKERS = {"", "nan", "null", "none", "na"}
 

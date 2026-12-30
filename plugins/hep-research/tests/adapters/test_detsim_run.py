@@ -58,6 +58,13 @@ def wait_for(predicate, timeout=20.0):
     return False
 
 
+def written_pid(path):
+    """The pid in a file another process writes, or None: the file exists, still empty, before its text is in it."""
+    wait_for(lambda: path.is_file() and path.read_text().strip())
+    text = path.read_text().strip() if path.is_file() else ""
+    return int(text) if text else None
+
+
 class Base(unittest.TestCase):
     """A synthetic project with an environment root holding the cooperative program."""
 
@@ -88,9 +95,10 @@ class Base(unittest.TestCase):
         for name in ("started", "grandchild", "member"):
             path = self.env_root / "share" / "synthetic" / name
             if path.is_file():  # a backend or grandchild the test's own controller started
-                pid = int(path.read_text())
-                with contextlib.suppress(ProcessLookupError, PermissionError):
-                    os.kill(pid, signal.SIGKILL)
+                pid = written_pid(path)
+                if pid is not None:
+                    with contextlib.suppress(ProcessLookupError, PermissionError):
+                        os.kill(pid, signal.SIGKILL)
 
     def mode(self, text: str):
         (self.env_root / "share" / "synthetic" / "mode").write_text(text, encoding="utf-8")
@@ -133,8 +141,9 @@ class Base(unittest.TestCase):
 
     def started_pid(self):
         path = self.env_root / "share" / "synthetic" / "started"
-        self.assertTrue(wait_for(path.is_file), "the backend did not start")
-        return int(path.read_text())
+        pid = written_pid(path)
+        self.assertIsNotNone(pid, "the backend did not start")
+        return pid
 
     def tree(self):
         return {str(p.relative_to(self.store)): (p.stat().st_size, p.stat().st_mtime_ns)
@@ -317,8 +326,8 @@ class NoKill(Base):  # T-NOKILL
             code, answer = self.run_plan(plan)
         self.assertEqual((code, calls), (0, []))
         path = self.env_root / "share" / "synthetic" / "grandchild"
-        self.assertTrue(wait_for(path.is_file))
-        pid = int(path.read_text())
+        pid = written_pid(path)
+        self.assertIsNotNone(pid)
         alive = subprocess.run(["ps", "-p", str(pid), "-o", "pid="], capture_output=True, text=True,
                                timeout=60).stdout.strip()
         self.assertEqual(alive, str(pid), "the grandchild should still run (reported, not killed)")

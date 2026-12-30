@@ -1,0 +1,111 @@
+{
+ "seed": 90210001,
+ "replicas": 10000,
+ "designs": [
+  {
+   "threshold": 0.0,
+   "planes": 3,
+   "offline_cut": 0.5
+  },
+  {
+   "threshold": 0.0,
+   "planes": 4,
+   "offline_cut": 0.5
+  },
+  {
+   "threshold": 1.25,
+   "planes": 3,
+   "offline_cut": 1.75
+  },
+  {
+   "threshold": 1.25,
+   "planes": 4,
+   "offline_cut": 1.75
+  },
+  {
+   "threshold": 2.5,
+   "planes": 3,
+   "offline_cut": 3.0
+  },
+  {
+   "threshold": 2.5,
+   "planes": 4,
+   "offline_cut": 3.0
+  },
+  {
+   "threshold": 3.75,
+   "planes": 3,
+   "offline_cut": 4.25
+  },
+  {
+   "threshold": 3.75,
+   "planes": 4,
+   "offline_cut": 4.25
+  }
+ ],
+ "best_in_truth": {
+  "binned": {
+   "threshold": 1.25,
+   "planes": 3,
+   "offline_cut": 1.75
+  },
+  "efficiency_only": {
+   "threshold": 0.0,
+   "planes": 3,
+   "offline_cut": 0.5
+  },
+  "mean_rate": {
+   "threshold": 2.5,
+   "planes": 3,
+   "offline_cut": 3.0
+  }
+ },
+ "times_chosen": {
+  "binned": [
+   0,
+   0,
+   10000,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "efficiency_only": [
+   10000,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "mean_rate": [
+   0,
+   0,
+   0,
+   0,
+   10000,
+   0,
+   0,
+   0
+  ]
+ },
+ "efficiency_only": {
+  "mean_difference": 0.14756006167033128,
+  "paired_sigma": 0.0030699342593867307,
+  "true_difference": 0.14751515460876707,
+  "margin_sigma": 48.066195951638655,
+  "margin_lower_95": 47.506852506788135,
+  "replicas_below_3_sigma": 0
+ },
+ "mean_rate": {
+  "mean_difference": 0.06732052858477486,
+  "paired_sigma": 0.01038413406361009,
+  "true_difference": 0.06734519654045057,
+  "margin_sigma": 6.483018051615041,
+  "margin_lower_95": 6.405834831245633,
+  "replicas_below_3_sigma": 0
+ }
+}

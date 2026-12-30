@@ -1,0 +1,1633 @@
+{
+ "entries": [
+  {
+   "bandwidth_Bps": 15633933.6182,
+   "bandwidth_uncertainty_Bps": 564398.452374,
+   "column": "cutoff_01",
+   "or_rate_hz": 7971.30286941,
+   "or_rate_uncertainty_hz": 279.734133217,
+   "prescales": {
+    "calorimeter": 85,
+    "charge_one": 200,
+    "high_charge": 1,
+    "negative": 1,
+    "unbiased": 55
+   },
+   "stage": "trigger",
+   "table": {
+    "patterns": [
+     {
+      "bandwidth_Bps": 10490.0,
+      "paths": [
+       "calorimeter"
+      ],
+      "rate_hz": 10.49,
+      "stream_bandwidth_Bps": {
+       "monitor": 10490.0
+      }
+     },
+     {
+      "bandwidth_Bps": 8759150.0,
+      "paths": [
+       "unbiased"
+      ],
+      "rate_hz": 8759.15,
+      "stream_bandwidth_Bps": {
+       "monitor": 8759150.0
+      }
+     },
+     {
+      "bandwidth_Bps": 419600.0,
+      "paths": [
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 419.6,
+      "stream_bandwidth_Bps": {
+       "monitor": 419600.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "high_charge"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 4751970.0,
+      "paths": [
+       "high_charge",
+       "unbiased"
+      ],
+      "rate_hz": 1583.99,
+      "stream_bandwidth_Bps": {
+       "monitor": 1583990.0,
+       "science": 3167980.0
+      }
+     },
+     {
+      "bandwidth_Bps": 125880.0,
+      "paths": [
+       "high_charge",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 41.96,
+      "stream_bandwidth_Bps": {
+       "monitor": 41960.0,
+       "science": 83920.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "charge_one"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 42138330.0,
+      "paths": [
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 14046.11,
+      "stream_bandwidth_Bps": {
+       "monitor": 14046110.0,
+       "science": 28092220.0
+      }
+     },
+     {
+      "bandwidth_Bps": 2360250.0,
+      "paths": [
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 786.75,
+      "stream_bandwidth_Bps": {
+       "monitor": 786750.0,
+       "science": 1573500.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "negative"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 16616160.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 5538.72,
+      "stream_bandwidth_Bps": {
+       "monitor": 5538720.0,
+       "science": 11077440.0
+      }
+     },
+     {
+      "bandwidth_Bps": 849690.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 283.23,
+      "stream_bandwidth_Bps": {
+       "monitor": 283230.0,
+       "science": 566460.0
+      }
+     }
+    ],
+    "prescale_model": "independent-random",
+    "prescale_state": "raw"
+   }
+  },
+  {
+   "bandwidth_Bps": 13955259.7711,
+   "bandwidth_uncertainty_Bps": 509624.76222,
+   "column": "cutoff_02",
+   "or_rate_hz": 7111.79593104,
+   "or_rate_uncertainty_hz": 252.570672266,
+   "prescales": {
+    "calorimeter": 85,
+    "charge_one": 200,
+    "high_charge": 1,
+    "negative": 1,
+    "unbiased": 55
+   },
+   "stage": "trigger",
+   "table": {
+    "patterns": [
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "calorimeter"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "monitor": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 7079620.0,
+      "paths": [
+       "unbiased"
+      ],
+      "rate_hz": 7079.62,
+      "stream_bandwidth_Bps": {
+       "monitor": 7079620.0
+      }
+     },
+     {
+      "bandwidth_Bps": 383200.0,
+      "paths": [
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 383.2,
+      "stream_bandwidth_Bps": {
+       "monitor": 383200.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "high_charge"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 4224780.0,
+      "paths": [
+       "high_charge",
+       "unbiased"
+      ],
+      "rate_hz": 1408.26,
+      "stream_bandwidth_Bps": {
+       "monitor": 1408260.0,
+       "science": 2816520.0
+      }
+     },
+     {
+      "bandwidth_Bps": 201180.0,
+      "paths": [
+       "high_charge",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 67.06,
+      "stream_bandwidth_Bps": {
+       "monitor": 67060.0,
+       "science": 134120.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "charge_one"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 39661200.0,
+      "paths": [
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 13220.4,
+      "stream_bandwidth_Bps": {
+       "monitor": 13220400.0,
+       "science": 26440800.0
+      }
+     },
+     {
+      "bandwidth_Bps": 1551960.0,
+      "paths": [
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 517.32,
+      "stream_bandwidth_Bps": {
+       "monitor": 517320.0,
+       "science": 1034640.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "negative"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 14657400.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 4885.8,
+      "stream_bandwidth_Bps": {
+       "monitor": 4885800.0,
+       "science": 9771600.0
+      }
+     },
+     {
+      "bandwidth_Bps": 862200.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 287.4,
+      "stream_bandwidth_Bps": {
+       "monitor": 287400.0,
+       "science": 574800.0
+      }
+     }
+    ],
+    "prescale_model": "independent-random",
+    "prescale_state": "raw"
+   }
+  },
+  {
+   "bandwidth_Bps": 12120920.4369,
+   "bandwidth_uncertainty_Bps": 414777.254573,
+   "column": "cutoff_03",
+   "or_rate_hz": 6164.65324126,
+   "or_rate_uncertainty_hz": 205.568389753,
+   "prescales": {
+    "calorimeter": 85,
+    "charge_one": 200,
+    "high_charge": 1,
+    "negative": 1,
+    "unbiased": 55
+   },
+   "stage": "trigger",
+   "table": {
+    "patterns": [
+     {
+      "bandwidth_Bps": 7290.0,
+      "paths": [
+       "calorimeter"
+      ],
+      "rate_hz": 7.29,
+      "stream_bandwidth_Bps": {
+       "monitor": 7290.0
+      }
+     },
+     {
+      "bandwidth_Bps": 5044680.0,
+      "paths": [
+       "unbiased"
+      ],
+      "rate_hz": 5044.68,
+      "stream_bandwidth_Bps": {
+       "monitor": 5044680.0
+      }
+     },
+     {
+      "bandwidth_Bps": 247860.0,
+      "paths": [
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 247.86,
+      "stream_bandwidth_Bps": {
+       "monitor": 247860.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "high_charge"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 3586680.0,
+      "paths": [
+       "high_charge",
+       "unbiased"
+      ],
+      "rate_hz": 1195.56,
+      "stream_bandwidth_Bps": {
+       "monitor": 1195560.0,
+       "science": 2391120.0
+      }
+     },
+     {
+      "bandwidth_Bps": 196830.0,
+      "paths": [
+       "high_charge",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 65.61,
+      "stream_bandwidth_Bps": {
+       "monitor": 65610.0,
+       "science": 131220.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "charge_one"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 33657930.0,
+      "paths": [
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 11219.31,
+      "stream_bandwidth_Bps": {
+       "monitor": 11219310.0,
+       "science": 22438620.0
+      }
+     },
+     {
+      "bandwidth_Bps": 1574640.0,
+      "paths": [
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 524.88,
+      "stream_bandwidth_Bps": {
+       "monitor": 524880.0,
+       "science": 1049760.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "negative"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 13012650.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 4337.55,
+      "stream_bandwidth_Bps": {
+       "monitor": 4337550.0,
+       "science": 8675100.0
+      }
+     },
+     {
+      "bandwidth_Bps": 568620.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 189.54,
+      "stream_bandwidth_Bps": {
+       "monitor": 189540.0,
+       "science": 379080.0
+      }
+     }
+    ],
+    "prescale_model": "independent-random",
+    "prescale_state": "raw"
+   }
+  },
+  {
+   "bandwidth_Bps": 5806109.09326,
+   "bandwidth_uncertainty_Bps": 196834.348094,
+   "column": "cutoff_04",
+   "or_rate_hz": 2933.4166382,
+   "or_rate_uncertainty_hz": 97.8372547347,
+   "prescales": {
+    "calorimeter": 32,
+    "charge_one": 50,
+    "high_charge": 1,
+    "negative": 1,
+    "unbiased": 89
+   },
+   "stage": "trigger",
+   "table": {
+    "patterns": [
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "calorimeter"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "monitor": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 1751490.0,
+      "paths": [
+       "unbiased"
+      ],
+      "rate_hz": 1751.49,
+      "stream_bandwidth_Bps": {
+       "monitor": 1751490.0
+      }
+     },
+     {
+      "bandwidth_Bps": 94770.0,
+      "paths": [
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 94.77,
+      "stream_bandwidth_Bps": {
+       "monitor": 94770.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "high_charge"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 1579500.0,
+      "paths": [
+       "high_charge",
+       "unbiased"
+      ],
+      "rate_hz": 526.5,
+      "stream_bandwidth_Bps": {
+       "monitor": 526500.0,
+       "science": 1053000.0
+      }
+     },
+     {
+      "bandwidth_Bps": 157950.0,
+      "paths": [
+       "high_charge",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 52.65,
+      "stream_bandwidth_Bps": {
+       "monitor": 52650.0,
+       "science": 105300.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "charge_one"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 16458390.0,
+      "paths": [
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 5486.13,
+      "stream_bandwidth_Bps": {
+       "monitor": 5486130.0,
+       "science": 10972260.0
+      }
+     },
+     {
+      "bandwidth_Bps": 947700.0,
+      "paths": [
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 315.9,
+      "stream_bandwidth_Bps": {
+       "monitor": 315900.0,
+       "science": 631800.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "negative"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 6160050.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 2053.35,
+      "stream_bandwidth_Bps": {
+       "monitor": 2053350.0,
+       "science": 4106700.0
+      }
+     },
+     {
+      "bandwidth_Bps": 263250.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 87.75,
+      "stream_bandwidth_Bps": {
+       "monitor": 87750.0,
+       "science": 175500.0
+      }
+     }
+    ],
+    "prescale_model": "independent-random",
+    "prescale_state": "raw"
+   }
+  },
+  {
+   "bandwidth_Bps": 2183231.51404,
+   "bandwidth_uncertainty_Bps": 71785.8562106,
+   "column": "cutoff_05",
+   "or_rate_hz": 1101.57644888,
+   "or_rate_uncertainty_hz": 35.6818327496,
+   "prescales": {
+    "calorimeter": 32,
+    "charge_one": 50,
+    "high_charge": 1,
+    "negative": 1,
+    "unbiased": 89
+   },
+   "stage": "trigger",
+   "table": {
+    "patterns": [
+     {
+      "bandwidth_Bps": 1240.0,
+      "paths": [
+       "calorimeter"
+      ],
+      "rate_hz": 1.24,
+      "stream_bandwidth_Bps": {
+       "monitor": 1240.0
+      }
+     },
+     {
+      "bandwidth_Bps": 436480.0,
+      "paths": [
+       "unbiased"
+      ],
+      "rate_hz": 436.48,
+      "stream_bandwidth_Bps": {
+       "monitor": 436480.0
+      }
+     },
+     {
+      "bandwidth_Bps": 23560.0,
+      "paths": [
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 23.56,
+      "stream_bandwidth_Bps": {
+       "monitor": 23560.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "high_charge"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 539400.0,
+      "paths": [
+       "high_charge",
+       "unbiased"
+      ],
+      "rate_hz": 179.8,
+      "stream_bandwidth_Bps": {
+       "monitor": 179800.0,
+       "science": 359600.0
+      }
+     },
+     {
+      "bandwidth_Bps": 37200.0,
+      "paths": [
+       "high_charge",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 12.4,
+      "stream_bandwidth_Bps": {
+       "monitor": 12400.0,
+       "science": 24800.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "charge_one"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 6216120.0,
+      "paths": [
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 2072.04,
+      "stream_bandwidth_Bps": {
+       "monitor": 2072040.0,
+       "science": 4144080.0
+      }
+     },
+     {
+      "bandwidth_Bps": 349680.0,
+      "paths": [
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 116.56,
+      "stream_bandwidth_Bps": {
+       "monitor": 116560.0,
+       "science": 233120.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "negative"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 2380800.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 793.6,
+      "stream_bandwidth_Bps": {
+       "monitor": 793600.0,
+       "science": 1587200.0
+      }
+     },
+     {
+      "bandwidth_Bps": 115320.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 38.44,
+      "stream_bandwidth_Bps": {
+       "monitor": 38440.0,
+       "science": 76880.0
+      }
+     }
+    ],
+    "prescale_model": "independent-random",
+    "prescale_state": "raw"
+   }
+  },
+  {
+   "bandwidth_Bps": 905260.35927,
+   "bandwidth_uncertainty_Bps": 28512.571949,
+   "column": "cutoff_06",
+   "or_rate_hz": 455.92573118,
+   "or_rate_uncertainty_hz": 14.1707554809,
+   "prescales": {
+    "calorimeter": 32,
+    "charge_one": 50,
+    "high_charge": 1,
+    "negative": 1,
+    "unbiased": 89
+   },
+   "stage": "trigger",
+   "table": {
+    "patterns": [
+     {
+      "bandwidth_Bps": 940.0,
+      "paths": [
+       "calorimeter"
+      ],
+      "rate_hz": 0.94,
+      "stream_bandwidth_Bps": {
+       "monitor": 940.0
+      }
+     },
+     {
+      "bandwidth_Bps": 125490.0,
+      "paths": [
+       "unbiased"
+      ],
+      "rate_hz": 125.49,
+      "stream_bandwidth_Bps": {
+       "monitor": 125490.0
+      }
+     },
+     {
+      "bandwidth_Bps": 3290.0,
+      "paths": [
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 3.29,
+      "stream_bandwidth_Bps": {
+       "monitor": 3290.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "high_charge"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 208680.0,
+      "paths": [
+       "high_charge",
+       "unbiased"
+      ],
+      "rate_hz": 69.56,
+      "stream_bandwidth_Bps": {
+       "monitor": 69560.0,
+       "science": 139120.0
+      }
+     },
+     {
+      "bandwidth_Bps": 9870.0,
+      "paths": [
+       "high_charge",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 3.29,
+      "stream_bandwidth_Bps": {
+       "monitor": 3290.0,
+       "science": 6580.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "charge_one"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 2480190.0,
+      "paths": [
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 826.73,
+      "stream_bandwidth_Bps": {
+       "monitor": 826730.0,
+       "science": 1653460.0
+      }
+     },
+     {
+      "bandwidth_Bps": 118440.0,
+      "paths": [
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 39.48,
+      "stream_bandwidth_Bps": {
+       "monitor": 39480.0,
+       "science": 78960.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "negative"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 1001100.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 333.7,
+      "stream_bandwidth_Bps": {
+       "monitor": 333700.0,
+       "science": 667400.0
+      }
+     },
+     {
+      "bandwidth_Bps": 59220.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 19.74,
+      "stream_bandwidth_Bps": {
+       "monitor": 19740.0,
+       "science": 39480.0
+      }
+     }
+    ],
+    "prescale_model": "independent-random",
+    "prescale_state": "raw"
+   }
+  },
+  {
+   "bandwidth_Bps": 446111.763636,
+   "bandwidth_uncertainty_Bps": 13640.8689603,
+   "column": "cutoff_07",
+   "or_rate_hz": 224.158749242,
+   "or_rate_uncertainty_hz": 6.80033503576,
+   "prescales": {
+    "calorimeter": 10,
+    "charge_one": 20,
+    "high_charge": 1,
+    "negative": 1,
+    "unbiased": 330
+   },
+   "stage": "trigger",
+   "table": {
+    "patterns": [
+     {
+      "bandwidth_Bps": 230.0,
+      "paths": [
+       "calorimeter"
+      ],
+      "rate_hz": 0.23,
+      "stream_bandwidth_Bps": {
+       "monitor": 230.0
+      }
+     },
+     {
+      "bandwidth_Bps": 46460.0,
+      "paths": [
+       "unbiased"
+      ],
+      "rate_hz": 46.46,
+      "stream_bandwidth_Bps": {
+       "monitor": 46460.0
+      }
+     },
+     {
+      "bandwidth_Bps": 2530.0,
+      "paths": [
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 2.53,
+      "stream_bandwidth_Bps": {
+       "monitor": 2530.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "high_charge"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 109710.0,
+      "paths": [
+       "high_charge",
+       "unbiased"
+      ],
+      "rate_hz": 36.57,
+      "stream_bandwidth_Bps": {
+       "monitor": 36570.0,
+       "science": 73140.0
+      }
+     },
+     {
+      "bandwidth_Bps": 6900.0,
+      "paths": [
+       "high_charge",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 2.3,
+      "stream_bandwidth_Bps": {
+       "monitor": 2300.0,
+       "science": 4600.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "charge_one"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 1177830.0,
+      "paths": [
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 392.61,
+      "stream_bandwidth_Bps": {
+       "monitor": 392610.0,
+       "science": 785220.0
+      }
+     },
+     {
+      "bandwidth_Bps": 72450.0,
+      "paths": [
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 24.15,
+      "stream_bandwidth_Bps": {
+       "monitor": 24150.0,
+       "science": 48300.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "negative"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 460920.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 153.64,
+      "stream_bandwidth_Bps": {
+       "monitor": 153640.0,
+       "science": 307280.0
+      }
+     },
+     {
+      "bandwidth_Bps": 20700.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 6.9,
+      "stream_bandwidth_Bps": {
+       "monitor": 6900.0,
+       "science": 13800.0
+      }
+     }
+    ],
+    "prescale_model": "independent-random",
+    "prescale_state": "raw"
+   }
+  },
+  {
+   "bandwidth_Bps": 252571.854545,
+   "bandwidth_uncertainty_Bps": 7414.2310945,
+   "column": "cutoff_08",
+   "or_rate_hz": 126.879038182,
+   "or_rate_uncertainty_hz": 3.69617618618,
+   "prescales": {
+    "calorimeter": 10,
+    "charge_one": 20,
+    "high_charge": 1,
+    "negative": 1,
+    "unbiased": 330
+   },
+   "stage": "trigger",
+   "table": {
+    "patterns": [
+     {
+      "bandwidth_Bps": 120.0,
+      "paths": [
+       "calorimeter"
+      ],
+      "rate_hz": 0.12,
+      "stream_bandwidth_Bps": {
+       "monitor": 120.0
+      }
+     },
+     {
+      "bandwidth_Bps": 22440.0,
+      "paths": [
+       "unbiased"
+      ],
+      "rate_hz": 22.44,
+      "stream_bandwidth_Bps": {
+       "monitor": 22440.0
+      }
+     },
+     {
+      "bandwidth_Bps": 1200.0,
+      "paths": [
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 1.2,
+      "stream_bandwidth_Bps": {
+       "monitor": 1200.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "high_charge"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 59760.0,
+      "paths": [
+       "high_charge",
+       "unbiased"
+      ],
+      "rate_hz": 19.92,
+      "stream_bandwidth_Bps": {
+       "monitor": 19920.0,
+       "science": 39840.0
+      }
+     },
+     {
+      "bandwidth_Bps": 2520.0,
+      "paths": [
+       "high_charge",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 0.84,
+      "stream_bandwidth_Bps": {
+       "monitor": 840.0,
+       "science": 1680.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "charge_one"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 668880.0,
+      "paths": [
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 222.96,
+      "stream_bandwidth_Bps": {
+       "monitor": 222960.0,
+       "science": 445920.0
+      }
+     },
+     {
+      "bandwidth_Bps": 39960.0,
+      "paths": [
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 13.32,
+      "stream_bandwidth_Bps": {
+       "monitor": 13320.0,
+       "science": 26640.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "negative"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 263520.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 87.84,
+      "stream_bandwidth_Bps": {
+       "monitor": 87840.0,
+       "science": 175680.0
+      }
+     },
+     {
+      "bandwidth_Bps": 12960.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 4.32,
+      "stream_bandwidth_Bps": {
+       "monitor": 4320.0,
+       "science": 8640.0
+      }
+     }
+    ],
+    "prescale_model": "independent-random",
+    "prescale_state": "raw"
+   }
+  },
+  {
+   "bandwidth_Bps": 150489.890909,
+   "bandwidth_uncertainty_Bps": 4671.90249983,
+   "column": "cutoff_09",
+   "or_rate_hz": 75.6051890909,
+   "or_rate_uncertainty_hz": 2.3295357091,
+   "prescales": {
+    "calorimeter": 10,
+    "charge_one": 20,
+    "high_charge": 1,
+    "negative": 1,
+    "unbiased": 330
+   },
+   "stage": "trigger",
+   "table": {
+    "patterns": [
+     {
+      "bandwidth_Bps": 80.0,
+      "paths": [
+       "calorimeter"
+      ],
+      "rate_hz": 0.08,
+      "stream_bandwidth_Bps": {
+       "monitor": 80.0
+      }
+     },
+     {
+      "bandwidth_Bps": 11920.0,
+      "paths": [
+       "unbiased"
+      ],
+      "rate_hz": 11.92,
+      "stream_bandwidth_Bps": {
+       "monitor": 11920.0
+      }
+     },
+     {
+      "bandwidth_Bps": 480.0,
+      "paths": [
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 0.48,
+      "stream_bandwidth_Bps": {
+       "monitor": 480.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "high_charge"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 35040.0,
+      "paths": [
+       "high_charge",
+       "unbiased"
+      ],
+      "rate_hz": 11.68,
+      "stream_bandwidth_Bps": {
+       "monitor": 11680.0,
+       "science": 23360.0
+      }
+     },
+     {
+      "bandwidth_Bps": 2880.0,
+      "paths": [
+       "high_charge",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 0.96,
+      "stream_bandwidth_Bps": {
+       "monitor": 960.0,
+       "science": 1920.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "charge_one"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 399360.0,
+      "paths": [
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 133.12,
+      "stream_bandwidth_Bps": {
+       "monitor": 133120.0,
+       "science": 266240.0
+      }
+     },
+     {
+      "bandwidth_Bps": 24240.0,
+      "paths": [
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 8.08,
+      "stream_bandwidth_Bps": {
+       "monitor": 8080.0,
+       "science": 16160.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "negative"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 158400.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 52.8,
+      "stream_bandwidth_Bps": {
+       "monitor": 52800.0,
+       "science": 105600.0
+      }
+     },
+     {
+      "bandwidth_Bps": 5520.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 1.84,
+      "stream_bandwidth_Bps": {
+       "monitor": 1840.0,
+       "science": 3680.0
+      }
+     }
+    ],
+    "prescale_model": "independent-random",
+    "prescale_state": "raw"
+   }
+  },
+  {
+   "bandwidth_Bps": 100400.090909,
+   "bandwidth_uncertainty_Bps": 3024.99243994,
+   "column": "cutoff_10",
+   "or_rate_hz": 50.3702507576,
+   "or_rate_uncertainty_hz": 1.50736578151,
+   "prescales": {
+    "calorimeter": 10,
+    "charge_one": 20,
+    "high_charge": 1,
+    "negative": 1,
+    "unbiased": 330
+   },
+   "stage": "trigger",
+   "table": {
+    "patterns": [
+     {
+      "bandwidth_Bps": 50.0,
+      "paths": [
+       "calorimeter"
+      ],
+      "rate_hz": 0.05,
+      "stream_bandwidth_Bps": {
+       "monitor": 50.0
+      }
+     },
+     {
+      "bandwidth_Bps": 6800.0,
+      "paths": [
+       "unbiased"
+      ],
+      "rate_hz": 6.8,
+      "stream_bandwidth_Bps": {
+       "monitor": 6800.0
+      }
+     },
+     {
+      "bandwidth_Bps": 300.0,
+      "paths": [
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 0.3,
+      "stream_bandwidth_Bps": {
+       "monitor": 300.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "high_charge"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 22200.0,
+      "paths": [
+       "high_charge",
+       "unbiased"
+      ],
+      "rate_hz": 7.4,
+      "stream_bandwidth_Bps": {
+       "monitor": 7400.0,
+       "science": 14800.0
+      }
+     },
+     {
+      "bandwidth_Bps": 1050.0,
+      "paths": [
+       "high_charge",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 0.35,
+      "stream_bandwidth_Bps": {
+       "monitor": 350.0,
+       "science": 700.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "charge_one"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 257700.0,
+      "paths": [
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 85.9,
+      "stream_bandwidth_Bps": {
+       "monitor": 85900.0,
+       "science": 171800.0
+      }
+     },
+     {
+      "bandwidth_Bps": 13650.0,
+      "paths": [
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 4.55,
+      "stream_bandwidth_Bps": {
+       "monitor": 4550.0,
+       "science": 9100.0
+      }
+     },
+     {
+      "bandwidth_Bps": 0.0,
+      "paths": [
+       "negative"
+      ],
+      "rate_hz": 0.0,
+      "stream_bandwidth_Bps": {
+       "science": 0.0
+      }
+     },
+     {
+      "bandwidth_Bps": 106050.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased"
+      ],
+      "rate_hz": 35.35,
+      "stream_bandwidth_Bps": {
+       "monitor": 35350.0,
+       "science": 70700.0
+      }
+     },
+     {
+      "bandwidth_Bps": 6000.0,
+      "paths": [
+       "negative",
+       "charge_one",
+       "unbiased",
+       "calorimeter"
+      ],
+      "rate_hz": 2.0,
+      "stream_bandwidth_Bps": {
+       "monitor": 2000.0,
+       "science": 4000.0
+      }
+     }
+    ],
+    "prescale_model": "independent-random",
+    "prescale_state": "raw"
+   }
+  }
+ ],
+ "notes": "Rates per unit of live time; uncertainties are statistical, without that of the form of an extrapolation.",
+ "paths": {
+  "calorimeter": [
+   "monitor"
+  ],
+  "charge_one": [
+   "science"
+  ],
+  "high_charge": [
+   "science"
+  ],
+  "negative": [
+   "science"
+  ],
+  "unbiased": [
+   "monitor"
+  ]
+ },
+ "producer": {
+  "tool": "skills/hep-detector/scripts/trigger_rate.py"
+ },
+ "samples": [
+  "cutoff_01",
+  "cutoff_02",
+  "cutoff_03",
+  "cutoff_04",
+  "cutoff_05",
+  "cutoff_06",
+  "cutoff_07",
+  "cutoff_08",
+  "cutoff_09",
+  "cutoff_10"
+ ],
+ "schema": "trigger-rate-table/1",
+ "source_class": "unbiased-stream",
+ "status": [
+  "synthetic"
+ ],
+ "table_id": "trigger-space-spectrometer"
+}

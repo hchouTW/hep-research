@@ -127,6 +127,7 @@
    "path": "contracts/comparison/gate.py",
    "depth": 2,
    "skills": [
+    "hep-measurement",
     "hep-statistics",
     "hep-theory"
    ]
@@ -245,6 +246,13 @@
    ]
   },
   {
+   "path": "contracts/trigger_design.py",
+   "depth": 1,
+   "skills": [
+    "hep-measurement"
+   ]
+  },
+  {
    "path": "contracts/validate.py",
    "depth": 1,
    "skills": [
@@ -306,6 +314,7 @@
    "path": "core/stats/poisson_bootstrap.py",
    "depth": 2,
    "skills": [
+    "hep-measurement",
     "hep-statistics"
    ]
   },
@@ -720,6 +729,13 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/coincidence_logic.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/design_estimates.py",
    "depth": 3,
    "skills": [
@@ -833,6 +849,13 @@
    ]
   },
   {
+   "path": "skills/hep-detector/scripts/reference_sizing.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
    "path": "skills/hep-detector/scripts/silicon_hits.py",
    "depth": 3,
    "skills": [
@@ -879,14 +902,16 @@
    "path": "skills/hep-detector/scripts/survival_feeddown.py",
    "depth": 3,
    "skills": [
-    "hep-detector"
+    "hep-detector",
+    "hep-measurement"
    ]
   },
   {
    "path": "skills/hep-detector/scripts/tag_and_probe_efficiency.py",
    "depth": 3,
    "skills": [
-    "hep-detector"
+    "hep-detector",
+    "hep-measurement"
    ]
   },
   {
@@ -908,6 +933,28 @@
    "depth": 3,
    "skills": [
     "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/trigger_emulation_check.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/trigger_rate.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector"
+   ]
+  },
+  {
+   "path": "skills/hep-detector/scripts/trigger_selection_optimize.py",
+   "depth": 3,
+   "skills": [
+    "hep-detector",
+    "hep-measurement"
    ]
   },
   {
@@ -943,6 +990,13 @@
   },
   {
    "path": "skills/hep-measurement/scripts/collection_time.py",
+   "depth": 3,
+   "skills": [
+    "hep-measurement"
+   ]
+  },
+  {
+   "path": "skills/hep-measurement/scripts/compare_analyses.py",
    "depth": 3,
    "skills": [
     "hep-measurement"
@@ -1765,6 +1819,7 @@
    "path": "skills/hep-statistics/scripts/tail_extrapolation.py",
    "depth": 3,
    "skills": [
+    "hep-measurement",
     "hep-statistics"
    ]
   },
@@ -2216,7 +2271,7 @@
   {
    "skill": "hep-detector",
    "name": "check_citations.py",
-   "source": "skills/hep-detector/references/geant4-study-protocol.md:484",
+   "source": "skills/hep-detector/references/geant4-study-protocol.md:508",
    "matches": []
   },
   {
@@ -2234,7 +2289,7 @@
   {
    "skill": "hep-detector",
    "name": "efficiency.py",
-   "source": "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md:67",
+   "source": "skills/hep-detector/references/detector-inputs-to-absolute-measurements.md:68",
    "matches": []
   },
   {
@@ -2246,7 +2301,7 @@
   {
    "skill": "hep-detector",
    "name": "local_partition.py",
-   "source": "skills/hep-detector/references/geant4-study-protocol.md:418",
+   "source": "skills/hep-detector/references/geant4-study-protocol.md:442",
    "matches": []
   },
   {
@@ -2281,8 +2336,32 @@
   },
   {
    "skill": "hep-measurement",
+   "name": "background_functions.py",
+   "source": "skills/hep-measurement/references/analysis-validation.md:108",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "build_covariance.py",
+   "source": "skills/hep-measurement/references/correction-chain.md:89",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "coincidence_logic.py",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:72",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
    "name": "covariance_fit.py",
-   "source": "skills/hep-measurement/references/hep-measurement-guide.md:108",
+   "source": "skills/hep-measurement/references/hep-measurement-guide.md:109",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "cutflow_compare.py",
+   "source": "skills/hep-measurement/references/analysis-validation.md:31",
    "matches": []
   },
   {
@@ -2300,7 +2379,7 @@
   {
    "skill": "hep-measurement",
    "name": "cutflow_stats.py",
-   "source": "skills/hep-measurement/references/systematics.md:56",
+   "source": "skills/hep-measurement/references/analysis-validation.md:28",
    "matches": []
   },
   {
@@ -2311,26 +2390,62 @@
   },
   {
    "skill": "hep-measurement",
+   "name": "efficiency_correction_factors.py",
+   "source": "skills/hep-measurement/references/correction-chain.md:76",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "fisher_forecast.py",
+   "source": "skills/hep-measurement/references/analysis-validation.md:34",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
    "name": "global_significance.py",
-   "source": "skills/hep-measurement/references/analysis-design.md:127",
+   "source": "skills/hep-measurement/references/analysis-design.md:129",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "multiple_testing.py",
+   "source": "skills/hep-measurement/references/analysis-validation.md:49",
    "matches": []
   },
   {
    "skill": "hep-measurement",
    "name": "rare_event_limits.py",
-   "source": "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md:91",
+   "source": "skills/hep-measurement/references/rare-event-and-neutrino-measurements.md:95",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "reference_sizing.py",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:211",
    "matches": []
   },
   {
    "skill": "hep-measurement",
    "name": "sky_anisotropy.py",
-   "source": "skills/hep-measurement/references/cosmic-ray-measurements.md:201",
+   "source": "skills/hep-measurement/references/cosmic-ray-measurements.md:149",
    "matches": []
   },
   {
    "skill": "hep-measurement",
    "name": "split_consistency.py",
-   "source": "skills/hep-measurement/references/analysis-design.md:109",
+   "source": "skills/hep-measurement/references/analysis-design.md:111",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "trigger_emulation_check.py",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:200",
+   "matches": []
+  },
+  {
+   "skill": "hep-measurement",
+   "name": "trigger_rate.py",
+   "source": "skills/hep-measurement/references/trigger-and-selection-design.md:25",
    "matches": []
   },
   {
@@ -2378,19 +2493,19 @@
   {
    "skill": "hep-statistics",
    "name": "anisotropy.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1200",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1309",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "calorimeter_resolution.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1463",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1572",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "check_definitions.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:881",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:896",
    "matches": []
   },
   {
@@ -2414,13 +2529,13 @@
   {
    "skill": "hep-statistics",
    "name": "cr_spectrum_powerlaw_fit.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:456",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:457",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "design_estimates.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1514",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1625",
    "matches": []
   },
   {
@@ -2432,7 +2547,7 @@
   {
    "skill": "hep-statistics",
    "name": "dm_direct_rate.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:2212",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:2336",
    "matches": []
   },
   {
@@ -2444,7 +2559,7 @@
   {
    "skill": "hep-statistics",
    "name": "eft_truncation.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:842",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:857",
    "matches": []
   },
   {
@@ -2461,7 +2576,7 @@
   {
    "skill": "hep-statistics",
    "name": "evaluate_design.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:1515",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:1626",
    "matches": []
   },
   {
@@ -2485,7 +2600,7 @@
   {
    "skill": "hep-statistics",
    "name": "momentum_scale_fit.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:699",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:714",
    "matches": []
   },
   {
@@ -2497,13 +2612,13 @@
   {
    "skill": "hep-statistics",
    "name": "neutrino_oscillation.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:2044",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:2161",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "particle_ratio_with_uncertainty.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:757",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:772",
    "matches": []
   },
   {
@@ -2527,85 +2642,85 @@
   {
    "skill": "hep-statistics",
    "name": "stability_monitor.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:713",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:728",
    "matches": []
   },
   {
    "skill": "hep-statistics",
    "name": "test_backend_likelihood_equivalence.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:395",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
-   "name": "test_bayes_arviz_oracle.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:389",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
-   "name": "test_bayes_calibration.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:389",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
-   "name": "test_core_stats_guide.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:719",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
-   "name": "test_covariance_fit.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:386",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
-   "name": "test_eft_scan.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:390",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
-   "name": "test_global_significance.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:392",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
-   "name": "test_grid_fit.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:387",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
-   "name": "test_pcl_efficiency_ratio.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:393",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
-   "name": "test_ratio_estimation.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:394",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
-   "name": "test_result_artifact.py",
-   "source": "skills/hep-statistics/references/core-stats-commands.md:385",
-   "matches": []
-  },
-  {
-   "skill": "hep-statistics",
-   "name": "test_sr_cr_model_card.py",
    "source": "skills/hep-statistics/references/core-stats-commands.md:396",
    "matches": []
   },
   {
    "skill": "hep-statistics",
-   "name": "test_sweighted_fit.py",
+   "name": "test_bayes_arviz_oracle.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:390",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
+   "name": "test_bayes_calibration.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:390",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
+   "name": "test_core_stats_guide.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:734",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
+   "name": "test_covariance_fit.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:387",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
+   "name": "test_eft_scan.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:391",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
+   "name": "test_global_significance.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:393",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
+   "name": "test_grid_fit.py",
    "source": "skills/hep-statistics/references/core-stats-commands.md:388",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
+   "name": "test_pcl_efficiency_ratio.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:394",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
+   "name": "test_ratio_estimation.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:395",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
+   "name": "test_result_artifact.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:386",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
+   "name": "test_sr_cr_model_card.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:397",
+   "matches": []
+  },
+  {
+   "skill": "hep-statistics",
+   "name": "test_sweighted_fit.py",
+   "source": "skills/hep-statistics/references/core-stats-commands.md:389",
    "matches": []
   },
   {
@@ -2682,8 +2797,8 @@
   }
  ],
  "counts": {
-  "scripts": 277,
-  "unresolved": 102,
-  "named_without_main": 51
+  "scripts": 284,
+  "unresolved": 112,
+  "named_without_main": 53
  }
 }

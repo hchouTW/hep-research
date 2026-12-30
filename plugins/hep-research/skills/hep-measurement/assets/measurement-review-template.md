@@ -13,6 +13,11 @@ Status of the reviewed material: <synthetic | asimov | observed | preliminary | 
 |---|---|---|---|---|
 | 1 | | | | |
 
+## Warnings
+
+- `<field>` (<rule code>): <what the tool or the reviewer noticed; does not set the verdict by itself. Leave the section
+  out when there are none>
+
 ## Proposals
 
 - [Proposal] <optional improvement that is not a defect>

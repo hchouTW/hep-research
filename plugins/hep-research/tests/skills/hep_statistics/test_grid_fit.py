@@ -168,7 +168,16 @@ class GridRecovery(unittest.TestCase):
         self.assertEqual(f["degenerate_directions"], [])
         self.assertEqual(self.out["cross_section_uncertainty"]["mode"], "none")
         self.assertIn("synthetic", self.out["carried_statuses"])
-        self.assertEqual(self.out["gate"], {"predictions_gated": len(A_NODES) * len(B_NODES), "comparable": len(A_NODES) * len(B_NODES)})
+        self.assertEqual({k: v for k, v in self.out["gate"].items() if k != "notes"}, {"predictions_gated": len(A_NODES) * len(B_NODES), "comparable": len(A_NODES) * len(B_NODES)})
+
+    def test_notes_of_the_gate_are_reported_once_with_their_count(self):
+        y = model_ab(**TRUTH_AB)
+        measured = measurement(y, components(y))
+        measured["extension"]["observable"]["radiative_level"] = "born"
+        out = cf.grid_fit({"model": "tabulated-grid", "measurement": measured, "predictions": grid_ab(), "grid": AB_GRID})
+        self.assertEqual([(n["field"], n["predictions"]) for n in out["gate"]["notes"]], [(field, len(A_NODES) * len(B_NODES)) for field in ("covariance", "radiative_level")])
+        self.assertIn("born", out["gate"]["notes"][1]["note"])
+        self.assertEqual(out["fits"], self.out["fits"])
 
     def test_toy_pulls(self):
         rows = {}
@@ -399,7 +408,9 @@ class GridNonConvergenceIsFailed(unittest.TestCase):
             p = Path(td) / "input.json"
             p.write_text(json.dumps(doc))
             buf = io.StringIO()
-            with mock.patch.object(cf.optimize, "minimize", one_step), contextlib.redirect_stdout(buf):
+            # without the estimate in every cell, which finds the minimum by itself
+            with mock.patch.object(cf.optimize, "minimize", one_step), contextlib.redirect_stdout(buf), \
+                    mock.patch.object(cf, "_points_below", lambda *a: [], create=True):
                 code = cf.main(["fit", "--input", str(p)])
         out = json.loads(buf.getvalue())
         self.assertFalse(out["fits"][0]["converged"])

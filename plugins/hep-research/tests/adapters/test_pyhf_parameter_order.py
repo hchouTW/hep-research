@@ -186,6 +186,74 @@ class Order:
                 for n, v in zip(toy.main["pyhf_data"], expected(p)):
                     self.assertLess(abs(n - v), 6 * math.sqrt(v))
 
+    def test_best_fit_against_the_sympy_solution(self):
+        """Oracle (symbolic): SymPy solves the two likelihood equations of sympy.stats' Poisson densities for the poi mu
+        on "signal" and the free normalization b on "background", in exact rationals; the solution is unique. The fit
+        of the card returns those values under those names (1e-3), whatever the sample names; negative control: the
+        exchanged values have a higher -ln L."""
+        try:
+            import sympy as sp
+            from sympy.stats import Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        from core.stats import intervals, model_spec as ms
+        import model_card  # noqa: F401  (registers the adapter)
+        mu, b, rate = sp.symbols("mu b rate", positive=True)
+        scores = []
+        for i, n in enumerate(OBSERVED):
+            nu = mu * int(SIGNAL[i]) + b * int(FREE[i])
+            minus_log = -sp.expand_log(sp.log(density(Poisson("N", rate))(int(n))), force=True)
+            scores.append((sp.diff(minus_log, rate).subs(rate, nu), nu))
+        solution = sp.solve([s * nu for s, nu in scores], (mu, b), dict=True)
+        self.assertEqual(len(solution), 1)
+        want = {"mu": float(solution[0][mu]), "b": float(solution[0][b])}
+        self.assertGreater(abs(want["mu"] - want["b"]), 0.05)
+        for names in (("signal", "background"), ("background", "signal")):      # pyhf's order is that of these names
+            doc = card()
+            doc.update(constraints=[], samples=[
+                {"name": names[0], "channel": "c", "yields": SIGNAL, "modifiers": [{"type": "poi", "parameter": "mu"}]},
+                {"name": names[1], "channel": "c", "yields": FREE,
+                 "modifiers": [{"type": "free-normalization", "parameter": "b"}]}])
+            m = ms.from_document(doc)
+            with self.subTest(samples=names):
+                got = dict(zip(m.names, intervals.Problem(m).fit().x))
+                for name, value in want.items():
+                    self.assertAlmostEqual(got[name], value, delta=1e-3)
+                self.assertGreater(m.nll({"mu": want["b"], "b": want["mu"]}), m.nll(want) + 1.0)
+
+    def test_conditional_toys_against_the_sympy_root(self):
+        """Oracle (symbolic): at mu = 1.4 the likelihood equation of b (sympy.stats' Poisson densities) is a quadratic
+        with one positive root, which SymPy gives in radicals. The toys are generated there: with a small background
+        (root near 83, above the 50 that pyhf suggests; 1e-2) and from a start on each bound of the table (1e-4). A root
+        outside the table's bounds is replaced by the bound (the derivative there points outward)."""
+        try:
+            import sympy as sp
+            from sympy.stats import Poisson, density
+        except ImportError:
+            self.skipTest("SymPy is not installed")
+        b, rate = sp.symbols("b rate", positive=True)
+
+        def slope(background):
+            out = 0
+            for n, s, y in zip((6600, 7600), (4000, 1000), background):
+                nu = sp.Rational(7, 5) * s + b * y
+                out += sp.diff(-sp.expand_log(sp.log(density(Poisson("N", rate))(n)), force=True), rate).subs(rate, nu) * y
+            return sp.together(out)
+
+        def root(background):
+            found = sp.solve(sp.numer(slope(background)), b)
+            self.assertEqual(len(found), 1)          # b is positive: the other root of the quadratic is negative
+            return float(found[0])
+        self.assertGreater(root((25, 70)), 50.0)
+        self.assertAlmostEqual(self.conditional(background=(25.0, 70.0))["b"], root((25, 70)), delta=1e-2)
+        best = root((2500, 7000))
+        for start in (0.0, 3.0):
+            got = self.conditional({"lower": 0.0, "upper": 3.0, "init": start}, start=start)
+            self.assertAlmostEqual(got["b"], best, delta=1e-4)
+        self.assertLess(best, 0.95)
+        self.assertGreater(slope((2500, 7000)).subs(b, sp.Rational(19, 20)), 0)
+        self.assertEqual(self.conditional({"lower": 0.95})["b"], 0.95)
+
     def conditional(self, rows=None, background=(2500.0, 7000.0), mu=1.4, start=1.0):
         """theta_gen of a conditional toy for poi mu on [4000, 1000] and a free normalization b, counts 6600, 7600."""
         from core.stats import model_spec as ms
@@ -212,7 +280,7 @@ class Order:
         self.assertEqual(self.conditional({"lower": 0.95})["b"], 0.95)
 
     def test_toys_are_not_stopped_at_the_limits_of_pyhf(self):
-        """pyhf suggests b < 50; the card does not. The best fit is the root of the derivative, near 95."""
+        """pyhf suggests b < 50; the card does not. The best fit is the root of the derivative, near 83."""
         def slope(b):
             return sum(v - n * v / (1.4 * s + b * v) for v, n, s in zip((25.0, 70.0), (6600.0, 7600.0), (4000.0, 1000.0)))
         best = optimize.brentq(slope, 10.0, 500.0, xtol=1e-10)
@@ -266,6 +334,65 @@ class BoundedMinimum(unittest.TestCase):
                 edm = 0.5 * float(g[free] @ np.linalg.solve(info[np.ix_(free, free)], g[free]))
                 self.assertLess(edm, 1e-6)
         self.assertGreater(at_bound, 20)
+
+    def test_scale_of_a_free_normalization(self):
+        """The nominal yield Y only sets the unit of its normalization x: x Y is the closed-form best yield, n - b."""
+        import model_card
+        from core.stats.toy_ensemble import EnsembleError
+        for y in (1.0, 1e3, 1e5, 1e6, 1e8):
+            for n, b in ((120.0, 100.0), (8.0, 3.0), (5000.0, 10.0)):
+                with self.subTest(nominal=y, n=n):
+                    def f(z):
+                        v = z[0] * y + b
+                        return v - n * math.log(v) + 0.5 * z[1] ** 2 if v > 0 else math.inf
+                    try:
+                        x = model_card.bounded_minimum(f, [1.0, 0.5], [(0.0, None), (-5.0, 5.0)])
+                    except EnsembleError as exc:
+                        self.fail(str(exc))
+                    self.assertAlmostEqual((x[0] * y - (n - b)) / math.sqrt(n), 0.0, delta=1e-3)
+                    self.assertAlmostEqual(x[1], 0.0, delta=1e-3)
+
+    def test_free_normalization_against_sympy(self):
+        import model_card
+        from core.stats.toy_ensemble import EnsembleError
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest("SymPy is needed")
+        x, y, n, b = sp.symbols("x y n b", positive=True)
+        best = sp.solve(sp.diff(x * y + b - n * sp.log(x * y + b), x), x)[0]
+        for nominal in (1e3, 1e5, 1e6):
+            with self.subTest(nominal=nominal):
+                want = float(best.subs({y: nominal, n: 8, b: 3}))
+                try:
+                    got = model_card.bounded_minimum(lambda z: z[0] * nominal + 3 - 8 * math.log(z[0] * nominal + 3) if z[0] * nominal > -3
+                                                     else math.inf, [1.0], [(0.0, None)])[0]
+                except EnsembleError as exc:
+                    self.fail(str(exc))
+                self.assertAlmostEqual((got - want) * nominal / math.sqrt(8), 0.0, delta=1e-3)
+
+    def test_two_normalizations_of_different_size_against_scipy(self):
+        import model_card
+        from core.stats.toy_ensemble import EnsembleError
+        from scipy.optimize import root
+        s, n = np.array([[3e5, 1e5], [20.0, 300.0]]), np.array([150.0, 260.0])
+
+        def f(z):
+            v = np.asarray(z) @ s + 5.0
+            return float(np.sum(v - n * np.log(v))) if np.all(v > 0) else math.inf
+        want = root(lambda t: (t / np.array([1e5, 100.0])) @ s + 5.0 - n, [1.0, 1.0]).x / np.array([1e5, 100.0])  # saturated
+        try:
+            x = np.array(model_card.bounded_minimum(f, [1.0, 1.0], [(0.0, None), (0.0, None)]))
+        except EnsembleError as exc:
+            self.fail(str(exc))
+        err = np.sqrt(np.diag(np.linalg.inv((s / n) @ s.T)))
+        self.assertTrue(np.all(np.abs(x - want) < 1e-3 * err), (x, want, err))
+
+    def test_control_a_step_wider_than_the_error_misses_the_curvature(self):
+        def f(x):
+            return 1e6 * x + 100 - 120 * math.log(1e6 * x + 100)
+        h, exact = 1e-4, 1e12 / 120
+        self.assertGreater(abs((f(2.1e-4 + h) - 2 * f(2.1e-4) + f(2.1e-4 - h)) / h ** 2 / exact - 1), 0.1)
 
     def test_a_flat_direction_keeps_its_value_and_no_minimum_is_refused(self):
         import model_card

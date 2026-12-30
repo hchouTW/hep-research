@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-166",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "SHAPE-FIT-FALSE-BOUND"
+ ],
+ "summary": "shapes.py fit: a parameter in a small unit with one bound was reported as ended at the bound, with the advice to use a profile scan. The estimate and its error were right.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/shapes.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "d8de43c53725970a1b22d0030c40b3d8fef30661",
+    "introduced_basis": "the bound check was added in this commit; earlier versions were not run for this advisory",
+    "fixed_commit": "ad8c3c2897e284852ee4399433233b3acc3f3d3e",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "parameter-at-bound warning"
+  ],
+  "bias": "none in the numbers; a false warning",
+  "trigger": "one bound only and a value within 1e-6 of it"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/shapes.py"
+   ],
+   "how_to_recognize": "a parameter-at-bound warning for a parameter with one bound and an estimate that is many errors away from it"
+  }
+ },
+ "remedy": "Ignore the warning when the estimate is more than a few errors from the bound, or repeat the fit.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/ad8c3c2897e284852ee4399433233b3acc3f3d3e"
+ ]
+}

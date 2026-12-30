@@ -1,0 +1,60 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-149",
+ "published": "2026-12-28T00:00:00Z",
+ "modified": "2026-12-28T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "MODEL-SPEC-TOY-POINT-STEP"
+ ],
+ "summary": "Toys of the built-in binned-poisson model (ensembles conditional-fluctuated-aux and conditional-fixed-aux) are generated at the conditional best fit of the nuisances on the data. For a nuisance that is small in its own unit the fit stopped beside that point or failed, so toys were drawn from a wrong hypothesis and p-values of lrt-toys, neyman and cls could be wrong with exit 0, or the run was refused.",
+ "affected": [
+  {
+   "paths": [
+    "core/stats/model_spec.py",
+    "core/stats/intervals.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.81.0"
+      },
+      {
+       "fixed": "0.96.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "918e88722a1de4d422dca91eb181b1bb3d8ac6fe",
+    "introduced_basis": "the built-in model was added in this commit; 0.93.0 was run, the versions before it were not",
+    "fixed_commit": "092ff5d37649a58c2b50346a7c1ea2ed47cde1a7",
+    "fixed_basis": "fixed on fix/after-0930 (PR #542), released in 0.96.0"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "p-values of lrt-toys",
+   "toy p-values and intervals of neyman and cls with a built-in model"
+  ],
+  "bias": "in either direction. lrt-toys gave p 0.017 with exit 0 where the exact value is 0.156 (n 3902, the factor started at 3.6 times its value). The generation point was off by up to 6.3 conditional standard deviations of the nuisance; of 700 random cards 388 were refused and 42 had a p-value changed by more than 10 %",
+  "trigger": "a nuisance, such as the factor of a large simulated yield, whose conditional uncertainty is below about 1e-3 of max(1, |value|)"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "core/stats/intervals.py"
+   ],
+   "how_to_recognize": "an lrt-toys, neyman or cls result with toys of a built-in binned-poisson model that has a nuisance with a conditional uncertainty below 1e-3 of max(1, |value|)"
+  }
+ },
+ "remedy": "Run again with the fixed version, or write the nuisance in a unit in which its uncertainty is 0.1 or more.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/975ae43c9b00e687d2d8ca8f8dcedc1ff4627895",
+  "https://github.com/hchouTW/hep-research/commit/092ff5d37649a58c2b50346a7c1ea2ed47cde1a7"
+ ]
+}

@@ -247,13 +247,14 @@ Several templates with free yields and the full per-template Barlow-Beeston like
 nuisance per bin and template with a Poisson constraint from the MC count, profiled bin by bin through the single
 Barlow-Beeston multiplier; yields by Nelder-Mead and errors from a numerical Hessian.
 
-- `bb-fit --input FILE`: naive and full fits, yields, errors and the error inflation.
+- `bb-fit --input FILE`: naive and full fits, yields, errors and the error inflation. Both fits keep the highest of several starts.
 - `bb-toys --input FILE [--toys --seed]`: MC and data redrawn; bias, spread, pull width (standard deviation and robust
   MAD) and coverage per yield for each fit.
 - `wbb-fit --input FILE`: weighted MC (per-bin sums of weights and of squared weights, effective counts with the
   scaled-Poisson constraint), shape nuisances (vertical interpolation between down, nominal and up per-bin weight sums)
   and normalization nuisances (a linear factor on a yield), all with a unit Gaussian constraint and fitted jointly
-  with the yields by BFGS.
+  with the yields by BFGS. The likelihood can have several maxima: the fit keeps the highest of several starts, which
+  is no proof with nuisances. A yield at 0 has `at_boundary` true and error null.
 - `wbb-toys --input FILE [--toys --seed]`: toys for the weighted fit (effective counts redrawn at the nominal scale;
   data at the true yields with every nuisance at zero).
 - `eff-fit --input FILE [--mc-bootstrap R --seed S] [--applicability FILE]` (MOD-1): weighted MC with the
@@ -504,6 +505,8 @@ The nodes must form the full rectilinear grid, at least two per axis. Paths are 
   recommended for a common normalization in `combinations.md`), and/or alternative sets fitted one by one, with `model_set()` and
   `envelope()` (min-max, a hep-theory prescription, never Gaussian) over the fitted parameters and combinations.
   `cross_section_uncertainty.mode` records `none`, `nuisance`, `model-set` or `nuisance+model-set`.
+- **Kinks:** the interpolated chi2 has kinks at the nodes; the fit searches on from cell to cell and warns when the best
+  fit is on a node, where the errors use the slope of the parabola through that node and the next on each side.
 - **No extrapolation:** interpolation is multilinear in the fit coordinates; a start or an evaluation outside the
   grid, or a best fit on an edge with chi2 still falling outward, is refused (exit 1).
 - **Degenerate directions:** the Fisher matrix J^T C^-1 J (J over one grid cell; the nuisance profiled) is
@@ -664,6 +667,18 @@ with isotopic fluxes (modulation), more than three transport coordinates in a re
   reasons for the observed data and for toys) and `status`: `failed` (exit 1) when a fit on the data failed,
   `incomplete` (exit 3) when only toy fits failed; failed toys are counted, never dropped, and toy p-values then
   carry the range `[k/N, (k+F)/N]`.
+- **Certified fits** (`scaled_fit.py`, helper, no CLI; `fit_diagnostics.resolved_fit`). The fits of `intervals.py`, of the
+  tools built on it and of the built-in toys accept an end only when the Hessian, measured again along its own principal axes
+  in steps of a fraction of one standard deviation, is the unit matrix within 0.1 and EDM is at most 1e-9. The verdict
+  does not depend on the units of the parameters. Any other fit is repeated by a search in those axes, within the bounds;
+  without a certificate it fails (`no_certificate`) for every subcommand. A minimum on a bound is accepted only when no
+  step away from the bound, on any scale, lowers -ln L.
+- **Other minima** (`minima.py`, helper, no CLI). Cheap descents from displaced nuisances look for other minima of -ln L
+  of the data and of the Asimov data set of an expected limit. `intervals.py`, `shape-limit`, `shape-significance`,
+  `shape-gof`, `contour`, `syst_templates.py`, `uncertainty_breakdown.py` and `multi_era_fit.py` use the same search and
+  the same warnings, and so do the toys, except those of `shape-limit` and `shape-significance`. The starts are given with the `profile` subcommand.
+  They only choose starts: each printed number comes from a certified fit from the lowest end, and a refused start that
+  ended lower refuses the fit (`refused_start_is_lower`).
 - **Numerical guards** (`fit_diagnostics.py`, hep-statistics R7a). Hessian rules: the free-parameter Hessian is
   classified on its unit-diagonal form, so parameter units do not matter: a negative eigenvalue (a saddle, or not yet
   at the minimum) adds the reason `hessian_negative_eigenvalue`, a zero one (within three times the noise of the
@@ -907,13 +922,68 @@ The default level is 0.6827.
   115 efficiencies from 1e-4 to 1 - 1e-4 (or `--efficiencies`). It gives the mean, the minimum and the one-sided
   criterion mean >= cl - 0.02 `[Proposal]`. At 95% CL over n = 2 ... 1000, the modified Wilson minimum is 0.916
   (unmodified: 0.828).
-- `weighted --input FILE` (`passed`, `weights` per event): the effective-sample-size method by default (`ess-wilson`,
-  `ess-jeffreys`), or `normal` on request, which warns. Signed or zero weights, or n_eff below 10 `[Proposal]`, route to
-  `weighted-bootstrap` (an event-level Poisson bootstrap, percentile interval, not clipped to [0, 1]).
+- `weighted --input FILE` (`passed`, `weights` per event): the Clopper-Pearson form at the smaller of Kish's count and the
+  variance-matched n_eff by default (`ess-clopper-pearson`). `ess-wilson` and `ess-jeffreys` on request are narrower and
+  cover too little with few events of the rarer outcome; `normal` on request warns. Signed or zero weights route to
+  `weighted-bootstrap` (an event-level Poisson bootstrap, percentile interval, not clipped to [0, 1]). Both operations
+  warn when Kish's count of the passing or failing events is below 10 `[Proposal]`. `--max-weight W` declares the largest
+  weight an event of the population can have and selects `gamma-max-weight`, which allows for unseen events of that weight.
+  It was studied at the levels 0.6827, 0.95, 0.97, 0.99 and 0.9973, with wider limits from 0.95 on. Above 0.9973 the run is
+  refused (exit 1, `interval` null, numbers under `not_used`), because nothing was studied there. From 0.95 on one end
+  alone also keeps its level, (1 + cl)/2; below 0.95 do not quote one end as a limit. Every run without a declared largest weight, `weighted-bootstrap` included, warns that a class of
+  events missing from the sample is not covered. Measured coverage:
+  [hep-measurement](../../hep-measurement/references/histograms-efficiencies.md).
 - `turn-on --input FILE` (`points` of x, k, n): a binomial maximum-likelihood fit of A Phi((x - mu)/sigma), with
   `--plateau` or `--free-plateau`. It gives the inverse Fisher covariance and the deviance. The asymptotic p-value is
   withheld when an expected count is below 5 `[Proposal]`. `turn-on-chi2` is the Neyman chi2 fit; it routes to
   `turn-on` when any point has fewer than 10 `[Proposal]` passing or failing events.
+- `turn-on`, opt-in extension (without these options the output is unchanged): `--shape erf|logistic|gompertz` and
+  `--with-falling-edge` fit A G((x - mu)/sigma) [1 - Phi((x - mu_high)/sigma_high)] with 0 < A <= 1 (parameter
+  `amplitude`; fixed by `--plateau`, default 1, so give `--free-plateau` unless A is known; with `--range` a fixed A
+  that the data do not support warns, and a check that could not be made is reported as not checked). A fit that did
+  not converge, or whose points do not determine every position and width (for example one point on the falling edge),
+  has null results, status failed and exit 1, and is counted in `failures` with its reason and the interval roots. The
+  fit is the lowest minimum of a scan over all positions and widths. With few events or few points on the rise, a step
+  between two points often has the lowest deviance; that is such a failure, even if a smooth curve looks good. Then add
+  events or points on the rise. With a free A on its bound 1 (`amplitude_at_bound`), or with 1 - A below 3 times its
+  error, `amplitude_lower_limit` gives the A where the profile deviance is 1 higher, and a warning states the distance to it
+  in units of the quoted error. Above 1 that error is too small on the lower side, below 1 it is too large. For
+  erf it is usually too small where the scan reaches well onto the plateau, on the bound often by a large factor or it is 0,
+  and often about right or too large where the scan ends less than about 3 widths above the midpoint. For logistic and
+  Gompertz, on the bound, it is mostly too large up to about 7 widths above the midpoint, either way near 9, and too small
+  from about 12, by a large factor on a long plateau. Where `--range` reaches the plateau, the distance
+  is the same for `plateau_value`, but not the ratio: with A on the bound its error contains the slope of the edge, that of A
+  does not, so its ratio can be much smaller. The warning gives it, or says that the error is not checked because the
+  range ends where the edge still matters. The limit has no fixed coverage.
+  For a steep edge it is that of a counting experiment: with no failure in N plateau events it is 1 - 1/(2N). So it always
+  holds up to 0.5 expected failures, in only 39% of scans just above 0.5, in 63% at 1, and between 68% and 91% from 2 to 8,
+  with jumps in between. Simulated scans with a wide edge and a short plateau (erf, sigma 1.5 to 3.6 times the spacing of the points,
+  2 to 9 points more than 4.5 sigma above the midpoint, 150 scans per value) held in 58% to 89% at 0.7 and in 62% to 89% at 1, depending on the design.
+  With a long plateau (40 to 100 points) the coverage goes down to the counting value also for a wide edge, 50% at 0.7. If points lie on the plateau, the warning gives their
+  range and counts: for a stated coverage use `interval --method clopper-pearson` on them. Only the extension has this
+  check: `--free-plateau` alone gives no such warning, so add `--shape erf`. More than
+  10000 distinct x (1500 with a falling edge) are refused: add up k and n in bins of x much narrower than the edges. A
+  deviance above 5 per degree of freedom `[Proposal]` warns: the shape is wrong, for example because of a pedestal,
+  which the model does not contain, and the threshold belongs to a wrong curve.
+  - `--range LOW HIGH` (the declared analysis range, not the outer bin centres) adds `plateau_value`, the maximum of the
+    fitted curve over that range and not A; `threshold`, where the rising side reaches `--threshold-fraction` (default
+    0.99) of it; `plateau_end`, the same on a falling edge; and `curve`, the table that a trigger design states.
+    `threshold.interval` is the profile-likelihood interval; `interval_inverse_fisher` is symmetric and beside it. In a
+    sparse scan with a steep rise the profile can jump at the x of a point; the endpoint is then that x. The interval is
+    null, with a reason in `failures`, where the likelihood does not limit the threshold, as when a flat curve is allowed.
+    Warnings: the range does not reach the plateau (`plateau_value` below 0.99 A `[Proposal]`), or leaves the points.
+  - `--shape-spread` (erf only): `shape_systematic.spread` is the largest deviation of the logistic and Gompertz
+    thresholds from the erf one, `combined_interval` adds it in quadrature on each side. It need not cover the bias of a
+    wrong shape: with a Gompertz truth the combined interval covers in about half of the registered toys.
+  - `--secondary-bins`: input `bins`, a list of `{bin, points}`, one independent fit each. A bin that cannot be fitted
+    (too few points, half the plateau not crossed, no determined minimum) is a counted failure with its reason and
+    exit 1; the other bins keep their results. Malformed numbers in any bin are bad input (exit 2).
+  - `--weighted-events`: points `{x, passed, weights}`, fitted as effective counts (eps n_eff, n_eff) with the n_eff of
+    `weighted`. Signed or zero weights are refused; n_eff below 10 `[Proposal]` warns. Very unequal weights in a point,
+    (sum w)^2/(N sum w^2) below 0.8 `[Proposal]`, warn too: that n_eff overstates the information and the interval
+    covers too little. Coverage of the 68.27% interval in 2000 toys each (erf, A 0.97, mu 30, sigma 5, 30 points from 1
+    to 59, 300 events per point; statistical error 0.011): 0.676 for weights uniform in 0.5 to 2, 0.584 for exponential
+    weights, 0.364 when each event has weight 20 with probability 5%, else 1. Another design gives other values.
 - `corrected-yield --input FILE`: N = sum n_b/eps_b with the count variance (`--count-model poisson|binomial`) and
   the efficiency variance g^T V g (g_b = -n_b/eps_b^2, optional `efficiency_covariance`). Events of one efficiency bin
   are treated together. The independence of the efficiency sample is a declared condition.
@@ -959,8 +1029,9 @@ declaration). Standard library only.
 ## Covariances estimated from samples
 
 `covariance_fit.py fit --covariance-from-samples N` (hep-statistics UNC-1; skill script) fits with a covariance that
-was itself estimated from N replicas: simulations or a parametric bootstrap generated from the model, never resampled
-from the data in the fit. The input is the plain fit (`y`, `x`, `model`, `constraints`, `start`; no `multiplicative`,
+was itself estimated from N replicas: simulations or a parametric bootstrap generated from the model. For a bootstrap
+of the observed events the corrections cover only the finite number of replicas
+([resampling](resampling.md#overlapping-samples-the-poisson-bootstrap), "Downstream"). The input is the plain fit (`y`, `x`, `model`, `constraints`, `start`; no `multiplicative`,
 `datasets` or grid) with either `cov` (the sample covariance) or `cov_samples` (the N x n replicas; the tool computes
 S and checks the replicas' marginal skewness and kurtosis with the D'Agostino and Anscombe-Glynn tests: a warning
 when the smallest p-value times the number of tests is below 0.01 `[Proposal]`; not checked below N = 8 for the
@@ -995,7 +1066,8 @@ are in `sample_covariance.py` (helper, no CLI; needs NumPy, and SciPy for the Ho
   the run warns.
 - **Refusals** (exit 1): nu < p (S singular); a `y` equal to a replica or to their mean. A warning when the
   independence of `y` from the replicas is not declared (`--applicability` with `"declarations": [{"name":
-  "data-independent-of-samples", "justification": ...}]`). Conditions and ledger: [applicability](applicability.md).
+  "data-independent-of-samples", "justification": ...}]`). Do not declare it for a bootstrap of the observed events:
+  the warning then says what the corrections leave out. Conditions and ledger: [applicability](applicability.md).
 
 ## Extension points (`extension_points.py`)
 
@@ -1034,7 +1106,8 @@ multistart by default (last item).
   gets the toy-calibrated 68.27% Feldman-Cousins interval of `core/stats/intervals.py` `neyman_grid` through the
   model-spec adapter `fraction_model` (`toy_calibrated_interval_68`, `interval_68_method`, the record
   `boundary_route` with seeds, toys, p-values, end resolution and p-value error; `profile_interval_68` stays as the
-  asymptotic interval). Ensemble `conditional-fluctuated-aux`: nuisances and the Barlow-Beeston true template counts
+  asymptotic interval). The toy p-value is (k + 1) / (n + 1), k of n toys at or above the observed statistic, failed
+  toys counted in k. Ensemble `conditional-fluctuated-aux`: nuisances and the Barlow-Beeston true template counts
   at their conditional best fit, the data and the MC template counts regenerated as Poisson counts in every toy
   (holding the MC fixed leaves out the template statistics and undercovers). Each refined end is the innermost
   rejected point: never narrower than the bisection bracket, but not free of the toys' Monte Carlo error, which
@@ -1052,7 +1125,8 @@ multistart by default (last item).
   sqrt(0.6827 x 0.3173 / toys_used).
 - **Small effective sample size**: `template_fit.py wbb-fit` warns (`small_effective_samples`, fit status
   converged-with-warnings) when a weighted template has fewer than 10 `[Proposal]` Kish effective entries
-  (sum w)^2 / sum w^2; `efficiency.py weighted` already routes to the bootstrap below 10.
+  (sum w)^2 / sum w^2; `efficiency.py weighted` warns when the
+  passing or the failing events have fewer than 10.
 - **Asymptotic formula outside its domain**: `look_elsewhere.py` warns when the expected background under the signal at
   the maximum (bins with at least 1% of the template's peak) is below 10 `[Proposal]`: the half-chi2 local p, and the
   Gross-Vitells global p built on it, are then outside their domain (the brute global p comes from toys).
@@ -1128,12 +1202,41 @@ the model; a fit that stops on a bound must be a valid boundary minimum (`fit_di
 condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys N` needs `--seed` and `--ensemble`
 (no default); `plug-in` needs `--theta-gen '{"nuisance": value}'`; failed toy fits are counted (status
 `incomplete`). A toy construction runs on the grid `--poi-range LO HI` with `--points` values (default 41).
+Limits and intervals do not depend on the unit of the POI. Up to 0.93.0 those of `cls`, `pcl` and the exact `neyman` were
+wrong, or the interval was empty, with status ok, when one signal event was a small POI value.
 
 - `wald [--sides unified|upper|lower]`: mu-hat +- z sigma, sigma from the inverse finite-difference Hessian of the
   free parameters; refused when the Hessian is not positive definite (`hessian-pd`), warns above condition number
-  1e6.
+  1e6. The differences are repeated with steps scaled to the parameters' widths when the fixed step does not give
+  sigma to 1 % `[Proposal]`; when no step does (counts above about 1e7 with almost degenerate parameters) the run is
+  refused (`sigma-step-error`): use `profile`.
 - `profile [--sides ...]`: where -ln L_profile rises by z^2/2 (two-sided z = Phi^-1((1 + cl)/2), one-sided
   Phi^-1(cl)); an end that is not bracketed inside the POI's range fails (`profile-bracketed`).
+  Each fit needs a certificate that does not depend on the units of the parameters ([certified
+  fits](#conventions-in-detail)); a refused fit gives no end. A conditional fit below the best fit restarts the global fit
+  from there, also for `wald`, `lrt`, `cls` and `neyman`. Up to 0.93.0 a narrow or very wide unit, or a second
+  minimum, could give a wrong end.
+- Several minima of -ln L are ordinary when the up and down templates of a systematic lie on the same side, also for one
+  of 1 to 3 %, and possible with any strongly correlated nuisances. The fits of the data (best fit, the fit at each end,
+  the fit at `--mu0`) and of the Asimov data set of asymptotic `cls` and `pcl` therefore also start from each
+  constrained nuisance displaced by 0.75, 1.5, 3, 6, 12 ... widths, up to the largest pull that a lower minimum can
+  have, and use the lowest minimum; the scan goes on when an end is not on the lowest branch, and each limit is checked
+  by the full search. When more than one minimum is seen, the output has `several_minima` (for the Asimov data set under
+  `asimov_data_set`) and a warning. The warning `several-minima-possible` comes when one was seen but the two variations
+  of a systematic do not lie on different sides (also when one of the factors is exactly 1), when a free nuisance can
+  have several minima, or when a fit of the data lies more than 8 standard deviations above the best one.
+  A minimum that no start reaches cannot be excluded. In the random models of the tests, with an independent reference,
+  the search missed the lowest one in fewer than 0.3 % of the accepted best fits and `syst_templates.py fit` results,
+  0.6 % of asymptotic `cls` results and 1 % of `shape-limit`, `shape-significance`, `shape-gof` and `contour` results
+  (upper limits at 95 % CL); in `oscillation_stats.py` with a free mass splitting in up to about 1 % of the best fits.
+  Other inputs can be worse: earlier versions of the search looked as good until a new kind of model was tried. Toys get
+  the same search. A best fit that is not unique (two contributions of the same shape, `best-fit-not-unique`) does not
+  refuse `cls`, `pcl`, `lrt`, `neyman` and `profile`, which need the minimum value only. When the POI itself is the
+  parameter that is not determined, `profile` gives the interval, `mu_hat` null and `mu_hat_range`. `wald` is refused,
+  and so is every method when -ln L falls or stays level without an end. Where the other parameters take up the whole
+  signal in the Asimov data, the asymptotic CLs+b limit has no width (`clsb-limit-without-width`): use the CLs limit or
+  toys. Models without constraint information (matrix elements) take fewer starts. Asymptotic `cls` takes 0.7 s of CPU
+  time in the median and up to 2 minutes with many nuisances and events.
 - Both route to `neyman` with the Feldman-Cousins ordering (for `unified` and for `--sides upper`; `--sides lower`
   has no route) when the POI or a nuisance
   sits on a valid boundary minimum (`regular-mle`), and `profile` also below 10 expected counts
@@ -1144,13 +1247,16 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   `--step` and `--plain-construction` apply to the exact route.
 - `neyman [--ordering feldman-cousins|upper|central|ID] [--statistic ID]`: the Neyman construction. A one-bin
   `binned-poisson` card without nuisances (a Poisson count with known background) is constructed exactly from the
-  R8 acceptance regions on a POI grid of `--step` (default 0.001); the Feldman-Cousins upper ends are made
+  R8 acceptance regions on a POI grid of `--step` (in POI units; default: the POI value of 0.001 signal events; refused
+  outside 0.0001 to 0.1 signal events); the Feldman-Cousins upper ends are made
   non-increasing in the background as in the published tables (Feldman and Cousins 1998, Sec. IV.A) unless
   `--plain-construction`; total means up to 500 (`exact-enumeration-range`). User orderings run only there. Other
   models need toys: at each grid value the statistic's toy distribution at that value (two-sided t with the bounded
-  MLE for `feldman-cousins`, the `--statistic` for `upper`, two one-sided tests at (1 - cl)/2 for `central`).
+  MLE for `feldman-cousins`, the `--statistic` for `upper`, two one-sided tests at (1 - cl)/2 for `central`). The toy
+  p-value is (k + 1) / (n + 1), k of n toys at or above the observed statistic, so few toys do not under-cover.
   An empty acceptance set (for example `n = 0`, `b = 3` with `upper` or `central`: P(N <= 0 | b) < 1 - cl at s = 0)
-  is a result: `"empty": true`, both ends null, an `empty-interval` warning, status ok. On the toy path the fit on
+  gives `"empty": true`, both ends null, an `empty-interval` warning and status `incomplete` (exit 3, reason
+  `empty-interval`; ok up to 0.93.0), on the toy path too. On the toy path the fit on
   the data must converge (`fit-converged`, failed, exit 1). A toy construction (`upper` or `central`) that accepts
   only the POI's bound, by the q-mu test that is identically 0 there, is not a result: the grid cannot tell an upper
   end below the next grid value from an empty set (n = 0, b = 0.5, `--poi-range 0 100` with 41 points: exact
@@ -1165,7 +1271,10 @@ condition `boundary-minimum`). Toys follow `toy_ensemble.EnsembleSpec`: `--toys 
   no b-only toy reaches the observed statistic leaves CLs unresolved and is skipped in the crossing (warning); a
   limit that does not cross inside `--poi-range` is `incomplete` (`limit-beyond-grid`), and one at the first grid
   value warns. Asymptotic expected CLs+b limits are z + N in units of the Asimov sigma for every band N (CCGV 2011
-  eq. (66), second branch below the median), the POI's lower bound when z + N <= 0.
+  eq. (66), second branch below the median), the POI's lower bound when z + N <= 0. The asymptotic search starts several
+  standard deviations above the best fit; an upper end of `--poi-range` ends the CLs+b search at 64 times its value;
+  a CLs+b limit or band not found there is null, named in the warning `limit-beyond-grid`, and the CLs limit stays
+  valid. A CLs limit, observed or expected, beyond the POI's upper bound is refused (exit 2) and named.
 - `pcl [--power-threshold P]`: the CLs+b limit, never below the expected CLs+b limit at the power threshold (default
   Phi(-1) = 0.158655, the -1 sigma band; asymptotic: z + N as for `cls`); with toys the threshold must be one of
   the reported bands Phi(k), k = -2..2, matched within 5e-6 (0.02275, 0.15866, 0.5, 0.84134, 0.97725).
@@ -1509,7 +1618,9 @@ gate, `gate.projection`).
   Toy estimates without spread (all equal) make the comparison `undecided`.
 - Shared algebra: `fisher.py` (helper, no CLI; needs NumPy) holds `fisher_gaussian`, `fisher_poisson`, `covariance`,
   `eigen_screen` (called by `degeneracy.fisher_screen`), `correlation_measures` (called by
-  `core/simcal/identify.measures`) and the toy comparison (`spread_from_sums`, `approximation_rule`).
+  `core/simcal/identify.measures`) and the toy comparison (`spread_from_sums`, `approximation_rule`). A matrix whose
+  eigenvalues differ by more than 1e10 only because of the units is screened and inverted with unit diagonal; its
+  `eigen` entries carry `"axes": "unit-diagonal"`.
 - Design evaluation (hep-detector): `result_artifact.py --paradigm likelihood-only --label asimov` keeps the
   `projection` label; `design_estimates.py precision-from-result` reads `results.expected_relative_uncertainty` for
   `evaluate_design.py run --figure-of-merit expected-precision --fidelity F3`.
@@ -1943,7 +2054,13 @@ and every `hi`/`lo` normalization must name its `interpolation` (shapes `code0` 
 observed counts (`--compare-on observed`); each comparison reports mu_hat and the Hessian sigma_mu with and without
 the treatment, and the change in units of sigma_mu.
 
-- `fit`: mu_hat and sigma_mu of one set.
+- `fit`: mu_hat and sigma_mu of one set. When a nuisance has a piecewise interpolation (`code0`, `code1`) also `mu_errors`: `minus` and
+  `plus`, the distances at which -ln L, minimized over the nuisances, lies 1/2 above its minimum. They exist too where the best fit lies on
+  the kink at theta = 0 and there is no Hessian error (`sigma_mu` null, warning `no-error`). Where the up and down sides of such a kink have
+  errors that differ by more than 10 % `[Proposal]`, the warning `two-errors` gives both (`sigma_mu_sides`), because sigma_mu lies between
+  them: quote `minus` and `plus`. A side is null where mu reaches `--poi-lower` first (`minus_at_bound`), or
+  where a fit at fixed mu could not be certified (warning `error-side-missing`; 0.1 % of the sides in random sets). Usually a second for a
+  few nuisances, for eight about half a minute, in rare cases more than a minute.
 - `positivity`: the minimum expected content of each sample in each bin over the box |theta| <= A (A the declared
   bound, else `--range`, default 5 `[Proposal]`), per nuisance and jointly. The shape shifts are additive and
   separable, so the joint minimum is exact. It also gives `safe_symmetric_bound`, the largest box in which every
@@ -2059,7 +2176,10 @@ The expected count is signal_norm u P + background_norm b.
   unbounded in the fit (the likelihood is periodic in it), and bounds on it are refused. The grid covers exactly one
   period [LO, LO + 360) in deg, or [LO, LO + 2 pi) in rad, with no duplicated endpoint, and any other range is refused (`periodic-grid-one-period`). The
   accepted set is reported as arcs on the circle (`accepted_set.arcs`; an arc with `wraps: true` passes through LO,
-  and `to_unwrapped` gives its end beyond the period). A free `theta23` is fitted from both octants, and the
+  and `to_unwrapped` gives its end beyond the period). A free mass splitting, in which -ln L has a minimum per
+  oscillation period, is scanned over its bounds in steps of 0.2 in the phase dm2 L / E, for the data, the Asimov data set and the
+  toys; at the lowest minima of the scan the other parameters are fitted before the full fits start. Above 4,000 points
+  (about 250 periods) the steps are longer and the warning `splitting-scan-coarse` asks for bounds. A free `theta23` is fitted from both octants, and the
   `octant` block gives the two minima (fitted from several starts per octant). When they differ by less than 0.5 in
   -ln L `[Proposal]`, the octant is not resolved and the run warns (`octant-resolved`). An unresolved octant can give
   an accepted set of two runs, one in each octant. `minimum_at_octant_boundary` names an octant whose minimum lies on
@@ -2165,14 +2285,15 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
 - `map --exposure-map FILE`: validates and describes the map (sky fraction, uniformity, pixel area);
   `exposure-provenance` warns when the map states no provenance. With `--ground-latitude-deg A --max-zenith-deg Z
   --nside N --out FILE` it writes the declination-only exposure of an Earth-fixed detector with full duty cycle
-  (Sommers 2001, eq. 4), a planning model.
+  (Sommers 2001, arXiv:astro-ph/0004016 pp. 6-7), a planning model.
 - `multipole --exposure-map FILE --events CSV --lmax L [--method joint|inverse-exposure] [--toys N --seed S]`: the
   events (`--lon-column`, `--lat-column`, default `ra_deg`, `dec_deg`) are binned into the map's pixels; an event in a
   pixel without exposure is rejected. `joint` (default) fits all real harmonic coefficients a_lm with l <= L together
   with the exposure (Billoir and Deligny 2008: a = K^-1 b, b_lm = sum_p n_p Y_lm(u_p), K = sum_p omega_p Omega Y_lm
   Y_l'm'). L has no default: declare it before looking. The dipole d = sqrt(3) (a_11, a_1-1, a_10) / a_00 is
-  conditional on L; the fit is repeated at L - 1 and L + 1, and `lmax-sensitivity` warns when the dipole shifts more
-  than isotropy allows (p < 0.01 `[Proposal]`). The shift chi2 uses the covariance difference of the nested fits. With
+  conditional on L; the fit is repeated at L - 1 and L + 1, and `lmax-sensitivity` warns when the dipole at L + 1 shifts
+  more than isotropy allows (p < 0.01 `[Proposal]`). The shift at L - 1 is reported, not judged: it says that l = L is
+  needed. The shift chi2 uses the covariance difference of the nested fits. With
   `--toys` it is calibrated with the same isotropic toys as the amplitude (`p_toys`, the p that is checked; at least
   99 toys are needed to reach 0.01). Without toys its `p_gaussian_limit` is valid only in the Gaussian limit: at
   1000 events on a partial sky (Sommers map at latitude -35 deg, zenith 60 deg, nside 8, L = 2), the smaller of the
@@ -2181,7 +2302,10 @@ any common scale; 0 is outside the field of view; at least one > 0), and optiona
   `inverse-exposure` is Sommers' estimator 3 sum(u / omega) / sum(1 / omega), valid only with exposure in every
   pixel: on a partial sky it ignores the multipole coupling and fails (`multipole-coupling`, exit 1). A singular
   coupling matrix fails (`coupling-matrix-regular`); `coupling-conditioning` warns above a condition number of 1e6
-  `[Proposal]`. Covariances are Gaussian-limit (at isotropy and at the fitted intensity).
+  `[Proposal]`. `coupling.dipole_error_growth` gives the dipole error at each lmax up to L relative to lmax 1, per
+  component and along the worst direction, and `dipole-error-growth` warns when the latter exceeds 10 `[Proposal]`: for
+  latitude -35 deg and zenith angles up to 60 deg it is 5.9 at L = 3, 16 at L = 4 and 124 at L = 6, where the condition
+  number is still below its limit. Covariances are Gaussian-limit (at isotropy and at the fitted intensity).
   `sigma_component_rms_isotropic` = sqrt(tr C / 3) is the rms of the three component standard deviations at isotropy.
   It is not the standard deviation of the amplitude, which is Rice-like and biased upward. The isotropy p-value of the
   dipole amplitude uses the analytic law |d|^2 N / 3 ~ chi2(3) only for a uniform full-sky exposure with at least 100
@@ -2234,9 +2358,16 @@ window, into a limit on the parameter.
   profile-likelihood interval (Nucl. Instrum. Meth. A551 (2005) 493) of a signal count with a background from an OFF
   count or a Gaussian measurement and an efficiency from a binomial count or a Gaussian measurement. The interval is
   {s >= 0 : 2 (NLL_p(s) - NLL_p(s-hat)) <= z^2}, z = Phi^-1((1 + CL) / 2), with the fits of `core/stats/intervals.py`.
+  Every fit takes the exact minimum (closed form in b, bisection in e). `replaced_fits` counts the numerical fits that
+  did not converge or stopped more than 1e-5 in the NLL above it, for the asymptotic interval, the toys' generation
+  points and the toy construction (the last also as `rolke_exact_minimum` in `fit_diagnostics.events`); a run that
+  stops prints no counts. An NLL without a finite minimum stays a failed fit.
   Below 10 expected events `[Proposal]` (`asymptotic-counts`) the asymptotic interval needs calibration: with
   `--toys` the engine's Feldman-Cousins construction on the same model replaces it (method switched, its ledger
   included); without toys the run is incomplete (exit 3) and the asymptotic interval is printed under `not_used`.
+  `ensemble-consistency` is `not-checked` when the declared ensemble can give toys as constant as the inspected ones at
+  every grid value with probability 1e-3 or more (for example e = 1 with all trials passed, or 2 toys); note and
+  evidence state the bound p^(T - 1), p the probability of the counts in one of the T toys.
 - `discovery --b B [--sigma-b SB] [--z Z] [--power P] [--signal-per-unit S]`: the smallest signal that reaches Z (3 by
   default) with probability P. A known background uses the exact Poisson tail of `expected_bands.py`; with
   `--sigma-b` only the median (P = 0.5) is defined, the Asimov signal with Z_A(s, b, sigma_b) = Z of
@@ -2286,7 +2417,11 @@ imported when used) runs four inferences of flavour physics on supplied events; 
 - `time-fit --input F`: tagged decay-time fit of `S`, `C` (any of `tau`, `dgamma`, `dm`, `A_dg` can be freed) with a
   Gaussian resolution in closed form and an acceptance of the measured time (the `decay` acceptances of `shapes.py`);
   the mistag calibration stays at its central values and is propagated by the Jacobian of the estimates
-  (`uncertainty.calibration`).
+  (`uncertainty.calibration`). With `dm` and `S` or `C` free, `dm` is scanned over the start +- 3 / `tau` and the lowest
+  minimum found there is given; `dm_search` gives the scanned `window`, one more point `point_near_zero` (0.01 / `tau`, with `S` free) and
+  the other minima with their -ln L above it. If -ln L is lowest where no minimum exists
+  (`dm` to 0 with `S` beyond all bounds) or parameters are degenerate, the fit fails (exit 1) without uncertainties:
+  take `dm` out of `free` and give its known value.
 
 Weights (`weights`, not for `tagging`): `none`, `known` (sandwich covariance) or `sweights` from declared
 discriminant densities (the stacked estimating-equation covariance of Langenbruch, the one of the unbinned adapter);
@@ -2400,8 +2535,8 @@ scan; no global p is a local asymptotic formula with a trials factor guessed fro
   [--cl 0.95] [--points 41]`: the g values not excluded on a grid over `g_range`, by a Feldman-Cousins Neyman
   construction with the two-sided profile ratio or by CLs run separately for g >= 0 and g <= 0, both starting at
   g = 0; the allowed set is reported as its disjoint branches (`allowed_branches`, the outermost accepted grid values,
-  split at every gap and every excluded g interval), never as their hull, with the next
-  rejected grid values beyond them (`allowed_branches_outer`, stopped at `g_range` and at excluded intervals; an
+  split at every gap and every g interval that is not tested), never as their hull, with the next
+  rejected grid values beyond them (`allowed_branches_outer`, stopped at `g_range` and at intervals not tested; an
   unresolved value is passed over). A CLs value the toys do not resolve (no background-only toy reaches the observed
   statistic) is listed in `unresolved_g` and makes the run incomplete (exit 3). Each resolved CLs row carries its toy
   MC range (`cls_mc_interval`, the 95% Clopper-Pearson ends of CLs+b over those of CLb); `cls-mc-resolved` warns
@@ -2409,7 +2544,14 @@ scan; no global p is a local asymptotic formula with a trials factor guessed fro
   example at the partner branch of the exact symmetry) the single-crossing limit of that side is not reported
   (`cls_limits.not_reported`, `cls-single-crossing` warns): the allowed set is `allowed_branches`. Plug-in toys of
   every g are made at the `--theta-gen` nuisances (`generation`). `grid-edge` warns when a branch touches the grid
-  edge.
+  edge. The conditional ensembles test every grid value that is excluded at the nominal nuisances and allowed at pulled
+  ones, with toys at the conditional best fit on the data (`excluded_at_nominal` and `theta_gen` in the row,
+  `grid.untested_g`); plug-in tests those that its point allows. `excluded-g-reachable` names every other one with the
+  reason (no converged fit, the plug-in point, no pull within 40 prior widths, unconditional-prior). The coverage with these
+  values has not been studied yet. `generation.tool_fit_g` lists the g whose conditional toys are drawn at the tool's own
+  best fit: the values above, and allowed ones where the generator of `core/stats` does not converge (best fit on the
+  moving bound). A CLs limit whose crossing lies across g that are not tested is named in
+  `cls_limits.interpolated_across_untested_g` and in the warning `limit-across-untested-g`.
 
 Positivity: points with a negative expectation at nominal nuisances are outside the parameter space, a declared bound
 listed in the ledger (`expected-yield-positive`, with the excluded g intervals); a declared `physical_region` that

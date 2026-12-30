@@ -242,8 +242,10 @@ def fit_bin(data: list[float], tmpl: dict, generated: dict, backgrounds: dict) -
 
 # the 68.27% profile interval's ends are located on the profile itself to this resolution in the fraction (R7b step-8
 # re-review B1: a linear interpolation of Delta(-ln L) between the 0.05 grid points puts each end too close to the
-# minimum, because the profile is convex there)
+# minimum, because the profile is convex there), or to CROSSING_RTOL of the end's distance from the best fit when that is
+# finer: with 1e5 counts and more the whole interval of a fraction near 0 or 1 is narrower than CROSSING_XTOL
 CROSSING_XTOL = 1e-5
+CROSSING_RTOL = 1e-2
 
 
 def _brackets(grid, dnll, level: float):
@@ -256,14 +258,16 @@ def _brackets(grid, dnll, level: float):
     return lo, hi
 
 
-def _profile_crossing(nll, z_start, base: float, level: float, bracket, fit):
+def _profile_crossing(nll, z_start, base: float, level: float, bracket, fit, best: float):
     """The fraction where the profile -ln L rises to base + level, by bisection inside bracket = (outer, inner) to
-    CROSSING_XTOL. Each point is a profile point: the other coordinates refitted by fit (the scan's two-start inner
-    fit), warm-started from the previous point. None when an inner fit fails (the end is then unknown)."""
+    CROSSING_XTOL or, if finer, CROSSING_RTOL of its distance from the best-fit fraction. Each point is a profile
+    point: the other coordinates refitted by fit (the scan's two-start inner fit), warm-started from the previous point. None when an inner fit fails (the end is then unknown)."""
     outer, inner = bracket
     start = list(z_start)
-    while abs(outer - inner) > CROSSING_XTOL:
+    while abs(outer - inner) > min(CROSSING_XTOL, CROSSING_RTOL * abs(0.5 * (outer + inner) - best)):
         mid = 0.5 * (outer + inner)
+        if mid in (outer, inner):
+            break
         r = fit(lambda z, v=mid: nll([v] + list(z)), start)
         if not r.ok or not math.isfinite(r.fval):
             return None
@@ -289,7 +293,7 @@ def _profile_interval(nll, x_hat, sc: dict, level: float, fit):
         if bracket is None:
             ends.append(default)
             continue
-        v = _profile_crossing(nll, x_hat[1:], base, level, bracket, fit)
+        v = _profile_crossing(nll, x_hat[1:], base, level, bracket, fit, x_hat[0])
         if v is None:
             return None, f"an inner fit failed while locating the {side} end of the profile interval"
         ends.append(v)
@@ -561,9 +565,11 @@ def boundary_seed(base: int, k: int, name: str) -> int:
 def _accepted(fc_row: dict) -> tuple:
     """(p, accepted) of one grid value's Feldman-Cousins test with the failed toys counted as t >= t_obs: the p-value
     is then the largest any values of the failed toys could give, so the accepted set, and the interval, contain the
-    ones the construction would give with those toys' true statistics (never narrower)."""
+    ones the construction would give with those toys' true statistics (never narrower). The data count as one more toy,
+    p = (k + failed + 1) / (n + 1), n the usable and the failed toys, as in intervals.neyman_grid: without nuisances a
+    finite number of toys then causes no under-coverage."""
     n = fc_row["n"] + fc_row["failed"]
-    p = (fc_row["k"] + fc_row["failed"]) / n if n else None
+    p = (fc_row["k"] + fc_row["failed"] + 1) / (n + 1) if n else None
     return p, p is not None and p > 1.0 - BOUNDARY_CL
 
 
@@ -591,8 +597,9 @@ def _bisect_end(prob, engine, acc: float, rej: float, p_rej: float, n_toys: int,
 
 def end_mc_error(p_end: float, p_acc: float, p_rej: float, f_acc: float, f_rej: float, n_toys: int):
     """Monte Carlo error of a refined end (review r2 C1): the binomial error of the p-value at the end,
-    sqrt(p (1 - p) / n_toys) with p clipped to [1 / n_toys, 1 - 1 / n_toys] (a p of 0 still has an error), divided
-    by the slope |dp/df| of the p-value curve between the bracketing grid values (accepted f_acc, rejected f_rej).
+    sqrt(p (1 - p) / n_toys) with p clipped to [1 / n_toys, 1 - 1 / n_toys] (an end where no toy, p = 1 / (n_toys + 1),
+    or every toy, p = 1, reaches the observed statistic still has an error), divided by the slope |dp/df| of the p-value
+    curve between the bracketing grid values (accepted f_acc, rejected f_rej).
     None when the slope is 0 (the end is then not determined by the toys)."""
     if p_end is None or p_acc is None or p_rej is None or f_acc == f_rej:
         return None
