@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "contracts")]
 from contracts.schema import Report  # noqa: E402
 from contracts.trigger_design import (PROJECT_CHECK, DesignRules, RegionPair, all_hold, check_project, intervals_overlap,  # noqa: E402
-                                      node_region, with_origin)
+                                      node_region, objects_of, with_origin)
 from contracts.validate import validate_artifact  # noqa: E402
 import trigger_design_fixtures  # noqa: E402
 from trigger_design_fixtures import accidentals, file_ref, independence, threshold, trigger_design  # noqa: E402
@@ -2003,6 +2003,8 @@ class AcceptedDesigns(unittest.TestCase):
                 2, 1e-5, both_hold(pulse("pulse_energy", 20.0), pulse("pulse_energy", 5.0)), pulse("pulse_energy", 10.0, "<="))),
             "two pulses and none between them": with_veto(both_hold(high, together(2, 1e-7, pulse("pulse_energy", 5.0), a), together(
                 2, 1e-7, pulse("pulse_energy", 1.0, "<="), b)), both_hold(pulse("pulse_energy", 1.2), pulse("pulse_energy", 1.6, "<="))),
+            "a hard central and a soft forward jet": with_veto(
+                both_hold(high, threshold("online_jet_et", 50.0), pulse("jet_abs_eta", 3.0)), both_hold(threshold("online_jet_et", 40.0), pulse("jet_abs_eta", 3.0))),
             "one muon and no second one": with_veto(high, together(2, None, high, threshold("online_muon_pt", 5.0)))}
         wrong = ("path_never_fires", "reference_not_looser", "chain_not_nested", "reference_not_implied")
         for name, path in cases.items():
@@ -2047,6 +2049,21 @@ class AcceptedDesigns(unittest.TestCase):
                 with self.subTest(name=name, chain=chain):
                     self.assertIn(wrong, findings(muon_reference(path, threshold("online_muon_pt", 35.0), chain=chain)))
                     self.assertNotIn(wrong, findings(muon_reference(path, threshold("online_muon_pt", 10.0), chain=chain)))
+
+    def test_jets_do_not_hide_an_equal_muon_threshold(self):
+        """A bootstrap reference with the muon threshold of the path is not looser, however many jets the path asks for besides."""
+        for jets in ((40.0,), (40.0, 30.0), (30.0,) * 4):
+            terms = [threshold("online_jet_et", et) for et in jets]
+            with self.subTest(jets=jets):
+                path = both_hold(threshold("online_muon_pt", 28.0), {"op": "k-of-n", "k": len(jets), "n": len(jets), "terms": terms} if len(jets) > 1 else terms[0])
+                self.assertIn("error td1_reference_not_looser", findings(muon_reference(path, threshold("online_muon_pt", 28.0), chain=True)))
+
+    def test_many_ordered_thresholds_are_few_alternatives(self):
+        """Of eight ordered jet thresholds the loosest two decide whether two of them pass."""
+        def ordered(least: int, *values: float) -> dict:
+            return {"op": "k-of-n", "k": least, "n": len(values), "terms": [threshold("online_jet_et", v) for v in values]}
+        node = ordered(2, *(20.0 + 3 * i for i in range(8)))
+        self.assertEqual(node_region(node, "path", objects_of(node)), node_region(ordered(2, 20.0, 23.0), "path", objects_of(node)))
 
     def test_terms_of_several_objects_elsewhere_change_nothing(self):
         """A path that never fires is found beside a coincidence with a repeated name, in its own logic or in that of another path."""

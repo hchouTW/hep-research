@@ -733,6 +733,12 @@ def says_when(veto: dict) -> bool:
     return any("window_s" in node for node in logic_nodes(veto))
 
 
+def joins_variables(veto: dict) -> bool:
+    """Whether a veto joins cuts on several variables in an `and`: it may mean one object with all these properties (a forward jet with a high
+    energy), while the path asks for them of different objects."""
+    return any(node["op"] == "and" and len({v for n in logic_nodes(dict(node, veto=None)) for v in cut_variables(n)}) > 1 for node in logic_nodes(veto))
+
+
 def vetoes_itself(box: dict, deduce: bool = True) -> bool:
     """Whether the box asks for a signal and has a veto on it: no event is in it, unless the veto has a window of its own (deduce)."""
     texts = {str(k[1]) for k in box if k[0] == "opaque"}
@@ -742,14 +748,14 @@ def vetoes_itself(box: dict, deduce: bool = True) -> bool:
 
 def accepts_nothing(box: dict, objects: Objects) -> bool:
     """Whether a veto of the box rejects all that the rest of it asks for. False when that is not certain: for a veto with a window of its
-    own, and for a plain one on a variable of several objects."""
+    own, for one on several properties that may be those of one object, and for a plain one on a variable of several objects."""
     if vetoes_itself(box):
         return True
     for key in box:
         if key[0] == "opaque" and key[1].veto is not None and not key[3]:
             veto = key[1].veto
             own = objects_of(veto)
-            if says_when(veto) or (objects.unclear - own.unclear) & {v for n in logic_nodes(veto) for v in cut_variables(n)}:
+            if says_when(veto) or joins_variables(veto) or (objects.unclear - own.unclear) & {v for n in logic_nodes(veto) for v in cut_variables(n)}:
                 continue
             try:
                 if RegionPair([{k: limits for k, limits in box.items() if k != key}], node_region(veto, "veto", objects.joined(own))).nested():
@@ -857,6 +863,19 @@ def one_condition(node: dict, stated: dict, place: str) -> list:
     nodes = [dict(node, op="and"), *(n for t in terms for n in logic_nodes(t))]
     names = None if any(map(is_opaque, nodes)) else frozenset(v for n in nodes for v in cut_variables(n))
     return [{("node", condition(text, in_words(node)), names, tuple((sign, float(value)) for sign, value in strictness)): (1, math.inf)}]
+
+
+def loosest_choices(terms: list, chosen: list) -> list:
+    """The combinations without those that a looser one holds: of thresholds from one side on one variable, objects that pass some always pass as many of
+    the loosest ones."""
+    alike: dict = {}
+    for i, t in enumerate(terms):
+        plain_cut = t["op"] == "threshold" and only_cuts(t) and "unknown" not in (t["variable"], t["comparison"], t["value"], t.get("unit"))
+        alike.setdefault((t["variable"], t["comparison"]) if plain_cut else i, []).append(i)
+    for key, found in alike.items():
+        if len(found) > 1:
+            found.sort(key=lambda i: (terms[i]["value"], i) if key[1] == ">=" else (-terms[i]["value"], i))
+    return [c for c in chosen if all(set(c) & set(found) == set(found[:len(set(c) & set(found))]) for found in alike.values())]
 
 
 def several_at_once(terms: list, node: dict, place: str) -> list:
@@ -973,6 +992,8 @@ def region_of(node: dict, place: str, objects: Objects | None) -> list:
             raise TooManyBoxes
         parts = [node_region(t, f"{place}.{i}", objects) for i, t in enumerate(terms)]
         chosen = [list(c) for c in itertools.combinations(range(len(terms)), node["k"])]
+        if objects is not None:
+            chosen = loosest_choices(terms, chosen)
         pairs = [several_at_once([terms[i] for i in c], node, place) if objects is not None and "window_s" not in node else [{}] for c in chosen]
         region = either([box for c, pair in zip(chosen, pairs) for box in all_hold([*(parts[i] for i in c), pair])])
     elif op == "k-of-n" and "unknown" not in (node["k"], node["n"]) and len(terms) == 1 and terms[0]["op"] == "threshold":
@@ -1299,7 +1320,9 @@ class RegionPair:
 
         def everywhere(region: list) -> list:
             return [{k: v for k, v in box.items() if not concerns(k, {variable}) and not may_follow(k, {variable})} for box in region]
-        tight, loose = self.when(self.tight, false=self.tight_only), self.when(self.loose, true=self.loose_only)
+        # objects of another kind that every alternative asks for: the path accepts no event without them, and with them they say nothing here
+        beside = {k for k in self.free if not may_follow(k, {variable}) and all(k in box for box in self.tight)}
+        tight, loose = self.when(self.tight, beside, self.tight_only - beside), self.when(self.loose, true=self.loose_only)
         largest = everywhere(self.when(self.tight, true=self.tight_only))
         if all(self.within(loose, cover) or not any(self.uncovered(box, cover) for box in self.common(loose, largest))
                for cover in (open_above(tight), open_below(tight))):
