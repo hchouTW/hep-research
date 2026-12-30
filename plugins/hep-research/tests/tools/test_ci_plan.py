@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -333,6 +334,62 @@ class GateWithPlan(unittest.TestCase):
                          "checks": [], "_file": f"ams{k}.json"})
         rep = sharded_gate(runs, unselected)
         self.assertTrue(rep["ok"], rep["problems"])  # an unselected part: both shards write an empty record
+
+
+WORKFLOWS = ROOT.parents[1] / ".github" / "workflows"
+
+
+@unittest.skipUnless((WORKFLOWS / "tests.yml").is_file(),
+                     "repository checkout only (an installed plugin tree has no .github)")
+class ShardsOfTheWorkflows(unittest.TestCase):
+    """A matrix that runs K/N for some K only, or a reconciler that expects another N, would lose test modules."""
+
+    def job(self, name, workflow="tests.yml"):
+        text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+        return re.search(rf"(?ms)^  {name}:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", text).group(1)
+
+    def shards(self, entries, pattern):
+        """N of the matrix lines whose pattern gives K/N; every K from 1 to N once."""
+        found = [tuple(map(int, m)) for m in re.findall(pattern, entries)]
+        counts = {n for _, n in found}
+        self.assertEqual(len(counts), 1, found)
+        self.assertEqual(sorted(k for k, _ in found), list(range(1, counts.copy().pop() + 1)))
+        return counts.pop()
+
+    def test_the_checks_shards_are_complete_and_reconciled(self):
+        job, gate = self.job("checks"), self.job("checks-complete")
+        for part, option in (("units", "--shards"), ("ams-optional", "--ams-optional-shards")):
+            n = self.shards(job, rf'args: "--part {part} --shard (\d+)/(\d+)"')
+            self.assertEqual(self.shards(job, rf'sel: "--part {part} --shard (\d+)/(\d+)"'), n)
+            self.assertEqual(re.findall(rf" {option} (\d+)", gate), [str(n)])
+        for args, sel in re.findall(r'args: "([^"]+)", sel: "([^"]+)"', job):
+            self.assertEqual(args, sel)
+        self.assertEqual(len(re.findall(r'args: "--part static"', job)), 1)
+
+    def test_the_hostile_shards_are_complete_and_reconciled(self):
+        job = self.job("hostile-paths")
+        n = self.shards(job, r'shard: "(\d+)/(\d+)", part: units')
+        self.assertEqual(re.findall(r" --shards (\d+)", self.job("hostile-paths-complete")), [str(n)])
+        self.shards(job, r'shard: "(\d+)/(\d+)", part: ams-optional')
+
+    def test_the_optional_runs_have_every_shard(self):
+        for name in ("optional-python", "optional-root"):
+            job = self.job(name)
+            listed = re.search(r"part: \$\{\{ fromJSON\(github.event_name == 'pull_request' && '\[1\]' \|\| "
+                               r"'\[([\d, ]+)\]'\) \}\}", job).group(1)
+            n = int(re.search(r"\|\| format\('--shard \{0\}/(\d+)', matrix.part\)", job).group(1))
+            self.assertEqual([int(k) for k in listed.split(",")], list(range(1, n + 1)), name)
+            self.assertIn("fail-fast: false", job)
+
+    def test_the_weekly_and_the_macos_shards_are_complete(self):
+        latest = self.job("latest")
+        for part in ("units", "ams-optional"):
+            self.shards(latest, rf'args: "--part {part} --shard (\d+)/(\d+)"')
+        macos = self.job("macos", "platforms.yml")
+        listed = [int(k) for k in re.search(r"shard: \[([\d, ]+)\]", macos).group(1).split(",")]
+        n = int(re.search(r'--shard "\$SHARD/(\d+)"', macos).group(1))
+        self.assertEqual(listed, list(range(1, n + 1)))
+        self.assertEqual(re.findall(r" --shards (\d+)", self.job("macos-complete", "platforms.yml")), [str(n)])
 
 
 if __name__ == "__main__":

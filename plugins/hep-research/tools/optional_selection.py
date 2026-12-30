@@ -10,7 +10,9 @@ A test is unlocked by an extra when the required units runs (all shards, without
 optional run with the extra installed does not. generate writes, per extra, the modules that hold unlocked tests
 (the format of tools/optional_modules.json, read by run_all_checks.py --extra); verify fails when an unlocked test sits
 in a module the selection does not list for that extra, so a pull request running only the selected modules would
-miss it. Both need a full optional run (no --extra, no --shard): a selective run cannot show what it did not run.
+miss it. Both need a full optional run (no --extra): a selective run cannot show what it did not run. It may be split
+(--shard K/N, one record per shard): give NAME=DIR once per folder; the shards must all be there, planned from the same
+module list and timings, and together have run every module exactly once.
 What this cannot see: a test that runs in both environments but behaves differently with the extra installed. That is
 why pushes to main and the weekly run keep the full optional suites.
 Exit 0 ok, 1 verify found an unlisted module, 2 bad input. Prints a JSON report.
@@ -59,16 +61,31 @@ def module_of(tid: str) -> str:
     return ".".join(parts[:-2]) if len(parts) > 2 and parts[-1] == tid.split(" ", 1)[0] else ".".join(parts[:-1])
 
 
+def full_run_modules(records: list[dict]) -> set[str]:
+    """The modules of a full optional run: one unsharded record, or every shard of one split. Anything else (a selective
+    run, a shard missing or present twice, shards of different plans, a module in none or in two) is refused."""
+    plans = [u.get("plan") or {} for u in records]
+    if any(p.get("extra") for p in plans):
+        raise InputError("the optional run must be a full run (no --extra)")
+    shards = sorted(str(p.get("shard", "1/1")) for p in plans)
+    if shards != sorted(f"{k}/{len(plans)}" for k in range(1, len(plans) + 1)):
+        raise InputError(f"the optional run must be a full run: one record, or each shard once; found shards {shards}")
+    ran = [r["module"] for u in records for r in u["modules"]]
+    if len(records) > 1:
+        whole = plans[0].get("all_modules") or []
+        if any(p.get("all_modules") != whole or p.get("timings_sha256") != plans[0].get("timings_sha256") for p in plans):
+            raise InputError("the shards of the optional run were planned from different module lists or timings")
+        if sorted(ran) != sorted(whole):
+            lost, twice = sorted(set(whole) - set(ran)), sorted({m for m in ran if ran.count(m) > 1})
+            raise InputError(f"the shards of the optional run are not a full run: not run {lost}, run twice {twice}")
+    return set(ran)
+
+
 def unlocked(required: list[dict], optional: list[dict]) -> dict[str, list[str]]:
     """{module: [test ids]} skipped in the required runs and not skipped in the full optional run."""
-    if len(optional) != 1:
-        raise InputError(f"expected one optional units run, found {len(optional)}")
-    plan = optional[0].get("plan") or {}
-    if plan.get("extra") or plan.get("shard", "1/1") != "1/1":
-        raise InputError("the optional run must be a full run (no --extra, no --shard)")
-    ran = {r["module"] for r in optional[0]["modules"]}
+    ran = full_run_modules(optional)
     req_skip = {test_id(s) for u in required for s in u.get("skipped", [])}
-    opt_skip = {test_id(s) for s in optional[0].get("skipped", [])}
+    opt_skip = {test_id(s) for u in optional for s in u.get("skipped", [])}
     out: dict[str, list[str]] = {}
     for tid in sorted(req_skip - opt_skip):
         mod = module_of(tid)
@@ -77,13 +94,14 @@ def unlocked(required: list[dict], optional: list[dict]) -> dict[str, list[str]]
     return out
 
 
-def parse_optional(items: list[str]) -> dict[str, Path]:
-    out = {}
+def parse_optional(items: list[str]) -> dict[str, list[Path]]:
+    """{name: folders}; a name given more than once has one folder per shard."""
+    out: dict[str, list[Path]] = {}
     for it in items:
         name, sep, path = it.partition("=")
         if not sep or not name or not path:
             raise InputError(f"--optional wants NAME=DIR, got {it!r}")
-        out[name] = Path(path)
+        out.setdefault(name, []).append(Path(path))
     return out
 
 
@@ -104,7 +122,8 @@ def main(argv=None) -> int:
         required = [u for d in args.required for u in unit_records(d)]
         if any((u.get("plan") or {}).get("extra") for u in required):
             raise InputError("a --required record was run with --extra")
-        found = {name: unlocked(required, unit_records(d)) for name, d in parse_optional(args.optional).items()}
+        found = {name: unlocked(required, [u for d in folders for u in unit_records(d)])
+                 for name, folders in parse_optional(args.optional).items()}
         if args.cmd == "generate":
             doc = {"note": NOTE, "source": args.source,
                    "extras": {name: sorted(mods) for name, mods in sorted(found.items())}}

@@ -13,10 +13,12 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parents[2] / "tools" / "optional_selection.py"
 
 
-def record(folder: Path, modules, skipped, extra=None, shard="1/1"):
+def record(folder: Path, modules, skipped, extra=None, shard="1/1", pool=None, timings="t"):
     folder.mkdir(parents=True, exist_ok=True)
     check = {"name": "unittest", "modules": [{"module": m, "status": "pass", "seconds": 1.0} for m in modules],
-             "skipped": skipped, "plan": {"extra": extra, "shard": shard, "modules": sorted(modules)}}
+             "skipped": skipped, "plan": {"extra": extra, "shard": shard, "modules": sorted(modules),
+                                         "all_modules": sorted(modules if pool is None else pool),
+                                         "timings_sha256": timings}}
     (folder / "check-run-2026-10-21T000000Z.json").write_text(json.dumps({"checks": [check]}))
 
 
@@ -60,6 +62,43 @@ class OptionalSelection(unittest.TestCase):
         code, rep = run("generate", "--required", *self.req, "--optional", f"pyhf={self.d / 'sel-run'}")
         self.assertEqual(code, 2, rep)
         self.assertIn("full run", rep["error"])
+
+    def verify_shards(self, *shards):
+        """shards: (name of the folder, modules, skipped, shard, keyword arguments of record)."""
+        pool = ["tests.a.test_x", "tests.a.test_y", "tests.b.test_z"]
+        folders = []
+        for name, modules, skipped, shard, more in shards:
+            record(self.d / name, modules, skipped, shard=shard, **{"pool": pool, **more})
+            folders.append(f"pyhf={self.d / name}")
+        sel = self.d / "sel.json"
+        sel.write_text(json.dumps({"extras": {"pyhf": ["tests.a.test_y"]}}))
+        return run("verify", "--required", *self.req, "--optional", *folders, "--selection", sel)
+
+    def test_the_shards_of_a_full_run_are_evidence_together(self):
+        """Like the whole run: the unlocked test is found, and the slow test, skipped in the other shard, is not."""
+        slow = "test_slow (tests.b.test_z.Slow.test_slow): slow: set HEP_SLOW_TESTS=1"
+        for first, second in ((["tests.a.test_x"], ["tests.a.test_y", "tests.b.test_z"]),
+                              (["tests.a.test_y"], ["tests.a.test_x", "tests.b.test_z"])):
+            code, rep = self.verify_shards(("one", first, [], "1/2", {}), ("two", second, [slow], "2/2", {}))
+            self.assertEqual((code, rep["unlisted"]),
+                             (1, {"pyhf": {"tests.a.test_x": ["test_fit (tests.a.test_x.Fit.test_fit)"]}}), rep)
+
+    def test_an_incomplete_split_is_not_evidence(self):
+        one, two = ["tests.a.test_x"], ["tests.a.test_y", "tests.b.test_z"]
+        whole = ("two", two, [], "2/2", {})
+        cases = {"a shard is missing": [whole],
+                 "a shard twice": [("one", one, [], "2/2", {}), whole],
+                 "a shard of another split": [("one", one, [], "1/3", {}), whole],
+                 "two whole runs": [("one", one + two, [], "1/1", {}), ("two", one + two, [], "1/1", {})],
+                 "a module in no shard": [("one", one, [], "1/2", {}), ("two", two[:1], [], "2/2", {})],
+                 "a module in two shards": [("one", one + two[:1], [], "1/2", {}), whole],
+                 "other timings": [("one", one, [], "1/2", {"timings": "u"}), whole],
+                 "another module list": [("one", one, [], "1/2", {"pool": one + two + ["tests.c.test_new"]}), whole],
+                 "a selective run beside a shard": [("one", one, [], "1/2", {"extra": "pyhf"}), whole]}
+        for name, shards in cases.items():
+            with self.subTest(name):
+                code, rep = self.verify_shards(*shards)
+                self.assertEqual((code, rep["status"]), (2, "rejected"), rep)
 
 
 if __name__ == "__main__":

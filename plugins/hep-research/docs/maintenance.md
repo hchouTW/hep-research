@@ -27,7 +27,7 @@ runs the profile suites and the static and host checks, and `--part ams-optional
 `--part ams-optional --shard K/N` passes the shard to `check_ams_optional.py --shard K/N`, which splits its test modules
 with the units' planner (`shard_modules`: slowest first by the same durations, deterministic) and runs its few-second
 fixed steps (AMS-02 profile absent, registry, Paths B and C, the two profile suites) in every shard, so each shard
-reports the same checks; CI runs it as two shards, in the checks matrix and in the relocated hostile-paths legs.
+reports the same checks; CI runs it as three shards, in the checks matrix and in the relocated hostile-paths legs.
 Without `--shard` it runs whole, as locally. `--part checks` is `static` plus `ams-optional`. Refresh the durations from the CI check-runs (the median per module
 over the units shards of one run on main) when the balance drifts; a module with no record gets the median and still
 runs. Every check records its seconds; failed test ids with their traceback tails are printed and, with
@@ -35,12 +35,23 @@ runs. Every check records its seconds; failed test ids with their traceback tail
 list, its SHA-256 and the shard's modules), and the `checks-complete` job runs `tools/reconcile_check_runs.py` over
 every checks record of the run: each expected run present once, of the tested commit, passing, with only the host CLI
 checks skipped, every planned check reported, and the shards partitioning the module list of this tree. With
-`--ams-optional-shards 2` (CI) it expects one AMS-optionality record per shard instead of one record: each carries its
+`--ams-optional-shards 3` (CI) it expects one AMS-optionality record per shard instead of one record: each carries its
 shard plan (its modules, the pool split and its digest, the timings digest) and ran exactly those modules, and the
 shards must partition the AMS-optionality module list (the plan's, or this tree's): none missing, none in two shards,
 no shard record missing. The default (1) expects the unsharded record. A missing
 record fails the gate; equal test counts are never taken as evidence. Every subprocess call in the tests and tools
 has a timeout (`tests/tools/test_subprocess_timeouts.py`).
+
+**How many shards.** The slowest expected job of a group should stay near 70% of its limit. The speed of the runners
+varies: a units shard took from about 0.7 to 1.6 times its expected time (152 of them in 19 runs, 2026-12-29 and 30), so judge
+the split by the slowest runs and not by the median, and add shards rather than raise a limit. Since 2026-12-30: units
+in seven shards in `checks` and in `hostile-paths` (four took up to 29.6 of 30 min and 59.3 of 60 min), the
+AMS-optionality check in three, and the full optional runs (pushes to main, weekly, manual) in two per extra (one job
+took up to 117.6 of 120 min). `optional_selection.py` accepts the shards of an optional run only when together they are
+the full run. The number of shards stands in the matrix, in `--shards` or `--ams-optional-shards` of the job that
+reconciles it, and in the comments of `tests.yml`; `tests/tools/test_ci_plan.py` checks that matrix and reconciler agree.
+In those runs at most 20 jobs of the repository ran at once, so more shards help only while the jobs of one run about
+fill that number; `max-parallel` keeps the optional shards from taking the places of the required jobs.
 
 **Selective CI on pull requests.** A `plan` job runs `tools/ci_plan.py` first.
 - **How the plan is made.** The pull request's changed files (its merge commit against `HEAD^1`) go through the impact
@@ -66,14 +77,14 @@ has a timeout (`tests/tools/test_subprocess_timeouts.py`).
 - **What the gate checks.** `checks-complete` recomputes the plan itself and passes it to
   `reconcile_check_runs.py --plan`. Every record must name that plan's digest, the shards must cover exactly the
   selected modules, the AMS-optionality runs must together have run exactly its planned modules (each once, across
-  its two shards), and every part, selected or not, must have its record (an unselected AMS-optionality part: one
+  its three shards), and every part, selected or not, must have its record (an unselected AMS-optionality part: one
   empty record per shard).
 - **Making selection work for more changes.** Extend the impact groups. A path they do not cover keeps the full run,
   which is the safe default.
 
 `check_ams_optional.py` has its own limit (`AMS_OPTIONAL_TIMEOUT`, 1200 s). It took about 190 s locally and 7–10 min
 on CI runners when it got its limit, about 15–20 min on the full plan of PR #411 and main; CI sets 2400 s for each of
-its two shards, relocated or not (17-19 min on main, over 30 min on PR #542, 2026-12-29).
+its shards, relocated or not (16-35 min as two shards in 19 runs up to 0.99.1; three since 2026-12-30).
 
 Software checks show contract consistency only, not physical validity. Report pass, fail, skip and unverified
 separately; a skipped test (missing tool) is unverified, never passing.
@@ -229,9 +240,9 @@ Oracle rules:
   every such module is listed) and `bdt-backend` (the modules with xgboost or scikit-learn tests: `train_bdt.py`,
   `export_bdt.py` and the analysis-to-paper BDT path, with the `bdt` extra pinned, xgboost 3.4.1 and scikit-learn
   1.9.1 plus scikit-learn's joblib, narwhals and threadpoolctl, and with the same table packages and pyhf 0.7.6;
-  `tests/tools/test_pyproject.py` checks that every such module is listed and that the pins lie in the extra's ranges; a scikit-learn skip reason names `sklearn`, the import
-  name the gate matches). The unpinned `optional (torch-cpu)` job is an early warning for new PyTorch releases: when
-  it passes on a newer one, bump the `torch-backend` pins.
+  `tests/tools/test_pyproject.py` checks that every such module is listed and that the pins lie in the extra's ranges;
+  a scikit-learn skip reason names `sklearn`, the import name the gate matches). The unpinned `optional (torch-cpu)`
+  job is an early warning for new PyTorch releases: when it passes on a newer one, bump the `torch-backend` pins.
 
 Record each correction in `docs/evidence/sci-fixes.json` and in `VALIDATION.md` with one row per evidence test.
 The ledger entry carries the D axis as data: `commits` (`parent`, `fix`, `follow_up`: full 40-character hashes),

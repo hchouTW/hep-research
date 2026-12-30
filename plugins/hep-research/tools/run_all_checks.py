@@ -70,8 +70,8 @@ for _variable in THREAD_VARIABLES:
     os.environ.setdefault(_variable, "1")
 MODULE_TIMEOUT = float(os.environ.get("HEP_MODULE_TIMEOUT", "600"))  # seconds per test module or check
 # check_ams_optional.py reruns the generic suites in a copy of the tree: about 15 min on CI runners (924 s on PR #411),
-# slower in the hostile-paths relocated run, which sets HEP_AMS_OPTIONAL_TIMEOUT (CI runs it in two shards, each about
-# half of that; the limits were kept, not halved, until the shard times are measured on GitHub)
+# slower in the hostile-paths relocated run, which sets HEP_AMS_OPTIONAL_TIMEOUT (CI runs it in three
+# shards; as two they took 16 to 35 min on GitHub, so the limits were kept)
 AMS_OPTIONAL_TIMEOUT = float(os.environ.get("HEP_AMS_OPTIONAL_TIMEOUT", "1200"))
 TIMINGS = ROOT / "tools" / "module_timings.json"
 OPTIONAL_MODULES = ROOT / "tools" / "optional_modules.json"
