@@ -422,13 +422,13 @@ class ScoringPrecisionTests(unittest.TestCase):
         cls.dir = Path(holder.name)
         cls.data, rows, groups = write_events(cls.dir, n_groups=600)
         cls.manifest_path, manifest = write_manifest(cls.dir, rows, groups)
-        test = set(manifest["test"])
+        held_out_ids = set(manifest["test"])
         cls.held_out = cls.dir / "held_out.csv"  # the test part in the order of the table, as the trainer scores it
         with open(cls.data, newline="") as source, open(cls.held_out, "w", newline="") as target:
             reader = csv.DictReader(source)
             writer = csv.DictWriter(target, fieldnames=reader.fieldnames)
             writer.writeheader()
-            writer.writerows(row for row in reader if row["id"] in test)
+            writer.writerows(row for row in reader if row["id"] in held_out_ids)
         cls.runs = {}
         for name, options in (("classes", ()), ("target", ("--task", "regression", "--label-col", "mass", "--features", "pt,eta,iso"))):
             cls.runs[name] = cls.dir / name

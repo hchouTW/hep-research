@@ -49,11 +49,11 @@ def failed_tests(plugin: Path, change, tests: str) -> list[str]:
             if (plugin / name).exists():
                 shutil.copy(plugin / name, copy / name)
         if change:
-            path, old, new = copy / change[0], change[1], change[2]
+            path, old, broken = copy / change[0], change[1], change[2]
             text = path.read_text(encoding="utf-8")
             if old not in text:
                 raise SystemExit(f"{change[0]} has no {old!r}")
-            path.write_text(text.replace(old, new), encoding="utf-8")
+            path.write_text(text.replace(old, broken), encoding="utf-8")
         done = subprocess.run([sys.executable, "-B", "-m", "unittest", *(f"tests.skills.hep_ml.{t}" for t in tests.split())], cwd=copy,
                               capture_output=True, text=True)
         names = sorted({line.split()[1] for line in done.stderr.splitlines() if line.startswith(("FAIL:", "ERROR:"))})
@@ -72,8 +72,8 @@ def main() -> int:
         found = failed_tests(args.plugin, None, every)
         good &= not found
         print(json.dumps({"variant": "none", "failed": found}), flush=True)
-    for name, path, old, new, tests in VARIANTS[part::parts]:
-        found = failed_tests(args.plugin, (path, old, new), tests)
+    for name, path, old, broken, tests in VARIANTS[part::parts]:
+        found = failed_tests(args.plugin, (path, old, broken), tests)
         good &= bool(found) and found != ["(no result)"]
         print(json.dumps({"variant": name, "file": path, "failed": found}), flush=True)
     return 0 if good else 1

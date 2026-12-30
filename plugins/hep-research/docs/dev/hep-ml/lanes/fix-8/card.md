@@ -36,7 +36,7 @@ A cut or calibration made from the files of `train_classifier.py` holds for the 
 - [ ] Gates G1 to G8 and an independent review.
 
 ## Validation
-- `python3 studies/broken_variants.py PLUGIN_ROOT`, result in `broken-variants.jsonl`.
+- `python3 studies/broken_variants.py PLUGIN_ROOT`, result in `broken-variants.json`.
 - `python3 studies/efficiency_at_bf16_cuts.py PLUGIN_ROOT RESULT`, result in `efficiency-at-bf16-cuts.json`.
 
 ## Open Questions
