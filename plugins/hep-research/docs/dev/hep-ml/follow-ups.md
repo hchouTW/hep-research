@@ -19,6 +19,7 @@ The rows are not edited in the cards (Section 3.8, step 4). Details in the lane 
 | B1, own row: coverage 0.683 (0.04) and size within 10% at 20 or more expected effective entries | 8 values outside, all with scores in steps of 0.1 (6 of 31 judged chosen-cut and 2 of 63 signal-efficiency values with tied scores) | Condition wrong for tied scores, ruling of the reviewer in round 1: the true standard deviation itself covers 0.640 to 0.658 in seven of them; the eighth is 11% too large. The code is unchanged |
 | N1, both samples weighted alike (row added after review round 5) | 10.5% to 13.0% false alarms at weight 50 and 100, limit 10% | Stated as a limit on the page and in the ledger gap |
 | N1, heavily weighted value absent from the weighted sample, beside an unweighted one (row added after review round 5) | 4% to 83% false alarms at weights of 20 to 200, limit 10% | Not covered by the method; the output carries a `remark` when the distances see it |
+| K, E2 (own row: redrawn tests from one pool of 4,500 real-trainer runs, 500 runs each, at most 34 of 2,000 `failed`) | 42 of 2,000 | Condition wrong, ruling of the reviewer in round 3: 42 or more occur in 15% of perfectly good pools; independent runs gave 0.6% to 1.2%. Replaced by row E3 (0 of 250) |
 
 ## Budget rule of Section 3.9 not kept (2026-12-28)
 
@@ -32,4 +33,5 @@ The author then decided to do all three (2026-12-29).
 
 - WP-L: merged locally with train 31 after two reviews. Four minor points of review 2 are left for the closing package: weights above 1e150 end in an unhelpful message or a crash (at 1e306 with exit 1, the code of `fail`); the page says that a cut that lets nothing pass is inconclusive, but a declared cut that only the quantized model cannot reach passes with a warning; the page should say which sample sizes let a target pass; the upper limit of the relative efficiency change misses in 8% of the toys at changes of about +160%.
 - WP-L edits ten files of other lanes, on record with `allow`: one-line references to its tool and shared tests that were put back.
-- WP-K, WP-H: built, in repair after review 1.
+- WP-K: merged locally with train 32 after three reviews and a confirmation. It edits five files of other lanes, on record with `allow` (one line each: CI list, CHANGELOG, README count, page index, robustness test).
+- WP-H: not merged. Three rounds are used up; review 3 has one critical finding: with 3 to 5 features the default training is too short, every feature is biased toward the simulation by up to 0.09 widths, and the verdict stays `ok`. A second worker has at most two rounds. The closing texts and T8 do not wait for it. JN-5 runs again when it is settled.
