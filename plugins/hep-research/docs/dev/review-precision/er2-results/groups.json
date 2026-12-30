@@ -1,0 +1,19 @@
+{
+ "burden_as_judged": {
+  "A": 16.285714285714285,
+  "B": 8.365853658536585,
+  "ratio": 0.5136927685066325
+ },
+ "burden_per_problem": {
+  "A": 14.892857142857142,
+  "B": 8.146341463414634,
+  "ratio": 0.5469965491021817
+ },
+ "controls_without_a_valid_grouping": [],
+ "problems_of_both_arms_judged_material": {
+  "both": 130,
+  "neither": 73,
+  "only_a": 8,
+  "only_b": 25
+ }
+}
