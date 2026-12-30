@@ -86,7 +86,8 @@ class ChainFormatsTests(Chain):
                 self.setUp()
                 self.compare(".root", write, more=["--tree", "events"], empty=empty)
 
-    @unittest.skipUnless(xgboost and importlib.util.find_spec("uproot"), "xgboost and uproot not installed")
+    @unittest.skipUnless(xgboost, "xgboost not installed")
+    @unittest.skipUnless(importlib.util.find_spec("uproot"), "uproot not installed")
     def test_the_tools_do_not_evaluate_formulas_stored_in_a_tree(self):
         """train_bdt.py and apply_bdt.py in this process, with a stand-in for the aliases of the TTree (test_table_reader_columnar.py has the control)."""
         import numpy as np

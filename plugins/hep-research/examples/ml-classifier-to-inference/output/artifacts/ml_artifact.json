@@ -1,5 +1,5 @@
 {
- "contract_version": "3.29.0",
+ "contract_version": "3.39.0",
  "artifact_id": "synthetic-j9-classifier",
  "artifact_type": "ml-artifact",
  "objective": "SYNTHETIC J9: event classifier whose (prior-corrected, temperature-scaled) score feeds a template fit",
@@ -13,8 +13,8 @@
   "theory": []
  },
  "versions": {
-  "plugin": "0.73.0",
-  "contracts": "3.29.0",
+  "plugin": "0.92.1",
+  "contracts": "3.39.0",
   "plugin_release": {
    "release": "unreleased",
    "digest": "unknown"
@@ -43,7 +43,9 @@
    "core/protected/identity.py",
    "core/protected/revocation_log.py",
    "core/protected/trusted_input.py",
+   "core/status.py",
    "core/trace.py",
+   "skills/hep-ml/assets/hand_over.py",
    "skills/hep-ml/scripts/write_ml_artifact.py"
   ],
   "code_tags": [],
@@ -230,7 +232,9 @@
     "id_check": "column id"
    },
    "outcome": "no-op-within-floor",
-   "warnings": []
+   "warnings": [
+    "the evaluation sample does not decide whether the scores are calibrated after the map"
+   ]
   },
   "domain_shift": {
    "control_sample": "SYNTHETIC data-like background control sample (10000 events, pt_miss scaled by 1.1 by construction)",
@@ -351,12 +355,12 @@
    },
    {
     "ref": "work/split_check.json",
-    "sha256": "476779d7e646307b5f35ec56f7d0b40565bc80d188bdb29dc694a2e9e8a91cef",
+    "sha256": "83ae319d3c4849a1f008d0b0bac037e51f765381fc69cae9dcd76cdead2c1b7d",
     "role": "split-report"
    },
    {
     "ref": "work/calibration.json",
-    "sha256": "a312e043b05174074b3ede45282c3690bb71a4e0ca3b8871319af2ea9bf5178a",
+    "sha256": "63621efa487f7ca59376f08cf0b0c93f47fa7405100c1ebcc9a60140309246f0",
     "role": "calibration"
    },
    {
