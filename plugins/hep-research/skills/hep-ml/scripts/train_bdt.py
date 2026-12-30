@@ -235,7 +235,8 @@ def root_columns(tree) -> dict:
     names = dict.fromkeys(name for name, branch in tree.iteritems(recursive=True, full_paths=False)
                           if type(branch.interpretation).__name__ not in skip)
     # members of split objects can share a name; as with arrays(), a name stands for tree[name], not for the last of them
-    return {name: tree[name].array(library="np") for name in names}
+    # and has the entries of the tree: a branch that was filled alone can hold more
+    return {name: tree[name].array(library="np", entry_stop=tree.num_entries) for name in names}
 
 
 def read_table(path: Path, cfg: dict) -> dict[str, list]:
