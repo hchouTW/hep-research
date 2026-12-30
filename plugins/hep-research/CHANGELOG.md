@@ -3,7 +3,16 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
-## Unreleased
+## 0.98.0 (2026-12-30)
+
+Minor release (PR #546, #549): new trigger-design rules, and science corrections of three hep-ml scripts (two S1 entries signed off by the maintainer; advisories
+SFA-2026-135 to SFA-2026-139). Contracts 3.41.0; `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
+
+**Changed results:** `train_bdt.py`, `domain_shift_report.py` and `compare_model_runs.py`; the entries say which results to repeat. Existing trigger designs keep
+theirs, except the new warning for a path that never fires.
+
+Known limits: the trigger-design rules leave some references undecided when several objects share one variable name, and do not notice every unsuitable one. They read
+what the design states and do not replace a review of the trigger.
 
 - sci-fix BDT-WEIGHT-SCALE (S1, advisory SFA-2026-135; affected since 0.14.0): `train_bdt.py` divides the training weights of each fold by their
   mean |w| (`training_weight_scale`: `mean-one`, the default, or `none`). Before, small weights fell below the absolute split limits of XGBoost and
@@ -69,6 +78,12 @@ Software checks establish contract consistency only, not physical validity.
   give an interval that covers the test sample and the seeds; only these can give "Supported". Every report has the new fields
   `comparison_kind` and `uncertainty`. A comparison without an estimable uncertainty is `incomplete`, exit 3. With 2 or 3 seeds whose spread dominates, the
   interval is too narrow (13% and 8% false differences at 5% nominal); the help says so.
+- Trigger-design rules, known gaps of 0.94.0 (contracts 3.41.0). A path whose cuts, vetoes and seeds exclude each other gets the new error
+  `trigger_design.td0_path_never_fires` (a warning in a design of contracts 3.40). A reference is `td1_reference_not_looser` also when the seeds imply what the path
+  adds, so that its efficiency would be 1 by construction; one that is looser only where a veto stops it is that error or unresolved (`td1_chain_not_decided`).
+  A bootstrap whose path asks for more channels than its reference in the same window is no longer unresolved. Cuts on one variable name in several terms of a
+  majority or coincidence count as cuts on several objects (two muons, a prompt and a delayed pulse). Known limit: with several objects under one name some
+  references that are not looser are now unresolved instead of an error; two variable names settle it. **Changed results**: none for existing designs of contracts 3.40, except that warning. All limits: `docs/dev/trigger-selection/rule-inputs.md`.
 
 ## 0.97.0 (2026-12-30)
 

@@ -233,6 +233,7 @@
   "tests.contracts.test_trigger_design": 8.0,
   "tests.contracts.test_trigger_design_accepted_designs": 25.1,
   "tests.contracts.test_trigger_design_expressiveness": 2.1,
+  "tests.contracts.test_trigger_design_hit_times": 3.5,
   "tests.contracts.test_trigger_design_limits": 9.1,
   "tests.contracts.test_trigger_design_mutations": 199.7,
   "tests.contracts.test_trigger_design_mutations_rates": 129.7,

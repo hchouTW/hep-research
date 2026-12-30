@@ -40568,7 +40568,8 @@
    "id": "BDT-WEIGHT-SCALE",
    "title": "train_bdt.py passed the training weights unscaled to XGBoost and scikit-learn, whose split limits are absolute summed hessians. With small weights no split was made, and the run ended with status ok and an AUC near 0.5. The weights of each fold are divided by their mean |w| now, and a selected fold model without a split gives failed",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.98.0",
     "detail": "train_bdt.py, training weights"
    },
    "severity": "S1",
@@ -40905,7 +40906,8 @@
    "id": "BDT-ASIMOV-TIED-SCORES",
    "title": "best_asimov of train_bdt.py evaluated a cut after every event, also between events with equal scores. No cut separates those, so the row order of the file decided the significance and the selected hyperparameters. Cuts are evaluated once per distinct score now",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.98.0",
     "detail": "train_bdt.py, objective asimov"
    },
    "severity": "S1",
@@ -41075,7 +41077,8 @@
    "id": "BDT-EVENT-KEY-FORM",
    "title": "train_bdt.py parsed event numbers through float, so numbers above 2^53 lost their last bit: a valid input was refused with 2 or 4 folds and got another fold assignment with 3. It also hashed a key as it was written, so run 1.0 and run 1 gave different folds or validation parts. Integers are parsed as integers now, and each key column has one form",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.98.0",
     "detail": "train_bdt.py, folds from event keys"
    },
    "severity": "S2",
@@ -41231,7 +41234,8 @@
    "id": "BDT-KEY-COLUMN-LENGTH",
    "title": "train_bdt.py did not compare the length of an event-number column with that of the label column: a shorter column ended in a traceback, a longer one of a composite key was cut without a word (also a single one in the released script). It is refused now (exit 2)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.98.0",
     "detail": "train_bdt.py, shape of the event-number columns"
    },
    "severity": "S4",
@@ -41298,7 +41302,8 @@
    "id": "BDT-KEY-COLUMN-SCALAR",
    "title": "train_bdt.py ended in a traceback when an event-number column of a .npz file was a single value (an array without rows). It is refused now (exit 2)",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.98.0",
     "detail": "train_bdt.py, shape of the event-number columns"
    },
    "severity": "S4",
@@ -41365,7 +41370,8 @@
    "id": "DOMAIN-SHIFT-CORRELATION-BLIND",
    "title": "domain_shift_report.py did not see a change of correlation: the classifier test used the features and their squares only. Its p-value also took the pooled out-of-fold AUC as that of a fixed classifier. The logistic fit now has the products of feature pairs, and the AUC comes from one split into halves of whole groups, with the delete-one-group variance, Student's t and Welch-Satterthwaite degrees of freedom from the weight shares of the groups",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.98.0",
     "detail": "domain-shift report"
    },
    "severity": "S2",
@@ -41470,7 +41476,8 @@
    "id": "DOMAIN-SHIFT-GROUPS-AS-ROWS",
    "title": "domain_shift_report.py used --group-column for the classifier folds only; the p-values of the Kolmogorov-Smirnov distance and the binned chi2 counted every row as independent, so samples of one population in runs were called shifted. With a group column they come from a centred bootstrap of whole groups now, with the delete-one-group variance, and there is none when a sample, grouped or not, has fewer than 8 effective units (1 / sum of the squared weight shares of its groups or rows) or without the degrees of freedom to find a shift of 1 sigma. The p-value is the larger one of this bootstrap and of independent rows drawn from the pooled cell fractions; the latter also decides without groups for features with ties, where the asymptotic p-value is far too large. With groups in one sample only, at least 1.5 times as many effective groups in one sample as in the other, or two different names of the group columns, a rejection also needs a likelihood-ratio test of the group fractions over all laws on [0, 1], because whole groups can share a value that the groups taken miss",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.98.0",
     "detail": "domain-shift report"
    },
    "severity": "S2",
@@ -41946,7 +41953,8 @@
    "id": "MODEL-COMPARISON-TEST-SAMPLE",
    "title": "compare_model_runs.py took its interval from the spread over seeds only and said \"Supported ... better\" or \"worse\", although all seeds are scored on one finite test sample that favours one model by chance. Seed scores alone now give \"seed-difference-only ... on this test sample\"; per-event scores give an interval with the test-sample part (paired bootstrap over test groups) and the seed part",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.98.0",
     "detail": "model comparison, finite test sample"
    },
    "severity": "S2",
