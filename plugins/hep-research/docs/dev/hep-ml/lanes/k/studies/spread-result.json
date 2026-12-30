@@ -117,6 +117,17 @@
     "V4 failed": 1,
     "changed": []
    }
+  },
+  {
+   "row": "E3",
+   "met": true,
+   "numbers": {
+    "passed, no-bump-found": 250,
+    "largest_difference_from_the_fit_of_the_tool": 8.828940966060743e-10
+   }
   }
- ]
+ ],
+ "rulings": {
+  "E2": "condition wrong, ruling of the reviewer in round 3: of 150 perfectly good pools 15% give 42 or more; replaced by E3"
+ }
 }

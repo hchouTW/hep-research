@@ -88,6 +88,14 @@
   "as_wanted": true
  },
  {
+  "variant": "equal scores hide a wider spread",
+  "failed": true,
+  "by": [
+   "test_bumps_and_holes_of_random_sign"
+  ],
+  "as_wanted": true
+ },
+ {
   "variant": "equal scores never counted",
   "failed": true,
   "by": [
@@ -417,6 +425,14 @@
  },
  {
   "variant": "spread compared with itself",
+  "failed": true,
+  "by": [
+   "test_bumps_and_holes_of_random_sign"
+  ],
+  "as_wanted": true
+ },
+ {
+  "variant": "spread not named with one cut",
   "failed": true,
   "by": [
    "test_bumps_and_holes_of_random_sign"

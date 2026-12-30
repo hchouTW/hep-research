@@ -165,6 +165,7 @@ each fold, fit the sidebands and compare the signal region with them. The local 
   | The same with a slope of 0.2 | 100 | not found |
   | One feature shifted so that region and sidebands have nearly equal means, linear classifier, 5 seeds | 200 each | 5 of 5 failed, `random-sign-sculpting`: spread 1.23 to 1.48 times that of the reference. Of redrawn tests with 100 runs 19% passed |
   | Random scores in all series (false alarms) | 400 tests of 100 | 6 failed (1.5%) |
+  | Linear classifier, features independent of the mass (false alarms) | 250 tests of 500 | 0 failed |
   | Trained on the events that it scores | 100 | failed, `no-k-folding`: +12 |
   | Signal of 1, 2, 4, 8% of the background in the signal region | 200 each | median z 0.3, 0.7, 1.4, 2.7 before and 0.7, 2.0, 4.2, 9.0 after the cut |
 

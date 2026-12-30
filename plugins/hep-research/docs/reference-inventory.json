@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 45,
-   "bytes": 383074,
+   "bytes": 383177,
    "uncited": 0
   },
   "hep-review": {
@@ -4903,8 +4903,8 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 26600,
-   "lines": 269,
+   "bytes": 26703,
+   "lines": 270,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/data-strategy.md",
@@ -4918,7 +4918,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "18357ebc1 2026-12-30"
+   "last_commit": "b267ff475 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",

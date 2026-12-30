@@ -239,15 +239,14 @@ class JudgementTests(Case):
         for shift, reason in ((-0.5, "random-sign-sculpting"), (3.0, "sculpting")):  # the added scatter is 1.4: larger or smaller than the shift
             moved = {**series, "null": [z + shift for z in series["null"]]}
             self.assertEqual(tool.judge(moved, 200, cfg)["reason"], reason)
-        # a failure is not hidden by equal scores, also when only the spread test sees it and the shift is the larger part (sample of the third review)
-        rng = np.random.default_rng(17)
-        unclear = 0
-        for _ in range(100):
-            few = {"control": list(rng.normal(0, 1, 20)), "reference": list(rng.normal(0, 1, 20)), "null": list(rng.normal(-1.2, 1.7, 20))}
-            verdicts = [tool.judge(few, 20, cfg, by_chance=part)["verdict"] for part in (0.0, 0.9)]
-            unclear += verdicts[0] == "failed"
-            self.assertEqual(verdicts[0] == "failed", verdicts[1] == "failed")
-        self.assertGreater(unclear, 10)
+        # A failure is not hidden by equal scores, also when only the spread test sees it and the shift is the larger part: every z of the null is 1.1 from its
+        # mean of -0.5, every z of the reference 1.0 from 0. So all 12 differences are positive (p = 2^-12), while 12 runs are too few for the other tests.
+        side = np.tile([1.0, -1.0], 6)
+        few = {"control": list(side), "reference": list(side), "null": list(1.1 * side - 0.5)}
+        for part in (0.0, 0.9):
+            report_of_few = tool.judge(few, 12, cfg, by_chance=part)
+            self.assertEqual((report_of_few["verdict"], report_of_few["reason"]), ("failed", "sculpting"), report_of_few["detail"])
+            self.assertGreater(min(report_of_few["tests"]["p_uniform"], report_of_few["tests"]["p_mean_above_zero"]), 0.01 / 3)
         # one cut on all folds: the offset is the reason, but the spread is named
         texts = [tool.judge({**self.series([18, i], 200, reference=-0.25), "null": list(np.random.default_rng([19, i]).normal(-0.25, 1.9, 200))}, 200, cfg, one_cut=True) for i in range(20)]
         offset = [r["detail"] for r in texts if r["reason"] == "fold-offset" and r["tests"]["p_spread_above_reference"] < 0.01 / 3]
