@@ -55,13 +55,429 @@
       "largest": 0.0
      }
     },
+    "gap, 1 feature(s), n 3000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.019149999999999997,
+      "largest": 0.028666666666666667
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 2 feature(s), n 3000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.030033333333333335,
+      "largest": 0.03866666666666667
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 5 feature(s), n 3000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.019116666666666667,
+      "largest": 0.027666666666666666
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 5 feature(s), n 3000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.029923333333333337,
+      "largest": 0.03666666666666667
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 1 feature(s), n 4000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0166375,
+      "largest": 0.0245
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 2 feature(s), n 4000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.025070000000000005,
+      "largest": 0.03125
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 5 feature(s), n 4000": {
+     "toys": 100,
+     "found": 0.99,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.016532500000000002,
+      "largest": 0.02375
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 5 feature(s), n 4000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.025495,
+      "largest": 0.0325
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 1 feature(s), n 5000": {
+     "toys": 100,
+     "found": 0.99,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.015336,
+      "largest": 0.021
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 2 feature(s), n 5000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.021928000000000007,
+      "largest": 0.0266
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 5 feature(s), n 5000": {
+     "toys": 100,
+     "found": 0.99,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.015087999999999999,
+      "largest": 0.0212
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 5 feature(s), n 5000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.022104,
+      "largest": 0.0272
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 1 feature(s), n 6000": {
+     "toys": 100,
+     "found": 0.99,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.014333333333333333,
+      "largest": 0.02
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 2 feature(s), n 6000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.020256666666666666,
+      "largest": 0.026
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 5 feature(s), n 6000": {
+     "toys": 100,
+     "found": 0.97,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.014351666666666665,
+      "largest": 0.02033333333333333
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 5 feature(s), n 6000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.019955,
+      "largest": 0.024666666666666667
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 1 feature(s), n 7000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.013838571428571431,
+      "largest": 0.017142857142857144
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 2 feature(s), n 7000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.018627142857142856,
+      "largest": 0.023
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 5 feature(s), n 7000": {
+     "toys": 100,
+     "found": 0.98,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.01384142857142857,
+      "largest": 0.019142857142857142
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 5 feature(s), n 7000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.01837857142857143,
+      "largest": 0.022
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 1 feature(s), n 8000": {
+     "toys": 100,
+     "found": 0.98,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.013271249999999998,
+      "largest": 0.017
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 2 feature(s), n 8000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.01748375,
+      "largest": 0.02075
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 5 feature(s), n 8000": {
+     "toys": 100,
+     "found": 0.98,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.013336250000000001,
+      "largest": 0.017125
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 5 feature(s), n 8000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.017402499999999998,
+      "largest": 0.020875
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 1 feature(s), n 10000": {
+     "toys": 100,
+     "found": 0.97,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.012616,
+      "largest": 0.0167
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 2 feature(s), n 10000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0159,
+      "largest": 0.0192
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 5 feature(s), n 10000": {
+     "toys": 100,
+     "found": 0.95,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.012617999999999997,
+      "largest": 0.0168
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 5 feature(s), n 10000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.016109,
+      "largest": 0.0193
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 1 feature(s), n 14000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.012512142857142855,
+      "largest": 0.014714285714285714
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 2 feature(s), n 14000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.014952142857142857,
+      "largest": 0.017714285714285714
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "gap, 5 feature(s), n 14000": {
+     "toys": 100,
+     "found": 0.99,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.012558571428571428,
+      "largest": 0.015
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "corner, 5 feature(s), n 14000": {
+     "toys": 100,
+     "found": 1.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.014972142857142854,
+      "largest": 0.01814285714285714
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
     "gap, 1 feature(s), n 20000": {
      "toys": 100,
      "found": 1.0,
      "passed": true,
      "forward_share": {
-      "mean": 0.013207000000000002,
-      "largest": 0.0154
+      "mean": 0.013404999999999999,
+      "largest": 0.01515
      },
      "reverse_share": {
       "mean": 0.0,
@@ -73,8 +489,8 @@
      "found": 1.0,
      "passed": true,
      "forward_share": {
-      "mean": 0.014964500000000002,
-      "largest": 0.01685
+      "mean": 0.014971000000000002,
+      "largest": 0.0174
      },
      "reverse_share": {
       "mean": 0.0,
@@ -86,8 +502,8 @@
      "found": 1.0,
      "passed": true,
      "forward_share": {
-      "mean": 0.013171500000000001,
-      "largest": 0.01535
+      "mean": 0.013303000000000002,
+      "largest": 0.01635
      },
      "reverse_share": {
       "mean": 0.0,
@@ -99,8 +515,8 @@
      "found": 1.0,
      "passed": true,
      "forward_share": {
-      "mean": 0.015004,
-      "largest": 0.01705
+      "mean": 0.014828999999999998,
+      "largest": 0.0173
      },
      "reverse_share": {
       "mean": 0.0,
@@ -112,8 +528,8 @@
      "found": 1.0,
      "passed": true,
      "forward_share": {
-      "mean": 0.014650000000000002,
-      "largest": 0.01585
+      "mean": 0.014502499999999998,
+      "largest": 0.01575
      },
      "reverse_share": {
       "mean": 0.0,
@@ -125,8 +541,8 @@
      "found": 1.0,
      "passed": true,
      "forward_share": {
-      "mean": 0.014910000000000001,
-      "largest": 0.0166
+      "mean": 0.0149625,
+      "largest": 0.01665
      },
      "reverse_share": {
       "mean": 0.0,
@@ -138,8 +554,8 @@
      "found": 1.0,
      "passed": true,
      "forward_share": {
-      "mean": 0.0143425,
-      "largest": 0.0162
+      "mean": 0.014529999999999998,
+      "largest": 0.0168
      },
      "reverse_share": {
       "mean": 0.0,
@@ -151,8 +567,8 @@
      "found": 1.0,
      "passed": true,
      "forward_share": {
-      "mean": 0.0148375,
-      "largest": 0.0161
+      "mean": 0.01474,
+      "largest": 0.01605
      },
      "reverse_share": {
       "mean": 0.0,
@@ -633,7 +1049,7 @@
       "largest": 0.0
      },
      "reverse_share": {
-      "mean": 0.0005044300718901001,
+      "mean": 0.0005042690327833684,
       "largest": 0.0011419536666976732
      }
     },
@@ -642,7 +1058,7 @@
      "found": 0.0,
      "passed": true,
      "forward_share": {
-      "mean": 0.002242,
+      "mean": 0.0022415,
       "largest": 0.00685
      },
      "reverse_share": {
@@ -674,6 +1090,45 @@
      "reverse_share": {
       "mean": 0.0001275,
       "largest": 0.00215
+     }
+    },
+    "zeros 5 2": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "zeros 30 1": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     }
+    },
+    "zeros 30 2": {
+     "toys": 100,
+     "found": 0.0,
+     "passed": true,
+     "forward_share": {
+      "mean": 0.0,
+      "largest": 0.0
+     },
+     "reverse_share": {
+      "mean": 0.0,
+      "largest": 0.0
      }
     }
    },

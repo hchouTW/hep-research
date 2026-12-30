@@ -1,14 +1,12 @@
 {
- "variants": 63,
- "caught": 62,
- "missed": [
-  "prior dependence without the prior in the filling"
- ],
+ "variants": 71,
+ "caught": 71,
+ "missed": [],
  "control": {
   "caught": false,
   "by": [],
   "control_passes": true,
-  "tail": "......................................\n----------------------------------------------------------------------\nRan 38 tests in 45.723s\n\nOK\n"
+  "tail": ".............................................\n----------------------------------------------------------------------\nRan 45 tests in 49.028s\n\nOK\n"
  },
  "results": {
   "a missing declaration gets a default": {
@@ -44,9 +42,11 @@
   "ratio upside down": {
    "caught": true,
    "by": [
+    "test_a_shift_of_one_width_does_not_run_away",
     "test_background_and_signed_weights",
     "test_binned_limit_is_the_iterative_bayesian_unfolding",
     "test_closure_run_and_artifact",
+    "test_members_replicas_and_priors",
     "test_network_backend",
     "test_shifted_gaussian_follows_the_closed_form",
     "test_unmatched_events",
@@ -57,11 +57,14 @@
    "caught": true,
    "by": [
     "test_a_probability_near_one_stays_finite",
+    "test_a_shift_of_one_width_does_not_run_away",
     "test_background_and_signed_weights",
     "test_binned_limit_is_the_iterative_bayesian_unfolding",
     "test_closure_run_and_artifact",
     "test_learned_fakes_and_prior_inefficiency_in_bins",
+    "test_members_replicas_and_priors",
     "test_shifted_gaussian_follows_the_closed_form",
+    "test_units_and_a_feature_that_is_constant_in_one_sample",
     "test_unmatched_events",
     "test_yield_without_scaling"
    ]
@@ -70,10 +73,12 @@
    "caught": true,
    "by": [
     "test_a_probability_near_one_stays_finite",
+    "test_a_shift_of_one_width_does_not_run_away",
     "test_background_and_signed_weights",
     "test_binned_limit_is_the_iterative_bayesian_unfolding",
     "test_closure_run_and_artifact",
     "test_learned_fakes_and_prior_inefficiency_in_bins",
+    "test_members_replicas_and_priors",
     "test_network_backend",
     "test_shifted_gaussian_follows_the_closed_form",
     "test_unmatched_events",
@@ -84,12 +89,13 @@
    "caught": true,
    "by": [
     "test_a_probability_near_one_stays_finite",
+    "test_a_shift_of_one_width_does_not_run_away",
     "test_background_and_signed_weights",
     "test_binned_limit_is_the_iterative_bayesian_unfolding",
     "test_detector_level_without_relation_to_the_particle_level",
     "test_learned_fakes_and_prior_inefficiency_in_bins",
     "test_shifted_gaussian_follows_the_closed_form",
-    "test_yield_without_scaling"
+    "test_unmatched_events"
    ]
   },
   "incremental step used as full": {
@@ -103,6 +109,7 @@
    "by": [
     "test_a_probability_near_one_stays_finite",
     "test_closure_run_and_artifact",
+    "test_members_replicas_and_priors",
     "test_network_backend"
    ]
   },
@@ -149,16 +156,17 @@
    "caught": true,
    "by": [
     "test_a_probability_near_one_stays_finite",
-    "test_no_event_is_scored_by_a_model_that_saw_its_group",
-    "test_one_event_with_most_of_the_weight_is_inconclusive"
+    "test_a_shift_of_one_width_does_not_run_away",
+    "test_iterations_that_move_away_from_the_data",
+    "test_no_event_is_scored_by_a_model_that_saw_its_group"
    ]
   },
   "no cross-fitting": {
    "caught": true,
    "by": [
     "test_a_probability_near_one_stays_finite",
-    "test_no_event_is_scored_by_a_model_that_saw_its_group",
-    "test_one_event_with_most_of_the_weight_is_inconclusive"
+    "test_iterations_that_move_away_from_the_data",
+    "test_no_event_is_scored_by_a_model_that_saw_its_group"
    ]
   },
   "folds by row": {
@@ -172,6 +180,7 @@
    "caught": true,
    "by": [
     "test_a_probability_near_one_stays_finite",
+    "test_a_shift_of_one_width_does_not_run_away",
     "test_folds_are_those_of_make_grouped_splits"
    ]
   },
@@ -219,8 +228,10 @@
    ]
   },
   "prior dependence without the prior in the filling": {
-   "caught": false,
-   "by": []
+   "caught": true,
+   "by": [
+    "test_members_replicas_and_priors"
+   ]
   },
   "effective number of rows": {
    "caught": true,
@@ -247,7 +258,9 @@
    "by": [
     "test_background_explains_measured_events_without_simulation",
     "test_lost_events_without_a_declaration",
+    "test_many_equal_values_at_the_edge_are_no_empty_region",
     "test_measured_events_in_a_gap",
+    "test_the_stated_smallest_share_is_found",
     "test_units_and_a_feature_that_is_constant_in_one_sample"
    ]
   },
@@ -284,6 +297,7 @@
   "rounded numbers stay on their values": {
    "caught": true,
    "by": [
+    "test_many_equal_values_at_the_edge_are_no_empty_region",
     "test_units_and_a_feature_that_is_constant_in_one_sample"
    ]
   },
@@ -328,7 +342,8 @@
   "declared values of missing quantities ignored": {
    "caught": true,
    "by": [
-    "test_a_missing_quantity_of_a_selected_event_is_no_lost_event"
+    "test_a_missing_quantity_of_a_selected_event_is_no_lost_event",
+    "test_a_repeated_value_at_particle_level_must_be_declared"
    ]
   },
   "no relation of the levels not noticed": {
@@ -359,6 +374,55 @@
    "caught": true,
    "by": [
     "test_the_part_outside_the_edges_is_given"
+   ]
+  },
+  "leaves count weight, not events": {
+   "caught": true,
+   "by": [
+    "test_the_weight_of_an_event_in_a_leaf"
+   ]
+  },
+  "rise of the distance ignored": {
+   "caught": true,
+   "by": [
+    "test_a_rise_below_one_error_is_no_drift",
+    "test_iterations_that_move_away_from_the_data"
+   ]
+  },
+  "a rise within the error counts": {
+   "caught": true,
+   "by": [
+    "test_a_rise_below_one_error_is_no_drift"
+   ]
+  },
+  "distance to the data ignored": {
+   "caught": true,
+   "by": [
+    "test_iterations_that_move_away_from_the_data"
+   ]
+  },
+  "cell of a value from its own sample only": {
+   "caught": true,
+   "by": [
+    "test_many_equal_values_at_the_edge_are_no_empty_region"
+   ]
+  },
+  "the edge of a group forgotten in the stated share": {
+   "caught": true,
+   "by": [
+    "test_the_stated_smallest_share_is_found"
+   ]
+  },
+  "share of a repeated value ignored": {
+   "caught": true,
+   "by": [
+    "test_a_repeated_value_at_particle_level_must_be_declared"
+   ]
+  },
+  "repeated value without a warning": {
+   "caught": true,
+   "by": [
+    "test_a_repeated_value_at_particle_level_must_be_declared"
    ]
   },
   "a ratio without a bound accepted": {

@@ -21,7 +21,7 @@
 
 ## VALIDATION.md
 
-- The tables of `studies/result.json` and `studies/support-result.json`, with the commit named in `state.yaml`.
+- The tables of `studies/result.json` and `studies/support-result.json`, and `studies/drift-result.json`, with the commit named in `state.yaml`.
 
 ## docs/dev/hep-ml/interfaces.md
 
