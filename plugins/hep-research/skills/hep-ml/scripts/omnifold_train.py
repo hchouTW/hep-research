@@ -55,6 +55,10 @@ Optional, with defaults: folds 5 (1: no cross-fitting), fold_salt "omnifold", me
 
 Verdict "ok" speaks of the means of the particle-level features and of the yield, not of widths, tails and correlations ("ok_covers" in the output): study
   those separately with a known target.
+The verdict and its tests hold for the last iteration only. "enough_events" per iteration in "checks" counts the events behind the weights and is no verdict:
+  to judge an earlier iteration, run with "iterations" ending there. Too few events in any iteration make the run inconclusive.
+"inconclusive" does not mean wrong, and good results get it often: 59% of them in a blind search, 53% with 4 or more iterations, above the conditions set
+  before (35% and 20%). Half of those toys had fewer simulated than measured events and no replicas. In one of ten fixed cases 13 of 20 were ok, 70% asked.
 Verdict "inconclusive" (the reasons say which one): too few effective groups, or one group with too large a share, in the measured sample less
   background and fakes, in the simulation with both levels, or in the unfolded weights; fewer effective groups in the simulation with both levels than in the measured
   sample less background and fakes (weights of the tables), without replicas that have the source "simulation" (with them it is a warning: only they contain this error. The scatter of n replicas is
@@ -76,7 +80,8 @@ Output in --out-dir (a new folder, written at the end in one step; an interrupte
                     [events, iterations], the weight that describes the unfolded particle level (0 outside its selection); if there are
                     any, member_weight, replica_weight and prior_variation_weight [events, member or replica or prior, iterations]
   histograms.json   per iteration: contents, spread of the members, covariance over the replicas of all bins together, shift per prior
-  run_summary.json  all settings, checks per iteration and the block reweighting_validation; input of write_ml_artifact.py
+  run_summary.json  all settings, checks per iteration and the block reweighting_validation, which write_ml_artifact.py copies: with verdict,
+                    reasons and warnings
 Tables: CSV, .npz, Parquet, ROOT. stdout: one JSON object with "status" and "status_label" (--status).
 Exit codes: 0 ok; 2 bad input, also a missing declaration; 3 incomplete: verdict inconclusive (files are written, the reasons name the
 iterations), no ratio could be trained or the run was interrupted (nothing is written), or a package is missing.
@@ -147,7 +152,7 @@ DEFAULTS = {"folds": 5, "fold_salt": "omnifold", "members": 5, "combine": "mean"
 SUPPORT_NEIGHBOURS, SUPPORT_RATIO = 40, 20  # [Proposal] at equal densities 2 events or fewer in such a ball have a probability below 1e-9
 VANISHING = 1 / 1000  # [Proposal] weights below this part of the expected ones count as none, however many events carry them
 SUPPORT_EVENTS, SUPPORT_QUERIES, SUPPORT_PAIRS = 100_000, 20_000, 300  # at most: events per sample, tested events, pairs of features
-OK_COVERS = "means and yield; study widths, tails and correlations separately"
+OK_COVERS = "means and yield after the last iteration; study widths, tails and correlations separately"
 STREAMS = {"nominal": 1, "replicas": 2, "closure": 3, "poisson-measured": 4, "poisson-simulation": 5, "poisson-background": 6, "support": 7}
 STEPS = {"step 1": 1, "step 1b": 2, "step 2": 3, "step 2b": 4}
 
@@ -918,7 +923,7 @@ def judge(np, config: dict, simulation: Sample, w, nominal, records: list) -> tu
         found = too_few(effective, share, limits)
         if before and effective / before < limits["effective_fraction"]:
             found.append(f"effective_fraction {effective / before:.3g} is below {limits['effective_fraction']:g}")
-        entry["verdict"] = "inconclusive" if found else "ok"
+        entry["enough_events"] = not found  # no verdict: the other checks look at the last iteration only
         checks.append(entry)
         reasons += [f"iteration {i + 1}: {text}" for text in found]
     return checks, reasons
@@ -1516,7 +1521,8 @@ def run(args) -> tuple[str, dict]:
         "environment": {"framework": " ".join([config["backend"], *trainer.versions.values()]), "device": "cpu", "precision": "fp32",
                         "seeds": {"seed": config["seed"]}},
         "threads": args.threads,
-        "reweighting_validation": {"closure": closure, "prior_dependence": dependence, "unmatched_events": unmatched},
+        # write_ml_artifact.py copies this block and none of the fields beside it: the result of the run stands here too
+        "reweighting_validation": {"run_status": status, **{k: report[k] for k in ("verdict", "ok_covers", "reasons", "warnings")}, "closure": closure, "prior_dependence": dependence, "unmatched_events": unmatched},
         "measured_outside_simulated_range": outside, "config": config, "defaults_used": defaults, "prior_weights": priors,
         "trainings": unfolding.trainings,
         "events": {"simulation": len(simulation), "simulation_used": int(used["simulation"].sum()), "measured": len(measured),
@@ -1536,7 +1542,7 @@ def run(args) -> tuple[str, dict]:
         arrays["prior_variation_weight"] = stacked(prior_runs.values())
     write_outputs(np, out_dir, arrays, summary, {"status_label": args.status, "run_status": status, "verdict": verdict, "histograms": bins.layout,
                                                  "replicas": replicas, "iterations": entries} if entries else None)
-    brief = [{k: c[k] for k in ("iteration", "yield", "effective_events", "largest_share", "verdict")} for c in checks]
+    brief = [{k: c[k] for k in ("iteration", "yield", "effective_events", "largest_share", "enough_events")} for c in checks]
     return status, {**report, "checks": brief, "trainings": unfolding.trainings, "out_dir": str(out_dir),
                     "files": ["weights.npz", *(["histograms.json"] if entries else []), "run_summary.json"]}
 

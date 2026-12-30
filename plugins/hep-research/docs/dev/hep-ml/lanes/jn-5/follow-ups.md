@@ -1,6 +1,6 @@
 # Notes and follow-ups of join JN-5
 
-**Rows not run.** H and K are parked for the budget: WP-H with both backends, WP-K "Valid method" and "Sculpting". If a lane comes back, the join opens again for them.
+**Rows of WP-H and WP-K.** Settled on 2026-12-30: lanes H and K were built after the first part of this join, and their rows are in `card.md`, History, 2026-12-30. The rows that stay not run are in `state.yaml` (`rows_not_run`).
 
 **Where the pulse asset and the trainer of D1 meet.** The asset uses `build_model`, `fit`, `batch_loader`, `predict`, `save_checkpoint` and `domain_record`. The
 command line `train_classifier.py` cannot train the asset's network (a model with mean and log sigma is no choice of `--model`), so the rows of WP-P were run
