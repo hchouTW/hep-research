@@ -247,7 +247,7 @@ class OtherManifestTests(Chain):
         columns = toy(4000, range(100, 140), 5)
         table = self.table("train.csv", columns)
         path, manifest = self.split(table, hashes=False)
-        self.assertNotIn("assignment", manifest)
+        self.assertEqual(manifest["assignment"]["mode"], "random-groups")
         run = self.train(table, path, fold_group_columns=["run"])
         self.apply(run, table)
         self.assert_same(self.scored(), self.out_of_fold(run))
