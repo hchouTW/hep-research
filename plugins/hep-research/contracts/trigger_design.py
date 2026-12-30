@@ -639,15 +639,17 @@ def plain(value):
 
 class Condition(str):
     """The text that identifies a condition that is no threshold; `words` says it to a reader. `kind`: what it has in common with the same
-    count of another strictness. `veto`: for a veto, the condition that rejects the event."""
+    count of another strictness. `veto`: for a veto, the condition that rejects the event. `free`: more objects like those that its thresholds
+    ask for always fulfil it."""
     words: str
     kind: str | None
     veto: dict | None
+    free: bool
 
 
 def condition(text: str, words: str, kind: str | None = None) -> Condition:
     out = Condition(text)
-    out.words, out.kind, out.veto = words, kind, None
+    out.words, out.kind, out.veto, out.free = words, kind, None, False
     return out
 
 
@@ -692,6 +694,26 @@ class Objects(NamedTuple):
 
     def joined(self, other: Objects) -> Objects:
         return Objects(self.some | other.some, self.unclear | other.unclear)
+
+
+def one_object(node: dict, objects: Objects) -> list | None:
+    """The cuts of an `and` from both sides on a variable of several objects, one node for each such variable: they are about the same object, which
+    its largest and smallest value do not say. None when they exclude each other."""
+    limits: dict = {}
+    for t in node["terms"]:
+        if t["op"] == "threshold" and t["variable"] in objects.some and "unknown" not in (t["value"], t["comparison"], t.get("unit")) and "veto" not in t:
+            limits.setdefault(t["variable"], {}).setdefault(t["comparison"], []).append(t)
+    pairs = [(max(cuts[">="], key=lambda t: t["value"]), min(cuts["<="], key=lambda t: t["value"])) for cuts in limits.values() if len(cuts) == 2]
+    if any(exceeds(low["value"], high["value"]) for low, high in pairs):
+        return None
+    return [{"op": "and", "terms": [low, high]} for low, high in pairs]
+
+
+def only_cuts(node: dict) -> bool:
+    """Whether a term is thresholds on one object and nothing else."""
+    if node["op"] == "and":
+        return not set(node) - ANNOTATIONS - {"op", "terms"} and all(map(only_cuts, node["terms"]))
+    return node["op"] == "threshold" and not set(node) - ANNOTATIONS - {"op", "variable", "comparison", "value", "unit"}
 
 
 def names_of_terms(node: dict) -> Counter:
@@ -837,6 +859,25 @@ def one_condition(node: dict, stated: dict, place: str) -> list:
     return [{("node", condition(text, in_words(node)), names, tuple((sign, float(value)) for sign, value in strictness)): (1, math.inf)}]
 
 
+def several_at_once(terms: list, node: dict, place: str) -> list:
+    """The condition that terms on the same variable hold with an object for each: two muons are more than the thresholds of both on one muon."""
+    named = Counter(v for t in terms for v in {v for n in logic_nodes(t) for v in cut_variables(n)})
+    alike = [t for t in terms if any(named[v] > 1 for n in logic_nodes(t) for v in cut_variables(n))]
+    if not alike:
+        return [{}]
+    pair = one_condition({"op": "k-of-n", "k": len(alike), "n": len(alike), "terms": alike, "counted": node.get("counted")}, {}, place)
+    return always_possible(pair) if all(map(only_cuts, alike)) else pair
+
+
+def always_possible(region: list) -> list:
+    """The region of a condition on several objects that holds in some event whatever the largest and smallest values are that its cuts allow:
+    an event can have more objects between them."""
+    for box in region:
+        for key in box:
+            key[1].free = True
+    return region
+
+
 def some_fit_in(most, window, least, other) -> bool:
     """Whether `least` of `most` hits within the first window are always within the second one: the hits in order fall into groups of `least`
     that share only their end points, and the shortest group is not longer than its part of the window."""
@@ -919,6 +960,11 @@ def region_of(node: dict, place: str, objects: Objects | None) -> list:
         return [{("random", f"random trigger {place}"): (1, math.inf)}]
     elif op in ("and", "coincidence-veto"):
         region = all_hold([node_region(t, f"{place}.{i}", objects) for i, t in enumerate(terms)])
+        if op == "and" and "window_s" not in node and objects is not None:
+            same = one_object(node, objects)
+            if same is None:
+                return []
+            region = all_hold([region, *(always_possible(one_condition(pair, {"of": "one object"}, place)) for pair in same)])
     elif op == "or":
         region = either([box for i, t in enumerate(terms) for box in node_region(t, f"{place}.{i}", objects)])
     elif op == "k-of-n" and "unknown" not in (node["k"], node["n"]) and len(terms) == node["n"]:
@@ -926,7 +972,9 @@ def region_of(node: dict, place: str, objects: Objects | None) -> list:
         if math.comb(node["n"], node["k"]) > MAX_BOXES:
             raise TooManyBoxes
         parts = [node_region(t, f"{place}.{i}", objects) for i, t in enumerate(terms)]
-        region = either([box for chosen in itertools.combinations(parts, node["k"]) for box in all_hold(list(chosen))])
+        chosen = [list(c) for c in itertools.combinations(range(len(terms)), node["k"])]
+        pairs = [several_at_once([terms[i] for i in c], node, place) if objects is not None and "window_s" not in node else [{}] for c in chosen]
+        region = either([box for c, pair in zip(chosen, pairs) for box in all_hold([*(parts[i] for i in c), pair])])
     elif op == "k-of-n" and "unknown" not in (node["k"], node["n"]) and len(terms) == 1 and terms[0]["op"] == "threshold":
         used |= {"k", "n"}
         j = node["k"] if terms[0]["comparison"] == ">=" else node["n"] - node["k"] + 1
@@ -940,8 +988,8 @@ def region_of(node: dict, place: str, objects: Objects | None) -> list:
     if op == "k-of-n" and terms and node["k"] == 1 and "window_s" in node:
         used |= {"window_s", "cut_variables"}  # one channel is in every window
     further = {k: v for k, v in node.items() if k not in used | ANNOTATIONS}
-    if not further and (objects is None or max(names_of_terms(node).values(), default=0) < 2):
-        return region                             # else: two muons are more than the thresholds of both on one muon
+    if not further:
+        return region
     if op == "threshold":
         return all_hold([region, opaque(further, [dict(node, op="and")], place, in_words(node))])
     return all_hold([region, one_condition(node, further, place)])
@@ -971,6 +1019,11 @@ def settled(first: list, second: list, deduce: bool = True) -> tuple[list, list]
         return group in sides[0] & sides[1] and not own[0][2] & (cut | others)
     same = {group: comparable(group) for group in {key[:2] for key, _ in counts}}
 
+    def like(key: tuple) -> Condition:
+        out = condition(f"{key[1]} {key[3]}", key[1].words, str(key[1]))
+        out.free = key[1].free
+        return out
+
     def follow(key: tuple, least) -> list:
         """The conditions that hold with this one."""
         if key[0] == "parts":
@@ -979,7 +1032,7 @@ def settled(first: list, second: list, deduce: bool = True) -> tuple[list, list]
             words = f"the stated subsystems differ, so it may be another detector (here {sorted(key[3])})"
             return [("opaque", condition(f"count of {sorted(key[2])} {key[1]} in {sorted(key[3])}", words), key[2], False)] if others else []
         if key[0] == "node":
-            return [("opaque", condition(f"{k[1]} {k[3]}", k[1].words, str(k[1])), k[2], False) for k, _ in found
+            return [("opaque", like(k), k[2], False) for k, _ in found
                     if k[0] == "node" and (k[:2] == key[:2] and stricter(key[3], k[3]) or deduce and coincidence_implied(key, k))]
         out = []
         for other, limit in counts:
@@ -1074,6 +1127,7 @@ class RegionPair:
         # counts of the same terms, of which neither implies the other: when all hits are simultaneous, each is what its terms say
         kinds = [{k[1].kind for k in keys} - {None} for keys in found]
         self.alike = {k for k in self.tight_only | self.loose_only if k[1].kind in kinds[0] & kinds[1]}
+        self.free = {k for k in self.tight_only if k[1].free}  # the path has events that fulfil these, whatever its thresholds
         self.steps, self.most = steps, MAX_BOX_STEPS  # those of the same plan so far, and how many are allowed
 
     def count_step(self) -> None:
@@ -1155,15 +1209,25 @@ class RegionPair:
         if self.within(self.when(self.tight, true=self.tight_only), self.when(self.loose, false=self.loose_only)):
             return True
         for true, false in self.settings():
-            tight = self.when(self.tight, true, false | (self.tight_only - true))
-            if not self.within(tight, self.when(self.loose, true | self.loose_only, false - self.loose_only)):
-                return None if self.deduce and self.veto_may_decide() else False
+            tight = self.surely(true, false)
+            loose = self.when(self.loose, true | self.loose_only, false - self.loose_only)
+            if not self.within(tight, self.beside_vetoes(loose) if self.deduce else loose):
+                return False
         return None
 
-    def veto_may_decide(self) -> bool:
-        """Whether the path has a veto on a variable that the reference cuts on: what is left may be what the reference asks for."""
-        cut = {key[1] for box in self.loose for key in box if key[0] in ("variable", "smallest")}
-        return any(key[1].veto is not None and key[2] is not None and key[2] & cut for box in self.tight for key in box if key[0] == "opaque")
+    def surely(self, true: set | frozenset, false: set | frozenset) -> list:
+        """The path where the shared conditions hold or not as given, without the alternatives that may be impossible there: those with a condition
+        of their own that is no threshold, unless more objects always fulfil it; and where a pair of objects is taken not to exist, those with a cut
+        on such an object, which with another cut can imply the pair."""
+        free = self.free if not false else frozenset()
+        names = {v for k in false if k[1].free for v in k[2] or ()}
+        return [box for box in self.when(self.tight, true | free, false | (self.tight_only - free - true))
+                if not names or not any(k[0] != "opaque" and concerns(k, names) for k in box)]
+
+    def beside_vetoes(self, loose: list) -> list:
+        """The reference without its cuts on variables on which the path has a veto: what the veto leaves may be what they ask for."""
+        names = {v for box in self.tight for key in box if key[0] == "opaque" and key[1].veto is not None for v in key[2] or ()}
+        return [{k: v for k, v in box.items() if k[0] == "opaque" or not concerns(k, names)} for box in loose]
 
     def looser(self) -> bool | None:
         """Of a reference that has every event of the path: whether it accepts others, too. A further known condition on either side says
@@ -1192,7 +1256,7 @@ class RegionPair:
         free = {k for k in self.loose_only if not may_follow(k, variables) and not k[3]} - self.alike
         for of_path, answer in ((frozenset(), True), (self.tight_only, None)):
             for (true, false), holds in itertools.product(self.settings(), (free, frozenset()) if free else (free,)):
-                tight = self.when(self.tight, true | of_path, false | (self.tight_only - of_path - true))
+                tight = self.surely(true, false) if answer else self.when(self.tight, true | of_path, false | (self.tight_only - of_path - true))
                 reached = [{k: v for k, v in box.items() if not concerns(k, variables)}
                            for box in self.when(self.loose, true | holds, false | (self.loose_only - holds - true))]
                 loose = self.when(self.loose, true | (self.loose_only - (free - holds)), (false - self.loose_only) | (free - holds))
@@ -2140,6 +2204,19 @@ class DesignRules:
             self.add(1, "column_not_counted", where, f"'{reference}' is not shown to be looser than '{path_id}' and to hold its events in "
                      f"columns {sorted(uncounted)}; the sizing of the plan does not count them", "warning")
 
+    def shown_nested(self, pair: RegionPair, tight: list, loose: list, objects: Objects | None) -> bool | None:
+        """pair.nested(), but open when only alternatives of the path decide of which a veto may leave nothing: one on a variable of several objects, of
+        which accepts_nothing says nothing."""
+        nested = pair.nested()
+        if nested is not False or objects is None or not objects.unclear:
+            return nested
+        certain = [box for box in tight if not accepts_nothing(box, Objects(objects.some))]
+        if len(certain) == len(tight):
+            return nested
+        again = RegionPair(certain, loose, pair.steps)
+        pair.steps, nested = again.steps, again.nested()
+        return nested if nested is False else None
+
     def scores_by_threshold(self, path_ids: set | frozenset) -> dict:
         """{variable: the models of the paths that cut on it with a threshold at the working point of their score block}."""
         out: dict = {}
@@ -2199,7 +2276,7 @@ class DesignRules:
             objects = self.objects(path_id, reference) if self.deduce else None
             tight, loose = self.claimed_region(path_id, off, objects), self.region(reference, off, objects)
             pair = RegionPair(tight, loose, steps, self.deduce)
-            nested = pair.nested()
+            nested = self.shown_nested(pair, tight, loose, objects)
             looser = pair.looser() if nested else True
         except TooManyBoxes:
             return {("implication_not_decided", "", "the logic of the two paths with their seeds has too many alternatives to compare"): ""}, \
@@ -2242,7 +2319,7 @@ class DesignRules:
                 elif further is None:
                     left.append(f"whether '{reference}' is looser on '{variable}'")
             if chain["nested"] is True:
-                nested = pair.nested()
+                nested = self.shown_nested(pair, tight, loose, objects)
                 measured = {variable, *self.probed(path_id)}
                 if nested is None:
                     left.append("whether T2 implies T1")

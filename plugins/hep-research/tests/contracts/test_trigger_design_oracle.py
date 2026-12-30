@@ -5,7 +5,6 @@ from __future__ import annotations
 import functools
 import itertools
 import json
-import math
 import random
 import sys
 import unittest
@@ -17,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests" / "contracts")]
 from contracts import CONTRACTS_VERSION  # noqa: E402
 from contracts.schema import Report  # noqa: E402
-from contracts.trigger_design import DesignRules  # noqa: E402
+from contracts.trigger_design import DesignRules, logic_nodes  # noqa: E402
 
 CUTS = (1.0, 2.0, 3.0, 4.0)
 POINTS = tuple(0.5 * i for i in range(1, 10))       # every cut value, and a point in every gap between two and beyond them
@@ -326,12 +325,15 @@ class BootstrapOracle(unittest.TestCase):
         self.assertGreater(min(seen.values()), 500, seen)
 
     def test_two_objects_under_one_name(self):
-        """Events with an energy and up to three muons, each at one of five angles. The menus ask for pairs of muons by one name, whose cuts exclude each
+        """Events with an energy and up to four muons, each at one of seven angles. The menus ask for pairs of muons by one name, whose cuts exclude each
         other or overlap, for a muon together with a signal, for a plain muon, and have vetoes on all of these. An error is never wrong, neither
         for a bootstrap nor for an implied reference. Most paths that never fire are found."""
-        angles = (-2.0, -0.6, 0.0, 0.6, 2.0)
-        events = [(energy, signals, muons) for energy in POINTS[::2] for signals in itertools.product((False, True), repeat=2)
-                  for n in range(4) for muons in itertools.combinations_with_replacement(angles, n)]
+        angles = (-2.0, -0.8, -0.3, 0.0, 0.3, 0.8, 2.0)
+        energies = POINTS[::2]
+        rest = [(signals, muons) for signals in itertools.product((False, True), repeat=2)
+                for n in range(5) for muons in itertools.combinations_with_replacement(angles, n)]
+        every = (1 << len(energies) * len(rest)) - 1             # one bit for each event, the energies one after the other
+        known: dict = {}
 
         def cut(name: str, sign: str, value: float) -> dict:
             return {"op": "threshold", "variable": name, "comparison": sign, "value": value, "unit": "1"}
@@ -339,26 +341,33 @@ class BootstrapOracle(unittest.TestCase):
         def muon(node: dict, angle: float) -> bool:
             return angle >= node["value"] if node["comparison"] == ">=" else angle <= node["value"]
 
-        def true(node: dict, event: tuple) -> bool:
-            energy, signals, muons = event
-            if "veto" in node and true(node["veto"], event):
-                return False
-            if node["op"] == "threshold":
-                return {"x": lambda: energy >= node["value"], "a": lambda: signals[0], "b": lambda: signals[1],
-                        "eta": lambda: any(muon(node, m) for m in muons)}[node["variable"]]()
-            if node["op"] == "k-of-n":                            # each chosen term about a muon has a muon of its own
-                for chosen in itertools.combinations(node["terms"], node["k"]):
-                    about = [t for t in chosen if t["variable"] == "eta"]
-                    if all(true(t, event) for t in chosen if t["variable"] != "eta") and any(
-                            all(map(muon, about, some)) for some in itertools.permutations(muons, len(about))):
-                        return True
-                return False
-            return (all if node["op"] == "and" else any)(true(t, event) for t in node["terms"])
+        def holds(node: dict, signals: tuple, muons: tuple) -> bool:
+            """A condition on signals and muons: one cut, several on one muon, or a majority, whose chosen terms each have a muon of their own."""
+            for chosen in itertools.combinations(node["terms"], node["k"]) if node["op"] == "k-of-n" else [[node]]:
+                about = [t.get("terms", [t]) for t in chosen if t.get("variable", "eta") == "eta"]
+                if all(signals["ab".index(t["variable"])] for t in chosen if t.get("variable", "eta") != "eta") and any(
+                        all(muon(c, m) for cuts, m in zip(about, some) for c in cuts) for some in itertools.permutations(muons, len(about))):
+                    return True
+            return False
 
-        def about_muons(rng: random.Random) -> dict:
+        def true(node: dict) -> int:
+            """The events in which the node holds."""
+            if "veto" in node:
+                return true({k: v for k, v in node.items() if k != "veto"}) & ~true(node["veto"])
+            terms = node.get("terms", [])
+            if node["op"] == "or" or (node["op"] == "and" and terms[0].get("variable") != "eta"):
+                return functools.reduce(int.__or__ if node["op"] == "or" else int.__and__, map(true, terms))
+            text = json.dumps(node)
+            if text not in known:
+                known[text] = sum(1 << i * len(rest) + j for i, energy in enumerate(energies) for j in range(len(rest)) if energy >= node["value"]) \
+                    if node.get("variable") == "x" else sum(1 << j for j, other in enumerate(rest) if holds(node, *other)) * (every // ((1 << len(rest)) - 1))
+            return known[text]
+
+        def about_muons(rng: random.Random, veto: bool = False) -> dict:
             low, high = cut("eta", ">=", rng.choice((-1.0, 0.0, 1.0))), cut("eta", "<=", rng.choice((-1.0, 0.0, 1.0)))
             a, b = cut("a", ">=", 1.0), cut("b", ">=", 1.0)
-            terms = rng.choice(([low, high], [low, cut("eta", ">=", rng.choice((0.0, 1.0)))], [a, low, high], [low, a], [high, b], [low], [a], [a, b]))
+            inside = {"op": "and", "terms": [cut("eta", ">=", rng.choice((-1.0, -0.6))), cut("eta", "<=", rng.choice((0.0, 0.6)))]}  # of one muon
+            terms = rng.choice(([inside] if veto else [low, high], [inside, a], [inside, low], [low, high], [low, cut("eta", ">=", rng.choice((0.0, 1.0)))], [a, low, high], [low, a], [high, b], [low], [a], [a, b]))
             return terms[0] if len(terms) == 1 else {"op": "k-of-n", "k": rng.choice((1, 2, 2, 2)), "n": len(terms), "terms": terms}
 
         def logic(rng: random.Random) -> dict:
@@ -366,14 +375,14 @@ class BootstrapOracle(unittest.TestCase):
             node: dict = {"op": "and", "terms": [energy, *some]} if some else energy
             if rng.random() < 0.2:
                 node = {"op": "or", "terms": [cut("x", ">=", rng.choice(CUTS)), node]}
-            return {**node, "veto": rng.choice([*some, about_muons(rng)])} if rng.random() < 0.3 else node
+            return {**node, "veto": rng.choice([*some, about_muons(rng, True)])} if rng.random() < 0.3 else node
         rng, seen = random.Random(37), Counter()
-        for _ in range(4000):
+        for _ in range(6000):
             paths = [{"id": k, "stage": stage, "logic": logic(rng), "seeds": [], "class": "event", "role": "physics", "streams": ["raw"], "probed_variables": ["x"]}
                      for k, stage in (("seed", "first"), ("path", "second"), ("reference", "second"))]
             if rng.random() < 0.5:                                # the reference is a looser copy of the path
                 looser_copy = json.loads(json.dumps(paths[1]["logic"]))
-                for node in (n for t in [looser_copy, *looser_copy.get("terms", [])] for n in [t, *t.get("terms", [])] if n["op"] == "threshold" and n["variable"] in "xeta"):
+                for node in (n for n in logic_nodes({k: v for k, v in looser_copy.items() if k != "veto"}) if n["op"] == "threshold" and n["variable"] in "xeta"):
                     node["value"] += rng.choice((0.0, 1.0)) * (1 if node["comparison"] == "<=" else -1)
                 paths[2]["logic"] = looser_copy
             ext = {"mode": "new", "conditions": {"variables": []}, "prescale_columns": [{"id": "column", "intervals": {}, "prescales": {}}],
@@ -382,16 +391,17 @@ class BootstrapOracle(unittest.TestCase):
                            "id": "plan", "path": "path", "method": "bootstrap", "reference_path": "reference", "both_fired_rule": "once",
                            "chain": {"variable": "x", "nested": True}}]}
             seed, path, reference = (p["logic"] for p in paths)
-            tight, loose = ({e for e in events if true(seed, e) and true(node, e)} for node in (path, reference))
-            lowest: dict = {}
-            for energy, *rest in tight:
-                lowest[tuple(rest)] = min(energy, lowest.get(tuple(rest), math.inf))
-            reaches = any(energy < lowest.get(tuple(rest), -math.inf) for energy, *rest in loose)
+            tight, loose = (true(seed) & true(node) for node in (path, reference))
+            fires = [[events >> i * len(rest) & (1 << len(rest)) - 1 for i in range(len(energies))] for events in (tight, loose)]
+            somewhere, below, reaches = functools.reduce(int.__or__, fires[0]), 0, False
+            for of_path, of_reference in zip(*fires):
+                below |= of_path
+                reaches |= bool(of_reference & somewhere & ~below)
             rep = Report()
             rules = DesignRules({"contract_version": CONTRACTS_VERSION, "extension": ext}, rep)
             rules.paths_that_never_fire()
             never = {f.path.rsplit(".", 1)[-1] for f in rep.findings}
-            for name, accepted in (("path", tight), ("reference", loose), ("seed", {e for e in events if true(seed, e)})):
+            for name, accepted in (("path", tight), ("reference", loose), ("seed", true(seed))):
                 self.assertFalse(name in never and accepted, (name, ext))
                 seen["never fires, " + ("found" if name in never else "not found")] += not accepted
             rep = Report()
@@ -400,16 +410,21 @@ class BootstrapOracle(unittest.TestCase):
             got = {f"{f.severity} {f.code.rsplit('td1_', 1)[-1]}" for f in rep.findings}
             implied, _ = rules.compare_implied("path", "reference", frozenset(), 0)
             seen["open" if any(f.startswith("unresolved") for f in got) else "decided"] += 1
-            if not tight:                                         # of a path that never fires nothing is asked about its reference
+            parts = path["terms"] if path["op"] == "or" else [path]
+            if not all(true(seed) & true(part) & ~(true(path["veto"]) if "veto" in path else 0) for part in parts):
+                # of a path that never fires, or has an alternative that never does, nothing is asked about its reference
                 continue
             self.assertFalse("error reference_not_looser" in got and reaches, ext)
-            self.assertFalse(any("chain_not_nested" in f and not f.startswith("unresolved") for f in got) and tight <= loose, ext)
+            self.assertFalse(any("chain_not_nested" in f and not f.startswith("unresolved") for f in got) and not tight & ~loose, ext)
+            if tight & ~loose and loose & ~tight and "veto" not in json.dumps(ext):
+                seen["certainly not implied, " + ("found" if "reference_not_implied" in {name for name, _, _ in implied} else "not found")] += 1
             for name, _, _ in implied:
                 seen["implied: " + name] += 1
-                self.assertFalse(name == "reference_not_implied" and tight <= loose, ext)
-                self.assertFalse(name == "reference_not_looser" and loose - tight, ext)
+                self.assertFalse(name == "reference_not_implied" and not tight & ~loose, ext)
+                self.assertFalse(name == "reference_not_looser" and loose & ~tight, ext)
         self.assertGreater(min(seen["open"], seen["decided"], seen["never fires, found"], seen["implied: reference_not_implied"], seen["implied: reference_not_looser"]), 100, seen)
         self.assertGreater(seen["never fires, found"], seen["never fires, not found"], seen)
+        self.assertGreater(seen["certainly not implied, found"], 2 * seen["certainly not implied, not found"], seen)
 
     def test_scores_of_a_model_and_working_point(self):
         """Score nodes, or thresholds on a score at the working point (not both in one menu: the two forms are not compared). In truth

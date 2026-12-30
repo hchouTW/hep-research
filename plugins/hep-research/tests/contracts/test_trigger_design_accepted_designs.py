@@ -2001,6 +2001,8 @@ class AcceptedDesigns(unittest.TestCase):
                 2, 1e-7, pulse("pulse_energy", 10.0, "<="), b)),
             "a prompt pulse with two cuts": both_hold(high, together(
                 2, 1e-5, both_hold(pulse("pulse_energy", 20.0), pulse("pulse_energy", 5.0)), pulse("pulse_energy", 10.0, "<="))),
+            "two pulses and none between them": with_veto(both_hold(high, together(2, 1e-7, pulse("pulse_energy", 5.0), a), together(
+                2, 1e-7, pulse("pulse_energy", 1.0, "<="), b)), both_hold(pulse("pulse_energy", 1.2), pulse("pulse_energy", 1.6, "<="))),
             "one muon and no second one": with_veto(high, together(2, None, high, threshold("online_muon_pt", 5.0)))}
         wrong = ("path_never_fires", "reference_not_looser", "chain_not_nested", "reference_not_implied")
         for name, path in cases.items():
@@ -2031,6 +2033,20 @@ class AcceptedDesigns(unittest.TestCase):
         only_there = findings(muon_reference(high, both_hold(low, prompt_delayed), chain=True))
         self.assertIn("warning td1_chain_not_nested", only_there)  # the reference asks for a pair of pulses that the path does not need
         self.assertFalse({f for f in only_there if f.startswith("error")}, only_there)
+
+    def test_wrong_references_of_paths_with_several_objects(self):
+        """A pair in the path does not hide that the reference rejects events of the path."""
+        def two(name: str, first: float, second: float) -> dict:
+            return {"op": "k-of-n", "k": 2, "n": 2, "terms": [threshold(name, first), threshold(name, second)]}
+        muons, jets = two("online_muon_pt", 28.0, 24.0), two("online_jet_et", 40.0, 30.0)
+        in_window = {"op": "k-of-n", "k": 2, "n": 2, "terms": [
+            both_hold(threshold("online_jet_et", 20.0), dict(threshold("online_jet_et", 50.0), comparison="<=")), threshold("online_jet_et", 20.0)]}
+        for name, path in {"two muons": muons, "a muon and two jets": both_hold(threshold("online_muon_pt", 28.0), jets),
+                           "a muon and a jet in a window": both_hold(threshold("online_muon_pt", 28.0), in_window)}.items():
+            for chain, wrong in ((True, "error td1_chain_not_nested"), (False, "error td1_reference_not_implied")):
+                with self.subTest(name=name, chain=chain):
+                    self.assertIn(wrong, findings(muon_reference(path, threshold("online_muon_pt", 35.0), chain=chain)))
+                    self.assertNotIn(wrong, findings(muon_reference(path, threshold("online_muon_pt", 10.0), chain=chain)))
 
     def test_terms_of_several_objects_elsewhere_change_nothing(self):
         """A path that never fires is found beside a coincidence with a repeated name, in its own logic or in that of another path."""
