@@ -36,11 +36,12 @@ class TreeEntries(unittest.TestCase):
                   "tree": tree, "folds": 3, "backend": "xgboost", "seed": 3, "n_threads": 1, "objective": "auc",
                   "hyperparameters": {"max_depth": [2], "learning_rate": [0.3], "n_estimators": [5]}}
         (self.folder / "config.json").write_text(json.dumps(config), encoding="utf-8")
-        said = io.StringIO()
-        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+        said, errors = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(errors):
             code = train_bdt.main(["--data", str(path), "--config", str(self.folder / "config.json"), "--negative-weights", "reject",
                                    "--out-dir", str(self.folder / name)])
-        self.assertEqual(code, 0, said.getvalue())
+        self.said = said.getvalue()
+        self.assertEqual(code, 0, self.said + errors.getvalue())
         text = (self.folder / name / "scores.csv").read_text(encoding="utf-8")
         return text, list(csv.DictReader(io.StringIO(text)))
 
@@ -57,9 +58,8 @@ class TreeEntries(unittest.TestCase):
     def test_a_longer_label_alone(self):
         self.as_root_reads("label_longer")
 
-    def test_every_number_of_entries_of_the_tree(self):
-        """The events are numbered from 0, so a tree with n entries has the events 0 to n - 1; the baskets end at 10, 20, 30 and 40.
-        With fewer than 18 the run is refused: too few events for three folds with a validation part."""
+    def written(self):
+        """A function that writes a file whose tree says that it has n entries, while each branch has 40, and the columns."""
         import numpy as np
         import uproot
         rng = np.random.default_rng(8)
@@ -74,14 +74,37 @@ class TreeEntries(unittest.TestCase):
             stored = struct.pack(">qqq", 40, *(handle["events"].member(name) for name in ("fTotBytes", "fZipBytes")))
         content = path.read_bytes()
         self.assertEqual(content.count(stored), 1)      # fEntries of the tree and the two members after it
-        for entries in range(18, 41):
+
+        def write(entries):
             path.write_bytes(content.replace(stored, struct.pack(">q", entries) + stored[8:]))
+        return write, path, columns
+
+    def test_every_number_of_entries_of_the_tree(self):
+        """The events are numbered from 0, so a tree with n entries has the events 0 to n - 1; the baskets end at 10, 20, 30 and 40.
+        With fewer than 18 the run is refused: too few events for three folds with a validation part."""
+        import uproot
+        write, path, columns = self.written()
+        for entries in range(18, 41):
+            write(entries)
             with uproot.open(path) as handle:           # the control: the tree has n entries, and each branch, read alone, still has 40
                 self.assertEqual(handle["events"].num_entries, entries)
                 self.assertEqual({len(handle["events"][name].array(library="np")) for name in columns}, {40})
             with self.subTest(entries=entries):
                 rows = self.train(path, "events", f"run{entries}")[1]
                 self.assertEqual([int(row["id"]) for row in rows], list(range(entries)))
+
+    def test_a_tree_with_more_entries_than_its_branches(self):
+        """The rows that exist are used, and the output says how many the tree has. A tree that fits its branches gives no such warning."""
+        write, path, _ = self.written()
+        for entries, warned in ((55, 1), (40, 0), (30, 0)):
+            with self.subTest(entries=entries):
+                write(entries)
+                rows = self.train(path, "events", f"run{entries}")[1]
+                self.assertEqual([int(row["id"]) for row in rows], list(range(min(entries, 40))))
+                found = [text for text in json.loads(self.said)["warnings"] if "entries" in text and "needed branches" in text]
+                self.assertEqual(len(found), warned, found)
+                if warned:
+                    self.assertIn("has 55 entries, but the needed branches hold only 40: 40 rows were read", found[0])
 
     def test_entries_beyond_the_tree_change_nothing(self):
         """The invariant: the two trees agree in their 60 entries and differ in what the branches hold after them."""

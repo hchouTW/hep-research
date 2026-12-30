@@ -60,6 +60,7 @@ import re
 import sys
 import zipfile
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 
 _ASSETS = Path(__file__).resolve().parent
@@ -264,7 +265,7 @@ def read_columns(path: Path, cfg: dict, stored: list[str], numeric: list[str], n
     except table_reader.MissingDependency as exc:
         raise Stop("missing-dependency", error=str(exc), install=INSTALL.get(exc.package, exc.install)) from exc
     try:
-        return convertible_chunks(path, suffix, tree, stored, numeric, nullable)
+        return convertible_chunks(path, suffix, tree, stored, numeric, nullable, notes)
     except (InputError, Stop, MemoryError):
         raise
     except Exception as exc:  # the packages raise many types for a damaged file; the shared reader has said what is wrong
@@ -297,10 +298,11 @@ def _refuse_uneven(path, chunk) -> int:
 
 # ---------------------------------------------------------------- tables that the shared reader refuses
 
-def convertible_chunks(path, suffix, tree, stored, numeric, nullable) -> tuple[list[str], list[dict]]:
+def convertible_chunks(path, suffix, tree, stored, numeric, nullable, notes=None) -> tuple[list[str], list[dict]]:
     """(names of all columns, chunks) from the needed columns alone, each value converted by str() or float() when it is no plain
     number: dates and decimals, numbers as text, nulls, bytes; and CSV
-    files with blank lines, repeated names in other columns, empty cells after the last column or loose quotes."""
+    files with blank lines, repeated names in other columns, empty cells after the last column or loose quotes. notes gets a warning when
+    a ROOT tree has more entries than its needed branches."""
     names = [*stored, *numeric]
     if suffix == ".csv":
         try:
@@ -308,7 +310,7 @@ def convertible_chunks(path, suffix, tree, stored, numeric, nullable) -> tuple[l
         except csv.Error:
             header, parts = _csv_parts(path, names, strict=False)
     else:
-        header, parts = {".npz": _npz_parts, ".parquet": _parquet_parts, ".root": _root_parts}[suffix](path, names, tree)
+        header, parts = {".npz": _npz_parts, ".parquet": _parquet_parts, ".root": partial(_root_parts, notes=notes)}[suffix](path, names, tree)
     chunks, first = [], 0
     for part in parts:
         chunk = {}
@@ -373,7 +375,7 @@ def _arrow_values(column):
     return column.to_numpy(zero_copy_only=False) if plain and not column.null_count else column.to_pylist()
 
 
-def _root_parts(path, names, tree):
+def _root_parts(path, names, tree, notes=None):
     import uproot
     source = uproot.open({str(path.absolute()): None})[tree]  # a mapping: a colon in the path is no separator
     kind = getattr(source, "classname", type(source).__name__)
@@ -385,9 +387,14 @@ def _root_parts(path, names, tree):
     leaves = table_reader.leaf_names(path, header, names)
 
     def parts():
-        for start in range(0, max(int(source.num_entries), 1), CHUNK_ROWS):
-            stop = min(start + CHUNK_ROWS, int(source.num_entries))
-            yield {name: _plain(table_reader.branch_array(source, leaf, "np", start, stop)) for name, leaf in leaves.items()}
+        entries, rows = int(source.num_entries), 0
+        for start in range(0, max(entries, 1), CHUNK_ROWS):
+            part = {name: _plain(table_reader.branch_array(source, leaf, "np", start, min(start + CHUNK_ROWS, entries))) for name, leaf in leaves.items()}
+            rows += len(next(iter(part.values()), []))
+            yield part  # the caller refuses it when its columns differ in length
+        if leaves and rows < entries and notes is not None:
+            notes.append(f"the tree {tree!r} has {entries} entries, but the needed branches hold only {rows}: {rows} rows were read. "
+                         "Check how the file was written, and whether events are missing")
     return [*header, *leaves], parts()
 
 

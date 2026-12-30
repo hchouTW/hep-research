@@ -19,7 +19,8 @@ Software checks establish contract consistency only, not physical validity.
   samples of the tests the scores differed by up to 0.16 for a run of `train_bdt.py` and 0.26 for a small model. Models without early stopping are exported as before. The output field `rounds` gives the numbers.
   Export such models again. Not run: conversion by the real onnxmltools and ROOT packages, which were not installed; stand-ins check which model they are given.
 - Evidence for a correction of 0.99.2: ledger entry BDT-ROOT-ENTRIES-BEYOND-TREE (S1) and advisory SFA-2026-216 for `train_bdt.py` of 0.99.1, which could train on entries that the branches
-  of a ROOT file hold beyond the tree. Nothing changes against 0.99.2. A run of 0.99.1 is affected if `scores.csv` has more rows than the tree has entries.
+  of a ROOT file hold beyond the tree. The correction itself is in 0.99.2. A run of 0.99.1 is affected if `scores.csv` has more rows than the tree has entries.
+- hep-ml: `train_bdt.py` warns when a ROOT tree has more entries than all its needed branches hold, and gives both numbers. The rows that exist are used, as before.
 <!-- HEP-ML-STRENGTHENING begin -->
 - hep-ml: `scripts/domain_shift_report.py` names a column that looks like event weights when `--weight-column` is not given (`notes`), and the block for the `ml-artifact` holds
   `classifier_critical_auc`. Verdicts and numbers do not change.

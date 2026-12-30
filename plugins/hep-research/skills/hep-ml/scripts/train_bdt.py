@@ -98,7 +98,9 @@ Input:
   --data FILE    CSV (header row), .npz (one array per column; loaded without pickle), .parquet (pyarrow) or .root
                  (uproot; config "tree"). A .parquet folder of parts is one table, in the order of pyarrow, with its hive
                  partitions as columns; a part with rows that lacks a needed column is refused. A leaf of a split ROOT branch is
-                 "branch/leaf", or "leaf" when no other one has that name. A ROOT branch with fewer entries than the tree is refused.
+                 "branch/leaf", or "leaf" when no other one has that name. Needed ROOT branches with different
+                 numbers of entries below that of the tree are refused; when all of them have equally few, the rows that exist are used, with a
+                 warning that gives both numbers. Entries beyond those of the tree are never read.
                  Only the needed columns are read and checked. NaN and a null in a feature count as missing, and so does the
                  number declared in "missing_values", also as stored in single precision (-999.1 is -999.0999755859375 in a float32
                  column); with such a number declared, its short form -999.1 as well. An integer above 2^24 then also matches its
