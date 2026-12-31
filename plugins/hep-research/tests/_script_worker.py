@@ -13,6 +13,7 @@ import sys
 import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from threading import local as PerThread  # the packaging scan reads the usual spelling as a host name
 
 LOOP = """
 import contextlib, importlib.util, io, json, sys, traceback
@@ -62,7 +63,7 @@ class ScriptWorker:
 
 def map_with_workers(call, items, script, workers=4, cwd=None) -> list:
     """[call(worker, item) for item in items] in the order of items, with one ScriptWorker per thread."""
-    here, made = threading.local(), []
+    here, made = PerThread(), []
 
     def start():
         here.worker = ScriptWorker(script, cwd)

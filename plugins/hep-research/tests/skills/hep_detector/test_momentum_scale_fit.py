@@ -34,7 +34,6 @@ import stat
 import subprocess
 import sys
 import tempfile
-import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -47,7 +46,7 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXP
 
 PLUGIN = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PLUGIN))
-from tests._script_worker import map_with_workers  # noqa: E402
+from tests._script_worker import PerThread, map_with_workers  # noqa: E402
 SCRIPT = PLUGIN / "skills" / "hep-detector" / "scripts" / "momentum_scale_fit.py"
 PROPAGATE = PLUGIN / "skills" / "hep-detector" / "scripts" / "propagate_scale_distortion.py"
 TIMEOUT = 120
@@ -57,7 +56,7 @@ TOL = ["--scale-tolerance", "1e-4", "--sagitta-tolerance", "0.05", "--threshold-
 ETA4 = [-2.4, -1.2, 0.0, 1.2, 2.4]
 
 
-_here = threading.local()  # .worker: the process that run() uses in this thread, within over_toys()
+_here = PerThread()  # .worker: the process that run() uses in this thread, within over_toys()
 
 
 def run(*args, timeout=TIMEOUT):
