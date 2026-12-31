@@ -36127,9 +36127,1123 @@
    "tree": "",
    "sbatch": "sbatch --parsable --job-name=hepml-1061-TRAIN-36-gates --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=60 --output=<work_root>/runs/1061-TRAIN-36-gates/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7,8,9,10,11%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
    "failed_tasks": []
+  },
+  {
+   "k": 1062,
+   "id": "9335356",
+   "owner": "FIX-9",
+   "name": "g-torch",
+   "commit": "9e47549a7645daa950f02e61037ba68fba562208",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.6,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/lanes/fix-9/gates/torch.sh",
+   "out": "<work_root>/runs/1062-FIX-9-g-torch",
+   "again": false,
+   "charged": 0.8122222222222222,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED"
+   },
+   "since": 1798676584.9625094,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1062-FIX-9-g-torch --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=36 --output=<work_root>/runs/1062-FIX-9-g-torch/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1063,
+   "id": "9335357",
+   "owner": "FIX-9",
+   "name": "g-modules",
+   "commit": "9e47549a7645daa950f02e61037ba68fba562208",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.25,
+   "ntasks": 6,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/lanes/fix-9/gates/modules.sh",
+   "out": "<work_root>/runs/1063-FIX-9-g-modules",
+   "again": false,
+   "charged": 1.2472222222222222,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED"
+   },
+   "since": 1798676585.3351572,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1063-FIX-9-g-modules --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=15 --output=<work_root>/runs/1063-FIX-9-g-modules/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    2,
+    5
+   ]
+  },
+  {
+   "k": 1064,
+   "id": "9335358",
+   "owner": "FIX-9",
+   "name": "g-readers",
+   "commit": "9e47549a7645daa950f02e61037ba68fba562208",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.15,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/lanes/fix-9/gates/readers.sh",
+   "out": "<work_root>/runs/1064-FIX-9-g-readers",
+   "again": false,
+   "charged": 0.10333333333333333,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798676585.845773,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1064-FIX-9-g-readers --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=9 --output=<work_root>/runs/1064-FIX-9-g-readers/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1065,
+   "id": "9335486",
+   "owner": "FIX-9",
+   "name": "g-static",
+   "commit": "9e47549a7645daa950f02e61037ba68fba562208",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.2,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh static",
+   "out": "<work_root>/runs/1065-FIX-9-g-static",
+   "again": false,
+   "charged": 0.3977777777777778,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798676814.8260672,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1065-FIX-9-g-static --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=12 --output=<work_root>/runs/1065-FIX-9-g-static/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1066,
+   "id": "9336954",
+   "owner": "FIX-9",
+   "name": "r1-modules",
+   "commit": "60035b2cabfb0b575e0d28018ef2b6133a1fa979",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.5,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/lanes/fix-9/gates/repair.sh",
+   "out": "<work_root>/runs/1066-FIX-9-r1-modules",
+   "again": false,
+   "charged": 0.4166666666666667,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED"
+   },
+   "since": 1798681125.1130893,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1066-FIX-9-r1-modules --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=30 --output=<work_root>/runs/1066-FIX-9-r1-modules/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1067,
+   "id": "9336955",
+   "owner": "FIX-9",
+   "name": "r1-variants",
+   "commit": "60035b2cabfb0b575e0d28018ef2b6133a1fa979",
+   "cpus": 1,
+   "mem_gb": 6,
+   "hours": 0.6,
+   "ntasks": 3,
+   "tasks": [
+    0,
+    1,
+    2
+   ],
+   "parallel": 48,
+   "command": "bash <work_root>/lanes/fix-9/gates/acc.sh",
+   "out": "<work_root>/runs/1067-FIX-9-r1-variants",
+   "again": false,
+   "charged": 0.1425,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED"
+   },
+   "since": 1798681125.3866432,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1067-FIX-9-r1-variants --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=6G --time=36 --output=<work_root>/runs/1067-FIX-9-r1-variants/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    1
+   ]
+  },
+  {
+   "k": 1068,
+   "id": "9336972",
+   "owner": "T10",
+   "name": "cispeed-base",
+   "commit": "60621684d35a6ad6a963d590163705f6391332dc",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.5,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "python3 <work_root>/final/ci-speed/job1.py <work_root>/final/ci-speed/base 1380",
+   "out": "<work_root>/runs/1068-T10-cispeed-base",
+   "again": false,
+   "charged": 0.8072222222222222,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798681163.1964526,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1068-T10-cispeed-base --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=30 --output=<work_root>/runs/1068-T10-cispeed-base/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1069,
+   "id": "9337350",
+   "owner": "T10",
+   "name": "ci-measure",
+   "commit": "0e6e5591cf734469892c51b089430269318c5d0f",
+   "cpus": 2,
+   "mem_gb": 16,
+   "hours": 1.0,
+   "ntasks": 4,
+   "tasks": [
+    3
+   ],
+   "parallel": 24,
+   "command": "source <work_root>/bin/nodeenv.sh; $PY <work_root>/final/ci/meas.py $HEPML_OUT $HEPML_OUT/queue",
+   "out": "<work_root>/runs/1069-T10-ci-measure",
+   "again": true,
+   "charged": 4.611111111111111,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "3": "COMPLETED"
+   },
+   "since": 1798683159.283237,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1069-T10-ci-measure --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=16G --time=60 --output=<work_root>/runs/1069-T10-ci-measure/slurm-%A_%a.log --export=ALL --no-requeue --array=3%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "first": {
+    "id": "9336984",
+    "states": {
+     "0": "COMPLETED",
+     "1": "COMPLETED",
+     "2": "COMPLETED",
+     "3": "TIMEOUT"
+    }
+   },
+   "failed_tasks": []
+  },
+  {
+   "k": 1070,
+   "id": "9337246",
+   "owner": "FIX-9",
+   "name": "r1-static",
+   "commit": "4398e38e7584581c5ffb998fd61f7d55dfa82045",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.5,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/bin/gates.sh static",
+   "out": "<work_root>/runs/1070-FIX-9-r1-static",
+   "again": false,
+   "charged": 0.21611111111111111,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798681802.2221277,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1070-FIX-9-r1-static --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=30 --output=<work_root>/runs/1070-FIX-9-r1-static/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 1071,
+   "id": "9337247",
+   "owner": "FIX-9",
+   "name": "r1-checks-env",
+   "commit": "4398e38e7584581c5ffb998fd61f7d55dfa82045",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.4,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/lanes/fix-9/gates/checks_env.sh",
+   "out": "<work_root>/runs/1071-FIX-9-r1-checks-env",
+   "again": false,
+   "charged": 0.25277777777777777,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED"
+   },
+   "since": 1798681802.4033756,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1071-FIX-9-r1-checks-env --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=24 --output=<work_root>/runs/1071-FIX-9-r1-checks-env/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0,
+    1
+   ]
+  },
+  {
+   "k": 1072,
+   "id": "9337248",
+   "owner": "FIX-9",
+   "name": "r1-domain",
+   "commit": "4398e38e7584581c5ffb998fd61f7d55dfa82045",
+   "cpus": 1,
+   "mem_gb": 6,
+   "hours": 0.3,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 48,
+   "command": "bash <work_root>/bin/gates.sh modules tests.skills.hep_ml.test_check_surrogate_domain tests.skills.hep_ml.test_train_classifier_tasks tests.skills.hep_ml.test_train_emulator tests.skills.hep_ml.test_inference_set_models tests.skills.hep_ml.test_audit_domain_method tests.adapters.test_cr_propagation tests.tools.test_scifix_ledger tests.tools.test_scifix_advisories tests.tools.test_skill_scripts",
+   "out": "<work_root>/runs/1072-FIX-9-r1-domain",
+   "again": false,
+   "charged": 0.03833333333333333,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798681802.579702,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1072-FIX-9-r1-domain --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=6G --time=18 --output=<work_root>/runs/1072-FIX-9-r1-domain/slurm-%A_%a.log --export=ALL --no-requeue --array=0%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1073,
+   "id": "9337326",
+   "owner": "T10",
+   "name": "cispeed-after",
+   "commit": "cc6a56183cd4ab15dea7f9169b0acc7c278f97bb",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.75,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "<work_root>/final/ci/envs/checks/bin/python <work_root>/final/ci-speed/job2.py <work_root>/final/ci-speed/after2 2200",
+   "out": "<work_root>/runs/1073-T10-cispeed-after",
+   "again": false,
+   "charged": 1.1877777777777778,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "OUT_OF_MEMORY"
+   },
+   "since": 1798682570.5763683,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1073-T10-cispeed-after --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=45 --output=<work_root>/runs/1073-T10-cispeed-after/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1074,
+   "id": "9337351",
+   "owner": "FIX-9",
+   "name": "r1-static2",
+   "commit": "1dfa7ae36b0cc53fbf57810a212e96c2b2f6cb81",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.4,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/bin/gates.sh static",
+   "out": "<work_root>/runs/1074-FIX-9-r1-static2",
+   "again": false,
+   "charged": 0.20444444444444446,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798683215.838119,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1074-FIX-9-r1-static2 --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=24 --output=<work_root>/runs/1074-FIX-9-r1-static2/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1075,
+   "id": "9337352",
+   "owner": "FIX-9",
+   "name": "r1-last",
+   "commit": "1dfa7ae36b0cc53fbf57810a212e96c2b2f6cb81",
+   "cpus": 1,
+   "mem_gb": 6,
+   "hours": 0.2,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 48,
+   "command": "bash <work_root>/bin/gates.sh modules tests.skills.hep_ml.test_check_surrogate_domain tests.skills.hep_ml.test_bdt_evaluation",
+   "out": "<work_root>/runs/1075-FIX-9-r1-last",
+   "again": false,
+   "charged": 0.006111111111111111,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798683216.0305402,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1075-FIX-9-r1-last --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=6G --time=12 --output=<work_root>/runs/1075-FIX-9-r1-last/slurm-%A_%a.log --export=ALL --no-requeue --array=0%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1076,
+   "id": "9337358",
+   "owner": "T10",
+   "name": "cispeed-final",
+   "commit": "9aab6e1fbd8038d3beba1017488beba26859463f",
+   "cpus": 2,
+   "mem_gb": 14,
+   "hours": 0.75,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "<work_root>/final/ci/envs/checks/bin/python <work_root>/final/ci-speed/job3.py <work_root>/final/ci-speed/after3 2250",
+   "out": "<work_root>/runs/1076-T10-cispeed-final",
+   "again": false,
+   "charged": 0.07666666666666666,
+   "result": "cancelled",
+   "late": 0,
+   "states": {
+    "0": "CANCELLED"
+   },
+   "since": 1798683577.9722319,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1076-T10-cispeed-final --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=14G --time=45 --output=<work_root>/runs/1076-T10-cispeed-final/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 1077,
+   "id": "9337382",
+   "owner": "T10",
+   "name": "cispeed-final2",
+   "commit": "9aab6e1fbd8038d3beba1017488beba26859463f",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.65,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "<work_root>/final/ci/envs/checks/bin/python <work_root>/final/ci-speed/job3.py <work_root>/final/ci-speed/after3 1900",
+   "out": "<work_root>/runs/1077-T10-cispeed-final2",
+   "again": false,
+   "charged": 0.17222222222222222,
+   "result": "cancelled",
+   "late": 0,
+   "states": {
+    "0": "CANCELLED"
+   },
+   "since": 1798683719.9776924,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1077-T10-cispeed-final2 --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=39 --output=<work_root>/runs/1077-T10-cispeed-final2/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 1078,
+   "id": "9337619",
+   "owner": "T10",
+   "name": "cispeed-final3",
+   "commit": "a9ef750d41ad5787d9c8626b28cb5778c4064563",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.65,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "<work_root>/final/ci/envs/checks/bin/python <work_root>/final/ci-speed/job3.py <work_root>/final/ci-speed/after3 1850",
+   "out": "<work_root>/runs/1078-T10-cispeed-final3",
+   "again": false,
+   "charged": 1.0833333333333333,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798684034.8199725,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1078-T10-cispeed-final3 --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=39 --output=<work_root>/runs/1078-T10-cispeed-final3/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1079,
+   "id": "9337678",
+   "owner": "FIX-9",
+   "name": "r2-rule",
+   "commit": "1dfa7ae36b0cc53fbf57810a212e96c2b2f6cb81",
+   "cpus": 1,
+   "mem_gb": 4,
+   "hours": 0.25,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 48,
+   "command": "source <work_root>/bin/nodeenv.sh; export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1; exec $PY -B <work_root>/lanes/fix-9/rule/study.py 1 800",
+   "out": "<work_root>/runs/1079-FIX-9-r2-rule",
+   "again": false,
+   "charged": 0.015,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798684231.9797535,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1079-FIX-9-r2-rule --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=4G --time=15 --output=<work_root>/runs/1079-FIX-9-r2-rule/slurm-%A_%a.log --export=ALL --no-requeue --array=0%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1080,
+   "id": "9337781",
+   "owner": "FIX-9",
+   "name": "r2-rule2",
+   "commit": "e3103dced53b74e54dd5adf6b2b39c5e02c3e9e7",
+   "cpus": 1,
+   "mem_gb": 5,
+   "hours": 0.4,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 48,
+   "command": "bash <work_root>/lanes/fix-9/rule/job.sh",
+   "out": "<work_root>/runs/1080-FIX-9-r2-rule2",
+   "again": false,
+   "charged": 0.12277777777777778,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798684643.5599022,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1080-FIX-9-r2-rule2 --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=5G --time=24 --output=<work_root>/runs/1080-FIX-9-r2-rule2/slurm-%A_%a.log --export=ALL --no-requeue --array=0%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1081,
+   "id": "9337795",
+   "owner": "FIX-9",
+   "name": "r2-npz",
+   "commit": "e3103dced53b74e54dd5adf6b2b39c5e02c3e9e7",
+   "cpus": 1,
+   "mem_gb": 4,
+   "hours": 0.1,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 48,
+   "command": "source <work_root>/bin/nodeenv.sh; export OMP_NUM_THREADS=1; exec $PY -B <work_root>/lanes/fix-9/late/npz.py <work_root>/lanes/fix-9/late 0.14.0 0.97.0 0.98.0 0.99.1 0.99.2 e645a5782 b1670f20e head",
+   "out": "<work_root>/runs/1081-FIX-9-r2-npz",
+   "again": false,
+   "charged": 0.011666666666666667,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798684802.2178612,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1081-FIX-9-r2-npz --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=4G --time=6 --output=<work_root>/runs/1081-FIX-9-r2-npz/slurm-%A_%a.log --export=ALL --no-requeue --array=0%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1082,
+   "id": "9337997",
+   "owner": "T10",
+   "name": "ci-checks",
+   "commit": "c70581549fac73b5a6ab0f8a67a743a991552287",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.35,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 24,
+   "command": "<work_root>/final/ci/envs/checks/bin/python -B <work_root>/final/ci/chk.py",
+   "out": "<work_root>/runs/1082-T10-ci-checks",
+   "again": false,
+   "charged": 0.22555555555555556,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED"
+   },
+   "since": 1798684940.5129497,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1082-T10-ci-checks --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=21 --output=<work_root>/runs/1082-T10-ci-checks/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1083,
+   "id": "9338002",
+   "owner": "FIX-9",
+   "name": "r2-pre",
+   "commit": "4b62f3200e1bd59ea444fdd25b38a5a8913407e0",
+   "cpus": 1,
+   "mem_gb": 6,
+   "hours": 0.3,
+   "ntasks": 5,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "parallel": 48,
+   "command": "bash <work_root>/lanes/fix-9/late/pre.sh",
+   "out": "<work_root>/runs/1083-FIX-9-r2-pre",
+   "again": false,
+   "charged": 0.2652777777777778,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED"
+   },
+   "since": 1798684988.433405,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1083-FIX-9-r2-pre --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=6G --time=18 --output=<work_root>/runs/1083-FIX-9-r2-pre/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    4
+   ]
+  },
+  {
+   "k": 1084,
+   "id": "9338133",
+   "owner": "FIX-9",
+   "name": "r2-pre2",
+   "commit": "c094f7bc1b526a0fcfb266465f9489ffc28af6c8",
+   "cpus": 1,
+   "mem_gb": 6,
+   "hours": 0.25,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 48,
+   "command": "bash <work_root>/lanes/fix-9/late/pre2.sh",
+   "out": "<work_root>/runs/1084-FIX-9-r2-pre2",
+   "again": false,
+   "charged": 0.1986111111111111,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED"
+   },
+   "since": 1798685468.547006,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1084-FIX-9-r2-pre2 --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=6G --time=15 --output=<work_root>/runs/1084-FIX-9-r2-pre2/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1085,
+   "id": "9338849",
+   "owner": "FIX-9",
+   "name": "r2-naming",
+   "commit": "c094f7bc1b526a0fcfb266465f9489ffc28af6c8",
+   "cpus": 1,
+   "mem_gb": 6,
+   "hours": 0.15,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 48,
+   "command": "source <work_root>/bin/nodeenv.sh; $PY tools/check_naming.py",
+   "out": "<work_root>/runs/1085-FIX-9-r2-naming",
+   "again": false,
+   "charged": 0.04,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798685904.233526,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1085-FIX-9-r2-naming --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=6G --time=9 --output=<work_root>/runs/1085-FIX-9-r2-naming/slurm-%A_%a.log --export=ALL --no-requeue --array=0%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 1086,
+   "id": "9338867",
+   "owner": "FIX-9",
+   "name": "f-static",
+   "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 0.4,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/lanes/fix-9/gates/last.sh",
+   "out": "<work_root>/runs/1086-FIX-9-f-static",
+   "again": false,
+   "charged": 0.4088888888888889,
+   "result": "fail",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798686090.939249,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1086-FIX-9-f-static --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=24 --output=<work_root>/runs/1086-FIX-9-f-static/slurm-%A_%a.log --export=ALL --no-requeue --array=0%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": [
+    0
+   ]
+  },
+  {
+   "k": 1087,
+   "id": "9338868",
+   "owner": "FIX-9",
+   "name": "f-modules",
+   "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.5,
+   "ntasks": 6,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/lanes/fix-9/gates/modules.sh",
+   "out": "<work_root>/runs/1087-FIX-9-f-modules",
+   "again": false,
+   "charged": 1.2905555555555555,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED"
+   },
+   "since": 1798686091.1217263,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1087-FIX-9-f-modules --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=30 --output=<work_root>/runs/1087-FIX-9-f-modules/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1088,
+   "id": "9338869",
+   "owner": "FIX-9",
+   "name": "f-bdt",
+   "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.6,
+   "ntasks": 4,
+   "tasks": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/lanes/fix-9/gates/bdt_ci.sh",
+   "out": "<work_root>/runs/1088-FIX-9-f-bdt",
+   "again": false,
+   "charged": 0.9322222222222222,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED"
+   },
+   "since": 1798686091.2899318,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1088-FIX-9-f-bdt --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=36 --output=<work_root>/runs/1088-FIX-9-f-bdt/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1089,
+   "id": "9338870",
+   "owner": "FIX-9",
+   "name": "f-torch",
+   "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.6,
+   "ntasks": 2,
+   "tasks": [
+    0,
+    1
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/lanes/fix-9/gates/torch.sh",
+   "out": "<work_root>/runs/1089-FIX-9-f-torch",
+   "again": false,
+   "charged": 0.6138888888888889,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED"
+   },
+   "since": 1798686091.476981,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1089-FIX-9-f-torch --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=36 --output=<work_root>/runs/1089-FIX-9-f-torch/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1090,
+   "id": "9338871",
+   "owner": "FIX-9",
+   "name": "f-readers",
+   "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.2,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/lanes/fix-9/gates/readers.sh",
+   "out": "<work_root>/runs/1090-FIX-9-f-readers",
+   "again": false,
+   "charged": 0.10166666666666667,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798686091.6474786,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1090-FIX-9-f-readers --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=12 --output=<work_root>/runs/1090-FIX-9-f-readers/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1091,
+   "id": "9338872",
+   "owner": "FIX-9",
+   "name": "f-variants",
+   "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+   "cpus": 1,
+   "mem_gb": 6,
+   "hours": 0.4,
+   "ntasks": 4,
+   "tasks": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "parallel": 48,
+   "command": "bash <work_root>/lanes/fix-9/gates/acc.sh",
+   "out": "<work_root>/runs/1091-FIX-9-f-variants",
+   "again": false,
+   "charged": 0.16194444444444445,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED"
+   },
+   "since": 1798686091.828621,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1091-FIX-9-f-variants --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=6G --time=24 --output=<work_root>/runs/1091-FIX-9-f-variants/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1092,
+   "id": "9338943",
+   "owner": "T10",
+   "name": "ci-final-head",
+   "commit": "b58d52cabd099a5c56cd6f44170ce83ca4adc5a6",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.3,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "sh <work_root>/final/ci/fin.sh",
+   "out": "<work_root>/runs/1092-T10-ci-final-head",
+   "again": false,
+   "charged": 0.051666666666666666,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798686581.1021352,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1092-T10-ci-final-head --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=18 --output=<work_root>/runs/1092-T10-ci-final-head/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1093,
+   "id": "9339011",
+   "owner": "T10",
+   "name": "ci-review2",
+   "commit": "b58d52cabd099a5c56cd6f44170ce83ca4adc5a6",
+   "cpus": 2,
+   "mem_gb": 6,
+   "hours": 0.25,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/final/ci/review-2/run.sh",
+   "out": "<work_root>/runs/1093-T10-ci-review2",
+   "again": false,
+   "charged": 0.1,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798687020.6144197,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1093-T10-ci-review2 --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=6G --time=15 --output=<work_root>/runs/1093-T10-ci-review2/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1094,
+   "id": "9339012",
+   "owner": "T10",
+   "name": "cispeed-final4",
+   "commit": "a1e66ec6d766723a1fbd26426077be3903b964d3",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.25,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "<work_root>/final/ci/envs/checks/bin/python <work_root>/final/ci-speed/job4.py <work_root>/final/ci-speed/after4 560",
+   "out": "<work_root>/runs/1094-T10-cispeed-final4",
+   "again": false,
+   "charged": 0.255,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798687020.7102761,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1094-T10-cispeed-final4 --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=15 --output=<work_root>/runs/1094-T10-cispeed-final4/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1095,
+   "id": "9339013",
+   "owner": "TRAIN-37",
+   "name": "gates",
+   "commit": "f37d7fb4c1a35c254c10434df5365ce5e5adf6fb",
+   "cpus": 4,
+   "mem_gb": 16,
+   "hours": 1.0,
+   "ntasks": 12,
+   "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "parallel": 12,
+   "command": "bash <work_root>/bin/gates.sh train f14008415500329d4b203062f59bd3993adfbea0 'tests/examples/test_ml*.py' tests/examples/test_analysis_to_paper.py tests/integration/test_sticky_labels_carried.py tests/integration/test_ml_handoffs.py 'tests/contracts/test_t12*.py' tests.core.test_stats_resample tests.core.test_r5b_other_skill_merges tests/skills/hep_statistics/test_chi2_forms.py tests/contracts/test_ml_contract.py tests/contracts/test_ml_provenance_gate.py",
+   "out": "<work_root>/runs/1095-TRAIN-37-gates",
+   "again": false,
+   "charged": 4.668888888888889,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED",
+    "1": "COMPLETED",
+    "2": "COMPLETED",
+    "3": "COMPLETED",
+    "4": "COMPLETED",
+    "5": "COMPLETED",
+    "6": "COMPLETED",
+    "7": "COMPLETED",
+    "8": "COMPLETED",
+    "9": "COMPLETED",
+    "10": "COMPLETED",
+    "11": "COMPLETED"
+   },
+   "since": 1798687020.9653099,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1095-TRAIN-37-gates --partition=edr1-al9_short_serial --cpus-per-task=4 --mem=16G --time=60 --output=<work_root>/runs/1095-TRAIN-37-gates/slurm-%A_%a.log --export=ALL --no-requeue --array=0,1,2,3,4,5,6,7,8,9,10,11%12 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1096,
+   "id": "9339127",
+   "owner": "T10",
+   "name": "ci-review2b",
+   "commit": "b58d52cabd099a5c56cd6f44170ce83ca4adc5a6",
+   "cpus": 1,
+   "mem_gb": 4,
+   "hours": 0.2,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 48,
+   "command": "P=<work_root>/final/ci/envs/checks/bin/python; export PYTHONDONTWRITEBYTECODE=1; $P -W ignore -m unittest tests.tools.test_ci_plan > $HEPML_OUT/o.txt 2> $HEPML_OUT/e.txt; echo rc $? > $HEPML_OUT/plan.txt; HEP_SLOW_TESTS=1 HEP_MODULE_TIMEOUT=5400 HEP_AMS_OPTIONAL_TIMEOUT=5400 $P -c \"import sys;sys.path.insert(0,'tools');import run_all_checks as R,json;[print(m,R.run_module('tests.tools.'+m,500)) for m in ('test_ci_time_budget','test_run_required_backends','test_run_all_checks')]\" > $HEPML_OUT/slow.txt 2>&1",
+   "out": "<work_root>/runs/1096-T10-ci-review2b",
+   "again": false,
+   "charged": 0.008611111111111111,
+   "result": "pass",
+   "late": 0,
+   "states": {
+    "0": "COMPLETED"
+   },
+   "since": 1798687312.6274176,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1096-T10-ci-review2b --partition=edr1-al9_short_serial --cpus-per-task=1 --mem=4G --time=12 --output=<work_root>/runs/1096-T10-ci-review2b/slurm-%A_%a.log --export=ALL --no-requeue --array=0%48 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23",
+   "failed_tasks": []
+  },
+  {
+   "k": 1097,
+   "id": "9339182",
+   "owner": "T10",
+   "name": "ci-repair2",
+   "commit": "fd794f1ba2392e2dfdc84d6d3265c32ed394d8a5",
+   "cpus": 2,
+   "mem_gb": 8,
+   "hours": 0.22,
+   "ntasks": 1,
+   "tasks": [
+    0
+   ],
+   "parallel": 24,
+   "command": "bash <work_root>/final/ci/fin2.sh",
+   "out": "<work_root>/runs/1097-T10-ci-repair2",
+   "again": false,
+   "charged": 0.0,
+   "result": null,
+   "late": 0,
+   "states": {
+    "0": "RUNNING"
+   },
+   "since": 1798687625.1604798,
+   "tree": "",
+   "sbatch": "sbatch --parsable --job-name=hepml-1097-T10-ci-repair2 --partition=edr1-al9_short_serial --cpus-per-task=2 --mem=8G --time=13 --output=<work_root>/runs/1097-T10-ci-repair2/slurm-%A_%a.log --export=ALL --no-requeue --array=0%24 --account=ams --qos=normal --exclude=hpa-wn[06-09],hpa-wn23"
   }
  ],
- "next_job": 1062,
+ "next_job": 1098,
  "trains": [
   {
    "n": 1,
@@ -36694,6 +37808,21 @@
    "conflicts": {},
    "result": "pass",
    "head": "35f43b2331298899080095d5a8fa3bacf88a6332"
+  },
+  {
+   "n": 37,
+   "branch": "task/hep-ml-train-37",
+   "path": "<integration_worktree>-train-37",
+   "base": "f14008415500329d4b203062f59bd3993adfbea0",
+   "lanes": [
+    "FIX-9"
+   ],
+   "merges": {
+    "FIX-9": "b43d594f0badbe030328456b4ae22e8cb5f383e8"
+   },
+   "conflicts": {},
+   "result": "pass",
+   "head": "f37d7fb4c1a35c254c10434df5365ce5e5adf6fb"
   }
  ],
  "log": [
@@ -38243,11 +39372,30 @@
   "2026-12-30 21:58 FIX-7 REVIEW pass at 39751d47 review 7 clean 0/0/0 at this head",
   "2026-12-30 21:58 FIX-7: ready at 39751d47",
   "2026-12-30 22:03 train 36: ['FIX-7', 'JN-5'] open",
-  "2026-12-30 22:50 train 36: ['FIX-7', 'JN-5'] pass"
+  "2026-12-30 22:50 train 36: ['FIX-7', 'JN-5'] pass",
+  "2026-12-31 00:19 FIX-9: building -> review head 9e47549a7, review and gates at the same time",
+  "2026-12-31 00:43 FIX-9 G2 fail at 9e47549a run 1063: 167 modules, 3,578 tests, 3 failing ids: test_lane_q3 (looks for advice on units that A1 made obsolete), test_skill_scripts, two tests (unfolding.md of lane H names omnifold_train.py without its skill)",
+  "2026-12-31 02:12 hepml-1069-T10-ci-measure: resubmitted as 9337350 after ['TIMEOUT']",
+  "2026-12-31 02:20 FIX-9: review -> building repairs after review 1",
+  "2026-12-31 02:20 FIX-9: building -> review head 1dfa7ae36, review 2",
+  "2026-12-31 03:05 FIX-9 REVIEW pass at 3c3d8e88 review 3 clean 0/0/0 at this head, builds on reviews 1 and 2, parts A and B",
+  "2026-12-31 03:14 FIX-9 G1 pass at 3c3d8e88 run 1086: 31 pass, 0 fail, 2 skip (the two host programs, --no-cli)",
+  "2026-12-31 03:14 FIX-9 G2 pass at 3c3d8e88 run 1087, 6 tasks: 167 modules, 3,593 tests, 36 skipped, 0 failing",
+  "2026-12-31 03:14 FIX-9 G3 pass at 3c3d8e88 runs 1088 (bdt, 4 shards, only the packages of the job), 1089 (torch, 2 shards), 1090 (readers): all ok, no skip for a required backend",
+  "2026-12-31 03:14 FIX-9 G4 pass at 3c3d8e88 run 1086: check_wiring since f14008415, no finding",
+  "2026-12-31 03:14 FIX-9 G5 pass at 3c3d8e88 run 1086, part of the static checks",
+  "2026-12-31 03:14 FIX-9 G6 pass at 3c3d8e88 run 1086, part of the static checks",
+  "2026-12-31 03:14 FIX-9 G7 pass at 3c3d8e88 SKILL.md 9056 of 12288, with ml-analysis.md 17105 of 25600",
+  "2026-12-31 03:14 FIX-9 G8 pass at 3c3d8e88 run 1086: 36 of 48 rows keep the contract; the same 12 rows fail on the integration head f14008415 (g8-base.out), no new one; exit code of the script is 1 for this reason",
+  "2026-12-31 03:14 FIX-9 G9 pass at 3c3d8e88 no new literature citation; only commit links of the advisories",
+  "2026-12-31 03:14 FIX-9 ACC pass at 3c3d8e88 run 1091, 4 tasks: 56 of 56 broken variants caught, unchanged copy passes, same as the committed record; evidence tests are in G2 and G3",
+  "2026-12-31 03:15 FIX-9: ready at 3c3d8e88",
+  "2026-12-31 03:17 train 37: ['FIX-9'] open",
+  "2026-12-31 03:28 train 37: ['FIX-9'] pass"
  ],
  "session": {
   "id": "orch-1",
-  "time": 1798671035.049443
+  "time": 1798687685.685498
  },
  "units": {
   "T0": {
@@ -41601,9 +42749,80 @@
    "merge_commit": "02e0b53d1756bf911ccb2fbf056c8fdf2a9f5fe5"
   },
   "FIX-9": {
-   "status": "building",
-   "gates": {},
-   "why": "worker started"
+   "status": "done",
+   "gates": {
+    "G2": {
+     "result": "pass",
+     "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+     "evidence": "<work_root>/runs/1087-FIX-9-f-modules/modules.0.json",
+     "why": "run 1087, 6 tasks: 167 modules, 3,593 tests, 36 skipped, 0 failing"
+    },
+    "REVIEW": {
+     "result": "pass",
+     "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+     "evidence": "<work_root>/lanes/fix-9/review-3/review.json",
+     "why": "review 3 clean 0/0/0 at this head, builds on reviews 1 and 2, parts A and B",
+     "own": "3b0a08eb532d5b8ca2f42fb738d6d681c39e0a55de3150f9bab134a3f9096cb2"
+    },
+    "G1": {
+     "result": "pass",
+     "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+     "evidence": "<work_root>/runs/1086-FIX-9-f-static/out.0",
+     "why": "run 1086: 31 pass, 0 fail, 2 skip (the two host programs, --no-cli)"
+    },
+    "G3": {
+     "result": "pass",
+     "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+     "evidence": "<work_root>/runs/1088-FIX-9-f-bdt/bdt.0.json",
+     "why": "runs 1088 (bdt, 4 shards, only the packages of the job), 1089 (torch, 2 shards), 1090 (readers): all ok, no skip for a required backend"
+    },
+    "G4": {
+     "result": "pass",
+     "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+     "evidence": "<work_root>/runs/1086-FIX-9-f-static/g4-wiring.json",
+     "why": "run 1086: check_wiring since f14008415, no finding"
+    },
+    "G5": {
+     "result": "pass",
+     "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+     "evidence": "<work_root>/runs/1086-FIX-9-f-static/out.0",
+     "why": "run 1086, part of the static checks"
+    },
+    "G6": {
+     "result": "pass",
+     "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+     "evidence": "<work_root>/runs/1086-FIX-9-f-static/out.0",
+     "why": "run 1086, part of the static checks"
+    },
+    "G7": {
+     "result": "pass",
+     "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+     "evidence": "<work_root>/runs/1086-FIX-9-f-static/g7.txt",
+     "why": "SKILL.md 9056 of 12288, with ml-analysis.md 17105 of 25600"
+    },
+    "G8": {
+     "result": "pass",
+     "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+     "evidence": "<work_root>/runs/1086-FIX-9-f-static/g8.out",
+     "why": "run 1086: 36 of 48 rows keep the contract; the same 12 rows fail on the integration head f14008415 (g8-base.out), no new one; exit code of the script is 1 for this reason"
+    },
+    "G9": {
+     "result": "pass",
+     "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+     "evidence": "<work_root>/lanes/fix-9/gates/g9-final.txt",
+     "why": "no new literature citation; only commit links of the advisories"
+    },
+    "ACC": {
+     "result": "pass",
+     "commit": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+     "evidence": "<work_root>/runs/1091-FIX-9-f-variants/out.0",
+     "why": "run 1091, 4 tasks: 56 of 56 broken variants caught, unchanged copy passes, same as the committed record; evidence tests are in G2 and G3"
+    }
+   },
+   "why": "",
+   "head": "3c3d8e88f4248a0603aade8087b3ad4afb8380f0",
+   "merge": "f37d7fb4c1a35c254c10434df5365ce5e5adf6fb",
+   "merge_commit": "b43d594f0badbe030328456b4ae22e8cb5f383e8"
   }
  }
 }
