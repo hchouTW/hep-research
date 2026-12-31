@@ -190,9 +190,11 @@ def _row(args) -> dict:
 
 
 def study(toys: int, seed: int, mus=(0.0, 1.0), progress: Path | None = None,
-          procedures=("envelope", "single_exp1"), workers: int = 1) -> dict:
+          procedures=("envelope", "single_exp1"), workers: int = 1, truths=tuple(TRUTHS)) -> dict:
+    """The rows of the study; truths: only these true backgrounds (each row's seeds, so its toys, stay the same, but the
+    coverage verdict of an envelope row depends on the number of envelope rows)."""
     jobs = [(t_idx, t_name, mu_true, label, toys, seed) for t_idx, t_name in enumerate(TRUTHS)
-            for mu_true in mus for label in procedures]
+            if t_name in truths for mu_true in mus for label in procedures]
     rows = []
     if workers > 1:
         from multiprocessing import get_context

@@ -13009,7 +13009,7 @@ a spread of z 1.4 times that of the reference (19% of redrawn tests passed for s
   The rows of `weak_supervision_tests.py` were not repeated in jn-5; the counted rows of its lane, a good chain and sculpting with the installed trainer, stand for them.
 - No recorded data and no detector simulation for `omnifold_train.py`, no use of its weights in a measurement, and no coverage study beyond one toy model. The runs after the last change of its verdict are unit tests; the studies ran before it.
 - No recorded sidebands, no network and no background template for `weak_supervision_tests.py`.
-- The pyhf half of the template check with real BDT scores passes on the cluster and never runs in CI, because no CI job has xgboost and pyhf together.
+- The pyhf half of the template check with real BDT scores passes on the cluster. The CI job `bdt-backend` has xgboost and pyhf together and runs it; that job has not run on GitHub with it yet.
 - The times and memory at 1,000,000 events and more are single measurements.
 
 Passing checks show software consistency, not physical validity.

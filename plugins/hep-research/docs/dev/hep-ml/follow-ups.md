@@ -76,7 +76,8 @@ Found before the release of 0.98.0; the state at FIX-9 (3c3d8e88f) comes from a 
 | `ml-assisted-inference.md` (hep-statistics) | "Report coverage as a function of the parameter" reads as if a correct posterior were nominal at every value of the parameter; see `sbi-training.md` (j) |
 | `uncertainty-and-calibration.md` | The Gaussian likelihood gives badly fitted regions ever less weight; the remedy with a factor sigma^(2 beta) is written in `lanes/p1/follow-ups.md`, with its source (p1) |
 | Behaviour cases | In all twelve decisions the user is wrong; cases with a sound proposal would measure needless objections (m1) |
-| CI | No job has xgboost and pyhf together, so the pyhf half of the template check never runs there (jn-2). The time of the jobs `bdt-backend` and `torch-backend` with the table packages was never measured on a runner (fix-7) |
+| CI | The job `bdt-backend` has xgboost and pyhf together now, so the pyhf half of the template check runs there (jn-2). The time of the jobs `bdt-backend` and `torch-backend` with the table packages was never measured on a runner (fix-7) |
+| `tools/check_ams_optional.py` | For a module stopped at its time limit it records only "timed out", so a random seed that the module printed is lost; `stopped_output()` of `run_all_checks.py` could be used (review CI3-m1) |
 | Long pages | Five pages of hep-ml are above the soft limit of 24 KB (warning only): `ml-analysis-training-and-data.md`, `robustness-and-distribution-shift.md`, `ml-analysis-decorrelation-and-systematics.md`, `detector-signal-ml.md`, `multivariate-analysis-bdt-nn.md` (t9) |
 | `examples/analysis-to-paper/` | The committed output was written by plugin 0.54.0 (a) |
 | Records of lanes | `broken_variants.py` of e, g, jn-2 and jn-3 replace texts that later units changed; the variants for the present code are in jn-2, jn-4, jn-3 and fix-7 |

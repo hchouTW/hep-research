@@ -170,7 +170,8 @@ Software checks establish contract consistency only, not physical validity.
 - `examples/analysis-to-paper/run.py --with-bdt` applies the BDT to simulated events that it was not trained on and writes templates of its score with a moved background scale to `bdt_templates/`. The default run is unchanged.
 - Behaviour evaluation: 24 cases on decisions in machine learning (12, each in English and Traditional Chinese). The user proposes a wrong step; the graders `json_answer` and `boosting_settings` check
   the answer. Graded offline only: **no model has answered them yet**.
-- CI: the required PyTorch and BDT jobs also install pyarrow, uproot and awkward, so their tests on Parquet and ROOT files run there; the time limits are 60 and 90 minutes.
+- CI: the required PyTorch and BDT jobs also install pyarrow, uproot and awkward, so their tests on Parquet and ROOT files run there; the BDT job has pyhf too. The time limits are 60 and 90 minutes.
+- CI: the long jobs run in parts, and `tests/tools/test_ci_time_budget.py` fails when a part is expected to need more than 30 minutes on a slow runner, computed from `tools/module_timings.json`.
 - hep-ml, **Changes of behavior for users of 0.99.2**. In addition, the scientific fixes above, NETWORK-SCORING-PRECISION to BDT-LATE-ROOT-BRANCH, change
   results. For users of a release before 0.98.0 the fixes of `train_bdt.py`, `domain_shift_report.py` and `compare_model_runs.py` listed under 0.98.0 do so too.
   - `scripts/train_bdt.py`, other numbers:

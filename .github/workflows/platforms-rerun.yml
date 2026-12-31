@@ -37,7 +37,7 @@ jobs:
           if [ "$age" -ge 48 ]; then echo "too old"; exit 0; fi
           lost=0
           while IFS=$'\t' read -r id name; do
-            [ "$name" = macos-complete ] && continue  # it only gathers the other jobs' records
+            case "$name" in macos-complete|windows-complete) continue ;; esac  # they only gather the other jobs' records
             if gh api "repos/$GH_REPO/check-runs/$id/annotations" -q '.[].message' | grep -q "not acquired by Runner"; then
               echo "no machine: $name"; lost=$((lost + 1))
             else

@@ -366,11 +366,50 @@ class ShardsOfTheWorkflows(unittest.TestCase):
             self.assertEqual(args, sel)
         self.assertEqual(len(re.findall(r'args: "--part static"', job)), 1)
 
+    def matrix(self, job, n):
+        """The matrix `shard: [1, ..., n]` of a job whose other shards go on after a failure."""
+        self.assertEqual(re.findall(r"        shard: \[([\d, ]+)\]", job), [", ".join(map(str, range(1, n + 1)))])
+        self.assertIn("fail-fast: false", job)
+
     def test_the_hostile_shards_are_complete_and_reconciled(self):
         job = self.job("hostile-paths")
-        n = self.shards(job, r'shard: "(\d+)/(\d+)", part: units')
-        self.assertEqual(re.findall(r" --shards (\d+)", self.job("hostile-paths-complete")), [str(n)])
+        self.shards(job, r'shard: "(\d+)/(\d+)", part: units')
         self.shards(job, r'shard: "(\d+)/(\d+)", part: ams-optional')
+        folder, gate = self.job("hostile-units"), self.job("checks-complete")
+        n = int(re.search(r'--shard "\$SHARD/(\d+)"', folder).group(1))
+        self.matrix(folder, n)
+        self.assertEqual(re.findall(r" --shards (\d+)", self.job("hostile-paths-complete")), [str(n)])
+        needs = re.search(r"needs: \[([^\]]+)\]", gate).group(1).split(", ")
+        self.assertLessEqual({"checks", "old-python", "hostile-paths", "hostile-units"}, set(needs))
+        self.assertIn("UNITS_EXPECTED: ${{ github.event_name == 'pull_request' && 'skipped' || 'success' }}", gate)
+        self.assertIn('test "$HOSTILE_UNITS" = "$UNITS_EXPECTED"', gate)
+
+    def test_the_gates_with_required_backends_are_complete_and_reconciled(self):
+        for workflow, gate, jobs in (("tests.yml", "backends-complete", ("torch-backend", "bdt-backend")),
+                                     ("statistics-validation.yml", "evidence-complete",
+                                      ("campaigns", "slow-evidence", "ledger-evidence"))):
+            text = self.job(gate, workflow)
+            self.assertIn(f"needs: [{', '.join(jobs)}]", text)
+            self.assertIn("if: ${{ always() }}", text)
+            expected = dict(re.findall(r'"([\w-]+) (\d+)(?: --from-ledger)?"', text))
+            self.assertEqual(set(expected), set(jobs))
+            for name in jobs:
+                with self.subTest(job=name):
+                    job = self.job(name, workflow)
+                    self.assertEqual(re.findall(r"--shard \$\{\{ matrix.shard \}\}/(\d+)", job), [expected[name]])
+                    self.matrix(job, int(expected[name]))
+                    self.assertIn(f"name: {name}-${{{{ matrix.shard }}}}\n", job)
+
+    def test_the_windows_parts_are_complete_and_reconciled(self):
+        job, gate = self.job("windows", "platforms.yml"), self.job("windows-complete", "platforms.yml")
+        n = int(re.search(r'--folder tests/contracts --shard "\$SHARD/(\d+)"', job).group(1))
+        self.matrix(job, n)
+        self.assertEqual(re.findall(r" --shards (\d+) --folder tests/contracts", gate), [str(n)])
+
+    def test_no_download_puts_the_records_of_several_jobs_into_one_folder(self):
+        """A record is named by the second in which its run ended: two shards that end together would overwrite each other."""
+        for path in WORKFLOWS.glob("*.yml"):
+            self.assertNotIn("merge-multiple", path.read_text(encoding="utf-8"), path.name)
 
     def test_the_optional_runs_have_every_shard(self):
         for name in ("optional-python", "optional-root"):
@@ -380,6 +419,9 @@ class ShardsOfTheWorkflows(unittest.TestCase):
             n = int(re.search(r"\|\| format\('--shard \{0\}/(\d+)', matrix.part\)", job).group(1))
             self.assertEqual([int(k) for k in listed.split(",")], list(range(1, n + 1)), name)
             self.assertIn("fail-fast: false", job)
+        listed = set(json.loads((TOOLS / "optional_modules.json").read_text(encoding="utf-8"))["extras"])
+        extras = re.search(r"extra: \[([^\]]+)\]", self.job("optional-python")).group(1).split(", ")
+        self.assertEqual(set(extras) | {"ROOT"}, listed)  # optional-selection expects a run of each
 
     def test_the_weekly_and_the_macos_shards_are_complete(self):
         latest = self.job("latest")

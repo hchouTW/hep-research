@@ -3405,6 +3405,18 @@
    ],
    "not_available": [],
    "full": false
+  },
+  {
+   "id": "test-modules",
+   "change": "a test module added, changed or removed: the expected time of the CI jobs",
+   "patterns": [
+    "tests/**/test_*.py"
+   ],
+   "checks": [
+    "tests.tools.test_ci_time_budget"
+   ],
+   "not_available": [],
+   "full": false
   }
  ]
 }

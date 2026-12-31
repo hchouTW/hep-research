@@ -2,7 +2,8 @@
 published-table tests run without HEP_SLOW_TESTS) passes without the flag, since no skip names a required backend,
 and fails with it; the report lists every skipped test. --allow-skip-reason: a skip meant for the backend's absence
 is allowed, any other skip naming the backend still fails. --from-ledger: the ledger's oracle nodes run one by one and
-each outcome is classified by the records' requires (environment error, unverified, does not hold, skipped)."""
+each outcome is classified by the records' requires (environment error, unverified, does not hold, skipped). --shard
+runs one part of the modules or nodes and --reconcile accepts only the complete, passing parts of one gate."""
 from __future__ import annotations
 
 import json
@@ -123,6 +124,78 @@ class FromLedgerTests(unittest.TestCase):
             package = {"sklearn": "scikit-learn"}.get(name, name)  # the import name is not the name to install
             self.assertIn(f'"{package}=={version}"', job)
         self.assertIn(f'"torch=={required["torch"]}"', (WORKFLOWS / "tests.yml").read_text(encoding="utf-8"))
+
+
+class ShardTests(unittest.TestCase):
+    MODULES = ["tests.tools.required_backend_fixture", "tests.tools.ledger_backend_fixture", MODULE]
+
+    def reports(self, folder, n=2):
+        """The reports of the n parts, run for real on three small modules."""
+        out = []
+        for k in range(1, n + 1):
+            path = Path(folder) / f"part-{k}" / "gate.json"
+            path.parent.mkdir()
+            run("--shard", f"{k}/{n}", "--out", str(path), "--allow-skip-reason", "json", module=",".join(self.MODULES))
+            out.append(json.loads(path.read_text(encoding="utf-8")))
+        return out
+
+    def test_the_parts_are_the_whole_list_and_a_defect_is_refused(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        from run_required_backends import digest, reconcile
+        with tempfile.TemporaryDirectory() as td:
+            made = self.reports(td)
+            ran = [m for r in made for m in r["unit_seconds"]]
+            self.assertEqual(sorted(ran), sorted(self.MODULES))
+            for r in made:  # the fixtures contain tests that fail on purpose
+                r.update(ok=True, problems=[], commit="c")
+            self.assertEqual(reconcile(made, 2, "c"), [])
+
+            def edited(change):
+                docs = json.loads(json.dumps(made))
+                change(docs)
+                return "; ".join(reconcile(docs, 2, "c"))
+
+            first = made[0]["plan"]["units"][0]
+            for change, message in (
+                    (lambda d: d.pop(0), "part 1/2: 0 reports"), (lambda d: d.append(d[0]), "part 1/2: 2 reports"),
+                    (lambda d: d[1].update(ok=False), "part 2/2 did not pass"),
+                    (lambda d: d[1].update(commit="other"), "commit other, not c"),
+                    (lambda d: d[1].update(required={"numpy": None}), "different requirements"),
+                    (lambda d: d[1]["options"].update(no_skips=True), "different options"),
+                    (lambda d: d[0]["unit_seconds"].pop(first), "what ran is not its plan"),
+                    (lambda d: (d[0]["plan"]["units"].remove(first), d[0]["unit_seconds"].pop(first)), f"{first} in no part"),
+                    (lambda d: (d[1]["plan"]["units"].append(first), d[1]["unit_seconds"].update({first: 1})),
+                     f"{first} in two parts"),
+                    (lambda d: d[1]["plan"].update(all_units=["x"], all_units_sha256=digest(["x"])), "same list and timings"),
+                    (lambda d: d[1].pop("plan"), "part 2/2: 0 reports")):
+                with self.subTest(message=message):
+                    self.assertIn(message, edited(change))
+
+            def command(*extra):
+                proc = subprocess.run([sys.executable, str(TOOL), "--reconcile", td, "--shards", "2", *extra], cwd=ROOT,
+                                      capture_output=True, text=True, timeout=300)
+                return proc.returncode, json.loads(proc.stdout)
+
+            for k, r in enumerate(made, 1):
+                (Path(td) / f"part-{k}" / "gate.json").write_text(json.dumps(r))
+            self.assertEqual(command("--sha", "c", "--modules", ",".join(self.MODULES))[0], 0)
+            code, rep = command("--folder", "tests/contracts")
+            self.assertEqual(code, 1)
+            self.assertIn("the parts split another list", rep["problems"][0])
+
+    def test_a_bad_shard_and_an_empty_folder_are_refused(self):
+        for extra in (["--modules", MODULE, "--shard", "3/2"], ["--modules", MODULE, "--shard", "x"],
+                      ["--folder", "release-manifests"], ["--reconcile", "tests/no-such-folder", "--shards", "2"]):
+            proc = subprocess.run([sys.executable, str(TOOL), "--require", "json", *extra], cwd=ROOT,
+                                  capture_output=True, text=True, timeout=300)
+            self.assertEqual(proc.returncode, 2, proc.stderr[-300:])
+
+    def test_the_tests_keep_the_callers_thread_settings(self):
+        """Importing the shard planner of run_all_checks.py must not set one BLAS thread for the tests run here."""
+        code = ("import os, sys; sys.path.insert(0, 'tools'); os.environ.pop('OMP_NUM_THREADS', None); "
+                "import run_required_backends as r; r._runner(); print(os.environ.get('OMP_NUM_THREADS'))")
+        proc = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=300)
+        self.assertEqual(proc.stdout.strip(), "None", proc.stderr[-300:])
 
 
 class VersionMatchTests(unittest.TestCase):
