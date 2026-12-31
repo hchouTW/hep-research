@@ -1,6 +1,7 @@
 """tools/reference_inventory.py: the committed inventory is current, a duplicated reference is
 listed as an overlapping pair, and --check fails when a reference is added."""
 import importlib.util
+import itertools
 import json
 import shutil
 import tempfile
@@ -45,6 +46,21 @@ class ReferenceInventoryTests(unittest.TestCase):
                 self.assertEqual(ri.main(["--check", "--json", str(out)]), 1)
             finally:
                 ri.ROOT = old
+
+    def test_citations_and_shared_shingles_equal_the_direct_search(self):
+        """Oracle: the definition itself, one search per name and text and one intersection per pair. The names include one
+        that ends another, one with .md inside, and texts that end in the middle of a name."""
+        names = {"fit.md", "unfit.md", "a.mdx.md", "notes-on-fit.md", "zz.md"}
+        texts = {"1": "see (references/unfit.md)", "2": "fit.md", "3": "FIT.md it.md", "4": "a.mdx.md and a.md", "5": "notes-on-fit.m",
+                 "6": "", "7": "xfit.mdfit.md\nnotes-on-fit.md.md", "8": "\u00e9fit.md"}
+        self.assertEqual(ri.citations(names, texts), {n: {f for f, t in texts.items() if n in t} for n in names})
+        sh = {k: ri.shingles(text) for k, text in {
+            "a": " ".join(f"w{i}" for i in range(40)), "b": " ".join(f"w{i}" for i in range(20, 60)),
+            "c": " ".join(f"w{i}" for i in range(35, 80)), "d": "short", "e": " ".join(f"v{i}" for i in range(30))}.items()}
+        shared = ri.shared_counts(sh)
+        for a, b in itertools.combinations(sh, 2):
+            self.assertEqual(shared[a, b], len(sh[a] & sh[b]), (a, b))
+        self.assertGreater(shared["a", "b"], 0)
 
 
 if __name__ == "__main__":
