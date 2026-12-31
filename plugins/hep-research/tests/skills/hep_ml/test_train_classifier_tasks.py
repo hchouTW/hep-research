@@ -537,8 +537,24 @@ class SignedReportTests(TrainerCase):
         mirrored = training_loop.regression_report(10 + x + noise, 10 + x, w, kind="difference")
         self.assertAlmostEqual(mirrored["response_median"], -report["response_median"], delta=1e-3)
 
+    def test_the_same_numbers_as_the_bdt_trainer(self):
+        """One rule for one quantity: response, resolution, outliers and RMSE of train_bdt.py for the same predictions."""
+        import bdt_evaluation
+        rng = np.random.default_rng(6)
+        truth = rng.uniform(1, 9, 4000)
+        pred, w = truth * rng.normal(1, 0.2, 4000), np.where(rng.random(4000) < 0.2, -1.0, 1.0) * rng.uniform(0.5, 1.5, 4000)
+        got, want = bdt_evaluation.regression_checks(np, pred, truth, w), training_loop.regression_report(pred, truth, w, kind="ratio")
+        for block in ("response_vs_truth", "response_vs_reco"):
+            self.assertEqual(len(got[block]), len(want[block]))
+            for a, b in zip(got[block], want[block]):
+                self.assertEqual(a["n"], b["n"])
+                np.testing.assert_allclose([a["response"], a["resolution"]], [b["response"], b["resolution"]], rtol=1e-12)
+        self.assertAlmostEqual(got["outlier_fraction"], want["outlier_fraction"], delta=1e-12)
+        metrics = training_loop.evaluate_regression(pred, truth, w, lambda p, t, v: ((p[:, 0] - t) ** 2 * v).sum() / v.abs().sum())
+        self.assertAlmostEqual(bdt_evaluation.weighted_rmse(np, pred, truth, w), metrics["rmse_weighted"], delta=1e-12)
+
     def test_quantiles_by_hand(self):
-        quantiles = training_loop._signed_quantiles
+        quantiles = training_loop.signed_quantiles
         # C = 1/8, 2/8, ..., 8/8: the usual quantiles, also with ties and with integer weights instead of repeated values
         self.assertEqual(quantiles(np.arange(8.0), np.ones(8), (0.16, 0.5, 0.84)), [1.0, 3.0, 6.0])
         self.assertEqual(quantiles(np.array([2.0, 1.0, 1.0, 3.0]), np.ones(4), (0.5,)), [1.0])

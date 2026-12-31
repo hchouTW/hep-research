@@ -5,13 +5,22 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
-- sci-fix SURROGATE-DOMAIN-ROUNDING (proposed S2; affected since 0.6.17): the training-domain check (`check_surrogate_domain.py`, `inference.py`, `train_emulator.py`, `waveform_regressor.py`) called usual events outside when they were
+**hep-ml:**
+- **sci-fix** SURROGATE-DOMAIN-ROUNDING (proposed S2; affected since 0.6.17): the training-domain check (`check_surrogate_domain.py`, `inference.py`, `train_emulator.py`, `waveform_regressor.py`) called usual events outside when they were
   stored in single precision and the features obey an exact relation (61% to 99.6% from 100 spreads off zero on), and events with few possible values when they were checked one by one (up to
   100%). A distance must now exceed its threshold by more than the rounding of the numbers of that event; `inference.py` takes their precision from the types of the columns, in a CSV file it is judged from the numbers (limits in the script's help).
   **Changed verdicts**: such events are inside. Stored models need no new fit; scores do not change.
-- robust-fix SURROGATE-DOMAIN-FEW-GROUPS (S4): when only one group can be held out (5 or fewer equal groups), the script says how many are needed instead of an IndexError, and
+- **robust-fix** SURROGATE-DOMAIN-FEW-GROUPS (S4): when only one group can be held out (5 or fewer equal groups), the script says how many are needed instead of an IndexError, and
   `train_classifier.py` goes on with the range check instead of a traceback. A training domain that holds only the ranges is now a warning in `run_summary.json` and in `inference.py`.
-- CI: the `ledger-evidence` job of `statistics-validation` installs and requires pyarrow 27.0.0, which two oracle tests of BDT-PARQUET-PART-TYPES need (the job
+- **sci-fix** `train_bdt.py`, regression with negative weights: the selection, RMSE, mean bias, response, resolution and outliers used |w|; they use the signed weights now, and a number that these do
+  not define is null, with a warning. Read earlier numbers as those of another mixture of events, and run again. A choice among hyperparameter points can change; with several points and no defined validation RMSE the run is refused.
+- **sci-fix** `hep_metrics.cell_resample` (`--negative-weights resample` of `train_bdt.py` and `train_classifier.py`): with several events at one point (integer features, flags), negative weights stayed and `cells_still_negative` was
+  0. A cell starts with its own event now, takes the largest weights of its point first, and leaves out events of weight 0 there, also below `--resample-max-cell`. Train again when `n_negative` was above 0. Samples without equal events do not change.
+- **sci-fix** `train_bdt.py`, working points: when the same share of the rows of every signal event passes, `background_efficiency_uncertainty_chosen_cut` was null for most numbers of rows per event (3, 7) and right for others (2).
+- **feat** `train_bdt.py`, regression: a warning when the choice of the hyperparameter point by the signed RMSE is noisy (fewer than 100 effective validation events).
+
+**Tests and CI:**
+- The `ledger-evidence` job of `statistics-validation` installs and requires pyarrow 27.0.0, which two oracle tests of BDT-PARQUET-PART-TYPES need (the job
   failed on the tag of 0.101.0 because they were skipped). The ledger names pyarrow for them, and a new test finds such a gap in pull requests. No tool changes.
 
 ## 0.101.0 (2026-12-31)

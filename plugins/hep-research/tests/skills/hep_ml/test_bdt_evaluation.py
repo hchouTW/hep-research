@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from fractions import Fraction
 from pathlib import Path
 from statistics import NormalDist
 
@@ -199,6 +200,51 @@ class Events(unittest.TestCase):
         found = point(score, label, np.ones(800), 0.5, np.concatenate([np.tile(np.arange(200), 2), np.arange(200, 600)]))
         self.assertAlmostEqual(found[UNCERTAINTIES[0]], 0, delta=1e-12)
         self.assertAlmostEqual(found[CHOSEN], found[FIXED], delta=1e-6)
+
+    @unittest.skipUnless(importlib.util.find_spec("scipy") is not None, "SciPy not installed")
+    def test_the_same_share_for_any_number_of_rows(self):
+        """One of k signal rows of every event passes: no sample moves the efficiency 1/k, so the error of a chosen cut is that of a given
+        one, the binomial error of the background (SciPy). In binary arithmetic 1 - k (1/k) is not always summed to 0."""
+        from scipy.stats import binom
+        for k in range(2, 14):
+            for spread in (0.0, 0.5):
+                with self.subTest(rows=k, spread=spread):
+                    rng = np.random.default_rng(k)
+                    signal = np.concatenate([rng.uniform(1, 2, 300), rng.uniform(-1, 0, 300 * (k - 1))])
+                    score, label = np.concatenate([signal, rng.normal(size=400)]), np.repeat([1, 0], [300 * k, 400])
+                    weight = np.concatenate([np.tile(np.exp(spread * rng.normal(size=300)), k), np.ones(400)])
+                    found = point(score, label, weight, 1 / k, np.concatenate([np.tile(np.arange(300), k), np.arange(300, 700)]))
+                    self.assertEqual(found["limitations"], [])
+                    self.assertAlmostEqual(found[CHOSEN], binom.std(400, found["background_efficiency"]) / 400, delta=1e-12)
+                    self.assertEqual(found[UNCERTAINTIES[0]], 0)
+
+    def test_one_event_with_another_share_counts(self):
+        """300 events of three rows; in one of them two rows pass: the signal efficiency has the error sqrt(sum (n - 3 e)^2) / 900."""
+        rng, passing = np.random.default_rng(3), np.zeros((300, 3), dtype=bool)
+        passing[:, 0] = passing[0, 1] = True
+        signal = np.where(passing, rng.uniform(1, 2, (300, 3)), rng.uniform(-1, 0, (300, 3))).ravel()
+        score, label = np.concatenate([signal, rng.normal(size=400)]), np.repeat([1, 0], [900, 400])
+        found = point(score, label, np.ones(1300), 301 / 900, np.concatenate([np.repeat(np.arange(300), 3), np.arange(300, 700)]))
+        expected = math.sqrt(float(299 * (1 - Fraction(301, 300)) ** 2 + (2 - Fraction(301, 300)) ** 2)) / 900
+        self.assertAlmostEqual(found[UNCERTAINTIES[0]] / expected, 1, delta=1e-9)
+
+    def test_a_target_at_a_step_has_no_single_error(self):
+        """Row weights that differ by 1e-10 put the efficiency of the passing group just above or below 1/3 at random, so a repeated choice
+        takes the last row before the step or the first one behind it. The error is null, and the reason names the step."""
+        cuts, silent = [], []
+        for seed in range(40):
+            rng = np.random.default_rng(seed)
+            signal = np.concatenate([rng.uniform(1, 2, 300), rng.uniform(-1, 0, 600)])
+            score, label = np.concatenate([signal, rng.normal(size=400)]), np.repeat([1, 0], [900, 400])
+            weight = np.concatenate([1 + 1e-10 * rng.normal(size=900), np.ones(400)])
+            found = point(score, label, weight, 1 / 3, np.concatenate([np.tile(np.arange(300), 3), np.arange(300, 700)]))
+            cuts.append(found["score_cut"])
+            if found[CHOSEN] is None:
+                silent += found["limitations"]
+        self.assertLess(min(cuts), 0)
+        self.assertGreater(max(cuts), 1)
+        self.assertGreater(len(silent), 20)
+        self.assertTrue(all("the target lies at a step" in text for text in silent), silent)
 
     def test_equal_keys_get_one_number(self):
         self.assertIsNone(bdt_evaluation.event_units(np, ["5", "9", "7"]))
@@ -655,7 +701,7 @@ class XgboostProgram(Program, unittest.TestCase):
 
 @unittest.skipUnless(HAS_NUMPY, "numpy not installed")
 class RegressionWithNegativeWeights(unittest.TestCase):
-    """A regression is evaluated with |w|; the run must say so, and when the signed weights give another mean bias."""
+    """A regression is evaluated with the signed weights; the run says when |w|, which most trainings use, gives another mean bias."""
 
     def sample(self, rng, rows=2000, shift=0.0, copies=1):
         """residual, weight, unit: 20% negative weights whose events have a mean residual that is higher by shift; every event copies times."""
@@ -674,8 +720,8 @@ class RegressionWithNegativeWeights(unittest.TestCase):
             spread = np.std([self.difference(*self.sample(rng, 1000, 1.0)[:2]) for _ in range(400)], ddof=1)
             residual, weight, unit = self.sample(rng, 1000, 1.0, copies)
             text = bdt_evaluation.signed_bias_warning(np, residual, weight, unit)
-            absolute, signed, difference, error = (float(v.rstrip("):;.")) for v in re.findall(r"[-+]?\d+\.?\d*(?:e-?\d+)?(?= \(mean_bias|"
-                                                   r" with the signed| \+- |\. Events)", text))
+            signed, absolute, difference, error = (float(v.rstrip("):;.")) for v in re.findall(r"[-+]?\d+\.?\d*(?:e-?\d+)?(?= \(mean_bias|"
+                                                   r" with \|| \+- |\. All)", text))
             self.assertAlmostEqual(absolute, np.average(residual, weights=np.abs(weight)), delta=1e-3)
             self.assertAlmostEqual(signed, (weight * residual).sum() / weight.sum(), delta=1e-3)
             self.assertAlmostEqual(difference, self.difference(residual, weight), delta=1e-3)
@@ -709,7 +755,7 @@ class RegressionWithNegativeWeights(unittest.TestCase):
 
     @unittest.skipUnless(HAS_XGB, "xgboost not installed")
     def test_the_run_says_which_weights_it_used(self):
-        """The target of the events with negative weights is shifted, which no feature shows; the numbers of the run stay those with |w|."""
+        """The target of the events with negative weights is shifted, which no feature shows; the numbers of the run are those with signed weights."""
         rng = np.random.default_rng(12)
         with tempfile.TemporaryDirectory() as folder:
             for shift in (0.0, 2.0):
@@ -718,23 +764,191 @@ class RegressionWithNegativeWeights(unittest.TestCase):
                           "energy": 2 * x + rng.normal(0, 0.1, 1500) + shift * negative}
                 code, out, run = train(folder, events, f"shift{shift:g}", label="energy", task="regression", objective="rmse", working_point_efficiencies=[])
                 self.assertEqual(code, 0, out)
-                self.assertFalse([w for w in out["warnings"] if "evaluation uses the signed weights" in w or "the classifier learns" in w])
-                self.assertEqual(len([w for w in out["warnings"] if "evaluation uses the absolute values of the weights" in w]), 1)
-                summary = json.loads((run / "run_summary.json").read_text())
-                self.assertEqual(summary["weights"]["evaluation"]["weights"], "absolute values of the physical weights")
                 with open(run / "scores.csv", newline="") as handle:
                     score = np.array([float(row["prediction"]) for row in csv.DictReader(handle)])
                 residual = score - events["energy"]
-                self.assertAlmostEqual(out["metrics"]["test"]["mean_bias"], residual.mean(), delta=1e-5)
-                self.assertAlmostEqual(out["metrics"]["test"]["mean_bias_signed_weights"], (events["w"] * residual).sum() / events["w"].sum(), delta=1e-5)
+                reported, signed = out["metrics"]["test"], np.average(residual, weights=events["w"])
+                self.assertAlmostEqual(reported["mean_bias"], signed, delta=1e-5)
+                square = np.average(residual ** 2, weights=events["w"])
+                self.assertEqual(reported["rmse"] is None, bool(square < 0))
+                if square >= 0:
+                    self.assertAlmostEqual(reported["rmse"], math.sqrt(square), delta=1e-5)
+                self.assertEqual(reported["mean_bias"], reported["mean_bias_signed_weights"])
+                self.assertFalse([w for w in out["warnings"] if "the classifier learns" in w])
+                self.assertEqual(len([w for w in out["warnings"] if "the regression learns" in w and w.endswith("evaluation uses the signed weights")]), 1)
+                summary = json.loads((run / "run_summary.json").read_text())
+                self.assertEqual(summary["weights"]["evaluation"]["weights"], "signed physical weights")
+                self.assertIn("signed physical weights", reported["evaluated_on"])
                 named = [w for w in out["warnings"] if "(mean_bias)" in w]
                 self.assertEqual(len(named), 1 if shift else 0, out["warnings"])
                 if shift:
-                    self.assertIn(f"{(events['w'] * residual).sum() / events['w'].sum():+.4g} with the signed weights", named[0])
+                    self.assertIn(f"{signed:+.4g} (mean_bias) with the signed weights", named[0])
 
     def test_a_classifier_keeps_its_text(self):
         import bdt_weights
         self.assertTrue(bdt_weights.negative_weight_warning("abs-train-signed-eval", 3).endswith("evaluation uses the signed weights"))
+
+
+def released_checks(pred, truth, w, bins=10):
+    """The numbers of regression_checks up to release 0.101.0, for weights without a negative one."""
+    def quantile(v, ww, q):
+        o = np.argsort(v, kind="mergesort")
+        c = np.cumsum(ww[o]) / ww.sum()
+        return float(v[o][min(int(np.searchsorted(c, q)), len(v) - 1)])
+
+    def binned(var):
+        edges, rows = np.unique(np.quantile(var, np.linspace(0, 1, bins + 1))), []
+        for lo, hi in zip(edges[:-1], edges[1:]):
+            m = (var >= lo) & ((var < hi) | (hi == edges[-1]))
+            if m.sum() >= 5:
+                rows.append({"low": float(lo), "high": float(hi), "n": int(m.sum()), "response": quantile(ratio[m], aw[m], 0.5),
+                             "resolution": 0.5 * (quantile(ratio[m], aw[m], 0.84) - quantile(ratio[m], aw[m], 0.16))})
+        return rows
+    ok = truth != 0
+    ratio, aw = pred[ok] / truth[ok], np.abs(w[ok])
+    med, res = quantile(ratio, aw, 0.5), 0.5 * (quantile(ratio, aw, 0.84) - quantile(ratio, aw, 0.16))
+    return {"response_vs_truth": binned(truth[ok]), "response_vs_reco": binned(pred[ok]),
+            "outlier_fraction": float(aw[np.abs(ratio - med) > 5 * res].sum() / aw.sum()) if res > 0 else 0.0}
+
+
+@unittest.skipUnless(HAS_NUMPY, "numpy not installed")
+class SignedRegressionMetrics(unittest.TestCase):
+    """RMSE, response, resolution and outliers with signed weights. Oracles: a density known in closed form; an event and its
+    copy of opposite weight cancel; the released function where no weight is negative."""
+
+    def numbers(self, pred, truth, w, bins=1):
+        checks = bdt_evaluation.regression_checks(np, pred, truth, w, bins)
+        row = checks["response_vs_truth"][0]
+        return [bdt_evaluation.weighted_rmse(np, pred, truth, w), bdt_evaluation.signed_mean_bias(np, pred - truth, w),
+                row["response"], row["resolution"], checks["outlier_fraction"]]
+
+    @unittest.skipUnless(importlib.util.find_spec("scipy") is not None, "SciPy not installed")
+    def test_a_density_known_in_closed_form(self):
+        """0.6 N(0, 1) + 0.2 N(1.5, 0.5) - 0.2 N(1.5, 0.5): the signed density of the relative residual is N(0, 1)/10. Quantiles from SciPy."""
+        from scipy.stats import norm
+        rng = np.random.default_rng(3)
+        u, size = rng.random(200000), 200000
+        noise = np.where(u < 0.6, rng.normal(size=size), rng.normal(1.5, 0.5, size))
+        w = np.where(u < 0.8, 1.0, -1.0)
+        truth = rng.uniform(20, 60, size)
+        checks = bdt_evaluation.regression_checks(np, truth * (1 + 0.1 * noise), truth, w, 4)
+        rows = checks["response_vs_truth"]
+        self.assertEqual(len(rows), 4)
+        for row in rows:  # n_eff 18,000: error of the median 0.0012, twice that for the local negative weights
+            self.assertAlmostEqual(row["response"], 1 + 0.1 * norm.ppf(0.5), delta=0.01)
+            self.assertAlmostEqual(row["resolution"], 0.05 * (norm.ppf(0.84) - norm.ppf(0.16)), delta=0.01)
+        self.assertLess(abs(checks["outlier_fraction"]), 1e-3)
+        self.assertAlmostEqual(bdt_evaluation.weighted_rmse(np, 7 + noise, np.full(size, 7.0), w), 1.0, delta=0.03)
+        self.assertIn("signed weights", checks["definition"])
+
+    def test_an_event_and_its_copy_of_opposite_weight_change_nothing(self):
+        rng = np.random.default_rng(4)
+        for _ in range(20):
+            truth, extra = rng.uniform(1, 2, 400), rng.uniform(1, 2, 60)
+            pred, wrong = truth * rng.normal(1, 0.1, 400), extra * rng.normal(1.6, 0.1, 60)
+            w = np.ones(400)
+            want = self.numbers(pred, truth, w)
+            got = self.numbers(np.concatenate([pred, wrong, wrong]), np.concatenate([truth, extra, extra]), np.concatenate([w, np.ones(60), -np.ones(60)]))
+            np.testing.assert_allclose(got, want, rtol=1e-12, atol=1e-12)
+
+    def test_no_change_without_negative_weights(self):
+        """Equal to the last bit, also with ties, zeros, few events per bin and very small weights."""
+        rng = np.random.default_rng(5)
+        for rows, scale in ((40, 1.0), (60, 1e-200), (3000, 1.0)):
+            truth = np.round(rng.normal(3, 2, rows), 1)
+            pred = np.round(truth * rng.normal(1, 0.2, rows), 2)
+            for w in (np.ones(rows), scale * rng.lognormal(0, 1, rows), scale * np.where(rng.random(rows) < 0.3, 0.0, 1.0)):
+                got, want = bdt_evaluation.regression_checks(np, pred, truth, w), released_checks(pred, truth, w)
+                self.assertEqual({key: got[key] for key in want}, want)
+                self.assertEqual(bdt_evaluation.weighted_rmse(np, pred, truth, w), math.sqrt(np.sum(w * (pred - truth) ** 2) / np.sum(w)))
+
+    def test_numbers_that_are_not_defined_are_null(self):
+        truth, one = np.linspace(1, 2, 40), np.ones(40)
+        pred, w = truth * (1 + np.linspace(-0.1, 0.1, 40)), one.copy()
+        self.assertEqual(self.numbers(pred, truth, -one), [None] * 5)
+        w[20:] = -1.0  # the sum is 0
+        self.assertEqual(self.numbers(pred, truth, w), [None] * 5)
+        w[20:] = [-1.0] * 15 + [1.0] * 5  # n_eff = 10^2 / 40 = 2.5: a median, no 16% quantile
+        _, _, response, resolution, outliers = self.numbers(pred, truth, w)
+        self.assertIsNotNone(response)
+        self.assertEqual((resolution, outliers), (None, None))
+        far, w = pred.copy(), one.copy()
+        far[0], w[0] = 9.0, -1.0  # one event of negative weight far away: a negative mean square
+        self.assertIsNone(bdt_evaluation.weighted_rmse(np, far, truth, w))
+        self.assertIsNotNone(bdt_evaluation.signed_mean_bias(np, far - truth, w))
+
+    def test_the_validation_rmse_for_every_sign_pattern(self):
+        """All 256 signs of eight weights, in rational arithmetic: the root of sum(w r^2) / sum(w), where both sums allow it.
+        Negative control: the released rule, |w|, misses the exact value for nearly every pattern with a negative sign."""
+        absolute = math.sqrt(Fraction(1 * 9 + 2 * 1 + 3 * 4 + 5 * 4 + 6 * 1 + 7 * 16 + 9 * 1, 37))
+        agree = 0
+        size, residual = [1, 2, 3, 4, 5, 6, 7, 9], [3, -1, 2, 0, -2, 1, 4, -1]
+        every, undefined = np.ones(8, dtype=bool), 0
+        for signs in itertools.product((1, -1), repeat=8):
+            w = [s * v for s, v in zip(signs, size)]
+            state = {"np": np, "cfg": {"objective": "rmse"}, "y": np.zeros(8), "w": np.array(w, dtype=float), "regression": True, "fold": np.zeros(8),
+                     "validation_rows": [every], "used_in_training": every, "fold_weights": [np.array(size, dtype=float)]}
+            got = bdt_evaluation.validation_objective(state, 0, np.array(residual, dtype=float))
+            net = sum(map(Fraction, w))
+            square = sum(Fraction(a) * b * b for a, b in zip(w, residual)) / net if net else Fraction(-1)
+            if net > 0 and square >= 0:
+                self.assertAlmostEqual(got, -math.sqrt(square), delta=1e-14, msg=str(w))
+                agree += abs(absolute - math.sqrt(square)) < 1e-9
+            else:
+                undefined += 1
+                self.assertFalse(math.isfinite(got), w)
+        self.assertGreater(undefined, 100)
+        self.assertLess(agree, 5)  # one of them has no negative sign
+
+    def test_the_warning_of_a_noisy_choice(self):
+        """500 validation events: with 45% weights of -1 they count as 5, with 20% as 180. Without negative weights there is no warning."""
+        def warning(negative, regression=True, rows=500):
+            fold = np.arange(rows) // 100 % 2
+            state = {"np": np, "w": np.where(np.arange(rows) % 100 < negative, -1.0, 1.0), "regression": regression, "fold": fold, "n_folds": 2,
+                     "validation_rows": [fold == 1, fold == 0], "used_in_training": np.ones(rows, dtype=bool)}
+            return bdt_evaluation.noisy_choice_warning(state)
+        self.assertIn("500 validation events count as 5 effective ones", warning(45))
+        self.assertIsNone(warning(20))
+        self.assertIsNone(warning(45, regression=False))
+        self.assertIsNone(warning(0, rows=20))
+
+    def test_the_selection_uses_the_signed_weights(self):
+        """Two constant predictions: the signed mean of the target is 0, the mean with |w| is 1."""
+        y = np.array([0.0] * 60 + [2.0] * 20 + [2.0] * 20)
+        w = np.array([1.0] * 80 + [-1.0] * 20)
+        every = np.ones(100, dtype=bool)
+        state = {"np": np, "cfg": {"objective": "rmse"}, "y": y, "w": w, "regression": True, "fold": np.zeros(100), "validation_rows": [every],
+                 "used_in_training": every, "fold_weights": [np.abs(w)]}
+
+        def objective(value):
+            return bdt_evaluation.validation_objective(state, 0, np.full(100, value))
+        self.assertGreater(objective(0.0), objective(0.8))
+        self.assertAlmostEqual(objective(0.8), -0.8, delta=1e-12)
+        state["y"] = np.where(w < 0, 9.0, y)
+        self.assertEqual(objective(0.0), -math.inf)
+        state["w"] = -np.abs(w)
+        self.assertTrue(math.isnan(objective(0.0)))
+
+    @unittest.skipUnless(HAS_XGB, "xgboost not installed")
+    def test_a_run_whose_rmse_is_not_defined(self):
+        """Far targets with negative weights: null and a warning with one point, a refusal when there is a point to choose."""
+        rng = np.random.default_rng(13)
+        x, negative = rng.uniform(0, 4, 900), rng.random(900) < 0.2
+        events = {"event": np.arange(900), "f0": x, "f1": rng.normal(size=900), "w": np.where(negative, -1.0, 1.0), "energy": 2 + x + 40.0 * negative}
+        common = {"label": "energy", "task": "regression", "objective": "rmse", "working_point_efficiencies": []}
+        with tempfile.TemporaryDirectory() as folder:
+            code, out, run = train(folder, events, **common)
+            self.assertEqual((code, out["status"]), (0, "ok"), out)
+            self.assertIsNone(out["metrics"]["test"]["rmse"])
+            self.assertIsNone(out["hyperparameters"]["mean_objective"])
+            self.assertIsNotNone(out["metrics"]["test"]["mean_bias"])
+            self.assertTrue(any("do not define these numbers" in w and "rmse" in w for w in out["warnings"]), out["warnings"])
+            self.assertTrue(any("validation RMSE is not defined" in w for w in out["warnings"]), out["warnings"])
+            json.loads((run / "run_summary.json").read_text(), parse_constant=self.fail)
+            code, out, _ = train(folder, events, "two", hyperparameters={"max_depth": [2, 3], "learning_rate": [0.3], "n_estimators": [10]}, **common)
+            self.assertEqual((code, out["status"]), (2, "rejected"))
+            self.assertIn("the mean square is negative", out["error"])
+            self.assertIn("a run with one hyperparameter point works", out["error"])
 
 
 @unittest.skipUnless(HAS_NUMPY, "numpy not installed")

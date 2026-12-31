@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 46,
-   "bytes": 414127,
+   "bytes": 414630,
    "uncited": 0
   },
   "hep-review": {
@@ -4705,8 +4705,8 @@
   {
    "path": "skills/hep-ml/references/data-strategy.md",
    "owner": "hep-ml",
-   "bytes": 23205,
-   "lines": 283,
+   "bytes": 22980,
+   "lines": 282,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/deep-learning-guide.md",
@@ -5117,8 +5117,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 38539,
-   "lines": 432,
+   "bytes": 39267,
+   "lines": 443,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",

@@ -160,11 +160,22 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
   positive plus negative density), `drop` (from training only, which learns the positive-weight density) or `resample`. `abs-train-signed-eval` and `drop`
   distort the learned density where negative weights matter, so either is acceptable only when you show the effect
   against a signed-weight or resampled training ([ml-analysis-weights.md](ml-analysis-weights.md), "Negative weights",
-  options 3 and 4); with negative weights present the run output warns. Yields, metrics and working points of a
-  classifier always use the signed physical weights. The metrics of a regression use |w| (RMSE, mean bias, response, resolution, outliers): with
-  negative weights they describe another mixture of events than the physical one. `mean_bias_signed_weights` stands beside `mean_bias` in every regression, and a warning names both when they differ
-  beyond their statistical precision. With about 10 or fewer events of negative weight the warning can miss any difference, because their number itself fluctuates: compare the two values there. The run records the negative fraction and sum and keeps training and physical weights
+  options 3 and 4); with negative weights present the run output warns. Yields, metrics and working points
+  always use the signed physical weights, those of a regression too (RMSE, mean bias, response, resolution, outliers; up to release 0.101.0 they used |w|, which
+  describes another mixture of events). A number that signed weights do not define is null, with a warning: an RMSE whose mean square is negative, or a quantile in
+  a bin with too few effective events. Only the overtraining distance and the mass sculpting use |w|. A warning names the mean bias with |w| when it differs beyond the statistical
+  precision; with about 10 or fewer events of negative weight it can miss any difference, because their number itself fluctuates. The run records the negative fraction and sum and keeps training and physical weights
   apart. `resample` keeps positive weights without |w| (see "Resampled training weights and user-supplied folds").
+  **The choice of a regression point by the signed RMSE is noisy with many negative weights,** because n_eff = (Σw)² / Σw² of the validation events gets small. In 1,000 toys with
+  three models of residual spread 1, 1.05 and 1.20 (weights ±1, the same residuals for all events) the best one was chosen in:
+
+  | Validation events | 20% negative | 35% | 45% |
+  |---|---|---|---|
+  | 500 | 98% (n_eff 180) | 83% (45) | 49% (5) |
+  | 5,000 | 100% (1,800) | 100% (450) | 85% (50) |
+
+  The output warns below n_eff = 100, added over the folds. |w| chooses more steadily, but for another mixture of events. Use more events, or fix the point
+  beforehand, for example on a sample without negative weights.
 - **Scale of the training weights.** Both backends compare weight sums with absolute limits (XGBoost `min_child_weight`,
   default 1; scikit-learn a fixed summed hessian of 10^-3), so small physical weights would stop every split. The
   training weights of each fold are therefore divided by their mean |w| (`training_weight_scale: mean-one`, the
@@ -318,8 +329,8 @@ positive plus negative and `drop` the positive one.
 - Missing values are refused unless `resample_missing` declares them, for example `{"dEdx": {"fill": 1.0, "indicator_distance": 5}}`:
   the value used in the distance, and how far, in units of the scale, an event with the feature lies from one without. The BDT itself still
   sees the missing value.
-- The run ends as `incomplete` when a negative weight is left: the class has a negative sum in some part, or events with
-  a negative weight have exact copies in feature space. For the validation part this holds only with early stopping, since
+- The run ends as `incomplete` when a negative weight is left: the class has a negative sum in some
+  part. For the validation part this holds only with early stopping, since
   nothing else reads these weights. The output gives, per fold, part and class, the number and sizes of
   the cells. A cell of hundreds of events averages over a wide region: compare its extent with the structures the classifier
   should learn.

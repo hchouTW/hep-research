@@ -13360,4 +13360,85 @@ Parent `30cef29df`, fix `1213e4b41`, corrected after a review in `660c99d93`; th
 
 1, 2, 3 and 5 equal groups are refused with a message, 6 and 10 work with the default fraction of 0.2, 3 with 0.4.
 
+## BDT-REGRESSION-SIGNED-WEIGHTS (2026-12-31, E6): sci-fix, train_bdt.py, regression with negative weights
+
+Parent `30cef29df`, fix `04b802be5`, follow-up `d2d0c6fa4` (tests). SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_a_density_known_in_closed_form` | analytic | fail (AssertionError: 1.0787 != 1.0 within 0.01) | pass | no | E6 |
+| `tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_the_validation_rmse_for_every_sign_pattern` | exhaustive | fail (AssertionError: -2.1435 != -2.8284 for the weights 1, 2, 3, 4, 5, 6, 7, -9) | pass | no | E6 |
+| `tests/skills/hep_ml/test_bdt_evaluation.py::RegressionWithNegativeWeights::test_the_run_says_which_weights_it_used` | independent-implementation | fail (AssertionError: the mean bias -0.006035 != -0.007380 (numpy.average) within 1e-05) | pass | no | E6 |
+| `tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_an_event_and_its_copy_of_opposite_weight_change_nothing` | invariant | fail (AssertionError: the numbers differ) | pass | no | E6 |
+
+- mutant (revert), rmse with |w|: killed by 1 test(s)
+- mutant (revert), mean bias with |w|: killed by 1 test(s)
+- mutant (revert), selection with |w|: killed by 1 test(s)
+- mutant (revert), response with |w|: killed by 2 test(s)
+- mutant (other), outliers with |w|: killed by 1 test(s)
+- mutant (other), no check of the net weight: killed by 1 test(s)
+- mutant (other), a negative mean square is 0: killed by 1 test(s)
+
+Present since the regression exists (3398e5c32, 0.14.0), up to 0.101.0. Toy with 20% weights of -1, before and after:
+
+| Number | Before | After | Known |
+|---|---|---|---|
+| Median response of an exact prediction, first and last bin | 0.928, 0.930 | 1.000, 1.000 | 1 |
+| Mean bias of a trained model, share of the mean target | 0.0% | 5.9% | 5.9% from `scores.csv` |
+| RMSE of this model | 4.64 | 4.89 | - |
+
+The model is the same, because the run had one hyperparameter point. Without negative weights the numbers are equal to the last bit; the texts `evaluated_on`, `weights.evaluation.weights`, `definition` and the note on the overtraining
+distance differ. With negative weights a run can end in another way: a grid of several points without a defined validation RMSE is refused, where |w| gave a choice. The choice of a point is
+noisy with many negative weights (`docs/dev/hep-ml/lanes/fix-11/studies/noise_of_the_choice.py`, numbers on the page of the BDT); the output warns below 100 effective validation events. Not shown: how often the choice changes in an analysis.
+
+Passing checks show software consistency, not physical validity.
+
+## CELL-RESAMPLE-EQUAL-EVENTS (2026-12-31, E6): sci-fix, hep_metrics.cell_resample, several events at one point
+
+Parent `30cef29df`, fix `5fcd314fc`, tests in the same commit. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_every_small_sample_at_two_points` | exhaustive | fail (AssertionError: -1.0 not greater than -1e-12 for five weights of 1 and one of -1 at one point) | pass | no | E6 |
+| `tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_equation_2_2_among_equal_events` | published | fail (AssertionError: weights -1, 3 at one point instead of 0.5, 1.5) | pass | no | E6 |
+| `tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_points_with_a_positive_sum_keep_it` | invariant | fail (AssertionError: -1.0993 not greater than -1e-12) | pass | no | E6 |
+| `tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_a_limit_of_the_cell_among_equal_events` | behavioral | fail (AssertionError: -1.0 not greater than -1e-12) | pass | no | E6 |
+| `tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_equal_events_by_hand` | behavioral | fail (AssertionError: weights -1, 1 instead of 0, 0) | pass | no | E6 |
+
+- mutant (revert), the released cells: killed by 5 test(s)
+- mutant (other), the smallest weight first: killed by 5 test(s)
+- mutant (other), events of a cell do not come back: killed by 1 test(s)
+- mutant (other), entries that are out of date count: killed by 1 test(s)
+- mutant (other), equal events are not looked for: killed by 2 test(s)
+
+Present since the function exists (ef5d068f, 0.10.0), up to 0.101.0. 20,000 events, 15% weights of -1, negative weights left:
+
+| Features | Limit of the cell | Before | After |
+|---|---|---|---|
+| 4 integers | none | 3,071 of 3,102 | 0 |
+| 2 flags, `training_weights` of the network trainer | 200 (its default) | 3,029 of 3,029 | 0 |
+| 3 continuous | none | 0 | 0 |
+
+`cells_still_negative` was 0 before. Two flags took 0.5 s for 80,000 events and 0.7 s for 200,000 (three normal features: 1.1 s and 2.8 s; one core). The order of the cells among equal events is that of the test reference `largest_first`, a full sort
+per cell. The k-d tree and the blocks give the same bytes. Without equal events, also with points at equal distance, weights and report are those of the released function to the last bit. With 45% negative weights in 3 continuous
+features and the limit of 200 a few stay (42 of 9,082), as before. A class with a negative sum and no limit takes a time that grows as the square of the events, with and without equal events
+(two flags, 60% weights of -1: 20,000 events 29 s; with the limit of 200 1.5 s). Not shown: the effect on a trained classifier.
+
+Passing checks show software consistency, not physical validity.
+
+## BDT-CHOSEN-CUT-EQUAL-SHARES (2026-12-31, E6): sci-fix, working points when every signal event passes with the same share
+
+Parent `d099a6b97`, fix `5ca3135a0`, tests in the same commit. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_bdt_evaluation.py::Events::test_the_same_share_for_any_number_of_rows` | independent-implementation | fail (AssertionError: 20 of 24 cases: the limitations name a choice that jumps between a few cuts, != []) | pass | no | E6 |
+
+- mutant (revert), a signal error of 1e-18 is an error: killed by 1 test(s)
+
+Finding of FIX-12. Released in 0.101.0 only. One of k signal rows of each of 300 events passes, 400 background rows: for k from 2 to 13 with equal and with spread weights 20 of 24 cases gave null before, all give the binomial error now.
+When one event has another share, the signal efficiency keeps its error (`test_one_event_with_another_share_counts`, passes before and after). When the row weights of an event differ, the error is null in part of the toys (75% of 1,000 at relative differences of 1e-10,
+52% from 6e-8 to 1e-2, none at 0.1) and otherwise about 0.2. Neither is wrong: in 200 toys the chosen cut lay on both sides of the step, with a spread of the
+background efficiency of 0.15 to 0.17, against 0.02 for a given cut. The reason names this case now (`test_a_target_at_a_step_has_no_single_error`).
+
 Passing checks show software consistency, not physical validity.
