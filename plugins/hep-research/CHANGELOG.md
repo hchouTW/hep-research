@@ -85,10 +85,15 @@ Software checks establish contract consistency only, not physical validity.
   samples of the tests the scores differed by up to 0.16 for a run of `train_bdt.py` and 0.26 for a small model. Models without early stopping are exported as before. The output field `rounds` gives the numbers.
   Export such models again. Not run: conversion by the real onnxmltools and ROOT packages, which were not installed; stand-ins check which model they are given.
 - sci-fix SURROGATE-DOMAIN-UNITS (S2, advisory SFA-2026-217; affected since 0.6.17, the network trainer and `inference.py` since 0.10.0): the training-domain check of
-  `check_surrogate_domain.py`, `train_classifier.py`, `train_emulator.py`, `waveform_regressor.py` and `inference.py` does not depend on the units of the features. Before, one feature with a large spread (an energy in MeV, about
-  1e5 times the spread of the others) hid the correlations of all the others, and a feature that is small in its unit counted as constant, so points far outside the training were `inside`, without a message.
-  **Changed verdicts**: new models with features of very different spread; with similar spreads verdicts stay and distances agree within rounding. New `warnings` name the features in an exact relation. A checkpoint
-  or emulator of an earlier version keeps its verdicts, because its thresholds belong to its axes, and gives a warning that names the features to which it is nearly blind: train again then.
+  `check_surrogate_domain.py`, `train_classifier.py` and `inference.py` does not depend on the units of the features. Before, one feature with a large spread (an energy in MeV, more than about
+  1e5 times the spread of the others) hid the correlations of all the others, and a feature whose values differ by less than 1e-12 in its unit counted as constant, so points far outside the training were `inside`, without a message.
+  `train_emulator.py` uses the same check on coordinates of a unit cube, so units played no part there. **Changed verdicts**, new models only:
+  - features of very different spread. With similar spreads verdicts stay and distances agree within rounding.
+  - constant features: a query may differ by 2.5e-7 of the size of the constant (a few roundings in single precision); before, by 1e-9 of it, or by 1e-9 when the constant is below 1. So a constant such as 5.1 that is stored in single
+    precision on one side only is no longer `outside`; a small constant with another value (3.2e-19 for 1.6e-19) is now, and so is every value but 0 for a feature that is 0 in all training points.
+
+  New `warnings` name the features in an exact relation, and a feature in which one training point makes more than 99% of the variance: such a value hides what is unusual in the feature. A checkpoint of an earlier version keeps its
+  verdicts, because its thresholds belong to its axes. If one feature hides others there, a warning names them with the change that is not seen: train again then.
 - sci-fix BEST-OF-N-LOWER-IS-BETTER (S1, advisory SFA-2026-218; affected since 0.3.0): `best_of_n_difference` of `compare_model_runs.py` compares the smallest scores with `--lower-is-better`; it compared the
   largest, so the worst ones. **Changed results**: this field and the remark on best-of-N; verdict, interval and p-value did not use it.
 - sci-fix BDT-MARKER-SINGLE-PRECISION and BDT-MARKER-LIST-IGNORED (S1, advisory SFA-2026-219; affected since 0.14.0): `train_bdt.py` takes a declared marker such as -999.1 as missing in a single-precision column

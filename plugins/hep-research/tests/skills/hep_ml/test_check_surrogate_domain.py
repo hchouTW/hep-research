@@ -10,6 +10,7 @@ a diagnostic unless --box-strict, and thresholds are calibrated quantiles, which
 import contextlib
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -266,6 +267,49 @@ class UnitsOfTheFeatures(unittest.TestCase):
         self.assertEqual(rep["constant_features"], ["charge"])
         self.assertEqual([q["status"] for q in rep["queries"]], ["inside", "outside", "outside"])
 
+    def test_a_constant_in_the_other_precision(self):
+        """Rounding a constant to single precision is no other value: training in double and queries in single precision, and the reverse."""
+        rng = np.random.default_rng(31)
+        x, queries = rng.normal(size=(300, 2)), rng.normal(size=(40, 2)) / 4
+        for constant in (0.05, 0.3, 5.1, 1.1e4 + 0.1, 2e5 / 3, 1.6e-19, -0.7, 1e-37):
+            single = float(np.float32(constant))
+            self.assertNotEqual(single, constant)
+            for stored, given in ((constant, single), (single, constant)):
+                model = csd.DomainModel.fit(np.column_stack([x, np.full(300, stored)]))
+                found, reasons = model.classify(np.column_stack([queries, np.full(40, given)]))
+                self.assertNotIn("a feature constant in training has another value", sum(reasons, []), constant)
+                self.assertGreater(found.count("inside"), 30)
+                changed, _ = model.classify(np.column_stack([queries, np.full(40, given * (1 + 1e-6))]))
+                self.assertEqual(set(changed), {"outside"}, constant)
+
+    def test_a_feature_that_is_zero_in_training_has_no_size(self):
+        """No unit can be assumed, so every value but 0 is another value."""
+        x = np.random.default_rng(32).normal(size=(300, 2))
+        model = csd.DomainModel.fit(np.column_stack([x, np.zeros(300)]))
+        self.assertEqual(model.classify([[0, 0, 0.0], [0, 0, -0.0], [0, 0, 1e-300], [0, 0, 1.0]])[0], ["inside", "inside", "outside", "outside"])
+
+    def test_one_extreme_training_value_is_named(self):
+        """It hides a query at 50 usual spreads. By construction no other sample here has a point with 99% of a variance."""
+        rng = np.random.default_rng(33)
+        x = rng.normal(size=(2000, 3)) * [1.0, 1e6, 1e-9]
+        query = [[0.0, 5e7, 0.0]]
+        clean = csd.DomainModel.fit(x)
+        self.assertEqual((clean.classify(query)[0], clean.warnings("abc")), (["outside"], []))
+        fitted = np.random.default_rng(0).permutation(2000)[400]  # the documented split: 20% held out, seed 0
+        for size in (1e3, 1e5, 1e12):
+            spoiled = x.copy()
+            spoiled[fitted, 1] = size * 1e6
+            model = csd.DomainModel.fit(spoiled)
+            again = csd.DomainModel.from_dict(json.loads(json.dumps(model.to_dict(), allow_nan=False)))
+            (text,), (stored,) = model.warnings("abc"), again.warnings("abc")
+            self.assertEqual(text, stored)
+            self.assertIn("one training point makes more than 99% of the variance of 'b':", text)
+        self.assertEqual(model.classify(query)[0], ["inside"])
+        spoiled[fitted, 1] = 1e8  # 100 spreads: the feature is still looked at
+        self.assertEqual(csd.DomainModel.fit(spoiled).warnings("abc"), [])
+        usual = np.column_stack([rng.exponential(size=2000), rng.random(2000) < 0.01, rng.poisson(0.01, 2000), rng.lognormal(0, 1, 2000)])
+        self.assertEqual(csd.DomainModel.fit(usual).warnings("abcd"), [])
+
     def test_dropped_directions_are_named(self):
         """Exact relations: a + b = c, and e = 2 d in another unit. f is free, g is constant."""
         rng = np.random.default_rng(12)
@@ -287,7 +331,7 @@ class RecordsOfEarlierVersions(unittest.TestCase):
     """Domain models stored by release 0.99.1, whose axes are in the units of the table."""
 
     def test_they_keep_their_verdicts_and_say_what_they_do_not_see(self):
-        blind = {"similar-spreads": [], "energy-in-small-units": ["'a', 'b'"], "length-in-large-units": ["'length'"]}
+        blind = {"similar-spreads": [], "energy-in-small-units": [r"'a' \S+, 'b' \S+\."], "length-in-large-units": [r"'length' 1e-09\."]}
         for name, case in json.loads(RELEASED.read_text())["cases"].items():
             with self.subTest(name):
                 model = csd.DomainModel.from_dict(case["record"])
@@ -298,10 +342,56 @@ class RecordsOfEarlierVersions(unittest.TestCase):
                 texts = model.warnings(case["features"])
                 self.assertEqual(len(texts), len(blind[name]))
                 for text, features in zip(texts, blind[name]):
-                    self.assertIn(f"nearly blind to {features}", text)
+                    self.assertRegex(text, f"of up to {features} Where")
                     self.assertIn("earlier version", text)
                     self.assertNotIn("'energy'", text)
                 self.assertEqual(model.to_dict(), case["record"])  # stored again, it is still a record of the earlier kind
+
+    @staticmethod
+    def earlier(x):
+        """The record that release 0.99.1 made of these points: the same method with the axes in the units of the table."""
+        model = csd.DomainModel.fit(x)
+        white = model.white
+        values, axes = np.linalg.eigh(np.cov(x[np.random.default_rng(0).permutation(len(x))[len(x) // 5:]], rowvar=False))
+        keep = values > 1e-10 * values.max()
+        white.basis, white.null, white.spread, white.alone = axes[:, keep] / np.sqrt(values[keep]), axes[:, ~keep], None, None
+        white.dim, white.dropped, white.scale = int(keep.sum()), int((~keep).sum()), float(np.sqrt(values[keep].sum()))
+        order = np.random.default_rng(0).permutation(len(x))
+        held, fitted = order[:len(x) // 5], order[len(x) // 5:]
+        model.z_fit, model._tree = white.transform(x[fitted])[0], None
+        model.residual_floor = 1e-6 * white.scale
+        model.thresholds, _ = model._thresholds(model._stats(x[held]))
+        return model
+
+    def test_the_warning_is_true(self):
+        """Two shapes and their sum beside an energy. When all spreads are alike the relation is checked and nothing is lost: no warning, and the same
+        broken events are found as by a new model. When the energy hides the shapes, the warning holds the change that is not seen."""
+        rng = np.random.default_rng(41)
+
+        def sample(n, energy, sign=1.0):
+            a = rng.normal(size=n)
+            b = sign * a + 0.1 * rng.normal(size=n)
+            return np.column_stack([energy * rng.normal(size=n), a, b, a + b])
+        for energy, hidden in ((1.0, False), (1e3, False), (1e5, False), (1e7, True), (1e9, True)):
+            with self.subTest(energy=energy):
+                x, broken = sample(1500, energy), sample(400, energy, sign=-1.0)
+                old, new = self.earlier(x), csd.DomainModel.fit(x)
+                found, wanted = (model.classify(broken)[0].count("inside") for model in (old, new))
+                self.assertLess(wanted, 60)
+                texts = old.warnings(["energy", "a", "b", "sum"])
+                self.assertEqual(len(texts), int(hidden))
+                if not hidden:
+                    self.assertLess(abs(found - wanted), 20)
+                    continue
+                self.assertGreater(found, 380)
+                changes = {name: float(value) for name, value in re.findall(r"'(\w+)' ([\d.e+-]+\d)", texts[0])}
+                self.assertEqual(set(changes), {"a", "b", "sum"})
+                for place, name in ((1, "a"), (2, "b"), (3, "sum")):
+                    for factor, seen in ((0.9, False), (1.1, True)):  # printed with two digits
+                        query = old.white.mean.copy()
+                        query[place] += factor * changes[name]
+                        flagged = old._flagged(old._stats(query[None]), old.thresholds)[0]
+                        self.assertEqual(bool(flagged[0]), seen, (name, factor))
 
     def test_a_new_record_survives_storage(self):
         train, queries = UnitsOfTheFeatures().cases()
@@ -337,6 +427,10 @@ class RecordsOfEarlierVersions(unittest.TestCase):
             self.assertEqual(len(texts), 1 if named else 0, energy)
             if named:
                 self.assertIn(f"nearly blind to {named}.", texts[0])
+        a, b = np.random.default_rng(6).normal(size=(2, 500))
+        x = np.column_stack([a, b, a + b, np.full(500, 0.05)])  # nothing hides here, but this record has no residual of the relation
+        (text,) = domain_warnings({"cov": np.cov(x, rowvar=False).tolist(), "mean": x.mean(axis=0).tolist(), "mahalanobis_threshold": 3.0}, ["a", "b", "sum", "fixed"])
+        self.assertIn("does not compare an event with the linear relation(s) that the training obeys among 'a', 'b', 'sum'.", text)
 
     def test_the_provider_that_reads_the_record_itself(self):
         """adapters/cr-propagation evaluates the stored numbers with its own code."""

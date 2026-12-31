@@ -69,8 +69,10 @@ with `bdt.json`:
    number of negative weights left. It is also poor with many features ("sWeights as training weights" below).
 5. **Read the domain flags with their limit.** `apply_bdt.py` compares every event with the range of each feature, but only a part of a
    large sample with the full model of the training sample; no flag on an event that was not compared says nothing. The units of the features do not
-   matter for new models. A network checkpoint or emulator of 0.99.1 or earlier can be nearly blind to features whose spread is about 1e5 or more
-   below the largest one; `inference.py` names them in a warning. Train again then.
+   matter for new models. A network checkpoint of 0.99.1 or earlier can be nearly blind to features whose spread is more than about 1e5 times
+   below the largest one; `inference.py` names them in a warning. Train again then. One extreme training value, such as a marker that was not
+   declared or a failed fit, widens the spread of its feature, so unusual events in it look usual. A warning names a feature in which one event makes more than 99% of the
+   variance, but not one with several such values: look at the ranges first.
 6. **Systematic variations** are scored by the same models, never trained again: `score_systematics.py` (decorrelation page,
    "Systematic variations as templates").
 

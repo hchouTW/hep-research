@@ -154,7 +154,7 @@ class DomainUnitsTests(TrainerCase):
         np.savez(self.dir / "queries.npz", id=np.arange(len(queries)), **dict(zip(case["features"], queries.T)))
         report, flags = self.flags("out", self.dir / "queries.npz")
         self.assertEqual(flags, ["0" if status == "inside" else "1" for status in case["statuses"]])
-        self.assertEqual(len([w for w in report["warnings"] if "earlier version" in w and "nearly blind to 'a', 'b'" in w]), 1)
+        self.assertEqual(len([w for w in report["warnings"] if "earlier version" in w and "'a' " in w and "'b' " in w]), 1)
 
 
 class SetModelTests(TrainerCase):

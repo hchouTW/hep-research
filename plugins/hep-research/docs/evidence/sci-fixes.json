@@ -23257,7 +23257,7 @@
   },
   {
    "id": "SURROGATE-DOMAIN-UNITS",
-   "title": "The training-domain check dropped directions with less than 1e-10 of the largest variance in the units of the table, and took a feature whose spread is below 1e-9 for constant. One feature with a large spread (an energy in MeV) hid the correlations of the others, and queries far outside the training were called inside without a message. The axes are those of the correlation matrix now, a constant is judged by its own size, and dropped directions are named",
+   "title": "The training-domain check dropped directions with less than 1e-10 of the largest variance in the units of the table, and took a feature whose values differ by less than 1e-12 for constant. One feature with a large spread (an energy in MeV) hid the correlations of the others, and queries far outside the training were called inside without a message. The axes are those of the correlation matrix now, a constant is judged by its own size, and dropped directions are named",
    "changelog": {
     "kind": "unreleased",
     "detail": "domain check, units of the features"
@@ -23282,7 +23282,8 @@
    "gaps": [
     "features in single precision that obey an exact relation can still give false alarms: their rounding is larger than the tolerance of the relation",
     "a record of an earlier version keeps its verdicts, with a warning; it is not repaired",
-    "a constant is recognized by a spread below 1e-9 of its size; one stored in mixed precision can have a larger spread"
+    "a constant is recognized by values that differ by less than 1e-12 of its size; one stored in mixed precision differs by more and counts as a feature that varies",
+    "one extreme training value hides a feature, as before; a warning names it when it makes more than 99% of the variance, several such values are not named"
    ],
    "note": "Present in the script since 2f919b667 (0.6.17), in the trainer and inference.py since 7011baaf8 (0.10.0), which took the method over from the script with ML-DOMAIN. For features of similar spread the verdicts are those of 0.99.1 and the distances agree within 1e-9 (test_features_of_similar_spread_keep_their_distances, passes on the parent). The tests of old records and of the new warnings call a new method and are errors on the parent; they are no evidence here. bdt_records.fit_domain_model (domain models of train_bdt.py) has axes of its own and was right. VALIDATION SURROGATE-DOMAIN-UNITS. Advisory SFA-2026-217.",
    "independence": [

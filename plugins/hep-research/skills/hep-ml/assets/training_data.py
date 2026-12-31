@@ -574,7 +574,15 @@ def domain_warnings(record: dict, names: list[str]) -> list[str]:
         return []
     cov = np.atleast_2d(np.asarray(record["cov"], dtype=float))  # its reader inverts it with pinv, which leaves out what is below 1e-15 of the largest
     values, axes = np.linalg.eigh((cov + cov.T) / 2)
-    unseen = np.linalg.norm(axes[:, values <= 1e-15 * values.max()], axis=1) > 1e-4
-    blind = [repr(names[j]) for j in np.flatnonzero(unseen & (np.diag(cov) > 0))]
-    return [f"the training domain was stored by an earlier version, which left out directions by their variance in the units of the table: apart from "
-            f"the range of each feature it is nearly blind to {', '.join(blind)}. Train again to repair it"] if blind else []
+    left_out, spread = values <= 1e-15 * values.max(), np.sqrt(np.diag(cov))
+    weight = np.sqrt((axes[:, ~left_out] ** 2 / values[~left_out]).sum(axis=1))  # Mahalanobis distance per unit of a change of one feature
+    in_part = (np.linalg.norm(axes[:, left_out], axis=1) > 1e-4) & (spread > 1e-12 * np.abs(record.get("mean", 0.0)))  # a constant has the rounding of its mean
+    blind = in_part & (weight * spread < 0.1)  # with every axis it is at least 1: a change by one spread is a distance of one or more
+    related, out = in_part & ~blind, []
+    if blind.any():
+        out.append("the training domain was stored by an earlier version, which left out directions by their variance in the units of the table: apart from "
+                   f"the range of each feature it is nearly blind to {', '.join(repr(names[j]) for j in np.flatnonzero(blind))}. Train again to repair it")
+    if related.any():
+        out.append("the training domain was stored by an earlier version, which does not compare an event with the linear relation(s) that the training "
+                   f"obeys among {', '.join(repr(names[j]) for j in np.flatnonzero(related))}. Train again to repair it")
+    return out

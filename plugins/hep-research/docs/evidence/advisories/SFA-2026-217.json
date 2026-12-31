@@ -53,10 +53,10 @@
  ],
  "impact": {
   "observables": [
-   "domain status, out-of-domain flag, false-positive estimate and extrapolation flags of networks, emulators and the script"
+   "domain status, out-of-domain flag, false-positive estimate and extrapolation flags of networks and the script"
   ],
-  "bias": "too few points are flagged, never too many: directions with less than 1e-10 of the largest variance count as exact relations with a wide tolerance, and a feature with a spread below 1e-9 counts as constant with a tolerance of 1e-9. In a synthetic sample with an energy in MeV beside two shape variables no event with a broken correlation of the shapes was flagged, against more than 80% in larger units",
-  "trigger": "spreads of the features that differ by about 1e5 or more, such as an energy in MeV beside ratios, or a feature with a spread below 1e-9. The box check (range of each feature) was right. train_bdt.py has another domain model and is not affected"
+  "bias": "too few points are flagged: directions with less than 1e-10 of the largest variance count as exact relations with a wide tolerance, and a feature whose values differ by less than 1e-12 in its unit counts as constant with a tolerance of 1e-9. So a small constant with another value was not seen either; a constant that is stored in single precision on one side only was flagged when its size is above about 0.05. In a synthetic sample with an energy in MeV beside two shape variables no event with a broken correlation of the shapes was flagged, against more than 80% in larger units",
+  "trigger": "spreads of the features that differ by about 1e5 or more, such as an energy in MeV beside ratios, or a feature whose values differ by less than 1e-12 in its unit. The box check (range of each feature) was right. train_bdt.py has another domain model and train_emulator.py applies the check to coordinates of a unit cube, where all spreads are alike; both are not affected"
  },
  "applies_to": {
   "artifact_types": [],
@@ -64,11 +64,9 @@
    "producer": [
     "skills/hep-ml/scripts/check_surrogate_domain.py",
     "skills/hep-ml/assets/train_classifier.py",
-    "skills/hep-ml/assets/inference.py",
-    "skills/hep-ml/scripts/train_emulator.py",
-    "skills/hep-ml/assets/waveform_regressor.py"
+    "skills/hep-ml/assets/inference.py"
    ],
-   "how_to_recognize": "a stored domain model (whitener) without the key spread and with dropped above 0 or a feature marked constant that varies in its unit; the current inference.py names these features in a warning"
+   "how_to_recognize": "a stored domain model (whitener) without the key spread and with dropped above 0 or a feature marked constant that varies in its unit; the current inference.py names the features that are hidden in a warning"
   }
  },
  "remedy": "Train or fit again with the corrected version, or scale the features to similar spreads before a training with an earlier one. Evaluate the domain flags again; scores do not change.",
