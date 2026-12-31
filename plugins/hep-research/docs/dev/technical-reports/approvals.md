@@ -56,4 +56,6 @@ Answer, quoted: "approve the paid routing run"
 
 Fixed by the lead before any result, because the answer names neither: cap USD 23 (the amount quoted; reached means stop and ask), model `claude-sonnet-5-5`, margin 5 percentage points (largest accepted drop of the share of strictly correct cases, new against base `a0ab6105d`, three passes each). Every pass is reported; none is repeated for a poor result. The run starts only after all checks of cacf1a96c have passed. The decision about merging stays with the maintainer (G5).
 
+Sign-in and cap, quoted: "yes, use my normal Claude login, up to USD 23". This replaces the credential mode `token-file` of the charter for this run; the sessions run on the login node.
+
 This answer allows no push, pull request or merge.
