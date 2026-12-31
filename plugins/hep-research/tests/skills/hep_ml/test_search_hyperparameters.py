@@ -309,6 +309,12 @@ class SearchWithAStub(Workspace):
         report = self.call("plan", "--config", self.configuration(table), "--out-dir", self.folder / "bad", code=2)
         self.assertIn("no event has the signal_label 1", report["error"])
         self.call("plan", "--config", self.configuration({**table, "signal_label": "s"}), "--out-dir", self.folder / "texts")
+        texts = self.folder / "events.csv"
+        for other in ("S", "b"):  # a signal in capitals stays background, with a warning
+            texts.write_text(texts.read_text().replace(",s,1,1,1\n", f",{other},1,1,1\n").replace(",S,1,1,1\n", f",{other},1,1,1\n"))
+            report = self.call("plan", "--config", self.configuration({**table, "signal_label": "s"}), "--out-dir", self.folder / f"capital{other}")
+            named = [w for w in report["warnings"] if "events.csv: 1 event(s) count as background" in w and "'S'" in w]
+            self.assertEqual(len(named), 1 if other == "S" else 0, report["warnings"])
         for last, code, words in (("1", 0, "^$"), ("", 2, "1 event.s. have an empty label, first in row 40 "), ("nan", 2, "first in row 40 ")):
             kinds = ["0", "1", "01", "1.0"] * 9 + ["0", "1", "0", last]  # numbers of one value are one class, as in train_bdt.py
             (self.folder / "events.csv").write_text("a,b,c,kind,weight,run,event\n" + "".join(f"{i},2,3,{kind},1,{i},{i}\n" for i, kind in enumerate(kinds)))

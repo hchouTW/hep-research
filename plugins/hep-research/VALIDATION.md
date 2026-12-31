@@ -12890,6 +12890,38 @@ filled alone up to the length of the others is not recognized; ROOT gives the sa
 
 Passing checks show software consistency, not physical validity.
 
+## BDT-EMPTY-LABEL (2026-12-31, E6): sci-fix, train_bdt.py, events without a class
+
+Parent `dc6c2fbc2`, fix `60035b2ca`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_an_empty_label_of_every_form_is_refused` | exhaustive | fail (AssertionError: 0 != 2; status ok) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_scored_event_has_the_class_that_numpy_reads` | independent-implementation | fail (AssertionError: Arrays are not equal holes nan location mismatch:) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_two_classes_share_the_events` | check | fail (AssertionError: Arrays are not equal holes Mismatched elements: 90 / 600 (15%)) | pass | no | E6 |
+
+- mutant (revert), an empty label is background: killed by 3 test(s)
+
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.50.0, 0.97.0, 0.98.0, 0.99.0, 0.99.1 and 0.99.2. With 30% of the signal labels empty (4,000 events, one useful feature) the AUC was 0.770 instead of 0.863. A NaN in a .npz, Parquet or ROOT file and a null in a Parquet file did the same (ROOT: seen on 0.14.0 and 0.99.2). The search tool had the same fault, but no release has it. A regression was not affected. VALIDATION and this entry were added after the fix. Advisory SFA-2026-223.
+
+Passing checks show software consistency, not physical validity.
+
+## BDT-LABEL-SPELLING (2026-12-31, E6): sci-fix, train_bdt.py, a signal class written in several ways
+
+Parent `dc6c2fbc2`, fix `60035b2ca`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_spelling_of_a_number_is_one_class` | exhaustive | fail (AssertionError: Lists differ: [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0[2943 chars] 0.0] != [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_auc_is_that_of_the_values` | independent-implementation | fail (AssertionError: 0.7256856642676522 != 0.8085360700942894 within 1e-09 delta (0.08285040582663716 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_way_to_write_the_signal_changes_no_score` | check | fail (AssertionError: Tuples differ: ([0.7979196906089783, 0.0365850031375885, 0.4[12417 chars]s'}}) != ([0.8843822479248047, 0.0513947568833828, 0.6[12317 ) | pass | no | E6 |
+
+- mutant (revert), a number is compared with two texts only: killed by 3 test(s)
+
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.50.0, 0.97.0, 0.98.0, 0.99.0, 0.99.1 and 0.99.2. 1 beside 1.0 was right for signal_label 1 or "1", but not for signal_label 1.0, where every 1 counted as background. With 30% of the signal written as 01 (4,000 events, one useful feature) the AUC was 0.770 instead of 0.863. A column of floating-point numbers with -0.0 and signal_label 0 did the same. When no label had one of the two texts, the run was refused. The search tool compared by value already and is in no release. VALIDATION and this entry were added after the fix. Advisory SFA-2026-224.
+
+Passing checks show software consistency, not physical validity.
+
 ## HEP-ML-STRENGTHENING (2026-12-28, E6): new tools and wider trainers of hep-ml
 
 All samples are SYNTHETIC. Environment: Linux (EL9) shared cluster, Python 3.13, NumPy 2.4.6, SciPy 1.17.1, xgboost 3.4.1, scikit-learn 1.9.1, PyTorch 2.14.1 on CPU,

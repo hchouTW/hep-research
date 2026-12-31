@@ -18,7 +18,7 @@ it to `GOOD_VERDICTS` there.
 
 ## Numbers of the advisories
 
-The advisories of this unit are SFA-2026-217 to 222. On the branch that is merged with `main`, 140 to 212 and 260 are those of `main`, 213 to 215 are 140 to 142 of this branch, and 216 is taken by another entry. So the gap from 143 to 216
+The advisories of this unit are SFA-2026-217 to 224. On the branch that is merged with `main`, 140 to 212 and 260 are those of `main`, 213 to 215 are 140 to 142 of this branch, and 216 is taken by another entry. So the gap from 143 to 216
 exists on this branch only; `docs/evidence/advisories/README.md` lists numbers that were never published and does not name it.
 
 `main` has two more status labels ("illustrative", "provisional") in `check_surrogate_domain.py`; the merge keeps them.

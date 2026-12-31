@@ -767,6 +767,29 @@ class TextSignalLabel(unittest.TestCase):
                     self.assertEqual(text is not None, texts is not None, text)
                     self.assertIn(texts or "", text or "")
 
+    def test_a_label_in_other_capitals_is_named(self):
+        import table_reader
+        for labels, wanted, count, texts in ((["sig", "Sig", "bkg", " SIG ", "Sig"], "sig", 3, "'SIG', 'Sig'"), (["sig", " sig", "bkg", "signal"], "sig", 0, ""),
+                                             (["S\u00fcd", "S\u00dcD", "x"], " S\u00fcd ", 1, "'S\u00dcD'"), (["1E5", "1e5", "0"], "1e5", 0, ""), ([1, 0, 1], 1, 0, "")):
+            for column in (labels, np.array(labels)):
+                with self.subTest(labels=labels):
+                    mask = table_reader.signal_mask(column, wanted)
+                    text = table_reader.signal_look_alikes(column, mask, wanted) or ""
+                    self.assertEqual(text.startswith(f"{count} event(s) count as background"), count > 0, text)
+                    self.assertIn(texts, text)
+
+    @unittest.skipUnless(HAS_XGB, "xgboost not installed")
+    def test_a_run_names_labels_in_other_capitals(self):
+        """They stay background: the run is the one in which they have the other label."""
+        events = table(400)
+        other = np.where(np.arange(400) % 4 == 1, "Sig", "sig")
+        columns = {"named": np.where(events["label"] == 1, other, "bkg"), "plain": np.where((events["label"] == 1) & (other == "sig"), "sig", "bkg")}
+        with tempfile.TemporaryDirectory() as folder:
+            found = {name: train(folder, {**events, "label": label}, name, signal_label="sig") for name, label in columns.items()}
+        self.assertEqual([code for code, _, _ in found.values()], [0, 0])
+        self.assertEqual(found["named"][1]["metrics"], found["plain"][1]["metrics"])
+        self.assertEqual({name: sum("only by upper and lower case: 'Sig'" in w for w in out["warnings"]) for name, (_, out, _) in found.items()}, {"named": 1, "plain": 0})
+
     @unittest.skipUnless(HAS_XGB, "xgboost not installed")
     def test_a_run_names_the_spellings(self):
         events = table(400)
