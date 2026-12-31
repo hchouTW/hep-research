@@ -28,8 +28,9 @@ A muon neutrino of energy $E$ is found as a tau neutrino after a distance $L$ in
 if only two flavours mix, with angle $\theta$ and squared-mass difference $\dm$. At $L=1300$~km and $E=4$~GeV this is
 0.74. Use Eq.~\eqref{eq:main} for the size and the position of the oscillation, not for a prediction to better than
 about 0.1: the full three-flavour mixing gives 0.68 at the same point, and at 1~GeV the two differ by 0.123. The energy
-spread of a real beam has to be averaged over. The other approximations, plane waves and $m\ll E$, change the probability
-by less than 0.001. Matter along the path was not evaluated.
+spread of a real beam has to be averaged over. At 4~GeV the other approximations, plane waves and
+$m\ll E$, change the probability by less than 0.001, even with unfavourable assumptions; at 1~GeV a wave packet as
+short as a nucleon would change it by 0.06. Matter along the path was not evaluated.
 
 \section{Question and scope}
 \label{sec:scope}
@@ -146,7 +147,8 @@ $\hbar c$, plane waves and expansion in $m/E$. It therefore checks the calculati
 
 \label{item:value:result}
 The two-flavour probability at 4~GeV is 0.737. It has no uncertainty as an evaluation of the formula; one standard
-deviation of the measured splitting ($0.021\times10^{-3}$~eV$^2$) moves it by 0.008, less than the third flavour does.
+deviation of the measured splitting ($0.021\times10^{-3}$~eV$^2$) moves it by 0.008 and one of the angle by $+0.002$ or
+$-0.003$, less than the third flavour does.
 
 \section{Size of the neglected effects}
 \label{sec:neglected}
@@ -165,7 +167,10 @@ Each effect is computed alone at 4~GeV (Table~\ref{tab:neglected}).
 \emph{Separation of the packets:} the heavier state is slower by $\dm/2E^2$, so after $L$ the packets are
 $d=\dm L/2E^2$ apart. For Gaussian packets of standard deviation $\sigma_x$ the interference term is multiplied by
 $\exp(-d^2/8\sigma_x^2)$, in agreement with Ref.~\cite{giunti}, Eqs.~(4.19) and~(4.21).
-\emph{Localization:} a region of length $\ell$ leaves the phase uncertain by about $2\pi\ell/L_\mathrm{osc}$.
+\emph{Localization:} moving the point of production by $\ell$ changes $L$, and so the phase, by
+$2\pi\ell/L_\mathrm{osc}$. The term $(E_2-E_1)\,\tau$ of Eq.~\eqref{eq:exact} has at most this order: if the neutrino comes from
+the two-body decay of a particle at rest, $|E_2-E_1|$ is below $\dm/2E$ and $|\tau|$ of order $\ell$; for a decay in flight
+the energy difference is larger, but $\tau$ is smaller by about the same factor.
 Both changes are carried to the probability with Eq.~\eqref{eq:phase}.
 \emph{Energy spread:} Eq.~\eqref{eq:main} is averaged over a Gaussian in $E$, cut at five standard deviations.
 \emph{Third flavour:} the probability is evaluated with Eq.~\eqref{eq:three} of the appendix, which keeps
@@ -199,15 +204,18 @@ The expansion was tested by evaluating $\varphi$ with 80 digits for equal moment
 momenta with $t=L$; with $m_1=1$~eV all agree with $\dm L/2E$ to a relative
 $3\times10^{-20}$. The second program reproduces $P_3$ at
 4~GeV to better than $10^{-12}$. The poorly known phase was varied: over all $\delta$, $P_3$ at 4~GeV lies between 0.680 and
-0.692 and at 1~GeV between 0.570 and 0.612, always below the two-flavour value. The energy spread matters more where the oscillation is
+0.692 and at 1~GeV between 0.570 and 0.612, always below the two-flavour value. The overlap
+term grows as $E^{-4}$: at 1~GeV, $\sigma_x=10^{-15}$~m gives $d^2/8\sigma_x^2=0.33$ and a change of 0.058;
+$\sigma_x=10^{-14}$~m gives 0.0007. The location term is 0.003 there. The energy spread matters more where the oscillation is
 fast: at 1~GeV it changes 0.703 to 0.649. Not done: inverted mass ordering, other values of $\theta_{12}$ and
 $\theta_{13}$, matter, and a simulation of the packets.
 
 \label{item:neglected:result}
 At 4~GeV the three-flavour value is 7.3\% below the two-flavour one. Over the four energies the difference is 0.013 to
-0.123; below 1~GeV it was not evaluated. The first maximum moves only from 2.63 to 2.58~GeV, so the formula gives its
-position well. The plane-wave treatment and the expansion in $m/E$ are not what limits the formula, even
-with the unfavourable values.
+0.123, but its sign is not general: between about 1.3 and 1.9~GeV the three-flavour value is larger, by up to 0.03 near
+1.54~GeV. Below 1~GeV nothing was evaluated. The first maximum moves only from 2.63 to 2.58~GeV, so the formula gives its
+position well. The expansion in $m/E$ never limits the formula. The plane-wave treatment does
+not at 4~GeV; at 1~GeV this holds only if the packet is longer than about $10^{-14}$~m.
 
 \section{Open points and next steps}
 \label{sec:together}
@@ -215,7 +223,9 @@ with the unfavourable values.
 Where a difference of 0.1 in the probability matters, replace Eq.~\eqref{eq:main} by Eq.~\eqref{eq:three} and average it over the energy
 distribution. For a path through the Earth, matter has to be added: electrons act on the $\nu_e$ part
 only~\cite{pdg}, which is absent with two flavours but not with three. Its size is unknown here; computing it needs the
-density along the path and is the most useful next step. The report was not independently reviewed.
+density along the path and is the most useful next step. A reviewer who took no part in the work read the
+report, repeated the derivation and recomputed the tables with separate code; the statement on plane waves at low energy
+was corrected as a result. Matter and the points listed as not done remain unchecked.
 
 \appendix
 
@@ -225,14 +235,14 @@ density along the path and is the most useful next step. The report was not inde
 \begin{table}[htbp]
   \centering
   \caption{Input values. Source of the parameters: Ref.~\cite{pdg}, Table~14.7, second column (Ref.~[193] there, with
-    the atmospheric data), normal ordering, best fit; of two
-    unequal errors the larger is given.}
+    the atmospheric data), normal ordering, best fit. For
+    $\dm_{32}$ the larger of two unequal errors is given.}
   \label{tab:inputs}
   \begin{tabular}{lll}
     \toprule
     Quantity & Value & Used for \\
     \midrule
-    $\theta_{23}$ & $43.3^\circ$ & $\theta$ in Eq.~\eqref{eq:main}, and $P_3$ \\
+    $\theta_{23}$ & $43.3^\circ$ ($+1.0^\circ$, $-0.9^\circ$) & $\theta$ in Eq.~\eqref{eq:main}, and $P_3$ \\
     $\dm_{32}$ & $(2.438\pm0.021)\times10^{-3}$~eV$^2$ & $\dm_{31}$ \\
     $\dm_{21}$ & $7.49\times10^{-5}$~eV$^2$ & $\dm_{31}$, $P_3$ \\
     $\dm_{31}=\dm_{32}+\dm_{21}$ & $2.513\times10^{-3}$~eV$^2$ (rounded) & $\dm$ in Eq.~\eqref{eq:main}, and $P_3$ \\

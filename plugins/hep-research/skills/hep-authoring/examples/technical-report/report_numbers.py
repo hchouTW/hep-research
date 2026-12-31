@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 
 # Inputs. Parameters: Review of Particle Physics 2026, Table 14.7, second column, normal ordering, best fit.
 THETA12, THETA13, THETA23, DELTA = 33.68, 8.56, 43.3, 212.0  # degrees
+THETA23_UP, THETA23_DOWN = 1.0, 0.9  # degrees, one-sigma errors of THETA23
 DM21, DM32, DM32_ERR = 7.49e-5, 2.438e-3, 0.021e-3  # eV^2; the larger of the two one-sigma errors of DM32
 DM2 = 2.513e-3  # eV^2, DM32 + DM21 rounded; the splitting of the two-flavour formula
 L_KM = 1300.0
@@ -28,7 +29,7 @@ ENERGIES = (1.0, 2.6, 4.0, 10.0)  # GeV
 E_REF = 4.0
 # Deliberately unfavourable values, assumed for the estimates of the neglected effects
 M1_EV = 1.0  # mass of the lighter state
-PACKET_M = 1e-15  # length of the wave packet
+PACKET_M, PACKET_LONGER_M = 1e-15, 1e-14  # length of the wave packet
 REGION_KM = 1.0  # extent of the region in which the neutrino is produced or detected
 SPREAD = 0.10  # relative standard deviation of the energy
 
@@ -72,6 +73,28 @@ def averaged(e_gev: float, n: int = 4000) -> float:
     return num / den
 
 
+def overlap(e_gev: float, sigma_m: float) -> tuple[float, float]:
+    """d^2 / 8 sigma^2 for the separation d of the packets, and the change of p2 by the damping exp(-d^2 / 8 sigma^2)."""
+    d = DM2 * L_KM * 1e3 / (2 * (e_gev * 1e9) ** 2)  # m
+    x = d * d / (8 * sigma_m ** 2)
+    amplitude = math.sin(2 * math.radians(THETA23)) ** 2 / 2
+    return x, amplitude * abs(math.cos(2 * half_phase(e_gev))) * -math.expm1(-x)
+
+
+def location(e_gev: float) -> tuple[float, float]:
+    """Phase 2 pi REGION_KM / oscillation length, and the change of p2 to first order in it."""
+    dphi = 2 * half_phase(e_gev) * REGION_KM / L_KM
+    return dphi, math.sin(2 * math.radians(THETA23)) ** 2 / 2 * abs(math.sin(2 * half_phase(e_gev))) * dphi
+
+
+def p3_above_p2() -> tuple[float, float, float, float]:
+    """Lower and upper end of the energy range between 1 and 2.6 GeV with p3 > p2, and the largest excess and its energy."""
+    grid = [1 + 0.001 * i for i in range(1601)]
+    above = [e for e in grid if p3(e) > p2(e)]
+    top = max(grid, key=lambda e: p3(e) - p2(e))
+    return above[0], above[-1], p3(top) - p2(top), top
+
+
 def phase_choices() -> float:
     """Largest relative difference from dm2 L / 2E of the exact phase E t - p L, for equal momenta (t = L / mean
     velocity), equal energies, and equal momenta with t = L; masses M1_EV and sqrt(M1_EV^2 + DM2)."""
@@ -92,7 +115,7 @@ def sci(x: float, digits: int) -> str:
 def numbers() -> dict:
     x, p, e_ev, l_m = half_phase(E_REF), p2(E_REF), E_REF * 1e9, L_KM * 1e3
     sep = DM2 * l_m / (2 * e_ev ** 2)  # m
-    region = 2 * x * REGION_KM / L_KM  # 2 pi REGION_KM / oscillation length
+    low, high, excess, at = p3_above_p2()
     scan, scan1 = ([p3(e, delta=float(d)) for d in range(360)] for e in (E_REF, 1.0))
     out = {
         "hbar_c_eV_m": sci(HBARC, 6), "k": f"{K:.5f}", "sin2_2theta": f"{math.sin(2 * math.radians(THETA23)) ** 2:.4f}",
@@ -100,10 +123,15 @@ def numbers() -> dict:
         "p2_dm2_1sigma": f"{(p2(E_REF, DM2 + DM32_ERR) - p2(E_REF, DM2 - DM32_ERR)) / 2:.3f}",
         "p2_with_dm32": f"{p2(E_REF, DM32):.3f}",
         "mass_correction": sci(M1_EV ** 2 / (2 * e_ev ** 2), 0), "phase_choices": sci(phase_choices(), 0),
-        "separation_m": sci(sep, 1), "packet_exponent": sci((sep / PACKET_M) ** 2 / 8, 0),
-        "packet_dp": sci(math.sin(2 * math.radians(THETA23)) ** 2 * abs(math.cos(2 * x)) * (sep / PACKET_M) ** 2 / 16, 0),
-        "region_phase": sci(region, 1),
-        "region_dp": sci(math.sin(2 * math.radians(THETA23)) ** 2 * math.sin(2 * x) * region / 2, 0),
+        "separation_m": sci(sep, 1), "packet_exponent": sci(overlap(E_REF, PACKET_M)[0], 0), "packet_dp": sci(overlap(E_REF, PACKET_M)[1], 0),
+        "packet_exponent_1GeV": f"{overlap(1.0, PACKET_M)[0]:.2f}", "packet_dp_1GeV": f"{overlap(1.0, PACKET_M)[1]:.3f}",
+        "packet_dp_1GeV_two_digits": f"{overlap(1.0, PACKET_M)[1]:.2f}",
+        "packet_longer_dp_1GeV": f"{overlap(1.0, PACKET_LONGER_M)[1]:.4f}",
+        "region_phase": sci(location(E_REF)[0], 1), "region_dp": sci(location(E_REF)[1], 0),
+        "region_dp_1GeV": f"{location(1.0)[1]:.3f}",
+        "p2_theta_up": f"{p2(E_REF, theta=THETA23 + THETA23_UP) - p:.3f}",
+        "p2_theta_down": f"{p - p2(E_REF, theta=THETA23 - THETA23_DOWN):.3f}",
+        "p3_above_from": f"{low:.1f}", "p3_above_to": f"{high:.1f}", "p3_excess": f"{excess:.2f}", "p3_excess_at": f"{at:.2f}",
         "average_ref": f"{averaged(E_REF):.3f}", "average_1GeV": f"{averaged(1.0):.3f}",
         "cos4_theta13": f"{math.cos(math.radians(THETA13)) ** 4:.4f}",
         "p3_dm21_zero": f"{p3(E_REF, dm21=0.0):.3f}",

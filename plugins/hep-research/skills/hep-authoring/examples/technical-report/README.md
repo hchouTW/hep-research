@@ -19,7 +19,8 @@ numbers; values that are assumed are called so; the checks say what they do not 
 ## Reproduce
 
 From this folder, `python3 report_numbers.py` prints the numbers. `python3 report_numbers.py --check` also compares them
-with `report_numbers.json`, finds them in the LaTeX files and compares the probabilities with `tool-output/`. The report
+with `report_numbers.json`, searches for each of them in the LaTeX files and compares the probabilities with
+`tool-output/`. The search takes a number found anywhere in the file: a value in the wrong place is not caught. The report
 compiles with pdfLaTeX (two runs).
 
 ## The recorded output
