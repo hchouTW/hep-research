@@ -29,6 +29,7 @@ import json
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,17 +96,39 @@ def name_key(stem: str) -> frozenset:
     return frozenset(t for t in toks if t not in NAME_STOP and not t.isdigit())
 
 
+def citations(names: set, texts: dict[str, str]) -> dict[str, set]:
+    """File name of a reference -> the texts that hold it. Every name ends in .md, so only the places before a ".md" can end
+    one: one pass over each text instead of one search per name."""
+    sizes = sorted({len(n) for n in names})
+    held: dict[str, set] = {n: set() for n in names}
+    for f, text in texts.items():
+        for m in re.finditer(r"\.md", text):
+            for size in sizes:
+                if size <= m.end() and (name := text[m.end() - size:m.end()]) in names:
+                    held[name].add(f)
+    return held
+
+
+def shared_counts(sh: dict[str, set]) -> Counter:
+    """(a, b) -> number of shingles that both files hold, a before b in the order of sh; pairs without one are left out."""
+    holders: dict[str, list] = {}
+    for rel, shingled in sh.items():
+        for one in shingled:
+            holders.setdefault(one, []).append(rel)
+    return Counter(pair for files in holders.values() if len(files) > 1 for pair in itertools.combinations(files, 2))
+
+
 def build(root: Path, threshold: float, with_git: bool = True) -> dict:
     files = refs(root)
     texts = corpus(root)
+    citing = citations({p.name for p in files}, texts)
     rows, sh = [], {}
     for p in files:
         rel = p.relative_to(root).as_posix()
         skill = p.relative_to(root).parts[1]
         text = p.read_text(encoding="utf-8")
         sh[rel] = shingles(text)
-        name = p.name
-        cited = sorted(f for f, t in texts.items() if f != rel and name in t)
+        cited = sorted(citing[p.name] - {rel})
         skill_md = (root / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
         row = {"path": rel, "owner": skill, "bytes": p.stat().st_size, "lines": text.count("\n") + 1,
                "linked_from_skill_md": f"references/{p.relative_to(root / 'skills' / skill / 'references').as_posix()}" in skill_md,
@@ -115,11 +138,12 @@ def build(root: Path, threshold: float, with_git: bool = True) -> dict:
             row["last_commit"] = git_last(root, rel)
         rows.append(row)
     pairs = []
+    shared = shared_counts(sh)
     for a, b in itertools.combinations(sh, 2):
         if not sh[a] or not sh[b]:
             continue
-        common = len(sh[a] & sh[b])
-        j = common / len(sh[a] | sh[b])
+        common = shared[a, b]
+        j = common / (len(sh[a]) + len(sh[b]) - common)
         c = common / min(len(sh[a]), len(sh[b]))
         if j >= threshold or c >= CONTAINMENT:
             pairs.append({"a": a, "b": b, "jaccard": round(j, 3), "containment": round(c, 3), "shared_shingles": common})
@@ -127,9 +151,9 @@ def build(root: Path, threshold: float, with_git: bool = True) -> dict:
     groups = {}
     for p in files:
         for q in files:
-            shared = name_key(p.stem) & name_key(q.stem)
-            if p < q and shared and p.parent.parent == q.parent.parent:
-                for k in shared:  # one group per shared token, kept below when it stays small (a real family)
+            tokens = name_key(p.stem) & name_key(q.stem)
+            if p < q and tokens and p.parent.parent == q.parent.parent:
+                for k in tokens:  # one group per shared token, kept below when it stays small (a real family)
                     groups.setdefault(k, set()).update({p.relative_to(root).as_posix(), q.relative_to(root).as_posix()})
     by_skill = {}
     for r in rows:
