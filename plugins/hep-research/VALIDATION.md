@@ -13241,9 +13241,16 @@ advisories; the manifest window of the plugin's `.gitattributes` moves by one re
 | ledger and advisory tests on the release edits, login node | pass |
 | static checks and all of `tests/tools` on the final head, this section and the manifest included | required to pass before the push |
 | CI on the first head of the release pull request (PR #555), `33774a83`: 55 jobs pass, 5 skipped, 2 failed | the upload of a test record of one macOS part timed out, and `macos-complete` failed for want of that record; to be repeated on the final head |
+| CI on the second head, `a4ce91e2`: 55 jobs pass, 5 skipped, 2 failed | one real failure: `test_weak_supervision_chain` (`test_sculpting_and_score_on_the_mass`) in `checks (units 1/7)`, and `checks-complete` with it; repaired, see below |
 | GPU tests on V100, on the tree of `33774a83` (HEP-ML-GPU-RUN) | pass, but for one test that depended on chance; the test was repaired |
 | CI on the release pull request at its final head | required to pass before the merge |
 | CI on main after that merge | required to pass before the tag |
+
+**The failure in the second CI run** was a fault of the new script `weak_supervision_tests.py`, not of the test. A score that uses the resonant variable gives the same local z in every run. The standard deviation of 12 equal
+numbers comes out as 0 or 4e-15, depending on their last digit, and the last digit of a fit depends on the processor. With 0 the script said `inconclusive` (`fits-failed`) instead of `failed` (`no-k-folding`). The verdict flips in the
+same way on a cluster node when the AVX512 paths of NumPy are switched off. That the CI machine had such a processor is inferred from this, not proven. Now local z that agree to 1e-9 of their size count as equal, with spread 0, and
+a bump that is the same in every run is `no-k-folding`. The new test `test_the_same_z_in_every_run` has 5 values of z and 5 numbers of runs, each also with one run that differs in the last digit. The script is in no
+release before this one, so there is no ledger entry and no advisory.
 
 The GPU tests that `docs/maintenance.md` asks for ran on V100 (HEP-ML-GPU-RUN). Most of the test modules ask for the CPU themselves; the evidence for the GPU is `test_gpu_real.py` and the 47 extra
 checks. A BDT was not trained on a GPU: xgboost 3.4.1 from PyPI is not built for V100. Not run, by decision of the maintainer: the same on the RTX PRO 6000 Blackwell, whose result in the capability matrix stays that of
