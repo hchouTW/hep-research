@@ -17,6 +17,8 @@ them. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged
   paragraph repeats.
 - hep-computing: new page `references/work-notes.md`, an append-only JSON Lines format for notes on long work (requests, methods, results, decisions,
   failures, changes, checks), from which a report can be written later.
+- hep-authoring: `check_manuscript.py --structure` reads numbers with thousands separators (`20,062`, `20{,}062`, `20\,062`, thin spaces) as one number.
+  Before, 20,062 was read as 20 and 62: a number of the abstract or conclusions could be reported as missing in the body, or a missing one overlooked.
 
 ## 0.99.2 (2026-12-30)
 
