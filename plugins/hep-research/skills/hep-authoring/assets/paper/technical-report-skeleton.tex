@@ -2,18 +2,23 @@
 %
 % Replace all text, write the summary last, and leave no bracketed marker in the delivered report.
 % Sections may be merged or renamed. Lines starting with %W are for a report on a whole piece of
-% work: remove the prefix "%W " there, delete these lines otherwise.
+% work: remove "%W" and the space after it there, delete these lines otherwise.
 
 \documentclass[11pt]{article}
 % Chinese: use the next line instead of the one above, compile with XeLaTeX and write Chinese directly.
-% Fonts: ../../references/latex-venue-setup.md, "Chinese typesetting". The default font may lack Traditional characters;
-% each one it lacks is only a "Missing character" line in the log.
+% Fonts: ../../references/latex-venue-setup.md, "Chinese typesetting". The log must show no "Missing character".
 % \documentclass[11pt]{ctexart}
+% Traditional Chinese only (font from TeX Live; Simplified keeps the ctex defaults): also use these lines.
+% \setCJKmainfont[AutoFakeBold=2.5,AutoFakeSlant]{bsmi00lp.ttf}
+% \setCJKsansfont[AutoFakeBold=2.5]{bsmi00lp.ttf}
+% \setCJKmonofont{bsmi00lp.ttf}
+% \ctexset{contentsname=目錄,listfigurename=插圖,figurename=圖,bibname=參考文獻,appendixname=附錄,proofname=證明}
 
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{float}
 \usepackage[hidelinks]{hyperref}
 \setlength{\belowcaptionskip}{6pt}
 
@@ -28,8 +33,8 @@
 \section{Summary}
 \label{sec:summary}
 
-The answer the reader can act on: [VALUE NEEDED: main result with uncertainty and unit]. The limit that could
-overturn it, and the decision needed, from whom.
+The answer the reader can act on: [VALUE NEEDED: main result with uncertainty and unit, or verdict].
+The limit that could overturn it, and the decision needed, from whom.
 
 %W How far each answer can be trusted and under which assumption, and the checks that failed.
 
@@ -39,14 +44,16 @@ overturn it, and the decision needed, from whom.
 What was asked, what is covered and what is not, and the sources used [CITATION NEEDED: source of the data or theory].
 
 %W The report covers the work up to [VALUE NEEDED: date or commit]. How the topics depend on each other.
+%W Table~\ref{tab:requests} gives the status of every request, Table~\ref{tab:variants} all computed variants.
 
 % Only if several results use them.
 \section{Shared inputs and method}
 \label{sec:shared}
 
-Symbols, units, common assumptions and common steps. Input values are in Table~\ref{tab:inputs}.
+Symbols, units, common assumptions and common steps.
 
-% One section per main result, most important first; in a whole-work report one per topic, starting with its conclusion.
+% One section per main result, most important first; in a whole-work report one per topic, starting with its conclusion:
+% the final method first, then why it was chosen.
 % The seven items are a checklist, not headings: merge or reorder them, and keep each label with its content.
 % The next result uses item:r2:question and so on.
 \section{First main result}
@@ -55,7 +62,7 @@ Symbols, units, common assumptions and common steps. Input values are in Table~\
 \label{item:r1:question}
 The question this result answers.
 \label{item:r1:inputs}
-Its inputs and assumptions, with values: $a$ is [VALUE NEEDED: input with unit].
+Its inputs and assumptions; the values are here or in Table~\ref{tab:inputs}, not in both.
 
 \label{item:r1:method}
 The steps, equations and settings, so that the reader can repeat them:
@@ -87,7 +94,8 @@ Table~\ref{tab:r1-checks} lists what was checked and what was not.
 \end{table}
 
 \label{item:r1:result}
-The result, [VALUE NEEDED: result with uncertainty and unit], its range of validity, and what follows from it.
+The result, [VALUE NEEDED: main result with uncertainty and unit, or verdict], its range of validity, and
+what follows from it.
 
 \section{The results together, open points and next steps}
 \label{sec:together}
@@ -110,7 +118,8 @@ What is unverified or not done, what is needed for it, and the most useful next 
 \section{Input values}
 \label{app:inputs}
 
-\begin{table}[htbp]
+% A table longer than a page needs longtable (package and environment) instead of table and tabular.
+\begin{table}[H]
   \centering
   \caption{Input values, per bin, unit or option.}
   \label{tab:inputs}
@@ -123,10 +132,12 @@ What is unverified or not done, what is needed for it, and the most useful next 
   \end{tabular}
 \end{table}
 
+%W A worked example: one result computed from these values.
+
 %W \section{Checks and variants}
 %W \label{app:variants}
 %W
-%W \begin{table}[htbp]
+%W \begin{table}[H]
 %W   \centering
 %W   \caption{All computed variants of the main results.}
 %W   \label{tab:variants}
@@ -147,7 +158,7 @@ What is unverified or not done, what is needed for it, and the most useful next 
 %W \section{Requests and replaced values}
 %W \label{app:requests}
 %W
-%W \begin{table}[htbp]
+%W \begin{table}[H]
 %W   \centering
 %W   \caption{Requests.}
 %W   \label{tab:requests}
@@ -160,7 +171,7 @@ What is unverified or not done, what is needed for it, and the most useful next 
 %W   \end{tabular}
 %W \end{table}
 %W
-%W \begin{table}[htbp]
+%W \begin{table}[H]
 %W   \centering
 %W   \caption{Replaced values.}
 %W   \label{tab:replaced}
