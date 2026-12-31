@@ -3,9 +3,9 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
-## Unreleased
+## 0.100.0 (2026-12-31)
 
-Technical reports. The new pages are guidance and were not evaluated: no comparison shows that reports written with them are better than reports written without
+Minor release: technical reports. The new pages are guidance and were not evaluated: no comparison shows that reports written with them are better than reports written without
 them. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
 
 - hep-authoring: new page `references/technical-reports.md`, rules for technical reports on single results and on a whole piece of work: what every main
