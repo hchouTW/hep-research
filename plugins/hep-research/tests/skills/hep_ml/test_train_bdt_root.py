@@ -204,8 +204,17 @@ class RootFiles(unittest.TestCase):
         with self.opened(tree) as file:
             with self.assertRaisesRegex(table_reader.TableError, "differ in their number of rows"):
                 table_reader.read_table(file, ["x", "event"], tree="events")
-            _, chunks = bdt_inputs.read_columns(file, {"tree": "events"}, ["x", "event"], [], [], [])
-            self.assertEqual([c["event"].tolist() for c in chunks], [list(range(15))])
+            for rows in (4, 5, 100):
+                with self.subTest(rows=rows), mock.patch.object(bdt_inputs, "CHUNK_ROWS", rows):
+                    _, chunks = bdt_inputs.read_columns(file, {"tree": "events"}, ["x", "event"], [], [], notes := [])
+                    self.assertEqual([v for c in chunks for v in c["event"].tolist()], list(range(15)))
+                    self.assertEqual(len(notes), 1)
+                    self.assertRegex(notes[0], "has 20 entries.* hold only 15: 15 rows were read")
+            whole = table_reader.branch_array                           # x holds 12, event 15: refused, and no warning about rows that were read
+            with mock.patch.object(table_reader, "branch_array", side_effect=lambda found, name, library, start, stop:
+                                   whole(found, name, library, start, min(stop, 12) if name == "x" else stop)), self.assertRaisesRegex(bdt_inputs.InputError, "differ in their number of rows"):
+                bdt_inputs.read_columns(file, {"tree": "events"}, ["x", "event"], [], [], notes := [])
+            self.assertEqual(notes, [])
 
     def test_what_is_no_tree_is_refused(self):
         import numpy as np

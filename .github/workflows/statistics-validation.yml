@@ -14,7 +14,7 @@
 #                     with HEP_SLOW_TESTS=1; any skip fails the job
 #                     (tools/run_required_backends.py --no-skips; docs/maintenance.md, evidence that skips is unverified)
 #   ledger-evidence   every oracle node of the sci-fix ledger (docs/evidence/sci-fixes.json independence records),
-#                     run node by node with all their backends (pyhf, ArviZ, pdg, PyTorch, xgboost, scikit-learn);
+#                     run node by node with all their backends (pyhf, ArviZ, pdg, PyTorch, xgboost, scikit-learn, uproot);
 #                     a missing core dependency, a failure or any skip fails the job (run_required_backends.py --from-ledger --no-skips)
 name: statistics-validation
 on:
@@ -75,12 +75,12 @@ jobs:
       - name: Install the pinned set with every backend the ledger's oracles need
         run: |
           python -m pip install -r requirements-ci.lock "pyhf==0.7.6" "arviz==0.23.4" "pdg==2026.0" "SQLAlchemy==2.1.5" "typing_extensions==4.16.0" \
-            "xgboost==3.4.1" "scikit-learn==1.9.1" "joblib==1.6.0" "narwhals==2.27.1" "threadpoolctl==3.7.0"
+            "xgboost==3.4.1" "scikit-learn==1.9.1" "joblib==1.6.0" "narwhals==2.27.1" "threadpoolctl==3.7.0" "uproot==5.7.9" "awkward==2.16.0"
           python -m pip install "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
       - name: Every oracle node of the ledger, no skip allowed
         run: |
           mkdir -p ../../check-runs
-          python tools/run_required_backends.py --from-ledger --require pyhf==0.7.6,arviz==0.23.4,pdg==2026.0,torch==2.14.1,xgboost==3.4.1,sklearn==1.9.1 --no-skips --out ../../check-runs/ledger-evidence.json
+          python tools/run_required_backends.py --from-ledger --require pyhf==0.7.6,arviz==0.23.4,pdg==2026.0,torch==2.14.1,xgboost==3.4.1,sklearn==1.9.1,uproot==5.7.9,awkward==2.16.0 --no-skips --out ../../check-runs/ledger-evidence.json
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
