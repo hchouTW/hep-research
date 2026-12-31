@@ -9412,7 +9412,7 @@ repository. A condition was not edited after its result; where the card changed 
   acceptance rows includes rows that are not met by a recorded ruling; all of them are listed below.
 - **Joins.** Seven joins ran the tools on each other's real output: splits to BDT to scores (jn-1), scores to templates (jn-2), the network chain (jn-3), the search with both trainers (jn-4), pulses (jn-5), the split
   test with tables and sentinels (jn-6), and the inputs of the BDT trainer (jn-7).
-- **Merging.** Units were merged one after another on a local integration branch, with the static part and the tests of the hep-ml tools, both trainers and the readers run again on the merged commit: 36 runs, of which the first
+- **Merging.** Units were merged one after another on a local integration branch, with the static part and the tests of the hep-ml tools, both trainers and the readers run again on the merged commit: 37 runs, of which the first
   failed and was corrected.
 - **Broken variants.** Each lane changed its code on purpose and ran its tests, see below the table.
 - **Reviews.** Every unit was reviewed by a reviewer who had not written it, and again after repairs, until no critical or major finding was open. Authors and reviewers were agents of the same
@@ -9420,10 +9420,13 @@ repository. A condition was not edited after its result; where the card changed 
 - **Final review.** Four reviewers looked at the whole branch (BDT chain, network chain, statistics, documentation): 0 critical, 6 major and 15 minor findings. The major ones were lost calibration warnings, lost status
   labels, exports with the rounds after the best one, a cut applied to another score than the one it was made for, scores in bf16 applied in fp32, and a bias after calibration that was not named. They are repaired in fix-7
   and fix-8, and the last review of each repair has no open finding.
+- **Audit after it.** A check of the claims by running the tools, and a separate review of `omnifold_train.py` (2 major, 3 minor), found more: a domain check that depended on the units of the features, two wrong numbers of
+  `compare_model_runs.py`, a text on the weights of a regression that did not hold, and an `ml-artifact` without the verdict of an inconclusive unfolding. They are repaired in fix-9, together with ledger entries for faults of `train_bdt.py` that this
+  branch had already corrected. Fix-9 passed its gates (167 modules, 3,593 tests, 36 skipped; 56 of 56 broken variants caught) and its third review has no finding; after the merge 146 modules with 2,976 tests passed, 19 skipped.
+  With a reservation for G8: 12 of 48 calls with a bad input or a missing package do not give the agreed output or exit code, the same 12 as before fix-9. They are in the follow-ups.
 
 Results that were not there when this was written:
 
-- TO FILL: the repair unit fix-9 (findings of an audit after the final review and of a separate review of `omnifold_train.py`): what was wrong, its gates and its last review.
 - TO FILL: complete gates on the final integration commit, with the relocated run (step T8).
 - TO FILL: gates after the merge with `main` (step T10).
 

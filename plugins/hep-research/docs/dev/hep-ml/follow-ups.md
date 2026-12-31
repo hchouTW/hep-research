@@ -7,7 +7,7 @@
 | Driver | Local changes on 2026-12-28 for a slow file system: the checkout of a run worktree no longer holds the state lock, its removal runs in the background, and one array gets at most three eighths of the cores. No rule was changed. Later the same day: a job makes its tree itself, as a shared clone at the fixed commit on the disk of the node, instead of a worktree on the shared file system; checked by a rerun of G1 and 20 test modules on a commit whose gates had passed the old way |
 | Test environment | On several nodes `test_ddp_skeleton_two_gloo_processes` hangs because gloo uses the network interface. Jobs set `GLOO_SOCKET_IFNAME=lo`. The test could set it itself, since it is meant for one node on loopback |
 
-The open points of the lane folders, each once (collected in FIX-4, checked again at T9 on 39751d474; the folder in brackets has the details). Points that a join or a repair unit closed are left out. Limits that only describe a method stand on
+The open points of the lane folders, each once (collected in FIX-4, checked again at T9 on 39751d474, with FIX-9 added; the folder in brackets has the details). Points that a join or a repair unit closed are left out. Limits that only describe a method stand on
 the reference pages and in the help.
 
 ### For the author
@@ -18,9 +18,22 @@ the reference pages and in the help.
 | A run of `train_bdt.py` with `device: cuda` (f2), the comparison of the network trainer between CPU and GPU, row A19 (d1), and the public benchmark WP-M2 | No GPU was used; the benchmark needs approval |
 | `hep_metrics.cell_resample`: when another event has the same coordinates, the cell can close without its own negative event, which stays negative while `cells_still_negative` is 0 (f1, d1) | The repair (the cell starts with its own event) changes results: scientific-fix record and sign-off. Until then `train_bdt.py` ends as `incomplete` and the network trainer warns |
 | `unbinned_fit.py`, `sweights`: Newton steps below 1e-12 did not end for 2 of 8 samples of 1,000,000 events (q3) | Owner hep-statistics. It stops with an error, so there is no wrong result |
-| Size of `STATE.json`: 1.3 MB, nearly nine tenths of it the list of jobs | Not in the upload package (`docs/dev/` is left out), but in the repository. The committed copy could hold finished jobs in short form |
-| Ledger entries NETWORK-SCORING-PRECISION, BDT-EXPORT-ROUNDS-AFTER-BEST (S1) and EXTERNAL-SCORES-ID-SPELLING (S2) | The field review is empty: the signatures are the author's (fix-7, fix-8) |
+| Ledger entries of fix-7, fix-8 and fix-9 | The field review is empty: the signatures are the author's |
 | `train_bdt.py`, `objective: asimov` | The points are ranked at the luminosity of the validation parts. A repair would scale the yields and could change the selected model: a correction of its own (fix-7) |
+
+### Older faults of the first sign-off pack
+
+Found before the release of 0.98.0; the state at FIX-9 (3c3d8e88f) comes from a new run of the script of that pack.
+
+| Nr | Fault | State |
+| --- | --- | --- |
+| 1 | The domain check misses features in small units | Repaired by fix-9 (SURROGATE-DOMAIN-UNITS) |
+| 2 | The regression report of `train_bdt.py` ignores the sign of the weights | Half repaired: the run says so, gives the mean bias with signed weights too and warns when the two differ clearly. RMSE, response and resolution use the absolute weights. The author wants it next |
+| 3 | `cell_resample` leaves negative weights and reports 0 | Open: 3,071 of 3,102 left with integer features. The trainers say that weights are left. The author wants it next |
+| 4 | Ordinary events in single precision are flagged as outside | Open: 61% at a mean of 100 standard deviations, 94% at 1,000 |
+| 5 | Features with few values are flagged when they are checked one by one | Open: up to 100% |
+| 6 | Few groups give an IndexError in the domain check | Open with 2 and 5 groups |
+| 7 | The detectable effect of `compare_model_runs.py` ignores `--level` | Half repaired: right for scores per event, open for scores per seed (found in 95%, 83%, 65% and 45% at levels 0.8, 0.95, 0.99 and 0.999) |
 
 ### For the merge (T10)
 
@@ -36,7 +49,7 @@ the reference pages and in the help.
 | Owner | Point |
 | --- | --- |
 | `apply_bdt.py` | Two samples that write one new group in different spellings get different folds, and no tool compares them. A group name that lost its value (few digits) cannot be recognized; an id column in the training closes the gap (c1). Noisy training names among many new events of several rows each give a warning only; a rule that tells them from bursts is not known (jn-6). It could show the reasons of `domain_not_modelled` (c2). `calibration.py` does not record for which fold rule its scores were made (c1) |
-| `train_bdt.py` | The response, resolution and outliers of a regression are weighted with \|w\|; `_signed_quantiles` in `training_loop.py` has a rule for signed weights (d1). A run that ends as `rejected` or `incomplete` early leaves the summary of an earlier run (a). Working points and `score_cut` are on stdout only (jn-2, fix-7). It does not read the labels of a table that `correct_inputs.py` wrote; name them with `--label` (fix-7). A Ctrl-C that arrives while Python closes a file can be lost; a second one works (jn-6) |
+| `train_bdt.py` | RMSE, response, resolution and outliers of a regression are weighted with \|w\|, which the output says since fix-9; `_signed_quantiles` in `training_loop.py` has a rule for signed weights (d1). A run that ends as `rejected` or `incomplete` early leaves the summary of an earlier run (a). Working points and `score_cut` are on stdout only (jn-2, fix-7). It does not read the labels of a table that `correct_inputs.py` wrote; name them with `--label` (fix-7). A Ctrl-C that arrives while Python closes a file can be lost; a second one works (jn-6) |
 | `domain_shift_report.py` | Groups of different kinds in similar numbers under one column name still give false shifts: the user who gives one name has declared one kind. Groups with a shared value that are 3 to 10 times larger than the others: 7% to 23% false shifts, without a mark in the output. For groups of one population a permutation of whole groups is a valid and sharper condition, but one column name does not prove one population: own study after the release (n1/one-sided, fix-5) |
 | `check_training_inputs.py` | A condition for few groups that stays valid when the groups of the parts differ in size, for instance dealing only within classes of similar size: with a value shared by whole groups the false findings are 9.5% at sizes 120 beside 30 and 12.8% at 200 beside 15. Weights that differ between the parts by construction were not studied. A part with fewer than 8 effective groups is never judged. The time grows with the square of the held-out groups: 39 s to 52 s per test with 1.9 million rows (fix-5) |
 | `weak_supervision_tests.py` | Not covered: event weights, a narrower training sideband in the built-in path, templates as background estimate. Error rate at 500 runs measured with a linear classifier only; with the BDT about 200 core-hours. Runs of a generator that share a part of their events are not noticed when equal rows are declared as expected. The functions that start and end a user command stand in `search_hyperparameters.py`; a module in `assets/` would be better (k) |
