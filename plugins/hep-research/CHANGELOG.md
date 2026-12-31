@@ -3,6 +3,11 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+- CI: the `ledger-evidence` job of `statistics-validation` installs and requires pyarrow 27.0.0, which two oracle tests of BDT-PARQUET-PART-TYPES need (the job
+  failed on the tag of 0.101.0 because they were skipped). The ledger names pyarrow for them, and a new test finds such a gap in pull requests. No tool changes.
+
 ## 0.101.0 (2026-12-31)
 
 Minor release (PR #555, #556): ten new hep-ml scripts, 14 signed science corrections (11 S1, 3 S2; advisories SFA-2026-213 to 225) and shorter CI jobs. All checks used synthetic

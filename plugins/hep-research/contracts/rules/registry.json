@@ -3408,12 +3408,13 @@
   },
   {
    "id": "test-modules",
-   "change": "a test module added, changed or removed: the expected time of the CI jobs",
+   "change": "a test module added, changed or removed: the expected time of the CI jobs, the packages the ledger job needs",
    "patterns": [
     "tests/**/test_*.py"
    ],
    "checks": [
-    "tests.tools.test_ci_time_budget"
+    "tests.tools.test_ci_time_budget",
+    "tests.tools.test_run_required_backends"
    ],
    "not_available": [],
    "full": false

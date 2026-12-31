@@ -243,8 +243,10 @@ Oracle rules:
   `scifix-claims.json`, the core/evidence format (index `scifix-index.md`); the source must be read at `page` or
   `full-text`. Every record states what its oracle test imports, `requires: {"core": [...], "backend": [...]}` (core:
   `requirements-core.txt` and sympy's mpmath; backend: pyhf, arviz, pdg, torch, xgboost, sklearn,
-  uproot, awkward), and each backend
-  must be locked by a required CI gate. `python3 tools/run_required_backends.py --from-ledger --no-skips` runs every
+  uproot, awkward, pyarrow), and each backend
+  must be locked by a required CI gate and installed and required by `ledger-evidence`.
+  `tests/tools/test_run_required_backends.py` checks this in every pull request, and that `requires` names every such
+  package that the oracle test imports, looks for or names in a skip reason. `python3 tools/run_required_backends.py --from-ledger --no-skips` runs every
   oracle node and classifies each one that does not pass: a missing core dependency is an environment error, a
   missing backend leaves the evidence unverified, any other failure means the evidence does not hold. The weekly
   `ledger-evidence` jobs of `statistics-validation` run it in parts with every backend installed.

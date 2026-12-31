@@ -43779,6 +43779,7 @@
        "numpy"
       ],
       "backend": [
+       "pyarrow",
        "xgboost"
       ]
      },
@@ -43794,6 +43795,7 @@
        "numpy"
       ],
       "backend": [
+       "pyarrow",
        "xgboost"
       ]
      },
@@ -43821,6 +43823,7 @@
        "numpy"
       ],
       "backend": [
+       "pyarrow",
        "xgboost"
       ]
      }
@@ -43838,6 +43841,7 @@
        "numpy"
       ],
       "backend": [
+       "pyarrow",
        "xgboost"
       ]
      }
@@ -43855,6 +43859,7 @@
        "numpy"
       ],
       "backend": [
+       "pyarrow",
        "xgboost"
       ]
      }
