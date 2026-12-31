@@ -4679,7 +4679,7 @@
     "tests/skills/hep_ml/test_lane_q3.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "0593b92c7 2026-12-28"
+   "last_commit": "dc6c2fbc2 2026-12-31"
   },
   {
    "path": "skills/hep-ml/references/debugging-pytorch.md",
@@ -5099,7 +5099,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "7d498bf6c 2026-12-30"
+   "last_commit": "60035b2ca 2026-12-31"
   },
   {
    "path": "skills/hep-ml/references/omnifold-training.md",
@@ -5117,7 +5117,7 @@
    "cited_by_other_skills": [
     "hep-statistics"
    ],
-   "last_commit": "e1ab65cae 2026-12-30"
+   "last_commit": "7fd14dec3 2026-12-30"
   },
   {
    "path": "skills/hep-ml/references/optimization-and-training-dynamics.md",
@@ -6607,7 +6607,7 @@
     "hep-measurement",
     "hep-ml"
    ],
-   "last_commit": "6686eb265 2026-12-10"
+   "last_commit": "dc6c2fbc2 2026-12-31"
   },
   {
    "path": "skills/hep-theory/references/amplitudes-and-widths.md",

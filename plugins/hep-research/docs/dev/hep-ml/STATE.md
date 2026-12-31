@@ -2,6 +2,9 @@
 
 Work root: `<work root>`; configuration in `config.json`, driver in `bin/`. The table of units is in `STATE.json` and the driver's `report`.
 
+`STATE.json` differs from Section 3.10 of the task file (2026-12-31, agreed by the author): finished jobs keep only number, id, owner, name, commit, result, core-hours and failed tasks, which is all that the driver reads of them, and
+partition, account, QoS and left-out nodes are neutral words. The complete state stays in the work root. `init --restore` was tested with this copy; it takes the four values from `--config`.
+
 ```yaml
 task_file_sha256: d18aad6e502df0dd18aad8ef89cf4db76a64477ebd7027a71441bf5b51621f86
 driver_sha256: 17861b6a0c8db29795d14ce5e31170f99163bb19a8c0b27f3bf66fe215a65756  # with the local changes listed in follow-ups.md
@@ -14,10 +17,10 @@ preconditions:
   P4: "approvals.md"
   P5: "see T0 below"
   P6: "synthetic data only"
-slurm: {partition: edr1-al9_short_serial, account: ams, qos: normal, max_walltime: 4 h, budget_core_hours: 1000, gpu: none, job_settings: {HEP_MODULE_TIMEOUT: 1800, HEP_AMS_OPTIONAL_TIMEOUT: 2400, HEP_SLOW_TESTS: unset}}
+slurm: {partition: <partition>, account: <account>, qos: <qos>, max_walltime: 4 h, budget_core_hours: 1100, gpu: none, job_settings: {HEP_MODULE_TIMEOUT: 1800, HEP_AMS_OPTIONAL_TIMEOUT: 2400, HEP_SLOW_TESTS: unset}}
 decisions: {D1 to D8: "adopted 2026-12-28"}
 open_questions: {all: default}
-interfaces: {version: 8, changes: ["8: scoring precision, stored_as, assignment in every mode (FIX-8)", "7: lane H is a consumer of I1, I4, I7, I9", "6: one_population (I5), lanes L and K back", "5: parts of parked lanes out, sentinel_forms", "4: reader accepts unnamed columns and other suffixes (I1); sentinel rule, indicator names, parameterization (I7)", "3: a hash record in a manifest is verified (I4)", "2: clarifications after the S1 review, before any consumer started (I1 nulls, I2 validation_salt, I3 score_kind, I7 masks, non-finite particles)", "optional: I7 training_missing_rate, values of the domain check"]}
+interfaces: {version: 10, changes: ["10: spread and alone in the domain model, domain_warnings, signed mean bias, text labels, writer.run_verdict (FIX-9)", "9: labels and calibration warnings (I2, I3, I8), working_point_column (FIX-7)", "8: scoring precision, stored_as, assignment in every mode (FIX-8)", "7: lane H is a consumer of I1, I4, I7, I9", "6: one_population (I5), lanes L and K back", "5: parts of parked lanes out, sentinel_forms", "4: reader accepts unnamed columns and other suffixes (I1); sentinel rule, indicator names, parameterization (I7)", "3: a hash record in a manifest is verified (I4)", "2: clarifications after the S1 review, before any consumer started (I1 nulls, I2 validation_salt, I3 score_kind, I7 masks, non-finite particles)", "optional: I7 training_missing_rate, values of the domain check"]}
 ```
 
 ## Log
@@ -46,3 +49,4 @@ interfaces: {version: 8, changes: ["8: scoring precision, stored_as, assignment 
 - 2026-12-30 16:29 UTC train 34 landed: H (OmniFold)
 - 2026-12-30 18:11 UTC train 35 landed: FIX-8 (network chain repairs of T8)
 - 2026-12-30 22:50 UTC train 36 landed: FIX-7 and JN-5
+- 2026-12-31 03:28 UTC train 37 landed: FIX-9

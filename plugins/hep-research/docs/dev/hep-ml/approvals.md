@@ -5,8 +5,8 @@ Date 2026-12-28. Origin: `author` (answers of that day), `discovered` (driver `f
 | Value | Setting | Origin |
 | --- | --- | --- |
 | Adoption | D1 to D8 and the defaults of the open questions; agents, at most 8 at once | author |
-| Partition, account, QoS | `edr1-al9_short_serial`, `ams`, `normal`; longest job 4 h | author; QoS discovered |
-| Nodes left out | `hpa-wn[06-09]`, `hpa-wn23`: excluded by the author in earlier tasks on this site | earlier tasks |
+| Partition, account, QoS | as in `config.json` of the work root; longest job 4 h | author; QoS discovered |
+| Nodes left out | a few nodes, listed in `config.json` of the work root: excluded by the author in earlier tasks on this site | earlier tasks |
 | Checkout | A separate clone, `<top>`; the other tasks have their own. Moved from the home folder to the shared file system on the first day, because the home quota was full | author; new place: orchestrator |
 | Work root | `<work root>`, on the shared file system, outside every Git project | author |
 | Test environment | `<work root>/env/py313`; download of the pinned packages into the work root | author |
@@ -14,7 +14,7 @@ Date 2026-12-28. Origin: `author` (answers of that day), `discovered` (driver `f
 | Memory and array size per job | 64 GB, 500 tasks | default of the driver |
 | Submit and cancel this task's own jobs, remove its run worktrees | yes, within the budget | author |
 | GPU | none; the GPU check of WP-D is `not-run` | default |
-| Push, draft pull requests, merge into `main`, release, `gh` writes | no | author |
+| Push, draft pull requests, merge into `main`, release, `gh` writes | no; replaced on 2026-12-30 by "allow push, merge, PR, release", see below | author |
 | Paid model runs; public data (WP-M2) | no | author |
 | Q1: up to 5 more core-hours, beyond 1.5 times its card and from the 30% reserve, for its final checks (2026-12-28) | yes; Q1 only | author |
 | Q3: up to 3 more core-hours, beyond 1.5 times its card; I: up to 6 more, within its own limit; both from the 30% reserve (2026-12-28) | yes; these two only | author |
@@ -36,3 +36,8 @@ Date 2026-12-28. Origin: `author` (answers of that day), `discovered` (driver `f
 | Push, pull request, merge and release for this task (2026-12-30: "allow push, merge, PR, release") | yes, with all checks green; replaces "not allowed" above. Signatures in the ledger stay with the author | author |
 | Sign-off pack for 0.98.0, decisions 1 to 6 (2026-12-30: "agree with your recommendations"): sign the two S1 entries; release all eight corrections (choice A); no advisory for BDT-EVENT-KEY-FORM; S4 for BDT-KEY-COLUMN-LENGTH; older fault 1 first, then 2 and 3, the others later; number 0.98.0 | yes; the signatures and the waiver are made by the author with step 1 | author |
 | Decision 7, publishing 0.98.0 (steps 2, 3, 5 to 7) | the author signed; merged as PR #549 on the author's word; 0.98.0 is public since 2026-12-30, published by another session of the author together with PR #546 | author |
+| CI time limits (2026-12-30: "rebalance CI for improve timing") | the limits stay, the parts are split better | author |
+| CI, length of the parts (2026-12-31: "require each part should be less than 30 min") | yes | author |
+| CI, speed (2026-12-31: "try to improve CI") | savings in the tests and static checks; proposals for the rest are asked | author |
+| Sign-off pack after FIX-9 and the clean-up (2026-12-31: "yes, agree with your recommendations, but we have new release (working). modify plan") | two more ledger entries, for the faults with labels; the commits are pushed with the author address they have; neutral words for partition, account, QoS and nodes in the records, the history stays; the plan follows release 0.100.0 of another session | author |
+| Still open for the author | paid model runs, the public benchmark WP-M2, more than 1,100 core-hours, and every signature in the ledger | author |

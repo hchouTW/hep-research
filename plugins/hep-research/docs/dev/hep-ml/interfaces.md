@@ -1,4 +1,6 @@
-# Interfaces, version 9
+# Interfaces, version 10
+
+Version 10 (FIX-9, all optional): `spread` and `alone` in the domain model, `domain_warnings` (I7), `mean_bias_signed_weights` and text labels of `train_bdt.py`, `writer.run_verdict`; see "Domain model and outputs of FIX-9".
 
 Version 9 (FIX-7, all optional): labels and calibration warnings in the sidecar (I3), who writes `status` (I2), labels and biases in the calibration file (I8), `working_point_column` of `score_systematics.py`.
 
@@ -438,6 +440,23 @@ fraction of training rows with the sentinel; written by D1); D2 reports the rate
 
 An event feature must not have one of the first three names. A new name for this list is an interface change. Fixture of a set model:
 `checkpoint_metadata_sets.json`.
+
+## Domain model and outputs of FIX-9 (version 10)
+
+Domain model: the record of `check_surrogate_domain.DomainModel` in checkpoints, emulators and the output of the script. All fields are optional.
+
+| Field | Type | Meaning | Absent |
+| --- | --- | --- | --- |
+| `whitener.spread` | list, one number per active feature | Standard deviations by which the features were divided before the axes were found. `basis` and `null` hold these factors already, so a reader that applies them to centred values needs no change | A record of an earlier version, or one of `train_bdt.py`, which has axes of its own (`residual_floor` 0). An earlier record keeps its verdicts, and `DomainModel.warnings(names)` names the features that have only one common limit in it, with this limit |
+| `whitener.alone` | list of true and false, one per active feature | One training point makes more than 99% of the variance. Only `warnings` reads it | Not known |
+| `domain_warnings` in `run_summary.json` of `train_classifier.py` (I7) | list of texts | Features in an exact relation, or with one training point that makes nearly all of the variance | None |
+| `metrics.test.mean_bias_signed_weights` in `run_summary.json` of `train_bdt.py` (I2) | number or null | Regression only: the mean bias with the signed weights; null when their sum is not positive | A classification, or an earlier version |
+
+- `weights.evaluation.weights` of `train_bdt.py` is "absolute values of the physical weights" for a regression.
+- `signal_label` of `train_bdt.py` may be a text, compared without blanks at its ends; numbers are compared by value (`table_reader.signal_mask`, also in `search_hyperparameters.py`). An empty or NaN label is refused.
+- Standard output: `warnings` of `check_surrogate_domain.py` is always there (a list, may be empty); `warnings` of `train_emulator.py train` and `predict` only when there is one. `inference.py` puts the texts into its `warnings`.
+- `write_ml_artifact.py` prints findings with the code `writer.run_verdict` (severity warning) for a `verdict` or `run_status` that is no pass, in the run summary or in a block `*_validation`. A tool with a new word for a good result
+  adds it to `GOOD_VERDICTS` there.
 
 ## I8: calibration file for more than two classes (lane Q2, read by D2)
 
