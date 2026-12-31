@@ -18,7 +18,11 @@ every verdict is the same in MeV and in TeV. For every point it computes
       constraint the training obeys.
 Thresholds are empirical quantiles of these statistics on the held-out training points (split-conformal ranks), each
 at 1 - (1 - q)/2 so that the combined in-distribution false-positive rate is about 1 - q; the report gives a
-two-fold cross-fitted estimate of that rate on the held-out part. Status per query:
+two-fold cross-fitted estimate of that rate on the held-out part. A statistic is above its threshold only when it exceeds it by
+more than the rounding of the numbers of this query can cause, so a query gets the same verdict alone and among others, and
+features with few values, whose distances lie exactly on a threshold, are not flagged by chance. A number that single precision holds,
+exactly or as its shortest text (0.1), may be off by 2^-24 of its size; every other number counts as double precision. So
+c = a + b may be broken by the rounding of a float32 file, and in double precision only by 1e-6 of a spread. Status per query:
   outside  Mahalanobis or subspace residual above threshold, or a constant training feature has another value;
   sparse   within the Mahalanobis envelope but the k-NN distance is above threshold (a hole or thin region);
   inside   otherwise.
@@ -30,7 +34,8 @@ Input JSON: {"features": ["a", "b"], "training": [[...], ...], "queries": [[...]
   or "training_domain": {"a": [lo, hi], ...} instead of "training". Every row must have len(features) finite numbers;
   a dimension mismatch is an input error, never truncated. Optional: "groups" (one label per training point: design
   point, run, seed; the held-out part and the two cross-fit halves are split by group, so replicas never sit on both
-  sides and the false-positive estimate is not optimistic) and "categorical" (feature names whose query value must be
+  sides and the false-positive estimate is not optimistic; at least two groups must be held out, which with groups of equal size
+  needs more than 1 / --holdout-fraction of them) and "categorical" (feature names whose query value must be
   one seen in training; they are not whitened).
 The fitted method is the importable class DomainModel (fit, classify, to_dict, from_dict), which
 assets/train_classifier.py stores in its checkpoint and assets/inference.py applies: one domain method for training,
@@ -41,10 +46,15 @@ no size, so every other value is outside.
 One extreme training value (an undeclared marker, a failed fit) widens the standard deviation of its feature and hides what is unusual
 in it: a query 50 usual spreads away can be inside. "warnings" names a feature in which one training point makes more than 99% of the
 variance; it does not see several such points. Remove or mark them before the fit.
+Limits of the rounding rule: half precision, longer numbers rounded to a few digits in a text, and features calculated from single
+precision are not recognized, so their usual queries can still be flagged when the features obey a relation or have few values. The same
+holds for few values that are no short decimals (1/3) when the training is in single and the query in double precision, and for a relation
+that is not exact but holds within less than the rounding: with a spread of 1e-4 around it at 10,000 spreads from zero, half of the usual
+events in single precision are flagged. Give such data in double precision.
 Output: JSON report (strict JSON, no NaN or Infinity) on stdout, with "status" (passed, failed, rejected, incomplete,
   missing-dependency; core/status.py) and "status_label" (--status, the inputs' artifact label).
 Exit codes: 0 every query inside, 1 any query outside or sparse, 2 bad input (malformed JSON, wrong dimensions,
-  too few training points to calibrate), 3 numerical failure (for example a covariance that cannot be decomposed) or
+  too few training points or groups to calibrate), 3 numerical failure (for example a covariance that cannot be decomposed) or
   NumPy/SciPy missing.
 Usage notes / assumptions: requires numpy and scipy (core dependencies of the plugin); PyTorch is not required.
   Needs at least 50 training points at the default --holdout-fraction 0.2 (10 held out). Calibration assumes the
@@ -88,6 +98,9 @@ SMALL_CONSTANT = 1e-6  # earlier versions allowed a difference of 1e-9 whatever 
 IN_A_RELATION = 1e-4  # a feature belongs to the dropped directions when its unit vector has this component along them
 DESCRIBED = 1.5  # the kept axes describe a feature when they see its change within this multiple of the usual limit, threshold times spread
 NOTICEABLE = 0.25  # an earlier record is reported when it misses changes of a feature up to this fraction of its spread along the kept axes
+SINGLE = 2.0 ** -24  # largest relative error of a number stored in single precision
+DOUBLE = 1e-14  # the same for the sums behind a distance in double precision: about 90 roundings
+LARGEST_SHIFT = 0.01  # rounding to single precision raises the limit of a whitened distance by at most this
 ONE_POINT = 0.01  # a training point stands alone when the variance of its feature without it is below this fraction
 
 
@@ -133,6 +146,18 @@ def _rank_threshold(values, level):
     n = len(ordered)
     rank = math.ceil((n + 1) * level)
     return float(ordered[min(rank, n) - 1]), rank > n
+
+
+def _in_single(x):
+    """True where a number is one that single precision holds, or the double nearest to its shortest text (0.1 from a CSV file)."""
+    import numpy as np
+
+    with np.errstate(over="ignore"):
+        single = x.astype(np.float32)
+    held = single == x
+    rest = ~held & np.isfinite(single)
+    held[rest] = single[rest].astype("U32").astype(float) == x[rest]
+    return held
 
 
 class _Whitener:
@@ -193,6 +218,15 @@ class _Whitener:
         z = xa @ self.basis
         resid = np.linalg.norm(xa @ self.null, axis=1) if self.dropped else np.zeros(len(x))
         return z, resid, mismatch
+
+    def rounding(self, x, axes, single):
+        """Per row, the largest shift of a distance along these axes by rounding: (of the numbers marked in `single` to single precision, of
+        the sums in double precision). A bound by the triangle inequality, so it does not depend on the choice of the axes."""
+        import numpy as np
+
+        size, largest = np.abs(x[:, self.active]), np.abs(axes).max(axis=1, keepdims=True)
+        length = largest[:, 0] * np.linalg.norm(axes / np.where(largest > 0, largest, 1.0), axis=1)  # the squares can overflow for a feature in large units
+        return SINGLE * (size * single[:, self.active]) @ length, DOUBLE * (size + np.abs(self.mean[self.active])) @ length
 
     def in_dropped_directions(self):
         """Indices of the features that have a part in the dropped directions, among all features of this whitener."""
@@ -291,7 +325,7 @@ class DomainModel:
             labels = np.asarray([str(g) for g in groups])
             if len(labels) != n:
                 raise ValueError(f"groups has {len(labels)} entries for {n} training points")
-            unique = np.unique(labels)
+            unique, sizes = np.unique(labels, return_counts=True)
             held, n_groups = [], 0
             for gi in np.random.default_rng(seed).permutation(len(unique)):
                 if len(held) >= n_held:
@@ -301,6 +335,10 @@ class DomainModel:
             held_idx = np.array(sorted(held), dtype=int)
             fit_idx = np.setdiff1d(np.arange(n), held_idx)
             n_held = len(held_idx)
+            if n_groups < 2 or n_groups == len(unique):
+                raise ValueError(f"too few groups to calibrate: holding out {holdout_fraction:g} of the points took {n_groups} of {len(unique)} group(s) (the "
+                                 f"largest has {sizes.max()} of {n} points), but at least 2 must be held out, one for each half of the false-positive "
+                                 "estimate, and 1 left for the fit. Give more groups, for equal sizes more than 1 / holdout_fraction, or another holdout_fraction")
             self.holdout = f"grouped ({n_groups} of {len(unique)} groups held out)"
         self.n_training, self.n_fit, self.n_held = n, len(fit_idx), n_held
         if n_held < MIN_HELD_OUT or len(fit_idx) < k + 1:
@@ -356,7 +394,7 @@ class DomainModel:
         for name, values in stats.items():
             if not np.all(np.isfinite(values)):
                 raise NumericalFailure(f"non-finite {name} distance")
-        stats["mismatch"] = mismatch
+        stats["mismatch"], stats["rows"] = mismatch, xc
         return stats
 
     def _thresholds(self, sample):
@@ -368,12 +406,26 @@ class DomainModel:
                          if self.white.dropped else None)
         return t, capped
 
-    @staticmethod
-    def _flagged(stats, t, idx=slice(None)):
-        out = stats["mahalanobis"][idx] > t["mahalanobis"]
-        if t["residual"] is not None:
-            out = out | (stats["residual"][idx] > t["residual"])
-        return out, ~out & (stats["knn"][idx] > t["knn"])
+    def _above(self, stats, t, name, idx=slice(None)):
+        """Which rows exceed the threshold of one statistic by more than the rounding of their own numbers can cause."""
+        import numpy as np
+
+        values = stats[name][idx]
+        above = np.zeros(len(values), dtype=bool) if t[name] is None else values > t[name]
+        if above.any() and self.white.active.any():  # the rounding is looked at only where it can matter
+            x = stats["rows"][idx][above]
+            axes = self.white.null if name == "residual" else self.white.basis
+            single, double = self.white.rounding(x, axes, _in_single(x))
+            if name != "residual":
+                single = np.minimum(single, LARGEST_SHIFT)
+            if not self.residual_floor:  # train_bdt.py raised its thresholds by the rounding to single precision
+                single = 0.0
+            above[above] = values[above] > t[name] + single + double
+        return above
+
+    def _flagged(self, stats, t, idx=slice(None)):
+        out = self._above(stats, t, "mahalanobis", idx) | self._above(stats, t, "residual", idx)
+        return out, ~out & self._above(stats, t, "knn", idx)
 
     def details(self, queries):
         """Per-query (status, reasons, stats); non-finite rows are outside with reason 'non-finite'."""
@@ -385,6 +437,7 @@ class DomainModel:
         finite = np.all(np.isfinite(q), axis=1)
         safe = np.where(np.isfinite(q), q, 0.0)
         stats = self._stats(safe[:, self.continuous])
+        far, off = (self._above(stats, self.thresholds, name) for name in ("mahalanobis", "residual"))
         outside, sparse = self._flagged(stats, self.thresholds)
         rows = []
         for i in range(len(q)):
@@ -394,9 +447,9 @@ class DomainModel:
                 continue
             const_bad = bool(stats["mismatch"][i].any()) if stats["mismatch"].size else False
             cat_bad = [j for j, allowed in self.categorical.items() if float(q[i, j]) not in allowed]
-            if stats["mahalanobis"][i] > self.thresholds["mahalanobis"]:
+            if far[i]:
                 reasons.append("Mahalanobis distance above threshold (far from the training cloud)")
-            if self.thresholds["residual"] is not None and stats["residual"][i] > self.thresholds["residual"]:
+            if off[i]:
                 reasons.append("off a near-zero-variance direction of the training data (a constraint it obeys)")
             if const_bad:
                 reasons.append("a feature constant in training has another value")

@@ -555,10 +555,10 @@ def domain_record(x_train: np.ndarray, groups_train, quantile: float, seed: int)
               "quantile": quantile}
     try:
         model = DomainModel.fit(x_train[idx], quantile=quantile, seed=seed, groups=groups)
-    except ValueError as exc:  # too few training rows to hold some out: only the range can be checked, and is said so
+    except ValueError as exc:  # too few training rows or groups to hold some out: only the range can be checked, and is said so
         print(f"WARNING: training-domain model not fitted ({exc}); inference checks the per-feature range only",
               file=sys.stderr)
-        return {**record, "method": "box-only (too few training rows to calibrate a domain model)", "model": None,
+        return {**record, "method": "box-only (too few training rows or groups to calibrate a domain model)", "model": None,
                 "range_role": "the only check"}
     return {**record, "method": DomainModel.METHOD, "model": model.to_dict(),
             "range_role": "diagnostic (a value outside the training range alone does not flag a row)"}

@@ -524,7 +524,7 @@ def domain_flags(x: np.ndarray, features: list[str], domain: dict) -> list[list[
     """Reasons each row is outside the training domain (empty list = inside)."""
     if "model" not in domain:
         return legacy_domain_flags(x, features, domain)
-    if domain["model"] is None:  # too few training rows for a calibrated model: the range is the only check
+    if domain["model"] is None:  # too few training rows or groups for a calibrated model: the range is the only check
         lo, hi = np.asarray(domain["min"]), np.asarray(domain["max"])
         return [["outside:non-finite"] if not np.all(np.isfinite(row)) else
                 [f"outside:range:{features[j]}" for j in np.flatnonzero((row < lo) | (row > hi))] for row in x]
