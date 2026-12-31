@@ -349,10 +349,10 @@ class SWeightTests(unittest.TestCase):
     def test_known_faults_stand_beside_the_advice(self):
         text = flat(section(DATA_PAGE, "### sWeights as training weights"))
         resample = re.search(r"- \*\*`--negative-weights resample`\*\*.*?(?= - \*\*)", text).group(0)
-        for words in ("only for few features", "continuous features", "`cell_resample` can then leave negative weights in place"):
+        for words in ("only for few features", "with 20 it lost 0.018 in AUC"):
             self.assertIn(words, resample)
         averaged = re.search(r"- \*\*Default: averaged weights\..*?(?= - \*\*)", text).group(0)
-        for words in ('"task": "regression"', '"objective": "rmse"', "never the fitted variable", "with signed weights they use |w|"):
+        for words in ('"task": "regression"', '"objective": "rmse"', "never the fitted variable", "a weight and no truth"):
             self.assertIn(words, averaged)
         evaluate = re.search(r"- \*\*Evaluate with .*", text).group(0)
         self.assertRegex(evaluate, r"^- \*\*Evaluate with the signed sWeights,\*\* never with \|w\|")

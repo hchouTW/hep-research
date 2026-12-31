@@ -196,11 +196,10 @@ The features after the fourth carry nothing (-: not measured).
   `label`, a column of ones as `weight` and the same features as the classifier, never the fitted variable. The column `prediction` of
   `scores.csv`, limited to 0 to 1, is the training weight of the classifier (19% of the predictions lay outside and were set to the limit;
   report the share). Ignore the response and resolution that the regression prints: they are ratios to the target, which here is a weight
-  and no truth, and with signed weights they use |w|.
+  and no truth.
 - **`--negative-weights resample`** with `resample_scale` is one step instead of three, but only for few features (four here; with 10 it was
   already worse). It averages the weights of neighbours, and with many features no neighbour is near: with 20 it lost 0.018 in AUC where the
-  averaged weights lost 0.005. It also needs continuous features: with a few integer features many events coincide, and `cell_resample` can
-  then leave negative weights in place (`train_bdt.py` ends as `incomplete`). Compare it with the averaged weights on the same test events
+  averaged weights lost 0.005. Compare it with the averaged weights on the same test events
   before you rely on it.
 - **A mass window is enough when its background is harmless.** In the toy 83% of its events are signal, and the background still cost 0.037
   in AUC. On calibration samples of muons and pions, ignoring the sWeights altogether "also yields good results" (same paper, sec. 4). So

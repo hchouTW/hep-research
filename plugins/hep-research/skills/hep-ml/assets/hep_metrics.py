@@ -12,6 +12,7 @@ Functions:
   mass_sculpting_jsd            Jensen-Shannon divergence of background mass passing vs failing a score cut
   undo_prior_shift              convert a classifier probability trained under one class prior to another (r > 0)
   signed_weight_out_of_range    flag efficiencies, ROC points or an AUC outside [0, 1] (signed weights; never clipped)
+  signed_quantiles              quantiles of a sample with signed weights, None where they are not defined
   cell_resample                 remove negative weights locally (cell resampling, arXiv:2109.07851)
 
 CLI: python3 hep_metrics.py events.csv --eff-s 0.3 0.5 0.7 [--mass-col m]
@@ -295,6 +296,25 @@ def read_label(value, where=""):
     return int(x)
 
 
+def signed_quantiles(values, w, probabilities) -> list[float | None]:
+    """Quantiles of a sample with signed weights. C(v) = sum of w over values <= v, divided by the sum of w. Negative weights
+    can make C cross q more than once: the quantile is the middle between the first value with C >= q and the value from
+    which C stays >= q. Without negative weights both are the usual quantile. None when the net weight is not positive, or
+    when n_eff min(q, 1 - q) < 1, with n_eff = (sum w)^2 / sum w^2: a sample of n_eff events has no event in that tail."""
+    total, n_eff = float(w.sum()), effective_entries(w)
+    if not total > 0:
+        return [None] * len(probabilities)
+    points, place = np.unique(values, return_inverse=True)
+    reached = np.cumsum(np.bincount(place, weights=w)) / total
+    reached[-1] = 1.0
+    out = []
+    for q in probabilities:
+        above = reached >= q
+        last = len(above) - int(np.argmin(above[::-1])) if not above.all() else 0
+        out.append(float(0.5 * (points[np.argmax(above)] + points[last])) if n_eff * min(q, 1 - q) >= 1 else None)
+    return out
+
+
 @np.errstate(over="ignore", invalid="ignore")  # a distance that overflows proves nothing, and the tree decides
 def _neighbour_rows(z):
     """Function of a set of seeds that returns, for each, (events, squared distances, bound): the nearest events in order,
@@ -344,13 +364,14 @@ def _cell_from_row(row, w, cap):
     return (events[:size], resolved) if proven else None
 
 
-def _cell_from_tree(tree, point, w, cap):
-    """(cell, resolved) with as many tree queries as the cell needs."""
+def _cell_from_tree(tree, z, seed, w, cap):
+    """(cell, resolved) with as many tree queries as the cell needs. The seed comes first, also among events at its own point."""
     n, k = len(w), 2
     while True:
         k = min(k, n)
-        _, idx = tree.query(point, k=k)
+        _, idx = tree.query(z[seed], k=k)
         idx = np.atleast_1d(idx)
+        idx = np.concatenate(([seed], idx[idx != seed]))  # with many events at one point the list may not hold the seed
         ok = np.flatnonzero(np.cumsum(w[idx]) >= 0)
         if ok.size and ok[0] + 1 <= cap:
             return idx[: ok[0] + 1], True
@@ -381,9 +402,10 @@ def cell_resample(x, w, metric_scale=None, max_cell=None):
     The distance here is in the model's (standardized) input features; the paper defines a phase-space distance on
     physics objects. Choose features in which nearby events are experimentally indistinguishable.
 
-    Seeds are taken in row order. Among events at equal distance the order is that of SciPy's k-d tree. So with
-    duplicated points a cell can close before it reaches its own seed, which then stays negative; n_negative_after counts
-    such events, cells_still_negative does not.
+    Seeds are taken in row order. A cell starts with its seed, also when other events lie at the same point; among other
+    events at equal distance the order is that of SciPy's k-d tree. In the report, cells_still_negative counts the cells
+    whose sum stayed negative (max_cell, or a sample with a negative sum), n_negative_after the events below zero at the
+    end, also those that only rounding puts there.
 
     Cost: up to 8 features, or when the data has few effective dimensions, one tree query or more per seed. Otherwise the
     distances of a seed to all events are computed in blocks, so time grows as events x seeds. 20 independent normal
@@ -415,7 +437,7 @@ def cell_resample(x, w, metric_scale=None, max_cell=None):
             if w[seed] >= 0:
                 continue  # absorbed by an earlier cell
             found = _cell_from_row(known[seed], w, cap) if seed in known else None
-            cell, resolved = found or _cell_from_tree(tree, z[seed], w, cap)
+            cell, resolved = found or _cell_from_tree(tree, z, seed, w, cap)
             unresolved += not resolved
             total, absolute = w[cell].sum(), np.abs(w[cell]).sum()
             if absolute > 0:

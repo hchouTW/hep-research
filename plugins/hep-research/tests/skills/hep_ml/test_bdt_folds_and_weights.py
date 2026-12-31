@@ -266,17 +266,18 @@ class Resampling(InFolder):
         self.assertEqual((left["n_negative_after"], left["rounded_to_zero"]), (2, 0))
         self.assertIn("test fold 0", str(caught.exception))
 
-    def test_a_negative_copy_that_cell_resample_does_not_count_is_refused(self):
-        """Copies of one point: the cell can close before it reaches its seed; cells_still_negative is then 0."""
+    def test_negative_copies_are_averaged_with_the_others(self):
+        """100 events of weight -0.1 among 200 at one point: they ended the run, because a cell could close without its own event."""
         table = sample(negative=0.0)
         copies = np.flatnonzero((table["label"] == 1))[:200]
         for name in ("f0", "f1"):
             table[name][copies] = 0.5
         table["w"][copies[100:]] = -0.1
-        with self.assertRaises(bdt_inputs.Stop) as caught:
-            weights_state(table)
-        cells = [c for f in caught.exception.fields["weights"]["resampling"]["folds"] for c in f["cells"]]
-        self.assertTrue(any(c["n_negative_after"] and not c["cells_still_negative"] for c in cells), cells)
+        state = weights_state(table)
+        for k in range(state["n_folds"]):
+            rows = bdt_folds.fold_parts(state, k)["train"]
+            self.assertGreaterEqual(state["fold_weights"][k][rows].min(), 0)
+        self.assertTrue(all(c["n_negative_after"] == c["cells_still_negative"] == 0 for f in state["resampling"]["folds"] for c in f["cells"]))
 
     def test_a_cell_that_sums_to_zero_leaves_no_rounding_error(self):
         """0.1 + 0.1 + 0.1 - 0.3 is 5.6e-17 or -2.8e-17, depending on the order of the sum."""

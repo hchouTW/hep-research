@@ -1,4 +1,6 @@
-# Interfaces, version 10
+# Interfaces, version 11
+
+Version 11 (FIX-11): the metrics of a regression of `train_bdt.py` use the signed weights and can be null (I2); see "Domain model and outputs of FIX-9". No new key.
 
 Version 10 (FIX-9, all optional): `spread` and `alone` in the domain model, `domain_warnings` (I7), `mean_bias_signed_weights` and text labels of `train_bdt.py`, `writer.run_verdict`; see "Domain model and outputs of FIX-9".
 
@@ -450,9 +452,10 @@ Domain model: the record of `check_surrogate_domain.DomainModel` in checkpoints,
 | `whitener.spread` | list, one number per active feature | Standard deviations by which the features were divided before the axes were found. `basis` and `null` hold these factors already, so a reader that applies them to centred values needs no change | A record of an earlier version, or one of `train_bdt.py`, which has axes of its own (`residual_floor` 0). An earlier record keeps its verdicts, and `DomainModel.warnings(names)` names the features that have only one common limit in it, with this limit |
 | `whitener.alone` | list of true and false, one per active feature | One training point makes more than 99% of the variance. Only `warnings` reads it | Not known |
 | `domain_warnings` in `run_summary.json` of `train_classifier.py` (I7) | list of texts | Features in an exact relation, or with one training point that makes nearly all of the variance | None |
-| `metrics.test.mean_bias_signed_weights` in `run_summary.json` of `train_bdt.py` (I2) | number or null | Regression only: the mean bias with the signed weights; null when their sum is not positive | A classification, or an earlier version |
+| `metrics.test.mean_bias_signed_weights` in `run_summary.json` of `train_bdt.py` (I2) | number or null | Regression only: the mean bias with the signed weights; null when their sum is not positive. Since version 11 `mean_bias` is the same number | A classification, or an earlier version |
 
-- `weights.evaluation.weights` of `train_bdt.py` is "absolute values of the physical weights" for a regression.
+- Since version 11 (FIX-11) `weights.evaluation.weights` of `train_bdt.py` is "signed physical weights" for a regression too, as before version 10. `rmse`, entries of `rmse_per_fold`, `mean_bias`, `mean_objective`,
+  `outlier_fraction`, `response` and `resolution` of a regression can be null when there are negative weights.
 - `signal_label` of `train_bdt.py` may be a text, compared without blanks at its ends; numbers are compared by value (`table_reader.signal_mask`, also in `search_hyperparameters.py`). An empty or NaN label is refused.
 - Standard output: `warnings` of `check_surrogate_domain.py` is always there (a list, may be empty); `warnings` of `train_emulator.py train` and `predict` only when there is one. `inference.py` puts the texts into its `warnings`.
 - `write_ml_artifact.py` prints findings with the code `writer.run_verdict` (severity warning) for a `verdict` or `run_status` that is no pass, in the run summary or in a block `*_validation`. A tool with a new word for a good result

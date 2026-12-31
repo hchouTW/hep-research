@@ -382,10 +382,14 @@ def train_and_select(args, state: dict) -> None:
         if best is None or (math.isfinite(objective[gi]) and not objective[gi] <= objective[best]):  # the first of equal points
             best, best_models = gi, models
     prepared.clear()
-    if not any(math.isfinite(o) for o in objective):
+    if state["regression"] and len(grid) == 1 and not math.isfinite(objective[0]):  # nothing to choose, so nothing to refuse
+        state["warnings"].append("the validation RMSE is not defined with the signed weights (no net weight, or a negative mean square); with "
+                                 "one hyperparameter point nothing depends on it")
+    elif not any(math.isfinite(o) for o in objective):
         raise InputError("no hyperparameter point has a finite validation objective (validation parts without "
-                         "weight or separable events); raise validation_fraction, use fewer folds or more events")
-    accept_models(state, grid, objective, best, best_models)
+                         "net weight or separable events, or a negative mean square with signed weights); raise validation_fraction, "
+                         "use fewer folds or more events")
+    accept_models(state, grid, [o if math.isfinite(o) else None for o in objective], best, best_models)
 
 
 def accept_models(state: dict, grid: list[dict], objective: list[float], best: int, models: list[dict]) -> None:

@@ -1,6 +1,7 @@
 """Lane F1: cell_resample gives the weights of the earlier tree-only function, faster. All data SYNTHETIC.
 
-`tree_only` is the loop of the function before the change; the results must be equal byte for byte, on both routes.
+`tree_only` is the loop of the function before the change; the results must be equal byte for byte, on both routes. Since FIX-11 a cell
+starts with its seed: `seed_first=False` is the released function, which differs only when events lie at one point.
 `exact_cells` is an independent reading of eq. (2.2) of arXiv:2109.07851 with distances in rational arithmetic."""
 import sys
 import unittest
@@ -14,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "skills" / "hep-ml"
 import hep_metrics as hm  # noqa: E402
 
 
-def tree_only(x, w, metric_scale=None, max_cell=None):
+def tree_only(x, w, metric_scale=None, max_cell=None, seed_first=True):
     """The earlier function. Returns weights, report, and how many seeds were absorbed and turned negative again."""
     from scipy.spatial import cKDTree
     x = np.asarray(x, dtype=float)
@@ -35,6 +36,8 @@ def tree_only(x, w, metric_scale=None, max_cell=None):
             k = min(k, n)
             _, idx = tree.query(z[seed], k=k)
             idx = np.atleast_1d(idx)
+            if seed_first:
+                idx = np.array([seed, *(i for i in idx if i != seed)])
             csum = np.cumsum(w[idx])
             ok = np.flatnonzero(csum >= 0)
             if ok.size and ok[0] + 1 <= cap:
@@ -99,7 +102,9 @@ class HepMetricsCellResampleTests(unittest.TestCase):
             for negative, spread in ((0.05, 0.0), (0.15, 0.7), (0.4, 0.0), (0.6, 0.5)):
                 x = rng.normal(size=(700, d))
                 w = signed_weights(rng, 700, negative, spread)
-                self.assert_same_as_before(x, w)
+                want, report, _ = self.assert_same_as_before(x, w)
+                released, released_report, _ = tree_only(x, w, seed_first=False)
+                self.assertEqual((want.tobytes(), report), (released.tobytes(), released_report))
                 self.assert_same_as_before(x, w, metric_scale=rng.uniform(0.2, 5, d))
         for cap in (1, 2, 3, 5, 200):
             self.assert_same_as_before(x, w, max_cell=cap)
@@ -179,6 +184,59 @@ class HepMetricsCellResampleTests(unittest.TestCase):
                 got, report = hm.cell_resample(x, [-1.5, 1, 1, 1, 1])
             np.testing.assert_allclose(got, [1.5 / 7, 1 / 7, 1 / 7, 1, 1], rtol=1e-15)
             self.assertEqual((report["cells"], report["max_cell_size"]), (1, 3))
+
+    def both_routes(self, x, w, **options):
+        """(weights, report) of the blocks and of the tree, which must agree."""
+        results = []
+        for route in (True, False):
+            with mock.patch.object(hm, "_blocks_are_faster", return_value=route):
+                results.append(hm.cell_resample(x, w, **options))
+        self.assertEqual((results[0][0].tobytes(), results[0][1]), (results[1][0].tobytes(), results[1][1]))
+        return results
+
+    def test_equal_events_by_hand(self):
+        """The seed and its copy cancel, in whatever order the rows stand; before, the cell of the copy left the seed at -1."""
+        for w, want in (([-1.0, 1, 1, 1], [0, 0, 1, 1]), ([1.0, -1, 1, 1], [0, 0, 1, 1]), ([-1.0, 3, 1, 1], [0.5, 1.5, 1, 1])):
+            for wide in (1, 9):
+                x = np.repeat([[0.0], [0.0], [1.0], [2.0]], wide, axis=1)
+                for got, report in self.both_routes(x, w):
+                    np.testing.assert_allclose(got, want, rtol=1e-15)
+                    self.assertEqual((report["cells"], report["cells_still_negative"], report["n_negative_after"]), (1, 0, 0))
+
+    def test_no_negative_weight_is_left_among_equal_events(self):
+        """The sample of the report: 4 integer features, 15% weights of -1. Before, nearly all of them stayed."""
+        rng = np.random.default_rng(0)
+        for wide in (0, 6):
+            x = np.column_stack([rng.poisson(1.2, (4000, 2)), rng.integers(0, 2, (4000, 2)), np.zeros((4000, wide))]).astype(float)
+            w = np.where(rng.random(4000) < 0.15, -1.0, 1.0)
+            for got, report in self.both_routes(x, w):
+                self.assertGreater(got.min(), -1e-12)
+                self.assertEqual((report["n_negative_after"], report["cells_still_negative"]), (int((got < 0).sum()), 0))
+                self.assertAlmostEqual(got.sum(), w.sum(), delta=1e-9 * len(w))
+
+    def test_points_with_a_positive_sum_keep_it(self):
+        """Every point has a positive sum, so every cell closes among the events of its point: the sums are exact, whatever the order of ties."""
+        rng = np.random.default_rng(1)
+        for wide in (1, 10):
+            point = np.repeat(np.arange(60), 40)[rng.permutation(2400)]
+            x = np.repeat(point[:, None] * 1.0, wide, axis=1)
+            w = np.where(rng.random(2400) < 0.25, -1.0, 1.0) * rng.uniform(0.9, 1.1, 2400)
+            before = np.bincount(point, weights=w)
+            self.assertGreater(before.min(), 0)
+            for got, report in self.both_routes(x, w):
+                self.assertGreater(got.min(), -1e-12)
+                np.testing.assert_allclose(np.bincount(point, weights=got), before, rtol=0, atol=1e-11)
+                self.assertEqual(report["cells_still_negative"], 0)
+
+    def test_a_cell_that_cannot_close_is_counted(self):
+        """At one point with a negative sum, and with max_cell, the report names the cells and the events that stay negative."""
+        for wide in (1, 9):
+            for w, cap in (([-3.0, 1, 1], None), ([1.0, 1, -3], None), ([-3.0, 1, 1, 1, 1], 2)):
+                for got, report in self.both_routes(np.ones((len(w), wide)), w, max_cell=cap):
+                    self.assertEqual(report["n_negative_after"], int((got < 0).sum()))
+                    self.assertGreater(report["n_negative_after"], 0)
+                    self.assertGreater(report["cells_still_negative"], 0)
+                    self.assertAlmostEqual(got.sum(), sum(w), delta=1e-12)
 
     def test_sums_stay_in_every_cluster_and_in_total(self):
         rng = np.random.default_rng(17)

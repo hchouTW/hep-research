@@ -39,7 +39,7 @@ Method:
            negative-weight events from training; evaluation keeps every event with its signed weight) or resample (cell_resample of
            assets/hep_metrics.py on the signed weights, within each class, separately in the training and in the validation part
            of each fold; needs "resample_scale"; evaluation keeps the signed weights; incomplete when a negative weight is left).
-           A regression is evaluated with |w|, whatever the policy; a warning gives the mean bias with the signed weights too
+           A regression is selected and evaluated with the signed weights too; a warning gives the mean bias with |w| as well
            when it differs by more than 3 standard deviations. Training and
            physical weights are recorded separately, with the fraction and sum of negative weights. The policies abs-train-signed-eval
            and drop distort the training density (|w|, or the positive-weight events only, instead of the signed
@@ -70,9 +70,13 @@ Method:
            Models, scores, selection and metrics do not depend on it.
   regression  "task": "regression" fits the numeric "label" column (for example an energy calibration) with squared
            error; "objective" must be "rmse" (the hyperparameter point with the lowest weighted validation RMSE is kept).
-           All metrics use |weight|. mean_bias_signed_weights is the mean bias with the signed weights (null when their sum is
-           not positive). A warning names a difference of the two beyond 3 standard deviations; with about 10 or fewer events of
-           negative weight it can miss any difference, because the error holds the fluctuation of their number: compare the two.
+           The selection and all metrics use the signed weights (releases up to 0.101.0: |weight|). With negative weights a number can be
+           undefined and is then null, with a warning: every metric when the weights have no positive sum, an RMSE when the mean square is
+           negative, a response or resolution in a bin with too few effective events. A quantile is the middle between the first and
+           the last crossing of the cumulative weight, as in train_classifier.py. mean_bias_signed_weights repeats mean_bias.
+           A hyperparameter point with an undefined validation RMSE is not chosen. The Kolmogorov distance of the residuals uses |weight|.
+           A warning gives the mean bias with |weight| when it differs by more than 3 standard deviations; with about 10 or fewer
+           events of negative weight it can miss any difference, because the error holds the fluctuation of their number.
            The test folds give the RMSE, the mean bias and the ml-artifact regression checks: response (median of
            prediction / target) and resolution (half the central 68% width of that ratio) in bins of the true and of the
            predicted value, the outlier fraction (|ratio - median| beyond 5 resolutions), and closure on another truth

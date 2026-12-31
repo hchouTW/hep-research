@@ -1,0 +1,55 @@
+"""Breaks each repair of FIX-11 on purpose, in a copy of the plugin, and runs the tests that must notice it.
+
+python3 broken_variants.py PLUGIN_ROOT    one line of JSON per variant; exit 1 when one is not noticed or a copy without a change
+fails. All events are synthetic. The copy and the test run are those of FIX-9; the tests need XGBoost, SciPy and PyTorch.
+"""
+import json
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "fix-9" / "studies"))
+from broken_variants import failed_tests  # noqa: E402
+
+ASSETS = "skills/hep-ml/assets/"
+EVALUATION, BACKENDS, METRICS = (ASSETS + f"{name}.py" for name in ("bdt_evaluation", "bdt_backends", "hep_metrics"))
+SIGNED, REGRESSION = "test_bdt_evaluation.SignedRegressionMetrics", "test_bdt_evaluation.RegressionWithNegativeWeights"
+CELLS = "test_hep_metrics_cell_resample test_training_data_columnar.PreprocessingTests.test_negative_weights_that_the_resampling_leaves"
+VARIANTS = [
+    ("rmse with |w|", EVALUATION, "weighted_rmse(np, score, y, w),", "weighted_rmse(np, score, y, np.abs(w)),", REGRESSION),
+    ("mean bias with |w|", EVALUATION, "signed if signed is None or (w < 0).any() else float(np.average(res, weights=w))",
+     "float(np.average(res, weights=np.abs(w)))", REGRESSION),
+    ("selection with |w|", EVALUATION, "rmse = weighted_rmse(np, predictions, y, w)", "rmse = weighted_rmse(np, predictions, y, np.abs(w))", SIGNED),
+    ("response with |w|", EVALUATION, "ratio, w = pred[ok] / truth[ok], w[ok]", "ratio, w = pred[ok] / truth[ok], np.abs(w[ok])", SIGNED),
+    ("quantiles of the unsigned rule", EVALUATION, "    if (w < 0).any():\n        from hep_metrics", "    if False:\n        from hep_metrics", SIGNED),
+    ("signed rule without negative weights", EVALUATION, "    if (w < 0).any():\n        from hep_metrics", "    if True:\n        from hep_metrics", SIGNED),
+    ("outliers with |w|", EVALUATION, "float(w[np.abs(ratio - med) > 5 * res].sum() / w.sum())",
+     "float(np.abs(w)[np.abs(ratio - med) > 5 * res].sum() / np.abs(w).sum())", SIGNED),
+    ("no check of the net weight", EVALUATION, "return bool(w.sum() > ROUNDING * np.abs(w).sum())", "return bool(w.sum() != 0)", SIGNED),
+    ("a negative mean square is 0", EVALUATION, "return float(math.sqrt(square)) if square >= 0 else None", "return float(math.sqrt(max(square, 0)))", SIGNED),
+    ("no warning for null numbers", EVALUATION, "if warning := undefined_metrics_warning(test_metrics, regression_validation):", "if warning := None:", SIGNED),
+    ("one point without a validation RMSE is refused", BACKENDS, 'if state["regression"] and len(grid) == 1 and', "if False and", SIGNED),
+    ("infinity in the output", BACKENDS, "[o if math.isfinite(o) else None for o in objective]", "objective", SIGNED),
+    ("first crossing only", METRICS, "0.5 * (points[np.argmax(above)] + points[last])", "points[np.argmax(above)]", "test_train_classifier_tasks.SignedReportTests"),
+    ("the seed has no fixed place", METRICS, "        idx = np.concatenate(([seed], idx[idx != seed]))", "        idx = idx + 0", CELLS),
+    ("the seed comes last", METRICS, "np.concatenate(([seed], idx[idx != seed]))", "np.concatenate((idx[idx != seed], [seed]))", CELLS),
+    ("the seed stands twice", METRICS, "np.concatenate(([seed], idx[idx != seed]))", "np.concatenate(([seed], idx))", CELLS),
+    ("equal distances count as proven", METRICS, "np.all(np.diff(square) > 1e-12 * square[1:] + 1e-290)", "True", CELLS),
+    ("open cells are not counted", METRICS, "unresolved += not resolved", "unresolved += 0", CELLS),
+]
+
+
+def main() -> int:
+    plugin, good = Path(sys.argv[1]), True
+    found = failed_tests(plugin, None, " ".join(dict.fromkeys(word for v in VARIANTS for word in v[4].split())))
+    good = not found
+    print(json.dumps({"variant": "none", "failed": found}), flush=True)
+    for name, path, old, broken, tests in VARIANTS:
+        found = failed_tests(plugin, (path, old, broken), tests)
+        good &= bool(found) and found != ["(no result)"]
+        print(json.dumps({"variant": name, "file": path, "failed": found}), flush=True)
+    return 0 if good else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -479,7 +479,7 @@ class SignedReportTests(TrainerCase):
         self.assertAlmostEqual(mirrored["response_median"], -report["response_median"], delta=1e-3)
 
     def test_quantiles_by_hand(self):
-        quantiles = training_loop._signed_quantiles
+        quantiles = training_loop.signed_quantiles
         # C = 1/8, 2/8, ..., 8/8: the usual quantiles, also with ties and with integer weights instead of repeated values
         self.assertEqual(quantiles(np.arange(8.0), np.ones(8), (0.16, 0.5, 0.84)), [1.0, 3.0, 6.0])
         self.assertEqual(quantiles(np.array([2.0, 1.0, 1.0, 3.0]), np.ones(4), (0.5,)), [1.0])

@@ -1,4 +1,4 @@
-"""BDT trainer, part 5: metrics with signed weights (a regression: with |w|), the selection objective, working points, mass sculpting, regression checks.
+"""BDT trainer, part 5: metrics with signed weights, the selection objective, working points, mass sculpting, regression checks.
 
 How the parts work together: bdt_inputs.py.
 """
@@ -23,6 +23,8 @@ WORKING_POINT_NEFF = 10  # [Proposal] effective entries of each part of a class 
 CHOICES = 101  # signal efficiencies, at the quantiles of a normal distribution, for which the choice of a cut is repeated
 SAME_CUT = 0.42  # [Proposal] chance that two of these choices give the same cut, above which the uncertainty of a chosen cut is null
 BIAS_DIFFERENCE = 3.0  # [Proposal] standard deviations between the mean bias with signed and with |w| weights from which a warning names both
+SIGNED_DEFINITION = ("signed weights; with negative weights the cumulative weight can cross a quantile more than once: then the middle between the "
+                     "first and the last crossing, and null when the net weight is not positive or n_eff min(q, 1 - q) < 1")
 TIE_EXCESS = 0.01  # signal efficiency reached above the target, from tied scores, that a warning names
 ROUNDING = 1e-12  # a sum of weights below this fraction of the sum of |w| is rounding, not a net weight
 BIN_RULE = ("low <= value < high; the last bin includes its upper edge; a column whose values are all single-precision numbers is compared "
@@ -159,11 +161,30 @@ def ks_distance(np, a, wa, b, wb):
     return float(np.max(np.abs(va - vb)))
 
 
-def weighted_rmse(np, pred, truth, w):
-    return float(math.sqrt(np.sum(w * (pred - truth) ** 2) / np.sum(w)))
+def weighted_rmse(np, pred, truth, w) -> float | None:
+    """With the signed weights. None when they have no positive sum, or when the mean square comes out negative."""
+    if not _net_weight(np, w):
+        return None
+    square = np.sum(w * (pred - truth) ** 2) / np.sum(w)
+    return float(math.sqrt(square)) if square >= 0 else None
+
+
+def _net_weight(np, w) -> bool:
+    """Whether the weights have a positive sum that is more than rounding."""
+    return bool(w.sum() > ROUNDING * np.abs(w).sum())
+
+
+def _quantiles(np, v, w, probabilities) -> list[float | None]:
+    """Weighted quantiles. With a negative weight among the events, those of hep_metrics.signed_quantiles, which are None where the weights
+    do not define them."""
+    if (w < 0).any():
+        from hep_metrics import signed_quantiles  # here, not at the top: it imports NumPy, and --help must work without it
+        return signed_quantiles(v, _scaled(np, w), probabilities)
+    return [_wquantile(np, v, w, q) for q in probabilities] if _net_weight(np, w) else [None] * len(probabilities)
 
 
 def _wquantile(np, v, w, q):
+    """For weights without a negative one."""
     o = np.argsort(v, kind="mergesort")
     c = np.cumsum(w[o]) / w.sum()
     return float(v[o][min(int(np.searchsorted(c, q)), len(v) - 1)])
@@ -171,9 +192,14 @@ def _wquantile(np, v, w, q):
 
 def regression_checks(np, pred, truth, w, bins=10):
     """Response (median of pred / truth) and resolution (half the 16-84% width) in quantile bins of the truth and of
-    the prediction; outlier fraction beyond 5 resolutions of the global median; closure needs a second sample."""
+    the prediction; outlier fraction beyond 5 resolutions of the global median; closure needs a second sample. All with the
+    signed weights; None where they do not define a number."""
     ok = truth != 0
-    ratio, aw = pred[ok] / truth[ok], np.abs(w[ok])
+    ratio, w = pred[ok] / truth[ok], w[ok]
+
+    def summary(rows):
+        low, middle, high = _quantiles(np, ratio[rows], w[rows], (0.16, 0.5, 0.84))
+        return middle, None if low is None or high is None else 0.5 * (high - low)
 
     def binned(var):
         edges = np.unique(np.quantile(var, np.linspace(0, 1, bins + 1)))
@@ -182,17 +208,16 @@ def regression_checks(np, pred, truth, w, bins=10):
             m = (var >= lo) & ((var < hi) | (hi == edges[-1]))
             if m.sum() < 5:
                 continue
-            r, ww = ratio[m], aw[m]
-            rows.append({"low": float(lo), "high": float(hi), "n": int(m.sum()), "response": _wquantile(np, r, ww, 0.5),
-                         "resolution": 0.5 * (_wquantile(np, r, ww, 0.84) - _wquantile(np, r, ww, 0.16))})
+            middle, width = summary(m)
+            rows.append({"low": float(lo), "high": float(hi), "n": int(m.sum()), "response": middle, "resolution": width})
         return rows
-    med = _wquantile(np, ratio, aw, 0.5)
-    res = 0.5 * (_wquantile(np, ratio, aw, 0.84) - _wquantile(np, ratio, aw, 0.16))
-    out = float(aw[np.abs(ratio - med) > 5 * res].sum() / aw.sum()) if res > 0 else 0.0
+    med, res = summary(slice(None))
+    out = None if res is None else float(w[np.abs(ratio - med) > 5 * res].sum() / w.sum()) if res > 0 else 0.0
     return {"response_vs_truth": binned(truth[ok]), "response_vs_reco": binned(pred[ok]),
             "closure_alt_spectrum": {"status": "not-run", "reason": "needs a second sample with another truth spectrum"},
             "outlier_fraction": out, "definition": "response = weighted median of prediction / truth; resolution = half "
-                                                   "the weighted 16-84% width of that ratio; outliers beyond 5 resolutions",
+                                                   "the weighted 16-84% width of that ratio; outliers = net weight "
+                                                   "beyond 5 resolutions; " + SIGNED_DEFINITION,
             "computed_on": "out-of-fold predictions of every event"}
 
 
@@ -240,11 +265,12 @@ def asimov_warnings(cut: dict, objective: list[float], min_neff) -> list[str]:
 
 def validation_objective(state: dict, k: int, predictions) -> float:
     """The selection objective, larger is better, of a model's predictions for the validation part of fold k; it uses the
-    signed physical weights (a regression: their absolute values)."""
+    signed physical weights. A regression without a net weight there gives NaN, one with a negative mean square -infinity."""
     np, cfg, va = state["np"], state["cfg"], fold_parts(state, k)["validation"]
     y, w = state["y"][va], state["w"][va]
     if state["regression"]:
-        return -weighted_rmse(np, predictions, y, np.abs(w))
+        rmse = weighted_rmse(np, predictions, y, w)
+        return -rmse if rmse is not None else -math.inf if _net_weight(np, w) else math.nan
     if cfg["objective"] == "auc":
         return weighted_auc(np, predictions, y, w)
     return best_asimov(np, predictions, y, w, float(cfg["asimov_scale"]), cfg.get("asimov_min_background_neff"))
@@ -258,44 +284,63 @@ def signed_mean_bias(np, residual, w) -> float | None:
 
 
 def signed_bias_warning(np, residual, w, unit=None) -> str | None:
-    """A regression is evaluated with |w|. The text says so when the signed weights, which describe the physical distribution, give another
-    mean bias, by more than BIAS_DIFFERENCE standard deviations of the difference. unit numbers the event of each row (event_units); the
-    variance is the sum over events of the squared first-order change of the difference when the event is counted once more. It holds the
+    """A regression with negative weights learns another density than the signed one, which describes the physical distribution and is used in
+    the evaluation. The text says so when the mean bias with |w| differs from the one with signed weights by more than BIAS_DIFFERENCE
+    standard deviations of the difference. unit numbers the event of each row (event_units); the variance is the sum over events of the squared first-order change of the difference when the event is counted once more. It holds the
     fluctuation of the number of negative weights: with about 10 or fewer such events hardly any difference reaches the limit."""
     if not (w < 0).any():
         return None
     w = _scaled(np, w)
     absolute, net, signed = np.abs(w), float(w.sum()), signed_mean_bias(np, residual, w)
     mean = float(np.average(residual, weights=absolute))
-    said = "every metric of this regression uses |physical weights|"
     if signed is None:
-        return f"{said}; the mean bias is {mean:+.4g}. The physical weights have no positive sum, so there is none with the signed weights"
+        return ("the physical weights have no positive sum, so no metric of this regression is defined with them (null). With |physical weights|, "
+                f"another mixture of events, the mean bias is {mean:+.4g}")
     change = w * (residual - signed) / net - absolute * (residual - mean) / float(absolute.sum())
     error = math.sqrt(float(np.sum(_event_sums(np, unit, change) ** 2)))
     if abs(signed - mean) <= max(BIAS_DIFFERENCE * error, ROUNDING * float(np.abs(residual).max())):
         return None
-    return (f"{said}: the mean bias is {mean:+.4g} (mean_bias), but {signed:+.4g} with the signed weights; the difference is "
-            f"{signed - mean:+.4g} +- {error:.2g}. Events with negative weights have another response than the others. The signed value is that of the "
-            "physical distribution; rmse, response, resolution and outlier_fraction can be off in the same way")
+    return (f"events with negative weights have another response than the others: the mean bias is {signed:+.4g} (mean_bias) with the signed "
+            f"weights, which describe the physical distribution, but {mean:+.4g} with |physical weights|; the difference is "
+            f"{signed - mean:+.4g} +- {error:.2g}. All metrics use the signed weights")
+
+
+def undefined_metrics_warning(test_metrics: dict, checks: dict) -> str | None:
+    """The numbers of a regression that the signed weights do not define, although their sum is positive."""
+    if test_metrics["mean_bias"] is None:
+        return None  # signed_bias_warning says it
+    names = [name for name, value in (("rmse", test_metrics["rmse"]), ("outlier_fraction", checks["outlier_fraction"])) if value is None]
+    folds = [str(k) for k, value in enumerate(test_metrics["rmse_per_fold"]) if value is None]
+    names += [f"rmse of fold {', '.join(folds)}"] if folds else []
+    for block in ("response_vs_truth", "response_vs_reco"):
+        empty = sum(row["response"] is None or row["resolution"] is None for row in checks[block])
+        names += [f"{block} in {empty} of {len(checks[block])} bins"] if empty else []
+    return ("the signed weights do not define these numbers, which are null (negative mean square, no net weight, or too few effective "
+            f"events): {'; '.join(names)}") if names else None
 
 
 def _evaluate_regression(state: dict) -> None:
     np, score, y, w, fold, K = (state[name] for name in ("np", "score", "y", "w", "fold", "n_folds"))
     ts, tw, ty = (state["training_scores"][name] for name in ("score", "weight", "label"))
     res = score - y
-    test_metrics = {"rmse": weighted_rmse(np, score, y, np.abs(w)), "mean_bias": float(np.average(res, weights=np.abs(w))),
-                    "mean_bias_signed_weights": signed_mean_bias(np, res, w),
-                    "rmse_per_fold": [weighted_rmse(np, score[fold == k], y[fold == k], np.abs(w[fold == k]))
+    signed = signed_mean_bias(np, res, w)
+    test_metrics = {"rmse": weighted_rmse(np, score, y, w),
+                    "mean_bias": signed if signed is None or (w < 0).any() else float(np.average(res, weights=w)),
+                    "mean_bias_signed_weights": signed,
+                    "rmse_per_fold": [weighted_rmse(np, score[fold == k], y[fold == k], w[fold == k])
                                       for k in range(K)],
-                    "n_eff": n_eff(np, w), "evaluated_on": "out-of-fold predictions of every event, |physical weights|"}
+                    "n_eff": n_eff(np, w), "evaluated_on": "out-of-fold predictions of every event, signed physical weights"}
     if warning := signed_bias_warning(np, res, w, event_units(np, state["event_keys"])):
         state["warnings"].append(warning)
     regression_validation = regression_checks(np, score, y, w)
+    if warning := undefined_metrics_warning(test_metrics, regression_validation):
+        state["warnings"].append(warning)
     tr_res = ts - ty
     overtraining = {"train_test_distance": {"residual": {
         "ks_distance": ks_distance(np, tr_res, np.abs(tw), res, np.abs(w)), "n_eff_train": n_eff(np, tw),
         "n_eff_test": n_eff(np, w)}}, "note": "weighted Kolmogorov distance between the training-fold and test-fold "
-                                              "residual distributions; a distance, not a test"}
+                                              "residual distributions, with |weight| as for a classifier; a "
+                                              "distance, not a test"}
     state.update(test_metrics=test_metrics, regression_validation=regression_validation, overtraining=overtraining,
                  working_points=[])
 

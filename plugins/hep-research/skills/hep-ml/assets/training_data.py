@@ -344,7 +344,7 @@ def training_weights(y: np.ndarray, w: np.ndarray, n_classes: int, *, negative_w
             if sel.size and (wt[sel] < 0).any():
                 wt[sel], reports[str(c)] = cell_resample(x[sel], wt[sel], scale, resample_max_cell)
         extra["resampling"] = reports
-        left = wt < 0  # also when no cell is still negative: an event with a twin at the same point can miss its own cell
+        left = wt < 0
         if left.any():
             extra["warning"] = (f"{int(left.sum())} event(s) still have a negative weight after the resampling, "
                                 f"{np.abs(wt[left]).sum() / np.abs(wt).sum():.2%} of the summed |w|; the training keeps them "
