@@ -1,6 +1,7 @@
 """Packaging-scan rules (tools/check_packaging.py): the local-hostname rule still catches hostnames and no longer
 flags the Claude Code file names CLAUDE.local.md and settings.local.json, which the independent review host notes
 must name (maintainer decision 2026-10-21); the private-path rule still catches Claude session folders."""
+import base64
 import importlib.util
 import json
 import struct
@@ -150,6 +151,16 @@ class RootUuidRuleTests(unittest.TestCase):
         text = b"01010101-0101-11f0-8101-010200c0" + b"beef"
         self.assertRegex(self.places("tests/a.root", root_file(title=text))[0], "^text, byte")
         self.assertTrue(self.places("tests/a.dat2", root_file(self.HOST)))      # by its first bytes, whatever its name
+
+    def test_a_root_file_in_base64_is_decoded(self):
+        for node, count in ((bytes(6), 0), (self.HOST, 2)):
+            self.assertEqual(len(self.places("tests/a.root.b64", base64.encodebytes(root_file(node)))), count)
+        self.assertEqual(len(self.places("tests/a.txt", "cm9vd" + "A" * 12)), 1)       # cut off in the middle
+        fixtures = ROOT / "tests" / "skills" / "hep_ml" / "fixtures"
+        found = sorted(fixtures.glob("*.root.b64"))
+        self.assertTrue(found)
+        for path in found:
+            self.assertEqual(CP.root_uuid_hosts(base64.b64decode(path.read_text(encoding="utf-8"))), [], path.name)
 
     def test_a_file_that_cannot_be_followed_is_reported(self):
         good = root_file()

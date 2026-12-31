@@ -37,11 +37,12 @@ content rules below apply to every text file (a known text suffix, or no NUL byt
   top-level tests/ are not checked; code below a profile's own tests/ folder is)
 - no UUID with a host part in a ROOT file (rule host-in-uuid): ROOT makes time-based UUIDs whose last six bytes hold the network address
   of the machine; they stand in the file header, in every directory and, as text, in the title of a TProcessID. Those bytes must be 0.
-  Not seen: compressed records and freed space. Binary files of other formats are not judged
+  A ROOT file in base64 (its text begins with cm9vd) is decoded first. Not seen: compressed records and freed space. Binary files of other formats are not judged
 Usage: python3 tools/check_packaging.py [--root PLUGIN_ROOT]   Exit 0 clean, 1 findings. Output: JSON.
 """
 from __future__ import annotations
 
+import base64
 import fnmatch
 import json
 import os
@@ -478,6 +479,13 @@ def main(argv=None) -> int:
                 add(rel, "host-in-uuid", where)
         if is_text(p):
             text = p.read_text(encoding="utf-8", errors="replace")
+            if text[:64].lstrip().startswith("cm9vd"):  # "root" in base64
+                try:
+                    places = root_uuid_hosts(base64.b64decode(text))
+                except ValueError as exc:
+                    places = [f"not readable: {exc}"]
+                for where in places:
+                    add(rel, "host-in-uuid", f"base64, {where}")
             for rule, rx in (("private-path", PRIVATE), ("credential", SECRET), ("restricted-site-fact", RESTRICTED), ("legacy-repo-trace", LEGACY)):
                 m = rx.search(text)
                 if m and rel != "tools/check_packaging.py":  # the patterns themselves live here
