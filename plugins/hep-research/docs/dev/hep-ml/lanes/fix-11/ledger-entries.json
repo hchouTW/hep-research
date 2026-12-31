@@ -77,10 +77,10 @@
    ],
    "commits": {
     "parent": "30cef29dfbf7783a7685ce1211d41e012fb3bcd4",
-    "fix": "a45ce902c5b98b8a454fa37ee724fe127e71c746",
+    "fix": "04b802be531058563215fe8d8fe7dd2d40fe60df",
     "follow_up": [
-     "0e163cdcef09765e9415d3dd931baa39b46f51ec",
-     "c6d23277e4df59b985c2b023b5a5ee4a0196e241"
+     "d2d0c6fa4c1b35afa142354a01a82f782a39f51c",
+     "5fcd314fc2b2c72c991cc7f21c92141fc0c5c954"
     ]
    },
    "parent_records": [
@@ -238,7 +238,7 @@
     "with max_cell negative weights can stay where the sum of a region is negative or small, also without equal events; they are counted",
     "synthetic events only; the effect on a trained classifier was not measured"
    ],
-   "note": "Present since ef5d068f (0.10.0), up to 0.101.0. S1, because train_classifier.py --negative-weights resample trained with these weights and up to 0.100.0 only the record held the number of negative weights left; 0.101.0 warns. train_bdt.py --negative-weights resample (0.101.0) ended as incomplete. With two flags and 20,000 events the default of train_classifier.py left 3,029 of 3,029 negative weights, now none. The commit a45ce902c put the own event first; with max_cell many negative weights still stayed (1,657 of 3,029), because events of weight 0 filled the cells, until the fix. Without equal events the weights and the report are equal to the last bit (test_same_weights_as_the_tree_for_many_shapes, test_same_weights_with_equal_distances). VALIDATION CELL-RESAMPLE-EQUAL-EVENTS.",
+   "note": "Present since ef5d068f (0.10.0), up to 0.101.0. S1, because train_classifier.py --negative-weights resample trained with these weights and up to 0.100.0 only the record held the number of negative weights left; 0.101.0 warns. train_bdt.py --negative-weights resample (0.101.0) ended as incomplete. With two flags and 20,000 events the default of train_classifier.py left 3,029 of 3,029 negative weights, now none. The commit 04b802be5 put the own event first; with max_cell many negative weights still stayed (1,657 of 3,029), because events of weight 0 filled the cells, until the fix. Without equal events the weights and the report are equal to the last bit (test_same_weights_as_the_tree_for_many_shapes, test_same_weights_with_equal_distances). VALIDATION CELL-RESAMPLE-EQUAL-EVENTS.",
    "independence": [
     {
      "kind": "exhaustive",
@@ -273,7 +273,7 @@
    ],
    "commits": {
     "parent": "30cef29dfbf7783a7685ce1211d41e012fb3bcd4",
-    "fix": "c6d23277e4df59b985c2b023b5a5ee4a0196e241",
+    "fix": "5fcd314fc2b2c72c991cc7f21c92141fc0c5c954",
     "follow_up": []
    },
    "parent_records": [
@@ -450,8 +450,8 @@
     }
    ],
    "commits": {
-    "parent": "3a4d3fb630884354c3f7688043ad84d4b226a663",
-    "fix": "4e813a2152167a10b0ae4b70fdd190f07cac62eb",
+    "parent": "d099a6b9796f8b601fb6f45b34539479ee4e7c18",
+    "fix": "5ca3135a09ba251fba0874ac1309437d791e206d",
     "follow_up": []
    },
    "parent_records": [
