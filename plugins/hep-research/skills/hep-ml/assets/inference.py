@@ -20,6 +20,7 @@ single precision) is scored and counts as out of domain, with the reason outside
 Domain. Each scored row is checked with the training-domain model stored at training time, on the domain_features of
 the checkpoint (absent: the features): scripts/check_surrogate_domain.py's DomainModel (whitened Mahalanobis, k-NN and
 subspace-residual distances, thresholds calibrated on held-out training rows; the same method the surrogate check uses).
+The types of the columns in the file say which numbers are in single precision; for a CSV file the numbers are looked at.
 For sets these are the declared summary features (multiplicity, sum and largest value of a particle feature, event
 features), computed before the cut to max_particles: the check does not see the single particles. A row is 'outside'
 (far from the training cloud, off a linear constraint the training data obey, or non-finite) or 'sparse' (in a hole of

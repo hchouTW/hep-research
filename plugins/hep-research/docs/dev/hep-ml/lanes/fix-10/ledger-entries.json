@@ -26,18 +26,20 @@
    "discrimination": "D3",
    "negative_control_emulates_pre_fix": false,
    "gaps": [
+    "the exact sum of the first oracle comes from fractions.Fraction, but its limit, 1e-6 of the common spread plus 2^-24 of the sizes, is transcribed from the rule under test; the exhaustive record does not use it",
+    "a table without types of its columns (CSV, JSON): a relation between columns in single and in double precision is flagged in usual events, as before; and a break of a relation in double precision below 2^-24 of the sizes can pass when all its numbers have few digits: found in 29% of the events with start, stop and length of runs on whole 10 minutes in seconds since 1970, in 98.6% with starts on whole hours and lengths in whole seconds, and in about 1% for a sum of whole numbers near 2^23 that is wrong by one",
     "half precision, longer numbers rounded to a few digits in a text, and features calculated from single precision are not recognized and can still give false alarms",
     "a relation that is not exact but holds within less than the rounding is still judged by its own spread: with 1e-4 spreads at 10,000 spreads from zero 50% of the usual events in single precision are flagged (99.7% before)",
     "few values that are no short decimals (1/3), trained in single and checked in double precision, are still flagged",
-    "the reader of adapters/cr-propagation has arithmetic of its own and no such rule; its inputs are coordinates in double precision"
+    "the reader of adapters/cr-propagation has arithmetic of its own and no such rule; its inputs are coordinates in double precision. On a grid of training points it refused up to 2.1% that the class calls inside (review 1 of FIX-10)"
    ],
-   "note": "Present in the script since 2f919b667 (0.6.17), in the trainer and inference.py since 7011baaf8 (0.10.0). Loud: usual events were flagged, none was missed. The rule is applied when an event is judged, so stored domain models of every version profit; their format and thresholds do not change. No break of a relation in double precision became invisible in the study; in single precision a break below about 2^-24 of the sizes of the numbers is not a break any more. The false-positive estimate of a model that is trained in single precision can become smaller. The severity S2 and the link to ML-DOMAIN are proposals. Advisory: number to be assigned. VALIDATION SURROGATE-DOMAIN-ROUNDING.",
+   "note": "Present in the script since 2f919b667 (0.6.17), in the trainer and inference.py since 7011baaf8 (0.10.0), in train_emulator.py since 91fe06e98 (0.43.0), in waveform_regressor.py since 50a79e99b (0.101.0). Loud: usual events were flagged, none was missed. The rule is applied when an event is judged, so stored domain models of every version profit; their format and thresholds do not change. In double precision a break of a relation stays visible apart from the cases of few digits in gaps; in single precision a break below about 2^-24 of the sizes of the numbers is not a break any more. The false-positive estimate of a model that is trained in single precision can become smaller. The severity S2 and the link to ML-DOMAIN are proposals. Advisory: number to be assigned. VALIDATION SURROGATE-DOMAIN-ROUNDING.",
    "independence": [
     {
      "kind": "independent-implementation",
      "test": "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_broken_sum_against_exact_arithmetic",
      "basis": "third-party",
-     "detail": "fractions.Fraction gives the exact a + b - c of the stored numbers; beyond the documented limit the relation is broken, 3,200 events in both precisions, within 2% of the limit not judged",
+     "detail": "fractions.Fraction gives the exact a + b - c of the stored numbers; beyond the documented limit the relation is broken, 3,200 events in both precisions, within 2% of the limit not judged. The limit itself is the documented formula of the rule",
      "requires": {
       "core": [
        "numpy",
@@ -45,7 +47,7 @@
       ],
       "backend": []
      },
-     "expected_from": "third-party-definition"
+     "expected_from": "transcribed-formula"
     },
     {
      "kind": "exhaustive",
@@ -65,7 +67,10 @@
    "commits": {
     "parent": "30cef29dfbf7783a7685ce1211d41e012fb3bcd4",
     "fix": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54",
-    "follow_up": []
+    "follow_up": [
+     "15ecd4ee408f2c327ad67fee8707133f71fd706a",
+     "660c99d93dae20112f6572f9a1e00df9763fb49c"
+    ]
    },
    "parent_records": [
     {
@@ -174,11 +179,16 @@
      "detail": "revert: no allowance for rounding",
      "killed_by": [
       "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_broken_sum_against_exact_arithmetic",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_relation_of_columns_in_both_precisions",
       "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_threshold_from_another_processor",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_each_relation_is_judged_by_its_own_numbers",
       "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_every_combination_of_few_values_alone_and_together",
       "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_models_of_earlier_versions",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_round_numbers_in_double_precision_keep_a_strict_relation",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_round_numbers_of_a_known_type",
       "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_single_precision_changes_no_verdict_of_an_exact_relation",
-      "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_single_precision_events_of_a_model_trained_in_double"
+      "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_single_precision_events_of_a_model_trained_in_double",
+      "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_the_types_of_the_columns_in_the_file"
      ]
     },
     {
@@ -187,10 +197,15 @@
      "detail": "no allowance for single precision",
      "killed_by": [
       "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_broken_sum_against_exact_arithmetic",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_relation_of_columns_in_both_precisions",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_each_relation_is_judged_by_its_own_numbers",
       "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_every_combination_of_few_values_alone_and_together",
       "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_models_of_earlier_versions",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_round_numbers_in_double_precision_keep_a_strict_relation",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_round_numbers_of_a_known_type",
       "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_single_precision_changes_no_verdict_of_an_exact_relation",
-      "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_single_precision_events_of_a_model_trained_in_double"
+      "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_single_precision_events_of_a_model_trained_in_double",
+      "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_the_types_of_the_columns_in_the_file"
      ]
     },
     {
@@ -203,12 +218,68 @@
      ]
     },
     {
-     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::DomainModel._above",
+     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::_Whitener.beyond_single",
      "mutation": "other",
      "detail": "every number counts as single precision",
      "killed_by": [
       "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_broken_sum_against_exact_arithmetic",
-      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_double_precision_keeps_a_strict_relation"
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_relation_of_columns_in_both_precisions",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_double_precision_keeps_a_strict_relation",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_each_relation_is_judged_by_its_own_numbers",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_round_numbers_in_double_precision_keep_a_strict_relation",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_round_numbers_of_a_known_type"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::_Whitener.beyond_single",
+     "mutation": "other",
+     "detail": "a number counts by itself, not with its relation",
+     "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_relation_of_columns_in_both_precisions",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_round_numbers_in_double_precision_keep_a_strict_relation",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_round_numbers_of_a_known_type"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::_Whitener.beyond_single",
+     "mutation": "other",
+     "detail": "all relations are one",
+     "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_each_relation_is_judged_by_its_own_numbers"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::DomainModel.details",
+     "mutation": "other",
+     "detail": "the types of the columns are not used",
+     "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_relation_of_columns_in_both_precisions",
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_round_numbers_of_a_known_type",
+      "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_the_types_of_the_columns_in_the_file"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::DomainModel._above",
+     "mutation": "other",
+     "detail": "whole-number types count as single precision",
+     "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_round_numbers_of_a_known_type"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/inference.py::domain_flags",
+     "mutation": "other",
+     "detail": "inference.py does not pass the types on",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_the_types_of_the_columns_in_the_file"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/table_reader.py::iter_table",
+     "mutation": "other",
+     "detail": "the reader names the type after the conversion",
+     "killed_by": [
+      "tests/skills/hep_ml/test_table_reader.py::TableReaderTests::test_types_of_the_columns_in_the_file"
      ]
     },
     {
@@ -233,6 +304,7 @@
      "mutation": "other",
      "detail": "the text of a single-precision number is not recognized",
      "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_round_numbers_of_a_known_type",
       "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_single_precision_changes_no_verdict_of_an_exact_relation",
       "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_single_precision_events_of_a_model_trained_in_double"
      ]
@@ -242,7 +314,16 @@
      "mutation": "other",
      "detail": "the rounding of a whitened distance is not limited",
      "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_double_precision_does_not_hide_a_far_event",
       "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_rounding_does_not_hide_a_far_event"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/scripts/check_surrogate_domain.py::DomainModel._above",
+     "mutation": "other",
+     "detail": "only the single part of a whitened distance is limited",
+     "killed_by": [
+      "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_double_precision_does_not_hide_a_far_event"
      ]
     },
     {
@@ -291,7 +372,10 @@
    "commits": {
     "parent": "30cef29dfbf7783a7685ce1211d41e012fb3bcd4",
     "fix": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54",
-    "follow_up": []
+    "follow_up": [
+     "15ecd4ee408f2c327ad67fee8707133f71fd706a",
+     "660c99d93dae20112f6572f9a1e00df9763fb49c"
+    ]
    },
    "parent_records": [
     {
@@ -336,6 +420,14 @@
      "killed_by": [
       "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_too_few_groups_for_a_domain_model"
      ]
+    },
+    {
+     "function": "skills/hep-ml/assets/training_data.py::domain_warnings",
+     "mutation": "other",
+     "detail": "no warning for a record with ranges only",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_too_few_groups_for_a_domain_model"
+     ]
     }
    ]
   }
@@ -353,7 +445,7 @@
     ],
     "introduced": "0.6.17",
     "introduced_commit": "2f919b667890a9cd32d06372eb8b308eec27b2cd",
-    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54"
+    "fixed_commit": "660c99d93dae20112f6572f9a1e00df9763fb49c"
    },
    {
     "paths": [
@@ -362,14 +454,30 @@
     ],
     "introduced": "0.10.0",
     "introduced_commit": "7011baaf80af10d67ff4fd726a71829d7ad5150e",
-    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54"
+    "fixed_commit": "660c99d93dae20112f6572f9a1e00df9763fb49c"
+   },
+   {
+    "paths": [
+     "skills/hep-ml/scripts/train_emulator.py"
+    ],
+    "introduced": "0.43.0",
+    "introduced_commit": "91fe06e9852362a4abbffda0824a06fd5fe9569c",
+    "fixed_commit": "660c99d93dae20112f6572f9a1e00df9763fb49c"
+   },
+   {
+    "paths": [
+     "skills/hep-ml/assets/waveform_regressor.py"
+    ],
+    "introduced": "0.101.0",
+    "introduced_commit": "50a79e99bee6ad90fc3b364b5755f29c8c5c6c77",
+    "fixed_commit": "660c99d93dae20112f6572f9a1e00df9763fb49c"
    }
   ],
   "observables": [
    "domain status, out-of-domain flag, extrapolation flags"
   ],
   "bias": "too many events are flagged; no event outside the training was missed",
-  "trigger": "a model fitted in double precision on features with an exact linear relation and a mean of about 100 spreads or more, applied to float32 events or their text; or features with few possible values and calls with one event or a few",
+  "trigger": "a model fitted in double precision on features with an exact linear relation and a mean of about 100 spreads or more, applied to float32 events or their text; or features with few possible values and calls with one event or a few. For train_emulator.py: a training design on a grid. For waveform_regressor.py: waveforms with an exact relation between samples, such as interpolated ones, trained in double and evaluated in single precision",
   "how_to_recognize": "many usual events with the reason 'off a near-zero-variance direction', or with 'k-NN distance above threshold' and a printed knn_distance of 0 beside a threshold of about 0",
   "remedy": "Evaluate the domain flags again with the corrected version. A new training or fit is not needed; scores do not change."
  }

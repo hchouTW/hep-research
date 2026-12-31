@@ -13260,7 +13260,7 @@ Passing checks show software consistency, not physical validity.
 
 ## SURROGATE-DOMAIN-ROUNDING (2026-12-31, E6): sci-fix, domain check, rounding of the queries
 
-Parent `30cef29df`, fix `1213e4b41`. SYNTHETIC data only.
+Parent `30cef29df`, fix `1213e4b41`, corrected after a review in `660c99d93`; the fix column is the result at `660c99d93`. SYNTHETIC data only.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
@@ -13271,14 +13271,21 @@ Parent `30cef29df`, fix `1213e4b41`. SYNTHETIC data only.
 | `tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_models_of_earlier_versions` | check | fail (AssertionError: np.float64(0.908) not less than 0.03) | pass | no | E6 |
 | `tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_single_precision_events_of_a_model_trained_in_double` | check | fail (AssertionError: 246 not less than 20) | pass | no | E6 |
 
-- mutant (revert), revert: no allowance for rounding: killed by 6 test(s)
-- mutant (other), no allowance for single precision: killed by 5 test(s)
+- mutant (revert), revert: no allowance for rounding: killed by 11 test(s)
+- mutant (other), no allowance for single precision: killed by 10 test(s)
 - mutant (other), no allowance for the sums in double precision: killed by 2 test(s)
-- mutant (other), every number counts as single precision: killed by 2 test(s)
+- mutant (other), every number counts as single precision: killed by 6 test(s)
+- mutant (other), a number counts by itself, not with its relation: killed by 3 test(s)
+- mutant (other), all relations are one: killed by 1 test(s)
+- mutant (other), the types of the columns are not used: killed by 3 test(s)
+- mutant (other), whole-number types count as single precision: killed by 1 test(s)
+- mutant (other), inference.py does not pass the types on: killed by 1 test(s)
+- mutant (other), the reader names the type after the conversion: killed by 1 test(s)
 - mutant (other), half of the rounding: killed by 2 test(s)
 - mutant (other), twice the rounding: killed by 1 test(s)
-- mutant (other), the text of a single-precision number is not recognized: killed by 2 test(s)
-- mutant (other), the rounding of a whitened distance is not limited: killed by 1 test(s)
+- mutant (other), the text of a single-precision number is not recognized: killed by 3 test(s)
+- mutant (other), the rounding of a whitened distance is not limited: killed by 2 test(s)
+- mutant (other), only the single part of a whitened distance is limited: killed by 1 test(s)
 - mutant (other), the limits of train_bdt.py are raised twice: killed by 1 test(s)
 - mutant (other), the squares of the axes overflow: killed by 1 test(s)
 
@@ -13300,6 +13307,31 @@ Found events with a broken sum (6,000 per cell). In double precision nothing cha
 | 1,000 | 1e-3 | 84% | 1e-5 |
 | 10,000 | 1e-2 | 86% | 1e-5 |
 
+The next two tables and the two paragraphs below them were added after a review had found the fault of round 1, the first version of this repair (`0149fb7e9`), in which each number counted by itself. Their criteria were not fixed in advance.
+
+Runs in seconds since 1970 in double precision: start on whole steps, stop = start + length, length 3,000 +- 300 whole seconds, wrong by 60 s (0.2 of its spread). Found events, 20 seeds, 500 each; the last row has whole 10 minutes also as lengths:
+
+| Start | 0.101.0 | round 1 | now, types not known | now, types known |
+|---|---|---|---|---|
+| whole hours | 100% | 10.6% | 98.6% | 99.9% |
+| 10 minutes | 100% | 16.5% | 98.8% | 100% |
+| 100 s | 100% | 22.8% | 99.0% | 100% |
+| minutes | 100% | 80.7% | 99.7% | 100% |
+| seconds | 100% | 96.9% | 100% | 100% |
+| 10 minutes, also the lengths | 100% | 2.6% | 29.5% | 100% |
+
+a and b in single and a + b in double precision, usual events flagged:
+
+| Distance from zero | 0.101.0 | round 1 | now, types not known | now, types known |
+|---|---|---|---|---|
+| 100 | 29.2% | 0.5% | 29.2% | 0.5% |
+| 1,000 | 89.3% | 0.5% | 89.3% | 0.5% |
+| 10,000 | 99.3% | 0.6% | 99.3% | 0.6% |
+
+Two times near 1.7e9 s that differ by 3e-5 s, and a third feature 4 spreads off: found in 99.8% (0.101.0), 0% (round 1), 99.8% (now).
+
+Other tools, 0.101.0 and now. `waveform_regressor.py`, waveforms interpolated to twice the samples, trained in double precision, usual float32 pulses flagged: 8.8% and 1.0% with a baseline of 100 noise widths, 99.2% and 0.9% with 1,000 (3 seeds, 1,000 pulses). `train_emulator.py`, points of a 12 x 12 training design: 2.0% and 1.3%; 5 x 5 x 5: 1.9% and 1.7%; 9 x 8 and 7 x 7 x 7 unchanged (6 seeds).
+
 Features with few values, 20 models of 2,000 events, 300 usual events each; mean flagged fraction (largest of the 20):
 
 | Features | one call | one by one, before | one by one, after | verdicts that differ, before and after |
@@ -13315,7 +13347,7 @@ Passing checks show software consistency, not physical validity.
 
 ## SURROGATE-DOMAIN-FEW-GROUPS (2026-12-31, E6): robust-fix, domain check, too few groups
 
-Parent `30cef29df`, fix `1213e4b41`. SYNTHETIC data only.
+Parent `30cef29df`, fix `1213e4b41`, corrected after a review in `660c99d93`; the fix column is the result at `660c99d93`. SYNTHETIC data only.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
@@ -13324,6 +13356,7 @@ Parent `30cef29df`, fix `1213e4b41`. SYNTHETIC data only.
 - mutant (revert), revert: one held-out group is taken: killed by 2 test(s)
 - mutant (other), no group left for the fit: killed by 1 test(s)
 - mutant (other), the checkpoint names rows only: killed by 1 test(s)
+- mutant (other), no warning for a record with ranges only: killed by 1 test(s)
 
 1, 2, 3 and 5 equal groups are refused with a message, 6 and 10 work with the default fraction of 0.2, 3 with 0.4.
 

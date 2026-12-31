@@ -18,8 +18,9 @@ The verdict of `check_surrogate_domain.DomainModel` on a usual event depends nei
 - Base 30cef29df. The format of a stored domain model does not change.
 
 ## Technical Approach
-1. A statistic is above its threshold only when it exceeds it by more than the rounding of the numbers of that event can cause: 2^-24 of a number that single precision holds, 1e-14 of any other.
-2. For the relations of the training (residual) the whole bound counts. For the whitened distances it is cut at 0.01 of a spread, so that it cannot hide a query that is far away.
+1. A statistic is above its threshold only when it exceeds it by more than the rounding of the numbers of that event can cause: 2^-24 of a number in single precision, 1e-14 of any other.
+2. For the relations of the training (residual) the whole bound counts, for each relation that of its own numbers. For the whitened distances it is cut at 0.01 of a spread, so that it cannot hide a query that is far away.
+   The type of a column in the file says what is in single precision. Where it is not known (CSV, JSON), a number counts as single in a relation only when all numbers of the relation in that event look like it.
 3. The rule is applied when a query is judged, not in the stored thresholds, so stored models profit without a new fit.
 
 ## Deliverables
@@ -39,6 +40,14 @@ Fixed before the first run of the study.
 | G1 | 1, 2, 3 and 5 equal groups | exit 2 and a message with the number of groups that is needed; 6 and more work |
 | M1 | Records of 0.99.1 and 0.101.0 | read without change; queries in double precision keep their verdicts |
 | V | Broken variants | each caught by a named test |
+
+Added after review 1. These two were NOT fixed in advance: they were written into this card after the results of the second round were known.
+They describe what the tests require and are no independent check of the choice of the rule.
+
+| Id | Check | Expected |
+| --- | --- | --- |
+| R1 | start (whole hours, 10 minutes, minutes, seconds), stop and length of runs in double precision, length wrong by 0.1 to 0.5 spreads | found in at least 95% of the events without the types of the columns, 99% with them |
+| R2 | two times near 1.7e9 s, 3e-5 s apart, and a third feature 4 spreads off | found as often as before |
 
 - Core-hours: 15, gates included.
 
