@@ -35,6 +35,9 @@ content rules below apply to every text file (a known text suffix, or no NUL byt
   tests a profile capability cites, plugin-root path constants and path strings into those trees in Python files, and
   relative Markdown links (maintainer tools that run the test suite, MAINTAINER_TOOLS, and the kept test files of the
   top-level tests/ are not checked; code below a profile's own tests/ folder is)
+- no UUID with a host part in a ROOT file (rule host-in-uuid): ROOT makes time-based UUIDs whose last six bytes hold the network address
+  of the machine; they stand in the file header, in every directory and, as text, in the title of a TProcessID. Those bytes must be 0.
+  Not seen: compressed records and freed space. Binary files of other formats are not judged
 Usage: python3 tools/check_packaging.py [--root PLUGIN_ROOT]   Exit 0 clean, 1 findings. Output: JSON.
 """
 from __future__ import annotations
@@ -43,6 +46,7 @@ import fnmatch
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -93,6 +97,46 @@ def is_appledouble(p: Path) -> bool:
             return fh.read(4) == APPLEDOUBLE_MAGIC
     except OSError:
         return False
+
+
+UUID_TEXT = re.compile(rb"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-1[0-9a-fA-F]{3}-[0-9a-fA-F]{4}-(?!0{12})[0-9a-fA-F]{12}")
+
+
+def root_uuid_hosts(data: bytes) -> list[str]:
+    """Where a ROOT file holds a UUID whose last six bytes, the host part, are not zero. The records are followed from fBEGIN on; a file
+    whose records cannot be followed is reported, too, because nothing is known about it then."""
+    if data[:4] != b"root":
+        return ["not a ROOT file"]
+    out = []
+
+    def look(place: int, where: str) -> None:
+        node = data[place + 12:place + 18]  # after the version of the streamer (2 bytes) and the first 10 bytes of the UUID
+        if len(node) < 6 or any(node):
+            out.append(f"{where}, bytes {place + 2} to {place + 17}")
+
+    try:
+        version, begin = struct.unpack(">ii", data[4:12])
+        big = version >= 1000000
+        end = struct.unpack(">q" if big else ">i", data[12:20 if big else 16])[0]
+        name_length = struct.unpack(">i", data[36:40] if big else data[28:32])[0]
+        look(57 if big else 45, "file header")
+        place = begin
+        while place < min(end, len(data)):
+            size = struct.unpack(">i", data[place:place + 4])[0]
+            if size == 0:
+                raise ValueError(f"record of length 0 at byte {place}")
+            if size > 0:
+                key_version, key_length = struct.unpack(">h8xh", data[place + 4:place + 16])
+                name = place + (34 if key_version > 1000 else 26)
+                kind = data[name + 1:name + 1 + data[name]]
+                if place == begin or kind in (b"TDirectory", b"TDirectoryFile"):
+                    folder = place + (name_length if place == begin else key_length)
+                    wide = struct.unpack(">h", data[folder:folder + 2])[0] > 1000
+                    look(folder + (42 if wide else 30), "directory")
+            place += abs(size)
+    except (struct.error, ValueError, IndexError) as exc:
+        out.append(f"records not readable: {exc}")
+    return out + [f"text, byte {m.start()}" for m in UUID_TEXT.finditer(data)]
 
 
 def files() -> list[Path]:
@@ -429,6 +473,9 @@ def main(argv=None) -> int:
             add(rel, "project-config-outside-fixtures")
         if p.stat().st_size > MAX_BYTES:
             add(rel, "large-file", f"{p.stat().st_size} bytes")
+        if p.suffix == ".root" or not is_text(p) and p.open("rb").read(4) == b"root":
+            for where in root_uuid_hosts(p.read_bytes()):
+                add(rel, "host-in-uuid", where)
         if is_text(p):
             text = p.read_text(encoding="utf-8", errors="replace")
             for rule, rx in (("private-path", PRIVATE), ("credential", SECRET), ("restricted-site-fact", RESTRICTED), ("legacy-repo-trace", LEGACY)):

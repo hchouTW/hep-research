@@ -3,6 +3,7 @@ flags the Claude Code file names CLAUDE.local.md and settings.local.json, which 
 must name (maintainer decision 2026-10-21); the private-path rule still catches Claude session folders."""
 import importlib.util
 import json
+import struct
 import subprocess
 import sys
 import tempfile
@@ -107,6 +108,61 @@ class PlaceholderEmailTests(unittest.TestCase):
                 self.assertEqual(scan({"docs/probe.md": f"contact {addr}\n"}), [])
         self.assertTrue(scan({"docs/probe.md": "bob" + "@" + "notexample.com\n"}))
 
+
+
+def root_file(node=bytes(6), sub_node=bytes(6), title=b"", big=False):
+    """The records of a ROOT file with a top directory and one folder in it, laid out as in the TFile and TDirectory documentation."""
+    seek = "q" if big else "i"
+
+    def uuid(host):
+        return b"\0\1" + b"\1" * 10 + host
+
+    def record(kind, payload, name=b""):
+        head = struct.calcsize(f">ihiIhh{seek}{seek}") + 3 + len(kind) + len(name) + len(title)
+        return struct.pack(f">ihiIhh{seek}{seek}", head + len(payload), 1004 if big else 4, len(payload), 0, head, 1, 0, 0) \
+            + bytes([len(kind)]) + kind + bytes([len(name)]) + name + bytes([len(title)]) + title + payload, head
+
+    def directory(host):
+        return struct.pack(f">hIIii{seek}{seek}{seek}", 1005 if big else 5, 0, 0, 0, 0, 0, 0, 0) + uuid(host)
+    top, name_length = record(b"TFile", b"\1f\0" + directory(node))
+    folder = record(b"TDirectoryFile", directory(sub_node), b"d")[0]
+    gap = struct.pack(">i", -20) + bytes(16)
+    end = 100 + len(top) + len(gap) + len(folder)
+    version = 1063210 if big else 63210
+    header = b"root" + struct.pack(f">ii{seek}{seek}iiiBi{seek}i", version, 100, end, 0, 0, 0, name_length + 3, 4, 101, 0, 0) + uuid(node)
+    return header.ljust(100, b"\0") + top + gap + folder
+
+
+class RootUuidRuleTests(unittest.TestCase):
+    """ROOT writes the network address of the machine into its UUIDs. The planted address is from TEST-NET-1 (RFC 5737)."""
+    HOST = bytes([1, 2, 0, 192, 0xbe, 0xef])
+
+    def places(self, name, content):
+        return [f["detail"] for f in scan({name: content}) if f["rule"] == "host-in-uuid"]
+
+    def test_a_host_part_is_found_in_every_place(self):
+        for big in (False, True):
+            with self.subTest(big=big):
+                self.assertEqual(self.places("tests/a.root", root_file(big=big)), [])
+                found = self.places("tests/a.root", root_file(self.HOST, big=big))
+                self.assertEqual([where.split(",")[0] for where in found], ["file header", "directory"])
+                self.assertEqual([where.split(",")[0] for where in self.places("tests/a.root", root_file(sub_node=self.HOST, big=big))], ["directory"])
+        text = b"01010101-0101-11f0-8101-010200c0" + b"beef"
+        self.assertRegex(self.places("tests/a.root", root_file(title=text))[0], "^text, byte")
+        self.assertTrue(self.places("tests/a.dat2", root_file(self.HOST)))      # by its first bytes, whatever its name
+
+    def test_a_file_that_cannot_be_followed_is_reported(self):
+        good = root_file()
+        for content in (good[:60], good[:100] + bytes(len(good) - 100), good[:-10], b"text"):
+            self.assertTrue(self.places("tests/a.root", content), len(content))
+
+    def test_the_root_file_of_the_repository(self):
+        path = ROOT / "tests" / "skills" / "hep_ml" / "fixtures" / "root_tree_entries" / "trees.root"
+        content = path.read_bytes()
+        self.assertEqual(CP.root_uuid_hosts(content), [])
+        for place in (57, 198):     # the two copies that ROOT wrote
+            planted = content[:place] + self.HOST + content[place + 6:]
+            self.assertEqual(len(CP.root_uuid_hosts(planted)), 1, place)
 
 
 class AppleDoubleRuleTests(unittest.TestCase):
