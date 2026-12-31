@@ -43764,7 +43764,7 @@
 "discrimination": "D3",
 "negative_control_emulates_pre_fix": true,
 "gaps": [
-"the oracles need pyarrow too, which the vocabulary of requires does not know; the required bdt-backend job installs it",
+"the oracles need pyarrow too; the field requires names it since PR #557, and the required bdt-backend job and the ledger-evidence job install it",
 "double to single precision is refused although it changes no score with xgboost, which uses single precision itself"
 ],
 "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1: with a first part in half precision, a feature near 1000 and a separation of 0.2, the AUC went from 0.997 to 0.560 with status ok. The follow-up covers integers beside half precision. VALIDATION BDT-PARQUET-PART-TYPES. Advisory SFA-2026-220. Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
@@ -44758,7 +44758,12 @@
 ],
 "regression_of": [
 "ML-DOMAIN"
-]
+],
+"review": {
+"by": "maintainer (hchouTW)",
+"date": "2026-12-31",
+"scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+}
 },
 {
 "id": "SURROGATE-DOMAIN-FEW-GROUPS",
@@ -44842,7 +44847,12 @@
 "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_too_few_groups_for_a_domain_model"
 ]
 }
-]
+],
+"review": {
+"by": "maintainer (hchouTW)",
+"date": "2026-12-31",
+"scope": "whole entry; S4, C1 D3, accepted as recorded with the stated gaps"
+}
 },
 {
 "id": "BDT-REGRESSION-SIGNED-WEIGHTS",
@@ -45049,7 +45059,12 @@
 "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_the_validation_rmse_for_every_sign_pattern"
 ]
 }
-]
+],
+"review": {
+"by": "maintainer (hchouTW)",
+"date": "2026-12-31",
+"scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+}
 },
 {
 "id": "CELL-RESAMPLE-EQUAL-EVENTS",
@@ -45255,7 +45270,12 @@
 ],
 "regression_of": [
 "ML-NEGWEIGHTS"
-]
+],
+"review": {
+"by": "maintainer (hchouTW)",
+"date": "2026-12-31",
+"scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+}
 },
 {
 "id": "BDT-CHOSEN-CUT-EQUAL-SHARES",
@@ -45328,7 +45348,12 @@
 "tests/skills/hep_ml/test_bdt_evaluation.py::Events::test_the_same_share_for_any_number_of_rows"
 ]
 }
-]
+],
+"review": {
+"by": "maintainer (hchouTW)",
+"date": "2026-12-31",
+"scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+}
 },
 {
 "id": "SEED-DETECTABLE-EFFECT-LEVEL",
@@ -45478,7 +45503,12 @@
 "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_far_out_against_the_closed_form"
 ]
 }
-]
+],
+"review": {
+"by": "maintainer (hchouTW)",
+"date": "2026-12-31",
+"scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+}
 },
 {
 "id": "EVENT-DETECTABLE-EFFECT-LEVEL",
@@ -45631,7 +45661,12 @@
 ],
 "regression_of": [
 "MODEL-COMPARISON-TEST-SAMPLE"
-]
+],
+"review": {
+"by": "maintainer (hchouTW)",
+"date": "2026-12-31",
+"scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+}
 },
 {
 "id": "SEED-SCORES-EQUAL-UP-TO-ROUNDING",
@@ -45728,7 +45763,12 @@
 "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_scores_equal_up_to_rounding_are_equal"
 ]
 }
-]
+],
+"review": {
+"by": "maintainer (hchouTW)",
+"date": "2026-12-31",
+"scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+}
 },
 {
 "id": "CONSTANT-COLUMN-LAST-DIGIT",
@@ -45968,7 +46008,12 @@
 "tests/skills/hep_ml/test_table_reader.py::ConstantColumns::test_columns_that_vary"
 ]
 }
-]
+],
+"review": {
+"by": "maintainer (hchouTW)",
+"date": "2026-12-31",
+"scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+}
 },
 {
 "id": "CONSTANT-COLUMN-MANY-ROWS",
@@ -46153,7 +46198,12 @@
 ],
 "regression_of": [
 "ML-SMALL-C25"
-]
+],
+"review": {
+"by": "maintainer (hchouTW)",
+"date": "2026-12-31",
+"scope": "whole entry; S1, C3 D3, accepted as recorded with the stated gaps"
+}
 },
 {
 "id": "CONSTANT-FEATURE-DETECTOR-TESTS",
@@ -46303,7 +46353,12 @@
 "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_two_different_constants_always_fail"
 ]
 }
-]
+],
+"review": {
+"by": "maintainer (hchouTW)",
+"date": "2026-12-31",
+"scope": "whole entry; S2, C2 D3, accepted as recorded with the stated gaps"
+}
 }
 ],
 "documentation_fixes": [
