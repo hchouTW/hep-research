@@ -101,7 +101,7 @@ The rows are not edited in the cards (Section 3.8, step 4). Details in the lane 
 | H, X2: at most 35% of the good results `inconclusive` | 218 of 371 (59%), before the rule on small simulations 80 of 371 (22%) | Condition wrong, ruling of review 5: the rule was added after the run, for safety |
 | K, E2 (own row: redrawn tests from one pool of 4,500 real-trainer runs, 500 runs each, at most 34 of 2,000 `failed`) | 42 of 2,000 | Condition wrong, ruling of the reviewer in round 3: 42 or more occur in 15% of perfectly good pools; independent runs gave 0.6% to 1.2%. Replaced by row E3 (0 of 250) |
 
-Not run: D1, A19 (no GPU); FIX-7, E5 (ONNX and TMVA, packages missing); WP-H in JN-5 with the PyTorch classifier, the binned limit and the coverage study (ruling of its review 3). The other rows of WP-H and WP-K are recorded in the card of JN-5.
+Not run: D1, A19 (no GPU then; run later, HEP-ML-GPU-RUN); FIX-7, E5 (ONNX and TMVA, packages missing); WP-H in JN-5 with the PyTorch classifier, the binned limit and the coverage study (ruling of its review 3). The other rows of WP-H and WP-K are recorded in the card of JN-5.
 
 Q1, G3: entered as `na`, but it was not run on its last commit; it had passed at 748d587e3 and passed in train 23.
 

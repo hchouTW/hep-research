@@ -6,7 +6,10 @@ Software checks establish contract consistency only, not physical validity.
 ## 0.101.0 (2026-12-31)
 
 Minor release (PR #555): ten new hep-ml scripts, 14 signed science corrections (11 S1, 3 S2; advisories SFA-2026-213 to 225) and shorter CI jobs. All checks used synthetic
-samples; nothing was run on a GPU. Contracts 3.41.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
+samples. Contracts 3.41.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
+
+**GPU:** the network trainer and `inference.py` were tested on V100 (VALIDATION, HEP-ML-GPU-RUN), not on the RTX PRO 6000, whose last test used earlier code. No BDT was trained on a GPU:
+xgboost 3.4.1 from PyPI is not built for V100, and `train_bdt.py` with `device: cuda` stops there.
 
 **New in hep-ml:** scoring new data with the models of a BDT run, score templates for systematic variations, checks of a training table, hyperparameter search, correction of simulated
 inputs, reports on generated samples, posterior draws and quantized models, tests of weakly supervised searches, and the training of OmniFold; a page and a small network for detector
@@ -172,7 +175,7 @@ pulses. The trainers do more too: BDT folds from a split manifest, regression, s
   (below about 1,000 rows) fewer changed events are flagged. `write_ml_artifact.py` lists these files as outputs and refuses a missing or changed one.
 - hep-ml: `scripts/train_bdt.py` is faster and needs less memory above 20,000 events; there is no gain below. Without the new domain models and at tree depth 4 it took 1/2.5 of the time of the code before the
   work on speed at 200,000 events, half the memory at 5,000,000. Nearly all of the time gained comes from the subsample for TreeSHAP (list below): with all events explained the time is 0.92 of the former, with
-  the scikit-learn backend 0.95. New option `device` ("cuda"): **never run on a GPU**.
+  the scikit-learn backend 0.95. New option `device` ("cuda"): **no BDT was trained on a GPU yet**; on V100 the run stops, because xgboost 3.4.1 from PyPI is not built for it.
 - hep-ml: `hep_metrics.cell_resample` searches the neighbours in blocks when there are more than 8 features and that is faster: about 4 s instead of 31 s for 100,000 events with 20 features and 15%
   negative weights on 2 cores. Weights and report are byte-identical.
 - hep-ml: `assets/train_classifier.py` trains three models (`--model mlp|pfn|part-lite`; the set models read `--particle-columns` and `--mask-column`) for two tasks (`--task regression` with `mse`, `l1`,

@@ -13207,11 +13207,14 @@ advisories; the manifest window of the plugin's `.gitattributes` moves by one re
 |---|---|
 | rehearsal of the public checks at `c38d90843` and, for the backends, `6eb73b199`, Slurm (section "Final gates after the merge with `main`" of HEP-ML-STRENGTHENING) | pass |
 | ledger and advisory tests on the release edits, login node | pass |
-| static checks and all of `tests/tools` on the final head, this section and the manifest included | required to pass before the pull request |
+| static checks and all of `tests/tools` on the final head, this section and the manifest included | required to pass before the push |
+| CI on the first head of the release pull request (PR #555), `33774a83`: 55 jobs pass, 5 skipped, 2 failed | the upload of a test record of one macOS part timed out, and `macos-complete` failed for want of that record; to be repeated on the final head |
+| GPU tests on V100, on the tree of `33774a83` (HEP-ML-GPU-RUN) | pass, but for one test that depended on chance; the test was repaired |
 | CI on the release pull request at its final head | required to pass before the merge |
 | CI on main after that merge | required to pass before the tag |
 
-The GPU tests that `docs/maintenance.md` asks for ran on V100 (HEP-ML-GPU-RUN). Not run, by decision of the maintainer: the same on the RTX PRO 6000 Blackwell, whose result in the capability matrix stays that of
+The GPU tests that `docs/maintenance.md` asks for ran on V100 (HEP-ML-GPU-RUN). Most of the test modules ask for the CPU themselves; the evidence for the GPU is `test_gpu_real.py` and the 47 extra
+checks. A BDT was not trained on a GPU: xgboost 3.4.1 from PyPI is not built for V100. Not run, by decision of the maintainer: the same on the RTX PRO 6000 Blackwell, whose result in the capability matrix stays that of
 TORCH-GPU-RUN, made with the earlier code. The other gaps are listed in HEP-ML-STRENGTHENING, "Not run".
 
 Passing checks show software consistency, not physical validity.
