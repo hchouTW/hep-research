@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.10.0"
+      },
+      {
+       "fixed": "0.101.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "fd637dcc8b5469e1e5fd882e1b61e42c5fc216db",
     "fixed_commit": "ffdda4f5e425ade7e98e072a47b3a94891cb6f1e",
-    "introduced_basis": "the first release with an own quantile of Student's t in a script that existed before (in a skill folder that has another name now): its search range ended at 1000 from the start"
+    "introduced_basis": "the first release with an own quantile of Student's t in a script that existed before (in a skill folder that has another name now): its search range ended at 1000 from the start",
+    "fixed_basis": "released in 0.101.0 (PR #555)"
    }
   }
  ],

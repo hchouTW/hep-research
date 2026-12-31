@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.14.0"
+      },
+      {
+       "fixed": "0.101.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "f3e0ff6d4ce0f3c9b81d96a9dbc0be1463a67a40",
     "fixed_commit": "b1670f20e637a4809d7b66847085fbed1f848b99",
-    "introduced_basis": "the script's first release: the number of events was that of the label column from the start"
+    "introduced_basis": "the script's first release: the number of events was that of the label column from the start",
+    "fixed_basis": "released in 0.101.0 (PR #555)"
    }
   }
  ],

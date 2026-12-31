@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.6.17"
+      },
+      {
+       "fixed": "0.101.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "2f919b667890a9cd32d06372eb8b308eec27b2cd",
     "fixed_commit": "fcbd38a3a69552ce7270ef129a7273d86e7c3cae",
-    "introduced_basis": "the script's first release with the whitened distance (in a skill folder that has another name now): directions were dropped by their variance in the units of the table from the start"
+    "introduced_basis": "the script's first release with the whitened distance (in a skill folder that has another name now): directions were dropped by their variance in the units of the table from the start",
+    "fixed_basis": "released in 0.101.0 (PR #555)"
    }
   },
   {
@@ -40,6 +44,9 @@
      "events": [
       {
        "introduced": "0.10.0"
+      },
+      {
+       "fixed": "0.101.0"
       }
      ]
     }
@@ -47,7 +54,8 @@
    "database_specific": {
     "introduced_commit": "7011baaf80af10d67ff4fd726a71829d7ad5150e",
     "fixed_commit": "fcbd38a3a69552ce7270ef129a7273d86e7c3cae",
-    "introduced_basis": "the first release whose trainer stores this domain model; before, inference.py inverted the covariance with a limit of 1e-15, which had the same weakness from a ratio of the spreads of about 3e7"
+    "introduced_basis": "the first release whose trainer stores this domain model; before, inference.py inverted the covariance with a limit of 1e-15, which had the same weakness from a ratio of the spreads of about 3e7",
+    "fixed_basis": "released in 0.101.0 (PR #555)"
    }
   }
  ],

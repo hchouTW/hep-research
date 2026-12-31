@@ -42351,7 +42351,8 @@
    "id": "NETWORK-SCORING-PRECISION",
    "title": "train_classifier.py made its validation and test scores, and fixed its working points, in the precision of --precision (bf16 or fp16), and inference.py always predicted in fp32 without a message. Events that lay exactly on a cut in bf16 fell below it in fp32, always to one side. The trainer now scores in fp32 whatever the training steps use, records scoring_precision, and inference.py uses the recorded precision and warns when another one is used",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "network trainer and inference.py, precision of the scores"
    },
    "severity": "S1",
@@ -42539,7 +42540,8 @@
    "id": "EXTERNAL-SCORES-ID-SPELLING",
    "title": "The leakage check of inference.py --external-scores compared ids as stored text, unlike the split tools. A score on a training event whose id was spelled in another way (1000006.0 for 1000006, another case, an integer in the manifest) counted as not in the manifest and was written with status ok. Ids and folds are compared with canonical_key now",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "inference.py, leakage check of external scores"
    },
    "severity": "S2",
@@ -42657,7 +42659,8 @@
    "id": "BDT-EXPORT-ROUNDS-AFTER-BEST",
    "title": "export_bdt.py wrote every boosting round of a model that was trained with early stopping. The run and its scores use the rounds up to the best one only, so a program that evaluates the exported file gave other scores than the run. The export holds the rounds in use now",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "export_bdt.py, models with early stopping"
    },
    "severity": "S1",
@@ -42885,7 +42888,8 @@
    "id": "SURROGATE-DOMAIN-UNITS",
    "title": "The training-domain check dropped directions with less than 1e-10 of the largest variance in the units of the table, and took a feature whose values differ by less than 1e-12 for constant. One feature with a large spread (an energy in MeV) hid the correlations of the others, and queries far outside the training were called inside without a message. The axes are those of the correlation matrix now, a constant is judged by its own size, and dropped directions are named",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "domain check, units of the features"
    },
    "severity": "S2",
@@ -43126,7 +43130,8 @@
    "id": "BEST-OF-N-LOWER-IS-BETTER",
    "title": "best_of_n_difference of compare_model_runs.py compared the largest scores also when lower is better, so the worst runs, and the remark on best-of-N followed it. The best scores are compared now",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "compare_model_runs.py, best of n"
    },
    "severity": "S1",
@@ -43267,7 +43272,8 @@
    "id": "STUDENT-T-QUANTILE-RANGE",
    "title": "student_t_quantile of compare_model_runs.py searched between -1000 and 1000 and returned the end of that range beyond it, so an interval of very few seeds at a high level was too narrow without a message. The far tail is computed from the tail probability now, and a level whose tail is below 1e-12 is refused",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "compare_model_runs.py, intervals at high levels"
    },
    "severity": "S1",
@@ -43461,7 +43467,8 @@
    "id": "BDT-MARKER-SINGLE-PRECISION",
    "title": "train_bdt.py compared a number declared in missing_values in double precision with the column. In a single-precision column a marker such as -999.1 is stored as another number, so the marked values were trained and scored as values, with status ok and no warning. Both forms of the marker are missing now, and the run warns",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "train_bdt.py, markers in single precision"
    },
    "severity": "S1",
@@ -43604,7 +43611,8 @@
    "id": "BDT-MARKER-LIST-IGNORED",
    "title": "train_bdt.py ignored missing_values that was a list or a text instead of a map from features to numbers. The markers were trained and scored as values, with status ok and no warning. Such a configuration is refused now",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "train_bdt.py, missing_values that is no map"
    },
    "severity": "S1",
@@ -43737,7 +43745,8 @@
    "id": "BDT-PARQUET-PART-TYPES",
    "title": "train_bdt.py read a Parquet folder with the column types of its first part. Values of the other parts were rounded to a narrower type without a message, so the model was trained and scored on other numbers. A part whose conversion can change values is refused now",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "train_bdt.py, Parquet parts of different types"
    },
    "severity": "S1",
@@ -43891,7 +43900,8 @@
    "id": "BDT-LATE-ROOT-BRANCH",
    "title": "train_bdt.py took the number of events from the label column. With label, weight and event number in ROOT branches that were created after the first events, it joined their values, which belong to the last events, with the features of the first ones, with status ok and no warning. Columns of unequal length in a .npz file were joined in the same way. A branch or column with fewer entries than the other needed ones is refused now",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "train_bdt.py, ROOT branches made after the first events"
    },
    "severity": "S1",
@@ -44039,7 +44049,8 @@
    "id": "BDT-EMPTY-LABEL",
    "title": "train_bdt.py took an event whose label is empty (an empty cell, blanks, nan, NaN or null) as background, with status ok and no warning. Signal events without a label so entered the background of the training and of all metrics. Such a table is refused now, with the row of the first such event",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "train_bdt.py, events without a class"
    },
    "severity": "S1",
@@ -44175,7 +44186,8 @@
    "id": "BDT-LABEL-SPELLING",
    "title": "train_bdt.py compared a label with two texts only, that of signal_label and that of its value as a float. Signal written in another way (01 beside 1, -0.0 beside 0 for signal_label 0, 1 for signal_label 1.0) counted as background, with status ok and no warning. Numbers are compared by value now, and a warning names the texts when there are several",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "train_bdt.py, a signal class written in several ways"
    },
    "severity": "S1",
@@ -44313,7 +44325,8 @@
    "id": "EXTRACT-NAMES-STALE-LOADS",
    "title": "extract_names.py could give a parameter or local name the references of a function in another file, and leave out its own, while it reported the search as complete. The reads of a function were kept under the id of a syntax node that had been freed, and Python gives such ids again. They are kept with the node now",
    "changelog": {
-    "kind": "unreleased",
+    "kind": "release",
+    "release": "0.101.0",
     "detail": "extract_names.py, surface N1, references of parameters and local names"
    },
    "severity": "S2",

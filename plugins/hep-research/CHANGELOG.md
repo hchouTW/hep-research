@@ -3,7 +3,28 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
-## Unreleased
+## 0.101.0 (2026-12-31)
+
+Minor release (PR #555): ten new hep-ml scripts, 14 signed science corrections (11 S1, 3 S2; advisories SFA-2026-213 to 225) and shorter CI jobs. All checks used synthetic
+samples; nothing was run on a GPU. Contracts 3.41.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
+
+**New in hep-ml:** scoring new data with the models of a BDT run, score templates for systematic variations, checks of a training table, hyperparameter search, correction of simulated
+inputs, reports on generated samples, posterior draws and quantized models, tests of weakly supervised searches, and the training of OmniFold; a page and a small network for detector
+pulses. The trainers do more too: BDT folds from a split manifest, regression, set models, calibration of several classes.
+
+**What to repeat** (the entries below give the exact conditions):
+- BDT trainings (`train_bdt.py`), train again: a missing-value marker such as -999.1 in a single-precision column, or `missing_values` not given as a map; a Parquet folder whose parts
+  store a column in different types; ROOT branches created after the first events, or `.npz` columns of unequal length; empty labels; a signal label written in several ways. With release
+  0.99.1 also: ROOT branches that hold more entries than their tree. Tables of the Parquet, late-branch, unequal-length and empty-label cases are refused now: correct them first.
+- BDT models trained with early stopping: export them again (`export_bdt.py`).
+- Networks trained with `--precision bf16` or `fp16`: score again with this release. External scores checked by `inference.py`: check again if ids are written in different ways.
+- Training-domain checks of networks and surrogates: train again if the features have very different spreads or one is nearly constant.
+- `compare_model_runs.py`: repeat runs with `--lower-is-better` if you used the best-of-N numbers, and intervals from two to five pairs of seeds at levels above 0.999.
+- Name inventories of `extract_names.py --surface N1` (hep-computing): make them again before you rename.
+
+**Before you update:** some inputs that were taken without a message are refused now, and a few defaults changed; see "Changes of behavior" at the end of this section.
+
+**CI:** the long jobs run in more parts, each planned below 30 minutes. A push to `main` runs the tests listed for each optional package; the full suites with these packages run weekly.
 
 - sci-fix NETWORK-SCORING-PRECISION (S1, advisory SFA-2026-213; affected since 0.6.17): a network trained with `--precision bf16` or `fp16` got its validation and test scores and its
   working points in that precision, and `inference.py` applied it in fp32 without a message, so that fewer events passed the recorded cuts (in a toy the signal efficiency was
@@ -56,7 +77,6 @@ Software checks establish contract consistency only, not physical validity.
   of a ROOT file hold beyond the tree. The correction itself is in 0.99.2 and 0.100.0; 0.100.0 came without this record, which was not signed then. A run of 0.99.1 is affected if `scores.csv` has more rows than the tree has entries.
 - hep-ml: `train_bdt.py` warns when a ROOT tree has more entries than its needed branches, all of one length, and gives both numbers. The rows that exist are used, as before. Entries beyond those of the tree are not read;
   needed branches that then differ in length are refused (BDT-LATE-ROOT-BRANCH).
-<!-- HEP-ML-STRENGTHENING begin -->
 - hep-ml: `scripts/domain_shift_report.py` names a column that looks like event weights when `--weight-column` is not given (`notes`), and the block for the `ml-artifact` holds
   `classifier_critical_auc`. Verdicts and numbers do not change.
 - hep-ml: ten new scripts, a worked example on detector pulses, one new page on it, one on searches, one on the training of OmniFold, and more functions in the trainers. Every check ran on
@@ -183,6 +203,8 @@ Software checks establish contract consistency only, not physical validity.
   the answer. Graded offline only: **no model has answered them yet**.
 - CI: the required PyTorch and BDT jobs also install pyarrow, uproot and awkward, so their tests on Parquet and ROOT files run there; the BDT job has pyhf too. The time limits are 60 and 90 minutes.
 - CI: the long jobs run in parts, and `tests/tools/test_ci_time_budget.py` fails when a part is expected to need more than 30 minutes on a slow runner, computed from `tools/module_timings.json`.
+- CI: a push to `main` runs, for each optional extra, the test modules listed in `tools/optional_modules.json`, as pull requests do; the full suite with each extra runs weekly and by hand.
+  A module that skips a test because a package of an extra is missing must be listed for it; pushes and weekly runs check this, pull requests do not.
 - hep-ml, **Changes of behavior for users of 0.100.0**, whose hep-ml scripts are those of 0.99.2. In addition, the scientific fixes above, NETWORK-SCORING-PRECISION to BDT-LABEL-SPELLING, change
   results. For users of a release before 0.98.0 the fixes of `train_bdt.py`, `domain_shift_report.py` and `compare_model_runs.py` listed under 0.98.0 do so too.
   - `scripts/train_bdt.py`, other numbers:
@@ -237,7 +259,6 @@ Software checks establish contract consistency only, not physical validity.
     In a JSON sample also an id list with a null or of another length than the scores.
   - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls hold the record `assignment` now (mode, seed, fractions, group columns, case rule); the rest is byte-identical.
   - `assets/training_data.py`: particle masks of the integers 0 and 1 are taken, other values are refused; `--negative-weights resample` of the network trainer warns when events keep a negative weight.
-<!-- HEP-ML-STRENGTHENING end -->
 
 ## 0.100.0 (2026-12-31)
 
