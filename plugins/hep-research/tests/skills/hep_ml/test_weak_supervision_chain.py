@@ -4,6 +4,7 @@ import csv
 import json
 import math
 import os
+import shlex
 import signal
 import subprocess
 import sys
@@ -107,7 +108,7 @@ class ChainTests(Case):
 
     def test_no_shell(self):
         (self.folder / "note.py").write_text("import json, sys\njson.dump(sys.argv[3:], open('arguments.json', 'w'))\nsys.exit(1)\n")
-        self.call(background=toys(27, 12_000), classifier={"command": f"{sys.executable} note.py {{events}} {{scores}} '; touch made' $HOME `id` > x"})
+        self.call(background=toys(27, 12_000), classifier={"command": f"{shlex.quote(sys.executable)} note.py {{events}} {{scores}} '; touch made' $HOME `id` > x"})
         self.assertEqual(json.loads((self.folder / "arguments.json").read_text()), ["; touch made", "$HOME", "`id`", ">", "x"])
         self.assertFalse((self.folder / "made").exists())
 
@@ -145,9 +146,13 @@ class ChainTests(Case):
                                         "--out-dir", str(self.folder / "out"), "--jobs", "2"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                        env={**os.environ, **THREADS, "TMPDIR": str(self.folder)})
             limit = time.time() + 60
-            while not mark.exists() and time.time() < limit:
+            while not mark.exists() and running.poll() is None and time.time() < limit:
                 time.sleep(0.05)
-            self.assertTrue(mark.exists())
+            if not mark.exists():
+                running.terminate()
+                self.fail(f"the classifier did not start: {running.communicate(timeout=60)}")
+            if Path("/proc").is_dir():
+                self.assertTrue(_processes_with(mark))
             running.send_signal(number)
             out, _ = running.communicate(timeout=60)
             self.assertEqual((running.returncode, json.loads(out)["reason"]), (3, "interrupted"))
@@ -155,8 +160,12 @@ class ChainTests(Case):
             self.assertEqual([p.name for p in (self.folder / "out").iterdir()], ["report.json"])
             self.assertEqual((self.folder / "out" / "report.json").read_text(), "earlier")
             if Path("/proc").is_dir():
-                left = [p for p in Path("/proc").glob("[0-9]*/cmdline") if str(mark).encode() in _read(p)]
-                self.assertEqual(left, [])
+                self.assertEqual(_processes_with(mark), [])
+
+
+def _processes_with(path):
+    """Command lines in /proc that hold the path."""
+    return [p for p in Path("/proc").glob("[0-9]*/cmdline") if os.fsencode(path) in _read(p)]
 
 
 def _read(path):

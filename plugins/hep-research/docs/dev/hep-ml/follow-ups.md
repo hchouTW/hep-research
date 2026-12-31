@@ -121,3 +121,10 @@ The author then decided to do all three (2026-12-29).
 - WP-L edits ten files of other lanes, on record with `allow`: one-line references to its tool and shared tests that were put back.
 - WP-K: merged locally with train 32 after three reviews and a confirmation. It edits five files of other lanes, on record with `allow` (one line each: CI list, CHANGELOG, README count, page index, robustness test).
 - WP-H: three rounds of the first worker were used up, review 3 had one critical finding (3 to 5 features, default training too short, verdict `ok`). A second worker repaired it, review 4 is clean. Its texts stand in the shared files with its own train. JN-5 has its rows since train 34.
+
+## Rule on skip reasons of the CI (2026-12-31)
+
+Two minor points of the fourth review of the CI package, open; both in `named()` of `tools/optional_selection.py`.
+
+- CI4-m1: the rule does not run on pull requests. A new module that skips for a missing package and is not listed shows only after the merge, on `main`. One hint line in the message (list the module, or word the reason in another way) would help; a check on pull requests would be a later change.
+- CI4-m3: a skipped test whose class is defined in another test module than the one that ran it ends with exit 2 and an unclear message when the two are in different parts. Two modules run classes of another module (`tests.core.test_stats_edge_cases`, `tests.skills.hep_detector.test_trigger_selection_optimize_outputs`); neither has such a skip today. The module could be taken from the module row of the record.

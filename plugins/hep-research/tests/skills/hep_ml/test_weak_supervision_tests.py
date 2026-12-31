@@ -5,6 +5,7 @@ import importlib.util
 import json
 import math
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -103,7 +104,7 @@ class Case(unittest.TestCase):
 
     def user_chain(self, mode, *more):
         (self.folder / "user_chain.py").write_text(USER_CHAIN)
-        return {"command": " ".join([sys.executable, "-B user_chain.py", mode, "{events} {scores}", *map(str, more)])}
+        return {"command": " ".join([shlex.quote(sys.executable), "-B user_chain.py", mode, "{events} {scores}", *(shlex.quote(str(m)) for m in more)])}
 
     def call(self, *options, background=None, signal_events=None, status="synthetic", **changes):
         """Exit code, report on stdout and standard error of a call of the script."""
@@ -409,14 +410,14 @@ class SampleTests(Case):
     def test_a_generator_that_ignores_the_seed(self):
         np.savez(self.folder / "same.npz", **toys(17, 1000))
         (self.folder / "copy.py").write_text("import shutil, sys\nshutil.copy('same.npz', sys.argv[2])\n")
-        code, report, _ = self.call("--jobs", "2", generator=f"{sys.executable} copy.py {{seed}} {{out}}", table_format="npz", events_per_run=None, runs=12,
-                                    classifier={"command": f"{sys.executable} -c \"import sys,numpy as n; d=n.load(sys.argv[1]); n.savez(sys.argv[2],row=d['row'],score=d['x0'],fold=d['event']%3)\""
+        code, report, _ = self.call("--jobs", "2", generator=f"{shlex.quote(sys.executable)} copy.py {{seed}} {{out}}", table_format="npz", events_per_run=None, runs=12,
+                                    classifier={"command": f"{shlex.quote(sys.executable)} -c \"import sys,numpy as n; d=n.load(sys.argv[1]); n.savez(sys.argv[2],row=d['row'],score=d['x0'],fold=d['event']%3)\""
                                                            " {events} {scores}"})
         self.assertEqual((code, report["reason"]), (3, "too-few-runs"))
         self.assertAlmostEqual(report["independent_runs"], 1.0)
         self.assertTrue(any("share events" in n for n in report["notes"]))
-        code, report, _ = self.call("--jobs", "2", generator=f"{sys.executable} copy.py {{seed}} {{out}}", table_format="npz", events_per_run=None, runs=12, identical_rows="expected",
-                                    classifier={"command": f"{sys.executable} -c \"import sys,numpy as n; d=n.load(sys.argv[1]); n.savez(sys.argv[2],row=d['row'],score=d['x0'],fold=d['event']%3)\""
+        code, report, _ = self.call("--jobs", "2", generator=f"{shlex.quote(sys.executable)} copy.py {{seed}} {{out}}", table_format="npz", events_per_run=None, runs=12, identical_rows="expected",
+                                    classifier={"command": f"{shlex.quote(sys.executable)} -c \"import sys,numpy as n; d=n.load(sys.argv[1]); n.savez(sys.argv[2],row=d['row'],score=d['x0'],fold=d['event']%3)\""
                                                            " {events} {scores}"})
         self.assertEqual((code, report["reason"], report["independent_runs"]), (3, "too-few-runs", 1.0))
         self.assertTrue(any("were not looked for" in n for n in report["anomaly_validation"]["background_only"]["notes"]))

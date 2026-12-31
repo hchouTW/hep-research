@@ -134,8 +134,15 @@ def run_case(module, file_name, content, options):
             write_table(table, content)
         with contextlib.redirect_stdout(shown), contextlib.redirect_stderr(io.StringIO()):
             code = module.main([str(table), "--out", str(out), *options])
-        text = shown.getvalue().replace(str(out), "OUT").replace(str(table), "TABLE")
-        return code, out.read_bytes() if out.exists() else b"", text
+        return code, out.read_bytes() if out.exists() else b"", without_paths(shown.getvalue(), table, out)
+
+
+def without_paths(text, table, out):
+    """JSON text with OUT and TABLE for the two paths, also where JSON writes their characters as \\uXXXX."""
+    for path, name in ((out, "OUT"), (table, "TABLE")):
+        for form in (json.dumps(str(path))[1:-1], str(path)):
+            text = text.replace(form, name)
+    return text
 
 
 def as_before(text):
@@ -256,6 +263,14 @@ class UnchangedManifestTests(unittest.TestCase):
                 code, manifest, shown = run_case(mgs, file_name, content, options)
                 self.assertEqual((code, manifest, json.loads(shown)["status_label"]), (2, b"", "unvalidated"))
                 self.assertEqual(digest(as_before(shown)), REFUSED[name])
+
+    def test_only_the_paths_are_taken_out_of_the_text(self):
+        for folder in ("/tmp/plain", "/tmp/hep \u6e2c\u8a66 paths"):
+            table, out = Path(folder) / "t.csv", Path(folder) / "splits.json"
+            for ascii_only in (True, False):
+                with self.subTest(folder, ascii_only=ascii_only):
+                    shown = json.dumps({"out": str(out), "error": f"{table}: no rows in \u6e2c.csv"}, ensure_ascii=ascii_only)
+                    self.assertEqual(json.loads(without_paths(shown, table, out)), {"out": "OUT", "error": "TABLE: no rows in \u6e2c.csv"})
 
     def test_every_earlier_abbreviation_still_names_its_option(self):
         parser = mgs.build_parser()
