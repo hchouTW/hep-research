@@ -756,12 +756,14 @@ def read_cells(path, columns=None, *, tree: str | None = None) -> dict[str, list
 
 
 def iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows: int | None = 100_000,
-               tree: str | None = None, nulls_allowed=()):
+               tree: str | None = None, nulls_allowed=(), types: dict | None = None):
     """Yield {column: array} for consecutive chunks of at most chunk_rows rows (None: one chunk). A chunk can be shorter,
     for example at the end of a basket. The first chunk comes also for a table without rows, so that its columns are known.
 
     nulls_allowed: columns of as_stored in which a null (Parquet, RNTuple) is an empty cell instead of an error: NaN in a float type,
-    otherwise "" and the other values of this chunk as text."""
+    otherwise "" and the other values of this chunk as text.
+    types: a dictionary that gets, before each chunk, the NumPy type in which the file holds each column (of the elements of a list
+    column), None for a column of a CSV file."""
     if chunk_rows is not None and (isinstance(chunk_rows, bool) or not isinstance(chunk_rows, int) or chunk_rows < 1):
         raise TableError("chunk_rows must be a positive integer or None")
     kind, np = _table_format(path, tree), _numpy()
@@ -773,15 +775,21 @@ def iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows:
         raise TableError(f"{path}: column(s) {absent} not found")
     if kind == ".csv":
         for first, cells in _csv_chunks(path, columns, chunk_rows):
+            if types is not None:
+                types.update(dict.fromkeys(cells))
             yield {name: _text_array(np, path, name, c) if name in stored else _numbers(np, path, name, c, first, dtype)
                    for name, c in cells.items()}
         return
     if kind in _COLUMNAR:
         for first, chunk in _column_chunks(np, kind, path, columns, chunk_rows, tree):
+            if types is not None:
+                types.update({name: c.values.dtype for name, c in chunk.items()})
             yield {name: _column_array(np, path, name, c, first, name in stored, dtype, name in nulls_allowed) for name, c in chunk.items()}
         return
-    arrays = {name: _stored_array(path, name, a) if name in stored else _numeric_array(np, path, name, a, dtype)
-              for name, a in _npz_arrays(np, path, columns).items()}
+    arrays = _npz_arrays(np, path, columns)
+    if types is not None:
+        types.update({name: a.dtype for name, a in arrays.items()})
+    arrays = {name: _stored_array(path, name, a) if name in stored else _numeric_array(np, path, name, a, dtype) for name, a in arrays.items()}
     rows = len(next(iter(arrays.values()))) if arrays else 0
     step = chunk_rows or max(rows, 1)
     for start in range(0, max(rows, 1), step):

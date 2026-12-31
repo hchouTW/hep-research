@@ -50,6 +50,17 @@ class TableReaderTests(unittest.TestCase):
             self.assertEqual((list(table), table["c"].dtype), (["c", "a"], np.dtype("float32")))
             self.assertEqual(list(reader.read_cells(path, ["c", "a"])), ["c", "a"])
 
+    def test_types_of_the_columns_in_the_file(self):
+        """What iter_table converts to double precision was single precision, an integer, or text."""
+        path = self.archive(run=np.array(["007", "8"]), pt=np.array([1.5, 2], dtype="float32"), n=np.array([1, 2], dtype="int16"), x=np.array([0.5, 1]))
+        types = {}
+        chunk = next(reader.iter_table(path, ["pt", "n", "x"], types=types))
+        self.assertEqual({a.dtype.name for a in chunk.values()}, {"float64"})
+        self.assertEqual({name: kind.name for name, kind in types.items()}, {"pt": "float32", "n": "int16", "x": "float64"})
+        types = {}
+        next(reader.iter_table(self.csv("id,x\n1,0.5\n"), types=types))
+        self.assertEqual(types, {"id": None, "x": None})
+
     def test_chunks_joined_equal_the_table(self):
         rows = 25
         values = np.random.default_rng(1).normal(size=rows)

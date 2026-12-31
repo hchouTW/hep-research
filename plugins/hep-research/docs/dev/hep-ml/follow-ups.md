@@ -29,9 +29,9 @@ Found before the release of 0.98.0; the state at FIX-9 (3c3d8e88f) comes from a 
 | 1 | The domain check misses features in small units | Repaired by fix-9 (SURROGATE-DOMAIN-UNITS) |
 | 2 | The regression report of `train_bdt.py` ignores the sign of the weights | Half repaired: the run says so, gives the mean bias with signed weights too and warns when the two differ clearly. RMSE, response and resolution use the absolute weights. The author wants it next |
 | 3 | `cell_resample` leaves negative weights and reports 0 | Open: 3,071 of 3,102 left with integer features. The trainers say that weights are left. The author wants it next |
-| 4 | Ordinary events in single precision are flagged as outside | Open: 61% at a mean of 100 standard deviations, 94% at 1,000 |
-| 5 | Features with few values are flagged when they are checked one by one | Open: up to 100% |
-| 6 | Few groups give an IndexError in the domain check | Open with 2 and 5 groups |
+| 4 | Ordinary events in single precision are flagged as outside | Repaired by fix-10 (SURROGATE-DOMAIN-ROUNDING). Limits in `lanes/fix-10/follow-ups.md` |
+| 5 | Features with few values are flagged when they are checked one by one | Repaired by fix-10 (the same entry) |
+| 6 | Few groups give an IndexError in the domain check | Repaired by fix-10 (SURROGATE-DOMAIN-FEW-GROUPS) |
 | 7 | The detectable effect of `compare_model_runs.py` ignores `--level` | Half repaired: right for scores per event, open for scores per seed (found in 95%, 83%, 65% and 45% at levels 0.8, 0.95, 0.99 and 0.999) |
 
 ### After the merge (T10)

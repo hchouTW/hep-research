@@ -141,6 +141,65 @@ class DomainUnitsTests(TrainerCase):
         report, _ = self.flags("out", self.dir / "events.npz")
         self.assertIn(text, report["warnings"])
 
+    def test_single_precision_events_of_a_model_trained_in_double(self):
+        """a, b and a + b at 1,000 spreads from zero. The usual events are inside in both precisions; a break of a hundredth of a spread is seen in both."""
+        rng = np.random.default_rng(6)
+
+        def events(n):
+            first, second = 1000 + rng.normal(size=(2, n))
+            return {"first": first, "second": second, "total": first + second}
+        arguments = write_sample(self.dir, **events(2000), label=rng.integers(0, 2, 2000))
+        self.train(*arguments, "--features", "first,second,total", "--epochs", 1, "--ood-quantile", 0.99)
+        scored = events(1000)
+        scored["total"][500:] += 0.01
+        for kind in ("float64", "float32"):
+            np.savez(self.dir / f"{kind}.npz", id=np.arange(1000) + 10 ** 6, **{name: values.astype(kind) for name, values in scored.items()})
+            with open(self.dir / f"{kind}.csv", "w", newline="") as handle:
+                writer = csv.writer(handle)
+                writer.writerow(["id", *scored])
+                writer.writerows(zip(range(1000), *(values.astype(kind).astype(str) for values in scored.values())))
+            for table in (f"{kind}.npz", f"{kind}.csv"):
+                with self.subTest(table):
+                    _, flags = self.flags("out", self.dir / table)
+                    self.assertLess(flags[:500].count("1"), 20)
+                    self.assertEqual(flags[500:].count("1"), 500)
+
+    def test_the_types_of_the_columns_in_the_file(self):
+        """first and second in single, their sum in double precision, and run times on whole 10 minutes in double precision: the types of the file decide."""
+        rng = np.random.default_rng(8)
+
+        def events(n):
+            first, second = 1000 + rng.normal(size=(2, n))
+            start, length = 600 * np.round((1.7e9 + 3e7 * rng.random(n)) / 600), 600.0 * rng.integers(1, 12, n)
+            return {"first": first, "second": second, "total": first + second, "start": start, "stop": start + length, "length": length}
+        arguments = write_sample(self.dir, **events(2000), label=rng.integers(0, 2, 2000))
+        self.train(*arguments, "--features", "first,second,total,start,stop,length", "--epochs", 1, "--ood-quantile", 0.99)
+        scored = events(900)
+        scored.update({name: scored[name].astype(np.float32) for name in ("first", "second")})
+        scored["total"][300:600] += 0.01
+        scored["length"][600:] += 100
+        np.savez(self.dir / "types.npz", id=np.arange(900) + 10 ** 6, **scored)
+        _, flags = self.flags("out", self.dir / "types.npz")
+        self.assertLess(flags[:300].count("1"), 12)
+        self.assertGreater(min(flags[300:600].count("1"), flags[600:].count("1")), 297)
+
+    def test_too_few_groups_for_a_domain_model(self):
+        """Two groups in the training split: the trainer went on to an IndexError; now it says that only the ranges are checked."""
+        rng = np.random.default_rng(7)
+        arguments = write_sample(self.dir, first=rng.normal(size=800), label=rng.integers(0, 2, 800))
+        path = self.dir / "events.json"
+        manifest = json.loads(path.read_text())
+        manifest["groups"] = {i: f"{part}{k * 2 // len(manifest[part])}" for part in ("train", "val", "test") for k, i in enumerate(manifest[part])}
+        path.write_text(json.dumps(manifest))
+        summary = self.train(*arguments, "--features", "first", "--epochs", 1)
+        domain = torch.load(self.dir / "out" / "best.pt", weights_only=True)["metadata"]["training_domain"]
+        self.assertIsNone(domain["model"])
+        self.assertIn("too few training rows or groups", domain["method"])
+        (text,) = summary["domain_warnings"]
+        self.assertIn("only the range of each feature: box-only (too few training rows or groups", text)
+        report, _ = self.flags("out", self.dir / "events.npz")
+        self.assertIn(text, report["warnings"])
+
     def test_a_checkpoint_of_an_earlier_version_says_what_it_does_not_see(self):
         """The record of release 0.99.1 in a checkpoint: same flags as there, and a warning."""
         rng = np.random.default_rng(5)

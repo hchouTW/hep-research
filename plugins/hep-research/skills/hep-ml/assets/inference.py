@@ -20,6 +20,9 @@ single precision) is scored and counts as out of domain, with the reason outside
 Domain. Each scored row is checked with the training-domain model stored at training time, on the domain_features of
 the checkpoint (absent: the features): scripts/check_surrogate_domain.py's DomainModel (whitened Mahalanobis, k-NN and
 subspace-residual distances, thresholds calibrated on held-out training rows; the same method the surrogate check uses).
+The types of the columns in the file say which numbers are in single precision. A CSV file has no types, so the numbers are looked at:
+usual events can be flagged when related columns have different precision, and a small break of a relation among round numbers can pass.
+Use .npz, Parquet or ROOT, with counts in an integer type; details in the help of scripts/check_surrogate_domain.py.
 For sets these are the declared summary features (multiplicity, sum and largest value of a particle feature, event
 features), computed before the cut to max_particles: the check does not see the single particles. A row is 'outside'
 (far from the training cloud, off a linear constraint the training data obey, or non-finite) or 'sparse' (in a hole of
@@ -371,11 +374,12 @@ def input_columns(path: str, wanted: list[str], tree: str | None) -> list[str]:
     return header
 
 
-def table_chunks(path: str, numeric: list[str], stored: list[str], tree: str | None = None):
+def table_chunks(path: str, numeric: list[str], stored: list[str], tree: str | None = None, types: dict | None = None):
     """Yield (first row number, number of rows, numeric columns as float64, stored columns as lists of the cells). The
-    two groups are read separately, because one column may be asked for as a number and as stored."""
+    two groups are read separately, because one column may be asked for as a number and as stored. types gets the types of the numeric
+    columns in the file, see table_reader.iter_table."""
     first = 0
-    passes = [iter_table(path, numeric, chunk_rows=CHUNK_ROWS, tree=tree)] if numeric else []
+    passes = [iter_table(path, numeric, chunk_rows=CHUNK_ROWS, tree=tree, types=types)] if numeric else []
     if stored:
         passes.append(iter_table(path, stored, as_stored=stored, chunk_rows=CHUNK_ROWS, tree=tree))
     if not passes:
@@ -401,11 +405,11 @@ def feature_matrix(numbers: dict, names: list[str], rows: int) -> np.ndarray:
     return np.column_stack([numbers[name] for name in names]) if names else np.empty((rows, 0))
 
 
-def read_inputs(path: str, features: list[str], id_col: str, tree: str | None = None) -> tuple[list[str], np.ndarray]:
-    """All ids and features [N, F] of a table."""
+def read_inputs(path: str, features: list[str], id_col: str, tree: str | None = None, types: dict | None = None) -> tuple[list[str], np.ndarray]:
+    """All ids and features [N, F] of a table. types: as for table_chunks."""
     header = input_columns(path, features, tree)
     ids, parts = [], []
-    for first, rows, numbers, cells in table_chunks(path, features, [id_col] if id_col in header else [], tree):
+    for first, rows, numbers, cells in table_chunks(path, features, [id_col] if id_col in header else [], tree, types):
         ids += row_ids(cells, id_col, first, rows)
         parts.append(feature_matrix(numbers, features, rows))
     return ids, np.concatenate(parts)
@@ -520,16 +524,16 @@ def domain_features(meta: dict) -> list[str]:
     return names
 
 
-def domain_flags(x: np.ndarray, features: list[str], domain: dict) -> list[list[str]]:
-    """Reasons each row is outside the training domain (empty list = inside)."""
+def domain_flags(x: np.ndarray, features: list[str], domain: dict, types: dict | None = None) -> list[list[str]]:
+    """Reasons each row is outside the training domain (empty list = inside). types: the type of a column in the file, where it is known."""
     if "model" not in domain:
         return legacy_domain_flags(x, features, domain)
-    if domain["model"] is None:  # too few training rows for a calibrated model: the range is the only check
+    if domain["model"] is None:  # too few training rows or groups for a calibrated model: the range is the only check
         lo, hi = np.asarray(domain["min"]), np.asarray(domain["max"])
         return [["outside:non-finite"] if not np.all(np.isfinite(row)) else
                 [f"outside:range:{features[j]}" for j in np.flatnonzero((row < lo) | (row > hi))] for row in x]
     with refused_as("the domain model of the checkpoint"):
-        status, reasons = DomainModel.from_dict(domain["model"]).classify(x)
+        status, reasons = DomainModel.from_dict(domain["model"]).classify(x, [(types or {}).get(name) for name in features])
     # outside the per-feature training range alone is a diagnostic, not a flag (see the docstring)
     return [[] if st == "inside" else [f"{st}:" + "; ".join(why)] for st, why in zip(status, reasons)]
 
@@ -780,7 +784,8 @@ def score_table(model, device, meta: dict, args, stored: list[str], header: list
     checked, domain = domain_features(meta), meta["training_domain"]
     out = {"ids": [], "values": [], "usable": [], "reasons": [], "cells": {c: [] for c in stored}, "truncated": 0,
            "sentinels": {}, "model_flags": 0, "range_failures": 0, "exact_ids": True}
-    for first, rows, numbers, cells in table_chunks(args.input, numeric, as_stored, args.tree):
+    types = {}
+    for first, rows, numbers, cells in table_chunks(args.input, numeric, as_stored, args.tree, types):
         part = model_inputs(numbers, cells, rows, meta)
         usable = part["usable"]
         with refused_as("the model does not take these inputs"):
@@ -788,7 +793,7 @@ def score_table(model, device, meta: dict, args, stored: list[str], header: list
                              output_kind=kind)
         values = np.full((rows, 1 if scores.ndim == 1 else scores.shape[1]), np.nan)
         values[usable] = scores.reshape(len(scores), values.shape[1])
-        by_domain = domain_flags(part["domain"], checked, domain) if usable.any() else []
+        by_domain = domain_flags(part["domain"], checked, domain, types) if usable.any() else []
         out["model_flags"] += sum(map(bool, by_domain))
         out["range_failures"] += sum(map(bool, part["parameters"]))
         found = iter([one + two for one, two in zip(by_domain, part["parameters"], strict=True)])
@@ -1062,7 +1067,8 @@ def run_external(args) -> int:
         return 1
     features = [c for c in table_columns(args.training_features) if c != args.id_col]
     _, x_train = read_inputs(args.training_features, features, args.id_col)
-    in_ids, x = read_inputs(args.input, features, args.id_col, args.tree)
+    types = {}
+    in_ids, x = read_inputs(args.input, features, args.id_col, args.tree, types)
     pos = {i: k for k, i in enumerate(in_ids)}
     absent = [i for i in ids if i not in pos]
     if absent:
@@ -1070,7 +1076,7 @@ def run_external(args) -> int:
     x = x[[pos[i] for i in ids]]
     model = DomainModel.fit(x_train[np.all(np.isfinite(x_train), axis=1)], seed=0)
     warnings += model.warnings(features)
-    status, reasons = model.classify(x)
+    status, reasons = model.classify(x, [types.get(name) for name in features])
     reasons = [[] if st == "inside" else [f"{st}:" + "; ".join(why)] for st, why in zip(status, reasons)]
     n_ood = sum(bool(r) for r in reasons)
     summary = {"external": {"tool": args.external_tool, "scores": args.external_scores, "model_file": args.model_file},

@@ -5,6 +5,12 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
+- sci-fix SURROGATE-DOMAIN-ROUNDING (proposed S2; affected since 0.6.17): the training-domain check (`check_surrogate_domain.py`, `inference.py`, `train_emulator.py`, `waveform_regressor.py`) called usual events outside when they were
+  stored in single precision and the features obey an exact relation (61% to 99.6% from 100 spreads off zero on), and events with few possible values when they were checked one by one (up to
+  100%). A distance must now exceed its threshold by more than the rounding of the numbers of that event; `inference.py` takes their precision from the types of the columns, in a CSV file it is judged from the numbers (limits in the script's help).
+  **Changed verdicts**: such events are inside. Stored models need no new fit; scores do not change.
+- robust-fix SURROGATE-DOMAIN-FEW-GROUPS (S4): when only one group can be held out (5 or fewer equal groups), the script says how many are needed instead of an IndexError, and
+  `train_classifier.py` goes on with the range check instead of a traceback. A training domain that holds only the ranges is now a warning in `run_summary.json` and in `inference.py`.
 - CI: the `ledger-evidence` job of `statistics-validation` installs and requires pyarrow 27.0.0, which two oracle tests of BDT-PARQUET-PART-TYPES need (the job
   failed on the tag of 0.101.0 because they were skipped). The ledger names pyarrow for them, and a new test finds such a gap in pull requests. No tool changes.
 

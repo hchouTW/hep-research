@@ -63,6 +63,10 @@ class FixtureTests(unittest.TestCase):
                 self.assertEqual(len(problems(**bad)), 1, bad)
 
 
+RANGE_ONLY = ("the training domain is only the range of each feature: box-only. An event inside all ranges is not flagged, also when it breaks a relation "
+              "of the features or lies in a gap of the training")
+
+
 class InferenceCase(unittest.TestCase):
     def setUp(self):
         import torch
@@ -73,7 +77,7 @@ class InferenceCase(unittest.TestCase):
         self.rng = np.random.default_rng(11)
 
     def infer(self, table, *options, checkpoint="model.pt", code=0):
-        """The JSON summary of one call."""
+        """The JSON summary of one call. A checkpoint that holds only ranges must say so once; this warning is taken out for the tests of the others."""
         import inference
         out, argv = io.StringIO(), ["inference.py", str(self.dir / checkpoint), "--input", str(table), "--device", "cpu"]
         if "--scored-sample" in options and not {"--status", "--sample-kind"} & set(options):
@@ -81,7 +85,11 @@ class InferenceCase(unittest.TestCase):
         with mock.patch.object(sys, "argv", [*argv, *map(str, options)]), contextlib.redirect_stdout(out):
             found = inference.main()
         self.assertEqual(found, code, out.getvalue())
-        return json.loads(out.getvalue())
+        report = json.loads(out.getvalue())
+        if report.get("domain_method") == "box-only":
+            self.assertEqual(report["warnings"].count(RANGE_ONLY), 1)
+            report["warnings"].remove(RANGE_ONLY)
+        return report
 
     def rejected(self, table, *options, says, **where):
         """Exit 2, the reason, and no file written."""

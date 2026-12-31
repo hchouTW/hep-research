@@ -555,10 +555,10 @@ def domain_record(x_train: np.ndarray, groups_train, quantile: float, seed: int)
               "quantile": quantile}
     try:
         model = DomainModel.fit(x_train[idx], quantile=quantile, seed=seed, groups=groups)
-    except ValueError as exc:  # too few training rows to hold some out: only the range can be checked, and is said so
+    except ValueError as exc:  # too few training rows or groups to hold some out: only the range can be checked, and is said so
         print(f"WARNING: training-domain model not fitted ({exc}); inference checks the per-feature range only",
               file=sys.stderr)
-        return {**record, "method": "box-only (too few training rows to calibrate a domain model)", "model": None,
+        return {**record, "method": "box-only (too few training rows or groups to calibrate a domain model)", "model": None,
                 "range_role": "the only check"}
     return {**record, "method": DomainModel.METHOD, "model": model.to_dict(),
             "range_role": "diagnostic (a value outside the training range alone does not flag a row)"}
@@ -566,11 +566,14 @@ def domain_record(x_train: np.ndarray, groups_train, quantile: float, seed: int)
 
 def domain_warnings(record: dict, names: list[str]) -> list[str]:
     """What a reader of the domain flags must know about a training domain from domain_record or from an earlier trainer: relations between
-    features, and the features to which a record of an earlier version is nearly blind. names: the columns of the domain check."""
+    features, a record that holds the ranges only, and the features to which a record of an earlier version is nearly blind. names: the columns of the domain check."""
     if record.get("model") is not None:
         from check_surrogate_domain import DomainModel
         return DomainModel.from_dict(record["model"]).warnings(names)
-    if "model" in record or record.get("cov") is None:
+    if "model" in record:
+        return [f"the training domain is only the range of each feature: {record.get('method', 'no domain model')}. An event inside all ranges is not "
+                "flagged, also when it breaks a relation of the features or lies in a gap of the training"]
+    if record.get("cov") is None:
         return []
     cov = np.atleast_2d(np.asarray(record["cov"], dtype=float))  # its reader inverts it with pinv, which leaves out what is below 1e-15 of the largest
     values, axes = np.linalg.eigh((cov + cov.T) / 2)
