@@ -12737,6 +12737,10 @@ yield width past the fuzz filter, too many jobs filtered, objects of another typ
 requests for a summary report loaded no skill; with technical reports and summary reports named in the hep-authoring description 15 of 15. The same cases showed the gap
 and tested the correction.
 
-Not checked: the effect of the new description on the other routing cases; that the time limit reached on GitHub came from such a seed (its seed was not recorded).
+Side effects of the new description, rule fixed before the run (at most 2 of 42 fewer right on neighbours, at least 38 of 45 on hep-authoring), approved cap USD 13, USD 9.39
+spent: the 21 cases of other skills closest to the new wording, two passes, 42 of 42 right with the old and with the new description; the 45 hep-authoring cases, one pass, 40 of
+45 right (0.100.0 had 39, 41 and 41). The pass rule holds. Scored summaries: `evals/routing/results/technical-reports-20261231-{tr,side}-*` (source repository only).
+
+Not checked: the other routing cases with the new description; that the time limit reached on GitHub came from such a seed (its seed was not recorded).
 
 Passing checks show software consistency, not physical validity.
