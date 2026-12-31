@@ -29,10 +29,11 @@
 #              (tests.adapters.test_simreco) run with HEP_SIMRECO_REQUIRED=1, so a skip for a missing compiler fails;
 #              required
 #   optional-* the unit tests with pyhf, uproot + awkward, hepdata_lib + hepdata-validator, PyTorch (CPU) or ROOT; they may fail without
-#              blocking a merge for now, but their results are shown on the run. On pull requests each runs only the
-#              modules its extra unlocks (run_all_checks.py --extra, tools/optional_modules.json); pushes to main,
-#              weekly and manual runs keep the full suite, each in seven shards (one job took up to 118 min),
-#              and optional-selection verifies the list against them
+#              blocking a merge for now, but their results are shown on the run. On pull requests and pushes to main each
+#              runs only the modules its extra unlocks (run_all_checks.py --extra, tools/optional_modules.json); weekly and
+#              manual runs keep the full suite, each in seven shards (one job took up to 118 min). optional-selection checks
+#              the runs and the list; a break of a module that is not listed, by an extra that is merely installed, shows
+#              only in the weekly run
 #   release-manifests  published release bundles unchanged (C10); required
 #   hostile-paths  TMPDIR and the working directory reached through symlinks, in a folder whose name has a space and
 #              Chinese characters; a test tree with an NFD-named file, .DS_Store and an AppleDouble file through
@@ -458,21 +459,22 @@ jobs:
           fi
 
   optional-python:
-    # pull requests: one job per extra, with the modules it unlocks; main, weekly and manual runs: the full suite in seven
-    # shards per extra (tools/module_timings.json balances them; optional-selection checks that they are complete)
-    name: optional (${{ matrix.extra }}${{ github.event_name != 'pull_request' && format(' {0}/7', matrix.part) || '' }})
+    # pull requests and pushes to main: one job per extra, with every module of the tree that it unlocks; weekly and manual
+    # runs: the full suite in seven shards per extra (tools/module_timings.json balances them). optional-selection checks
+    # that the runs of an event have the form it expects and are complete
+    name: optional (${{ matrix.extra }}${{ github.event_name != 'pull_request' && github.event_name != 'push' && format(' {0}/7', matrix.part) || '' }})
     runs-on: ubuntu-latest
-    # full suite on main, weekly and manual runs: 24-39 min, and hepdata and root-uproot hit 40 min in run 43653363099;
+    # full suite (on main too until 2026-12-31): 24-39 min, and hepdata and root-uproot hit 40 min in run 43653363099;
     # by 0.75.0 it took 36-44 min and pyhf/torch-cpu hit 60 min on main (runs 47483939738, 47496305702); up to 0.99.1
     # 62 to 118 min in one job, hence the seven shards (expected near 13 min each)
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 40 || 120 }}
+    timeout-minutes: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && 40 || 120 }}
     continue-on-error: true
     strategy:
       fail-fast: false
       max-parallel: 5  # as many as before the split, with one of ROOT: the other shards wait, not the jobs checks-complete needs
       matrix:
         extra: [pyhf, root-uproot, columnar, hepdata, torch-cpu]
-        part: ${{ fromJSON(github.event_name == 'pull_request' && '[1]' || '[1, 2, 3, 4, 5, 6, 7]') }}
+        part: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'push') && '[1]' || '[1, 2, 3, 4, 5, 6, 7]') }}
         include:  # adds install to every job of that extra
           - extra: pyhf
             install: "'pyhf>=0.7.6,<0.8'"
@@ -496,10 +498,10 @@ jobs:
           python -m pip install -r requirements-ci.lock
           python -m pip install ${{ matrix.install }}
       - name: Unit tests with ${{ matrix.extra }} available
-        # pull requests: only the modules with tests this extra unlocks (tools/optional_modules.json); main and weekly: all
+        # pull requests and main: the modules with tests this extra unlocks (tools/optional_modules.json); weekly: all
         env:
           HEP_TIMINGS_EXTRA: ${{ matrix.extra }}  # balance the shards by the times with this extra installed
-        run: python tools/run_all_checks.py --part units --no-cli --jobs 4 ${{ github.event_name == 'pull_request' && format('--extra {0}', matrix.extra) || format('--shard {0}/7', matrix.part) }} --out ../../check-runs --summary "$GITHUB_STEP_SUMMARY"
+        run: python tools/run_all_checks.py --part units --no-cli --jobs 4 ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('--extra {0}', matrix.extra) || format('--shard {0}/7', matrix.part) }} --out ../../check-runs --summary "$GITHUB_STEP_SUMMARY"
       - name: Keep the check-run record
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -508,15 +510,15 @@ jobs:
           path: check-runs/
 
   optional-root:
-    name: optional (ROOT${{ github.event_name != 'pull_request' && format(' {0}/7', matrix.part) || '' }})
+    name: optional (ROOT${{ github.event_name != 'pull_request' && github.event_name != 'push' && format(' {0}/7', matrix.part) || '' }})
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 40 || 120 }}  # the full suite took 22-29 min on main, later up to 44 min, 62-92 min up to 0.99.1: seven shards
+    timeout-minutes: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && 40 || 120 }}  # the full suite took 22-29 min on main, later up to 44 min, 62-92 min up to 0.99.1: seven shards
     continue-on-error: true
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        part: ${{ fromJSON(github.event_name == 'pull_request' && '[1]' || '[1, 2, 3, 4, 5, 6, 7]') }}
+        part: ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'push') && '[1]' || '[1, 2, 3, 4, 5, 6, 7]') }}
     container: rootproject/root:6.38.00-ubuntu25.10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -528,7 +530,7 @@ jobs:
         run: |
           if command -v git >/dev/null; then git config --global --add safe.directory "$GITHUB_WORKSPACE"; fi  # checkout owned by another user
           python3 -c "import ROOT; print('ROOT', ROOT.gROOT.GetVersion())"
-          python3 tools/run_all_checks.py --part units --no-cli --jobs 4 ${{ github.event_name == 'pull_request' && '--extra ROOT' || format('--shard {0}/7', matrix.part) }} --out ../../check-runs --summary "$GITHUB_STEP_SUMMARY"
+          python3 tools/run_all_checks.py --part units --no-cli --jobs 4 ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && '--extra ROOT' || format('--shard {0}/7', matrix.part) }} --out ../../check-runs --summary "$GITHUB_STEP_SUMMARY"
       - name: Keep the check-run record
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -537,9 +539,11 @@ jobs:
           path: check-runs/
 
   optional-selection:
-    # Pushes to main, the weekly and manual runs: the full optional runs show which modules each extra unlocks
-    # (tests the required shards skip); tools/optional_selection.py verify fails when one of them is not listed in
-    # tools/optional_modules.json, which pull requests use to run the optional jobs selectively.
+    # tools/optional_selection.py verify, for tools/optional_modules.json, which pull requests and pushes to main use to run
+    # the optional jobs selectively. Weekly and manual runs (--form full): the full optional runs show which modules each
+    # extra unlocks (tests the required shards skip); one that is not listed fails, and so does a selective run. Pushes to
+    # main (--form selected): one run of every extra with exactly its listed modules. Both: a module that a required shard
+    # skips tests of, for a package of an extra named in the reason, must be listed for that extra.
     needs: [checks, optional-python, optional-root]
     if: ${{ github.event_name != 'pull_request' && !cancelled() }}
     runs-on: ubuntu-latest
@@ -557,7 +561,7 @@ jobs:
         run: |
           opt=""
           for d in ../../check-runs/check-run-optional-*; do e="${d##*check-run-optional-}"; opt="$opt ${e%-*}=$d"; done  # every shard under the extra's name
-          python tools/optional_selection.py verify --required ../../check-runs/check-run-py3.13-units-* --optional $opt
+          python tools/optional_selection.py verify --form ${{ github.event_name == 'push' && 'selected' || 'full' }} --required ../../check-runs/check-run-py3.13-units-* --optional $opt
 
   hostile-paths:
     # Paths with a space, Chinese characters and symlinks (TMPDIR and the working directory), plus a tree with an

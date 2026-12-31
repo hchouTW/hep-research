@@ -60,7 +60,7 @@ the table. Then add a shard; do not raise a limit. Aim at 25 minutes, so that ne
   of the workflow; `tests/tools/test_ci_plan.py` checks that they agree.
 - `run_all_checks.py --shard` splits the test modules and `reconcile_check_runs.py` checks the records.
   `optional_selection.py` accepts the shards of the required jobs and of an optional run only when together they are the
-  full run, and wants a run of every extra. `run_required_backends.py --shard` splits the modules of a gate, the ledger's
+  full run, and wants a run of every extra (on a push the short runs: see below). `run_required_backends.py --shard` splits the modules of a gate, the ledger's
   nodes or a folder, and its `--reconcile` accepts only the complete, passing parts of one gate (`backends-complete`,
   `evidence-complete`, `windows-complete`).
 - More shards do not make one module faster. The units jobs stop a module after 600 s, and the same test warns when one is
@@ -81,7 +81,8 @@ the table. Then add a shard; do not raise a limit. Aim at 25 minutes, so that ne
   - a path no impact group covers, or a group marked `full`;
   - an unreadable diff.
 
-  Pushes to main, the weekly and manual runs are always full, so a gap in the map is caught on main within the day.
+  Pushes to main, the weekly and manual runs are always full, so a gap in the map is caught on main within the day. The
+  optional jobs are the exception, below.
 - **What each job does with it.** Each checks job runs `run_all_checks.py --plan`:
   - the units shards split only the selected modules;
   - the AMS-optionality job runs only the selected modules that are in its suites (`ams_optional_modules` in the
@@ -94,6 +95,16 @@ the table. Then add a shard; do not raise a limit. Aim at 25 minutes, so that ne
   selected modules, the AMS-optionality runs must together have run exactly its planned modules (each once, across
   its three shards), and every part, selected or not, must have its record (an unselected AMS-optionality part: one
   empty record per shard).
+- **The optional jobs.** On pull requests and on pushes to main each extra runs every module listed for it in
+  `tools/optional_modules.json`; the full suite with each extra runs weekly and by hand (since 2026-12-31: six more full
+  suites were half of the runner minutes of a push).
+  - The price: a break of a module that is not listed, by an extra that is merely installed, shows up to a week later.
+  - `optional-selection` checks the form. A push wants one run of every extra with exactly its listed modules; a weekly
+    run wants the full suites and refuses the short form.
+  - A module that skips a test in the required runs and names a package of an extra in the reason (`PACKAGES` in
+    `tools/optional_selection.py`) must be listed for that extra, also when the extra alone does not unlock the test. So
+    write the missing package into every skip reason: a new module is then found on the push that brings it. A reason
+    that names no package is found only by the weekly run.
 - **Making selection work for more changes.** Extend the impact groups. A path they do not cover keeps the full run,
   which is the safe default.
 

@@ -30,7 +30,7 @@ ESTIMATE = 1.5
 # job: (workflow, job, what it runs, minutes of set-up and upload on a slow runner, test processes at once, factor).
 # What it runs: units and slow-units (the shards of all modules, without and with the slow tier), gate and slow-gate (the
 # shards of run_required_backends.py), folder (the same for --folder), ledger (for --from-ledger), hostile-subset (the
-# pull-request subset of the packaging leg), ams (the shards of the AMS-optionality check), or measured minutes at the
+# pull-request subset of the packaging leg), extras (one part per optional extra, with its listed modules), ams (the shards of the AMS-optionality check), or measured minutes at the
 # mean speed. The factor is the measured time over the one expected from the seconds of the timings file; for ams it was
 # measured on the whole check (43 min, 63 in latest with the slow tier), so its seconds get no further margin.
 # What the measured minutes cannot show: new or slower tests and checks in static, stats-backends, old-python, published,
@@ -44,6 +44,8 @@ JOBS = {
     "bdt-backend": ("tests.yml", "bdt-backend", "gate", 1.5, 1, 1.0),
     "optional-python": ("tests.yml", "optional-python", "units", 2.0, 4, 1.18),
     "optional-root": ("tests.yml", "optional-root", "units", 3.0, 4, 1.05),
+    "optional-python (selected)": ("tests.yml", "optional-python", "extras", 2.0, 4, 1.18),
+    "optional-root (selected)": ("tests.yml", "optional-root", "extras", 3.0, 4, 1.05),
     "hostile-paths (units)": ("tests.yml", "hostile-paths", "units", 1.5, 4, 1.0),
     "hostile-paths (AMS optional)": ("tests.yml", "hostile-paths", "ams", 1.5, 4, 1.02),
     "hostile-paths (static)": ("tests.yml", "hostile-paths", 8.0, 1.5, 1, 1.0),
@@ -119,12 +121,26 @@ def with_margin(seconds: dict[str, float], doc: dict) -> dict[str, float]:
     return {m: s if measured.get(m) == s else ESTIMATE * s for m, s in seconds.items()}
 
 
+def extra_seconds(job: str) -> list[dict[str, float]]:
+    """The seconds, with their margin, of the modules listed for each extra of the job: its run on pull requests and main."""
+    listed = json.loads(CHECKS.OPTIONAL_MODULES.read_text(encoding="utf-8"))["extras"]
+    out = []
+    for extra in sorted(listed):
+        if (extra == "ROOT") == (job == "optional-root"):
+            with tier(slow=False), mock.patch.dict(os.environ, {"HEP_TIMINGS_EXTRA": extra}):
+                plan = CHECKS.expected_seconds(listed[extra], CHECKS.load_timings())
+            out.append(with_margin(plan, json.loads(CHECKS.TIMINGS.read_text(encoding="utf-8"))))
+    return out
+
+
 def worst_minutes(name: str, shards: int | None = None) -> list[float]:
     """The expected worst minutes of every part of a job; shards: with this many parts instead of the workflow's."""
     workflow, job, what, setup, jobs, factor = JOBS[name]
     text = job_text(workflow, job)
     if not isinstance(what, str):
         return [setup + SLOW * what]
+    if what == "extras":
+        return [setup + SLOW * factor * makespan(list(seconds.values()), jobs) / 60 for seconds in extra_seconds(job)]
     with tier(what.startswith("slow")):
         units, n = AMS.all_modules() if what == "ams" else CHECKS.test_modules(), shards or (1 if what == "hostile-subset" else shard_count(what, text))
         if what == "hostile-subset":

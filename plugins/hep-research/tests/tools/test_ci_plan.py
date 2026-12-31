@@ -414,14 +414,19 @@ class ShardsOfTheWorkflows(unittest.TestCase):
     def test_the_optional_runs_have_every_shard(self):
         for name in ("optional-python", "optional-root"):
             job = self.job(name)
-            listed = re.search(r"part: \$\{\{ fromJSON\(github.event_name == 'pull_request' && '\[1\]' \|\| "
+            short = "(github.event_name == 'pull_request' || github.event_name == 'push') && "
+            listed = re.search(rf"part: \$\{{\{{ fromJSON\({re.escape(short)}'\[1\]' \|\| "
                                r"'\[([\d, ]+)\]'\) \}\}", job).group(1)
+            self.assertRegex(job, rf"--jobs 4 \$\{{\{{ {re.escape(short)}(?:format\('--extra \{{0\}}', matrix.extra\)|'--extra ROOT') \|\| ")
             n = int(re.search(r"\|\| format\('--shard \{0\}/(\d+)', matrix.part\)", job).group(1))
             self.assertEqual([int(k) for k in listed.split(",")], list(range(1, n + 1)), name)
             self.assertIn("fail-fast: false", job)
         listed = set(json.loads((TOOLS / "optional_modules.json").read_text(encoding="utf-8"))["extras"])
         extras = re.search(r"extra: \[([^\]]+)\]", self.job("optional-python")).group(1).split(", ")
         self.assertEqual(set(extras) | {"ROOT"}, listed)  # optional-selection expects a run of each
+        # and the form: the listed modules on a push, everything weekly and by hand (a pull request has no such job)
+        self.assertIn("verify --form ${{ github.event_name == 'push' && 'selected' || 'full' }} --required",
+                      self.job("optional-selection"))
 
     def test_the_weekly_and_the_macos_shards_are_complete(self):
         latest = self.job("latest")

@@ -19,8 +19,8 @@ check_ams_optional.py, which splits its modules with the same planner (its fixed
 names the shard, and tools/reconcile_check_runs.py --ams-optional-shards N checks that the shards partition its modules.
 Every check records its seconds; a units run records its plan (the full module list with its digest and the modules
 of this shard), which tools/reconcile_check_runs.py checks across shards. --extra NAME (with --part units) runs only
-the modules tools/optional_modules.json lists for an optional extra: the CI optional jobs on pull requests; pushes to
-main and the weekly run keep the full suite, and tools/optional_selection.py verify checks the list against them.
+the modules tools/optional_modules.json lists for an optional extra: the CI optional jobs on pull requests and
+pushes to main; the weekly run keeps the full suite, and tools/optional_selection.py verify checks the list.
 --plan FILE (a pull request's CI plan, tools/ci_plan.py): units shards split only the modules the plan selects, and a
 part the plan does not select runs nothing but still writes its record (selection.selected false), so the gate can tell
 a skipped part from a lost one; every record names the plan's digest. Failed test ids and traceback tails are
