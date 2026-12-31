@@ -13596,3 +13596,30 @@ converged, now in none. A complete run of the script with the constant 0.1 ended
 Not tested: a sample with subtracted or added background that has a constant feature; samples of a real analysis.
 
 Passing checks show software consistency, not physical validity.
+
+## 0.102.0 release check (2026-12-31, Slurm and login node)
+
+Release commit `3ad3409c` on the join of FIX-10, FIX-11 and FIX-12 with main `4f22318d` (0.101.0 and PR #557). Minor release:
+- eleven ledger entries of hep-ml, signed by the maintainer on 2026-12-31. Ten name this release; EVENT-DETECTABLE-EFFECT-LEVEL names 0.101.0, which has its fix but did not mention it;
+- advisories SFA-2026-226 to 235; all but 231 get this release as the fixed one. SURROGATE-DOMAIN-FEW-GROUPS (S4) has none;
+- one gap of BDT-PARQUET-PART-TYPES brought up to date, with the consent of the maintainer. PR #557 had added `pyarrow` to five of its `requires` fields after the signature;
+- the ledger file is written without indentation, because it would have passed the size limit of `check_packaging.py`; the other entries are unchanged;
+- contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+What the release commits add: version 0.102.0 in 15 files; a CHANGELOG `0.102.0` section made from the former `Unreleased` entries, with a summary; the release in the ledger entries and
+advisories; the manifest window of the plugin's `.gitattributes` moves by one release. No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| joint check at `560a20ece`, Slurm: static part, all test modules, table readers, PyTorch, BDT, ledger evidence (28 parts) | 26 parts pass; two failed for one retired folder name in a ledger note |
+| those two parts again at `b09dde410`, which changes only that note | pass |
+| ledger evidence: 447 oracle tests | 445 pass, 2 not run (arviz and pdg are missing there; the CI job installs both) |
+| ledger and advisory tests on the release edits, login node | pass |
+| static checks and all of `tests/tools` on the final head, this section and the manifest included | required to pass before the pull request |
+| CI on the release pull request at its final head | required to pass before the merge |
+| CI on main after that merge, and `statistics-validation` started by hand | required to pass before the tag |
+
+GPU: this release changes assets of hep-ml, for which `docs/maintenance.md` asks for GPU tests. The changes are NumPy code for constant features, weights, the domain check and warnings; none selects
+a device or a precision. At the time of this commit the GPU tests had not been run on this code; the last run is HEP-ML-GPU-RUN, on the code of 0.101.0.
+
+Passing checks show software consistency, not physical validity.
