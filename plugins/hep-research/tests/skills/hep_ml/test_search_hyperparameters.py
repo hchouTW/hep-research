@@ -314,6 +314,7 @@ class SearchWithAStub(Workspace):
             (self.folder / "events.csv").write_text("a,b,c,kind,weight,run,event\n" + "".join(f"{i},2,3,{kind},1,{i},{i}\n" for i, kind in enumerate(kinds)))
             report = self.call("plan", "--config", self.configuration({**table, "signal_label": "1.0"}), "--out-dir", self.folder / f"labels{last}", code=code)
             self.assertRegex(report.get("error") or "", words)
+            self.assertEqual([w for w in report.get("warnings", []) if "3 ways to write the label" in w and "'01', '1', '1.0'" in w] != [], code == 0)
         for text in ("", "{", '{"seed": NaN}', '{"seed": 1, "seed": 2}'):
             (self.folder / "config.json").write_text(text)
             self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "bad", code=2)

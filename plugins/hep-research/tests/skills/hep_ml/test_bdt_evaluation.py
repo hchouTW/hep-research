@@ -757,6 +757,26 @@ class TextSignalLabel(unittest.TestCase):
             with self.subTest(wanted=wanted), self.assertRaisesRegex(bdt_inputs.InputError, "signal_label must be a number or a text"):
                 self.labels(names, wanted)
 
+    def test_a_signal_with_several_spellings_is_named(self):
+        import table_reader
+        for labels, wanted, texts in ((["01", "1", "2", " 1 "], "01", "'01', '1'"), (["1e5", "100000", "0"], "1e5", "'100000', '1e5'"), (["1", "01", "2"], 2, None),
+                                      (["01", "0", "01"], 1, None), ([1, 0, 1], "1.0", None), (["sig", " sig", "bkg"], "sig", None)):
+            for column in (labels, np.array(labels)):
+                with self.subTest(labels=labels):
+                    text = table_reader.signal_spellings(column, table_reader.signal_mask(column, wanted))
+                    self.assertEqual(text is not None, texts is not None, text)
+                    self.assertIn(texts or "", text or "")
+
+    @unittest.skipUnless(HAS_XGB, "xgboost not installed")
+    def test_a_run_names_the_spellings(self):
+        events = table(400)
+        signal = np.where(np.arange(400) % 4 == 1, "01", "1")
+        with tempfile.TemporaryDirectory() as folder:
+            for name, label, count in (("one", np.where(events["label"] == 1, "1", "0"), 0), ("two", np.where(events["label"] == 1, signal, "0"), 1)):
+                code, out, _ = train(folder, {**events, "label": label}, name)
+                self.assertEqual(code, 0, out)
+                self.assertEqual(len([w for w in out["warnings"] if "ways to write the label" in w and "'01', '1'" in w]), count, out["warnings"])
+
     def test_an_event_without_a_class_is_refused(self):
         """Not background: by its row, in every form that an empty label has in a table."""
         for values in (["1", "0", "", "1", " "], ["sig", "bkg", "", "", "sig"], ["1", "0", "nan", "0", "NaN"], [1.0, 0.0, float("nan"), 1.0, float("nan")], [1, 0, None, 1, None]):

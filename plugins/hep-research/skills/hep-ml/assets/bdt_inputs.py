@@ -620,6 +620,8 @@ def read_events(args, state: dict) -> None:
         raise InputError(f"a feature, weight or label value is not numeric: {exc}") from exc
     if not reg:
         y = class_labels(np, columns[label], cfg["signal_label"])
+        if several := table_reader.signal_spellings(columns[label], y):
+            state["warnings"].append(several)
     mass = numeric_column(state, cfg["mass_column"]) if cfg.get("mass_column") else None
     rounded = mark_missing(np, cfg, x)
     if not np.all(np.isfinite(w)):

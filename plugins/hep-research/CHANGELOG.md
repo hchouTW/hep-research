@@ -242,7 +242,7 @@ Software checks establish contract consistency only, not physical validity.
   - `scripts/train_bdt.py`, **refused now** (exit 2), taken before:
     - `missing_values` that is a list with entries or a text: it was ignored, so the sentinels were used as numbers (BDT-MARKER-LIST-IGNORED).
     - a CSV row with more or fewer cells than the header (empty cells after the last column are taken when every row has the same number), and a quote that is not closed in its line.
-    - a needed column whose name the table has twice; a needed `.npz` column longer than the label column; a null in the label, the id, a key or the mass.
+    - a needed column whose name the table has twice; a needed `.npz` column longer than the label column (when label, weight and event number were all short, 0.99.2 and earlier joined them with the features of other events without a message: BDT-LATE-ROOT-BRANCH); a null in the label, the id, a key or the mass.
     - the name of a ROOT leaf that several split branches have: write `vec/pt`. A Parquet folder in which a part lacks the label, the id or a key.
     - a Parquet folder whose parts store a needed column in different types, when the conversion to the type of the first part can change values (the text 04 to 4, double to single precision, integers of 16 bits or
       more to half precision); wider types stay allowed (BDT-PARQUET-PART-TYPES). A folder with a link to a file that does not exist: its events were missing without a message.
@@ -255,7 +255,8 @@ Software checks establish contract consistency only, not physical validity.
   - `assets/train_classifier.py`, other numbers: `--num-workers` is 0 by default (it was 2), and the order of the batches no longer depends on the workers. A run with the old default gets another order
     from the second epoch on and so other numbers for the same seed; the mean AUC over five seeds differed by 0.00006, the spread between seeds was 0.0043. A run with `--num-workers 0` keeps its numbers.
   - `scripts/train_bdt.py` takes a text as `signal_label`, as `search_hyperparameters.py` does, and both use one rule: numbers are compared by value, so 1, 1.0, "1.0" and "01" are one class. The trainer compared texts before: in a table that
-    writes the signal in several ways, or with -0.0 for `signal_label` 0, events change their class. The search refuses an empty label too.
+    writes the signal in several ways, or with -0.0 for `signal_label` 0, events change their class. Both tools warn when the signal is written in
+    more than one way and name the texts. The search refuses an empty label too.
   - `scripts/write_ml_artifact.py` prints a warning (`writer.run_verdict`) for a verdict or status of the run that is no pass, such as `inconclusive`; exit code, labels and artifact stay.
   - `assets/train_classifier.py`, **refused now**: a `--config` file that holds a list or a single value instead of a map (a traceback before), a class label that is no whole number (1.7 was read as 1), a CSV file with blank lines inside or repeated column names, a feature named twice, the id or label
     column among the features, sizes of 0, a dropout outside 0 to 1, an unknown `--device`, `--status observed` beside `synthetic` (the built-in sample has this label) or `asimov`. In a `--config` file a single text or number for `status` or `working_points` is one value now; `status: observed` was split into letters. When a training starts, summary, scores and log of an earlier run in the same folder are removed.

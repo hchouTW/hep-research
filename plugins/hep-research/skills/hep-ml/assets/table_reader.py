@@ -9,6 +9,7 @@
   parquet_batches(path, names, rows)           the record batches of a Parquet file or folder, for a caller with a conversion of its own
   sentinel_forms(declared), is_sentinel(values, sentinels)    which numbers stand for a declared "no value"; one rule for all tools
   signal_mask(labels, signal_label)            which events are signal; one rule for the trainer and the search
+  signal_spellings(labels, mask)               a warning when the signal is written in several ways, else None
 
 Columns named in as_stored (ids, event numbers, groups, class names) come back as stored and never pass through float:
 a CSV cell stays the text of the file ("007", "9007199254740993"), a text array stays text, an integer array keeps its
@@ -168,6 +169,16 @@ def signal_mask(labels, signal_label) -> list[bool]:
         raise TableError(f"{mask.count(None)} event(s) have an empty label, first in row {mask.index(None) + 1} of the events: such an event is "
                          "neither signal nor background; remove it or give it a class")
     return mask
+
+
+def signal_spellings(labels, mask) -> str | None:
+    """A warning when labels of different texts ("1" and "01") count as signal, because their values are equal. mask is that of signal_mask."""
+    labels = labels.tolist() if hasattr(labels, "tolist") else labels
+    texts = sorted({str(label).strip() for label, signal in zip(labels, mask) if signal})
+    if len(texts) < 2:
+        return None
+    return (f"{len(texts)} ways to write the label count as signal, because they are one number: {', '.join(map(repr, texts[:10]))}"
+            f"{', ...' if len(texts) > 10 else ''}. If they are codes of different classes, give the classes names that are no numbers")
 
 
 def _csv_chunks(path, columns, chunk_rows):

@@ -9388,7 +9388,7 @@ Parent `e645a5782`, fix `b1670f20e`. SYNTHETIC data only.
 
 - mutant (revert), values of a late branch stand beside the first events: killed by 3 test(s)
 
-Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.98.0, 0.99.0, 0.99.1 and on the code of 0.99.2 (a0ab6105d), which does not have the repair. The scores were those of a table with the features of events 0 to 19 and the targets of events 40 to 59. Up to 0.97.0 a late label and a late weight were enough: the event numbers of the first events were taken then; from 0.98.0 on a key column of another length is refused. The shared table reader of the fix refuses the lengths. VALIDATION and this entry were added after the fix. Advisory SFA-2026-222.
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.98.0, 0.99.0, 0.99.1 and on the code of 0.99.2 (a0ab6105d), which does not have the repair. The scores were those of a table with the features of events 0 to 19 and the targets of events 40 to 59. Up to 0.97.0 a late label and a late weight were enough: the event numbers of the first events were taken then; from 0.98.0 on a key column of another length is refused. A .npz file whose label, weight and event number are shorter than a feature was joined in the same way, without a message (0.14.0, 0.97.0, 0.98.0, 0.99.1, 0.99.2; event number of full length too up to 0.97.0), and the same check refuses it. The shared table reader of the fix refuses the lengths. VALIDATION and this entry were added after the fix. Advisory SFA-2026-222.
 
 Passing checks show software consistency, not physical validity.
 

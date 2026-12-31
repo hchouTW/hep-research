@@ -484,9 +484,9 @@ def regression(cfg: dict) -> bool:
     return cfg["task"] == "regression"
 
 
-def read_events(cfg: dict, path: Path) -> dict:
+def read_events(cfg: dict, path: Path, warnings: list) -> dict:
     """The columns of the search: id, group (text), x, y (0 or 1, or the target), w. With an id column the rows are
-    sorted by it, so their order in the file has no influence."""
+    sorted by it, so their order in the file has no influence. A warning about the labels is added to warnings."""
     np = numpy()
     stored = [c for c in (*cfg["group"], cfg["id"], None if regression(cfg) else cfg["label"]) if c]
     columns = [*cfg["features"], cfg["label"], *([cfg["weight"]] if cfg["weight"] else []), *stored]
@@ -535,6 +535,8 @@ def read_events(cfg: dict, path: Path) -> dict:
             y = np.array(table_reader.signal_mask(table[cfg["label"]], cfg["signal_label"]), dtype=float)
         except table_reader.TableError as exc:
             raise InputError(f"{path}, column {cfg['label']!r}: {exc}") from exc
+        if several := table_reader.signal_spellings(table[cfg["label"]], y):
+            warnings.append(several)
         if y.min() == y.max():
             raise InputError(f"{path}: {'every' if y[0] else 'no'} event has the signal_label {cfg['signal_label']!r} in the column "
                              f"{cfg['label']!r}; two classes are needed")
@@ -979,10 +981,10 @@ def plan(args) -> tuple[str, dict]:
 
 
 def new_plan(cfg: dict, base: Path, out: Path, events_path, identity: dict) -> dict:
-    points = candidates_of(cfg)
+    points, warnings = candidates_of(cfg), []
     searches = {"all": {"rows": None, "groups": None, "unused_rows": None, "input": None}}
     if cfg["trainer"] != "none":
-        events = read_events(cfg, events_path)
+        events = read_events(cfg, events_path, warnings)
         prepared = {}
         for name, (rows, unused) in held_out_parts(cfg, base, events).items():
             if unused.any() and not regression(cfg) and len(set(events["y"][unused].tolist())) < 2:
@@ -1002,11 +1004,11 @@ def new_plan(cfg: dict, base: Path, out: Path, events_path, identity: dict) -> d
                                   *(sample[c][fold == k] for c in ("group", "y", "w")), not regression(cfg)) for k in range(cfg["folds"]))}
     texts = [json.dumps(p, sort_keys=True) for p in points]
     return {"format": PLAN_FORMAT, "plan": object_hash(identity), **identity, "config_folder": str(base), "points": points,
-            "duplicate_points": len(texts) - len(set(texts)), "schedule": round_schedule(cfg, len(points)), "searches": searches}
+            "duplicate_points": len(texts) - len(set(texts)), "schedule": round_schedule(cfg, len(points)), "searches": searches, "warnings": warnings}
 
 
 def plan_warnings(document: dict) -> list[str]:
-    out = []
+    out = list(document.get("warnings", []))
     if document["duplicate_points"]:
         out.append(f"{document['duplicate_points']} of {len(document['points'])} points repeat an earlier one: the ranges hold few "
                    "different values")

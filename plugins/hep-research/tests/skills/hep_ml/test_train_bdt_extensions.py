@@ -508,6 +508,21 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
                 found[kind] = score.tolist()
             self.assertEqual(found["f4"], found["f8"], marker)
 
+    # columns of a .npz file that hold the last events only
+
+    def test_short_npz_columns_are_refused(self):
+        """Label, weight and event number of the last 300 of 600 events: before, they stood beside the features of the first 300."""
+        np = self.np
+        label, x = self.events(1, seed=6)
+        rest = {"label": label[300:], "w": np.ones(300), "event": np.arange(300, 600)}
+        np.savez(self.folder / "short.npz", f0=x[:, 0], **rest)
+        np.savez(self.folder / "even.npz", f0=x[300:, 0], **rest)
+        code, said, *_, out = self.train(self.folder / "short.npz", ["f0"])
+        self.assertEqual(code, 2, said)
+        self.assertIn("column 'f0' has 600 rows, the label column 300", said["error"])
+        self.assertFalse((out / "scores.csv").exists())
+        self.assertEqual(self.train(self.folder / "even.npz", ["f0"])[0], 0)
+
     # missing_values that is no map
 
     def test_missing_values_of_every_other_kind_is_refused(self):
