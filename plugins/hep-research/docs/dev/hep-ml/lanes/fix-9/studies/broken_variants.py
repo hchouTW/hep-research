@@ -24,6 +24,9 @@ MARKERS = " ".join(f"{FAULTS}.{t}" for t in ("test_every_marker_with_one_decimal
 LISTS = " ".join(f"{FAULTS}.{t}" for t in ("test_missing_values_of_every_other_kind_is_refused", "test_no_run_scores_a_listed_marker_as_a_number",
                                             "test_the_number_that_marks_a_missing_value_does_not_matter"))
 PARTS = " ".join(f"{FAULTS}.{t}" for t in ("test_every_pair_of_number_types", "test_scores_belong_to_the_stored_values", "test_the_order_of_the_parts_does_not_matter"))
+LATE = " ".join(f"{FAULTS}.{t}" for t in ("test_every_use_of_a_late_branch", "test_scores_belong_to_the_events_of_the_target", "test_the_format_of_the_file_does_not_matter",
+                                           "test_a_late_branch_is_named"))
+SEARCH = "test_search_hyperparameters.SearchWithAStub.test_bad_configurations_are_refused"
 REGRESSION, LABELS = "test_bdt_evaluation.RegressionWithNegativeWeights", "test_bdt_evaluation.TextSignalLabel"
 VERDICTS = "test_write_ml_artifact.WriteMlArtifactTests"
 # name, file, text, text of the variant, tests
@@ -66,8 +69,16 @@ VARIANTS = [
     ("the two mean biases are not compared", EVALUATION, "if warning := signed_bias_warning(", "if False and signed_bias_warning(", REGRESSION),
     ("every difference of the mean biases is named", EVALUATION, "max(BIAS_DIFFERENCE * error,", "max(0 * error,", REGRESSION),
     ("rows of one event count as independent", EVALUATION, "_event_sums(np, unit, change) ** 2", "change ** 2", REGRESSION),
-    ("a text without a value as signal_label is refused", INPUTS, "with suppress(ValueError):", "with suppress(KeyError):", LABELS),
-    ("a signal_label of any kind", INPUTS, "if not isinstance(signal_label, (bool, int, float, str)) or not wanted:", "if False:", LABELS),
+    ("revert: values of a late branch stand beside the first events", INPUTS, '        raise InputError(f"{path}: the columns differ in their number of rows, {rows} in one piece of the table: values and events cannot be matched")',
+     "        chunk.update({name: chunk[name][:min(rows.values())] for name in rows})\n        return min(rows.values())", LATE),
+    ("the metrics have the bias with absolute weights only", EVALUATION, '"mean_bias_signed_weights": signed_mean_bias(np, res, w),', '"mean_bias_signed_weights": float(np.average(res, weights=np.abs(w))),', REGRESSION),
+    ("no positive sum of the weights is no matter", EVALUATION, "return None if net <= ROUNDING * float(np.abs(w).sum()) else", "return", REGRESSION),
+    ("a text without a value as signal_label is refused", READER, "    return text, None\n", "    raise TableError(text)\n", LABELS),
+    ("a signal_label of any kind", READER, "if not isinstance(signal_label, (bool, int, float, str)) or not wanted or value != value:", "if False:", LABELS),
+    ("revert: an empty label is background", READER, "known[label] = None if label is None or not text or number != number else", "known[label] =", f"{LABELS} {SEARCH}"),
+    ("NaN as a label is background", READER, "or not text or number != number else", "or not text else", LABELS),
+    ("numbers are compared as texts", READER, "text == wanted or (number is not None and number == value)", "text == wanted", f"{LABELS} {SEARCH}"),
+    ("1_0 counts as 10", READER, 'kind("" if "_" in text else text)', "kind(text)", "test_bdt_inputs_and_backends.Reading.test_the_value_or_the_text_of_a_label_decides"),
     ("a list as configuration", TRAINER, "if not isinstance(raw, dict):", "if False:", CONFIG),
     ("an empty value counts as no configuration", TRAINER, "raw = {} if raw is None else raw", "raw = raw or {}", CONFIG),
     ("the writer names no verdict", WRITER, 'if key.endswith("_validation"):', "if False:", VERDICTS),

@@ -50,7 +50,8 @@ Input of plan, --config JSON (paths are relative to its folder):
    "asimov_min_background_neff", "command" and "direction" ("minimize"|"maximize"),
    "confirm": {"replicas": 5, "vary": "split", "level": 0.95, "smallest_effect": x (0.01 in AUC, 2% of the RMSE)}}
   Names in ranges, fixed and reference are those of the trainer: max_depth, learning_rate, ... of train_bdt.py; the options of
-  train_classifier.py without dashes (lr, hidden_dim, ...). Two classes, or one numeric target.
+  train_classifier.py without dashes (lr, hidden_dim, ...). Two classes, or one numeric target. signal_label is compared as in
+  train_bdt.py; an empty label is refused.
   command runs without a shell, in the folder of the configuration, with {scores} (CSV id, fold, label, weight, score),
   {run_dir}, {params} (JSON file), {seed} and {budget} filled in. With trainer "none" it trains by itself: no table, no
   folds, no confirm, and only {params}, {seed} and {budget}.
@@ -530,14 +531,10 @@ def read_events(cfg: dict, path: Path) -> dict:
     if regression(cfg):
         y = table[cfg["label"]].astype(float)
     else:
-        def number(value):
-            try:
-                return float(value)
-            except ValueError:
-                return None
-        wanted = str(cfg["signal_label"]).strip()
-        y = np.array([str(v).strip() == wanted or (number(wanted) is not None and number(v) == number(wanted))
-                      for v in table[cfg["label"]].tolist()], dtype=float)
+        try:
+            y = np.array(table_reader.signal_mask(table[cfg["label"]], cfg["signal_label"]), dtype=float)
+        except table_reader.TableError as exc:
+            raise InputError(f"{path}, column {cfg['label']!r}: {exc}") from exc
         if y.min() == y.max():
             raise InputError(f"{path}: {'every' if y[0] else 'no'} event has the signal_label {cfg['signal_label']!r} in the column "
                              f"{cfg['label']!r}; two classes are needed")

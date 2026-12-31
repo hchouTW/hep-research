@@ -250,19 +250,26 @@ def validation_objective(state: dict, k: int, predictions) -> float:
     return best_asimov(np, predictions, y, w, float(cfg["asimov_scale"]), cfg.get("asimov_min_background_neff"))
 
 
+def signed_mean_bias(np, residual, w) -> float | None:
+    """The mean bias with the signed weights, which describe the physical distribution; None when their sum is not positive."""
+    w = _scaled(np, w)
+    net = float(w.sum())
+    return None if net <= ROUNDING * float(np.abs(w).sum()) else float((w * residual).sum()) / net
+
+
 def signed_bias_warning(np, residual, w, unit=None) -> str | None:
     """A regression is evaluated with |w|. The text says so when the signed weights, which describe the physical distribution, give another
     mean bias, by more than BIAS_DIFFERENCE standard deviations of the difference. unit numbers the event of each row (event_units); the
-    variance is the sum over events of the squared first-order change of the difference when the event is counted once more."""
+    variance is the sum over events of the squared first-order change of the difference when the event is counted once more. It holds the
+    fluctuation of the number of negative weights: with about 10 or fewer such events hardly any difference reaches the limit."""
     if not (w < 0).any():
         return None
     w = _scaled(np, w)
-    absolute, net, signed_sum = np.abs(w), float(w.sum()), float((w * residual).sum())
+    absolute, net, signed = np.abs(w), float(w.sum()), signed_mean_bias(np, residual, w)
     mean = float(np.average(residual, weights=absolute))
     said = "every metric of this regression uses |physical weights|"
-    if net <= ROUNDING * float(absolute.sum()):
+    if signed is None:
         return f"{said}; the mean bias is {mean:+.4g}. The physical weights have no positive sum, so there is none with the signed weights"
-    signed = signed_sum / net
     change = w * (residual - signed) / net - absolute * (residual - mean) / float(absolute.sum())
     error = math.sqrt(float(np.sum(_event_sums(np, unit, change) ** 2)))
     if abs(signed - mean) <= max(BIAS_DIFFERENCE * error, ROUNDING * float(np.abs(residual).max())):
@@ -277,6 +284,7 @@ def _evaluate_regression(state: dict) -> None:
     ts, tw, ty = (state["training_scores"][name] for name in ("score", "weight", "label"))
     res = score - y
     test_metrics = {"rmse": weighted_rmse(np, score, y, np.abs(w)), "mean_bias": float(np.average(res, weights=np.abs(w))),
+                    "mean_bias_signed_weights": signed_mean_bias(np, res, w),
                     "rmse_per_fold": [weighted_rmse(np, score[fold == k], y[fold == k], np.abs(w[fold == k]))
                                       for k in range(K)],
                     "n_eff": n_eff(np, w), "evaluated_on": "out-of-fold predictions of every event, |physical weights|"}

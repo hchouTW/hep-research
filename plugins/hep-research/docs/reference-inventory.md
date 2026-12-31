@@ -112,7 +112,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 
 | Reference | Owner | KB | In SKILL.md | Cited by (files) | Other skills citing | Last commit |
 |---|---|---|---|---|---|---|
-| `academic-diagrams-guide.md` | hep-authoring | 10.8 | yes | 4 | - | ebb581365 2026-10-19 |
+| `academic-diagrams-guide.md` | hep-authoring | 10.8 | yes | 4 | - | unknown |
 | `academic-papers-guide.md` | hep-authoring | 13.8 | yes | 16 | hep-citations | aeae259da 2026-12-08 |
 | `artifact-packaging-for-release.md` | hep-authoring | 2.9 | no | 3 | - | ebb581365 2026-10-19 |
 | `astroparticle-and-cosmic-ray-papers.md` | hep-authoring | 15.3 | yes | 15 | hep-citations, hep-measurement | f3bd1f95d 2026-12-08 |
@@ -321,7 +321,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `checkpointing.md` | hep-ml | 6.3 | no | 5 | - | a004d387a 2026-12-30 |
 | `custom-autograd-and-hooks.md` | hep-ml | 2.6 | no | 3 | - | 9257d7b5d 2026-10-15 |
 | `data-loading.md` | hep-ml | 1.8 | no | 3 | - | 9257d7b5d 2026-10-15 |
-| `data-strategy.md` | hep-ml | 23.2 | no | 9 | - | fcbd38a3a 2026-12-30 |
+| `data-strategy.md` | hep-ml | 23.2 | no | 9 | - | dc6c2fbc2 2026-12-31 |
 | `debugging-pytorch.md` | hep-ml | 1.2 | no | 5 | - | 9257d7b5d 2026-10-15 |
 | `deep-learning-guide.md` | hep-ml | 11.7 | yes | 10 | hep-computing | 2295bf8b4 2026-12-05 |
 | `detector-signal-ml.md` | hep-ml | 31.8 | yes | 11 | hep-detector | a840d3753 2026-12-30 |
@@ -343,7 +343,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `ml-analysis-weights.md` | hep-ml | 7.3 | no | 14 | - | 5de1c57a4 2026-12-29 |
 | `ml-analysis.md` | hep-ml | 8.0 | yes | 28 | hep-detector, hep-measurement | e01b1d524 2026-12-30 |
 | `monitoring-and-lifecycle.md` | hep-ml | 2.1 | no | 3 | - | 9257d7b5d 2026-10-15 |
-| `multivariate-analysis-bdt-nn.md` | hep-ml | 38.3 | yes | 15 | hep-detector | 150842134 2026-12-30 |
+| `multivariate-analysis-bdt-nn.md` | hep-ml | 38.5 | yes | 15 | hep-detector | 150842134 2026-12-30 |
 | `omnifold-training.md` | hep-ml | 22.3 | no | 5 | hep-statistics | 7fd14dec3 2026-12-30 |
 | `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | 9257d7b5d 2026-10-15 |
 | `parallelism-strategy.md` | hep-ml | 3.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
@@ -402,7 +402,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `statistical-tools.md` | hep-statistics | 9.6 | yes | 4 | - | 578c12ffd 2026-10-13 |
 | `time-series-inference.md` | hep-statistics | 24.7 | yes | 19 | hep-detector, hep-measurement | 6eeb36a9e 2026-12-17 |
 | `two-sample.md` | hep-statistics | 16.7 | no | 9 | hep-ml | b88427571 2026-12-08 |
-| `unfolding.md` | hep-statistics | 11.7 | yes | 35 | hep-detector, hep-measurement, hep-ml | 7fd14dec3 2026-12-30 |
+| `unfolding.md` | hep-statistics | 11.7 | yes | 35 | hep-detector, hep-measurement, hep-ml | dc6c2fbc2 2026-12-31 |
 | `amplitudes-and-widths.md` | hep-theory | 8.3 | yes | 6 | hep-statistics | 83ae4f6b3 2026-10-13 |
 | `astroparticle-essentials.md` | hep-theory | 4.6 | yes | 4 | - | 4cedacd82 2026-10-17 |
 | `cosmic-ray-new-physics.md` | hep-theory | 7.8 | no | 4 | - | d03e18b4d 2026-11-29 |

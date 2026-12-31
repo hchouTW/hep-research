@@ -59,7 +59,7 @@ import math
 import re
 import sys
 import zipfile
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager
 from pathlib import Path
 
 _ASSETS = Path(__file__).resolve().parent
@@ -500,18 +500,11 @@ def numeric_column(state: dict, name: str):
 
 
 def class_labels(np, values, signal_label):
-    """1 for signal, 0 for the rest: a label is signal when its text is that of signal_label, or, for a number, of its value as a float."""
-    wanted = str(signal_label).strip()
-    if not isinstance(signal_label, (bool, int, float, str)) or not wanted:
-        raise InputError("signal_label must be a number or a text")
-    signal = {wanted}
-    with suppress(ValueError):  # a text such as "sig" has no value
-        signal.add(str(float(wanted if isinstance(signal_label, str) else signal_label)))
-    kind = getattr(getattr(values, "dtype", None), "kind", "")
-    if kind and not (kind == "f" and (np.signbit(values) & (values == 0)).any()):  # -0.0 has another text than 0.0
-        kinds, number = np.unique(values, return_inverse=True)
-        return np.array([1.0 if str(v).strip() in signal else 0.0 for v in kinds.tolist()])[number]
-    return np.array([1.0 if str(v).strip() in signal else 0.0 for v in (values.tolist() if kind else values)])
+    """1 for signal, 0 for the rest, by the rule of table_reader.signal_mask."""
+    try:
+        return np.array(table_reader.signal_mask(values, signal_label), dtype=float)
+    except table_reader.TableError as exc:
+        raise InputError(str(exc)) from exc
 
 
 def mark_missing(np, cfg: dict, x) -> dict:

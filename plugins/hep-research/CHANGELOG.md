@@ -101,7 +101,10 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix BDT-PARQUET-PART-TYPES (S1, advisory SFA-2026-220; affected since 0.14.0): `train_bdt.py` refuses a Parquet folder whose parts store a needed column in different types when the type of the first part
   cannot hold the values of the others. Before, they were rounded without a message: with a first part in half precision and values near 1000 the AUC of a synthetic sample fell from 0.997 to 0.560. Write the parts with one type.
 - sci-fix STUDENT-T-QUANTILE-RANGE (S1, advisory SFA-2026-221; affected since 0.10.0): the interval of `compare_model_runs.py` for few seeds does not stop at 1000 standard errors. **Changed results**: two pairs of seeds (one degree of freedom)
-  with a level above 0.99936; at 0.9999 the interval was 6.4 times too narrow. Other levels keep every digit. A level whose tail is below 1e-12 is refused.
+  with a level above 0.99936, three pairs above 0.999999, and up to five at levels still closer to 1; for two pairs at 0.9999 the interval was 6.4 times too narrow. Elsewhere a level whose tail is below 1e-7 changes the last digits (at most 1.1e-5 of the
+  value), and every other level keeps every digit. A level whose tail is below 1e-12 is refused.
+- sci-fix BDT-LATE-ROOT-BRANCH (S1, advisory SFA-2026-222; affected since 0.14.0): `train_bdt.py` refuses a ROOT branch that was created after the first events. When label, weight and event number were such branches and
+  the features were not, the run had status `ok`, no warning, and joined the targets of the last events with the features of the first ones. **Changed results**: those runs are refused now. Up to 0.97.0 a late label and a late weight were enough. Every other use of a late branch ended with an error before.
 <!-- HEP-ML-STRENGTHENING begin -->
 - hep-ml: `scripts/domain_shift_report.py` names a column that looks like event weights when `--weight-column` is not given (`notes`), and the block for the `ml-artifact` holds
   `classifier_critical_auc`. Verdicts and numbers do not change.
@@ -233,7 +236,7 @@ Software checks establish contract consistency only, not physical validity.
     - with more than 20,000 events `importance.tree_shap_mean_abs` comes from a random subsample of 20,000 events, with its error; `"importance_events": "all"` gives the former values.
     - a number in `missing_values` is also recognized as stored in single precision (-999.1 in a float32 column); before, these values were trained as numbers. The run warns (BDT-MARKER-SINGLE-PRECISION).
     - a regression with negative weights: the numbers stay, but the output says now that they are made with |w|, not with the signed weights, and a warning gives both values of the mean bias when they differ by more than 3 standard
-      deviations.
+      deviations. The new metric `mean_bias_signed_weights` stands beside `mean_bias` in every regression; with about 10 or fewer negative events the warning can miss any difference.
     - `working_point_bins` is new, so its rules change nothing for old configurations. Models, scores and metrics of other runs stay.
   - `scripts/train_bdt.py`, **refused now** (exit 2), taken before:
     - `missing_values` that is a list with entries or a text: it was ignored, so the sentinels were used as numbers (BDT-MARKER-LIST-IGNORED).
@@ -242,14 +245,16 @@ Software checks establish contract consistency only, not physical validity.
     - the name of a ROOT leaf that several split branches have: write `vec/pt`. A Parquet folder in which a part lacks the label, the id or a key.
     - a Parquet folder whose parts store a needed column in different types, when the conversion to the type of the first part can change values (the text 04 to 4, double to single precision, integers of 16 bits or
       more to half precision); wider types stay allowed (BDT-PARQUET-PART-TYPES). A folder with a link to a file that does not exist: its events were missing without a message.
-    - a ROOT branch that was created after the first events, with a message that names it (0.99.1 ended with a traceback or an unclear message).
+    - a ROOT branch that was created after the first events, with a message that names it. 0.99.1 ended with a traceback or an unclear message, or joined the wrong events (BDT-LATE-ROOT-BRANCH).
+    - an empty or NaN label in a classification, with its row. Before, such an event counted as background without a message, so runs on such a table change.
     - an `--out-dir` in which the run would write over `--data`, `--config` or the manifest, or that lies inside a folder of Parquet parts.
   - `scripts/train_bdt.py --status LABEL` is written into the run summary too; only `--label` was. The artifact then carries it, and with both options it has both labels. `observed` together with `synthetic` or `asimov`, which no artifact can carry, is refused before the training.
   - `scripts/train_bdt.py`, exit 2 and a message instead of a traceback: a class whose physical weights sum to 0, NaN or infinity in the configuration, infinite features with xgboost, damaged files. Taken now:
     a null in a feature, a byte-order mark, a repeated column that is not needed. A run without a result removes the files that it added.
   - `assets/train_classifier.py`, other numbers: `--num-workers` is 0 by default (it was 2), and the order of the batches no longer depends on the workers. A run with the old default gets another order
     from the second epoch on and so other numbers for the same seed; the mean AUC over five seeds differed by 0.00006, the spread between seeds was 0.0043. A run with `--num-workers 0` keeps its numbers.
-  - `scripts/train_bdt.py` takes a text as `signal_label`, as `search_hyperparameters.py` does.
+  - `scripts/train_bdt.py` takes a text as `signal_label`, as `search_hyperparameters.py` does, and both use one rule: numbers are compared by value, so 1, 1.0, "1.0" and "01" are one class. The trainer compared texts before: in a table that
+    writes the signal in several ways, or with -0.0 for `signal_label` 0, events change their class. The search refuses an empty label too.
   - `scripts/write_ml_artifact.py` prints a warning (`writer.run_verdict`) for a verdict or status of the run that is no pass, such as `inconclusive`; exit code, labels and artifact stay.
   - `assets/train_classifier.py`, **refused now**: a `--config` file that holds a list or a single value instead of a map (a traceback before), a class label that is no whole number (1.7 was read as 1), a CSV file with blank lines inside or repeated column names, a feature named twice, the id or label
     column among the features, sizes of 0, a dropout outside 0 to 1, an unknown `--device`, `--status observed` beside `synthetic` (the built-in sample has this label) or `asimov`. In a `--config` file a single text or number for `status` or `working_points` is one value now; `status: observed` was split into letters. When a training starts, summary, scores and log of an earlier run in the same folder are removed.

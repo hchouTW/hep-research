@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 46,
-   "bytes": 413921,
+   "bytes": 414127,
    "uncited": 0
   },
   "hep-review": {
@@ -63,7 +63,7 @@
     "skills/hep-authoring/references/figures-and-tables.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "ebb581365 2026-10-19"
+   "last_commit": "unknown"
   },
   {
    "path": "skills/hep-authoring/references/academic-papers-guide.md",
@@ -4629,7 +4629,7 @@
     "tests/skills/hep_ml/test_lane_q3.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "fcbd38a3a 2026-12-30"
+   "last_commit": "dc6c2fbc2 2026-12-31"
   },
   {
    "path": "skills/hep-ml/references/debugging-pytorch.md",
@@ -5026,7 +5026,7 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 38333,
+   "bytes": 38539,
    "lines": 432,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -6528,7 +6528,7 @@
     "hep-measurement",
     "hep-ml"
    ],
-   "last_commit": "7fd14dec3 2026-12-30"
+   "last_commit": "dc6c2fbc2 2026-12-31"
   },
   {
    "path": "skills/hep-theory/references/amplitudes-and-widths.md",

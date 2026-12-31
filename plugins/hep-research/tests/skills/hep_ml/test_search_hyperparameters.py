@@ -309,6 +309,11 @@ class SearchWithAStub(Workspace):
         report = self.call("plan", "--config", self.configuration(table), "--out-dir", self.folder / "bad", code=2)
         self.assertIn("no event has the signal_label 1", report["error"])
         self.call("plan", "--config", self.configuration({**table, "signal_label": "s"}), "--out-dir", self.folder / "texts")
+        for last, code, words in (("1", 0, "^$"), ("", 2, "1 event.s. have an empty label, first in row 40 "), ("nan", 2, "first in row 40 ")):
+            kinds = ["0", "1", "01", "1.0"] * 9 + ["0", "1", "0", last]  # numbers of one value are one class, as in train_bdt.py
+            (self.folder / "events.csv").write_text("a,b,c,kind,weight,run,event\n" + "".join(f"{i},2,3,{kind},1,{i},{i}\n" for i, kind in enumerate(kinds)))
+            report = self.call("plan", "--config", self.configuration({**table, "signal_label": "1.0"}), "--out-dir", self.folder / f"labels{last}", code=code)
+            self.assertRegex(report.get("error") or "", words)
         for text in ("", "{", '{"seed": NaN}', '{"seed": 1, "seed": 2}'):
             (self.folder / "config.json").write_text(text)
             self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "bad", code=2)

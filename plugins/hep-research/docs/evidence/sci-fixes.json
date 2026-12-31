@@ -23305,7 +23305,9 @@
    "commits": {
     "parent": "8f7be1e669ae0287511dd0de519d154a921e4e2f",
     "fix": "fcbd38a3a69552ce7270ef129a7273d86e7c3cae",
-    "follow_up": []
+    "follow_up": [
+     "dc6c2fbc20df66cb7e2b1639a7a9faf6bc09a5b9"
+    ]
    },
    "parent_records": [
     {
@@ -23650,7 +23652,7 @@
    "discrimination": "D3",
    "negative_control_emulates_pre_fix": true,
    "gaps": [],
-   "note": "Present since fd637dcc8 (0.10.0), the fix ML-SMALL-C10, which brought this quantile. Reached only with one degree of freedom (two pairs) and a level above 0.99936, or with fractional degrees of freedom near one in an unpaired comparison. On a grid of 11,182 quantiles inside the old range and with tails above 1e-7 the values are the same bit by bit (15 degrees of freedom from 1 to 10,000). VALIDATION STUDENT-T-QUANTILE-RANGE. Advisory SFA-2026-221.",
+   "note": "Present since fd637dcc8 (0.10.0), the fix ML-SMALL-C10, which brought this quantile. Reached with one degree of freedom (two pairs) and a level above 0.99936, with two (three pairs) above 0.999999, with three above 0.9999999978 and with four above 0.999999999994, and with fractional degrees of freedom between them in an unpaired comparison. Inside the old range a tail below 1e-7 changes the last digits: by at most 1.1e-5 of the value on a grid of 1 to 60 degrees of freedom and tails down to 1.05e-12. On a grid of 11,182 quantiles inside the old range and with tails above 1e-7 the values are the same bit by bit (15 degrees of freedom from 1 to 10,000). VALIDATION STUDENT-T-QUANTILE-RANGE. Advisory SFA-2026-221.",
    "independence": [
     {
      "kind": "independent-implementation",
@@ -23844,7 +23846,7 @@
      "kind": "exhaustive",
      "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_marker_with_one_decimal",
      "basis": "exhaustive",
-     "detail": "all 198 markers from -9.9 to 9.9 with one decimal, each in its own feature, in a single and in a double column; by construction the scores are those of the table with NaN in the same places",
+     "detail": "all 198 markers from -9.9 to 9.9 with one decimal, each in its own feature, in a single and in a double column; the scores are those that XGBoost gives with the saved fold models for NaN in the same places",
      "requires": {
       "core": [
        "numpy"
@@ -24111,7 +24113,7 @@
      "kind": "exhaustive",
      "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_pair_of_number_types",
      "basis": "exhaustive",
-     "detail": "all 25 pairs of half, single and double precision and 16-bit and 64-bit integers for the two parts of a folder, values near 1000; the scores are those of the same values in double precision, or the run is refused",
+     "detail": "all 25 pairs of half, single and double precision and 16-bit and 64-bit integers for the two parts of a folder, values near 1000; the scores are those that XGBoost gives with the saved fold models for the values as each type stores them, or the run is refused",
      "requires": {
       "core": [
        "numpy"
@@ -24225,6 +24227,139 @@
      "detail": "an integer part is cast to half precision",
      "killed_by": [
       "tests/skills/hep_ml/test_table_reader_columnar.py::ParquetTests::test_parts_with_other_types"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BDT-LATE-ROOT-BRANCH",
+   "title": "train_bdt.py took the number of events from the label column. With label, weight and event number in ROOT branches that were created after the first events, it joined their values, which belong to the last events, with the features of the first ones, with status ok and no warning. A branch with fewer entries than the others is refused now",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "train_bdt.py, ROOT branches made after the first events"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_use_of_a_late_branch",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_events_of_the_target",
+    "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_format_of_the_file_does_not_matter"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "the oracles need uproot too, which the vocabulary of requires does not know; the required bdt-backend job installs it",
+    "the file is a regression with one late branch in three uses; for a classification the fault was seen with a stand-in, in which uproot reports three complete branches as late",
+    "the fix commit ended with a traceback for these files; the message that names the branch came with the follow-up"
+   ],
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.98.0, 0.99.0, 0.99.1 and on the code of 0.99.2 (a0ab6105d), which does not have the repair. The scores were those of a table with the features of events 0 to 19 and the targets of events 40 to 59. Up to 0.97.0 a late label and a late weight were enough: the event numbers of the first events were taken then; from 0.98.0 on a key column of another length is refused. The shared table reader of the fix refuses the lengths. VALIDATION and this entry were added after the fix. VALIDATION BDT-LATE-ROOT-BRANCH. Advisory SFA-2026-222.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_use_of_a_late_branch",
+     "basis": "exhaustive",
+     "detail": "all 16 combinations of a late branch as feature, label, weight and event number, on a file that ROOT 6 wrote; the branch has 20 values for 60 events, so every combination that uses it must be refused",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_events_of_the_target",
+     "basis": "third-party",
+     "detail": "uproot reads the feature and the event numbers of the file, and XGBoost scores the events that the targets name with the saved fold models",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "e645a5782fb6629e6514d1a73d4fa01646cc3c70",
+    "fix": "b1670f20e637a4809d7b66847085fbed1f848b99",
+    "follow_up": [
+     "ec49f00bac4f0a4e556bfb6fe110dda77b7b4968",
+     "59cff042ad9a10c7779a813936dd6f0304661b55"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_use_of_a_late_branch",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-LATE-ROOT-BRANCH",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_events_of_the_target",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-LATE-ROOT-BRANCH",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_format_of_the_file_does_not_matter",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-LATE-ROOT-BRANCH",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/assets/bdt_inputs.py::_refuse_uneven",
+     "mutation": "revert",
+     "detail": "values of a late branch stand beside the first events",
+     "killed_by": [
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_use_of_a_late_branch",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_events_of_the_target",
+      "tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_format_of_the_file_does_not_matter"
      ]
     }
    ]

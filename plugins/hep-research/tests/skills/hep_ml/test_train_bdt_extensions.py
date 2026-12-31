@@ -4,11 +4,13 @@ mass-sculpting report (Jensen-Shannon distance between the background mass shape
 else exit 3 with a hint), and external scores (TMVA or LightGBM score files) through the leakage, domain and
 calibration checks of assets/inference.py and the writer. Backend tests skip without xgboost or scikit-learn; the
 external-score tests need numpy only. All data are SYNTHETIC."""
+import base64
 import contextlib
 import csv
 import hashlib
 import importlib.util
 import io
+import itertools
 import json
 import random
 import subprocess
@@ -411,7 +413,7 @@ class ExportedRounds(unittest.TestCase):
 @unittest.skipUnless(HAS_NUMPY, "numpy is not installed")
 @unittest.skipUnless(HAS_XGB, "xgboost is not installed (optional extra bdt)")
 class FaultsOfReleasedTrainers(unittest.TestCase):
-    """Three faults of train_bdt.py up to release 0.99.1 that gave status ok and other scores without a message. Every test goes through
+    """Four faults of train_bdt.py up to release 0.99.1 that gave status ok and other scores without a message. Every test goes through
     the command line and holds: a run is refused, or its scores are those of the values that the files and the configuration name."""
 
     def setUp(self):
@@ -438,7 +440,7 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
             return code, said, None, None, out
         with open(out / "scores.csv", newline="") as handle:
             rows = list(csv.DictReader(handle))
-        return code, said, self.np.array([float(r["score"]) for r in rows]), self.np.array([int(r["fold"]) for r in rows]), out
+        return code, said, self.np.array([float(r.get("score") or r["prediction"]) for r in rows]), self.np.array([int(r["fold"]) for r in rows]), out
 
     def by_xgboost(self, out, fold, matrix, missing=float("nan")):
         """The scores that XGBoost itself gives with the saved model of each test fold."""
@@ -457,20 +459,22 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
     # a marker that single precision cannot hold
 
     def test_every_marker_with_one_decimal(self):
-        """Exhaustive: 0.1 to 9.9, of both signs, each the marker of its own feature, in a single and in a double column. By construction
-        the scores are those of a table with NaN in the same places."""
+        """Exhaustive: 0.1 to 9.9, of both signs, each the marker of its own feature, in a single and in a double column. The scores are those that
+        XGBoost gives with the saved models for NaN in the same places, and those of a run on a table with NaN there."""
         np = self.np
         markers = [sign * k / 10 for k in range(1, 100) for sign in (1, -1)]
         names = [f"f{j}" for j in range(len(markers))]
         label, x = self.events(len(markers))
         x += 20.0 * np.where(np.arange(600) % 2, 1, -1)[:, None]  # no other value is near a marker
         gone = np.random.default_rng(1).random(x.shape) < 0.3 * (1 + label[:, None]) / 2
-        code, said, expected, *_ = self.train(self.table("nan.npz", label, {f: np.where(gone[:, j], np.nan, x[:, j]).astype("f4") for j, f in enumerate(names)}), names)
+        empty = np.where(gone, np.nan, x).astype("f4")
+        code, said, expected, *_ = self.train(self.table("nan.npz", label, dict(zip(names, empty.T))), names)
         self.assertEqual(code, 0, said)
         for kind in ("f4", "f8"):
             columns = {f: np.where(gone[:, j], markers[j], x[:, j].astype("f4").astype("f8")).astype(kind) for j, f in enumerate(names)}
-            code, said, score, *_ = self.train(self.table(f"{kind}.npz", label, columns), names, missing_values=dict(zip(names, markers)))
+            code, said, score, fold, out = self.train(self.table(f"{kind}.npz", label, columns), names, missing_values=dict(zip(names, markers)))
             self.assertEqual(code, 0, said)
+            np.testing.assert_allclose(score, self.by_xgboost(out, fold, empty), rtol=0, atol=1e-6, err_msg=kind)
             self.assertEqual(score.tolist(), expected.tolist(), kind)
             if kind == "f4":  # negative control: the markers as numbers, as before the fix, are seen
                 _, _, numbers, *_ = self.train(self.folder / "f4.npz", names)
@@ -566,8 +570,9 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec("pyarrow"), "pyarrow is not installed")
     def test_every_pair_of_number_types(self):
-        """Exhaustive: the first part in one type, the second in another, near 1000, where half precision has steps of 0.5. By construction
-        the scores are those of a folder with the same values in double precision; else the run is refused."""
+        """Exhaustive: the first part in one type, the second in another, near 1000, where half precision has steps of 0.5. The scores
+        are those that XGBoost gives with the saved models for the stored values, and those of a run on a folder with the same values in double
+        precision; else the run is refused."""
         np = self.np
         rng, label = np.random.default_rng(7), np.arange(600) // 2 % 2
         column = 1000.3 + label + rng.normal(0, 0.6, 600)
@@ -575,10 +580,11 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
         for first in names:
             for second in names:
                 with self.subTest(first=first, second=second):
-                    code, said, score, *_ = self.train(self.parts(first + second, label, column, first, second), ["f0"])
+                    code, said, score, fold, out = self.train(self.parts(first + second, label, column, first, second), ["f0"])
                     if code == 0:
                         taken.append((first, second))
                         same = np.concatenate([column[:300].astype(first).astype("f8"), column[300:].astype(second).astype("f8")])
+                        np.testing.assert_allclose(score, self.by_xgboost(out, fold, same[:, None]), rtol=0, atol=1e-6)
                         _, _, expected, *_ = self.train(self.parts(first + second + "same", label, same, "f8", "f8"), ["f0"])
                         self.assertEqual(score.tolist(), expected.tolist())
                     else:
@@ -621,6 +627,71 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
                     np.testing.assert_allclose(score, self.by_xgboost(out, fold, stored[:, None]), rtol=0, atol=1e-6)
                     # negative control: every value in half precision, as before the fix with such a first part, is seen
                     self.assertGreater(np.abs(score - self.by_xgboost(out, fold, stored.astype("f2").astype("f8")[:, None])).max(), 0.01)
+
+    # a ROOT branch that was made after the first events
+
+    def late(self, features, **config):
+        """A run on a file of ROOT 6: 60 events with the number 'event' from 0 on; the branch 'late' was made at event 40 and holds the numbers 40 to 59."""
+        sample = self.folder / "late.root"
+        if not sample.exists():
+            sample.write_bytes(base64.b64decode((Path(__file__).parent / "fixtures/late_branch.root.b64").read_text()))
+        return sample, self.train(sample, features, tree="twenty", **{**self.EVENTS, **config})
+
+    EVENTS = {"task": "regression", "objective": "rmse", "label": "event", "weight": "w", "event_number": "event",
+              "hyperparameters": {"max_depth": [3], "learning_rate": [0.3], "n_estimators": [12], "min_child_weight": [0]}}
+
+    @unittest.skipUnless(importlib.util.find_spec("uproot"), "uproot is not installed")
+    def test_every_use_of_a_late_branch(self):
+        """Exhaustive: the late branch as every combination of feature, target, weight and event number beside a feature that all events have. Its 20
+        values stand at the front of 60 events and belong to the last, so no run may take them. Without it the run is taken."""
+        uses = ("feature", "label", "weight", "event_number")
+        for used in itertools.product((False, True), repeat=len(uses)):
+            late = [name for name, at in zip(uses, used) if at]
+            with self.subTest(late=late):
+                _, (code, said, *_) = self.late(["f0", "late"] if "feature" in late else ["f0"], **{name: "late" for name in late if name != "feature"})
+                (self.assertNotEqual if late else self.assertEqual)(code, 0, said)
+
+    @unittest.skipUnless(importlib.util.find_spec("uproot"), "uproot is not installed")
+    def test_scores_belong_to_the_events_of_the_target(self):
+        """Third party: uproot reads the feature and the event numbers, and XGBoost scores the events that the targets name with the saved models."""
+        import uproot
+        np = self.np
+        for column in ("event", "late"):
+            sample, (code, said, score, fold, out) = self.late(["f0"], label=column, weight="w" if column == "event" else column, event_number=column)
+            if column == "event":
+                self.assertEqual(code, 0, said)
+            if code == 0:
+                with uproot.open(sample) as file:
+                    f0, event, target = (file["twenty"][name].array(library="np") for name in ("f0", "event", column))
+                right = f0[np.searchsorted(event, target)]
+                np.testing.assert_allclose(score, self.by_xgboost(out, fold, right[:, None]), rtol=0, atol=1e-4, err_msg=column)
+                # negative control: other events, as before the fix, are seen
+                self.assertGreater(np.abs(score - self.by_xgboost(out, fold, np.roll(right, 20)[:, None])).max(), 0.01)
+
+    @unittest.skipUnless(importlib.util.find_spec("uproot"), "uproot is not installed")
+    def test_the_format_of_the_file_does_not_matter(self):
+        """Invariant: the events that have a value, as arrays of NumPy with the same names, give the scores of the ROOT file, unless that is refused."""
+        import uproot
+        np = self.np
+        for column in ("event", "late"):
+            config = dict(label=column, weight="w" if column == "event" else column, event_number=column)
+            sample, (code, said, score, *_) = self.late(["f0"], **config)
+            with uproot.open(sample) as file:
+                table = {name: file["twenty"][name].array(library="np") for name in {"f0", "w", column}}
+            table = {name: values[-len(table[column]):] for name, values in table.items()}
+            np.savez(self.folder / "same.npz", **table)
+            other, said_too, expected, *_ = self.train(self.folder / "same.npz", ["f0"], **{**self.EVENTS, **config})
+            self.assertEqual(other, 0, said_too)
+            if code == 0 or column == "event":
+                self.assertEqual(code, 0, said)
+                np.testing.assert_allclose(score, expected, rtol=0, atol=1e-4, err_msg=column)
+
+    @unittest.skipUnless(importlib.util.find_spec("uproot"), "uproot is not installed")
+    def test_a_late_branch_is_named(self):
+        _, (code, said, *_, out) = self.late(["f0"], label="late", weight="late", event_number="late")
+        self.assertEqual(code, 2, said)
+        self.assertRegex(said["error"], "differ in their number of rows.*'late': 20")
+        self.assertFalse((out / "scores.csv").exists())
 
 
 class ExternalScores(unittest.TestCase):

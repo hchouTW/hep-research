@@ -11,14 +11,14 @@ the features were divided before the axes were found. `basis` and `null` hold th
 
 **Outputs on stdout**: `warnings` of `check_surrogate_domain.py` is always there (list, may be empty); `warnings` of `train_emulator.py train` and `predict` only when there is one. `inference.py` puts the texts into its `warnings`.
 
-**`train_bdt.py`**: `signal_label` may be a text, compared with the text of the label without blanks at its ends. `weights.evaluation.weights` is "absolute values of the physical weights" for a regression.
+**`train_bdt.py`**: `signal_label` may be a text, compared without blanks at its ends; numbers are compared by value (`table_reader.signal_mask`, also in `search_hyperparameters.py`), and an empty or NaN label is refused. `metrics.test.mean_bias_signed_weights` | number or null | Regression only: the mean bias with the signed weights, null when their sum is not positive. `weights.evaluation.weights` is "absolute values of the physical weights" for a regression.
 
 **`write_ml_artifact.py`**: findings on stdout with the code `writer.run_verdict` (severity warning) for a `verdict` or `run_status` that is no pass, in the run summary or in a block `*_validation`. A tool with a new word for a good result adds
 it to `GOOD_VERDICTS` there.
 
 ## Numbers of the advisories
 
-The advisories of this unit are SFA-2026-217 to 221. On the branch that is merged with `main`, 140 to 212 and 260 are those of `main`, 213 to 215 are 140 to 142 of this branch, and 216 is taken by another entry. So the gap from 143 to 216
+The advisories of this unit are SFA-2026-217 to 222. On the branch that is merged with `main`, 140 to 212 and 260 are those of `main`, 213 to 215 are 140 to 142 of this branch, and 216 is taken by another entry. So the gap from 143 to 216
 exists on this branch only; `docs/evidence/advisories/README.md` lists numbers that were never published and does not name it.
 
 `main` has two more status labels ("illustrative", "provisional") in `check_surrogate_domain.py`; the merge keeps them.

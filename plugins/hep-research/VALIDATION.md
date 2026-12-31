@@ -9321,7 +9321,7 @@ Parent `fbe07aaa1`, fix `ffdda4f5e`. SYNTHETIC data only.
 - mutant (other), the far quantile without its sign: killed by 1 test(s)
 - mutant (other), a tail that a float cannot hold is taken: killed by 1 test(s)
 
-Present since fd637dcc8 (0.10.0), the fix ML-SMALL-C10, which brought this quantile. Reached only with one degree of freedom (two pairs) and a level above 0.99936, or with fractional degrees of freedom near one in an unpaired comparison. On a grid of 11,182 quantiles inside the old range and with tails above 1e-7 the values are the same bit by bit (15 degrees of freedom from 1 to 10,000). Advisory SFA-2026-221.
+Present since fd637dcc8 (0.10.0), the fix ML-SMALL-C10, which brought this quantile. Reached with one degree of freedom (two pairs) and a level above 0.99936, with two (three pairs) above 0.999999, with three above 0.9999999978 and with four above 0.999999999994, and with fractional degrees of freedom between them in an unpaired comparison. Inside the old range a tail below 1e-7 changes the last digits: by at most 1.1e-5 of the value on a grid of 1 to 60 degrees of freedom and tails down to 1.05e-12. On a grid of 11,182 quantiles inside the old range and with tails above 1e-7 the values are the same bit by bit (15 degrees of freedom from 1 to 10,000). Advisory SFA-2026-221.
 
 Passing checks show software consistency, not physical validity.
 
@@ -9331,7 +9331,7 @@ Parent `a5cc302a1`, fix `3c52b34bb`. SYNTHETIC data only.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
-| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_marker_with_one_decimal` | exhaustive | fail (AssertionError: Lists differ: [0.2461848258972168, 0.9844335317611694, 0.2[12086 chars]1694] != [0.10935552418231964, 0.9853097796440125, 0.[12242 cha) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_marker_with_one_decimal` | exhaustive | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-06 f4 Mismatched elements: 275 / 600 (45.8%)) | pass | no | E6 |
 | `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_markers_against_the_missing_argument_of_xgboost` | independent-implementation | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-06 -999.1 Mismatched elements: 404 / 600 (67.3%)) | pass | no | E6 |
 | `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_precision_of_the_column_does_not_matter` | check | fail (AssertionError: Lists differ: [0.46455809473991394, 0.41829830408096313, 0[12008 chars]0002] != [0.5543962121009827, 0.4763195812702179, 0.5[11989 cha) | pass | no | E6 |
 
@@ -9364,7 +9364,7 @@ Parent `ef6355e9c`, fix `dd6595a06`. SYNTHETIC data only.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
-| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_pair_of_number_types` | exhaustive | fail (AssertionError: Lists differ: [0.39073359966278076, 0.3131854832172394, 0.7[12021 chars]2394] != [0.3519259989261627, 0.30602172017097473, 0.7[12196 c) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_pair_of_number_types` | exhaustive | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-06) | pass | no | E6 |
 | `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_stored_values` | independent-implementation | fail (AssertionError: 0 != 2; status ok) | pass | no | E6 |
 | `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_order_of_the_parts_does_not_matter` | check | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-05 ('f2', 'f8') Mismatched elements: 600 / 600 (100%)) | pass | no | E6 |
 
@@ -9373,6 +9373,22 @@ Parent `ef6355e9c`, fix `dd6595a06`. SYNTHETIC data only.
 - mutant (other), an integer part is cast to half precision: killed by 1 test(s)
 
 Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1: with a first part in half precision, a feature near 1000 and a separation of 0.2, the AUC went from 0.997 to 0.560 with status ok. The follow-up covers integers beside half precision. Advisory SFA-2026-220.
+
+Passing checks show software consistency, not physical validity.
+
+## BDT-LATE-ROOT-BRANCH (2026-12-31, E6): sci-fix, train_bdt.py, ROOT branches made after the first events
+
+Parent `e645a5782`, fix `b1670f20e`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_use_of_a_late_branch` | exhaustive | fail (AssertionError: 0 == 0; status ok) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_events_of_the_target` | independent-implementation | fail (AssertionError: Not equal to tolerance rtol=0, atol=0.0001 late Mismatched elements: 14 / 20 (70%)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_format_of_the_file_does_not_matter` | check | fail (AssertionError: Not equal to tolerance rtol=0, atol=0.0001 late Mismatched elements: 20 / 20 (100%)) | pass | no | E6 |
+
+- mutant (revert), values of a late branch stand beside the first events: killed by 3 test(s)
+
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.98.0, 0.99.0, 0.99.1 and on the code of 0.99.2 (a0ab6105d), which does not have the repair. The scores were those of a table with the features of events 0 to 19 and the targets of events 40 to 59. Up to 0.97.0 a late label and a late weight were enough: the event numbers of the first events were taken then; from 0.98.0 on a key column of another length is refused. The shared table reader of the fix refuses the lengths. VALIDATION and this entry were added after the fix. Advisory SFA-2026-222.
 
 Passing checks show software consistency, not physical validity.
 

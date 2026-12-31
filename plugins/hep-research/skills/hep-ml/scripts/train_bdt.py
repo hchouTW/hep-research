@@ -70,6 +70,9 @@ Method:
            Models, scores, selection and metrics do not depend on it.
   regression  "task": "regression" fits the numeric "label" column (for example an energy calibration) with squared
            error; "objective" must be "rmse" (the hyperparameter point with the lowest weighted validation RMSE is kept).
+           All metrics use |weight|. mean_bias_signed_weights is the mean bias with the signed weights (null when their sum is
+           not positive). A warning names a difference of the two beyond 3 standard deviations; with about 10 or fewer events of
+           negative weight it can miss any difference, because the error holds the fluctuation of their number: compare the two.
            The test folds give the RMSE, the mean bias and the ml-artifact regression checks: response (median of
            prediction / target) and resolution (half the central 68% width of that ratio) in bins of the true and of the
            predicted value, the outlier fraction (|ratio - median| beyond 5 resolutions), and closure on another truth
@@ -104,7 +107,7 @@ Input:
                  number declared in "missing_values", also as stored in single precision (-999.1 is -999.0999755859375 in a float32
                  column); with such a number declared, its short form -999.1 as well. An integer above 2^24 then also matches its
                  neighbor in single precision (16777217 and 16777216). apply_bdt.py follows the same rule. Refused: a null in
-                 the id, label, key, weight or mass; a needed name that the table has twice; a CSV row whose number of cells is
+                 the id, label, key, weight or mass; an empty or NaN label; a needed name that the table has twice; a CSV row whose number of cells is
                  not that of the header (empty cells after the last column may be there, the same number in every row) or
                  with an open quote. The xgboost backend refuses features that are infinite in single precision
   --config JSON  {"features": [...], "label": COL, "signal_label": 1 (or a text), "weight": COL, "event_number": COL or [COLS],
@@ -125,6 +128,8 @@ Input:
                   the manifest has the record "assignment"),
                   "training_sample_kind" ("simulation"|"data"|"mixed"; default: not declared), "domain_events" (10000; 0 for
                   no domain models, otherwise at least 400), "domain_max_patterns" (20)}
+signal_label: a label is signal when its text is the same, or when both are numbers of one value (1, 1.0, "1.0" and "01"); every other label
+is background, and an empty one is refused.
 Output (--out-dir): fold_manifest.json, split_report.json, scores.csv (id, fold, label, weight, score), the models, domain_model_<n>.json,
 run_summary.json (accepted by write_ml_artifact.py); JSON on stdout with "status", "status_label", "inputs",
 "defaults_used", metrics, working points and "working_point_definition" (with bins also "working_points_per_bin", in the summary

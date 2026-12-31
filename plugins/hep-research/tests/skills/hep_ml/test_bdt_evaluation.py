@@ -7,6 +7,7 @@ import contextlib
 import csv
 import importlib.util
 import io
+import itertools
 import json
 import math
 import re
@@ -68,12 +69,14 @@ def table(rows=1800, seed=5, negative=0.1):
 
 
 def train(folder, events, name="run", policy="abs-train-signed-eval", **config):
-    folder = Path(folder)
-    np.savez(folder / f"{name}.npz", **events)
+    folder, data = Path(folder), events
+    if isinstance(events, dict):
+        data = folder / f"{name}.npz"
+        np.savez(data, **events)
     (folder / f"{name}.json").write_text(json.dumps({**CONFIG, **config}), encoding="utf-8")
     out = io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-        code = train_bdt.main(["--data", str(folder / f"{name}.npz"), "--config", str(folder / f"{name}.json"), "--negative-weights",
+        code = train_bdt.main(["--data", str(data), "--config", str(folder / f"{name}.json"), "--negative-weights",
                                policy, "--status", "synthetic", "--out-dir", str(folder / name)])
     return code, json.loads(out.getvalue()), folder / name
 
@@ -692,6 +695,17 @@ class RegressionWithNegativeWeights(unittest.TestCase):
         text = bdt_evaluation.signed_bias_warning(np, np.array([1.0, 2.0]), np.array([1.0, -1.0]))
         self.assertIn("no positive sum", text)
         self.assertIn("+1.5", text)
+        self.assertIsNone(bdt_evaluation.signed_mean_bias(np, np.array([1.0, 2.0]), np.array([1.0, -1.0])))
+
+    def test_few_negative_events_are_not_named(self):
+        """The limit that page and help state: 10 negative events among 50, whose residuals lie 20 widths away, give no warning. The value with the
+        signed weights shows the difference. With 40 among 200 the warning comes."""
+        for rows, named in ((50, False), (200, True)):
+            residual = np.random.default_rng(4).normal(size=rows)
+            weight = np.where(np.arange(rows) % 5, 1.0, -1.0)
+            residual[weight < 0] += 20
+            self.assertEqual(bdt_evaluation.signed_bias_warning(np, residual, weight) is not None, named)
+            self.assertAlmostEqual(bdt_evaluation.signed_mean_bias(np, residual, weight), sum(weight * residual) / sum(weight), delta=1e-9)
 
     @unittest.skipUnless(HAS_XGB, "xgboost not installed")
     def test_the_run_says_which_weights_it_used(self):
@@ -712,6 +726,7 @@ class RegressionWithNegativeWeights(unittest.TestCase):
                     score = np.array([float(row["prediction"]) for row in csv.DictReader(handle)])
                 residual = score - events["energy"]
                 self.assertAlmostEqual(out["metrics"]["test"]["mean_bias"], residual.mean(), delta=1e-5)
+                self.assertAlmostEqual(out["metrics"]["test"]["mean_bias_signed_weights"], (events["w"] * residual).sum() / events["w"].sum(), delta=1e-5)
                 named = [w for w in out["warnings"] if "(mean_bias)" in w]
                 self.assertEqual(len(named), 1 if shift else 0, out["warnings"])
                 if shift:
@@ -731,16 +746,42 @@ class TextSignalLabel(unittest.TestCase):
 
     def test_which_labels_are_signal(self):
         names = ["sig", " sig ", "bkg", "1", "1.0", "Sig", "signal"]
-        for wanted, expected in (("sig", [1, 1, 0, 0, 0, 0, 0]), ("1", [0, 0, 0, 1, 1, 0, 0]), (1, [0, 0, 0, 1, 1, 0, 0]), (1.0, [0, 0, 0, 0, 1, 0, 0]),
-                                 (" bkg", [0, 0, 1, 0, 0, 0, 0])):
+        for wanted, expected in (("sig", [1, 1, 0, 0, 0, 0, 0]), ("1", [0, 0, 0, 1, 1, 0, 0]), (1, [0, 0, 0, 1, 1, 0, 0]), (1.0, [0, 0, 0, 1, 1, 0, 0]),
+                                 (" bkg", [0, 0, 1, 0, 0, 0, 0]), ("01", [0, 0, 0, 1, 1, 0, 0]), ("1_0", [0] * 7)):
             with self.subTest(wanted=wanted):
                 self.assertEqual(self.labels(names, wanted), expected)
                 self.assertEqual(self.labels(np.array(names), wanted), expected)
         self.assertEqual(self.labels(np.array([0, 1, 1]), "1"), [0, 1, 1])
         self.assertEqual(self.labels(np.array([0.0, 1.0]), "1"), [0, 1])
-        for wanted in ([1], {"a": 1}, None, "", "  "):
+        for wanted in ([1], {"a": 1}, None, "", "  ", "nan", float("nan")):
             with self.subTest(wanted=wanted), self.assertRaisesRegex(bdt_inputs.InputError, "signal_label must be a number or a text"):
                 self.labels(names, wanted)
+
+    def test_an_event_without_a_class_is_refused(self):
+        """Not background: by its row, in every form that an empty label has in a table."""
+        for values in (["1", "0", "", "1", " "], ["sig", "bkg", "", "", "sig"], ["1", "0", "nan", "0", "NaN"], [1.0, 0.0, float("nan"), 1.0, float("nan")], [1, 0, None, 1, None]):
+            forms = [values] if None in values else [values, np.array(values)]
+            for column, wanted in itertools.product(forms, (0, 1, "sig")):
+                with self.subTest(values=values, wanted=wanted), self.assertRaisesRegex(bdt_inputs.InputError, r"2 event\(s\) have an empty label, first in row 3 "):
+                    bdt_inputs.class_labels(np, column, wanted)
+
+    @unittest.skipUnless(HAS_XGB, "xgboost not installed")
+    def test_a_file_with_empty_labels(self):
+        """Both tools, for classes that are numbers and classes that are texts."""
+        with tempfile.TemporaryDirectory() as folder:
+            for names, wanted in ((("1", "0"), 1), (("sig", "bkg"), "sig")):
+                events = table(400)
+                label = np.where(events["label"] == 1, *names).astype("U3")
+                label[[6, 9]] = ""
+                path = Path(folder) / "events.csv"
+                with open(path, "w", newline="") as handle:
+                    writer = csv.writer(handle)
+                    writer.writerow(events)
+                    writer.writerows(zip(*[label if name == "label" else column for name, column in events.items()]))
+                code, out, run = train(folder, path, f"run{names[0]}", signal_label=wanted)
+                self.assertEqual(code, 2, out)
+                self.assertRegex(out["error"], "2 event.s. have an empty label, first in row 7 ")
+                self.assertFalse((run / "scores.csv").exists())
 
     @unittest.skipUnless(HAS_XGB, "xgboost not installed")
     def test_a_run_with_named_classes_is_the_run_with_numbers(self):

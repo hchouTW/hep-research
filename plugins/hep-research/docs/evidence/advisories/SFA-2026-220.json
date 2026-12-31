@@ -35,7 +35,7 @@
    "model, scores, metrics and working points of a training on a Parquet folder"
   ],
   "bias": "usually a loss of separation: with a first part in half precision, a feature near 1000 and a separation of 0.2, the AUC went from 0.997 to 0.560",
-  "trigger": "a folder whose first part (by name) stores a feature, weight, target or mass in a narrower floating-point type than a later part. A conversion that Arrow itself refuses, such as 0.5 to an integer, gave an error. Text and number keys were mixed too: the texts 04 and 4 became one event"
+  "trigger": "a folder whose first part (by name) stores a feature, weight, target or mass in a narrower floating-point type than a later part, or in half precision while a later part has integers of 16 bits or more (3001 became 3000, and 70000 infinite). A conversion that Arrow itself refuses, such as 0.5 to an integer, gave an error. Text and number keys were mixed too: the texts 04 and 4 became one event"
  },
  "applies_to": {
   "artifact_types": [],
