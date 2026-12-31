@@ -20,6 +20,9 @@
      "events": [
       {
        "introduced": "0.10.0"
+      },
+      {
+       "fixed": "0.102.0"
       }
      ]
     }
@@ -27,7 +30,8 @@
    "database_specific": {
     "introduced_commit": "fd637dcc8b5469e1e5fd882e1b61e42c5fc216db",
     "introduced_basis": "the trainer existed before; this release brought the limit of 1e-12; the code stands in training_data.py since 0.101.0",
-    "fixed_commit": "215d2e55537cb1f00b6c4133a4353bedcd96e5c4"
+    "fixed_commit": "215d2e55537cb1f00b6c4133a4353bedcd96e5c4",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
    }
   },
   {
@@ -40,6 +44,9 @@
      "events": [
       {
        "introduced": "0.101.0"
+      },
+      {
+       "fixed": "0.102.0"
       }
      ]
     }
@@ -47,7 +54,8 @@
    "database_specific": {
     "introduced_commit": "8ecfbdd8c58081109f142334f6a880ae1f9d5847",
     "introduced_basis": "the first release with this code",
-    "fixed_commit": "215d2e55537cb1f00b6c4133a4353bedcd96e5c4"
+    "fixed_commit": "215d2e55537cb1f00b6c4133a4353bedcd96e5c4",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
    }
   }
  ],

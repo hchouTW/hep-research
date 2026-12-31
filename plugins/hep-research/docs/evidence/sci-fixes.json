@@ -44417,7 +44417,8 @@
 "id": "SURROGATE-DOMAIN-ROUNDING",
 "title": "The training-domain check compared its distances with the thresholds without room for rounding. Usual events stored in single precision were called outside when the features obey an exact relation in double precision, and usual events with few possible values were called sparse or outside when they were checked one by one. A distance must now exceed its threshold by more than the rounding of the numbers of that event can cause",
 "changelog": {
-"kind": "unreleased",
+"kind": "release",
+"release": "0.102.0",
 "detail": "domain check, rounding of the queries"
 },
 "severity": "S2",
@@ -44769,7 +44770,8 @@
 "id": "SURROGATE-DOMAIN-FEW-GROUPS",
 "title": "check_surrogate_domain.py ended with the message of an IndexError when only one group could be held out, such as with 2 or 5 groups of equal size, and train_classifier.py ended in a traceback. The script now says how many groups are needed (exit 2 as before), and the trainer goes on with the range check, as for too few rows",
 "changelog": {
-"kind": "unreleased",
+"kind": "release",
+"release": "0.102.0",
 "detail": "domain check, too few groups"
 },
 "severity": "S4",
@@ -44858,7 +44860,8 @@
 "id": "BDT-REGRESSION-SIGNED-WEIGHTS",
 "title": "train_bdt.py selected and evaluated a regression with |w|: with negative weights the RMSE, mean bias, response, resolution and outlier fraction described another mixture of events than the physical one. They use the signed weights now, and a number that these do not define is null",
 "changelog": {
-"kind": "unreleased",
+"kind": "release",
+"release": "0.102.0",
 "detail": "train_bdt.py, regression with negative weights"
 },
 "severity": "S1",
@@ -45070,7 +45073,8 @@
 "id": "CELL-RESAMPLE-EQUAL-EVENTS",
 "title": "hep_metrics.cell_resample left negative weights in place, and cells_still_negative was 0, when several events lay at one point (integer features, flags, repeated events): the cell could close without its own event. A cell starts with its own event now and takes the others of the same point next, the largest weight first and without events of weight 0",
 "changelog": {
-"kind": "unreleased",
+"kind": "release",
+"release": "0.102.0",
 "detail": "cell resampling, several events at one point"
 },
 "severity": "S1",
@@ -45281,7 +45285,8 @@
 "id": "BDT-CHOSEN-CUT-EQUAL-SHARES",
 "title": "train_bdt.py gave no uncertainty of the background efficiency for a chosen cut, with the reason that the choice jumps between a few cuts, when the same share of the rows of every signal event passes: the signal efficiency then has no error, but the sum gave 1e-18 instead of 0. An error of the size of the rounding is 0 now",
 "changelog": {
-"kind": "unreleased",
+"kind": "release",
+"release": "0.102.0",
 "detail": "working points when every signal event passes with the same share"
 },
 "severity": "S2",
@@ -45359,7 +45364,8 @@
 "id": "SEED-DETECTABLE-EFFECT-LEVEL",
 "title": "The detectable effect of compare_model_runs.py for scores per seed was that of a 95% interval at every --level. It belongs to the chosen level now",
 "changelog": {
-"kind": "unreleased",
+"kind": "release",
+"release": "0.102.0",
 "detail": "compare_model_runs.py, detectable effect of scores per seed"
 },
 "severity": "S1",
@@ -45672,7 +45678,8 @@
 "id": "SEED-SCORES-EQUAL-UP-TO-ROUNDING",
 "title": "compare_model_runs.py: scores per seed that differ in the last digit only gave an interval without width beside zero, so \"the variant is better\". Such arms are equal now, and their best-of-N difference is 0",
 "changelog": {
-"kind": "unreleased",
+"kind": "release",
+"release": "0.102.0",
 "detail": "compare_model_runs.py, scores equal up to rounding"
 },
 "severity": "S2",
@@ -45774,7 +45781,8 @@
 "id": "CONSTANT-COLUMN-LAST-DIGIT",
 "title": "Whether a column is constant was decided by \"standard deviation above 0\". For equal numbers this is 0 or a rounding error, depending on their last digit, so set_classifier.py and omnifold_train.py divided a constant feature by a rounding error. The largest and the smallest value decide now",
 "changelog": {
-"kind": "unreleased",
+"kind": "release",
+"release": "0.102.0",
 "detail": "constant columns"
 },
 "severity": "S1",
@@ -46019,7 +46027,8 @@
 "id": "CONSTANT-COLUMN-MANY-ROWS",
 "title": "train_classifier.py took constant features of large tables for varying ones and divided them by a rounding error, because the rounding of a standard deviation grows with the rows and passes the limit of 1e-12 of the value. generative_report.py had the same limit in its distances. The largest and the smallest value decide now",
 "changelog": {
-"kind": "unreleased",
+"kind": "release",
+"release": "0.102.0",
 "detail": "constant features of large tables"
 },
 "severity": "S1",
@@ -46209,7 +46218,8 @@
 "id": "CONSTANT-FEATURE-DETECTOR-TESTS",
 "title": "omnifold_train.py: a detector-level feature with one value in both samples failed the tests at detector level, because the error of its mean was a rounding error, and the run ended as inconclusive. Constant features have no such tests now, and none is named as not converged",
 "changelog": {
-"kind": "unreleased",
+"kind": "release",
+"release": "0.102.0",
 "detail": "omnifold_train.py, constant features"
 },
 "severity": "S2",

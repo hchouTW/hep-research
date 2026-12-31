@@ -19,6 +19,9 @@
      "events": [
       {
        "introduced": "0.6.17"
+      },
+      {
+       "fixed": "0.102.0"
       }
      ]
     }
@@ -26,7 +29,8 @@
    "database_specific": {
     "introduced_commit": "2f919b667890a9cd32d06372eb8b308eec27b2cd",
     "introduced_basis": "the script existed before (in a skill folder that has another name now); this release brought the calibrated check",
-    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54"
+    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
    }
   },
   {
@@ -40,6 +44,9 @@
      "events": [
       {
        "introduced": "0.10.0"
+      },
+      {
+       "fixed": "0.102.0"
       }
      ]
     }
@@ -47,7 +54,8 @@
    "database_specific": {
     "introduced_commit": "7011baaf80af10d67ff4fd726a71829d7ad5150e",
     "introduced_basis": "the files existed before; since this release they use the check of check_surrogate_domain.py",
-    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54"
+    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
    }
   },
   {
@@ -61,6 +69,9 @@
      "events": [
       {
        "introduced": "0.43.0"
+      },
+      {
+       "fixed": "0.102.0"
       }
      ]
     }
@@ -68,7 +79,8 @@
    "database_specific": {
     "introduced_commit": "91fe06e9852362a4abbffda0824a06fd5fe9569c",
     "introduced_basis": "the first release with this code",
-    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54"
+    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
    }
   },
   {
@@ -81,6 +93,9 @@
      "events": [
       {
        "introduced": "0.101.0"
+      },
+      {
+       "fixed": "0.102.0"
       }
      ]
     }
@@ -88,7 +103,8 @@
    "database_specific": {
     "introduced_commit": "50a79e99bee6ad90fc3b364b5755f29c8c5c6c77",
     "introduced_basis": "the first release with this code",
-    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54"
+    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
    }
   }
  ],

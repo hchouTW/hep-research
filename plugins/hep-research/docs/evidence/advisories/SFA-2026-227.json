@@ -21,6 +21,9 @@
      "events": [
       {
        "introduced": "0.14.0"
+      },
+      {
+       "fixed": "0.102.0"
       }
      ]
     }
@@ -28,7 +31,8 @@
    "database_specific": {
     "introduced_commit": "3398e5c329529783e4dc8e4b9c666163f1773420",
     "introduced_basis": "the first release with this code; it stands in bdt_evaluation.py and bdt_backends.py since 0.101.0",
-    "fixed_commit": "04b802be531058563215fe8d8fe7dd2d40fe60df"
+    "fixed_commit": "04b802be531058563215fe8d8fe7dd2d40fe60df",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
    }
   }
  ],

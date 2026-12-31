@@ -3,10 +3,24 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
-## Unreleased
+## 0.102.0 (2026-12-31)
+
+Minor release (PR #558): eleven signed corrections of hep-ml (6 S1, 4 S2, 1 S4; advisories SFA-2026-226 to 235). One of them, the detectable effect of scores per event, was repaired in 0.101.0
+already, without a word in its notes. All checks used synthetic samples. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+**What to repeat** (the entries below give the exact conditions):
+- `train_bdt.py`, regression with negative weights: run again.
+- `--negative-weights resample` with integer features or flags: train again if the record still counts negative weights (`n_negative_after`, or `n_negative` of the network trainer, above 0).
+- `compare_model_runs.py` with a `--level` other than 0.95: repeat if you used the detectable effect. For scores per event only 0.98.0 to 0.100.0 are affected.
+- Networks trained with a feature that always had the same value (`set_classifier.py`; `train_classifier.py` from about 100,000 rows on): remove the feature and train again.
+- "Outside" flags of the training-domain check for single-precision columns or features with few values: make them again; no new training is needed.
+- `omnifold_train.py` runs of 0.101.0 that ended as inconclusive because of a constant feature: repeat.
+
+**Before you update:** `train_classifier.py` refuses every constant feature now, and `train_bdt.py` refuses to choose between several hyperparameter points when the signed weights define no validation error.
+The training-domain check is more lenient where the rounding of the numbers hides a broken relation, above all in CSV and JSON tables; Parquet, ROOT and `.npz` columns say their precision.
 
 **hep-ml:**
-- **sci-fix** SURROGATE-DOMAIN-ROUNDING (proposed S2; affected since 0.6.17): the training-domain check (`check_surrogate_domain.py`, `inference.py`, `train_emulator.py`, `waveform_regressor.py`) called usual events outside when they were
+- **sci-fix** SURROGATE-DOMAIN-ROUNDING (S2; affected since 0.6.17): the training-domain check (`check_surrogate_domain.py`, `inference.py`, `train_emulator.py`, `waveform_regressor.py`) called usual events outside when they were
   stored in single precision and the features obey an exact relation (61% to 99.6% from 100 spreads off zero on), and events with few possible values when they were checked one by one (up to
   100%). A distance must now exceed its threshold by more than the rounding of the numbers of that event; `inference.py` takes their precision from the types of the columns, in a CSV file it is judged from the numbers (limits in the script's help).
   **Changed verdicts**: such events are inside. Stored models need no new fit; scores do not change.
