@@ -86,12 +86,21 @@ def component(rel: Path) -> tuple[str, str | None]:
     return top, None
 
 
+def nodes_of(tree: ast.AST) -> list[ast.AST]:
+    """Every node of a tree in the order of ast.walk, listed once per tree: each file is read by several of the scans
+    below, and the walk itself is most of their time."""
+    nodes = getattr(tree, "_nodes_in_order", None)
+    if nodes is None:
+        nodes = tree._nodes_in_order = list(ast.walk(tree))
+    return nodes
+
+
 def imported_modules(tree: ast.AST, rel: Path | None = None):
     """(line, dotted module) for static imports, relative imports resolved against the file's package (rel, a path
     under the plugin root; a level that climbs above the top folder lands at the plugin root, where 'contracts' etc.
     live), and constant-string importlib.import_module(...) / __import__(...) calls."""
     package = list(rel.parent.parts if rel is not None else ())
-    for node in ast.walk(tree):
+    for node in nodes_of(tree):
         if isinstance(node, ast.Import):
             for a in node.names:
                 yield node.lineno, a.name
@@ -262,7 +271,7 @@ class Module:
                     for a in st.names:
                         if a.name in other.env:
                             self.env[a.asname or a.name] = other.env[a.name]
-        for node in ast.walk(tree):  # sys.path changes inside functions still add folders for bare imports
+        for node in nodes_of(tree):  # sys.path changes inside functions still add folders for bare imports
             d = _sys_path_dir(node, rel, self.env)
             if d is not None and d not in self.dirs:
                 self.dirs.append(d)
@@ -277,7 +286,7 @@ class Module:
 
 def bare_imports(tree: ast.AST, root: Path, mod_info: Module):
     """(line, plugin-relative file) of imports that resolve only through sys.path folders (import sibling)."""
-    for node in ast.walk(tree):
+    for node in nodes_of(tree):
         names = []
         if isinstance(node, ast.Import):
             names = [a.name for a in node.names]
@@ -293,7 +302,7 @@ def path_loads(tree: ast.AST, rel: Path, root: Path, mod_info: Module | None = N
     """(line, plugin-relative target) for every existing .py file of the plugin that the code names by path."""
     env = (mod_info or Module(root, rel, tree)).env
     seen = set()
-    for node in ast.walk(tree):
+    for node in nodes_of(tree):
         found = []
         if isinstance(node, (ast.BinOp, ast.Call)):
             v = _path_value(node, rel, env)
@@ -326,7 +335,7 @@ def import_targets(tree: ast.AST, rel: Path, root: Path):
     """(line, plugin-relative file) of every plugin module an import names; 'from pkg import mod' names the
     submodule file (not the package's __init__.py) when mod is a module of pkg."""
     subs: dict = {}
-    for node in ast.walk(tree):
+    for node in nodes_of(tree):
         if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
             found = [f for f in (module_file(root, f"{node.module}.{a.name}") for a in node.names) if f]
             if found:
