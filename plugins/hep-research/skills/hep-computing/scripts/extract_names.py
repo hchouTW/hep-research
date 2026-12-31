@@ -217,7 +217,6 @@ class PyIndex:
         self.names: dict[str, dict[str, list[int]]] = {}
         self.attrs: dict[str, dict[str, list[int]]] = {}
         self.keywords: dict[tuple[str, str], list[tuple[str, int]]] = {}  # (callee name, keyword) -> uses
-        self._loads: dict[int, dict[str, list[int]]] = {}
         self.imports: dict[str, list[tuple[str, str, str, int]]] = {}  # file -> (local name, target file, name or "", line)
         self.modules: dict[str, set[str]] = {}
         self.importers: dict[str, set[str]] = {}
@@ -290,15 +289,16 @@ def _kind_and_source(d: _Decl, rel: str, plugin: bool) -> tuple[str, str]:
     return "module_public", "project"
 
 
-def _loads(fn, py: PyIndex) -> dict[str, list[int]]:
-    """Name loads inside a function, computed once per function."""
-    got = py._loads.get(id(fn))
+def _loads(fn) -> dict[str, list[int]]:
+    """Name loads inside a function, computed once per function and kept with its node (the id of a node that is gone may
+    belong to a function of another file)."""
+    got = getattr(fn, "_name_loads", None)
     if got is None:
         got = {}
         for node in ast.walk(fn):
             if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
                 got.setdefault(node.id, []).append(node.lineno)
-        py._loads[id(fn)] = got
+        fn._name_loads = got
     return got
 
 
@@ -307,7 +307,7 @@ def _local_refs(d: _Decl, rel: str, py: PyIndex) -> list[dict]:
     other places (a parameter name is part of the function's interface)."""
     fn = d.fn
     lo, hi = fn.lineno, fn.end_lineno or fn.lineno
-    refs = [{"from": f"{rel}:{ln}", "kind": "in-scope"} for ln in _loads(fn, py).get(d.name, [])]
+    refs = [{"from": f"{rel}:{ln}", "kind": "in-scope"} for ln in _loads(fn).get(d.name, [])]
     if d.decl_type == "variable" and isinstance(d.node, ast.arg):
         callee = fn.name
         if callee == "__init__" and "." in d.container:

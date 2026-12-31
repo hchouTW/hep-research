@@ -114,9 +114,10 @@ class TextIndex:
                 continue
             self.files += 1
             for n, line in enumerate(text.splitlines(), 1):
+                place = (rel, n)  # one object for all tokens of the line: there are millions of them
                 for m in pattern.finditer(line):
                     tok = m.group(0).rstrip(".-")
-                    self.hits.setdefault(tok, []).append((rel, n))
+                    self.hits.setdefault(tok, []).append(place)
 
     def find(self, token: str, exclude=()) -> list[tuple[str, int]]:
         ex = set(exclude)
