@@ -367,8 +367,13 @@ class CommandLine(unittest.TestCase):
             self.assertIn(f"\n{interval}: ", text)
             self.assertIn(f"the {interval} on the difference", text)
             self.assertIn(effect, text)
-        # the effect of seed scores is that of 5% at every level
-        self.assertIn("(5% two-sided, 80% power)", cli("--baseline", 1, 2, 3, "--variant", 2, 3, 5, "--level", 0.999).stdout)
+        for options, interval, effect in (((), "95% interval", "(5% two-sided, 80% power)"),
+                                          (("--level", 0.999), "99.9% interval", "(0.1% two-sided, 80% power)")):
+            text = cli("--baseline", 1, 2, 3, "--variant", 0, 3, 5, *options).stdout
+            self.assertIn(f"\n{interval}: ", text)
+            self.assertIn(f"the {interval} on the difference", text)
+            self.assertIn(f"the smallest effect that a {interval} reliably shows", text)
+            self.assertIn(effect, text)
 
     def test_input_that_contradicts_the_interface_is_refused(self):
         b, v = self.base, self.var
