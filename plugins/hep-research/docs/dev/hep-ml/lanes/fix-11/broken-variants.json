@@ -32,8 +32,7 @@
   "failed": [
    "test_a_density_known_in_closed_form",
    "test_an_event_and_its_copy_of_opposite_weight_change_nothing",
-   "test_numbers_that_are_not_defined_are_null",
-   "test_the_same_numbers_as_the_network_trainer"
+   "test_numbers_that_are_not_defined_are_null"
   ]
  },
  {
@@ -41,7 +40,7 @@
   "file": "skills/hep-ml/assets/bdt_evaluation.py",
   "failed": [
    "test_numbers_that_are_not_defined_are_null",
-   "test_the_same_numbers_as_the_network_trainer"
+   "test_the_same_numbers_as_the_bdt_trainer"
   ]
  },
  {
