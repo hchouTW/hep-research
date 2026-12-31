@@ -425,7 +425,7 @@
   "negative_control_emulates_pre_fix": true,
   "gaps": [
    "the independent oracles judge set_classifier.py; the same rule in the other five scripts rests on behavioural tests, each with a parent record",
-   "the test table_reader.varying has no parent record, because the function is new",
+   "the test of table_reader.varying has no parent record, because the function is new",
    "a float column with a range below 1e-14 of its size, or below 1e-150, counts as constant; a constant with single-precision rounding counts as varying",
    "training_data.py, domain_shift_report.py and generative_report.py have a limit of 1e-12 that the rounding passes from about 200,000 rows on; not repaired by this entry"
   ],

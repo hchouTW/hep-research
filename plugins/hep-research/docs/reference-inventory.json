@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 46,
-   "bytes": 414127,
+   "bytes": 414696,
    "uncited": 0
   },
   "hep-review": {
@@ -4998,7 +4998,7 @@
   {
    "path": "skills/hep-ml/references/ml-analysis-training-and-data.md",
    "owner": "hep-ml",
-   "bytes": 27470,
+   "bytes": 27705,
    "lines": 279,
    "linked_from_skill_md": false,
    "cited_by": [
@@ -5013,7 +5013,7 @@
     "tests/skills/hep_ml/test_pretraining_freeze.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "e01b1d524 2026-12-30"
+   "last_commit": "0a511b184 2026-12-31"
   },
   {
    "path": "skills/hep-ml/references/ml-analysis-validation-and-deployment.md",
@@ -5191,7 +5191,7 @@
   {
    "path": "skills/hep-ml/references/particle-and-jet-architectures.md",
    "owner": "hep-ml",
-   "bytes": 8792,
+   "bytes": 8932,
    "lines": 137,
    "linked_from_skill_md": true,
    "cited_by": [
@@ -5205,7 +5205,7 @@
     "skills/hep-ml/references/transformer-architectures.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "a004d387a 2026-12-30"
+   "last_commit": "0a511b184 2026-12-31"
   },
   {
    "path": "skills/hep-ml/references/performance-memory.md",
@@ -5441,8 +5441,8 @@
   {
    "path": "skills/hep-ml/references/uncertainty-and-calibration.md",
    "owner": "hep-ml",
-   "bytes": 13053,
-   "lines": 166,
+   "bytes": 13247,
+   "lines": 167,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/multisample-pid-and-reference-pdfs.md",
@@ -5464,7 +5464,7 @@
     "hep-detector",
     "hep-statistics"
    ],
-   "last_commit": "9c7a96998 2026-12-30"
+   "last_commit": "0a511b184 2026-12-31"
   },
   {
    "path": "skills/hep-review/references/domains/citations.md",
