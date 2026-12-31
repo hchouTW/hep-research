@@ -295,18 +295,18 @@ class ReferencesWhenIdsAreReused(unittest.TestCase):
 
     def test_a_change_set_without_one_line_is_refused(self):
         """b.py reads the name on lines 3 and 4; a change set that replaces only line 3 must not pass."""
-        rules_surfaces = registries()[1]
+        surfaces = registries()[1]["surfaces"]
         with tempfile.TemporaryDirectory() as td:
             inv = self.inventory(Path(td), (), (3, 4))
-            classify(inv["entities"], {"N1": ["."]}, rules_surfaces)
+            classify(inv["entities"], {"N1": ["."]}, surfaces)
             entity = next(e for e in inv["entities"] if e["name"] == "limit" and e["scope"]["file"] == "b.py")
             change_set = {"entity_id": entity["entity_id"], "contract_level": entity["contract_level"], "proposed": "upper_limit",
                           "source_sha256": {}, "inventory_digests": {}, "replacements": [{"location": "b.py:3"}]}
-            supplied = {s["surface_id"] for s in rules_surfaces}
-            verdict = validate_change_set(change_set, inv["entities"], rules_surfaces, td, supplied)
+            supplied = {s["surface_id"] for s in surfaces}
+            verdict = validate_change_set(change_set, inv["entities"], surfaces, td, supplied)
             self.assertEqual((verdict["status"], verdict["code"]), ("fail", "naming.replacement_missing"), verdict)
             change_set["replacements"].append({"location": "b.py:4"})
-            verdict = validate_change_set(change_set, inv["entities"], rules_surfaces, td, supplied)
+            verdict = validate_change_set(change_set, inv["entities"], surfaces, td, supplied)
             self.assertEqual((verdict["status"], verdict["code"]), ("pass", "naming.change_set_valid"), verdict)
 
 
