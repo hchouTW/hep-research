@@ -1,7 +1,8 @@
 """Lane F1: cell_resample gives the weights of the earlier tree-only function, faster. All data SYNTHETIC.
 
 `tree_only` is the loop of the function before the change; the results must be equal byte for byte, on both routes. Since FIX-11 a cell
-starts with its seed: `seed_first=False` is the released function, which differs only when events lie at one point.
+starts with its seed: `seed_first=False` is the released function, which differs only when events lie at one point. For such samples
+`largest_first` is the reference: every distance, one full sort per cell.
 `exact_cells` is an independent reading of eq. (2.2) of arXiv:2109.07851 with distances in rational arithmetic."""
 import itertools
 import sys
@@ -60,6 +61,26 @@ def tree_only(x, w, metric_scale=None, max_cell=None, seed_first=True):
                "n_negative_after": int(np.sum(w < 0))}, revived
 
 
+def largest_first(x, w, cap=None):
+    """Cells among equal events: the seed, the rest of its point with the largest weight first, then the next points. An event of weight 0 at
+    a shared point is left out. No two points may have the same distance to a third one."""
+    x, w = np.asarray(x, dtype=float), np.asarray(w, dtype=float).copy()
+    cap, unresolved = len(w) if cap is None else cap, 0
+    shared = np.array([np.sum(np.all(x == row, axis=1)) > 1 for row in x])
+    for seed in np.flatnonzero(w < 0):
+        if w[seed] >= 0:
+            continue
+        far = np.sum((x - x[seed]) ** 2, axis=1)
+        order = [i for i in np.lexsort((np.arange(len(w)), -w, far)) if i != seed and (w[i] or not shared[i])]
+        order = np.array([seed, *order])
+        closed = np.flatnonzero(np.cumsum(w[order]) >= 0)
+        size = min(closed[0] + 1 if closed.size else len(w) + 1, cap)
+        unresolved += not (closed.size and closed[0] < cap)
+        cell = order[:size]
+        w[cell] = np.abs(w[cell]) * w[cell].sum() / np.abs(w[cell]).sum()
+    return w, unresolved
+
+
 def exact_cells(x, w):
     points = [[Fraction(float(v)) for v in row] for row in x]
     w = [float(v) for v in w]
@@ -111,14 +132,66 @@ class HepMetricsCellResampleTests(unittest.TestCase):
             self.assert_same_as_before(x, w, max_cell=cap)
 
     def test_same_weights_with_equal_distances(self):
+        """Different points at equal distance: a grid without a repeated event."""
         rng = np.random.default_rng(12)
-        duplicated = np.repeat(rng.normal(size=(300, 12)), 3, axis=0)
-        whole = rng.integers(0, 3, size=(900, 12)).astype(float)
-        for x in (duplicated, duplicated[rng.permutation(900)], whole, np.ones((900, 12)), rng.integers(0, 40, (900, 1))):
+        for d, side in ((1, 900), (2, 30), (10, 2)):
+            x = np.array(list(itertools.product(range(side), repeat=d)), dtype=float)
+            x = x[rng.permutation(len(x))]
             for negative in (0.15, 0.4):
-                w = signed_weights(rng, 900, negative, 0.5)
-                self.assert_same_as_before(x, w)
+                w = signed_weights(rng, len(x), negative, 0.5)
+                want, report, _ = self.assert_same_as_before(x, w)
+                released, released_report, _ = tree_only(x, w, seed_first=False)
+                self.assertEqual((want.tobytes(), report), (released.tobytes(), released_report))
                 self.assert_same_as_before(x, w, max_cell=4)
+
+    def test_equal_events_against_a_full_sort(self):
+        rng = np.random.default_rng(22)
+        for wide in (2, 12):
+            repeated = np.repeat(rng.normal(size=(120, wide)), 5, axis=0)
+            few = np.vstack([rng.normal(size=(590, wide)), np.zeros((10, wide))])  # one shared point among single ones
+            for x in (repeated, repeated[rng.permutation(600)], few, np.ones((600, wide))):
+                for negative, spread in ((0.15, 0.0), (0.4, 0.5), (0.48, 0.0), (0.6, 0.5)):
+                    w = signed_weights(rng, 600, negative, spread)
+                    for cap in (None, 1, 2, 4, 200):
+                        want, unresolved = largest_first(x, w, cap)
+                        for got, report in self.both_routes(x, w, max_cell=cap):
+                            np.testing.assert_allclose(got, want, rtol=1e-9, atol=1e-12)
+                            self.assertEqual(report["cells_still_negative"], unresolved)
+
+    def test_a_limit_of_the_cell_among_equal_events(self):
+        """Two flags and the limit of train_classifier.py, 200: every point has a positive sum, so nothing negative may be left, whatever the
+        number of events. Before, events of weight 0 filled the cells, and 2,209 of 2,907 negative weights stayed."""
+        rng = np.random.default_rng(1)
+        for spread in (0.0, 0.5):
+            x, w = rng.integers(0, 2, (20000, 2)).astype(float), signed_weights(rng, 20000, 0.15, spread)
+            got, report = hm.cell_resample(x, w, max_cell=200)
+            self.assertGreater(got.min(), -1e-12)
+            self.assertEqual(report["cells_still_negative"], 0)
+            self.assertLess(report["max_cell_size"], 20)
+            for point in range(4):
+                rows = x @ [2, 1] == point
+                self.assertGreater(w[rows].sum(), 0)
+                self.assertAlmostEqual(got[rows].sum(), w[rows].sum(), delta=1e-9)
+
+    def test_the_work_grows_with_the_events(self):
+        """The number of events that all cells look at, not the time: for four times the events about four times, not sixteen."""
+        looked_at = []
+        for rows in (5000, 20000):
+            rng, pops = np.random.default_rng(2), []
+            x, w = rng.integers(0, 2, (rows, 2)).astype(float), signed_weights(rng, rows, 0.15, 0.5)
+            with mock.patch.object(hm.heapq, "heappop", side_effect=lambda queue, pop=hm.heapq.heappop, pops=pops: pops.append(1) or pop(queue)):
+                hm.cell_resample(x, w)
+            looked_at.append(len(pops))
+        self.assertGreater(looked_at[0], 500)
+        self.assertLess(looked_at[1], 6 * looked_at[0])
+
+    def test_points_so_near_that_their_distance_is_0(self):
+        """Not equal, but the square of the distance underflows: the tree lists the seed among its neighbours in any order."""
+        x = np.arange(12)[:, None] * 1e-170
+        for seed in range(12):
+            got, report = hm.cell_resample(x, np.where(np.arange(12) == seed, -1.0, 1.0))
+            self.assertEqual(((got < 0).sum(), report["cells_still_negative"]), (0, 0))
+            self.assertAlmostEqual(got.sum(), 10, delta=1e-12)
 
     def test_same_weights_for_scales_offsets_and_float32(self):
         rng = np.random.default_rng(13)
@@ -205,6 +278,17 @@ class HepMetricsCellResampleTests(unittest.TestCase):
                     np.testing.assert_allclose(got, want, rtol=1e-15)
                     self.assertEqual((report["cells"], report["cells_still_negative"], report["n_negative_after"]), (1, 0, 0))
 
+    def test_equation_2_2_among_equal_events(self):
+        """arXiv:2109.07851, eq. (2.2): each weight of the cell becomes |w_i| sum(w) / sum(|w|). At one point the cell is the seed and the
+        largest weights: -1, 3 and -2, 1, 4 and -5, 2, 4 with 1, 1 left over."""
+        for w, cell in (([-1, 3, 1, 1], [0, 1]), ([1, -2, 1, 4], [1, 3]), ([1, 2, 1, 4, -5], [1, 3, 4])):
+            total, absolute = Fraction(sum(w[i] for i in cell)), Fraction(sum(abs(w[i]) for i in cell))
+            want = [float(abs(v) * total / absolute) if i in cell else float(v) for i, v in enumerate(w)]
+            for wide in (1, 9):
+                got, report = hm.cell_resample(np.ones((len(w), wide)), w)
+                np.testing.assert_allclose(got, want, rtol=1e-15)
+                self.assertEqual((report["cells"], report["max_cell_size"]), (1, len(cell)))
+
     def test_no_negative_weight_is_left_among_equal_events(self):
         """The sample of the report: 4 integer features, 15% weights of -1. Before, nearly all of them stayed."""
         rng = np.random.default_rng(0)
@@ -218,7 +302,14 @@ class HepMetricsCellResampleTests(unittest.TestCase):
 
     def test_every_small_sample_at_two_points(self):
         """All 4,096 samples of six events of weight 1 or -1 at two points. The total is kept; no negative weight is left when it is not
-        negative; a point whose neighbours are not needed keeps its sum."""
+        negative; a point whose neighbours are not needed keeps its sum. Negative control: the released function leaves a negative weight
+        in many of them and counts none."""
+        silent = 0
+        for case in itertools.product(((0.0, 1.0), (0.0, -1.0), (1.0, 1.0), (1.0, -1.0)), repeat=4):
+            point, w = np.array(case).T
+            got, report, _ = tree_only(point[:, None], w, seed_first=False)
+            silent += w.sum() >= 0 and got.min() < -0.5 and report["cells_still_negative"] == 0
+        self.assertGreater(silent, 5)
         for wide in (1, 9):
             for case in itertools.product(((0.0, 1.0), (0.0, -1.0), (1.0, 1.0), (1.0, -1.0)), repeat=6):
                 point, w = np.array(case).T

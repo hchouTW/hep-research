@@ -228,6 +228,24 @@ class Events(unittest.TestCase):
         expected = math.sqrt(float(299 * (1 - Fraction(301, 300)) ** 2 + (2 - Fraction(301, 300)) ** 2)) / 900
         self.assertAlmostEqual(found[UNCERTAINTIES[0]] / expected, 1, delta=1e-9)
 
+    def test_a_target_at_a_step_has_no_single_error(self):
+        """Row weights that differ by 1e-10 put the efficiency of the passing group just above or below 1/3 at random, so a repeated choice
+        takes the last row before the step or the first one behind it. The error is null, and the reason names the step."""
+        cuts, silent = [], []
+        for seed in range(40):
+            rng = np.random.default_rng(seed)
+            signal = np.concatenate([rng.uniform(1, 2, 300), rng.uniform(-1, 0, 600)])
+            score, label = np.concatenate([signal, rng.normal(size=400)]), np.repeat([1, 0], [900, 400])
+            weight = np.concatenate([1 + 1e-10 * rng.normal(size=900), np.ones(400)])
+            found = point(score, label, weight, 1 / 3, np.concatenate([np.tile(np.arange(300), 3), np.arange(300, 700)]))
+            cuts.append(found["score_cut"])
+            if found[CHOSEN] is None:
+                silent += found["limitations"]
+        self.assertLess(min(cuts), 0)
+        self.assertGreater(max(cuts), 1)
+        self.assertGreater(len(silent), 20)
+        self.assertTrue(all("the target lies at a step" in text for text in silent), silent)
+
     def test_equal_keys_get_one_number(self):
         self.assertIsNone(bdt_evaluation.event_units(np, ["5", "9", "7"]))
         self.assertEqual(bdt_evaluation.event_units(np, ["7", "9", "7", "8"]).tolist(), [0, 1, 0, 2])
@@ -746,21 +764,21 @@ class RegressionWithNegativeWeights(unittest.TestCase):
                           "energy": 2 * x + rng.normal(0, 0.1, 1500) + shift * negative}
                 code, out, run = train(folder, events, f"shift{shift:g}", label="energy", task="regression", objective="rmse", working_point_efficiencies=[])
                 self.assertEqual(code, 0, out)
-                self.assertFalse([w for w in out["warnings"] if "the classifier learns" in w])
-                self.assertEqual(len([w for w in out["warnings"] if "the regression learns" in w and w.endswith("evaluation uses the signed weights")]), 1)
-                summary = json.loads((run / "run_summary.json").read_text())
-                self.assertEqual(summary["weights"]["evaluation"]["weights"], "signed physical weights")
                 with open(run / "scores.csv", newline="") as handle:
                     score = np.array([float(row["prediction"]) for row in csv.DictReader(handle)])
                 residual = score - events["energy"]
                 reported, signed = out["metrics"]["test"], np.average(residual, weights=events["w"])
-                self.assertEqual(reported["mean_bias"], reported["mean_bias_signed_weights"])
                 self.assertAlmostEqual(reported["mean_bias"], signed, delta=1e-5)
-                self.assertIn("signed physical weights", reported["evaluated_on"])
                 square = np.average(residual ** 2, weights=events["w"])
                 self.assertEqual(reported["rmse"] is None, bool(square < 0))
                 if square >= 0:
                     self.assertAlmostEqual(reported["rmse"], math.sqrt(square), delta=1e-5)
+                self.assertEqual(reported["mean_bias"], reported["mean_bias_signed_weights"])
+                self.assertFalse([w for w in out["warnings"] if "the classifier learns" in w])
+                self.assertEqual(len([w for w in out["warnings"] if "the regression learns" in w and w.endswith("evaluation uses the signed weights")]), 1)
+                summary = json.loads((run / "run_summary.json").read_text())
+                self.assertEqual(summary["weights"]["evaluation"]["weights"], "signed physical weights")
+                self.assertIn("signed physical weights", reported["evaluated_on"])
                 named = [w for w in out["warnings"] if "(mean_bias)" in w]
                 self.assertEqual(len(named), 1 if shift else 0, out["warnings"])
                 if shift:
@@ -882,6 +900,18 @@ class SignedRegressionMetrics(unittest.TestCase):
         self.assertGreater(undefined, 100)
         self.assertLess(agree, 5)  # one of them has no negative sign
 
+    def test_the_warning_of_a_noisy_choice(self):
+        """500 validation events: with 45% weights of -1 they count as 5, with 20% as 180. Without negative weights there is no warning."""
+        def warning(negative, regression=True, rows=500):
+            fold = np.arange(rows) // 100 % 2
+            state = {"np": np, "w": np.where(np.arange(rows) % 100 < negative, -1.0, 1.0), "regression": regression, "fold": fold, "n_folds": 2,
+                     "validation_rows": [fold == 1, fold == 0], "used_in_training": np.ones(rows, dtype=bool)}
+            return bdt_evaluation.noisy_choice_warning(state)
+        self.assertIn("500 validation events count as 5 effective ones", warning(45))
+        self.assertIsNone(warning(20))
+        self.assertIsNone(warning(45, regression=False))
+        self.assertIsNone(warning(0, rows=20))
+
     def test_the_selection_uses_the_signed_weights(self):
         """Two constant predictions: the signed mean of the target is 0, the mean with |w| is 1."""
         y = np.array([0.0] * 60 + [2.0] * 20 + [2.0] * 20)
@@ -917,7 +947,8 @@ class SignedRegressionMetrics(unittest.TestCase):
             json.loads((run / "run_summary.json").read_text(), parse_constant=self.fail)
             code, out, _ = train(folder, events, "two", hyperparameters={"max_depth": [2, 3], "learning_rate": [0.3], "n_estimators": [10]}, **common)
             self.assertEqual((code, out["status"]), (2, "rejected"))
-            self.assertIn("negative mean square", out["error"])
+            self.assertIn("the mean square is negative", out["error"])
+            self.assertIn("a run with one hyperparameter point works", out["error"])
 
 
 @unittest.skipUnless(HAS_NUMPY, "numpy not installed")

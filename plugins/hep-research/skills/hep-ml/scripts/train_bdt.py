@@ -74,7 +74,8 @@ Method:
            undefined and is then null, with a warning: every metric when the weights have no positive sum, an RMSE when the mean square is
            negative, a response or resolution in a bin with too few effective events. A quantile is the middle between the first and
            the last crossing of the cumulative weight, as in train_classifier.py. mean_bias_signed_weights repeats mean_bias.
-           A hyperparameter point with an undefined validation RMSE is not chosen. The Kolmogorov distance of the residuals uses |weight|.
+           A hyperparameter point with an undefined validation RMSE is not chosen; when no point has one, only a run with one point works.
+           A warning says when the choice is noisy (fewer than 100 effective validation events, (sum w)^2 / sum w^2, added over the folds). The Kolmogorov distance of the residuals uses |weight|.
            A warning gives the mean bias with |weight| when it differs by more than 3 standard deviations; with about 10 or fewer
            events of negative weight it can miss any difference, because the error holds the fluctuation of their number.
            The test folds give the RMSE, the mean bias and the ml-artifact regression checks: response (median of

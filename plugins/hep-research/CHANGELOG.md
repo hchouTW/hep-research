@@ -8,9 +8,10 @@ Software checks establish contract consistency only, not physical validity.
 **hep-ml:**
 - **sci-fix** `train_bdt.py`, regression with negative weights: the selection, RMSE, mean bias, response, resolution and outliers used |w|; they use the signed weights now, and a number that these do
   not define is null, with a warning. Read earlier numbers as those of another mixture of events, and run again. A choice among hyperparameter points can change; with several points and no defined validation RMSE the run is refused.
-- **sci-fix** `hep_metrics.cell_resample` (`--negative-weights resample` of `train_bdt.py` and `train_classifier.py`): with several events at one point, negative weights stayed and `cells_still_negative` was 0. A cell starts
-  with its own event now. Train again when the features have few values. Samples without equal events do not change.
+- **sci-fix** `hep_metrics.cell_resample` (`--negative-weights resample` of `train_bdt.py` and `train_classifier.py`): with several events at one point (integer features, flags), negative weights stayed and `cells_still_negative` was
+  0. A cell starts with its own event now, takes the largest weights of its point first, and leaves out events of weight 0 there, also below `--resample-max-cell`. Train again when `n_negative` was above 0. Samples without equal events do not change.
 - **sci-fix** `train_bdt.py`, working points: when the same share of the rows of every signal event passes, `background_efficiency_uncertainty_chosen_cut` was null for most numbers of rows per event (3, 7) and right for others (2).
+- **feat** `train_bdt.py`, regression: a warning when the choice of the hyperparameter point by the signed RMSE is noisy (fewer than 100 effective validation events).
 
 ## 0.101.0 (2026-12-31)
 

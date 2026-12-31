@@ -26,7 +26,7 @@ from pathlib import Path
 _ASSETS = Path(__file__).resolve().parent
 if str(_ASSETS) not in sys.path:
     sys.path.insert(0, str(_ASSETS))
-from bdt_evaluation import validation_objective  # noqa: E402
+from bdt_evaluation import noisy_choice_warning, validation_objective  # noqa: E402
 from bdt_folds import fold_parts  # noqa: E402
 from bdt_inputs import InputError, Stop, need  # noqa: E402
 from bdt_records import leftover_files  # noqa: E402
@@ -385,10 +385,17 @@ def train_and_select(args, state: dict) -> None:
     if state["regression"] and len(grid) == 1 and not math.isfinite(objective[0]):  # nothing to choose, so nothing to refuse
         state["warnings"].append("the validation RMSE is not defined with the signed weights (no net weight, or a negative mean square); with "
                                  "one hyperparameter point nothing depends on it")
+    elif state["regression"] and not any(math.isfinite(o) for o in objective):
+        raise InputError("no hyperparameter point has a defined validation RMSE with the signed weights, so there is nothing to choose by. "
+                         "Either the validation parts have no net weight: use more events, a larger validation_fraction or fewer folds. Or the "
+                         "mean square is negative, because the events with negative weights have larger residuals: more events need not "
+                         "help. In both cases a run with one hyperparameter point works")
     elif not any(math.isfinite(o) for o in objective):
         raise InputError("no hyperparameter point has a finite validation objective (validation parts without "
-                         "net weight or separable events, or a negative mean square with signed weights); raise validation_fraction, "
+                         "net weight or separable events); raise validation_fraction, "
                          "use fewer folds or more events")
+    if len(grid) > 1 and (warning := noisy_choice_warning(state)):
+        state["warnings"].append(warning)
     accept_models(state, grid, [o if math.isfinite(o) else None for o in objective], best, best_models)
 
 

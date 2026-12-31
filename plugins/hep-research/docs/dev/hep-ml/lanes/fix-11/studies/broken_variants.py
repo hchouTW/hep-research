@@ -36,6 +36,13 @@ VARIANTS = [
     ("the seed stands twice", METRICS, "np.concatenate(([seed], idx[idx != seed]))", "np.concatenate(([seed], idx))", CELLS),
     ("equal distances count as proven", METRICS, "np.all(np.diff(square) > 1e-12 * square[1:] + 1e-290)", "True", CELLS),
     ("open cells are not counted", METRICS, "unresolved += not resolved", "unresolved += 0", CELLS),
+    ("weight 0 takes a place at a shared point", METRICS, "if weight or self.start[point + 1] - self.start[point] == 1:", "if True:", CELLS),
+    ("the smallest weight first", METRICS, "queue = [(-v, i) for", "queue = [(v, i) for", CELLS),
+    ("events of a cell do not come back", METRICS, "                shared.give_back(cell)", "                pass", CELLS),
+    ("entries that are out of date count", METRICS, "if event in taken or -weight != self.w[event]:", "if event in taken:", CELLS),
+    ("the blocks order points that tie", METRICS, "proven = apart[:-1] & apart[1:] & (", "proven = apart[:-1] | True & (", CELLS),
+    ("equal events are not looked for", METRICS, "(equal := _equal_events(z)) is not None", "(equal := None) is not None", CELLS),
+    ("no warning of a noisy choice", EVALUATION, "or effective >= CHOICE_NEFF", "or True", SIGNED),
     ("a signal error of 1e-18 is an error", EVALUATION, "if signal_sigma <= ROUNDING * math", "if signal_sigma <= 0 * math", "test_bdt_evaluation.Events"),
     ("a small signal error is rounding", EVALUATION, "if signal_sigma <= ROUNDING * math", "if signal_sigma <= 0.1 * math", "test_bdt_evaluation.Events"),
 ]

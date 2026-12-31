@@ -21,6 +21,7 @@ from core.stats._poisson import asimov_q0_counting  # noqa: E402  the shared Asi
 ASIMOV_NEFF_WARNING = 10  # effective background entries above the best cut
 WORKING_POINT_NEFF = 10  # [Proposal] effective entries of each part of a class that the uncertainty of an efficiency needs
 CHOICES = 101  # signal efficiencies, at the quantiles of a normal distribution, for which the choice of a cut is repeated
+CHOICE_NEFF = 100  # [Proposal] effective validation events below which the choice by a signed RMSE is called noisy
 SAME_CUT = 0.42  # [Proposal] chance that two of these choices give the same cut, above which the uncertainty of a chosen cut is null
 BIAS_DIFFERENCE = 3.0  # [Proposal] standard deviations between the mean bias with signed and with |w| weights from which a warning names both
 SIGNED_DEFINITION = ("signed weights; with negative weights the cumulative weight can cross a quantile more than once: then the middle between the "
@@ -276,6 +277,18 @@ def validation_objective(state: dict, k: int, predictions) -> float:
     return best_asimov(np, predictions, y, w, float(cfg["asimov_scale"]), cfg.get("asimov_min_background_neff"))
 
 
+def noisy_choice_warning(state: dict) -> str | None:
+    """Rule: a regression with negative weights in the validation parts, whose effective events, added over the folds, are fewer than
+    CHOICE_NEFF. The mean square is then a difference of two sums of almost the same size."""
+    np, parts = state["np"], [state["w"][fold_parts(state, k)["validation"]] for k in range(state["n_folds"])]
+    effective = sum(n_eff(np, _scaled(np, w)) for w in parts)
+    if not state["regression"] or not any((w < 0).any() for w in parts) or effective >= CHOICE_NEFF:
+        return None
+    return (f"the choice of the hyperparameter point by the signed validation RMSE is noisy: with the negative weights the {sum(map(len, parts))} "
+            f"validation events count as {effective:.3g} effective ones, (sum w)^2 / sum w^2 (limit {CHOICE_NEFF}). Use more events or a larger "
+            "validation_fraction, or fix the point beforehand and give one")
+
+
 def signed_mean_bias(np, residual, w) -> float | None:
     """The mean bias with the signed weights, which describe the physical distribution; None when their sum is not positive."""
     w = _scaled(np, w)
@@ -466,8 +479,9 @@ def _uncertainties(np, score, y, w, unit, cut, target, chosen_at) -> dict:
         choice = _repeated_choice(np, chosen_at, target, signal_sigma)
         if choice["same_cut"] > SAME_CUT:
             reasons.append(f"chosen cut: two repeated choices give the same cut with a chance of {choice['same_cut']:.2f} (limit "
-                           f"{SAME_CUT:.2f}), because many signal rows share a score or one has a large weight; the choice jumps "
-                           "between a few cuts, which one standard deviation does not describe")
+                           f"{SAME_CUT:.2f}), because many signal rows share a score, one has a large weight, or the target lies at "
+                           "a step where the same share of nearly every signal event passes; the choice jumps between a few cuts, "
+                           "which one standard deviation does not describe")
         else:
             chosen = _chosen_cut_uncertainty(np, score, y, w, unit, cut, signal_sigma, choice, s["influence"], b["influence"])
     efficiency, passing = b["efficiency"], b["parts"]["passing"]

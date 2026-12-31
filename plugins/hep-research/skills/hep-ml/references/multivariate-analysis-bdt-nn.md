@@ -166,6 +166,16 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
   a bin with too few effective events. Only the overtraining distance and the mass sculpting use |w|. A warning names the mean bias with |w| when it differs beyond the statistical
   precision; with about 10 or fewer events of negative weight it can miss any difference, because their number itself fluctuates. The run records the negative fraction and sum and keeps training and physical weights
   apart. `resample` keeps positive weights without |w| (see "Resampled training weights and user-supplied folds").
+  **The choice of a regression point by the signed RMSE is noisy with many negative weights,** because n_eff = (Σw)² / Σw² of the validation events gets small. In 1,000 toys with
+  three models of residual spread 1, 1.05 and 1.20 (weights ±1, the same residuals for all events) the best one was chosen in:
+
+  | Validation events | 20% negative | 35% | 45% |
+  |---|---|---|---|
+  | 500 | 98% (n_eff 180) | 83% (45) | 49% (5) |
+  | 5,000 | 100% (1,800) | 100% (450) | 85% (50) |
+
+  The output warns below n_eff = 100, added over the folds. |w| chooses more steadily, but for another mixture of events. Use more events, or fix the point
+  beforehand, for example on a sample without negative weights.
 - **Scale of the training weights.** Both backends compare weight sums with absolute limits (XGBoost `min_child_weight`,
   default 1; scikit-learn a fixed summed hessian of 10^-3), so small physical weights would stop every split. The
   training weights of each fold are therefore divided by their mean |w| (`training_weight_scale: mean-one`, the

@@ -36,6 +36,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
 
 import argparse
 import csv
+import heapq
 import json
 import math
 import sys
@@ -380,6 +381,86 @@ def _cell_from_tree(tree, z, seed, w, cap):
         k *= 2
 
 
+def _equal_events(z):
+    """(points, number of the point of each event) when events of the finite sample z lie at one point, else None."""
+    n = len(z)
+    if not z.size or not np.isfinite(z).all() or any(len(np.unique(column)) == n for column in z.T):
+        return None
+    order = np.lexsort(z.T)
+    first = np.append(True, np.any(z[order[1:]] != z[order[:-1]], axis=1))
+    if first.all():
+        return None
+    number = np.empty(n, dtype=int)
+    number[order] = np.cumsum(first) - 1
+    return z[order[first]], number
+
+
+def _points_in_order(tree, points, point, row):
+    """The numbers of the points, the nearest first: from a result of _neighbour_rows as far as it proves the order, then from the tree."""
+    yield point
+    seen = {point}
+    if row is not None:
+        near, square, bound = row
+        with np.errstate(over="ignore", invalid="ignore"):
+            apart = np.append(True, np.diff(square) > 1e-12 * square[1:] + 1e-290)  # as in _cell_from_row
+            proven = apart[:-1] & apart[1:] & (square[1:] * (1 + 1e-12) + 1e-290 < bound)
+        for other in near[:len(proven) if proven.all() else np.argmin(proven)].tolist():
+            if other not in seen:
+                seen.add(other)
+                yield other
+    k = 4
+    while len(seen) < len(points):
+        k = min(2 * k, len(points))
+        for other in np.atleast_1d(tree.query(points[point], k=k)[1]).tolist():
+            if other not in seen:
+                seen.add(other)
+                yield other
+
+
+class _SharedPoints:
+    """Cells of a sample in which events lie at one point. All events of a point are equally near, so their order is free: the largest weight
+    comes first, which closes a cell with the fewest events. An event of weight 0 at a shared point changes no cell and takes no place."""
+
+    def __init__(self, w, number):
+        self.w, self.number, self.queues = w, number, {}
+        self.order, self.start = np.argsort(number, kind="stable"), np.append(0, np.cumsum(np.bincount(number)))
+
+    def queue(self, point):
+        if point not in self.queues:
+            events = self.order[self.start[point]:self.start[point + 1]]
+            queue = [(-v, i) for v, i in zip(self.w[events].tolist(), events.tolist()) if v or len(events) == 1]
+            heapq.heapify(queue)
+            self.queues[point] = queue
+        return self.queues[point]
+
+    def cell(self, seed, points, cap):
+        """(cell, resolved). An entry of a queue is out of date when the event has another weight by now."""
+        if cap < 1:
+            return [], False
+        cell, taken, total = [seed], {seed}, float(self.w[seed])
+        for point in points:
+            queue = self.queue(point)
+            while queue:
+                if len(cell) >= cap:
+                    return cell, False
+                weight, event = heapq.heappop(queue)
+                if event in taken or -weight != self.w[event]:
+                    continue
+                cell.append(event)
+                taken.add(event)
+                total -= weight
+                if total >= 0:
+                    return cell, True
+        return cell, False
+
+    def give_back(self, cell):
+        """The events of a cell with their new weights."""
+        for event, weight in zip(cell, self.w[cell].tolist()):
+            point = self.number[event]
+            if weight or self.start[point + 1] - self.start[point] == 1:
+                heapq.heappush(self.queues[point], (-weight, event))
+
+
 def _blocks_are_faster(tree, z, seeds, rows):
     """Time a few seeds both ways. The answer changes the time of cell_resample, never its result."""
     probe = seeds[:: max(1, len(seeds) // 8)][:8]
@@ -402,8 +483,10 @@ def cell_resample(x, w, metric_scale=None, max_cell=None):
     The distance here is in the model's (standardized) input features; the paper defines a phase-space distance on
     physics objects. Choose features in which nearby events are experimentally indistinguishable.
 
-    Seeds are taken in row order. A cell starts with its seed, also when other events lie at the same point; among other
-    events at equal distance the order is that of SciPy's k-d tree. In the report, cells_still_negative counts the cells
+    Seeds are taken in row order. A cell starts with its seed. When events lie at one point (integer features, flags,
+    repeated events) those of the same point follow, the largest weight first, then those of the next point; an event that has
+    weight 0 already takes no place in max_cell there. Different points at equal distance have the order of SciPy's k-d tree.
+    In the report, cells_still_negative counts the cells
     whose sum stayed negative (max_cell, or a sample with a negative sum), n_negative_after the events below zero at the
     end, also those that only rounding puts there.
 
@@ -418,30 +501,42 @@ def cell_resample(x, w, metric_scale=None, max_cell=None):
     if x.ndim != 2 or len(x) != len(w):
         raise ValueError("x must be (n, d) and w length n")
     z = x / (np.asarray(metric_scale, dtype=float) if metric_scale is not None else 1.0)
+    n, shared, number = len(w), None, None
+    if (w < 0).any() and (equal := _equal_events(z)) is not None:
+        z, number = equal
+        shared = _SharedPoints(w, number)
     tree = cKDTree(z)
-    n = len(w)
     cap = n if max_cell is None else int(max_cell)
     sizes, unresolved = [], 0
     seeds = np.flatnonzero(w < 0)
     rows = None
     if z.shape[1] > 8 and len(seeds) and cap >= 1:  # up to 8 features the tree is faster
         rows = _neighbour_rows(z)
-        if rows and not _blocks_are_faster(tree, z, seeds, rows):
+        if rows and not _blocks_are_faster(tree, z, seeds if shared is None else number[seeds], rows):
             rows = None
-    block = min(256, max(1, 2 ** 24 // max(n, 1)))  # at most 128 MB of products at once
+    block = min(256, max(1, 2 ** 24 // max(len(z), 1)))  # at most 128 MB of products at once
     for start in range(0, len(seeds), block):
         chunk = seeds[start:start + block]
         pending = chunk[w[chunk] < 0]
+        if shared and rows:  # a cell needs other points only when the sum of its own is negative
+            pending = np.unique(number[pending])
+            pending = pending[np.bincount(number, weights=w)[pending] < 0]
         known = dict(zip(pending, rows(pending))) if rows and len(pending) else {}
         for seed in chunk:
             if w[seed] >= 0:
                 continue  # absorbed by an earlier cell
-            found = _cell_from_row(known[seed], w, cap) if seed in known else None
-            cell, resolved = found or _cell_from_tree(tree, z, seed, w, cap)
+            if shared:
+                point = int(number[seed])
+                cell, resolved = shared.cell(int(seed), _points_in_order(tree, z, point, known.get(point)), cap)
+            else:
+                found = _cell_from_row(known[seed], w, cap) if seed in known else None
+                cell, resolved = found or _cell_from_tree(tree, z, seed, w, cap)
             unresolved += not resolved
             total, absolute = w[cell].sum(), np.abs(w[cell]).sum()
             if absolute > 0:
                 w[cell] = np.abs(w[cell]) * total / absolute
+            if shared:
+                shared.give_back(cell)
             sizes.append(len(cell))
     return w, {"method": "cell resampling (Andersen & Maier, arXiv:2109.07851, eq. 2.2)",
                "cells": len(sizes), "median_cell_size": float(np.median(sizes)) if sizes else 0.0,
