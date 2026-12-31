@@ -5,7 +5,7 @@
  "hash_algorithm": "sha256",
  "path_order": "UTF-8 bytes, ascending",
  "file_count": 3609,
- "digest": "2eead4daf748483632e8962bc36fb85c5c2b8cfb9842f8c19ec849c5e121fa30",
+ "digest": "8328e1da69e5d27fcaccef03eef1c5e23c722221440c5a6b9722a07a9bb26084",
  "files": [
   {
    "path": ".claude-plugin/plugin.json",
@@ -33,8 +33,8 @@
   },
   {
    "path": "CHANGELOG.md",
-   "sha256": "a0f9cdac3d9fa4ee90820a78e39c22729b13d4711d7198ef3c4dde85198e99ad",
-   "size": 1284646,
+   "sha256": "65c04fcfd134883424b38aefab2d6ec15c3929c4c7af696008944780dace2a05",
+   "size": 1286899,
    "mode": "100644"
   },
   {
@@ -51,8 +51,8 @@
   },
   {
    "path": "VALIDATION.md",
-   "sha256": "50a73d91d7e612a8abe103b382ba1ce7e43b1ef66cd2a731744568b41d00c696",
-   "size": 1176492,
+   "sha256": "008fae4ea92df73883c7e600d6a8d677fb39a8484a40ad4bbb8ca66635ee1eb3",
+   "size": 1180896,
    "mode": "100644"
   },
   {
@@ -1917,14 +1917,14 @@
   },
   {
    "path": "adapters/root-uproot/assets/pyroot_rdf_cutflow_analysis.py",
-   "sha256": "9f2e29eef0ae37ca4962a41c69276f5bf814da2b2b3f3352f2f7d1c6287cded9",
-   "size": 2841,
+   "sha256": "fab563966a7f6025c24ce05d9c44ce98fddc682049af6fb447939bf6ba1bf5d2",
+   "size": 3319,
    "mode": "100644"
   },
   {
    "path": "adapters/root-uproot/assets/pyroot_roofit_signal_background.py",
-   "sha256": "304e095e8f98a48b4b8c9fdb5e01a89cd53945edab10fa491a1cb3b273737142",
-   "size": 4724,
+   "sha256": "fc535407631306d1f027434f8479d2dc476e175495b2b1c068cff88ce6a700b7",
+   "size": 5187,
    "mode": "100644"
   },
   {
@@ -6201,13 +6201,13 @@
   },
   {
    "path": "docs/reference-inventory.json",
-   "sha256": "dedac66d5d38ceadac35ab860d2346a8b22f302e6fd239d6e035311d50d4a152",
-   "size": 308721,
+   "sha256": "7495b91eb4567c855a775106abf45626d3992a45dfddea0e4d710d730be1d07c",
+   "size": 308780,
    "mode": "100644"
   },
   {
    "path": "docs/reference-inventory.md",
-   "sha256": "83c87f2da2e2b9a6ec98ae02275c7e39166152b513d52585a2dd2a201079b0b1",
+   "sha256": "e77637eb4d44e046507771121beca34b518afa097d03646e126903ac0ff1927d",
    "size": 42737,
    "mode": "100644"
   },
@@ -15897,8 +15897,8 @@
   },
   {
    "path": "skills/hep-authoring/SKILL.md",
-   "sha256": "90bb33270a4e758fdc1f5c5f3b1a3231dbda431dd3075c798c7fa7e19a04c726",
-   "size": 11516,
+   "sha256": "4107b3e614a712db363f540d55a496c2fde086781006922545fd00634121608e",
+   "size": 11585,
    "mode": "100644"
   },
   {
@@ -16047,8 +16047,8 @@
   },
   {
    "path": "skills/hep-authoring/assets/paper/thesis-skeleton-zh.tex",
-   "sha256": "8b78234cb60f49b5d32227f2b38f5b41da8f1ae26224e6be852198402cd0a2a2",
-   "size": 2550,
+   "sha256": "bc91df0fe81e9f01db0b96be8283f19a6823f9bcd90966936b062ab844b6b612",
+   "size": 3134,
    "mode": "100644"
   },
   {
@@ -16611,8 +16611,8 @@
   },
   {
    "path": "skills/hep-authoring/references/latex-venue-setup.md",
-   "sha256": "121f733a0cc62f6c3183058fd10a009d7af756110c1882024ea906bf3d131fa7",
-   "size": 30418,
+   "sha256": "2ead5bd6d5bb1ef96b81469fe04fe0800176010baddf63bcdc0c8d62e8120fb8",
+   "size": 30615,
    "mode": "100644"
   },
   {
@@ -16809,8 +16809,8 @@
   },
   {
    "path": "skills/hep-authoring/scripts/check_manuscript.py",
-   "sha256": "7bcc7e98c10198f22a94abe2e2a631c3887ab59e96716fca75ddb79cc2b76bbc",
-   "size": 52183,
+   "sha256": "84c1b3646f7229a52dc62d6cfd5abe1b7377b0c9c02a061bfd6664f8eb14cfe1",
+   "size": 52230,
    "mode": "100644"
   },
   {
@@ -16851,8 +16851,8 @@
   },
   {
    "path": "skills/hep-authoring/scripts/communication_lib/claims.py",
-   "sha256": "15b171c324e0a3be59e15eabb54e54b5530c16ecaf51615418ff786825d1f9e1",
-   "size": 31000,
+   "sha256": "9a5992555774c3799d71e2462e9948069a1904f31c08787751428794920cc23c",
+   "size": 32188,
    "mode": "100644"
   },
   {
@@ -19977,8 +19977,8 @@
   },
   {
    "path": "skills/hep-ml/scripts/weak_supervision_tests.py",
-   "sha256": "2c79057552f5bc8fb928b65849591d0c5692e603ec0516a0a9b5faad46845b8e",
-   "size": 75400,
+   "sha256": "c1bde1935fc0072ccfea6d68d4e3e86ad9a4444d499bf1b1c02e05855c5807ac",
+   "size": 76140,
    "mode": "100644"
   },
   {
@@ -21561,8 +21561,8 @@
   },
   {
    "path": "tools/optional_modules.json",
-   "sha256": "a4af92dc5086a3377cc3162a7f753fc52123e40f9d2b02b0f05e52e1d33b7a18",
-   "size": 6601,
+   "sha256": "06b2bab95d2c85efb77187d97ab58954e1b0fcfb011d383d7232b1f052de8bc6",
+   "size": 6769,
    "mode": "100644"
   },
   {
