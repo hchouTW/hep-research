@@ -39,3 +39,11 @@ Asked: stage 2 did not clearly show the problem (18 main results of three report
 Answer, quoted: "finish without the paid evaluation, integrate the texts"
 
 Effect: evaluation level `none`; stages 3 to 5 are left out; the text may be called "guidance, not evaluated". The next gate is G3, answered by the maintainer. This answer allows no push, pull request, merge or paid run.
+
+## G3, 2026-12-31
+
+Answer, quoted: "accept the texts" (before it: "auto continue")
+
+State when given: the evidence of stage 2 and the first look had been sent; the integrated text (50708ea3b) had passed the tool checks; its full test suite and its review were still running. Findings of these are fixed and reported before G4. No package was named: Phase B is the fix of the thousands separator alone; all packages are "not measured".
+
+This answer allows no push, pull request, merge or paid run.
