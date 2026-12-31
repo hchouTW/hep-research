@@ -274,6 +274,8 @@ Oracle rules:
   job is an early warning for new PyTorch releases: when it passes on a newer one, bump the `torch-backend` pins.
 
 Record each correction in `docs/evidence/sci-fixes.json` and in `VALIDATION.md` with one row per evidence test.
+The ledger is written without indentation (`json.dumps(ledger, indent=0, ensure_ascii=False)` and a line end), so that it stays below the
+2 MiB that `tools/check_packaging.py` allows for a file; `git diff -w` shows the changed records.
 The ledger entry carries the D axis as data: `commits` (`parent`, `fix`, `follow_up`: full 40-character hashes),
 `parent_records` (`test` as file::Class::method; `parent` fail, pass, error or skip; `fix`; `failure` assertion,
 error or null; `env`; `adapted_parent`, with `adaptation` only when true, `adds new modules` or `guards an import`;

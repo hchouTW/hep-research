@@ -1,0 +1,77 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-234",
+ "published": "2026-12-31T00:00:00Z",
+ "modified": "2026-12-31T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "CONSTANT-COLUMN-MANY-ROWS"
+ ],
+ "summary": "With about 100,000 training rows or more the network trainer took some constant features for varying ones and divided them by a rounding error.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/assets/train_classifier.py",
+    "skills/hep-ml/assets/training_data.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.10.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "fd637dcc8b5469e1e5fd882e1b61e42c5fc216db",
+    "introduced_basis": "the trainer existed before; this release brought the limit of 1e-12; the code stands in training_data.py since 0.101.0",
+    "fixed_commit": "215d2e55537cb1f00b6c4133a4353bedcd96e5c4"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-ml/scripts/generative_report.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.101.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "8ecfbdd8c58081109f142334f6a880ae1f9d5847",
+    "introduced_basis": "the first release with this code",
+    "fixed_commit": "215d2e55537cb1f00b6c4133a4353bedcd96e5c4"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "preprocessing (standardize) and scores of a model of train_classifier.py",
+   "the Frechet and kernel distances of generative_report.py"
+  ],
+  "bias": "a new event with 1.1 times the constant is moved to 5e9 to 5e10 and one that differs by single precision only to 1e3 to 2e4; its score means nothing. The distances of generative_report.py can be large for equal samples (3e6 instead of 2e-6)",
+  "trigger": "a constant feature beside at least one other: seen for 100000.1 from 100,000 training rows on, for 91.2 from 150,000 and for 0.1 with a million; the number depends on the digits and the processor"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/assets/train_classifier.py",
+    "skills/hep-ml/assets/training_data.py",
+    "skills/hep-ml/scripts/generative_report.py"
+   ],
+   "how_to_recognize": "the repaired inference.py names such features of a stored model; by hand: the smallest and the largest training value are equal, or a stored std is below 1e-9 of the mean and not exactly 1"
+  }
+ },
+ "remedy": "Remove the constant feature and train again. Another std in the checkpoint does not repair the model.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/215d2e55537cb1f00b6c4133a4353bedcd96e5c4"
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-232",
+ "published": "2026-12-31T00:00:00Z",
+ "modified": "2026-12-31T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "SEED-SCORES-EQUAL-UP-TO-ROUNDING"
+ ],
+ "summary": "The model comparison called a variant better or worse when the scores of all seeds differed by the same rounding error only.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/compare_model_runs.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the first release with this code",
+    "fixed_commit": "0deb04584361c064607352441d58bc06f398f08a"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "verdict, mean difference, its interval and the best-of-N difference for scores per seed"
+  ],
+  "bias": "a difference is reported where there is none",
+  "trigger": "all seeds have the same rounding difference, such as 0.3 and 0.1 + 0.2"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/compare_model_runs.py"
+   ],
+   "how_to_recognize": "a mean difference and an interval of 1e-16 or less with the verdict better or worse"
+  }
+ },
+ "remedy": "Read such a result as no difference.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/0deb04584361c064607352441d58bc06f398f08a"
+ ]
+}

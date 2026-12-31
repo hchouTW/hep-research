@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-230",
+ "published": "2026-12-31T00:00:00Z",
+ "modified": "2026-12-31T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "SEED-DETECTABLE-EFFECT-LEVEL"
+ ],
+ "summary": "The detectable effect that the model comparison reports for scores per seed was that of a 95% interval at every --level.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/compare_model_runs.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.3.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "351029c0bfdd9c1ae90596a4de0d42f435303f7e",
+    "introduced_basis": "the first release with this code",
+    "fixed_commit": "0deb04584361c064607352441d58bc06f398f08a"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "detectable effect for scores per seed and the sentence that names it"
+  ],
+  "bias": "too small above 0.95 and too large below; since 0.10.0 by 2.2 at 0.99, 7 at 0.999 and 2.0 at 0.8 for 3 seeds, and by 1.2, 1.5 and 1.3 for 20 seeds; not measured for 0.3.0 to 0.9.x with fewer than 10 seeds",
+  "trigger": "scores per seed and a --level other than 0.95. The interval, the verdict and the default level are not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/compare_model_runs.py"
+   ],
+   "how_to_recognize": "an output with a level other than 0.95 whose text on the detectable effect says '5% two-sided'"
+  }
+ },
+ "remedy": "Repeat the comparison, or read the effect as that of a 95% interval.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/0deb04584361c064607352441d58bc06f398f08a"
+ ]
+}

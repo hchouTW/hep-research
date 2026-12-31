@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-231",
+ "published": "2026-12-31T00:00:00Z",
+ "modified": "2026-12-31T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "EVENT-DETECTABLE-EFFECT-LEVEL"
+ ],
+ "summary": "The detectable effect that the model comparison reports for scores per event was that of a 95% interval at every --level.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/compare_model_runs.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.98.0"
+      },
+      {
+       "fixed": "0.101.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "d71c79411d5996f19b7cab813e32832c61dc3e0e",
+    "introduced_basis": "the script existed before; this release brought the scores per event",
+    "fixed_commit": "09a47b23edbfb18723e4cac2eda8d0737628229e",
+    "fixed_basis": "released in 0.101.0 (PR #555)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "detectable effect for scores per event and the sentence that names it"
+  ],
+  "bias": "too small above 0.95 and too large below: 2.907 standard errors at every level in an example with 27 degrees of freedom, where 2.169 (0.8), 3.626 (0.99) and 4.545 (0.999) are right",
+  "trigger": "scores per event and a --level other than 0.95. The interval, the verdict and the default level are not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/compare_model_runs.py"
+   ],
+   "how_to_recognize": "an output with scores per event and a level other than 0.95 whose text on the detectable effect says '5% two-sided'"
+  }
+ },
+ "remedy": "Repeat the comparison with 0.101.0 or later.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/09a47b23edbfb18723e4cac2eda8d0737628229e"
+ ]
+}

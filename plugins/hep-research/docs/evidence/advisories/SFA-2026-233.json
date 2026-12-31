@@ -1,0 +1,121 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-233",
+ "published": "2026-12-31T00:00:00Z",
+ "modified": "2026-12-31T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "CONSTANT-COLUMN-LAST-DIGIT"
+ ],
+ "summary": "Whether a column is constant depended on the rounding error of its standard deviation, so a constant feature could be divided by about 1e-17.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/assets/set_classifier.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.6.17"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "fc0637e2cd693d1963871d7de48ea03f594a743e",
+    "introduced_basis": "the first release with this asset (in a skill folder that has another name now)",
+    "fixed_commit": "002f9b50c052d9d0df60c72de0f1a15e341804b3"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-ml/scripts/omnifold_train.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.101.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "765bd36ee077015fbde81fe45460b8b7e47317c5",
+    "introduced_basis": "the first release with this code",
+    "fixed_commit": "002f9b50c052d9d0df60c72de0f1a15e341804b3"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-ml/assets/train_classifier.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.101.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "5e0b250ba88ea15a779f09fd3668fcd6198c3aaf",
+    "introduced_basis": "the file existed before; this release brought --protected-column",
+    "fixed_commit": "002f9b50c052d9d0df60c72de0f1a15e341804b3"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-ml/assets/waveform_regressor.py",
+    "skills/hep-ml/scripts/score_systematics.py",
+    "skills/hep-ml/scripts/correct_inputs.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.101.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_basis": "the first release with this code",
+    "fixed_commit": "002f9b50c052d9d0df60c72de0f1a15e341804b3"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "standardization and scores of set_classifier.py",
+   "weights of omnifold_train.py with a network",
+   "the checks for constant columns in train_classifier.py --protected-column, waveform_regressor.py, score_systematics.py and correct_inputs.py"
+  ],
+  "bias": "an event with another value than the constant one of the training is moved to about 1e13 (1,000 rows) or 1e10 (a million rows); its score means nothing",
+  "trigger": "a feature that is constant in the training, with a value whose mean is not exact in double precision, and another value later. Nothing is affected when every feature varies"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/assets/set_classifier.py",
+    "skills/hep-ml/assets/train_classifier.py",
+    "skills/hep-ml/assets/waveform_regressor.py",
+    "skills/hep-ml/scripts/correct_inputs.py",
+    "skills/hep-ml/scripts/omnifold_train.py",
+    "skills/hep-ml/scripts/score_systematics.py"
+   ],
+   "how_to_recognize": "set_classifier.py: a std in 'standardization' of the saved model below about 1e-9 of the mean and not exactly 1, for a feature that was constant"
+  }
+ },
+ "remedy": "Train again. Another std in the saved file does not repair the network.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/002f9b50c052d9d0df60c72de0f1a15e341804b3"
+ ]
+}
