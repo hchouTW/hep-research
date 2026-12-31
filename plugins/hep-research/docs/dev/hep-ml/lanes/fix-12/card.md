@@ -19,11 +19,11 @@ equal numbers is 0 or about 1e-15 of their size, depending on their last digit, 
 ## Results
 | Check | Result |
 | --- | --- |
-| Share of 1,000 toys in which the reported effect is found; 3, 5, 9 seeds; levels 0.68 to 0.999 | before 3% to 100%, now 77% to 83% (`studies/level-before.jsonl`, `level-after.jsonl`) |
+| Share of 1,000 toys in which the reported effect is found; 3, 5, 9 seeds; levels 0.68 to 0.999 | before 3% to 100%, now 77% to 83% (`studies/level-before.json`, `level-after.json`) |
 | The same with 10 to 40 seeds | before 32% to 99%, now 78% to 91%; 80% to 90% at the default level, as before |
 | Factors against `scipy.stats.nct` | 2e-3 below 10 seeds (the table has three digits), 1e-4 for the ratio to 95% |
 | B1 | closed by FIX-9: quantiles beyond 1000 are right, a tail below 1e-12 is refused. Nothing to do |
-| Broken variants | 18 of 18 noticed (`broken-variants.jsonl`) |
+| Broken variants | 18 of 18 noticed (`broken-variants.json`) |
 
 ## Part B, place by place
 | Place | Finding |
