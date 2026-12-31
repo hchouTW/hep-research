@@ -13061,7 +13061,7 @@ The gates of the complete branch (step T8) and those after the merge (step T10) 
 - The relocated run of T8 is the job `hostile-paths` (12 legs in round 2): the whole plugin at a path with a space, Chinese characters and links.
 - The ten backend legs ran in round 1 only: PyTorch, BDT and statistics backends, lint, `simreco`, the oldest Python and the release manifests; `backends-complete` passed. Between the two commits only tests and records changed.
 - After c38d90843 only the review fields of the ledger and texts changed; the rehearsal was not repeated for them.
-- **Not covered by the rehearsal:** the extra `hepdata`, `optional-root`, `pdg-cross-check`, macOS, Windows, `hostile-units`, the `optional-selection` of a push, coffea, ArviZ and shellcheck. GPU, fp16, ONNX and TMVA were never run, see "Not run".
+- **Not covered by the rehearsal:** the extra `hepdata`, `optional-root`, `pdg-cross-check`, macOS, Windows, `hostile-units`, the `optional-selection` of a push, coffea, ArviZ and shellcheck. ONNX and TMVA were never run, see "Not run"; GPU and fp16: HEP-ML-GPU-RUN.
 
 ### What was checked
 
@@ -13134,18 +13134,60 @@ a spread of z 1.4 times that of the reference (19% of redrawn tests passed for s
 
 ### Not run
 
-- No run on a GPU: `device: cuda` of `train_bdt.py`, and the comparison of the network trainer between CPU and GPU.
+- No training of a BDT on a GPU: `device: cuda` of `train_bdt.py` was refused on the only GPU type that was tried (HEP-ML-GPU-RUN, which also compares the network trainer between CPU and GPU).
 - No run of the 24 behaviour cases with a model, and no live rerun of the routing cases: both cost money and need the author.
 - No public benchmark (WP-M2), no recorded data, no detector pulses from an instrument.
 - No scores of a real firmware emulation, no weights that depend strongly on the score, for `compare_quantized_scores.py`.
 - ONNX and TMVA files of `export_bdt.py` against the scores of the run (fix-7, row E5): onnxmltools, onnxruntime and ROOT were not installed. Stand-ins show which model the converters get.
-- No training in fp16, which needs a GPU; the rule is tested with a checkpoint that names fp16, on the CPU.
 - Two rows of `omnifold_train.py` with the PyTorch classifier in jn-5: the binned limit, whose row defines its classifier by trees, and the coverage study, which is a record without a claim. Both ran with xgboost.
   The rows of `weak_supervision_tests.py` were not repeated in jn-5; the counted rows of its lane, a good chain and sculpting with the installed trainer, stand for them.
 - No recorded data and no detector simulation for `omnifold_train.py`, no use of its weights in a measurement, and no coverage study beyond one toy model. The runs after the last change of its verdict are unit tests; the studies ran before it.
 - No recorded sidebands, no network and no background template for `weak_supervision_tests.py`.
 - The pyhf half of the template check with real BDT scores passes on the cluster. The CI job `bdt-backend` has xgboost and pyhf together and runs it; that job has not run on GitHub with it yet.
 - The times and memory at 1,000,000 events and more are single measurements.
+
+Passing checks show software consistency, not physical validity.
+
+## HEP-ML-GPU-RUN (2026-12-31, V100 nodes of the shared cluster through Slurm): the changed hep-ml tools on a GPU
+
+The run that `docs/maintenance.md` asks for before a release that changes the GPU paths of hep-ml, on the tree of commit `33774a83d`. Approved by the maintainer; SYNTHETIC data only.
+Two jobs, 1.2 GPU hours: two GPUs for 25 minutes, one GPU for 20 minutes. GPU: Tesla V100-SXM2-32GB (compute capability 7.0), driver 580.196.07. Environment: AlmaLinux 9.9, Python 3.13.18,
+torch 2.14.1 and torchvision 0.29.1 in the CUDA 12.6 build, NCCL 2.29.3, the other packages in the versions of E6. `check_pytorch_env.py`: exit 0, both GPUs supported.
+
+**Not run on the RTX PRO 6000 Blackwell**, by decision of the maintainer: for that type the result of TORCH-GPU-RUN, made with the earlier code, stays the last one.
+
+**Test modules**, with `HEP_TORCH_GPU_TEST=1`: the 29 hep-ml modules that name PyTorch or belong to the network tools, 704 tests, 2 skipped (meant for an environment without PyTorch), 1 failed.
+`test_gpu_real.py` passes in full (4 tests, with NCCL on two GPUs). Most of the other modules ask for the CPU themselves, so they show that the tools work with the CUDA build and not that they work on the GPU.
+`waveform_regressor.py` has no option for a device and runs on the CPU.
+
+**The failure** was `test_search_hyperparameters.py`, `test_halving_over_epochs_and_confirmation`, where the trainer takes the GPU: `inconclusive` instead of `better-than-reference`. A fault of the test:
+its reference, a network that has learned nothing, had an AUC given by the random start, and 4 replicas do not always decide. Over the same 11 seeds the verdict was missing in 3 cases on the GPU and in 1 on the CPU,
+with a mean difference of 0.405 and 0.415 and alike seed variances (0.0132 and 0.0141); with 8 replicas it came in 9 of 9 on both. The test now has 12 more columns of noise, which hold the AUC of the
+reference near 0.5, and a larger learning rate; its assertions are the same. On the CPU it passes for each of 12 seeds of the search,
+and the lower end of the 95% interval is at least 0.21 (before: -0.06). The new form was not run on a GPU.
+
+**Extra runs on the GPU**, 47 checks, all pass; the limits were set before the run. Tables of 6,000 events, 4 epochs (resume: 6), one seed each.
+
+| What | Limit | Found |
+|---|---|---|
+| validation loss on the GPU against the CPU: MLP in fp32, fp16, bf16 | 5% | +0.14%, +0.14%, +0.12% |
+| the same, regression, Particle Flow Network, ParT-lite, in fp32 and fp16 | 5% | +0.59% and -0.54%; 0.00% and 0.00%; +0.14% and +0.30% |
+| `inference.py` on the GPU against `--device cpu`, recorded precision, 9 models | 1e-5 (regression: of the spread of the target) | at most 1.8e-7 in a probability, 1.9e-6 in the regression |
+| `inference.py` on the GPU against the test scores of the trainer | 1e-5 | equal |
+| after training in fp16 and bf16: `scoring_precision`, distinct test scores | fp32, more than 95% | fp32, 100% |
+| `--resume` after 3 of 6 epochs against one run, same GPU, in fp32, fp16, bf16, dropout 0.2 | 1e-4 | equal |
+| `ddp_train_skeleton.py` with one and two GPUs over NCCL | last loss within 5% | 1.350 and 1.379 (random data without a seed) |
+| fp16 with `--device cpu`: trainer and `inference.py` | refused, exit 2, with the reason | refused |
+
+- `inference.py --precision bf16` moves the scores by up to 0.0027 and leaves 24% to 25% distinct values, fp16 up to 0.0004 and 72% to 73%. The warning about cuts came in all six cases (MLP).
+- V100 has no bf16 in hardware: `torch.cuda.is_bf16_supported()` is true, without emulation false. `--precision bf16` works there and is neither refused nor replaced. Two layers of 2048 x 2048 took 5.5 ms in fp32,
+  1.0 ms in fp16 and 6.5 ms in bf16, so bf16 costs time there (single measurements), as `references/mixed-precision.md` says.
+- A run that goes on with another device or another number of visible GPUs is not the same as an uninterrupted one, and the trainer does not say so: scores differ by up to 0.020 (on the CPU after CUDA) and 0.024
+  (two visible GPUs after one), because the random numbers of dropout do not go on. Older than this release; in the follow-ups.
+- `train_bdt.py` with `device: cuda` stops as `incomplete`, exit 3: xgboost 3.4.1 from PyPI is not compiled for this GPU type. It does not fall back to the CPU in silence. So the BDT has still not been trained on a GPU.
+- `benchmark_model.py` with and without `--amp`, and `lora_finetune.py`: exit 0.
+
+Not covered: other GPU types, several nodes, FSDP, training over several GPUs with `train_classifier.py` (it has none), `test_t12_a13_gpu` of hep-detector, recorded data.
 
 Passing checks show software consistency, not physical validity.
 
@@ -13169,7 +13211,7 @@ advisories; the manifest window of the plugin's `.gitattributes` moves by one re
 | CI on the release pull request at its final head | required to pass before the merge |
 | CI on main after that merge | required to pass before the tag |
 
-Not run: the GPU tests. `docs/maintenance.md` asks for them before a release that changes the GPU paths of hep-ml, and this release changes the network trainer, `inference.py` and `calibration.py`.
-The GPU results in the capability matrix stay those of TORCH-GPU-RUN, made with the earlier code. The other gaps are listed in HEP-ML-STRENGTHENING, "Not run".
+The GPU tests that `docs/maintenance.md` asks for ran on V100 (HEP-ML-GPU-RUN). Not run, by decision of the maintainer: the same on the RTX PRO 6000 Blackwell, whose result in the capability matrix stays that of
+TORCH-GPU-RUN, made with the earlier code. The other gaps are listed in HEP-ML-STRENGTHENING, "Not run".
 
 Passing checks show software consistency, not physical validity.

@@ -15,7 +15,7 @@ the reference pages and in the help.
 | Point | Why |
 | --- | --- |
 | Runs of the 24 behaviour cases with a model (m1): about USD 23 for Sonnet with 3 repeats, about USD 4 for a first look | Paid. No model has answered them; whether a right answer is refused is not known |
-| A run of `train_bdt.py` with `device: cuda` (f2), the comparison of the network trainer between CPU and GPU, row A19 (d1), and the public benchmark WP-M2 | No GPU was used; the benchmark needs approval |
+| A run of `train_bdt.py` with `device: cuda` (f2) on a GPU type that xgboost supports, and the public benchmark WP-M2 | V100 is refused (VALIDATION HEP-ML-GPU-RUN, which has the comparison of the network trainer, row A19); the benchmark needs approval |
 | `hep_metrics.cell_resample`: when another event has the same coordinates, the cell can close without its own negative event, which stays negative while `cells_still_negative` is 0 (f1, d1) | The repair (the cell starts with its own event) changes results: scientific-fix record and sign-off. Until then `train_bdt.py` ends as `incomplete` and the network trainer warns |
 | `unbinned_fit.py`, `sweights`: Newton steps below 1e-12 did not end for 2 of 8 samples of 1,000,000 events (q3) | Owner hep-statistics. It stops with an error, so there is no wrong result |
 | `train_bdt.py`, `objective: asimov` | The points are ranked at the luminosity of the validation parts. A repair would scale the yields and could change the selected model: a correction of its own (fix-7) |
@@ -55,7 +55,7 @@ Found before the release of 0.98.0; the state at FIX-9 (3c3d8e88f) comes from a 
 | `check_surrogate_domain.py`, `DomainModel` | Discrete features can put many events exactly on a threshold; IndexError when all held-out rows belong to one group; with an exact relation such as c = a + b, 20% to 99% of the usual events are flagged when they come in single precision. `train_bdt.py` avoids all of them, the networks, `train_emulator.py` and the script itself do not (c2). FIX-9: one number stored partly in single precision counts as a feature that varies; several extreme training values, such as undeclared markers, hide a feature and are not named; all dropped directions share one threshold; for records of earlier versions the warning also comes in harmless cases and misses small breaks of a relation |
 | `score_systematics.py` | Weights of one event in float32 in one file and float64 in the other give a relative shift of 1e-8, and an unchanged bin then counts as smoothable (jn-2). |
 | `inference.py` | Writes the domain record `full_model` for parameterized models only (jn-2). A regression with several outputs has no form in I3 and is refused by `--scored-sample` (d2). The checkpoint does not name the device and the PyTorch version of the training (fix-8) |
-| `train_classifier.py` | A list in a `--config` file for an option with one value is not refused with its key (fix-7). fp16 was never run: it needs a GPU (fix-8) |
+| `train_classifier.py` | A list in a `--config` file for an option with one value is not refused with its key (fix-7) |
 | `calibration.py` | Without NumPy it ends with a traceback instead of `missing-dependency` and exit 3 (fix-7) |
 | `export_bdt.py` | ONNX and TMVA files against the scores of the run: not run, the packages were missing. The two tests run by themselves where they exist (fix-7) |
 | `write_ml_artifact.py` | An artifact cannot have the status `observed`, because the contract wants an input artifact with that label and the writer lists files; `notes` says that data were used (fix-7). Its warning about a run that is no pass reads the keys `verdict` and `run_status` only (fix-9) |
@@ -126,3 +126,30 @@ Two minor points of the fourth review of the CI package, open; both in `named()`
 
 - CI4-m1: the rule does not run on pull requests. A new module that skips for a missing package and is not listed shows only after the merge, on `main`. One hint line in the message (list the module, or word the reason in another way) would help; a check on pull requests would be a later change.
 - CI4-m3: a skipped test whose class is defined in another test module than the one that ran it ends with exit 2 and an unclear message when the two are in different parts. Two modules run classes of another module (`tests.core.test_stats_edge_cases`, `tests.skills.hep_detector.test_trigger_selection_optimize_outputs`); neither has such a skip today. The module could be taken from the module row of the record.
+
+## From the GPU run (2026-12-31, VALIDATION HEP-ML-GPU-RUN)
+
+Both change messages only and are older than release 0.101.0; for the next release.
+
+**Resuming on another device or with another number of GPUs.** `train_classifier.py --resume last.pt` puts back the random numbers of the GPUs only when as many are visible as before. Otherwise dropout does not go on where it stopped,
+and nothing says so. Measured after 3 of 6 epochs with dropout 0.2, against one uninterrupted run: scores differ by up to 0.020 when a CUDA run goes on on the CPU and by up to 0.024 with two visible GPUs after one; on the same GPU they are equal.
+The proposal stores the device in the checkpoint and warns. Its review found the core right and four points to repair first:
+
+- G1: a checkpoint of an earlier version has no device. The message must say so instead of taking the present device for the first one, and must come when the state cannot be put back.
+- G2: "the result can differ" instead of "differs", with both causes (dropout, rounding on another type of device), and only when an epoch is left to train.
+- G3: `cuda:0` and `cuda:1` count as the same device. Store the index too; better, store the state of the device in use and put it back on the device in use, which needs no warning for another number of GPUs.
+- G4: the text belongs in the output as `WARNING: ...` and in `run_summary.json`, as `domain_warnings` does; a Python warning on stderr is lost.
+
+Proposal in `training_loop.py`, without these repairs:
+
+```python
+# save_checkpoint, in content["resume"]
+"device": next(state["model"].parameters()).device.type,
+# _resume, before _restore_random_states
+first, states = record.get("device", device.type), record["random_states"]["cuda"]
+if first != device.type or device.type == "cuda" and len(states) != torch.cuda.device_count():
+    warnings.warn("...")
+```
+
+**Message of `train_bdt.py` when XGBoost cannot use the GPU.** On a V100 it says "it would use: This program was not compiled for SM 70" and advises "a node with a GPU", on a node that has one. In `check_device` of `bdt_backends.py`:
+say "it would use" only for a device name and "XGBoost says" for an error text, and advise a GPU that this build of XGBoost supports. Exit code and status are right.

@@ -1133,11 +1133,15 @@ class SearchOfABdt(Workspace):
 @unittest.skipUnless(np is not None and HAS_TORCH, "PyTorch not installed")
 class SearchOfANetwork(Workspace):
     def test_halving_over_epochs_and_confirmation(self):
-        self.events(groups=120, product=False)
-        self.events("unused.npz", groups=120, first_group=5000, seed=4, product=False)
+        """The reference is a network that has learned nothing. With three features its AUC depends on the random start, so
+        the verdict on 4 replicas was chance (it was missing for 1 of 11 seeds on the CPU and 3 of 11 on a GPU). 12 columns of noise keep it near 0.5."""
+        noise = [f"n{i}" for i in range(12)]
+        for name, first, seed in (("events.npz", 0, 3), ("unused.npz", 5000, 4)):
+            columns = {n: np.random.default_rng([seed, i]).normal(size=360) for i, n in enumerate(noise)}
+            self.events(name, groups=120, first_group=first, seed=seed, product=False, **columns)
         config = {k: v for k, v in self.bdt().items() if k not in ("fixed", "trainer_options")}
         config.update(trainer="train_classifier", method="halving", halving={"min_budget": 1, "max_budget": 2, "factor": 2, "candidates": "grid"},
-                      ranges={"lr": [1e-7, 0.01]}, trainer_options={"hidden_dim": 8, "batch_size": 32, "num_workers": 0},
+                      features=["a", "b", "c", *noise], ranges={"lr": [1e-7, 0.05]}, trainer_options={"hidden_dim": 8, "batch_size": 32, "num_workers": 0},
                       reference={"lr": 1e-7, "epochs": 1}, confirm={"replicas": 4})
         manifest = self.planned(config)
         for path in (self.folder / "out" / "samples").glob("all-fold*.json"):
@@ -1153,7 +1157,7 @@ class SearchOfANetwork(Workspace):
         self.assertEqual([t["threads"] for t in report["trials"]], ["OMP 1, MKL 1", "OMP 1, MKL 1", "OMP 1, MKL 2"])
         self.assertIn("(OMP 1, MKL 1; OMP 1, MKL 2)", report["warnings"][0])
         self.assertEqual([(t["params"]["epochs"], t["status"]) for t in report["trials"]], [(1, "ok"), (1, "ok"), (2, "ok")], report["failures"])
-        self.assertEqual(report["searches"]["all"]["winner"]["params"], {"lr": 0.01, "epochs": 2})
+        self.assertEqual(report["searches"]["all"]["winner"]["params"], {"lr": 0.05, "epochs": 2})
         report = self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", "--jobs", 4)
         self.assertEqual(report["verdict"], "better-than-reference")
 
