@@ -1,0 +1,8 @@
+unit: FIX-12
+status: repaired, before review
+branch: task/hep-ml-fix-12
+base: 30cef29df
+commits: {A: 0deb04584, B_calibration: 3a4d02f8a, B_constant_columns: 002f9b50c}
+parent_runs: "every evidence test failed by assertion with the code of the base and passes now"
+broken_variants: {total: 18, noticed: 18}
+gates: "in the records of the driver"

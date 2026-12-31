@@ -25,7 +25,7 @@ trainings fail) a 95% interval covered the true difference in 90 to 93% of the t
 nearly all misses favour that arm: a stable baseline and an unstable variant of equal mean
 AUC gave a false "better" in 8% of the toys instead of 2.5%. Look at the score of each seed.
 Train further or use 20 seeds (about 94%); 10 did not repair it. The detectable effect is the true difference that the interval of --level
-shows with 80% probability (for seed scores 80 to 90%: with 10 to 30 seeds the value is a little too large).
+shows with 80% probability (seed scores: up to 91% from 10 to 30 seeds, where the value is a little too large).
 Without a verdict (too few groups, no spread) the status is "incomplete", exit 3.
 
 Seed scores alone (a runs file, or --baseline and --variant): the interval covers the
