@@ -253,14 +253,14 @@ class SmallestFreeId:
     def __init__(self):
         self.living: dict[int, weakref.ref] = {}
 
-    def __call__(self, obj) -> int:
+    def __call__(self, node) -> int:
         gc.collect()  # what nothing refers to is gone, also when it is part of a cycle
         self.living = {number: ref for number, ref in self.living.items() if ref() is not None}
         for number, ref in self.living.items():
-            if ref() is obj:
+            if ref() is node:
                 return number
         number = next(n for n in itertools.count() if n not in self.living)
-        self.living[number] = weakref.ref(obj)
+        self.living[number] = weakref.ref(node)
         return number
 
 
