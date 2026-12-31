@@ -13390,18 +13390,20 @@ Passing checks show software consistency, not physical validity.
 
 ## CONSTANT-FEATURE-DETECTOR-TESTS (2026-12-31, E6): sci-fix, omnifold_train.py, constant features
 
-Parent `215d2e555`, fix `439170bab`. Both columns were run with the tests of the unit's last commit; the fix column has the code of that commit too. SYNTHETIC data only.
+Parent `215d2e555`, fix `439170bab`, then `5a9a232f3`. Both columns were run with the tests of the unit's last commit; the fix column has the code of that commit too. SYNTHETIC data only.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
 | `tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_does_not_tell_two_samples_apart` | independent-implementation | fail (AssertionError: False != np.True_) | pass | no | E6 |
 | `tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_never_moves` | check | fail (AssertionError: 15 != 0) | pass | no | E6 |
 | `tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_units_and_a_feature_that_is_constant_in_one_sample` | check | fail (AssertionError: 3 != 0 : {'status': 'incomplete', 'status_label': 'synthetic', 'verdict': 'inconclusive', 'ok_covers': 'means and yield after the last iteration) | pass | no | E6 |
+| `tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_two_different_constants_always_fail` | check | fail (AssertionError: False != True : [{'test': 'the mean of r0', 'difference': -0.07085744909892044, 'error': 0.03453511601186817, 'probability': 0.04019389490405836) | pass | no | E6 |
 
 - mutant (revert), `omnifold_train.py::detector_tests`, the mean and the width of a constant are tested: killed by 1 test(s)
 - mutant (revert), `omnifold_train.py::convergence`, the change of a constant in its widths: killed by 1 test(s)
+- mutant (other), `omnifold_train.py::detector_tests`, two different constants are not tested: killed by 1 test(s)
 
-Five constants, 20,000 weighted against 5,000 events: the mean of the constant was 60 to 110 errors apart; now it is not tested, and a constant with another value is still found. In 50 of 1,500 toys a constant particle-level feature was named as not
+Five constants, 20,000 weighted against 5,000 events: the mean of the constant was 60 to 110 errors apart; now equal constants are not tested. Two different constants always fail; before, 13 of 120 pairs of samples passed the tests, when the error of the mean was exactly 0. The whole runs tried with such pairs were inconclusive by other checks. In 50 of 1,500 toys a constant particle-level feature was named as not
 converged, now in none. A complete run of the script with the constant 0.1 ended with exit code 3 before and 0 now.
 
 Not tested: a sample with subtracted or added background that has a constant feature; samples of a real analysis.

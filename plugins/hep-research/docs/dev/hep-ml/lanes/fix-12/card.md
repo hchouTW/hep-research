@@ -23,7 +23,7 @@ equal numbers is 0 or about 1e-15 of their size, depending on their last digit, 
 | The same with 10 to 40 seeds | before 32% to 99%, now 78% to 91%; 80% to 90% at the default level, as before |
 | Factors against `scipy.stats.nct` | 2e-3 below 10 seeds (the table has three digits), 1e-4 for the ratio to 95% |
 | B1 | closed by FIX-9: quantiles beyond 1000 are right, a tail below 1e-12 is refused. Nothing to do |
-| Broken variants | 37 of 37 noticed (`broken-variants.json`) |
+| Broken variants | 40 of 40 noticed (`broken-variants.json`) |
 
 ## After review 1
 - Scores per event had the fault of part A too, in 0.98.0 to 0.100.0. 09a47b23e repaired it in 0.101.0 without a record. It has an entry of its own, because it is another fix.
@@ -37,6 +37,10 @@ equal numbers is 0 or about 1e-15 of their size, depending on their last digit, 
 - 282 of 300 random tables give the same standardisation byte by byte; the other 18 have a constant column in single precision, which is refused now (the trainer reads double precision). 40 random pairs of samples give the same numbers in both reports and in the OmniFold tests.
 - The warnings about stored models leave out a std of exactly 1, and say what to do when the feature did vary.
 - No trainer fits its standardisation in parts: the tables are read whole, only `inference.py` reads in parts. The standardisation uses no weights.
+
+## After review 3
+- `omnifold_train.detector_tests`: two different constants always fail. Before, the mean was tested only if rounding gave an error above 0, and 13 of 120 pairs of samples passed. In the reviewer's runs other checks ended the run.
+- The warning of `inference.py` about a feature without a training range asks for a small stored std too, and names the floor of releases before 0.10.0.
 
 ## Part B, place by place
 | Place | Finding |

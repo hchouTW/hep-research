@@ -1,8 +1,8 @@
 unit: FIX-12
-status: repaired after review 2
+status: repaired after review 3
 branch: task/hep-ml-fix-12
 base: 30cef29df
-commits: {A: 0deb04584, B_calibration: 3a4d02f8a, B_constant_columns: 002f9b50c, review_1: 0a511b184, large_tables: 215d2e555, omnifold: 439170bab}
+commits: {A: 0deb04584, B_calibration: 3a4d02f8a, B_constant_columns: 002f9b50c, review_1: 0a511b184, large_tables: 215d2e555, omnifold: 439170bab, review_3: 5a9a232f3}
 parent_runs: "every evidence test failed by assertion with the code of the base and passes now"
-broken_variants: {total: 37, noticed: 37}
-gates: "static, the changed modules and the torch part after review 2; results in the records of the driver"
+broken_variants: {total: 40, noticed: 40}
+gates: "static, the changed modules and the torch part after review 2; results in the records of the driver; after review 3 the two test modules on the login node"

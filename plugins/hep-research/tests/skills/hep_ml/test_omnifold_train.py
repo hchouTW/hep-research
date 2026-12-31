@@ -538,7 +538,10 @@ class NothingBehindItTests(ToolCase):
             constant, moving = np.full(20000, value), value + rng.normal(size=20000)
             for X, Y in ((constant, moving[:5000]), (moving, constant[:5000])):  # one value in one sample only: its mean is still tested
                 found, _ = self.level_tests(self.level_sample(np.column_stack([first, X]), weight), self.level_sample(np.column_stack([second, Y])))
-                self.assertIn(f"the mean of {self.names('r', 2)[1]}", [entry["test"] for entry in found["results"]])
+                (mean,) = [entry for entry in found["results"] if entry["test"] == f"the mean of {self.names('r', 2)[1]}"]
+                self.assertGreater(mean["error"], 0.005)  # the scatter of the sample that varies
+                if X is constant:
+                    self.assertIsNone(found["smallest_particle_shift_found"][self.names("r", 2)[1]])
 
     def test_two_different_constants_always_fail(self):
         """Before, the mean was tested only if rounding gave it an error above 0, and the cells miss a simulated constant above the measured one."""

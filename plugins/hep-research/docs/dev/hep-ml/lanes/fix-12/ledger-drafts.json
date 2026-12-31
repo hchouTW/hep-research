@@ -829,6 +829,7 @@
   "evidence_tests": [
    "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_does_not_tell_two_samples_apart",
    "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_never_moves",
+   "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_two_different_constants_always_fail",
    "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_units_and_a_feature_that_is_constant_in_one_sample"
   ],
   "oracle_kinds": [
@@ -840,9 +841,9 @@
   "discrimination": "D3",
   "negative_control_emulates_pre_fix": false,
   "gaps": [
-   "a verdict was too strict, never too kind, as far as seen"
+   "the tests at detector level were not run with a background sample that has a constant feature"
   ],
-  "note": "Affected: 0.101.0, small tables too; shown for the constants 0.1, 1/3, 0.5, 91.2 and 100000.1. In a run with 5,000 events per sample and the constant 0.1 as second detector-level feature the exit code was 3 instead of 0, with the mean of the constant 73 errors apart. A constant particle-level feature was named as not converged in 50 of 1,500 toys. How to recognize: the reason names the mean or the width of a feature that has one value. Remedy: repeat the run, or leave the feature out.",
+  "note": "Affected: 0.101.0, small tables too; shown for the constants 0.1, 1/3, 0.5, 91.2 and 100000.1. In a run with 5,000 events per sample and the constant 0.1 as second detector-level feature the exit code was 3 instead of 0, with the mean of the constant 73 errors apart. A constant particle-level feature was named as not converged in 50 of 1,500 toys. The opposite was possible too: two different constants passed the tests at detector level when the error of their mean was exactly 0 (13 of 120 pairs of samples); the whole runs tried were still inconclusive, by other checks. How to recognize: the reason names the mean or the width of a feature that has one value. Remedy: repeat the run, or leave the feature out.",
   "independence": [
    {
     "kind": "independent-implementation",
@@ -864,7 +865,9 @@
   "commits": {
    "parent": "215d2e55537cb1f00b6c4133a4353bedcd96e5c4",
    "fix": "439170babfcace4cee35645a56f86888e4507fa5",
-   "follow_up": []
+   "follow_up": [
+    "5a9a232f3afb27b9d4318214ba36c45fce32c2ee"
+   ]
   },
   "parent_records": [
    {
@@ -918,6 +921,24 @@
       "xgboost"
      ]
     }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_two_different_constants_always_fail",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-FEATURE-DETECTOR-TESTS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    }
    }
   ],
   "mutants": [
@@ -935,6 +956,14 @@
     "detail": "the change of a constant in its widths",
     "killed_by": [
      "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_never_moves"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/omnifold_train.py::detector_tests",
+    "mutation": "other",
+    "detail": "two different constants are not tested",
+    "killed_by": [
+     "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_two_different_constants_always_fail"
     ]
    }
   ]
