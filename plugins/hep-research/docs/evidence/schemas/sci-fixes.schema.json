@@ -263,7 +263,7 @@
        },
        "fix": {
         "type": "string",
-        "pattern": "^[0-9a-f]{40}$"
+        "pattern": "^(?!0{40}$)[0-9a-f]{40}$"
        },
        "follow_up": {
         "type": "array",

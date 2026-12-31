@@ -25,7 +25,7 @@
    ],
    "database_specific": {
     "introduced_commit": "5dbb8c4de78c6aa5c4c752434e2b504c809b7bf2",
-    "fixed_commit": "0000000000000000000000000000000000000000",
+    "fixed_commit": "9a1749bd441fb40475b56d4286cceabfc45b4b69",
     "introduced_basis": "first release with the script; the regression test fails on the file of 0.42.0, whose sha256 is that of the release manifest"
    }
   }
