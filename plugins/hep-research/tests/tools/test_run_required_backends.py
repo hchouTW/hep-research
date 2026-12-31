@@ -2,10 +2,13 @@
 published-table tests run without HEP_SLOW_TESTS) passes without the flag, since no skip names a required backend,
 and fails with it; the report lists every skipped test. --allow-skip-reason: a skip meant for the backend's absence
 is allowed, any other skip naming the backend still fails. --from-ledger: the ledger's oracle nodes run one by one and
-each outcome is classified by the records' requires (environment error, unverified, does not hold, skipped). --shard
+each outcome is classified by the records' requires (environment error, unverified, does not hold, skipped); what the
+tests need is read from their code and compared with the records and with the job that runs them. --shard
 runs one part of the modules or nodes and --reconcile accepts only the complete, passing parts of one gate."""
 from __future__ import annotations
 
+import ast
+import functools
 import json
 import os
 import re
@@ -26,6 +29,99 @@ def run(*extra, module=MODULE):
     proc = subprocess.run([sys.executable, str(TOOL), "--require", "json", "--modules", module, *extra], cwd=ROOT,
                           env=env, capture_output=True, text=True, timeout=300)
     return proc.returncode, json.loads(proc.stdout)
+
+
+CORE_DEPS = {"numpy", "scipy", "sympy", "mpmath", "matplotlib"}  # as in test_scifix_ledger.py
+# how skip reasons call the optional packages: a word (any case) and the name to import
+CALLED = {"pyhf": "pyhf", "arviz": "arviz", "pdg": "pdg", "pytorch": "torch", "torch": "torch", "xgboost": "xgboost",
+          "sklearn": "sklearn", "scikit-learn": "sklearn", "uproot": "uproot", "awkward": "awkward",
+          "pyarrow": "pyarrow", "coffea": "coffea", "hepdata_lib": "hepdata_lib", "pyyaml": "yaml"}
+
+
+@functools.cache
+def local_names() -> set[str]:
+    """Names of the plugin's own modules and folders, which tests import too."""
+    return {p.stem for p in ROOT.rglob("*") if p.is_dir() or p.suffix == ".py"}
+
+
+def top_level(body) -> dict[str, list]:
+    """name -> the statements that bind it at the top of a module, also inside try, if and with."""
+    out: dict[str, list] = {}
+    for s in body:
+        if isinstance(s, (ast.FunctionDef, ast.ClassDef)):
+            names = [s.name]
+        elif isinstance(s, (ast.Import, ast.ImportFrom)):
+            names = [(a.asname or a.name).split(".")[0] for a in s.names]
+        elif isinstance(s, (ast.Try, ast.If, ast.With)):
+            inner = [*s.body, *getattr(s, "orelse", []), *getattr(s, "finalbody", []),
+                     *(x for h in getattr(s, "handlers", []) for x in h.body)]
+            for name, found in top_level(inner).items():
+                out.setdefault(name, []).extend(found)
+            continue
+        else:
+            names = {x.id for x in ast.walk(s) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)}
+        for name in names:
+            out.setdefault(name, []).append(s)
+    return out
+
+
+@functools.cache
+def module_names(file: str) -> dict[str, list]:
+    return top_level(ast.parse((ROOT / file).read_text(encoding="utf-8")).body)
+
+
+def needed_packages(node: str) -> set[str]:
+    """The optional packages that the test 'file.py::Class::method' needs, read from its code without running it: what
+    the method, its decorators, the class's setUp and the helpers of the same file that they use import or look for,
+    and what their skip reasons name. Not seen: a package that only the tested script or another file needs."""
+    file, cls, method = node.split("::")
+    names, classes, todo, seen, out = module_names(file), [], [], set(), set()
+
+    def add(module):
+        top = str(module).split(".")[0]
+        if top not in sys.stdlib_module_names and top not in CORE_DEPS and top not in local_names():
+            out.add(top)
+
+    def add_class(name):
+        for c in names.get(name, []):
+            if isinstance(c, ast.ClassDef) and c not in classes:
+                classes.append(c)
+                todo.extend(c.decorator_list)
+                for base in c.bases:
+                    if isinstance(base, ast.Name):
+                        add_class(base.id)
+
+    def add_member(name):
+        todo.extend(s for c in classes for s in c.body if getattr(s, "name", None) == name or (
+            isinstance(s, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in s.targets)))
+
+    add_class(cls)
+    for name in (method, "setUp", "setUpClass"):
+        add_member(name)
+    todo += names.get("setUpModule", [])
+    while todo:
+        statement = todo.pop()
+        if statement in seen:
+            continue
+        seen.add(statement)
+        for x in ast.walk(statement):
+            if isinstance(x, ast.Import):
+                for a in x.names:
+                    add(a.name)
+            elif isinstance(x, ast.ImportFrom) and x.module and not x.level:
+                add(x.module)
+            elif isinstance(x, ast.Name) and isinstance(x.ctx, ast.Load):
+                todo += names.get(x.id, [])
+            elif isinstance(x, ast.Attribute) and isinstance(x.value, ast.Name) and x.value.id in ("self", "cls", cls):
+                add_member(x.attr)
+            elif isinstance(x, ast.Call) and x.args:
+                called = x.func.attr if isinstance(x.func, ast.Attribute) else getattr(x.func, "id", "")
+                if called in ("find_spec", "import_module", "__import__") and isinstance(x.args[0], ast.Constant):
+                    add(x.args[0].value)
+                elif called in ("skipUnless", "skipIf", "skipTest", "SkipTest"):
+                    text = " ".join(str(y.value) for y in ast.walk(x.args[-1]) if isinstance(y, ast.Constant))
+                    out |= {CALLED[w] for w in re.findall(r"[a-z_]+(?:-[a-z]+)*", text.lower()) if w in CALLED}
+    return out
 
 
 class NoSkipsTests(unittest.TestCase):
@@ -120,10 +216,28 @@ class FromLedgerTests(unittest.TestCase):
         job = next(part for part in job if part.startswith("ledger-evidence:"))
         required = parse_require(re.search(r"--from-ledger --require (\S+)", job).group(1))
         self.assertEqual(needed - set(required), set())
+        gates = (WORKFLOWS / "tests.yml").read_text(encoding="utf-8")
         for name, version in required.items():
             package = {"sklearn": "scikit-learn"}.get(name, name)  # the import name is not the name to install
             self.assertIn(f'"{package}=={version}"', job)
-        self.assertIn(f'"torch=={required["torch"]}"', (WORKFLOWS / "tests.yml").read_text(encoding="utf-8"))
+            self.assertIn(f'"{package}=={version}"', gates)  # the version of the required gate that locks it
+
+    def test_the_records_name_every_package_their_tests_need(self):
+        # a package that no record names is seen by no other check until the ledger job skips the test
+        doc = json.loads((ROOT / "docs" / "evidence" / "sci-fixes.json").read_text(encoding="utf-8"))
+        records = [(f["id"], r) for f in doc["fixes"] for r in f.get("independence", []) + f.get("parent_records", [])]
+        self.assertEqual([f"{i} {r['test']}: needs {sorted(missing)}" for i, r in records
+                          if (missing := needed_packages(r["test"]) - set(r["requires"]["backend"]))], [])
+
+    def test_the_needs_of_a_test_are_read_from_its_code(self):
+        node = "tests/tools/ledger_needs_fixture.py::Needs::"
+        for method, want in (("test_nothing", set()), ("test_skip_condition", {"hep_fixture_sought"}),
+                             ("test_skip_reason", {"torch", "sklearn"}), ("test_reason_in_a_helper", {"awkward"}),
+                             ("test_import_in_a_method", {"hep_fixture_imported"}),
+                             ("test_import_at_the_top", {"hep_fixture_top"})):
+            with self.subTest(method):
+                self.assertEqual(needed_packages(node + method), want)
+        self.assertEqual(needed_packages("tests/tools/ledger_needs_fixture.py::Inherits::test_nothing"), {"pyhf"})
 
 
 class ShardTests(unittest.TestCase):
