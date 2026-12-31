@@ -63,6 +63,10 @@ class FixtureTests(unittest.TestCase):
                 self.assertEqual(len(problems(**bad)), 1, bad)
 
 
+RANGE_ONLY = ("the training domain is only the range of each feature: box-only. An event inside all ranges is not flagged, also when it breaks a relation "
+              "of the features or lies in a gap of the training")
+
+
 class InferenceCase(unittest.TestCase):
     def setUp(self):
         import torch
@@ -73,7 +77,7 @@ class InferenceCase(unittest.TestCase):
         self.rng = np.random.default_rng(11)
 
     def infer(self, table, *options, checkpoint="model.pt", code=0):
-        """The JSON summary of one call."""
+        """The JSON summary of one call. A checkpoint that holds only ranges must say so once; this warning is taken out for the tests of the others."""
         import inference
         out, argv = io.StringIO(), ["inference.py", str(self.dir / checkpoint), "--input", str(table), "--device", "cpu"]
         if "--scored-sample" in options and not {"--status", "--sample-kind"} & set(options):
@@ -81,7 +85,11 @@ class InferenceCase(unittest.TestCase):
         with mock.patch.object(sys, "argv", [*argv, *map(str, options)]), contextlib.redirect_stdout(out):
             found = inference.main()
         self.assertEqual(found, code, out.getvalue())
-        return json.loads(out.getvalue())
+        report = json.loads(out.getvalue())
+        if report.get("domain_method") == "box-only":
+            self.assertEqual(report["warnings"].count(RANGE_ONLY), 1)
+            report["warnings"].remove(RANGE_ONLY)
+        return report
 
     def rejected(self, table, *options, says, **where):
         """Exit 2, the reason, and no file written."""
@@ -129,6 +137,15 @@ class InferenceCase(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("torch"), "PyTorch not installed")
 class TableModelTests(InferenceCase):
+    def test_a_model_with_a_constant_feature_of_an_earlier_release_is_named(self):
+        """The feature eta was 0.1 in every training event; its stored std is the rounding error of a million rows."""
+        step = {"step": "standardize", "features": FEATURES, "mean": [50.0, 0.1, 90.0], "std": [20.0, 1.3e-12, 9.0]}
+        table = self.arrays(id=np.arange(4), **{f: np.array([50.0, 60.0, 70.0, 80.0]) if k != 1 else np.array([0.1, 0.1, 0.11, 0.1]) for k, f in enumerate(FEATURES)})
+        for low, high, named in ((0.1, 0.1, True), (-2.5, 2.5, False)):
+            self.dense_model(preprocessing=[step], training_domain=self.box([0.0, low, 60.0], [100.0, high, 120.0]))
+            found = [text for text in self.infer(table)["warnings"] if f"'{FEATURES[1]}': constant in the training" in text]
+            self.assertEqual(len(found), int(named))
+
     def dense_model(self, outputs=1, inputs=3, shift=0.0, **changes):
         import torch
         import training_models

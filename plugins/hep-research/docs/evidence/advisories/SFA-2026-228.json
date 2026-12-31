@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-228",
+ "published": "2026-12-31T00:00:00Z",
+ "modified": "2026-12-31T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "CELL-RESAMPLE-EQUAL-EVENTS"
+ ],
+ "summary": "Cell resampling left negative weights in place when several events lay at one point, and reported no cell as still negative (cells_still_negative 0); n_negative_after held the right number.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/assets/hep_metrics.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.10.0"
+      },
+      {
+       "fixed": "0.102.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "ef5d068fc18d206a23e590b55344a597b46f44f4",
+    "introduced_basis": "the file existed before; this release brought cell_resample",
+    "fixed_commit": "5fcd314fc2b2c72c991cc7f21c92141fc0c5c954",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "training weights after --negative-weights resample, and so the trained model"
+  ],
+  "bias": "the negative weights stay and the events around them are not averaged; the sum of the weights is right",
+  "trigger": "a negative weight whose event shares all (scaled) features with another event: integer features, flags, repeated events"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/assets/hep_metrics.py"
+   ],
+   "how_to_recognize": "n_negative_after in the record (n_negative in the summary of the network trainer) above 0"
+  }
+ },
+ "remedy": "Train again with the repaired version when n_negative_after in the record (n_negative in the summary of the network trainer) is above 0. A few can stay where the sum of the weights of a region is negative and --resample-max-cell ends the cell; a warning counts them.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/5fcd314fc2b2c72c991cc7f21c92141fc0c5c954"
+ ]
+}

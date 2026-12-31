@@ -8,6 +8,7 @@
   training_weights              training weights from the signed evaluation weights, with a record
   draw_background_parameters    parameter columns of background events, drawn from the signal of the same split
   fit_missing_values, fit_standardization, apply_preprocessing   the preprocessing steps stored in the checkpoint
+  preprocessing_warnings        what is wrong with the steps of a checkpoint of an earlier release
   is_sentinel                   where a value stands for "no value" (table_reader.py); training, filling and inference share the rule
   fill_missing                  the values that the domain check sees: sentinels replaced by their fill value
   first_particles, fit_particle_standardization, apply_particle_preprocessing, summary_features   for set models
@@ -31,7 +32,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "scripts"))  # check_surrogate_domain.DomainModel: one domain method (PML-WP0.7)
 from hep_metrics import cell_resample  # noqa: E402
-from table_reader import TableError, is_sentinel, iter_table, read_table, table_columns  # noqa: E402
+from table_reader import TableError, is_sentinel, iter_table, read_table, table_columns, varying  # noqa: E402
 
 CHECK_SCRIPT = HERE.parent / "scripts" / "check_split_integrity.py"
 SPLITS = ("train", "val", "test")
@@ -344,7 +345,7 @@ def training_weights(y: np.ndarray, w: np.ndarray, n_classes: int, *, negative_w
             if sel.size and (wt[sel] < 0).any():
                 wt[sel], reports[str(c)] = cell_resample(x[sel], wt[sel], scale, resample_max_cell)
         extra["resampling"] = reports
-        left = wt < 0  # also when no cell is still negative: an event with a twin at the same point can miss its own cell
+        left = wt < 0
         if left.any():
             extra["warning"] = (f"{int(left.sum())} event(s) still have a negative weight after the resampling, "
                                 f"{np.abs(wt[left]).sum() / np.abs(wt).sum():.2%} of the summed |w|; the training keeps them "
@@ -432,10 +433,37 @@ def fit_standardization(x_train: np.ndarray, features: list[str]) -> dict:
     """The preprocessing step "standardize" from the training split only."""
     mean = x_train.mean(axis=0)
     std = x_train.std(axis=0)
-    constant = [features[j] for j in np.flatnonzero(std <= 1e-12 * np.maximum(np.abs(mean), 1.0))]
+    # the rounding of std grows with the rows and passes 1e-12 of the value from about 100,000 on, so the limit alone does not find a constant
+    constant = [features[j] for j in np.flatnonzero(~varying(x_train) | (std <= 1e-12 * np.maximum(np.abs(mean), 1.0)))]
     if constant:  # standardizing by a floor of 1e-12 would amplify any deviation by 1e12 at inference
         raise InputError(f"feature(s) {constant} are constant on the training split; drop them or fix the input")
     return {"step": "standardize", "features": features, "mean": mean.tolist(), "std": std.tolist()}
+
+
+def preprocessing_warnings(steps: list[dict], ranges: dict | None = None) -> list[str]:
+    """Features that were constant in the training of a stored model and have a rounding error for their standard deviation (up to 0.101.0,
+    with about 100,000 rows or more) or a floor of 1e-12 (before 0.10.0). A new event with another value is then 1e9 or more standard deviations away. ranges: the smallest and
+    the largest training value of the features where they are known; for the others a std below 1e-9 of the mean, other than exactly 1, gives the warning."""
+    out = []
+    for step in steps:
+        if step["step"] not in ("standardize", "standardize-particles"):
+            continue
+        known = (ranges or {}) if step["step"] == "standardize" else {}
+        repair = ("a rounding error or a floor (before 0.10.0) of an earlier release, and a new event with another value gets a meaningless score. Remove the feature and train again; "
+                  "another standard deviation alone does not repair the model")
+        sure, maybe = [], []
+        for f, m, s in zip(step["features"], step["mean"], step["std"]):
+            if f in known:
+                small = s <= 1e-9 * max(abs(m), 1.0) and s != 1  # another tool may have stored a usable std
+                sure += [repr(f)] if small and not varying(np.array(known[f], dtype=float)) else []
+            elif s <= 1e-9 * abs(m) and s != 1:
+                maybe.append(repr(f))
+        if sure:
+            out.append(f"{', '.join(sure)}: constant in the training of this model, and the stored standard deviation is {repair}")
+        if maybe:
+            out.append(f"{', '.join(maybe)}: the stored standard deviation is below 1e-9 of the mean. If the feature was constant in the training, it is {repair}. "
+                       "If it varied, subtract an offset from its values before the training")
+    return out
 
 
 def apply_preprocessing(x: np.ndarray, steps: list[dict], features: list[str]) -> np.ndarray:
@@ -555,10 +583,10 @@ def domain_record(x_train: np.ndarray, groups_train, quantile: float, seed: int)
               "quantile": quantile}
     try:
         model = DomainModel.fit(x_train[idx], quantile=quantile, seed=seed, groups=groups)
-    except ValueError as exc:  # too few training rows to hold some out: only the range can be checked, and is said so
+    except ValueError as exc:  # too few training rows or groups to hold some out: only the range can be checked, and is said so
         print(f"WARNING: training-domain model not fitted ({exc}); inference checks the per-feature range only",
               file=sys.stderr)
-        return {**record, "method": "box-only (too few training rows to calibrate a domain model)", "model": None,
+        return {**record, "method": "box-only (too few training rows or groups to calibrate a domain model)", "model": None,
                 "range_role": "the only check"}
     return {**record, "method": DomainModel.METHOD, "model": model.to_dict(),
             "range_role": "diagnostic (a value outside the training range alone does not flag a row)"}
@@ -566,17 +594,21 @@ def domain_record(x_train: np.ndarray, groups_train, quantile: float, seed: int)
 
 def domain_warnings(record: dict, names: list[str]) -> list[str]:
     """What a reader of the domain flags must know about a training domain from domain_record or from an earlier trainer: relations between
-    features, and the features to which a record of an earlier version is nearly blind. names: the columns of the domain check."""
+    features, a record that holds the ranges only, and the features to which a record of an earlier version is nearly blind. names: the columns of the domain check."""
     if record.get("model") is not None:
         from check_surrogate_domain import DomainModel
         return DomainModel.from_dict(record["model"]).warnings(names)
-    if "model" in record or record.get("cov") is None:
+    if "model" in record:
+        return [f"the training domain is only the range of each feature: {record.get('method', 'no domain model')}. An event inside all ranges is not "
+                "flagged, also when it breaks a relation of the features or lies in a gap of the training"]
+    if record.get("cov") is None:
         return []
     cov = np.atleast_2d(np.asarray(record["cov"], dtype=float))  # its reader inverts it with pinv, which leaves out what is below 1e-15 of the largest
     values, axes = np.linalg.eigh((cov + cov.T) / 2)
     left_out, spread = values <= 1e-15 * values.max(), np.sqrt(np.diag(cov))
     weight = np.sqrt((axes[:, ~left_out] ** 2 / values[~left_out]).sum(axis=1))  # Mahalanobis distance per unit of a change of one feature
-    in_part = (np.linalg.norm(axes[:, left_out], axis=1) > 1e-4) & (spread > 1e-12 * np.abs(record.get("mean", 0.0)))  # a constant has the rounding of its mean
+    varies = varying(np.array([record["min"], record["max"]], dtype=float)) if "min" in record and "max" in record else True
+    in_part = varies & (np.linalg.norm(axes[:, left_out], axis=1) > 1e-4) & (spread > 1e-12 * np.abs(record.get("mean", 0.0)))  # a constant has the rounding of its mean
     blind = in_part & (weight * spread < 0.1)  # with every axis it is at least 1: a change by one spread is a distance of one or more
     related, out = in_part & ~blind, []
     if blind.any():

@@ -8,6 +8,7 @@
   late_fields(path, tree, names)               the fields of an RNTuple that were added after its first rows
   parquet_batches(path, names, rows)           the record batches of a Parquet file or folder, for a caller with a conversion of its own
   sentinel_forms(declared), is_sentinel(values, sentinels)    which numbers stand for a declared "no value"; one rule for all tools
+  varying(values)                              whether the values of a column differ by more than rounding; one rule for constant columns
   signal_mask(labels, signal_label)            which events are signal; one rule for the trainer and the search
   signal_spellings(labels, mask)               a warning when the signal is written in several ways, else None
   signal_look_alikes(labels, mask, signal_label)  a warning when a background label differs from signal_label only by capitals, else None
@@ -142,6 +143,23 @@ def is_sentinel(values, sentinels):
 
 
 # ---------------------------------------------------------------- CSV
+
+def varying(values):
+    """For every column (first axis: rows) whether its values differ by more than the rounding of a double. The standard deviation of equal
+    numbers cannot tell: it is 0 or a rounding error, 1e-15 of their size for 1,000 rows and 1e-11 for a million, depending on their last
+    digit and the processor.
+
+    Limits. In a column of floats a range below 1e-14 of the largest value counts as constant, so a real variation as small as that is lost:
+    times in ns since 1970 (1.8e18) that lie within 0.02 ms. Subtract an offset first. Integers are compared exactly. A range below 1e-150
+    counts as constant too, because its square, and with it the standard deviation, can underflow to 0. Values that are equal only up to
+    single precision, or a sum minus its parts, differ by more than this and count as varying."""
+    np = _numpy()
+    low, high = values.min(axis=0), values.max(axis=0)
+    if values.dtype.kind in "biu":
+        return low != high
+    low, high = np.asarray(low, dtype=float), np.asarray(high, dtype=float)
+    return high - low > np.maximum(1e-14 * np.maximum(np.abs(low), np.abs(high)), 1e-150)
+
 
 def _label_value(label):
     """(text, number or None) of a class label. Integers stay exact."""
@@ -756,12 +774,14 @@ def read_cells(path, columns=None, *, tree: str | None = None) -> dict[str, list
 
 
 def iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows: int | None = 100_000,
-               tree: str | None = None, nulls_allowed=()):
+               tree: str | None = None, nulls_allowed=(), types: dict | None = None):
     """Yield {column: array} for consecutive chunks of at most chunk_rows rows (None: one chunk). A chunk can be shorter,
     for example at the end of a basket. The first chunk comes also for a table without rows, so that its columns are known.
 
     nulls_allowed: columns of as_stored in which a null (Parquet, RNTuple) is an empty cell instead of an error: NaN in a float type,
-    otherwise "" and the other values of this chunk as text."""
+    otherwise "" and the other values of this chunk as text.
+    types: a dictionary that gets, before each chunk, the NumPy type in which the file holds each column (of the elements of a list
+    column), None for a column of a CSV file."""
     if chunk_rows is not None and (isinstance(chunk_rows, bool) or not isinstance(chunk_rows, int) or chunk_rows < 1):
         raise TableError("chunk_rows must be a positive integer or None")
     kind, np = _table_format(path, tree), _numpy()
@@ -773,15 +793,21 @@ def iter_table(path, columns=None, *, as_stored=(), dtype="float64", chunk_rows:
         raise TableError(f"{path}: column(s) {absent} not found")
     if kind == ".csv":
         for first, cells in _csv_chunks(path, columns, chunk_rows):
+            if types is not None:
+                types.update(dict.fromkeys(cells))
             yield {name: _text_array(np, path, name, c) if name in stored else _numbers(np, path, name, c, first, dtype)
                    for name, c in cells.items()}
         return
     if kind in _COLUMNAR:
         for first, chunk in _column_chunks(np, kind, path, columns, chunk_rows, tree):
+            if types is not None:
+                types.update({name: c.values.dtype for name, c in chunk.items()})
             yield {name: _column_array(np, path, name, c, first, name in stored, dtype, name in nulls_allowed) for name, c in chunk.items()}
         return
-    arrays = {name: _stored_array(path, name, a) if name in stored else _numeric_array(np, path, name, a, dtype)
-              for name, a in _npz_arrays(np, path, columns).items()}
+    arrays = _npz_arrays(np, path, columns)
+    if types is not None:
+        types.update({name: a.dtype for name, a in arrays.items()})
+    arrays = {name: _stored_array(path, name, a) if name in stored else _numeric_array(np, path, name, a, dtype) for name, a in arrays.items()}
     rows = len(next(iter(arrays.values()))) if arrays else 0
     step = chunk_rows or max(rows, 1)
     for start in range(0, max(rows, 1), step):

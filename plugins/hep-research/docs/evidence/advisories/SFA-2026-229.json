@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-229",
+ "published": "2026-12-31T00:00:00Z",
+ "modified": "2026-12-31T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "BDT-CHOSEN-CUT-EQUAL-SHARES"
+ ],
+ "summary": "The BDT trainer withheld a defined uncertainty of the background efficiency for a chosen cut.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/assets/bdt_evaluation.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.101.0"
+      },
+      {
+       "fixed": "0.102.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f2eb19ddc9a86bb56201f3f414171bc0b2e3bf85",
+    "introduced_basis": "the first release with this code",
+    "fixed_commit": "5ca3135a09ba251fba0874ac1309437d791e206d",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "background_efficiency_uncertainty_chosen_cut and limitations of a working point"
+  ],
+  "bias": "no number is wrong; the field is null and the reason given does not apply",
+  "trigger": "several signal rows per event, and the same share of the weight of every signal event above the cut"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/assets/bdt_evaluation.py"
+   ],
+   "how_to_recognize": "a null background_efficiency_uncertainty_chosen_cut with the reason that the choice jumps between a few cuts"
+  }
+ },
+ "remedy": "In this case background_efficiency_uncertainty_fixed_cut of the same working point is the value; or run again with the repaired version.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/5ca3135a09ba251fba0874ac1309437d791e206d"
+ ]
+}

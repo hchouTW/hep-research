@@ -398,6 +398,8 @@ class NothingBehindItTests(ToolCase):
             inconclusive(self, *tables, self.quick(detector_features=["r", "s"]), "almost no event")
         _, summary, _ = self.unfold({**sample, "s": np.zeros(5000)}, {**seen, "s": np.zeros(5000)}, self.quick(detector_features=["r", "s"]))
         self.assertIn("s: one value in all events", " ".join(summary["warnings"]))
+        _, _, report = self.unfold({**sample, "s": np.full(5000, 0.1)}, {**seen, "s": np.full(5000, 0.1)}, self.quick(detector_features=["r", "s"]))
+        self.assertEqual(report["reasons"], [])  # any constant, not only 0
 
     def test_simulation_too_small(self):
         inconclusive(self, events(34, 400), measured_part(events(35, 20_000, first_id=10 ** 6)), self.quick(), "support_resolution")
@@ -519,6 +521,52 @@ class NothingBehindItTests(ToolCase):
         config = {"limits": {**tool.LIMITS, **limits}, "detector_features": names, "particle_features": names,
                   "background": "none" if background is None else {"treatment": treatment}}
         return tool.detector_tests(np, config, simulated, simulated.weight, measured, background)
+
+    def test_a_constant_feature_does_not_tell_two_samples_apart(self):
+        """sci-fix CONSTANT-FEATURE-DETECTOR-TESTS, independent implementation: the Kolmogorov-Smirnov test of SciPy gives equal constants p = 1. Before, the
+        error of their mean was a rounding error, so equal constants were 60 and more errors apart. Another constant is still found."""
+        from scipy.stats import ks_2samp
+        rng = np.random.default_rng(5)
+        first, second, weight = rng.normal(size=20000), rng.normal(size=5000), rng.uniform(0.5, 1.5, 20000)
+        for value in (0.1, 1 / 3, 0.5, 91.2, 1e5 + 0.1):
+            for other in (value, 1.01 * value):
+                X, Y = np.column_stack([first, np.full(20000, value)]), np.column_stack([second, np.full(5000, other)])
+                found, _ = self.level_tests(self.level_sample(X, weight), self.level_sample(Y), detector_error_rate=1e-3)
+                with self.subTest(value=value, other=other):
+                    self.assertEqual(found["failed"] == 0, ks_2samp(X[:, 1], Y[:, 1]).pvalue == 1)
+                    self.assertIsNone(found["smallest_particle_shift_found"][self.names("r", 2)[1]])
+            constant, moving = np.full(20000, value), value + rng.normal(size=20000)
+            for X, Y in ((constant, moving[:5000]), (moving, constant[:5000])):  # one value in one sample only: its mean is still tested
+                found, _ = self.level_tests(self.level_sample(np.column_stack([first, X]), weight), self.level_sample(np.column_stack([second, Y])))
+                (mean,) = [entry for entry in found["results"] if entry["test"] == f"the mean of {self.names('r', 2)[1]}"]
+                self.assertGreater(mean["error"], 0.005)  # the scatter of the sample that varies
+                if X is constant:
+                    self.assertIsNone(found["smallest_particle_shift_found"][self.names("r", 2)[1]])
+
+    def test_two_different_constants_always_fail(self):
+        """Before, the mean was tested only if rounding gave it an error above 0, and the cells miss a simulated constant above the measured one."""
+        rng = np.random.default_rng(2)
+        first, second, spread = rng.normal(size=4096), rng.normal(size=1024), rng.uniform(0.5, 1.5, 4096)
+        for weight in (np.ones(4096), spread):
+            for simulated, measured in ((0.5, 0.25), (0.25, 0.5), (1.0, 0.0), (0.0, 1.0), (91.2, 0.1), (0.5, 0.5), (0.0, 0.0), (0.1, 0.1)):
+                X, Y = np.column_stack([first, np.full(4096, simulated)]), np.column_stack([second, np.full(1024, measured)])
+                found, reasons = self.level_tests(self.level_sample(X, weight), self.level_sample(Y), detector_error_rate=1e-3)
+                with self.subTest(simulated=simulated, measured=measured):
+                    self.assertEqual(found["failed"] > 0, simulated != measured, found["results"])
+                    self.assertEqual("one value in each sample" in " ".join(reasons), simulated != measured)
+                    json.dumps(found, allow_nan=False)
+
+    def test_a_constant_feature_never_moves(self):
+        """The mean of a constant is the same in every iteration. Before, its change in units of its width was a ratio of two rounding errors, up to 3."""
+        rng, judged = np.random.default_rng(1), 0
+        for _ in range(300):
+            rows, value = int(rng.integers(100, 3000)), float(rng.choice([0.1, 1 / 3, 91.2, 1e5 + 0.1, rng.uniform(0, 100)]))
+            sample = self.level_sample(np.column_stack([rng.normal(size=rows), np.full(rows, value)]), rng.uniform(0.5, 1.5, rows))
+            config = {"particle_features": ["t", "constant"], "limits": tool.LIMITS}
+            record, _ = tool.convergence(np, config, sample, sample.weight, [rng.uniform(0.8, 1.2, rows) for _ in range(3)], 1e4)
+            self.assertIn("t", record["features"])
+            judged += "constant" in record["features"]
+        self.assertEqual(judged, 0)
 
     def test_the_tests_at_detector_level_by_hand(self):
         rng = np.random.default_rng(94)
@@ -991,6 +1039,19 @@ class BackendTests(ToolCase):
             model = trainer.fit(X, label, np.ones(2000), np.arange(2000), 1, start)
             self.assertEqual(float(model[0].size), used)
             np.testing.assert_allclose(trainer.margin(model, X, start), start + shift * X[:, 0], atol=1.0 if used else 1e-6)
+
+    @unittest.skipUnless(HAS_TORCH, "PyTorch not installed")
+    def test_a_constant_feature_is_not_scaled(self):
+        """The spread of equal numbers can be 1e-15, which gave a row with another value a margin of 1e10."""
+        rng = np.random.default_rng(3)
+        x = rng.normal(size=2000)
+        label = (rng.random(2000) < 1 / (1 + np.exp(-x))).astype(float)
+        for value in (0.1, 91.2, 0.5):
+            trainer = tool.TorchTrainer(tool.TRAINING["torch"], 1)
+            model = trainer.fit(np.column_stack([x, np.full(2000, value)]), label, np.ones(2000), np.arange(2000), 1)
+            self.assertEqual(model[2][1], 1.0)
+            same, other = (trainer.margin(model, np.array([[0.0, value * factor]])) for factor in (1, 1 + 1e-3))
+            self.assertLess(abs(float(other[0] - same[0])), 0.5)
 
 
 if __name__ == "__main__":

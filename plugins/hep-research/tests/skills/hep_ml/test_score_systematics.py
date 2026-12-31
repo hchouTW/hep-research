@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -221,6 +222,28 @@ class HandMadeTests(Workdir):
         summary = self.summary(out)
         self.assertEqual(summary["nominal"]["background"]["content"], [1.0, 2.0, 4.0, 8.0])
         self.assertEqual(summary["bins"][1], {"score": [0.0, 0.5], "mass": [90.0, 100.0]})
+
+
+class ConstantScores(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "NumPy not installed")
+    def test_equal_scores_have_no_correlation(self):
+        """With 0.1 the correlation of two constants was 1.00 or that of a constant and a variable 0.00, a warning in both cases; with 0.5 it was undefined."""
+        size = 1000
+        rows, line = np.arange(size), np.linspace(0, 1, size)
+
+        def warnings(first, second, declared):
+            def sample(score):
+                return {"sample": np.zeros(size, dtype=int), "score": score, "paths": []}
+            found = []
+            with unittest.mock.patch.object(tool, "kept_differences", return_value={"pt": 0.0}):
+                tool.check_match(sample(first), sample(second), {"nominal": rows, "varied": rows}, 0, "background", {"events": declared}, "scale", {}, found)
+            return found
+        for value in (0.5, 0.1, 1 / 3):
+            flat = np.full(size, value)
+            self.assertEqual(warnings(flat, flat, "independent"), [], value)
+            self.assertEqual(warnings(flat, line, "same-events"), [], value)
+        self.assertEqual(len(warnings(line, line, "independent")), 1)
+        self.assertEqual(len(warnings(line, np.random.default_rng(1).permutation(line), "same-events")), 1)
 
 
 class ClosedFormTests(Workdir):

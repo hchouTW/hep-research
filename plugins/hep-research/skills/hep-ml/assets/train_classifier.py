@@ -289,7 +289,7 @@ except ModuleNotFoundError as _exc:
 sys.path.insert(0, str(HERE))
 from hand_over import label_conflict  # noqa: E402
 from models import state_dict_hash  # noqa: E402
-from table_reader import MissingDependency  # noqa: E402
+from table_reader import MissingDependency, varying  # noqa: E402
 from training_data import (TREATMENT, InputError, apply_particle_preprocessing, apply_preprocessing,  # noqa: E402
                            assign_splits, canonical_key, domain_record, domain_warnings, draw_background_parameters, fill_missing,
                            first_particles, fit_missing_values, fit_particle_standardization, fit_standardization,
@@ -662,7 +662,7 @@ def run(args) -> int:
     if args.disco_lambda:
         protected = data["protected"]
         shift, width = float(protected[tr].mean()), float(protected[tr].std())
-        if not width > 0:
+        if not varying(protected[tr]):
             raise InputError(f"the protected column {args.protected_column!r} is constant on the training split")
         protected_scaled = (protected - shift) / width
         extra = (protected_scaled[tr_fit],)

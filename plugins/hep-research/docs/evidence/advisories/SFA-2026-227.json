@@ -1,0 +1,61 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-227",
+ "published": "2026-12-31T00:00:00Z",
+ "modified": "2026-12-31T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "BDT-REGRESSION-SIGNED-WEIGHTS"
+ ],
+ "summary": "The BDT trainer evaluated a regression with |w| instead of the signed weights.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/train_bdt.py",
+    "skills/hep-ml/assets/bdt_evaluation.py",
+    "skills/hep-ml/assets/bdt_backends.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      },
+      {
+       "fixed": "0.102.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3398e5c329529783e4dc8e4b9c666163f1773420",
+    "introduced_basis": "the first release with this code; it stands in bdt_evaluation.py and bdt_backends.py since 0.101.0",
+    "fixed_commit": "04b802be531058563215fe8d8fe7dd2d40fe60df",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "rmse, rmse_per_fold, mean_bias, mean_objective, response, resolution and outlier_fraction of a regression; the chosen hyperparameter point"
+  ],
+  "bias": "either sign; the size follows from how far the events with negative weights differ from the others",
+  "trigger": "train_bdt.py with task regression and at least one negative weight. Classifications and regressions without negative weights are not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/assets/bdt_backends.py",
+    "skills/hep-ml/assets/bdt_evaluation.py",
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "how_to_recognize": "a regression run with negative weights; in 0.101.0 it also has a field mean_bias_signed_weights beside mean_bias"
+  }
+ },
+ "remedy": "Run again with the repaired version, or compute the numbers from scores.csv with the signed weights. In 0.101.0 mean_bias_signed_weights is right.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/04b802be531058563215fe8d8fe7dd2d40fe60df"
+ ]
+}

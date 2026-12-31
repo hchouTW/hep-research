@@ -10,6 +10,7 @@ a diagnostic unless --box-strict, and thresholds are calibrated quantiles, which
 import contextlib
 import io
 import json
+import math
 import re
 import subprocess
 import sys
@@ -465,6 +466,260 @@ class RecordsOfEarlierVersions(unittest.TestCase):
         reader = types.SimpleNamespace(domain=model.to_dict(), _tree=None)
         found = [Emulator.domain_status(reader, q)[0] for q in queries * units]
         self.assertEqual(found, model.classify(queries * units)[0])
+
+
+class RoundingOfTheQueries(unittest.TestCase):
+    """sci-fix SURROGATE-DOMAIN-ROUNDING: usual events were flagged when rounding moved them over a threshold. Exact relations: single precision broke them
+    by more than 1e-6 of a spread. Features with few values: their distances lie on the threshold, and one row is summed in another order than many."""
+
+    @staticmethod
+    def related(rng, n, offset):
+        a, b = offset + rng.normal(size=(2, n))
+        return np.column_stack([a, b, a + b, a - b])
+
+    @staticmethod
+    def flagged(model, x):
+        return np.array([status != "inside" for status in model.classify(x)[0]])
+
+    def test_single_precision_changes_no_verdict_of_an_exact_relation(self):
+        """The training is in double precision. As float32 or as its text the usual events keep the rate of the double ones, and none breaks the relation."""
+        for offset in (1, 100, 1000, 10000):
+            for seed in range(3):
+                rng = np.random.default_rng([seed, offset])
+                model, events = csd.DomainModel.fit(self.related(rng, 2000, offset), seed=seed), self.related(rng, 1000, offset)
+                single = events.astype(np.float32)
+                text = single.astype(str).astype(float)  # as a CSV file holds them
+                self.assertFalse(np.array_equal(single, text))
+                for name, stored in (("float32", single), ("text", text)):
+                    with self.subTest(offset=offset, seed=seed, stored=name):
+                        self.assertNotIn("near-zero-variance", str(model.classify(stored)[1]))
+                        self.assertLess(self.flagged(model, stored).mean(), 0.03)
+
+    def test_a_broken_sum_against_exact_arithmetic(self):
+        """c = a + b with a break of known size. The exact sum of fractions decides: beyond 1e-6 of the overall spread the relation is broken, in single
+        precision beyond that and the largest rounding of the three numbers, 2^-24 of their sizes."""
+        from fractions import Fraction
+        rng, seen = np.random.default_rng(3), {}
+        for offset in (0, 30, 3000, 1e6):
+            train = self.related(rng, 1500, offset)[:, :3]
+            model = csd.DomainModel.fit(train)
+            fitted = train[np.random.default_rng(0).permutation(1500)[300:]]  # the documented split: 20% held out, seed 0
+            unit = float(np.sqrt(fitted.var(axis=0, ddof=1).sum()))  # length of (1, 1, -1) in standard deviations of the features
+            events = self.related(rng, 400, offset)[:, :3]
+            events[:, 2] += rng.choice([-1, 1], 400) * 10 ** rng.uniform(-8, -0.5, 400)
+            for precision, stored in (("double", events), ("single", events.astype(np.float32).astype(float))):
+                found = [any("near-zero-variance" in reason for reason in reasons) for reasons in model.classify(stored)[1]]
+                for (a, b, c), broken in zip(stored.tolist(), found):
+                    change = abs(Fraction(a) + Fraction(b) - Fraction(c))
+                    limit = 1e-6 * math.sqrt(3) * unit + (2 ** -24 * (abs(a) + abs(b) + abs(c)) if precision == "single" else 0)
+                    if abs(float(change) / limit - 1) > 0.02:  # not on the limit itself, where the rounding of the mean counts
+                        self.assertEqual(broken, float(change) > limit, (offset, precision, float(change), limit))
+                        seen[precision, broken] = seen.get((precision, broken), 0) + 1
+        self.assertGreater(min(seen.values()), 300, seen)
+        self.assertEqual(len(seen), 4)
+
+    def test_double_precision_keeps_a_strict_relation(self):
+        """Start, stop and length of a run in seconds since 1970: in single precision a start is known to 64 s only, in double precision a break of 1 s is seen."""
+        rng = np.random.default_rng(4)
+
+        def runs(n):
+            start, length = 1.7e9 + 1e6 * rng.random(n), rng.normal(3000, 300, n)
+            return np.column_stack([start, start + length, length])
+        model, events = csd.DomainModel.fit(runs(2000)), runs(500)
+        self.assertLess(self.flagged(model, events).mean(), 0.03)
+        broken = events + [0, 0, 10]
+        self.assertEqual(self.flagged(model, broken).mean(), 1.0)
+
+    @staticmethod
+    def runs(rng, n, step):
+        """Start, stop and length of runs in seconds since 1970, starting on a multiple of step; lengths in whole seconds with a spread of 300 s."""
+        start, length = np.round((1.7e9 + 3e7 * rng.random(n)) / step) * step, np.round(rng.normal(3000, 300, n))
+        return np.column_stack([start, start + length, length])
+
+    def test_round_numbers_in_double_precision_keep_a_strict_relation(self):
+        """A start on a whole hour has few digits, so it looks like the text of a number in single precision, but stop does not. A length that is wrong by
+        0.1 to 0.5 spreads is found, whatever the steps of the start."""
+        for name, step in (("hours", 3600), ("10 minutes", 600), ("minutes", 60), ("seconds", 1)):
+            rng = np.random.default_rng([11, step])
+            model, events = csd.DomainModel.fit(self.runs(rng, 3000, step)), self.runs(rng, 1000, step)
+            self.assertLess(self.flagged(model, events).mean(), 0.03, name)
+            self.assertLess(self.flagged(model, events.astype(np.float32)).mean(), 0.03, name)
+            for late in (30, 60, 150):
+                with self.subTest(name, late=late):
+                    self.assertGreater(self.flagged(model, events + [0, 0, late]).mean(), 0.95)
+
+    def test_round_numbers_of_a_known_type(self):
+        """Start and length on whole 10 minutes: here start, stop and length can all look like single precision. With the type of the columns none does."""
+        rng = np.random.default_rng(12)
+
+        def runs(n):
+            start, length = 600 * np.round((1.7e9 + 3e7 * rng.random(n)) / 600), 600 * rng.integers(1, 12, n).astype(float)
+            return np.column_stack([start, start + length, length])
+        model, events = csd.DomainModel.fit(runs(3000)), runs(1000) + [0, 0, 100]
+        found = {name: (np.array(model.classify(events, stored)[0]) != "inside").mean() for name, stored in (("double", ["float64"] * 3), ("whole", ["int64"] * 3), ("text", None))}
+        self.assertGreater(min(found["double"], found["whole"]), 0.99, found)
+        self.assertLess(found["text"], 0.9, found)  # the stated limit of the guess
+        first, second = 8_000_000 + rng.integers(-3000, 3000, (2, 3000))  # counts that single precision holds, with a sum that is wrong by one
+        counts = np.column_stack([first, second, first + second])
+        model_of_counts = csd.DomainModel.fit(counts[:2000])
+        self.assertLess(self.flagged(model_of_counts, counts[2000:]).mean(), 0.03)
+        self.assertEqual(set(model_of_counts.classify(counts[2000:] + [0, 0, 1], ["int64"] * 3)[0]), {"outside"})
+        with self.assertRaisesRegex(ValueError, "must have 3 types"):
+            model.classify(events, ["float64"])
+
+    def test_a_relation_of_columns_in_both_precisions(self):
+        """a and b in single, their sum in double precision. From the numbers alone this is a broken relation, as before the repair (the stated price);
+        with the types of the columns the usual events are inside and a break beyond the rounding is found."""
+        rng = np.random.default_rng(13)
+        model, events = csd.DomainModel.fit(self.related(rng, 2000, 1000)[:, :3]), self.related(rng, 1000, 1000)[:, :3]
+        events[:, :2] = events[:, :2].astype(np.float32)
+        types = [np.float32, np.dtype("float32"), "float64"]
+        self.assertGreater(self.flagged(model, events).mean(), 0.5)
+        self.assertLess((np.array(model.classify(events, types)[0]) != "inside").mean(), 0.03)
+        self.assertEqual(set(model.classify(events + [0, 0, 0.01], types)[0]), {"outside"})
+        copied = events.astype(np.float32).astype(float)  # single precision that was copied into double columns is still recognized
+        self.assertLess((np.array(model.classify(copied, ["float64"] * 3)[0]) != "inside").mean(), 0.03)
+
+    def test_each_relation_is_judged_by_its_own_numbers(self):
+        """A sum in single and run times in double precision in one table: neither relation changes what is known of the other."""
+        rng = np.random.default_rng(14)
+
+        def sample(n):
+            return np.column_stack([self.related(rng, n, 1000)[:, :3].astype(np.float32), self.runs(rng, n, 1)])
+        x = np.column_stack([self.related(rng, 2000, 1000)[:, :3], self.runs(rng, 2000, 1)])
+        model, events = csd.DomainModel.fit(x), sample(500)
+        self.assertEqual(model.white.dropped, 2)
+        self.assertLess(self.flagged(model, events).mean(), 0.03)
+        self.assertGreater(self.flagged(model, events + [0, 0, 0, 0, 0, 60]).mean(), 0.95)
+        self.assertGreater(self.flagged(model, (events + [0, 0, 0.01, 0, 0, 0]).astype(np.float32)).mean(), 0.95)
+
+    def test_double_precision_does_not_hide_a_far_event(self):
+        """Two times near 1.7e9 s that differ by 3e-5 s: along their difference even double precision is spreads long. A third feature 4 spreads off is outside."""
+        rng = np.random.default_rng(15)
+
+        def sample(n):
+            time = 1.7e9 + rng.normal(size=n)
+            return np.column_stack([time, time + 3e-5 * rng.normal(size=n), rng.normal(size=n)])
+        model, events = csd.DomainModel.fit(sample(3000)), sample(500)
+        self.assertLess(self.flagged(model, events).mean(), 0.03)
+        events[:, 2] = 4
+        self.assertEqual(self.flagged(model, events).mean(), 1.0)
+        self.assertEqual([model.classify(row[None])[0][0] for row in events], model.classify(events)[0])
+
+    def test_rounding_does_not_hide_a_far_event(self):
+        """A sum that holds within 1e-4 spreads, at 10,000 spreads from zero, is a whitened direction in which rounding is six spreads long. An event 8 spreads
+        away in another feature stays outside in single precision."""
+        rng = np.random.default_rng(10)
+        x = np.column_stack([self.related(rng, 2500, 10000)[:, :3], rng.normal(size=2500)])
+        x[:, 2] += 1e-4 * rng.normal(size=2500)
+        model, events = csd.DomainModel.fit(x[:2000]), x[2000:].copy()
+        self.assertEqual(model.white.dropped, 0)
+        self.assertLess(self.flagged(model, events).mean(), 0.03)
+        events[:, 3] = 8
+        self.assertEqual(self.flagged(model, events.astype(np.float32)).mean(), 1.0)
+
+    def test_every_combination_of_few_values_alone_and_together(self):
+        """Exhaustive over the combinations. Each makes more than 0.5% of the training events, so by the rank of the thresholds each is inside."""
+        import itertools
+        for name, values in (("two flags", [(0, 1)] * 2), ("three integers", [(0, 1, 2)] * 3), ("charge, flag, tenths", [(-1, 1), (0, 1), (0.1, 0.2, 0.3, 0.7)]),
+                             ("large integers", [(100001, 100002, 100005)] * 2)):
+            every = np.array(list(itertools.product(*values)), dtype=float)
+            for seed in range(10):
+                rng = np.random.default_rng([seed, len(every)])
+                model = csd.DomainModel.fit(every[rng.integers(0, len(every), 4000)], seed=seed)
+                with self.subTest(name, seed=seed):
+                    self.assertEqual(set(model.classify(every)[0]), {"inside"})
+                    self.assertEqual([model.classify(row[None])[0][0] for row in every], ["inside"] * len(every))
+                    self.assertEqual([model.classify(row[None].astype(np.float32))[0][0] for row in every], ["inside"] * len(every))
+                    for width in (2, 3, 7):
+                        self.assertEqual(sum((model.classify(every[i:i + width])[0] for i in range(0, len(every), width)), []), ["inside"] * len(every))
+                    between = every.copy()
+                    between[:, 1] = (values[1][0] + values[1][1]) / 2
+                    self.assertNotIn("inside", model.classify(between)[0])  # a value between two of them is still in a gap
+
+    def test_a_verdict_does_not_depend_on_the_other_queries(self):
+        """Mixed features, some rare values, and queries that are usual, off a relation or far away."""
+        rng = np.random.default_rng(6)
+
+        def sample(n):
+            jets, x = rng.poisson(2, n), rng.normal(50, 1, n)
+            return np.column_stack([jets, rng.choice([-1, 1], n), x, x + jets, rng.random(n) < 0.02]).astype(float)
+        for seed in range(4):
+            model, queries = csd.DomainModel.fit(sample(1500), seed=seed), sample(200)
+            queries[150:170, 3] += 0.01
+            queries[170:, 2:4] += 20
+            wanted, reasons = model.classify(queries)
+            alone = [model.classify(row[None]) for row in queries]
+            self.assertEqual([a[0][0] for a in alone], wanted)
+            self.assertEqual([a[1][0] for a in alone], reasons)
+            order = rng.permutation(200)
+            self.assertEqual(model.classify(queries[order])[0], [wanted[i] for i in order])
+            self.assertEqual(set(wanted[150:]), {"outside"})
+
+    def test_a_threshold_from_another_processor(self):
+        """A stored model holds thresholds that another machine summed: the last digits differ, the verdicts of tied distances do not."""
+        rng = np.random.default_rng(7)
+        x = rng.integers(0, 3, (2000, 3)).astype(float)
+        record = csd.DomainModel.fit(x).to_dict()
+        record["thresholds"] = {name: None if value is None else value * (1 - 4e-16) - 4e-16 for name, value in record["thresholds"].items()}
+        self.assertEqual(set(csd.DomainModel.from_dict(record).classify(np.unique(x, axis=0))[0]), {"inside"})
+
+    def test_models_of_earlier_versions(self):
+        """The rule is applied to a stored model as well, in its own units: single precision changes no verdict of the stored queries, and broken ones stay outside."""
+        for name, case in json.loads(RELEASED.read_text())["cases"].items():
+            model = csd.DomainModel.from_dict(case["record"])
+            self.assertEqual(model.classify(np.float32(case["queries"]))[0], case["statuses"], name)
+        rng = np.random.default_rng(8)
+        old = RecordsOfEarlierVersions.earlier(self.related(rng, 2000, 1000))
+        events = self.related(rng, 500, 1000)
+        self.assertLess(self.flagged(old, events.astype(np.float32)).mean(), 0.03)
+        self.assertEqual(self.flagged(old, np.float32(events + [0, 0, 0.01, 0])).mean(), 1.0)
+
+    def test_a_record_of_train_bdt_keeps_its_limits(self):
+        """Its thresholds are raised by the rounding already; raising them again would let a break of twice the rounding pass."""
+        rng = np.random.default_rng(9)
+        x = self.related(rng, 2000, 1000)
+        sys.path.insert(0, str(ROOT / "skills" / "hep-ml" / "assets"))
+        self.addCleanup(sys.path.remove, str(ROOT / "skills" / "hep-ml" / "assets"))
+        import bdt_records
+        model, _ = bdt_records.fit_domain_model(np, x, lambda j: (x[:, j].min(), x[:, j].max()), 0)
+        events = self.related(rng, 500, 1000).astype(np.float32).astype(float)
+        events[:, 2] += rng.uniform(0, 1e-3, 500)
+        events = events.astype(np.float32).astype(float)
+        rows = model.details(events)
+        off = [any("near-zero-variance" in reason for reason in row[1]) for row in rows]
+        self.assertEqual(off, (rows[0][2]["residual"] > model.thresholds["residual"]).tolist())
+        self.assertGreater(sum(off), 50)
+
+
+class FewGroups(unittest.TestCase):
+    """2 or 5 equal groups ended with IndexError: index -1 is out of bounds."""
+
+    def test_the_message_says_what_is_needed(self):
+        x = np.random.default_rng(1).normal(size=(1000, 2))
+        for number in (1, 2, 3, 5):
+            groups = [i * number // 1000 for i in range(1000)]
+            with self.subTest(number=number):
+                code, rep = run_main({"features": ["a", "b"], "training": x.tolist(), "queries": [[0, 0]], "groups": groups})
+                self.assertEqual((code, rep["status"]), (2, "rejected"))
+                self.assertRegex(rep["error"], rf"^ValueError: too few groups to calibrate: .* took 1 of {number} group\(s\) .* at least 2 must be held out")
+                self.assertIn("Give more groups: 6 are enough", rep["error"])
+                self.assertNotIn("holdout_fraction", rep["error"])  # the trainers print this text, too, and have no such option
+        for number, fraction in ((6, 0.2), (3, 0.4), (10, 0.2)):  # enough: more than 1 / fraction groups
+            groups = [i * number // 1000 for i in range(1000)]
+            for seed in range(5):
+                self.assertGreater(csd.DomainModel.fit(x, seed=seed, groups=groups, holdout_fraction=fraction).fp_tested, 0)
+        with self.assertRaisesRegex(ValueError, "too few groups to calibrate: .* took 2 of 2 group"):
+            csd.DomainModel.fit(x, groups=[i // 500 for i in range(1000)], holdout_fraction=0.9)
+        for fraction in (0.05, 0.1, 0.15, 0.2, 0.3, 0.5, 0.7, 0.9):  # the number in the message is enough, and is the smallest one
+            with self.assertRaisesRegex(ValueError, "Give more groups") as caught:
+                csd.DomainModel.fit(x, groups=["one"] * 1000, holdout_fraction=fraction)
+            wanted = int(re.search(r"Give more groups: (\d+)", str(caught.exception))[1])
+            rows = x[:wanted * (1000 // wanted)]
+            csd.DomainModel.fit(rows, groups=[i % wanted for i in range(len(rows))], holdout_fraction=fraction)
+            with self.assertRaisesRegex(ValueError, "Give more groups"):
+                fewer = x[:(wanted - 1) * (1000 // (wanted - 1))]
+                csd.DomainModel.fit(fewer, groups=[i % (wanted - 1) for i in range(len(fewer))], holdout_fraction=fraction)
 
 
 if __name__ == "__main__":

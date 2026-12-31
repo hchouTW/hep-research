@@ -152,6 +152,21 @@ class ReadEventsTests(unittest.TestCase):
 
 
 class PreprocessingTests(unittest.TestCase):
+    def test_a_stored_rounding_error_gives_a_warning(self):
+        """What releases up to 0.101.0 stored for the constant 91.2 of a million rows. The training range of a feature, where it is known, decides."""
+        step = {"step": "standardize", "features": ["a", "b", "c"], "mean": [91.2, 1.8e9, 3e9], "std": [1.7e-9, 0.3, 1.0]}
+        warn = training_data.preprocessing_warnings
+        (sure,) = warn([step], {"a": (91.2, 91.2), "b": (1.8e9, 1.8e9 + 1), "c": (2.9e9, 3.1e9)})
+        self.assertRegex(sure, "^'a': constant in the training.*train again")
+        self.assertIn("a rounding error or a floor (before 0.10.0)", sure)
+        self.assertEqual(warn([{**step, "std": [1.0, 0.3, 1.0]}], {f: (m, m) for f, m in zip("abc", step["mean"])})[0][:4], "'b':")
+        for std in (1.0, 20.0):  # a constant, but the std comes from another tool and is no rounding error
+            self.assertEqual(warn([{**step, "features": ["a"], "mean": [91.2], "std": [std]}], {"a": (91.2, 91.2)}), [])
+        self.assertEqual(len(warn([{**step, "features": ["a"], "mean": [0.0], "std": [1e-12]}], {"a": (0.0, 0.0)})), 1)  # the floor
+        (maybe,) = warn([{**step, "step": "standardize-particles"}], {"a": (0.0, 1.0)})  # the ranges are those of event features
+        self.assertRegex(maybe, "^'a', 'b': .*train again.*If it varied, subtract an offset")
+        self.assertEqual(warn([{"step": "missing-values"}, {**step, "std": [1.0, 1.0, 1.0]}]), [])
+
     def test_whole_numbers_as_float_labels(self):
         for names in (None, ["background", "signal"]):
             self.assertEqual(training_data._class_indices("t", [0.0, 1.0, 1.0], names).tolist(), [0, 1, 1])
@@ -162,16 +177,15 @@ class PreprocessingTests(unittest.TestCase):
     def test_negative_weights_that_the_resampling_leaves(self):
         x, label = np.array([[0.0], [0.0], [1.0], [2.0]]), np.zeros(4, dtype=int)
         with contextlib.redirect_stderr(io.StringIO()) as err:
-            _, w, record = training_data.training_weights(label, np.array([-1.0, 1.0, 1.0, 1.0]), 1, negative_weights="resample", x=x)
-        self.assertEqual((record["n_negative"], record["resampling"]["0"]["cells_still_negative"]), (int((w < 0).sum()), 0))
+            _, w, record = training_data.training_weights(label, np.array([-4.0, 1.0, 1.0, 1.0]), 1, negative_weights="resample", x=x)
+        self.assertEqual((record["n_negative"], record["resampling"]["0"]["cells_still_negative"]), (int((w < 0).sum()), 1))
         self.assertGreater(record["n_negative"], 0)
         share = np.abs(w[w < 0]).sum() / np.abs(w).sum()
         self.assertIn(f"{record['n_negative']} event(s) still have a negative weight", err.getvalue())
         self.assertIn(f"{share:.2%} of the summed |w|", err.getvalue())
         self.assertIn(record["warning"], err.getvalue())
-        with contextlib.redirect_stderr(io.StringIO()) as err:  # without a repeated point nothing is left and nothing said
-            _, w, record = training_data.training_weights(label, np.array([-1.0, 3.0, 1.0, 1.0]), 1, negative_weights="resample",
-                                                          x=np.arange(4.0)[:, None])
+        with contextlib.redirect_stderr(io.StringIO()) as err:  # with a positive sum nothing is left and nothing said, also with a repeated point
+            _, w, record = training_data.training_weights(label, np.array([-1.0, 3.0, 1.0, 1.0]), 1, negative_weights="resample", x=x)
         self.assertEqual((record["n_negative"], err.getvalue(), "warning" in record), (0, "", False))
 
     def test_sentinel_in_single_precision(self):

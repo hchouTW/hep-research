@@ -14,6 +14,35 @@ import table_reader as reader  # noqa: E402
 BIG = 2 ** 53 + 1
 
 
+class ConstantColumns(unittest.TestCase):
+    def test_equal_numbers_do_not_vary_whatever_their_last_digit(self):
+        misled = 0
+        for value in (0.1, 1 / 3, 91.2, 1e5 + 0.1, 1e-12, -0.7, 0.0, 0.5, 1e300):
+            for count in (1, 3, 600, 1000, 4097):
+                for kind in ("float64", "float32") if value < 1e30 else ("float64",):
+                    column = np.full(count, value, dtype=kind)
+                    self.assertFalse(reader.varying(column), (value, count, kind))
+                    misled += bool(column.std() > 0)
+        self.assertGreater(misled, 10)  # negative control: the standard deviation
+        self.assertFalse(reader.varying(np.array([0.3, 0.1 + 0.2])))
+
+    def test_columns_that_vary(self):
+        x = np.column_stack([np.full(500, 0.1), 1e9 + 1e-3 * np.arange(500), 1e-30 * np.arange(500), np.arange(500) == 7, np.full(500, 7)])
+        self.assertEqual(reader.varying(x).tolist(), [False, True, True, True, False])
+        self.assertTrue(reader.varying(np.array([-128, 127], dtype=np.int8)))
+
+    def test_limits(self):
+        """Those of the docstring: floats lose a range below 1e-14 of the value, integers do not; a range whose square underflows is none."""
+        time = 1_800_000_000_000_000_000 + 1000 * np.arange(10)
+        self.assertEqual([bool(reader.varying(x)) for x in (time, time.astype(float), (time - time[0]).astype(float))], [True, False, True])
+        self.assertEqual([bool(reader.varying(np.array(x))) for x in ([True, False], [True, True], [2, 2])], [True, False, False])
+        for unit in (1e-140, 1e-163, 1e-320):
+            x = unit * np.arange(5)
+            self.assertEqual(bool(reader.varying(x)), unit == 1e-140)
+            self.assertTrue(x.std() > 0 or not reader.varying(x))
+        self.assertTrue(reader.varying(np.full(100, 0.1) + 1e-9 * (np.arange(100) % 2)))  # about the rounding of single precision
+
+
 class TableReaderTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -49,6 +78,17 @@ class TableReaderTests(unittest.TestCase):
             table = reader.read_table(path, ["c", "a"], dtype="float32")
             self.assertEqual((list(table), table["c"].dtype), (["c", "a"], np.dtype("float32")))
             self.assertEqual(list(reader.read_cells(path, ["c", "a"])), ["c", "a"])
+
+    def test_types_of_the_columns_in_the_file(self):
+        """What iter_table converts to double precision was single precision, an integer, or text."""
+        path = self.archive(run=np.array(["007", "8"]), pt=np.array([1.5, 2], dtype="float32"), n=np.array([1, 2], dtype="int16"), x=np.array([0.5, 1]))
+        types = {}
+        chunk = next(reader.iter_table(path, ["pt", "n", "x"], types=types))
+        self.assertEqual({a.dtype.name for a in chunk.values()}, {"float64"})
+        self.assertEqual({name: kind.name for name, kind in types.items()}, {"pt": "float32", "n": "int16", "x": "float64"})
+        types = {}
+        next(reader.iter_table(self.csv("id,x\n1,0.5\n"), types=types))
+        self.assertEqual(types, {"id": None, "x": None})
 
     def test_chunks_joined_equal_the_table(self):
         rows = 25

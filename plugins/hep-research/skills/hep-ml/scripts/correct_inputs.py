@@ -797,7 +797,7 @@ class Domain:
         ranges["condition_centre"] = [np.quantile(c, (0.05, 0.95)).tolist() for c in events["C"].T]
         both = np.vstack([events["C"], target["C"]])
         scale = np.subtract(*np.quantile(both, (0.75, 0.25), axis=0))
-        scale = np.where(scale > 0, scale, np.where(both.std(axis=0) > 0, both.std(axis=0), 1.0))
+        scale = np.where(scale > 0, scale, np.where(table_reader.varying(both), both.std(axis=0), 1.0))
         points = tuple(s["C"][np.sort(rng.permutation(len(s["C"]))[:DOMAIN_ROWS])] for s in (events, target))
         state = {"scale": scale.tolist(), "neighbours": NEIGHBOURS, "quantile": DOMAIN_QUANTILE,
                  "condition_low": np.maximum(events["C"].min(axis=0), target["C"].min(axis=0)).tolist(),

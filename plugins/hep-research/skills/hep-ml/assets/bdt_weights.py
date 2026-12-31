@@ -115,8 +115,7 @@ def negative_weight_warning(policy: str, n_negative: int, regression: bool = Fal
             "one; show the effect against a signed-weight or resampled training (compare weighted output "
             "distributions or the downstream sensitivity) before using the result (references/ml-analysis-weights.md, "
             '"Negative weights", options 3 and 4); '
-            + ("evaluation uses the absolute values of the weights, for the selection and every metric" if regression
-               else "evaluation uses the signed weights"))
+            "evaluation uses the signed weights")
 
 
 def light_class_warnings(backend, hp, class_sums: list[dict], balancing: str) -> list[str]:
@@ -203,8 +202,7 @@ def resampled_weights(state: dict, signed, train, validation):
             + ", ".join(f"{c['n_negative_after']} {c['class']} event(s) of the {c['part']} part" for c in left)
             + (" (used for early stopping; a larger validation_fraction or early_stopping_rounds 0 can help)"
                if {c["part"] for c in left} == {"validation"} else "")
-            + ". Either the weights of the class sum to less than zero there, or an event with a negative weight has a copy at the same "
-            "point (cell_resample then can leave it negative): use more events per fold, or remove or merge the copies"))
+            + ". The weights of the class sum to less than zero there: use more events per fold"))
     return changed
 
 
@@ -235,7 +233,7 @@ def weights_record(args, state: dict) -> dict:
                          "n_negative": int(neg.sum()) if policy["keeps"] else 0, "description": out["training_weights"],
                          "scale": out["training_weight_scale"], "class_factors_per_fold": out["class_factors_per_fold"],
                          **({"resampling": out["resampling"]} if "resampling" in out else {})},
-            "evaluation": {"weights": "absolute values of the physical weights" if state["regression"] else "signed physical weights", "n_negative": int(neg.sum()),
+            "evaluation": {"weights": "signed physical weights", "n_negative": int(neg.sum()),
                            "negative_sum": out["negative_sum"]}}
 
 

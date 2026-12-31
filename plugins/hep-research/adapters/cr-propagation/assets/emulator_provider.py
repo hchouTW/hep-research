@@ -4,7 +4,8 @@
 It reads only an ml-artifact (task surrogate, written by hep-ml's write_ml_artifact.py) and the model file the
 artifact lists as its checkpoint (format gp-pca-emulator/1, written by hep-ml's train_emulator.py) and imports no
 skill: the Gaussian-process prediction and the stored DomainModel are evaluated here from the model's numbers (the
-adapter tests check both against hep-ml's own classes). Default artifact: the committed E2 emulator
+adapter tests check both against hep-ml's own classes; the domain check here has no allowance for rounding, see
+Emulator.domain_status). Default artifact: the committed E2 emulator
 tests/adapters/fixtures/cr_propagation/e2/emulator.ml-artifact.json; HEP_EMULATOR_ML_ARTIFACT names another one (then
 the provider version is the declared version + '+model.' + the first 12 hex digits of the model's sha256, so a
 registry entry or cache made for the committed model never answers for it).
@@ -239,7 +240,9 @@ class Emulator:
         return mean, np.sqrt(var), parts
 
     def domain_status(self, u) -> tuple[str, list[str]]:
-        """The DomainModel's status of one unit-cube row (the logic of check_surrogate_domain.DomainModel.details)."""
+        """The DomainModel's status of one unit-cube row, with the distances and thresholds of
+        check_surrogate_domain.DomainModel but without its allowance for rounding. So this check is stricter: a point whose
+        distance lies on a threshold, as on a regular grid of training points, can be refused here and be inside there."""
         import numpy as np
         from scipy.spatial import cKDTree
 

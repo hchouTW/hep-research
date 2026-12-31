@@ -1,0 +1,135 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-226",
+ "published": "2026-12-31T00:00:00Z",
+ "modified": "2026-12-31T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "SURROGATE-DOMAIN-ROUNDING"
+ ],
+ "summary": "Usual events were called outside or sparse by the training-domain check when they were stored in single precision and the features obey an exact relation, or when features with few values were checked one by one.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/check_surrogate_domain.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.6.17"
+      },
+      {
+       "fixed": "0.102.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "2f919b667890a9cd32d06372eb8b308eec27b2cd",
+    "introduced_basis": "the script existed before (in a skill folder that has another name now); this release brought the calibrated check",
+    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-ml/assets/train_classifier.py",
+    "skills/hep-ml/assets/inference.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.10.0"
+      },
+      {
+       "fixed": "0.102.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "7011baaf80af10d67ff4fd726a71829d7ad5150e",
+    "introduced_basis": "the files existed before; since this release they use the check of check_surrogate_domain.py",
+    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-ml/scripts/train_emulator.py",
+    "skills/hep-ml/scripts/check_surrogate_domain.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.43.0"
+      },
+      {
+       "fixed": "0.102.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "91fe06e9852362a4abbffda0824a06fd5fe9569c",
+    "introduced_basis": "the first release with this code",
+    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-ml/assets/waveform_regressor.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.101.0"
+      },
+      {
+       "fixed": "0.102.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "50a79e99bee6ad90fc3b364b5755f29c8c5c6c77",
+    "introduced_basis": "the first release with this code",
+    "fixed_commit": "1213e4b419aef3643d3bc1aec0c4fcc838b58b54",
+    "fixed_basis": "released in 0.102.0 (PR #558)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "domain status, out-of-domain flag, extrapolation flags"
+  ],
+  "bias": "too many events are flagged; no event outside the training was missed",
+  "trigger": "a model fitted in double precision on features with an exact linear relation and a mean of about 100 spreads or more, applied to float32 events or their text; or features with few possible values and calls with one event or a few. For train_emulator.py: a training design on a grid. For waveform_regressor.py: waveforms with an exact relation between samples, such as interpolated ones, trained in double and evaluated in single precision"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/assets/inference.py",
+    "skills/hep-ml/assets/train_classifier.py",
+    "skills/hep-ml/assets/waveform_regressor.py",
+    "skills/hep-ml/scripts/check_surrogate_domain.py",
+    "skills/hep-ml/scripts/train_emulator.py"
+   ],
+   "how_to_recognize": "many usual events with the reason 'off a near-zero-variance direction', or with 'k-NN distance above threshold' and a printed knn_distance of 0 beside a threshold of about 0"
+  }
+ },
+ "remedy": "Evaluate the domain flags again with the corrected version. A new training or fit is not needed; scores do not change.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/1213e4b419aef3643d3bc1aec0c4fcc838b58b54"
+ ]
+}

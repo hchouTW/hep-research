@@ -141,6 +141,65 @@ class DomainUnitsTests(TrainerCase):
         report, _ = self.flags("out", self.dir / "events.npz")
         self.assertIn(text, report["warnings"])
 
+    def test_single_precision_events_of_a_model_trained_in_double(self):
+        """a, b and a + b at 1,000 spreads from zero. The usual events are inside in both precisions; a break of a hundredth of a spread is seen in both."""
+        rng = np.random.default_rng(6)
+
+        def events(n):
+            first, second = 1000 + rng.normal(size=(2, n))
+            return {"first": first, "second": second, "total": first + second}
+        arguments = write_sample(self.dir, **events(2000), label=rng.integers(0, 2, 2000))
+        self.train(*arguments, "--features", "first,second,total", "--epochs", 1, "--ood-quantile", 0.99)
+        scored = events(1000)
+        scored["total"][500:] += 0.01
+        for kind in ("float64", "float32"):
+            np.savez(self.dir / f"{kind}.npz", id=np.arange(1000) + 10 ** 6, **{name: values.astype(kind) for name, values in scored.items()})
+            with open(self.dir / f"{kind}.csv", "w", newline="") as handle:
+                writer = csv.writer(handle)
+                writer.writerow(["id", *scored])
+                writer.writerows(zip(range(1000), *(values.astype(kind).astype(str) for values in scored.values())))
+            for table in (f"{kind}.npz", f"{kind}.csv"):
+                with self.subTest(table):
+                    _, flags = self.flags("out", self.dir / table)
+                    self.assertLess(flags[:500].count("1"), 20)
+                    self.assertEqual(flags[500:].count("1"), 500)
+
+    def test_the_types_of_the_columns_in_the_file(self):
+        """first and second in single, their sum in double precision, and run times on whole 10 minutes in double precision: the types of the file decide."""
+        rng = np.random.default_rng(8)
+
+        def events(n):
+            first, second = 1000 + rng.normal(size=(2, n))
+            start, length = 600 * np.round((1.7e9 + 3e7 * rng.random(n)) / 600), 600.0 * rng.integers(1, 12, n)
+            return {"first": first, "second": second, "total": first + second, "start": start, "stop": start + length, "length": length}
+        arguments = write_sample(self.dir, **events(2000), label=rng.integers(0, 2, 2000))
+        self.train(*arguments, "--features", "first,second,total,start,stop,length", "--epochs", 1, "--ood-quantile", 0.99)
+        scored = events(900)
+        scored.update({name: scored[name].astype(np.float32) for name in ("first", "second")})
+        scored["total"][300:600] += 0.01
+        scored["length"][600:] += 100
+        np.savez(self.dir / "types.npz", id=np.arange(900) + 10 ** 6, **scored)
+        _, flags = self.flags("out", self.dir / "types.npz")
+        self.assertLess(flags[:300].count("1"), 12)
+        self.assertGreater(min(flags[300:600].count("1"), flags[600:].count("1")), 297)
+
+    def test_too_few_groups_for_a_domain_model(self):
+        """Two groups in the training split: the trainer went on to an IndexError; now it says that only the ranges are checked."""
+        rng = np.random.default_rng(7)
+        arguments = write_sample(self.dir, first=rng.normal(size=800), label=rng.integers(0, 2, 800))
+        path = self.dir / "events.json"
+        manifest = json.loads(path.read_text())
+        manifest["groups"] = {i: f"{part}{k * 2 // len(manifest[part])}" for part in ("train", "val", "test") for k, i in enumerate(manifest[part])}
+        path.write_text(json.dumps(manifest))
+        summary = self.train(*arguments, "--features", "first", "--epochs", 1)
+        domain = torch.load(self.dir / "out" / "best.pt", weights_only=True)["metadata"]["training_domain"]
+        self.assertIsNone(domain["model"])
+        self.assertIn("too few training rows or groups", domain["method"])
+        (text,) = summary["domain_warnings"]
+        self.assertIn("only the range of each feature: box-only (too few training rows or groups", text)
+        report, _ = self.flags("out", self.dir / "events.npz")
+        self.assertIn(text, report["warnings"])
+
     def test_a_checkpoint_of_an_earlier_version_says_what_it_does_not_see(self):
         """The record of release 0.99.1 in a checkpoint: same flags as there, and a warning."""
         rng = np.random.default_rng(5)
@@ -478,8 +537,24 @@ class SignedReportTests(TrainerCase):
         mirrored = training_loop.regression_report(10 + x + noise, 10 + x, w, kind="difference")
         self.assertAlmostEqual(mirrored["response_median"], -report["response_median"], delta=1e-3)
 
+    def test_the_same_numbers_as_the_bdt_trainer(self):
+        """One rule for one quantity: response, resolution, outliers and RMSE of train_bdt.py for the same predictions."""
+        import bdt_evaluation
+        rng = np.random.default_rng(6)
+        truth = rng.uniform(1, 9, 4000)
+        pred, w = truth * rng.normal(1, 0.2, 4000), np.where(rng.random(4000) < 0.2, -1.0, 1.0) * rng.uniform(0.5, 1.5, 4000)
+        got, want = bdt_evaluation.regression_checks(np, pred, truth, w), training_loop.regression_report(pred, truth, w, kind="ratio")
+        for block in ("response_vs_truth", "response_vs_reco"):
+            self.assertEqual(len(got[block]), len(want[block]))
+            for a, b in zip(got[block], want[block]):
+                self.assertEqual(a["n"], b["n"])
+                np.testing.assert_allclose([a["response"], a["resolution"]], [b["response"], b["resolution"]], rtol=1e-12)
+        self.assertAlmostEqual(got["outlier_fraction"], want["outlier_fraction"], delta=1e-12)
+        metrics = training_loop.evaluate_regression(pred, truth, w, lambda p, t, v: ((p[:, 0] - t) ** 2 * v).sum() / v.abs().sum())
+        self.assertAlmostEqual(bdt_evaluation.weighted_rmse(np, pred, truth, w), metrics["rmse_weighted"], delta=1e-12)
+
     def test_quantiles_by_hand(self):
-        quantiles = training_loop._signed_quantiles
+        quantiles = training_loop.signed_quantiles
         # C = 1/8, 2/8, ..., 8/8: the usual quantiles, also with ties and with integer weights instead of repeated values
         self.assertEqual(quantiles(np.arange(8.0), np.ones(8), (0.16, 0.5, 0.84)), [1.0, 3.0, 6.0])
         self.assertEqual(quantiles(np.array([2.0, 1.0, 1.0, 3.0]), np.ones(4), (0.5,)), [1.0])
@@ -705,6 +780,13 @@ class PhysicsOptionTests(TrainerCase):
 
 
 class RefusalTests(TrainerCase):
+    def test_a_constant_protected_column_is_refused_whatever_its_last_digit(self):
+        rng = np.random.default_rng(16)
+        x = rng.normal(size=1200)
+        for number, value in enumerate((0.1, 1 / 3, 91.2, 0.5)):
+            sample = write_sample(self.dir, f"events{number}", x=x, label=(x + rng.normal(size=1200) > 0).astype(int), mass=np.full(1200, value))
+            self.refused("constant on the training split", *sample, "--features", "x", "--epochs", "1", "--disco-lambda", "1", "--protected-column", "mass")
+
     def test_combinations_without_a_meaning(self):
         rng = np.random.default_rng(15)
         columns = {**set_sample(rng, size=200), "energy": rng.normal(size=200), "flat": np.ones(200)}

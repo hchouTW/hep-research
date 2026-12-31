@@ -1,0 +1,11 @@
+unit: FIX-11
+branch: task/hep-ml-fix-11
+base: 30cef29df
+commits: {repair_and_tests: 04b802be5, exhaustive_tests: 69a78bf6d, negative_control: d2d0c6fa4, gate_repairs: 7e42e8664, chosen_cut: 5ca3135a0, review_1: 5fcd314fc, last_repair: 224c59b74}
+parent_runs: "every evidence test was seen to fail by assertion on the base and to pass on the fix; rows in VALIDATION.md"
+broken_variants: {total: 28, caught: 28, unchanged_copy: passes}
+ledger: "three entries and the texts of three advisories in ledger-entries.json; not in the ledger, not signed, no number"
+result_changes: "regressions with negative weights; cell resampling with several events at one point; the error of a chosen cut when the same share of every signal event passes (finding of FIX-12). All other numbers equal to the last bit"
+review_1: "R1-1 to R1-7 answered: cells among equal events take the largest weights and no event of weight 0; refusal, warning of a noisy choice, true reason of a null error at a step; oracle tests fail at a number; the cells are S1 with C3 by decision of the coordinator"
+not_done: "effect on a trained classifier or on the choice of a hyperparameter point in an analysis; overtraining distance and mass sculpting keep |w|, as their texts say"
+gates: "first round on 4f492c5dd: G1 and G2 failed (reference inventory out of date, a variable name, a PyTorch test in a module outside the torch job), repaired in 7e42e8664; the results of the last round are in the records of the driver"

@@ -32,7 +32,7 @@ from torch.utils.data import DataLoader, RandomSampler, Sampler, TensorDataset
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hep_losses import batch_weight_report, disco_penalty, weighted_bce  # noqa: E402
 from hep_metrics import (distance_correlation_sq, effective_entries, efficiency_with_uncertainty,  # noqa: E402
-                         mass_sculpting_jsd, rejection_at_signal_efficiency, weighted_auc)
+                         mass_sculpting_jsd, rejection_at_signal_efficiency, signed_quantiles, weighted_auc)
 from training_models import build_model  # noqa: E402
 
 
@@ -541,25 +541,6 @@ def evaluate_regression(prediction, truth, w, loss: Callable) -> dict:
             "fraction_truth_below_prediction": float(np.sum(w * (truth <= prediction))) / total if total > 0 else None}
 
 
-def _signed_quantiles(values, w, probabilities) -> list[float | None]:
-    """Quantiles of a sample with signed weights. C(v) = sum of w over values <= v, divided by the sum of w. Negative weights
-    can make C cross q more than once: the quantile is the middle between the first value with C >= q and the value from
-    which C stays >= q. Without negative weights both are the usual quantile. None when the net weight is not positive, or
-    when n_eff min(q, 1 - q) < 1, with n_eff = (sum w)^2 / sum w^2: a sample of n_eff events has no event in that tail."""
-    total, n_eff = float(w.sum()), effective_entries(w)
-    if not total > 0:
-        return [None] * len(probabilities)
-    points, place = np.unique(values, return_inverse=True)
-    reached = np.cumsum(np.bincount(place, weights=w)) / total
-    reached[-1] = 1.0
-    out = []
-    for q in probabilities:
-        above = reached >= q
-        last = len(above) - int(np.argmin(above[::-1])) if not above.all() else 0
-        out.append(float(0.5 * (points[np.argmax(above)] + points[last])) if n_eff * min(q, 1 - q) >= 1 else None)
-    return out
-
-
 def regression_report(prediction, truth, w, *, kind: str = "auto", bins: int = 10) -> dict:
     """The block regression_validation of an ml-artifact, for one split, with the signed weights.
 
@@ -567,7 +548,7 @@ def regression_report(prediction, truth, w, *, kind: str = "auto", bins: int = 1
     for targets that cross zero; "auto": ratio when every truth is positive. Per bin of the truth and of the prediction,
     with edges at the quantiles of the events: the weighted median (response) and half the 16-84% width (resolution).
     outlier_fraction: net weight beyond 5 resolutions from the median of all events. A number that the weights of its events
-    do not allow is null (_signed_quantiles); n_eff stands beside it."""
+    do not allow is null (hep_metrics.signed_quantiles); n_eff stands beside it."""
     if kind not in ("auto", "ratio", "difference"):
         raise ValueError(f"response kind {kind!r} is not auto, ratio or difference")
     kind = ("ratio" if np.all(truth > 0) else "difference") if kind == "auto" else kind
@@ -578,7 +559,7 @@ def regression_report(prediction, truth, w, *, kind: str = "auto", bins: int = 1
     response = prediction / truth if kind == "ratio" else prediction - truth
 
     def summary(rows):
-        low, middle, high = _signed_quantiles(response[rows], w[rows], (0.16, 0.5, 0.84))
+        low, middle, high = signed_quantiles(response[rows], w[rows], (0.16, 0.5, 0.84))
         return middle, None if low is None or high is None else 0.5 * (high - low)
 
     def binned(variable):

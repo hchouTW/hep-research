@@ -5,11 +5,13 @@ Before the fix: compare_model_runs.py called noise an improvement 26%, 15% and 1
 was standardized with std 1e-12; the model hash covered the checkpoint file (paths, optimizer state, epoch). The
 domain false-positive estimate now carries an interval (tested in test_audit_domain_method.py). All SYNTHETIC."""
 import importlib.util
+import itertools
 import math
 import random
 import sys
 import tempfile
 import unittest
+from decimal import Decimal
 from pathlib import Path
 
 import numpy as np
@@ -123,6 +125,113 @@ class SmallSeedComparisonTests(unittest.TestCase):
             t = 1 / math.tan(math.pi * (1 - level) / 2)
             low, high = cmr.compare([0.0, 0.0], [0.9, 1.1], level=level, resamples=2)["interval"]
             self.assertAlmostEqual((high - low) / 2 / (0.1 * t), 1.0, delta=1e-8)
+
+    @staticmethod
+    def effect(n, level, scale=1.0):
+        """The detectable effect of the report in standard errors: n pairs whose differences have the standard deviation scale."""
+        values = np.linspace(-1, 1, n)
+        differences = 0.3 * scale + scale * values / values.std(ddof=1)
+        return cmr.compare([0.0] * n, differences.tolist(), level=level, resamples=2)["minimum_detectable_effect"] * math.sqrt(n) / scale
+
+    def test_detectable_effect_against_the_noncentral_t_distribution(self):
+        """sci-fix SEED-DETECTABLE-EFFECT-LEVEL, independent implementation: scipy.stats.nct and scipy.stats.norm give the chance that the interval
+        excludes zero. Below 10 seeds it is 80% at the reported effect; from 10 on the bootstrap interval is narrower, and the ratio to the effect
+        at 95% is compared. The table of 95% has three digits."""
+        from scipy import optimize, stats
+
+        def exact(n, level):
+            tail = (1 - level) / 2
+            if n < 10:
+                law, critical = (lambda d: stats.nct(n - 1, d)), stats.t.isf(tail, n - 1)
+            elif n <= 30:
+                law, critical = (lambda d: stats.nct(n - 1, d)), stats.norm.isf(tail) * math.sqrt((n - 1) / n)
+            else:
+                law, critical = (lambda d: stats.norm(d)), stats.norm.isf(tail) * math.sqrt((n - 1) / n)
+
+            def missing(d):
+                other_side = law(d).cdf(-critical)  # below 1e-10 SciPy returns NaN
+                return law(d).sf(critical) + (0.0 if math.isnan(other_side) else other_side) - 0.8
+            beyond = next(d for d in range(1, 200) if missing(d) > 0)
+            return optimize.brentq(missing, beyond - 1, beyond)
+        for n in (3, 5, 9, 10, 20, 30, 31, 100):
+            for level in (0.5, 0.8, 0.99, 0.999):
+                with self.subTest(n=n, level=level):
+                    if n < 10:
+                        self.assertAlmostEqual(self.effect(n, level) / exact(n, level), 1.0, delta=2e-3)
+                    self.assertAlmostEqual(self.effect(n, level) / self.effect(n, 0.95) / (exact(n, level) / exact(n, 0.95)), 1.0, delta=1e-4)
+
+    def test_detectable_effect_far_out_against_the_closed_form(self):
+        """Analytic: for a large critical value only the spread of the seeds matters, so the effect is the critical value times the 80% point of
+        sqrt(chi^2 / df): 1.2815516 for one degree of freedom, sqrt(-ln 0.2) for two. The critical values are closed forms as well."""
+        for tail in (1e-5, 1e-7):
+            for n, critical, share in ((2, 1 / math.tan(math.pi * tail), 1.2815516), (3, (1 - 2 * tail) / math.sqrt(2 * tail * (1 - tail)), math.sqrt(-math.log(0.2)))):
+                with self.subTest(n=n, tail=tail):
+                    self.assertAlmostEqual(self.effect(n, 1 - 2 * tail) / (critical * share), 1.0, delta=2e-3)
+
+    def test_detectable_effect_of_the_default_level_is_that_of_the_table(self):
+        table = {2: 16.33, 3: 5.65, 5: 3.76, 9: 3.20, 10: 3.15, 20: 2.95, 30: 2.90, 31: 2.80, 200: 2.80}
+        for n, factor in table.items():
+            self.assertAlmostEqual(self.effect(n, 0.95), factor, delta=1e-12)
+
+    def test_detectable_effect_grows_with_the_level_and_with_the_spread(self):
+        """Invariants."""
+        for n in (2, 4, 9, 10, 25, 40):
+            effects = [self.effect(n, level) for level in (0.05, 0.3, 0.68, 0.9, 0.949, 0.95, 0.951, 0.99, 0.9999)]
+            self.assertEqual(effects, sorted(effects))
+            self.assertLess(effects[6] / effects[4], 1.05)  # no jump at 95%; two seeds: 0.051 / 0.049
+            self.assertAlmostEqual(self.effect(n, 0.99, scale=1e-3) / effects[7], 1.0, delta=1e-9)
+        self.assertEqual(cmr.compare([1.0] * 5, [2.0] * 5, level=0.99)["minimum_detectable_effect"], 0)
+
+    def test_detectable_effect_is_seen_with_80_percent_at_every_level(self):
+        """Toys through the whole comparison. 80 to 90% with the bootstrap of 10 to 30 seeds, which holds at the default level too."""
+        rng = np.random.default_rng(12)
+        for n, highest in ((4, 0.8), (20, 0.86)):
+            for level in (0.8, 0.99, 0.999):
+                true = self.effect(n, level) / math.sqrt(n)
+                seen = np.mean([cmr.compare([0.0] * n, rng.normal(true, 1, n).tolist(), level=level, resamples=2000)["interval_excludes_zero"] for _ in range(400)])
+                with self.subTest(n=n, level=level):
+                    self.assertGreater(seen, 0.8 - 0.08)  # four standard deviations of 400 toys
+                    self.assertLess(seen, highest + 0.08)
+
+    def test_scores_equal_up_to_rounding_are_equal(self):
+        """0.1 + 0.2 and 0.3 are one number, summed in another order. Without this the interval had no width and excluded zero."""
+        for baseline, variant in (([0.3] * 5, [0.1 + 0.2] * 5), ([0.3] * 12, [0.1 + 0.2] * 12), ([0.3] * 3, [0.1 + 0.2] * 5)):
+            r = cmr.compare(baseline, variant, resamples=100)
+            self.assertEqual((r["interval_excludes_zero"], r["mean_difference"], r["interval"]), (False, 0, [0, 0]))
+            self.assertEqual(r["best_of_n_difference"], 0)
+            self.assertNotIn("best-of-N", " ".join(cmr.verdict(r)))
+        self.assertTrue(cmr.compare([0.3] * 5, [0.3 + 1e-9] * 5)["interval_excludes_zero"])
+
+    def test_sums_in_another_order_against_decimal_numbers(self):
+        """sci-fix SEED-SCORES-EQUAL-UP-TO-ROUNDING, independent implementation: decimal.Decimal adds a, b and c exactly and says whether the scores of
+        the arms differ. All 729 triples of 0.1 to 0.9; the third variant is another number by 1e-9. Negative control: floats differ in many."""
+        tenths, misled = [f"0.{k}" for k in range(1, 10)], 0
+        for a, b, c in itertools.product(tenths, repeat=3):
+            baseline = (float(a) + float(b)) + float(c)
+            for extra in ("0", "1e-9"):
+                variant = float(a) + (float(b) + float(c)) + float(extra)
+                differ = (Decimal(a) + Decimal(b)) + Decimal(c) != Decimal(a) + (Decimal(b) + Decimal(c)) + Decimal(extra)
+                self.assertEqual(cmr.compare([baseline] * 5, [variant] * 5)["interval_excludes_zero"], differ, (a, b, c, extra))
+                misled += (baseline != variant) != differ
+        self.assertGreater(misled, 50)
+
+    def test_detectable_effect_against_the_integral_of_sympy(self):
+        """sci-fix SEED-DETECTABLE-EFFECT-LEVEL, symbolic: SymPy integrates the densities of its own StudentT, ChiSquared and Normal in closed form.
+        Three seeds: the mean Z + effect is seen when its square exceeds critical^2 V / 2, V of ChiSquared(2). That happens in 80% of the cases.
+        Negative control: with the effect of 95%, the rule before the fix, it happens in 99.7% (level 0.8) or 28% (0.99) of them."""
+        import sympy as sp
+        from sympy.stats import ChiSquared, Normal, StudentT, cdf, density
+        z, u, v = sp.symbols("z u v", real=True)
+        critical, effect = sp.symbols("critical effect", positive=True)
+        tail_of_t = sp.integrate(sp.simplify(density(StudentT("T", 2))(u)), (u, critical, sp.oo))
+        smaller = sp.simplify(cdf(ChiSquared("V", 2))(v).subs(v, sp.Symbol("w", positive=True)).subs(sp.Symbol("w", positive=True), 2 * (z + effect) ** 2 / critical ** 2))
+        seen = sp.integrate(sp.expand(density(Normal("Z", 0, 1))(z) * smaller), (z, -sp.oo, sp.oo), conds="none")
+        for level in ("0.5", "0.8", "0.99", "0.999"):
+            with self.subTest(level=level):
+                limit = sp.nsolve(tail_of_t - (1 - sp.Rational(level)) / 2, critical, float(cmr.student_t_quantile((1 + float(level)) / 2, 2)))
+                chance, before = (float(sp.re(sp.N(seen.subs({critical: limit, effect: sp.Float(self.effect(3, at))})))) for at in (float(level), 0.95))
+                self.assertAlmostEqual(chance, 0.8, delta=1e-3)  # the table at 95% has three digits
+                self.assertGreater(abs(before - 0.8), 0.15)
 
     def test_false_improvement_rate_is_the_t_test_size_and_the_bootstrap_rate_is_not(self):
         """Analytic oracle, two-sided: with fewer than 10 seeds the decision is the one-sample t test on the paired

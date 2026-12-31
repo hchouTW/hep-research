@@ -227,6 +227,44 @@ class Uncertainty(unittest.TestCase):
             density = np.exp(math.lgamma((k + 1) / 2) - math.lgamma(k / 2) - (k + 1) / 2 * np.log1p(grid ** 2 / k)) / math.sqrt(k * math.pi)
             self.assertAlmostEqual(float((density[1:] + density[:-1]).sum() / 2 * (grid[1] - grid[0])), 0.2, delta=1e-5, msg=str(level))
 
+    def effect_in_standard_errors(self):
+        """(level, degrees of freedom, detectable effect, half width) for scores per event, the last two in standard errors."""
+        base, var = pair(seed=7, groups=25)
+        for level in (0.5, 0.8, 0.95, 0.99, 0.999):
+            r = events(base, var, level=level)
+            error = math.sqrt(r["uncertainty"]["test_sample_variance"] + r["uncertainty"]["seed_variance"])
+            yield level, r["uncertainty"]["dof"], r["minimum_detectable_effect"] / error, (r["interval"][1] - r["interval"][0]) / 2 / error
+
+    def test_detectable_effect_against_scipy(self):
+        """sci-fix EVENT-DETECTABLE-EFFECT-LEVEL, independent implementation: scipy.stats.t. The estimate, true effect plus noise, leaves zero outside in
+        80% of the cases. Negative control: not so with the effect of 95%, the rule before the fix, at another level."""
+        from scipy import stats
+        for level, dof, effect, _ in self.effect_in_standard_errors():
+            with self.subTest(level=level):
+                chance, before = (float(stats.t(dof, loc=e).sf(stats.t.isf((1 - level) / 2, dof))) for e in (effect, stats.t.isf(0.025, dof) + stats.t.isf(0.2, dof)))
+                self.assertAlmostEqual(chance, 0.8, delta=1e-6)
+                self.assertEqual(abs(before - 0.8) > 0.1, level != 0.95)
+
+    def test_detectable_effect_against_the_integral_of_sympy(self):
+        """sci-fix EVENT-DETECTABLE-EFFECT-LEVEL, symbolic: SymPy integrates the density of its own StudentT, from the half width up it is the tail of
+        the level, from half width minus effect up it is 80%."""
+        import sympy as sp
+        from sympy.stats import StudentT, density
+        t = sp.Symbol("t", real=True)
+        for level, dof, effect, half in self.effect_in_standard_errors():
+            law = density(StudentT("T", sp.Float(dof)))(t)
+
+            def above(start):
+                return float(sp.Integral(law, (t, start, 0)).evalf() + sp.Rational(1, 2))
+            with self.subTest(level=level):
+                self.assertAlmostEqual(above(half), (1 - level) / 2, delta=1e-6)
+                self.assertAlmostEqual(above(half - effect), 0.8, delta=1e-6)
+
+    def test_detectable_effect_beyond_the_half_width_does_not_depend_on_the_level(self):
+        """Invariant: the level moves the end of the interval, not the spread of the estimate."""
+        beyond = [effect - half for _, _, effect, half in self.effect_in_standard_errors()]
+        self.assertLess(max(beyond) - min(beyond), 1e-9)
+
     def test_a_rare_class_sets_the_degrees_of_freedom(self):
         base, var = pair(seed=2, n=2000, spread=0.0)
         for arm in (base, var):
@@ -367,8 +405,13 @@ class CommandLine(unittest.TestCase):
             self.assertIn(f"\n{interval}: ", text)
             self.assertIn(f"the {interval} on the difference", text)
             self.assertIn(effect, text)
-        # the effect of seed scores is that of 5% at every level
-        self.assertIn("(5% two-sided, 80% power)", cli("--baseline", 1, 2, 3, "--variant", 2, 3, 5, "--level", 0.999).stdout)
+        for options, interval, effect in (((), "95% interval", "(5% two-sided, 80% power)"),
+                                          (("--level", 0.999), "99.9% interval", "(0.1% two-sided, 80% power)")):
+            text = cli("--baseline", 1, 2, 3, "--variant", 0, 3, 5, *options).stdout
+            self.assertIn(f"\n{interval}: ", text)
+            self.assertIn(f"the {interval} on the difference", text)
+            self.assertIn(f"the smallest effect that a {interval} reliably shows", text)
+            self.assertIn(effect, text)
 
     def test_input_that_contradicts_the_interface_is_refused(self):
         b, v = self.base, self.var

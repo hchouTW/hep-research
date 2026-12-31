@@ -581,7 +581,7 @@ class TorchTrainer:
         settings, loop = self.settings, self.loop
         loop.seed_everything(seed % 2 ** 31)
         mean, spread = X.mean(axis=0, dtype=float), X.std(axis=0, dtype=float)
-        spread[~(spread > 0)] = 1.0
+        spread[~table_reader.varying(X)] = 1.0
         inputs = ((X - mean) / spread).astype(np.float32)
         units = np.unique(groups)
         drawn = np.random.default_rng(seed).permutation(units)[:max(1, round(settings["validation_fraction"] * len(units)))]
@@ -1187,11 +1187,12 @@ def particle_shifts(np, config: dict, simulation: Sample, weight, found: list) -
     share = root[:, 0] ** 2 / float((root ** 2).sum())
     T, R = T - share @ T, R - share @ R
     width, spread = np.sqrt(share @ T ** 2), np.sqrt(share @ R ** 2)
+    varies = table_reader.varying(simulation.X_particle[both])
     slopes = np.linalg.lstsq(T / np.where(width > 0, width, 1.0) * root, R * root, rcond=None)[0]  # per width of the particle-level feature
     result = {}
     for j, name in enumerate(config["particle_features"]):
         sizes = [size / abs(slope) for size, slope, s in zip(found, slopes[j], spread) if abs(slope) > 0.01 * s > 0]
-        result[name] = min(sizes) if sizes and math.isfinite(min(sizes)) else None
+        result[name] = min(sizes) if varies[j] and sizes and math.isfinite(min(sizes)) else None
     return result
 
 
@@ -1213,12 +1214,19 @@ def detector_tests(np, config: dict, simulation: Sample, weight, measured: Sampl
             seen.append((extra[0], -extra[1], extra[2]))
     (first, pairs, sample), (second, _, other) = moments_of(np, seen), moments_of(np, simulated)
     d, found = len(names), []
+    # a feature with one value in each sample has nothing but rounding for an error: equal values pass, different ones fail
+    varies = table_reader.varying(np.concatenate([part[0] for part in seen + simulated]))
+    spread = np.any([table_reader.varying(np.concatenate([part[0] for part in parts])) for parts in (seen, simulated)], axis=0)
+    constant = {f"the {what} of {names[j]}" for j in range(d) if not spread[j] for what in ("mean", "width")}
+    constant |= {f"the covariance of {names[i]} and {names[j]}" for i, j in pairs if not (spread[i] and spread[j])}
+    found += [{"test": f"the mean of {names[j]}", "difference": float(second["mean"][0][j] - first["mean"][0][j]), "error": 0.0, "probability": 0.0}
+              for j in range(d) if varies[j] and not spread[j]]
     labels = {"mean": [f"the mean of {n}" for n in names], "width": [f"the width of {n}" for n in names],
               "covariance": [f"the covariance of {names[i]} and {names[j]}" for i, j in pairs]}
     for kind, texts in labels.items():
         for text, a, b, x, y in zip(texts, first[kind][0], second[kind][0], first[kind][1], second[kind][1]):
             error = math.sqrt(x + y)
-            if error > 0:
+            if error > 0 and text not in constant:
                 found.append({"test": text, "difference": float(b - a), "error": error, "probability": float(2 * norm.sf(abs(b - a) / error))})
     cells: dict = {}
     for parts in (10, 4):
@@ -1238,14 +1246,15 @@ def detector_tests(np, config: dict, simulation: Sample, weight, measured: Sampl
     if not found:
         return {"status": "not-run", "reason": "no feature varies"}, ["the detector level cannot be compared: no feature varies"]
     z = float(norm.isf(0.25 * limits["detector_error_rate"] / max(means, 1)))
-    errors = {entry["test"]: entry["error"] for entry in found if "error" in entry}
+    errors = {entry["test"]: entry["error"] for entry in found if entry.get("error")}
     smallest = {name: (z + 1.28) * errors[text] / float(width) for name, text, width in zip(names, labels["mean"], first["width"][0]) if text in errors and width > 0}
     at_particle = particle_shifts(np, config, simulation, weight, [(z + 1.28) * errors.get(text, math.inf) for text in labels["mean"]])
     failed = sorted((entry for entry in found if entry["probability"] < entry["limit"]), key=lambda entry: entry["probability"] / entry["limit"])
     reasons = []
     if failed:
         worst = failed[0]
-        size = f"{worst['difference'] / worst['error']:+.1f} errors" if "error" in worst else f"chi-square {worst['chi_square']:.0f} for {worst['degrees_of_freedom']}"
+        size = (f"chi-square {worst['chi_square']:.0f} for {worst['degrees_of_freedom']}" if "error" not in worst
+                else f"{worst['difference'] / worst['error']:+.1f} errors" if worst["error"] else f"{worst['difference']:+.4g}, one value in each sample")
         reasons.append(f"after the last iteration the reweighted simulation does not describe the measured sample: {len(failed)} of {len(found)} tests, first "
                        f"{worst['test']} ({size}, probability {worst['probability']:.2g}, limit {worst['limit']:.2g} from detector_error_rate {limits['detector_error_rate']:g}). "
                        "Too few iterations, a training that is too short, or a response that does not fit the data?")
@@ -1268,7 +1277,7 @@ def convergence(np, config: dict, simulation: Sample, w, nominal, effective: flo
         values = simulation.X_particle[rows, j].astype(float)
         mean = np.array([(v * values).sum() for v in weights]) / sums
         variance = np.array([(v * (values - m) ** 2).sum() for v, m in zip(weights, mean)]) / sums
-        if (variance > 0).all():
+        if (variance > 0).all() and table_reader.varying(values):
             width = np.sqrt(variance)
             record["features"][name] = {"mean": (np.abs(np.diff(mean)) / width[1:]).tolist(), "width": (np.abs(np.diff(width)) / width[1:]).tolist()}
     changes = {"the yield": record["yield"], **{f"the {kind} of {name}": v for name, entry in record["features"].items() for kind, v in entry.items()}}

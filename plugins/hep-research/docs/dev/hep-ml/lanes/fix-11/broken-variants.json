@@ -1,0 +1,263 @@
+[
+ {
+  "variant": "none",
+  "failed": []
+ },
+ {
+  "variant": "the released cells",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_a_cell_that_cannot_close_is_counted",
+   "test_a_limit_of_the_cell_among_equal_events",
+   "test_equal_events_against_a_full_sort",
+   "test_equal_events_by_hand",
+   "test_equation_2_2_among_equal_events",
+   "test_every_small_sample_at_two_points",
+   "test_negative_weights_that_the_resampling_leaves",
+   "test_no_negative_weight_is_left_among_equal_events",
+   "test_points_so_near_that_their_distance_is_0",
+   "test_points_with_a_positive_sum_keep_it",
+   "test_the_work_grows_with_the_events"
+  ]
+ },
+ {
+  "variant": "rmse with |w|",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_the_run_says_which_weights_it_used"
+  ]
+ },
+ {
+  "variant": "mean bias with |w|",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_the_run_says_which_weights_it_used"
+  ]
+ },
+ {
+  "variant": "selection with |w|",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_a_run_whose_rmse_is_not_defined",
+   "test_the_selection_uses_the_signed_weights",
+   "test_the_validation_rmse_for_every_sign_pattern"
+  ]
+ },
+ {
+  "variant": "response with |w|",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_a_density_known_in_closed_form",
+   "test_an_event_and_its_copy_of_opposite_weight_change_nothing",
+   "test_numbers_that_are_not_defined_are_null"
+  ]
+ },
+ {
+  "variant": "quantiles of the unsigned rule",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_numbers_that_are_not_defined_are_null",
+   "test_the_same_numbers_as_the_bdt_trainer"
+  ]
+ },
+ {
+  "variant": "signed rule without negative weights",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_no_change_without_negative_weights"
+  ]
+ },
+ {
+  "variant": "outliers with |w|",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_an_event_and_its_copy_of_opposite_weight_change_nothing"
+  ]
+ },
+ {
+  "variant": "no check of the net weight",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_numbers_that_are_not_defined_are_null",
+   "test_the_selection_uses_the_signed_weights",
+   "test_the_validation_rmse_for_every_sign_pattern"
+  ]
+ },
+ {
+  "variant": "a negative mean square is 0",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_a_run_whose_rmse_is_not_defined",
+   "test_numbers_that_are_not_defined_are_null",
+   "test_the_selection_uses_the_signed_weights",
+   "test_the_validation_rmse_for_every_sign_pattern"
+  ]
+ },
+ {
+  "variant": "no warning for null numbers",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_a_run_whose_rmse_is_not_defined"
+  ]
+ },
+ {
+  "variant": "one point without a validation RMSE is refused",
+  "file": "skills/hep-ml/assets/bdt_backends.py",
+  "failed": [
+   "test_a_run_whose_rmse_is_not_defined"
+  ]
+ },
+ {
+  "variant": "infinity in the output",
+  "file": "skills/hep-ml/assets/bdt_backends.py",
+  "failed": [
+   "test_a_run_whose_rmse_is_not_defined"
+  ]
+ },
+ {
+  "variant": "first crossing only",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_quantiles_by_hand"
+  ]
+ },
+ {
+  "variant": "the seed has no fixed place",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_points_so_near_that_their_distance_is_0"
+  ]
+ },
+ {
+  "variant": "the seed comes last",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_against_exact_distances",
+   "test_an_absorbed_seed_that_a_capped_cell_makes_negative_again",
+   "test_coordinates_whose_squares_overflow",
+   "test_one_cell_by_hand",
+   "test_points_so_near_that_their_distance_is_0",
+   "test_same_weights_as_the_tree_for_many_shapes",
+   "test_same_weights_for_scales_offsets_and_float32",
+   "test_same_weights_with_equal_distances",
+   "test_samples_without_work_and_small_samples",
+   "test_small_samples_with_every_cap",
+   "test_sums_stay_in_every_cluster_and_in_total"
+  ]
+ },
+ {
+  "variant": "the seed stands twice",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_against_exact_distances",
+   "test_an_absorbed_seed_that_a_capped_cell_makes_negative_again",
+   "test_coordinates_whose_squares_overflow",
+   "test_one_cell_by_hand",
+   "test_points_so_near_that_their_distance_is_0",
+   "test_same_weights_as_the_tree_for_many_shapes",
+   "test_same_weights_for_scales_offsets_and_float32",
+   "test_same_weights_with_equal_distances",
+   "test_samples_without_work_and_small_samples",
+   "test_small_samples_with_every_cap",
+   "test_sums_stay_in_every_cluster_and_in_total"
+  ]
+ },
+ {
+  "variant": "equal distances count as proven",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_same_weights_with_equal_distances"
+  ]
+ },
+ {
+  "variant": "open cells are not counted",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_a_cell_that_cannot_close_is_counted",
+   "test_an_absorbed_seed_that_a_capped_cell_makes_negative_again",
+   "test_equal_events_against_a_full_sort",
+   "test_negative_weights_that_the_resampling_leaves",
+   "test_same_weights_as_the_tree_for_many_shapes",
+   "test_same_weights_with_equal_distances",
+   "test_samples_without_work_and_small_samples",
+   "test_small_samples_with_every_cap"
+  ]
+ },
+ {
+  "variant": "weight 0 takes a place at a shared point",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_equal_events_against_a_full_sort"
+  ]
+ },
+ {
+  "variant": "the smallest weight first",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_a_limit_of_the_cell_among_equal_events",
+   "test_equal_events_against_a_full_sort",
+   "test_equal_events_by_hand",
+   "test_equation_2_2_among_equal_events",
+   "test_every_small_sample_at_two_points",
+   "test_negative_weights_that_the_resampling_leaves",
+   "test_no_negative_weight_is_left_among_equal_events",
+   "test_points_with_a_positive_sum_keep_it",
+   "test_the_work_grows_with_the_events"
+  ]
+ },
+ {
+  "variant": "events of a cell do not come back",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_equal_events_against_a_full_sort",
+   "test_points_with_a_positive_sum_keep_it"
+  ]
+ },
+ {
+  "variant": "entries that are out of date count",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_equal_events_against_a_full_sort",
+   "test_every_small_sample_at_two_points"
+  ]
+ },
+ {
+  "variant": "the blocks order points that tie",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_no_negative_weight_is_left_among_equal_events"
+  ]
+ },
+ {
+  "variant": "equal events are not looked for",
+  "file": "skills/hep-ml/assets/hep_metrics.py",
+  "failed": [
+   "test_a_limit_of_the_cell_among_equal_events",
+   "test_equal_events_against_a_full_sort",
+   "test_equation_2_2_among_equal_events",
+   "test_the_work_grows_with_the_events"
+  ]
+ },
+ {
+  "variant": "no warning of a noisy choice",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_the_warning_of_a_noisy_choice"
+  ]
+ },
+ {
+  "variant": "a signal error of 1e-18 is an error",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_the_same_share_for_any_number_of_rows"
+  ]
+ },
+ {
+  "variant": "a small signal error is rounding",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_a_target_at_a_step_has_no_single_error",
+   "test_one_event_with_another_share_counts"
+  ]
+ }
+]
