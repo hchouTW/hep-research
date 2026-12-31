@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
 """The progress record of the technical-reports task (execution.md, sections 2, 6, 9 and 10). Only the lead writes it.
 
-WORK is the work folder; it holds charter.json (read only), state.json and lead.lock/. Commands that write need the lock
-and --owner NAME, the name given to `lock take`. Each command prints one JSON line.
+WORK is the work folder; it holds charter.json (read only), state.json and lead.lock/. `lock take` and `lock replace` get
+a name and print the owner, NAME plus a random part. Every other command that writes needs --owner with exactly that
+text, so an earlier lead of the same name cannot write any more. Each command prints one JSON line.
 
-  state.py --work WORK lock take|release --owner NAME
+  state.py --work WORK lock take --owner NAME
+  state.py --work WORK lock release --owner OWNER
   state.py --work WORK lock replace --owner NAME --words "..."    only with the maintainer's word, quoted
-  state.py --work WORK init [--from HAND_KEPT.json] --owner NAME
+  state.py --work WORK init [--from HAND_KEPT.json] --owner OWNER
   state.py --work WORK resume                 check results by digest; list running tasks of an earlier session
-  state.py --work WORK settle TASK --as running|restarted|not-started [--limit-hours H] --owner NAME
+  state.py --work WORK settle TASK --as running|restarted [--limit-hours H] --owner OWNER
+  state.py --work WORK settle TASK --as not-started --cause TEXT --owner OWNER
   state.py --work WORK next                   what may start now, open gates, questions, tasks over their time limit
-  state.py --work WORK start TASK --limit-hours H [--jobs TEXT] --owner NAME
+  state.py --work WORK start TASK --limit-hours H [--jobs TEXT] --owner OWNER
   state.py --work WORK finish TASK --check TEXT --exit N (--path P ... | --commit C --repo R) [--cost-usd X] [--ended T]
-  state.py --work WORK fail TASK --cause TEXT [--technical CAUSE] [--ask QUESTION] [--cost-usd X] --owner NAME
-  state.py --work WORK retry TASK --words "..." --owner NAME       one more attempt for a blocked task
-  state.py --work WORK gate GATE --answer yes|no --words "..." [--cap-usd X] [--date D] --owner NAME
-  state.py --work WORK gate GATE --automatic --evidence FILE.json --owner NAME        see gates.unmet
-  state.py --work WORK level-none --owner NAME                     after paid runs were refused at G1 or G2
-  state.py --work WORK waive-routing --words "..." --owner NAME
-  state.py --work WORK progress --owner NAME                       add a progress entry
-  state.py --work WORK summary [--out STATE.md --owner NAME]
+  state.py --work WORK fail TASK --cause TEXT [--technical CAUSE] [--ask QUESTION] [--cost-usd X] --owner OWNER
+  state.py --work WORK retry TASK --words "..." --owner OWNER       one more attempt for a blocked task
+  state.py --work WORK gate GATE --answer yes|no --words "..." [--cap-usd X] [--total-cap-usd X] [--date D]
+  state.py --work WORK gate GATE --automatic --evidence FILE.json --owner OWNER        see gates.unmet
+  state.py --work WORK cap GATE [--cap-usd X] [--total-cap-usd X] --words "..." --owner OWNER       of an open gate
+  state.py --work WORK level-none --words "..." --owner OWNER       go on without paid runs; before G3 only
+  state.py --work WORK waive-routing --words "..." --owner OWNER
+  state.py --work WORK progress --owner OWNER                       add a progress entry
+  state.py --work WORK summary [--out STATE.md --owner OWNER]
 
 Exit codes: 0 ok; 1 refused, or a failure was recorded or found; 2 bad input; 3 stop: settle first, or ask the maintainer.
 """
@@ -33,6 +37,7 @@ import functools
 import hashlib
 import json
 import os
+import secrets
 import shutil
 import socket
 import subprocess
@@ -49,11 +54,10 @@ SCHEMA = "technical-report-state/1"
 GRAPH = json.loads((HERE / "graph.json").read_text(encoding="utf-8"))
 TASKS = GRAPH["tasks"]
 UNPAID_ATTEMPTS, PAID_ATTEMPTS = 3, 2
+MAX_HOURS = 1000  # catches a slip of the keyboard; no task takes this long
 # Section 4: a paid run is repeated only if it failed before its first model turn or was cut from outside.
 TECHNICAL = ("before-first-turn", "usage-limit", "node-loss", "killed", "no-api-answer")
-# Paid tasks that share the cap of one gate, and the charter's cap if the gate's answer named none.
-CAPS = (("G1", "pilot_cap_usd", ("pilot",)), ("G2", "total_cap_usd", ("development", "decision", "grading")),
-        ("G4", "total_cap_usd", ("live-routing",)))
+CAPS = {"G1": ("pilot",), "G2": ("development", "decision", "grading"), "G4": ("live-routing",)}  # gate: its paid runs
 
 
 class Stop(Exception):
@@ -115,17 +119,22 @@ def digest(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def full_commit(repo: str, commit: str) -> str | None:
-    r = subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", "--end-of-options", commit + "^{commit}"],
-                       capture_output=True, text=True)
+def git(repo: str, *args) -> str | None:
+    r = subprocess.run(["git", "-C", repo, "rev-parse", *args], capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else None
+
+
+def full_commit(repo: str, commit: str) -> str | None:
+    return git(repo, "--verify", "--quiet", "--end-of-options", commit + "^{commit}")
 
 
 def load_charter(work: Path) -> dict:
     c = read_json(work / "charter.json")
     if c.get("mode") not in ("stepwise", "automatic") or c.get("evaluation_level") not in gates.LEVELS \
-            or not isinstance(c.get("auto_gates"), list) or not set(c["auto_gates"]) <= set(gates.AUTOMATIC_GATES):
+            or not isinstance(c.get("auto_gates"), list) or not all(g in gates.AUTOMATIC_GATES for g in c["auto_gates"]):
         raise Stop(BAD_INPUT, "charter.json: mode, evaluation_level or auto_gates is not one of the allowed values")
+    if gates.bad_caps(c):
+        raise Stop(BAD_INPUT, f"charter.json: not an amount: {', '.join(gates.bad_caps(c))}")
     try:
         gates.end_date(c)
     except (TypeError, ValueError):
@@ -133,25 +142,43 @@ def load_charter(work: Path) -> dict:
     return c
 
 
-def load(work: Path) -> tuple[dict, dict]:
-    """The state and the charter it was started with."""
+def new_state(charter: dict, charter_sha256: str) -> dict:
+    return {"schema": SCHEMA, "base": charter.get("base_commit"), "level": charter["evaluation_level"],
+            "charter_sha256": charter_sha256, "routing_waived": None, "tasks": {}, "total_caps": [],
+            "level_changes": [], "lock_replacements": [], "progress": []}
+
+
+def load_state(work: Path) -> dict:
     state = read_json(work / "state.json")
     if state.get("schema") != SCHEMA:
         raise Stop(BAD_INPUT, "state.json was not written by this tool: move it away and use init --from")
+    tasks = state.get("tasks")
+    if set(new_state({"evaluation_level": None}, "")) - set(state) or state["level"] not in gates.LEVELS \
+            or not isinstance(tasks, dict) or not all(
+                t in TASKS and isinstance(r, dict) and {"status", "attempt"} <= set(r) for t, r in tasks.items()):
+        raise Stop(BAD_INPUT, "state.json is incomplete: ask the maintainer")
+    return state
+
+
+def load(work: Path) -> tuple[dict, dict]:
+    """The state and the charter it was started with."""
+    state, charter = load_state(work), load_charter(work)
     if digest(work / "charter.json") != state["charter_sha256"]:
         raise Stop(BAD_INPUT, "charter.json changed after init; the signed charter never changes")
-    return state, load_charter(work)
+    return state, charter
 
 
 # ---- lock -----------------------------------------------------------------------------------------------------------
 
 def lock_owner(work: Path) -> dict | None:
-    """Who holds the lock; None if there is none. A lock made by hand holds any text file."""
+    """Who holds the lock; None if there is none. A lock without a valid owner.json has no `since` and admits nobody."""
     lock = work / "lead.lock"
     if not lock.is_dir():
         return None
     with contextlib.suppress(OSError, ValueError):
-        return json.loads((lock / "owner.json").read_text(encoding="utf-8"))
+        held = json.loads((lock / "owner.json").read_text(encoding="utf-8"))
+        if isinstance(held, dict) and all(isinstance(held.get(k), str) for k in ("owner", "since")):
+            return held
     texts = [p.read_text(encoding="utf-8", errors="replace").strip() for p in sorted(lock.iterdir())
              if p.is_file() and not p.name.startswith(".")]
     return {"owner": " ".join(filter(None, texts)) or "unknown", "since": None}
@@ -169,46 +196,58 @@ def need_lock(work: Path, owner: str) -> dict:
 @contextlib.contextmanager
 def writing(work: Path):
     """One command at a time writes; the system frees this when a command is killed."""
-    with open(work / "lead.lock" / ".writing", "w") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
-        yield
+    path = work / "lead.lock" / ".writing"
+    try:
+        with open(path, "w") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            if not os.path.samestat(os.fstat(f.fileno()), os.stat(path)):
+                raise FileNotFoundError
+            yield
+    except FileNotFoundError as exc:
+        if exc.filename not in (None, str(path), path):
+            raise
+        raise Stop(ASK, "the lock was released meanwhile: look again") from None
 
 
 @contextlib.contextmanager
 def one_writer(work: Path, owner: str):
     need_lock(work, owner)
     with writing(work):
-        yield need_lock(work, owner)
+        yield need_lock(work, owner)  # it may have changed while we waited
 
 
 def cmd_lock(a) -> tuple[dict, int]:
-    lock, old = a.work / "lead.lock", lock_owner(a.work)
-    entry = {"owner": a.owner, "host": socket.gethostname(), "since": now()}
+    lock = a.work / "lead.lock"
     if a.action == "release":
-        need_lock(a.work, a.owner)
-        away = a.work / f".lead.lock.old-{os.getpid()}"
-        os.rename(lock, away)
+        with one_writer(a.work, a.owner):
+            away = a.work / f".lead.lock.old-{os.getpid()}"
+            os.rename(lock, away)
         shutil.rmtree(away)
         return {"status": "ok"}, OK
+    entry = {"owner": f"{a.owner}-{secrets.token_hex(4)}", "host": socket.gethostname(), "since": now()}
     if a.action == "take":
         try:
             os.mkdir(lock)
         except FileExistsError:
             held = (lock_owner(a.work) or {"owner": "unknown"})["owner"]
             raise Stop(ASK, f"another lead holds the lock: {held}. Change nothing, ask the maintainer") from None
-        write_file(lock / "owner.json", json.dumps(entry) + "\n")
-        return {"status": "ok", "owner": a.owner}, OK
-    if old is None:
+    elif lock_owner(a.work) is None:
         raise Stop(FAIL, "there is no lock to replace")
-    entry["replaced"] = {"date": now(), "old": old["owner"], "new": a.owner, "words": words(a)}
-    with writing(a.work):  # the folder stays, so the lock is never free in between
+    with writing(a.work):  # on replacement the folder stays, so the lock is never free in between
+        if a.action == "take":
+            if (lock / "owner.json").exists():
+                raise Stop(ASK, "the lock was replaced meanwhile: ask the maintainer")
+            write_file(lock / "owner.json", json.dumps(entry) + "\n")
+            return {"status": "ok", "owner": entry["owner"]}, OK
+        entry["replaced"] = {"date": now(), "old": lock_owner(a.work)["owner"], "new": entry["owner"], "words": words(a)}
+        file = a.work / "state.json"
+        ours = file.exists() and "schema" in read_json(file)  # not so in a hand-kept file
+        state = load_state(a.work) if ours else None
         write_file(lock / "owner.json", json.dumps(entry, ensure_ascii=False) + "\n")
-        if (a.work / "state.json").exists():
-            state = read_json(a.work / "state.json")
-            if state.get("schema") == SCHEMA:  # not yet in a hand-kept file
-                state["lock_replacements"].append(entry["replaced"])
-                save(a.work, state)
-    return {"status": "ok", "owner": a.owner}, OK
+        if state:
+            state["lock_replacements"].append(entry["replaced"])
+            save(a.work, state)
+    return {"status": "ok", "owner": entry["owner"]}, OK
 
 
 # ---- the graph ------------------------------------------------------------------------------------------------------
@@ -253,7 +292,7 @@ def to_settle(state: dict, session: str | None) -> list:
 
 
 def session_of(held: dict | None) -> str | None:
-    return f"{held['owner']} {held['since']}" if held and held["since"] else None
+    return held["owner"] if held and held["since"] else None
 
 
 def past_end(charter: dict) -> str | None:
@@ -277,6 +316,7 @@ def view(state: dict, charter: dict, session: str | None) -> dict:
     return {
         "start": [] if stopped else [t for t in ready if "gate" not in TASKS[t]],
         "gates": [{"gate": t, "opens_by": "maintainer" if needs_answer(state, charter, t) else "conditions"}
+                  | ({"refused": True} if record(state, t)["status"] == "refused" else {})
                   for t in ready if "gate" in TASKS[t]],
         "stopped": stopped, "settle_first": settle, "running": with_status(state, "running"),
         "overdue": [t for t in with_status(state, "running") if over_limit(record(state, t), now())],
@@ -303,8 +343,8 @@ def amount(x, what: str):
 
 
 def time_limit(x) -> float:
-    if amount(x, "--limit-hours") == 0:
-        raise Stop(BAD_INPUT, "--limit-hours must be above 0")
+    if not 0 < amount(x, "--limit-hours") <= MAX_HOURS:
+        raise Stop(BAD_INPUT, f"--limit-hours must be above 0 and at most {MAX_HOURS}")
     return x
 
 
@@ -332,16 +372,40 @@ def add_failure(r: dict, task: str, cause: str, technical: str | None = None, as
         r["question"] = [ask or f"{task} is blocked after attempt {r['attempt']}: {cause}"]
 
 
+def total_cap(state: dict, charter: dict) -> float | None:
+    return state["total_caps"][-1]["cap_usd"] if state["total_caps"] else charter.get("total_cap_usd")
+
+
+def gate_cap(state: dict, charter: dict, gate: str) -> float | None:
+    """The cap of this gate's own runs: the last one the maintainer named, at G1 otherwise the charter's pilot cap."""
+    named = [x["cap_usd"] for x in record(state, gate).get("answers", []) if x.get("cap_usd") is not None]
+    return named[-1] if named else charter.get("pilot_cap_usd") if gate == "G1" else None
+
+
 def room_in_cap(state: dict, charter: dict, task: str) -> str | None:
-    """Why a paid task may not start. The runner checks the cap again for each session, with its reservations."""
-    gate, key, group = next(c for c in CAPS if task in c[2])
-    answers = record(state, gate).get("answers") or [{}]
-    cap, used = answers[-1].get("cap_usd"), spent(state, group)
-    if cap is None:
-        cap, used = charter.get(key), used if key == "pilot_cap_usd" else spent(state)
-    if cap is None:
+    """Why a paid task may not start. The runner checks the caps again for each session, with its reservations."""
+    gate, group = next((g, tasks) for g, tasks in CAPS.items() if task in tasks)
+    own, total = gate_cap(state, charter, gate), total_cap(state, charter)
+    if own is None and (gate == "G1" or total is None):
         return f"no cap for {task}"
-    return f"the cap of USD {cap:g} is used up: {used:g} spent" if used >= cap else None
+    for cap, used in ((own, spent(state, group)), (total, spent(state))):
+        if cap is not None and used >= cap:
+            return f"the cap of USD {cap:g} is used up: {used:g} spent"
+    return None
+
+
+def add_answer(state: dict, a, answer: str) -> None:
+    """Append the maintainer's words, with the caps they name; earlier answers stay."""
+    for value, name in ((a.cap_usd, "--cap-usd"), (a.total_cap_usd, "--total-cap-usd")):
+        if value is not None:
+            amount(value, name)
+    day = getattr(a, "date", None) or now()
+    moment(day)
+    record(state, a.task).setdefault("answers", []).append(
+        {"date": day, "by": "maintainer", "answer": answer, "words": words(a), "cap_usd": a.cap_usd,
+         "total_cap_usd": a.total_cap_usd})
+    if a.total_cap_usd is not None:
+        state["total_caps"].append({"date": day, "gate": a.task, "cap_usd": a.total_cap_usd, "words": words(a)})
 
 
 def cmd_start(a, state, charter, session) -> tuple[dict, int]:
@@ -382,28 +446,35 @@ def cmd_finish(a, state, charter, session) -> tuple[dict, int]:
     if a.exit != 0 or over_limit(r, end):
         add_failure(r, a.task, "over its time limit" if a.exit == 0 else f"exit code {a.exit}: {a.check}")
         return {"status": r["status"], "task": a.task, "reason": r["failures"][-1]["cause"]}, FAIL
-    r.update(status="done", commit=commit, repo=os.path.abspath(a.repo) if a.repo else None,
+    common = git(a.repo, "--path-format=absolute", "--git-common-dir") if a.repo else None  # outlives a worktree
+    r.update(status="done", commit=commit, repo=common,
              digests={os.path.abspath(p): digest(Path(p)) for p in a.path})
     return {"status": "done", "task": a.task}, OK
 
 
 def result_of(r: dict) -> str:
-    """verified, changed or no_digest."""
-    if not r.get("commit") and not r.get("digests"):
-        return "no_digest"
-    good = not (r.get("commit") and r.get("repo")) or full_commit(r["repo"], r["commit"]) == r["commit"]
-    for p, d in (r.get("digests") or {}).items():
-        good = good and Path(p).exists() and digest(Path(p)) == d
-    return ("verified" if r.get("repo") or r.get("digests") else "no_digest") if good else "changed"
+    """verified, changed, cannot_check or no_digest."""
+    try:
+        if any(not Path(p).exists() or digest(Path(p)) != d for p, d in (r.get("digests") or {}).items()):
+            return "changed"
+    except OSError:
+        return "cannot_check"
+    if not r.get("repo"):
+        return "verified" if r.get("digests") else "no_digest"
+    if git(r["repo"], "--git-dir") is None:
+        return "cannot_check"
+    return "verified" if full_commit(r["repo"], r["commit"]) == r["commit"] else "changed"
 
 
 def cmd_fail(a, state, charter, session) -> tuple[dict, int]:
-    r = record(state, a.task)
-    if not (r["status"] == "done" and result_of(r) == "changed"):  # finished work is repeated only if it is lost
+    r, ask = record(state, a.task), a.ask
+    if r["status"] == "done" and result_of(r) == "changed":  # finished work is repeated only if it is lost
+        ask = ask or (f"the result of the paid task {a.task} is lost: {a.cause}" if TASKS[a.task].get("paid") else None)
+    else:
         r = running(state, a.task)
     add_cost(r, a)
     r["end"] = now()
-    add_failure(r, a.task, a.cause, a.technical, a.ask)
+    add_failure(r, a.task, a.cause, a.technical, ask)
     return {"status": r["status"], "task": a.task, "attempt": r["attempt"]}, OK
 
 
@@ -419,19 +490,30 @@ def cmd_retry(a, state, charter, session) -> tuple[dict, int]:
 
 
 def cmd_settle(a, state, charter, session) -> tuple[dict, int]:
-    r = running(state, a.task)
-    limit = r.get("limit_hours") if a.limit_hours is None else time_limit(a.limit_hours)
+    r, paid = running(state, a.task), TASKS[a.task].get("paid")
     if a.how == "not-started":
-        r.update(status="failed" if r.get("failures") else "open", attempt=max(r["attempt"] - 1, 0), start=None)
+        if not (a.cause or "").strip():
+            raise Stop(BAD_INPUT, "--cause: how do you know that nothing was started?")
+        before = [x for x in r.setdefault("settled", []) if x["as"] == a.how]
+        r["settled"].append({"date": now(), "as": a.how, "attempt": r["attempt"], "cause": a.cause})
+        if paid and before:
+            add_failure(r, a.task, a.cause, ask=f"{a.task} did not start for the second time: {a.cause}")
+        else:
+            r.update(status="failed" if r.get("failures") else "open", attempt=max(r["attempt"] - 1, 0), start=None)
         return {"status": r["status"], "task": a.task}, OK
+    if a.task not in to_settle(state, session):
+        raise Stop(FAIL, f"{a.task} was started in this session: finish or fail it")
+    old = r.get("limit_hours")
+    limit = old if a.limit_hours is None else time_limit(a.limit_hours)
     if limit is None:
         raise Stop(BAD_INPUT, "this task has no time limit yet: --limit-hours")
+    if old is not None and limit > old:
+        raise Stop(FAIL, f"the time limit of {old:g} hours cannot be raised")
     if a.how == "restarted":
-        if TASKS[a.task].get("paid"):
-            raise Stop(FAIL, "a paid task is not restarted: finish or fail it by its records")
-        if past_end(charter):
-            raise Stop(FAIL, past_end(charter))
+        if paid or past_end(charter):
+            raise Stop(FAIL, past_end(charter) or "a paid task is not restarted: finish or fail it by its records")
         r["start"] = now()
+    r.setdefault("settled", []).append({"date": now(), "as": a.how, "attempt": r["attempt"]})
     r.update(session=session, limit_hours=limit, start=r.get("start") or now())
     return {"status": "running", "task": a.task}, OK
 
@@ -446,19 +528,23 @@ def cmd_gate(a, state, charter, session) -> tuple[dict, int]:
     r = state["tasks"].setdefault(a.task, record(state, a.task))
     if a.automatic:
         return automatic_gate(a, state, charter, r)
-    quoted = words(a)
-    if a.cap_usd is not None:
-        amount(a.cap_usd, "--cap-usd")
-    key = next((k for g, k, _ in CAPS if g == a.task), None)
-    if a.answer == "yes" and key and a.cap_usd is None and charter.get(key) is None:
-        raise Stop(BAD_INPUT, f"{a.task} opens paid runs and the charter has no {key}: --cap-usd")
-    day = a.date or now()
-    moment(day)
-    r.setdefault("answers", []).append(
-        {"date": day, "by": "maintainer", "answer": a.answer, "words": quoted, "cap_usd": a.cap_usd})
+    add_answer(state, a, a.answer)
+    if a.answer == "yes" and a.task in CAPS and gate_cap(state, charter, a.task) is None and (
+            a.task == "G1" or total_cap(state, charter) is None):
+        raise Stop(BAD_INPUT, f"{a.task} opens paid runs and no cap is known: --cap-usd")
     r.pop("question", None)
-    r.update(status="done" if a.answer == "yes" else "refused", end=day)
+    r.update(status="done" if a.answer == "yes" else "refused", end=r["answers"][-1]["date"])
     return {"status": "open" if a.answer == "yes" else "refused", "gate": a.task}, OK
+
+
+def cmd_cap(a, state, charter, session) -> tuple[dict, int]:
+    """A new cap for a gate that is open already. It opens nothing."""
+    if a.task not in CAPS or (a.cap_usd is None and a.total_cap_usd is None):
+        raise Stop(BAD_INPUT, "name G1, G2 or G4 and --cap-usd, --total-cap-usd or both")
+    if record(state, a.task)["status"] != "done":
+        raise Stop(FAIL, f"{a.task} is not open: name the cap in its answer")
+    add_answer(state, a, "new cap")
+    return {"status": "ok", "gate": a.task}, OK
 
 
 def automatic_gate(a, state, charter, r) -> tuple[dict, int]:
@@ -469,7 +555,7 @@ def automatic_gate(a, state, charter, r) -> tuple[dict, int]:
         raise Stop(BAD_INPUT, "--automatic needs --evidence")
     evidence = read_json(a.evidence)
     stop = [f"the charter has no usable {g}" for g in gates.charter_gaps(charter)] + list(filter(None, [past_end(charter)]))
-    missed = stop or gates.unmet(a.task, evidence, charter, spent(state))
+    missed = stop or gates.unmet(a.task, evidence, total_cap(state, charter), spent(state))
     if not missed:
         r.setdefault("answers", []).append({"date": now(), "by": "charter", "answer": "yes", "evidence": evidence})
         r.update(status="done", end=now())
@@ -482,8 +568,9 @@ def automatic_gate(a, state, charter, r) -> tuple[dict, int]:
 
 
 def cmd_level_none(a, state, charter, session) -> tuple[dict, int]:
-    if not any(record(state, g)["status"] == "refused" for g in ("G1", "G2")):
-        raise Stop(FAIL, "the level becomes none only after the maintainer refused paid runs at G1 or G2")
+    if state["level"] == "none" or record(state, "G3").get("answers"):
+        raise Stop(FAIL, "the level is none already, or G3 was answered")
+    state["level_changes"].append({"date": now(), "old": state["level"], "new": "none", "words": words(a)})
     return leave_out(state, {"level": "none"})
 
 
@@ -512,9 +599,7 @@ def cmd_init(a) -> tuple[dict, int]:
         if (a.work / "state.json").exists():
             raise Stop(FAIL, "state.json exists; a hand-kept one is moved away first and given with --from")
         charter = load_charter(a.work)
-        state = {"schema": SCHEMA, "base": charter.get("base_commit"), "level": charter["evaluation_level"],
-                 "charter_sha256": digest(a.work / "charter.json"), "routing_waived": None, "tasks": {},
-                 "lock_replacements": [], "progress": []}
+        state = new_state(charter, digest(a.work / "charter.json"))
         no_words = import_by_hand(state, read_json(a.source)) if a.source else []
         save(a.work, state)
     return {"status": "ok", "tasks": len(state["tasks"]), "gates_without_words": no_words}, OK
@@ -544,6 +629,11 @@ def import_by_hand(state: dict, hand: dict) -> list:
             k: r[k] for k in known if r.get(k) is not None}
         if not isinstance(new["attempt"], int) or new["attempt"] < 1:
             raise Stop(BAD_INPUT, f"{task}: attempt must be a whole number from 1")
+        if new.get("limit_hours") is not None:
+            time_limit(new["limit_hours"])
+        limit = PAID_ATTEMPTS if TASKS[task].get("paid") else UNPAID_ATTEMPTS
+        if status == "blocked" or status == "failed" and (new["attempt"] >= limit or TASKS[task].get("paid")):
+            new |= {"status": "blocked", "question": [f"{task} was imported after failed attempt {new['attempt']}"]}
         extra = {k: v for k, v in r.items() if k not in known}
         state["tasks"][task] = new | ({"imported": extra} if extra else {})
     return no_words
@@ -557,14 +647,14 @@ def cmd_next(a) -> tuple[dict, int]:
 
 def cmd_resume(a) -> tuple[dict, int]:
     state, _ = load(a.work)
-    doc = {"verified": [], "changed": [], "no_digest": []}
+    doc = {"verified": [], "changed": [], "cannot_check": [], "no_digest": []}
     for t in with_status(state, "done"):
         if "gate" not in TASKS[t]:
             doc[result_of(record(state, t))].append(t)
     doc["settle_first"] = [
         {"task": t, "paid": bool(TASKS[t].get("paid")), **{k: record(state, t).get(k) for k in ("attempt", "start", "jobs")}}
         for t in to_settle(state, session_of(lock_owner(a.work)))]
-    return doc, FAIL if doc["changed"] else ASK if doc["settle_first"] else OK
+    return doc, FAIL if doc["changed"] else ASK if doc["settle_first"] or doc["cannot_check"] else OK
 
 
 def cell(x) -> str:
@@ -576,7 +666,7 @@ def summary(state: dict, charter: dict, session: str | None) -> str:
     v, out = view(state, charter, session), left_out(state)
     lines = ["# State", "", "Generated by `evals/technical-report/state/state.py summary`; do not edit.", "",
              f"- Written: {now()}", f"- Base: `{state['base']}`", f"- Mode: {charter['mode']}; level: {state['level']}",
-             f"- Spent: USD {v['spent_usd']:.2f}; total cap in the charter: {charter.get('total_cap_usd') or 'none'}",
+             f"- Spent: USD {v['spent_usd']:.2f}; total cap: {total_cap(state, charter) or 'none'}",
              f"- Running: {', '.join(v['running']) or 'nothing'}", f"- Blocked: {', '.join(v['blocked']) or 'nothing'}",
              f"- Next: {', '.join(v['start'] + [g['gate'] for g in v['gates']]) or 'nothing'}"]
     lines += [f"- Stopped: {v['stopped']}"] if v["stopped"] else []
@@ -587,11 +677,12 @@ def summary(state: dict, charter: dict, session: str | None) -> str:
         marks = [x[:12] for x in [r.get("commit") or "", *(r.get("digests") or {}).values()] if x]
         lines.append("| " + " | ".join(map(cell, (t, status, r["attempt"] or "", " ".join(marks), r.get("start"),
                                                   r.get("end"), r.get("cost_usd")))) + " |")
-    answers = [(t, x) for t in TASKS for x in record(state, t).get("answers", [])]
+    answers = [("level", x | {"by": "maintainer", "answer": x["new"]}) for x in state["level_changes"]]
+    answers += [(t, x) for t in TASKS for x in record(state, t).get("answers", [])]
     if answers:
-        lines += ["", "## Answers", "", "| Task | Date | By | Answer | Cap (USD) |", "|---|---|---|---|---|"]
+        lines += ["", "## Answers", "", "| Task | Date | By | Answer | Cap (USD) | Total cap (USD) |", "|---|---|---|---|---|---|"]
         lines += ["| " + " | ".join(map(cell, (t, x["date"], x["by"], x.get("answer", "one more attempt"),
-                                               x.get("cap_usd")))) + " |" for t, x in answers]
+                                               x.get("cap_usd"), x.get("total_cap_usd")))) + " |" for t, x in answers]
     if v["questions"]:
         lines += ["", "## Questions for the maintainer", ""]
         lines += [f"- {t}: {cell('; '.join(q))}" for t, q in v["questions"].items()]
@@ -619,7 +710,8 @@ def cmd_summary(a) -> tuple[dict, int]:
 # ---- command line ---------------------------------------------------------------------------------------------------
 
 CHANGES = {"start": cmd_start, "finish": cmd_finish, "fail": cmd_fail, "retry": cmd_retry, "settle": cmd_settle,
-           "gate": cmd_gate, "level-none": cmd_level_none, "waive-routing": cmd_waive_routing, "progress": cmd_progress}
+           "gate": cmd_gate, "cap": cmd_cap,
+           "level-none": cmd_level_none, "waive-routing": cmd_waive_routing, "progress": cmd_progress}
 OTHERS = {"lock": cmd_lock, "init": cmd_init, "next": cmd_next, "resume": cmd_resume, "summary": cmd_summary}
 
 
@@ -641,9 +733,9 @@ def parser() -> argparse.ArgumentParser:
     for name, q in p.items():
         if name not in ("next", "resume"):
             q.add_argument("--owner", required=name != "summary", default="")
-    for name in ("start", "finish", "fail", "retry", "settle", "gate"):
-        p[name].add_argument("task", choices=TASKS, metavar="GATE" if name == "gate" else "TASK")
-    for name in ("lock", "retry", "gate", "waive-routing"):
+    for name in ("start", "finish", "fail", "retry", "settle", "gate", "cap"):
+        p[name].add_argument("task", choices=TASKS, metavar="GATE" if name in ("gate", "cap") else "TASK")
+    for name in ("lock", "retry", "gate", "cap", "level-none", "waive-routing"):
         p[name].add_argument("--words")
     for name in ("finish", "fail"):
         p[name].add_argument("--cost-usd", type=float)
@@ -654,6 +746,7 @@ def parser() -> argparse.ArgumentParser:
     p["start"].add_argument("--jobs", help="job name, job list or agent, to settle the task by")
     p["settle"].add_argument("--as", dest="how", required=True, choices=("running", "restarted", "not-started"))
     p["settle"].add_argument("--limit-hours", type=float)
+    p["settle"].add_argument("--cause")
     p["finish"].add_argument("--check", required=True, help="the test or schema that decided")
     p["finish"].add_argument("--exit", type=int, required=True, help="its exit code")
     p["finish"].add_argument("--path", action="append", default=[])
@@ -664,7 +757,9 @@ def parser() -> argparse.ArgumentParser:
     p["fail"].add_argument("--technical", choices=TECHNICAL)
     p["fail"].add_argument("--ask", help="stop here with this question")
     p["gate"].add_argument("--answer", choices=("yes", "no"))
-    p["gate"].add_argument("--cap-usd", type=float)
+    for name in ("gate", "cap"):
+        p[name].add_argument("--cap-usd", type=float, help="for the runs that this gate opens")
+        p[name].add_argument("--total-cap-usd", type=float, help="for all paid runs, instead of the charter's")
     p["gate"].add_argument("--date")
     p["gate"].add_argument("--automatic", action="store_true")
     p["gate"].add_argument("--evidence", type=Path)
@@ -677,6 +772,8 @@ def main(argv=None) -> int:
         doc, code = OTHERS[a.cmd](a) if a.cmd in OTHERS else change(a)
     except Stop as exc:
         doc, code = {"status": {FAIL: "refused", BAD_INPUT: "bad-input", ASK: "stop"}[exc.code], "reason": str(exc)}, exc.code
+    except OSError as exc:
+        doc, code = {"status": "bad-input", "reason": f"{exc.__class__.__name__}: {exc.filename}"}, BAD_INPUT
     print(json.dumps(doc, ensure_ascii=False))
     return code
 

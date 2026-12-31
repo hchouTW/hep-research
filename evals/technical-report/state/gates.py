@@ -39,8 +39,15 @@ def charter_gaps(charter: dict) -> list:
         else:
             value = value if isinstance(value, dict) else {}
             gaps += [f"{key}.{p}" for p in parts if value.get(p) in (None, "")]
-    gaps += [k for k in ("pilot_cap_usd", "total_cap_usd") if k not in gaps and not is_amount(charter[k])]
     return gaps
+
+
+def bad_caps(charter: dict) -> list:
+    """Limits that are neither null nor an amount."""
+    slurm = charter["slurm"] if isinstance(charter.get("slurm"), dict) else {}
+    limits = {k: charter.get(k) for k in ("pilot_cap_usd", "total_cap_usd")} | {
+        f"slurm.{k}": slurm.get(k) for k in ("max_jobs", "max_core_hours", "max_hours_per_job")}
+    return [k for k, v in limits.items() if v is not None and not is_amount(v)]
 
 
 def end_date(charter: dict) -> dt.date | None:
@@ -60,7 +67,7 @@ def only_human(gate: str, charter: dict, level: str) -> str | None:
     return None
 
 
-def unmet(gate: str, evidence: dict, charter: dict, recorded_cost: float) -> list:
+def unmet(gate: str, evidence: dict, total_cap: float, recorded_cost: float) -> list:
     """Conditions of an automatic GATE that do not hold. EVIDENCE = {"conditions": {id: true}, "spent_usd",
     "reserved_usd", "projected_usd"}: G2 projects all remaining Phase A runs, G4 the live routing run."""
     given = evidence.get("conditions")
@@ -73,7 +80,7 @@ def unmet(gate: str, evidence: dict, charter: dict, recorded_cost: float) -> lis
         spent, reserved, projected = numbers
         if spent < recorded_cost:
             return missed + [f"spent_usd {spent:g} is below the cost in the state file, {recorded_cost:g}"]
-        needed, cap = spent + reserved + (1.5 if gate == "G2" else 1) * projected, charter["total_cap_usd"]
-        if needed > cap:
-            missed.append(f"needs USD {needed:.2f}, the total cap is {cap:g}")
+        needed = spent + reserved + (1.5 if gate == "G2" else 1) * projected
+        if needed > total_cap:
+            missed.append(f"needs USD {needed:.2f}, the total cap is {total_cap:g}")
     return missed

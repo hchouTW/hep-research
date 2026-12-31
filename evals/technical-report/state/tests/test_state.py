@@ -45,7 +45,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.work, self.clock = Path(tmp.name), "2027-01-01T00:00:00Z"
+        self.work, self.clock, self.owners = Path(tmp.name), "2027-01-01T00:00:00Z", {}
         for patcher in (mock.patch.object(state, "now", lambda: self.clock),
                         mock.patch.object(os, "fsync", lambda fd: None)):  # slow on a busy disk; a kill does not need it
             patcher.start()
@@ -60,9 +60,45 @@ class Base(unittest.TestCase):
 
     def cli(self, *args, code=0, owner="lead-1"):
         """One writing command of the lead; checks the exit code."""
-        got, doc = self.run_cli(*args, "--owner", owner)
+        got, doc = self.run_cli(*args, "--owner", self.owner_for(args, owner))
         self.assertEqual(got, code, (args, doc))
+        if args[0] == "lock" and args[1] != "release" and code == 0:
+            self.owners[owner] = doc["owner"]
         return doc
+
+    def owner_for(self, args, name):
+        """`lock take` and `lock replace` get a name, every other command the owner they printed."""
+        return name if args[:2] in (("lock", "take"), ("lock", "replace")) else self.owners.get(name, name)
+
+    @contextlib.contextmanager
+    def paused(self, function, *args, owner="lead-1"):
+        """Run a command in a second process that stops when it calls FUNCTION of state.py. Yields True if it got
+        there; at the end it goes on, and self.exit_code is its exit code."""
+        (said, say), (hear, tell) = os.pipe(), os.pipe()
+        module, name = (state.fcntl, "flock") if function == "flock" else (state, function)
+        pid = os.fork()
+        if pid == 0:
+            os.close(said), os.close(tell)
+            real = getattr(module, name)
+
+            def stop_first(*a, **k):
+                os.write(say, b"x")
+                os.read(hear, 1)
+                return real(*a, **k)
+            setattr(module, name, stop_first)
+            code = 99
+            with contextlib.suppress(BaseException), contextlib.redirect_stdout(io.StringIO()):
+                code = state.main(["--work", str(self.work), *map(str, args), "--owner", self.owner_for(args, owner)])
+            os._exit(code)
+        os.close(say), os.close(hear)
+        try:
+            yield os.read(said, 1) == b"x"
+        finally:
+            with contextlib.suppress(OSError):
+                os.write(tell, b"x")
+            os.close(tell)
+            self.exit_code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+            os.close(said)
 
     def read(self, *args, code=0):
         got, doc = self.run_cli(*args)
@@ -181,15 +217,39 @@ class Graph(Base):
     def test_level_none_after_a_refused_gate(self):
         self.begin()
         self.walk(until="G2")
-        self.cli("level-none", code=1)
+        self.cli("level-none", code=2)
         self.human("G2", answer="no")
         self.assertNotIn("development", self.read("next")["start"])
-        self.cli("level-none")
+        self.cli("level-none", "--words", "no paid runs")
         view = self.read("next")
         self.assertEqual((view["start"], view["gates"]), ([], [{"gate": "G3", "opens_by": "maintainer"}]))
+        self.assertEqual(self.saved()["level_changes"][0]["words"], "no paid runs")
         self.assertEqual(self.saved()["tasks"]["pilot"]["status"], "done")
         self.walk()
         self.assertTrue(self.read("next")["finished"])
+
+
+    def test_level_none_before_g1(self):
+        self.begin()
+        self.walk(until="show-problem")
+        self.start("runner", code=1)
+        self.cli("level-none", "--words", "  ", code=2)
+        self.cli("level-none", "--words", "the problem does not show: go on without runs")
+        self.assertEqual([g for g in ("G1", "G2", "G3") if g in self.saved()["tasks"]], [])
+        self.cli("level-none", "--words", "again", code=1)
+        order = self.walk()
+        self.assertFalse(set(order) & set(state.GRAPH["left_out"]["none"]))
+        self.assertTrue(self.read("next")["finished"])
+
+    def test_no_change_of_level_from_g3_on_or_while_a_dropped_task_runs(self):
+        self.begin()
+        self.walk(until="interfaces")
+        self.start("interfaces")
+        self.assertIn("interfaces", self.cli("level-none", "--words", "stop", code=1)["reason"])
+        self.finish("interfaces")
+        self.walk(until="G3")
+        self.human("G3")
+        self.cli("level-none", "--words", "stop", code=1)
 
 
 class Attempts(Base):
@@ -197,7 +257,7 @@ class Attempts(Base):
         super().setUp()
         self.begin()
 
-    def fail(self, task, *more, code=0, cost=1):
+    def record_failure(self, task, *more, code=0, cost=1):
         return self.cli("fail", task, "--cause", "broken", "--cost-usd", cost, *more, code=code)
 
     def test_three_unpaid_attempts_then_blocked_and_the_others_go_on(self):
@@ -205,33 +265,33 @@ class Attempts(Base):
         for n in (1, 2, 3):
             self.assertIn("rules", self.read("next")["start"])
             self.assertEqual(self.start("rules")["attempt"], n)
-            self.assertEqual(self.fail("rules")["status"], "blocked" if n == 3 else "failed")
+            self.assertEqual(self.record_failure("rules")["status"], "blocked" if n == 3 else "failed")
         self.start("rules", code=1)
         view = self.read("next")
         self.assertEqual(view["blocked"], ["rules"])
         self.assertIn("notes", view["start"])
         self.cli("retry", "rules", "--words", "once more")
         self.start("rules")
-        self.assertEqual(self.fail("rules")["status"], "blocked")
+        self.assertEqual(self.record_failure("rules")["status"], "blocked")
         self.assertEqual(self.saved()["tasks"]["rules"]["cost_usd"], 4)
 
     def test_a_paid_task_is_repeated_once_and_only_for_a_technical_cause(self):
         self.walk(until="pilot")
         self.start("pilot")
-        self.assertEqual(self.fail("pilot", "--technical", "node-loss")["status"], "failed")
+        self.assertEqual(self.record_failure("pilot", "--technical", "node-loss")["status"], "failed")
         self.start("pilot")
-        self.assertEqual(self.fail("pilot", "--technical", "node-loss")["status"], "blocked")
+        self.assertEqual(self.record_failure("pilot", "--technical", "node-loss")["status"], "blocked")
         self.start("pilot", code=1)
 
     def test_a_paid_task_that_ran_and_failed_is_not_repeated(self):
         self.walk(until="pilot")
         self.start("pilot")
-        self.assertEqual(self.fail("pilot")["status"], "blocked")
+        self.assertEqual(self.record_failure("pilot")["status"], "blocked")
 
     def test_a_question_blocks_at_once(self):
         self.walk(until="show-problem")
         self.start("show-problem")
-        self.fail("show-problem", "--ask", "the problem does not show: go on?")
+        self.record_failure("show-problem", "--ask", "the problem does not show: go on?")
         view = self.read("next")
         self.assertEqual(view["questions"], {"show-problem": ["the problem does not show: go on?"]})
         self.assertIn("rules", view["start"])
@@ -271,8 +331,68 @@ class Attempts(Base):
         self.human("G2", code=2)  # no cap in the charter, none given
         self.human("G2", "--cap-usd", 30)
         self.start("development")
-        self.fail("development", "--technical", "killed", cost=30)
+        self.record_failure("development", "--technical", "killed", cost=30)
         self.assertIn("cap", self.start("development", code=1)["reason"])
+
+    def test_the_total_cap_counts_the_pilot_and_the_lower_cap_applies(self):
+        self.cli("lock", "release")
+        (self.work / "state.json").unlink()
+        self.begin(total_cap_usd=100)
+        self.walk(until="G2")
+        self.assertEqual(self.saved()["tasks"]["pilot"]["cost_usd"], 1)
+        self.human("G2", "--cap-usd", 300)  # does not raise the total
+        self.start("development")
+        self.record_failure("development", "--technical", "killed", cost=99)
+        self.assertIn("100", self.start("development", code=1)["reason"])
+        self.cli("cap", "G2", "--total-cap-usd", 200, code=2)
+        self.cli("cap", "G2", "--total-cap-usd", 200, "--words", "the total is 200 now")
+        self.start("development")
+
+    def test_a_cap_is_raised_with_words_and_the_first_answer_stays(self):
+        self.walk(until="G1")
+        self.cli("cap", "G1", "--cap-usd", 40, "--words", "40", code=1)  # it opens no gate
+        self.human("G1", "--cap-usd", 10)
+        self.start("pilot")
+        self.record_failure("pilot", "--technical", "killed", cost=10)
+        self.start("pilot", code=1)
+        self.cli("cap", "G1", "--cap-usd", 40, code=2)
+        self.cli("cap", "G1", "--words", "more", code=2)
+        self.cli("cap", "G0", "--cap-usd", 40, "--words", "40", code=2)
+        self.cli("cap", "G1", "--cap-usd", 40, "--words", "40 is fine")
+        self.assertEqual([a["cap_usd"] for a in self.saved()["tasks"]["G1"]["answers"]], [10, 40])
+        self.start("pilot")
+
+    def test_a_finished_paid_task_is_reopened_only_by_the_maintainer(self):
+        self.walk(until="pilot")
+        self.start("pilot")
+        self.finish("pilot")
+        (self.work / "out").write_text("lost")
+        self.assertEqual(self.record_failure("pilot", "--technical", "killed", cost=0)["status"], "blocked")
+        self.start("pilot", code=1)
+        self.cli("retry", "pilot", "--words", "run it again")
+        self.start("pilot")
+
+    def test_a_paid_task_is_given_back_only_once(self):
+        self.walk(until="pilot")
+        self.start("pilot")
+        self.cli("settle", "pilot", "--as", "not-started", code=2)
+        self.cli("settle", "pilot", "--as", "not-started", "--cause", "sbatch refused")
+        self.assertEqual(self.start("pilot")["attempt"], 1)
+        self.assertEqual(self.cli("settle", "pilot", "--as", "not-started", "--cause", "again")["status"], "blocked")
+        self.start("pilot", code=1)
+        self.assertEqual([x["cause"] for x in self.saved()["tasks"]["pilot"]["settled"]], ["sbatch refused", "again"])
+
+    def test_a_running_task_keeps_its_time_limit(self):
+        self.start("baseline", hours=2)
+        self.clock = "2027-01-01T03:00:00Z"
+        for how in ("running", "restarted"):  # its own session cannot renew it
+            self.cli("settle", "baseline", "--as", how, "--limit-hours", 2, code=1)
+        self.cli("lock", "replace", "--words", "go on")
+        self.cli("settle", "baseline", "--as", "running", "--limit-hours", 100, code=1)
+        self.cli("settle", "baseline", "--as", "running")
+        self.assertEqual(self.read("next")["overdue"], ["baseline"])
+        self.finish("baseline", code=1)
+        self.start("baseline", hours=1e300, code=2)
 
     def test_nothing_starts_after_the_end_date(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -356,12 +476,12 @@ class Gates(Base):
         self.auto("G4", code=3, spent=450, reserved=10, projected=41)
 
     def test_the_cap_limits_are_inclusive_and_count_reservations(self):
-        c, ev = AUTOMATIC, {"conditions": {}, "spent_usd": 200, "reserved_usd": 0, "projected_usd": 200}
-        self.assertEqual(gates.unmet("G2", ev, c, 0), [])
-        self.assertEqual(len(gates.unmet("G2", {**ev, "reserved_usd": 1}, c, 0)), 1)
-        self.assertEqual(len(gates.unmet("G2", ev, c, 201)), 1)  # below the cost in the state file
+        ev = {"conditions": {}, "spent_usd": 200, "reserved_usd": 0, "projected_usd": 200}
+        self.assertEqual(gates.unmet("G2", ev, 500, 0), [])
+        self.assertEqual(len(gates.unmet("G2", {**ev, "reserved_usd": 1}, 500, 0)), 1)
+        self.assertEqual(len(gates.unmet("G2", ev, 500, 201)), 1)  # below the cost in the state file
         for bad in (None, -1, float("nan"), True, "5"):
-            self.assertEqual(len(gates.unmet("G2", {**ev, "spent_usd": bad}, c, 0)), 1, bad)
+            self.assertEqual(len(gates.unmet("G2", {**ev, "spent_usd": bad}, 500, 0)), 1, bad)
 
     def test_a_missed_condition_stops_with_a_question(self):
         self.begin(AUTOMATIC)
@@ -376,9 +496,33 @@ class Gates(Base):
         self.assertEqual(self.read("next")["start"], [])
         self.assertIn("said no", self.auto("G3", code=1)["reason"])
 
+    def test_no_gate_opens_by_itself_after_the_end_date(self):
+        self.begin(AUTOMATIC)
+        self.walk(until="G1", automatic=True)
+        self.clock = "2027-03-02T00:00:00Z"
+        self.assertIn("end date", " ".join(self.auto("G1", code=3)["question"]))
+
+    def test_a_refused_gate_is_shown_as_refused(self):
+        self.begin()
+        self.start("baseline")
+        self.finish("baseline")
+        self.human("G0", answer="no")
+        self.assertEqual(self.read("next")["gates"], [{"gate": "G0", "opens_by": "maintainer", "refused": True}])
+
+    def test_a_charter_with_unusable_values_is_named(self):
+        self.cli("lock", "take")
+        for change in ({"total_cap_usd": float("nan")}, {"total_cap_usd": "20"}, {"pilot_cap_usd": -1},
+                       {"auto_gates": [[]]}, {"slurm": {**STEPWISE["slurm"], "max_core_hours": "many"}}):
+            (self.work / "charter.json").write_text(json.dumps({**STEPWISE, **change}))
+            self.assertIn("charter.json", self.cli("init", code=2)["reason"])
+        (self.work / "charter.json").unlink()
+        self.cli("init", code=2)
+
     def test_a_changed_charter_is_refused(self):
         self.begin()
         (self.work / "charter.json").write_text(json.dumps(AUTOMATIC))
+        self.start("baseline", code=2)
+        (self.work / "charter.json").unlink()
         self.start("baseline", code=2)
 
 
@@ -395,12 +539,13 @@ class Lock(Base):
 
     def test_replacement_needs_the_maintainers_word(self):
         self.begin()
+        first = self.owners["lead-1"]
         self.cli("lock", "replace", owner="lead-2", code=2)
         self.cli("lock", "replace", "--words", "you may replace its lock", owner="lead-2")
         self.start("baseline", code=3)
         self.start("baseline", owner="lead-2")
         entry = self.saved()["lock_replacements"][0]
-        self.assertEqual((entry["old"], entry["new"], entry["words"]), ("lead-1", "lead-2", "you may replace its lock"))
+        self.assertEqual((entry["old"], entry["new"], entry["words"]), (first, self.owners["lead-2"], "you may replace its lock"))
 
     def test_a_lock_made_by_hand_or_without_owner_counts(self):
         for name in (None, "owner"):
@@ -411,6 +556,80 @@ class Lock(Base):
         (self.work / "state.json").write_text(json.dumps(HAND_KEPT))
         self.cli("lock", "replace", "--words", "yes")
         self.assertEqual(self.saved(), HAND_KEPT)
+
+    def test_an_earlier_lead_of_the_same_name_cannot_write(self):
+        self.begin()
+        first = self.owners["lead-1"]
+        self.cli("lock", "replace", "--words", "go on")
+        self.start("baseline", owner=first, code=3)
+        self.start("baseline")
+
+    def test_a_lock_made_by_hand_admits_nobody(self):
+        self.begin()
+        (self.work / "lead.lock" / "owner.json").unlink()
+        (self.work / "lead.lock" / "owner").write_text(self.owners["lead-1"])
+        self.start("baseline", code=3)
+        for text in ("{}", "[]", '{"owner": 1}', '{"owner": "lead-1"}'):
+            (self.work / "lead.lock" / "owner.json").write_text(text)
+            self.start("baseline", code=3)
+            self.cli("lock", "take", code=3)
+
+    def test_a_replacement_reads_the_state_before_it_takes_the_lock(self):
+        self.begin()
+        (self.work / "state.json").write_text("{")
+        before = (self.work / "lead.lock" / "owner.json").read_text()
+        self.cli("lock", "replace", "--words", "yes", owner="lead-2", code=2)
+        self.assertEqual((self.work / "lead.lock" / "owner.json").read_text(), before)
+
+    def test_a_release_waits_for_the_running_command(self):
+        self.begin()
+        with self.paused("flock", "lock", "release") as waits:
+            self.assertTrue(waits, "it did not wait")
+            with self.paused("save", "start", "baseline", "--limit-hours", 1) as there:
+                self.assertTrue(there and (self.work / "lead.lock").exists())
+            self.assertEqual(self.exit_code, 0)
+        self.assertEqual(self.exit_code, 0)
+        self.assertFalse((self.work / "lead.lock").exists())
+        self.assertEqual(self.saved()["tasks"]["baseline"]["status"], "running")
+
+    def test_two_commands_do_not_write_at_the_same_time(self):
+        self.begin()
+        self.walk(until="rules")
+        with self.paused("save", "start", "rules", "--limit-hours", 1) as there:
+            self.assertTrue(there)
+            second = subprocess.Popen(
+                [sys.executable, HERE / "state.py", "--work", self.work, "start", "notes", "--limit-hours", "1",
+                 "--owner", self.owners["lead-1"]], stdout=subprocess.PIPE)
+            self.addCleanup(second.stdout.close)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                second.wait(1.5)
+        self.assertEqual((self.exit_code, second.wait(30)), (0, 0))
+        self.assertEqual({t: self.saved()["tasks"][t]["status"] for t in ("rules", "notes")},
+                         {"rules": "running", "notes": "running"})
+
+    def test_the_lock_is_checked_again_after_waiting(self):
+        for change in ("replace", "release"):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as tmp:
+                self.work = Path(tmp)
+                self.begin()
+                with self.paused("flock", "start", "baseline", "--limit-hours", 1) as there:
+                    self.assertTrue(there)
+                    if change == "release":
+                        self.cli("lock", "release")
+                        self.cli("lock", "take", owner="lead-2")
+                    else:
+                        self.cli("lock", "replace", "--words", "yes", owner="lead-2")
+                self.assertEqual(self.exit_code, 3)
+                self.assertEqual(self.saved()["tasks"], {})
+
+    def test_a_replacement_does_not_hit_a_newer_lock(self):
+        self.begin()
+        with self.paused("flock", "lock", "replace", "--words", "yes", owner="lead-3") as there:
+            self.assertTrue(there)
+            self.cli("lock", "release")
+            self.cli("lock", "take", owner="lead-2")
+        self.assertEqual(self.exit_code, 3)
+        self.start("baseline", owner="lead-2")
 
     def test_no_write_without_a_lock(self):
         self.begin()
@@ -438,7 +657,7 @@ class Resume(Base):
         self.finish("rules")
         self.cli("settle", "notes", "--as", "running")
         self.cli("settle", "example", "--as", "restarted")
-        self.cli("settle", "skeleton", "--as", "not-started")
+        self.cli("settle", "skeleton", "--as", "not-started", "--cause", "no agent")
         doc = self.read("resume")
         self.assertEqual((doc["settle_first"], doc["verified"]), ([], ["baseline", "rules"]))
         self.assertEqual(self.read("next")["start"], ["skeleton", "state", "show-problem"])
@@ -456,6 +675,30 @@ class Resume(Base):
         self.cli("settle", "pilot", "--as", "restarted", code=1)
         self.cli("settle", "pilot", "--as", "running")
         self.finish("pilot")
+
+    def test_nothing_is_restarted_after_the_end_date(self):
+        self.begin(end_date="2027-01-01")
+        self.start("baseline", hours=99)
+        self.cli("lock", "replace", "--words", "go on")
+        self.clock = "2027-01-02T00:00:00Z"
+        self.cli("settle", "baseline", "--as", "restarted", code=1)
+        self.cli("settle", "baseline", "--as", "running")
+
+    def test_a_removed_worktree_does_not_matter_and_a_missing_clone_is_not_a_change(self):
+        clone, tree = self.work / "clone", self.work / "tree"
+        git = ["git", "-C", str(clone), "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        subprocess.run(["git", "init", "-q", str(clone)], check=True)
+        subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+        subprocess.run([*git, "worktree", "add", "-q", str(tree)], check=True, capture_output=True)
+        self.begin()
+        self.start("baseline")
+        self.cli("finish", "baseline", "--check", "t", "--exit", 0, "--commit", "HEAD", "--repo", tree)
+        subprocess.run([*git, "worktree", "remove", str(tree)], check=True)
+        self.assertEqual(self.read("resume")["verified"], ["baseline"])
+        clone.rename(self.work / "gone")
+        doc = self.read("resume", code=3)
+        self.assertEqual((doc["changed"], doc["cannot_check"]), ([], ["baseline"]))
+        self.cli("fail", "baseline", "--cause", "x", code=1)
 
     def test_a_changed_or_lost_result_is_found_and_only_then_repeated(self):
         self.begin()
@@ -485,8 +728,6 @@ class Resume(Base):
         self.read("resume", code=1)
         (folder / "b").rename(folder / "a")
         self.read("resume")
-        repo.rename(self.work / "gone")
-        self.read("resume", code=1)
 
 
 class Kill(Base):
@@ -513,7 +754,8 @@ class Kill(Base):
             for name in self.CALLS:
                 setattr(os, name, wrap(getattr(os, name)))
             with contextlib.suppress(BaseException), contextlib.redirect_stdout(io.StringIO()):
-                state.main(["--work", str(self.work), *map(str, args), "--owner", "lead-1"])
+                state.main(["--work", str(self.work), *map(str, args), "--owner",
+                            self.owner_for(args, "lead-1")])
             os._exit(0)
         return os.WIFSIGNALED(os.waitpid(pid, 0)[1])
 
@@ -556,6 +798,7 @@ class Kill(Base):
                 if not self.killed(k, ("lock", "replace", "--words", "again")):
                     break
                 self.cli("lock", "take", owner="lead-2", code=3)
+            self.owners["lead-1"] = json.loads((self.work / "lead.lock" / "owner.json").read_text())["owner"]
             self.cli("lock", "release")
 
 
@@ -596,6 +839,16 @@ class ImportAndSummary(Base):
         self.assertEqual(self.saved()["tasks"]["rules"]["start"], self.clock)
         self.assertEqual(self.saved()["tasks"]["rules"]["imported"], {"branch": "b"})
 
+    def test_an_imported_task_has_no_extra_attempt(self):
+        (self.work / "charter.json").write_text(json.dumps(STEPWISE))
+        hand = self.work / "by-hand.json"
+        hand.write_text(json.dumps({"base": BASE, "tasks": {"baseline": {"status": "failed", "attempt": 3}}}))
+        self.cli("lock", "take")
+        self.cli("init", "--from", hand)
+        self.assertEqual(self.read("next")["blocked"], ["baseline"])
+        self.assertIn("baseline", self.read("next")["questions"])
+        self.start("baseline", code=1)
+
     def test_summary_and_progress(self):
         self.begin(evaluation_level="development")
         self.walk(until="rules")
@@ -613,7 +866,8 @@ class ImportAndSummary(Base):
 
     def test_a_broken_or_hand_kept_state_file_is_named(self):
         self.begin()
-        for text in ("{", json.dumps(HAND_KEPT), "[]"):
+        for text in ("{", json.dumps(HAND_KEPT), "[]", json.dumps({"schema": state.SCHEMA}),
+                     json.dumps({**self.saved(), "tasks": {"rules": {}}})):
             (self.work / "state.json").write_text(text)
             self.read("next", code=2)
 
