@@ -19,7 +19,7 @@ Answer, quoted: "approve G0 with this charter, start stages 1 and 2"
   "agents_phase_a": 40,
   "parallel_agents": 8,
   "parallel_sessions": 8,
-  "slurm": {"partition": "edr1-al9_short_serial", "account": "ams", "max_jobs": 16, "max_core_hours": 400, "max_hours_per_job": 4, "jobs_may_submit": false},
+  "slurm": {"partition": "<batch partition>", "account": "<group account>", "max_jobs": 16, "max_core_hours": 400, "max_hours_per_job": 4, "jobs_may_submit": false},
   "push_task_branch": false,
   "open_draft_pull_request": false,
   "pass_conditions": "as written in evaluation.md, section 5",
