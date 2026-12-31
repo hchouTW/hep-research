@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-223",
+ "published": "2026-12-31T00:00:00Z",
+ "modified": "2026-12-31T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "BDT-EMPTY-LABEL"
+ ],
+ "summary": "The BDT trainer counted events without a label as background, with status ok and no warning.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f3e0ff6d4ce0f3c9b81d96a9dbc0be1463a67a40",
+    "fixed_commit": "60035b2cabfb0b575e0d28018ef2b6133a1fa979",
+    "introduced_basis": "the script's first release: every label that was not the text of signal_label was background from the start"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "model, scores, metrics and working points of a classification with such a table"
+  ],
+  "bias": "signal events without a label are trained and counted as background, usually a loss of separation: with 30% of the signal labels empty the AUC was 0.770 instead of 0.863. Background events without a label changed nothing for signal_label 1 and the class 0; with the background as signal_label they were taken as the other class",
+  "trigger": "a classification in which the label of some events is empty, blank, nan or null, in a CSV, .npz or Parquet file. Tables in which every event has a class, and regressions, are not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "how_to_recognize": "look for empty cells, NaN or null in the label column of the input; in scores.csv these events have label 0"
+  }
+ },
+ "remedy": "Give every event its class or remove the events without one, and train again.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/60035b2cabfb0b575e0d28018ef2b6133a1fa979"
+ ]
+}

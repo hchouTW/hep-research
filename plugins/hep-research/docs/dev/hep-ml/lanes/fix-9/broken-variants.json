@@ -369,8 +369,11 @@
   "file": "skills/hep-ml/assets/table_reader.py",
   "failed": [
    "test_a_file_with_empty_labels",
+   "test_an_empty_label_of_every_form_is_refused",
    "test_an_event_without_a_class_is_refused",
-   "test_bad_configurations_are_refused"
+   "test_bad_configurations_are_refused",
+   "test_every_scored_event_has_the_class_that_numpy_reads",
+   "test_the_two_classes_share_the_events"
   ]
  },
  {
@@ -378,6 +381,50 @@
   "file": "skills/hep-ml/assets/table_reader.py",
   "failed": [
    "test_an_event_without_a_class_is_refused"
+  ]
+ },
+ {
+  "variant": "revert: a number is compared with two texts only",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_a_run_names_the_spellings",
+   "test_a_signal_with_several_spellings_is_named",
+   "test_every_spelling_of_a_number_is_one_class",
+   "test_the_auc_is_that_of_the_values",
+   "test_the_way_to_write_the_signal_changes_no_score",
+   "test_which_labels_are_signal"
+  ]
+ },
+ {
+  "variant": "labels in other capitals are not named",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_a_label_in_other_capitals_is_named",
+   "test_a_run_names_labels_in_other_capitals",
+   "test_bad_configurations_are_refused"
+  ]
+ },
+ {
+  "variant": "labels in other capitals count as signal",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_a_label_in_other_capitals_is_named",
+   "test_a_run_names_labels_in_other_capitals",
+   "test_which_labels_are_signal"
+  ]
+ },
+ {
+  "variant": "the trainer keeps labels in other capitals to itself",
+  "file": "skills/hep-ml/assets/bdt_inputs.py",
+  "failed": [
+   "test_a_run_names_labels_in_other_capitals"
+  ]
+ },
+ {
+  "variant": "the search keeps labels in other capitals to itself",
+  "file": "skills/hep-ml/scripts/search_hyperparameters.py",
+  "failed": [
+   "test_bad_configurations_are_refused"
   ]
  },
  {

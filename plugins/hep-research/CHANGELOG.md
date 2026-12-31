@@ -106,6 +106,10 @@ Software checks establish contract consistency only, not physical validity.
   value), and every other level keeps every digit. A level whose tail is below 1e-12 is refused.
 - sci-fix BDT-LATE-ROOT-BRANCH (S1, advisory SFA-2026-222; affected since 0.14.0): `train_bdt.py` refuses a ROOT branch that was created after the first events. When label, weight and event number were such branches and
   the features were not, the run had status `ok`, no warning, and joined the targets of the last events with the features of the first ones. **Changed results**: those runs are refused now. Up to 0.97.0 a late label and a late weight were enough. Every other use of a late branch ended with an error before.
+- sci-fix BDT-EMPTY-LABEL (S1, advisory SFA-2026-223; affected since 0.14.0): `train_bdt.py` refuses a classification in which an event has no label (empty, blank, nan or null). It counted as background, with status `ok` and no warning.
+  **Changed results**: those runs are refused now; with 30% of the signal labels empty, the AUC of an example was 0.770 instead of 0.863.
+- sci-fix BDT-LABEL-SPELLING (S1, advisory SFA-2026-224; affected since 0.14.0): `train_bdt.py` compares labels that are numbers by value. Signal written in another way than `signal_label` (01 beside 1, -0.0 beside 0 with `signal_label` 0, 1 with `signal_label` 1.0)
+  counted as background, with status `ok` and no warning. **Changed results**: those tables, with the same size of effect. 1 beside 1.0 with `signal_label` 1 was right.
 <!-- HEP-ML-STRENGTHENING begin -->
 - hep-ml: `scripts/domain_shift_report.py` names a column that looks like event weights when `--weight-column` is not given (`notes`), and the block for the `ml-artifact` holds
   `classifier_critical_auc`. Verdicts and numbers do not change.
@@ -247,7 +251,7 @@ Software checks establish contract consistency only, not physical validity.
     - a Parquet folder whose parts store a needed column in different types, when the conversion to the type of the first part can change values (the text 04 to 4, double to single precision, integers of 16 bits or
       more to half precision); wider types stay allowed (BDT-PARQUET-PART-TYPES). A folder with a link to a file that does not exist: its events were missing without a message.
     - a ROOT branch that was created after the first events, with a message that names it. 0.99.1 ended with a traceback or an unclear message, or joined the wrong events (BDT-LATE-ROOT-BRANCH).
-    - an empty or NaN label in a classification, with its row. Before, such an event counted as background without a message, so runs on such a table change.
+    - an empty or NaN label in a classification, with its row. Before, such an event counted as background without a message, so runs on such a table change (BDT-EMPTY-LABEL).
     - an `--out-dir` in which the run would write over `--data`, `--config` or the manifest, or that lies inside a folder of Parquet parts.
   - `scripts/train_bdt.py --status LABEL` is written into the run summary too; only `--label` was. The artifact then carries it, and with both options it has both labels. `observed` together with `synthetic` or `asimov`, which no artifact can carry, is refused before the training.
   - `scripts/train_bdt.py`, exit 2 and a message instead of a traceback: a class whose physical weights sum to 0, NaN or infinity in the configuration, infinite features with xgboost, damaged files. Taken now:
@@ -255,7 +259,7 @@ Software checks establish contract consistency only, not physical validity.
   - `assets/train_classifier.py`, other numbers: `--num-workers` is 0 by default (it was 2), and the order of the batches no longer depends on the workers. A run with the old default gets another order
     from the second epoch on and so other numbers for the same seed; the mean AUC over five seeds differed by 0.00006, the spread between seeds was 0.0043. A run with `--num-workers 0` keeps its numbers.
   - `scripts/train_bdt.py` takes a text as `signal_label`, as `search_hyperparameters.py` does, and both use one rule: numbers are compared by value, so 1, 1.0, "1.0" and "01" are one class. The trainer compared texts before: in a table that
-    writes the signal in several ways, or with -0.0 for `signal_label` 0, events change their class. Both tools warn when the signal is written in
+    writes the signal in several ways, or with -0.0 for `signal_label` 0, events change their class (BDT-LABEL-SPELLING). Both tools warn when the signal is written in
     more than one way and name the texts. Labels that differ from `signal_label` only by upper
     and lower case (Sig beside sig) stay background, and both tools name them in a warning. The search refuses an empty label too.
   - `scripts/write_ml_artifact.py` prints a warning (`writer.run_verdict`) for a verdict or status of the run that is no pass, such as `inconclusive`; exit code, labels and artifact stay.

@@ -285,7 +285,8 @@ class StricterCheck(unittest.TestCase):
                           "SFA-2026-132", "SFA-2026-133", "SFA-2026-134",
                           "SFA-2026-135", "SFA-2026-136", "SFA-2026-137", "SFA-2026-138", "SFA-2026-139",
                           "SFA-2026-140", "SFA-2026-141", "SFA-2026-142",
-                          "SFA-2026-217", "SFA-2026-218", "SFA-2026-219", "SFA-2026-220", "SFA-2026-221", "SFA-2026-222"})
+                          "SFA-2026-217", "SFA-2026-218", "SFA-2026-219", "SFA-2026-220", "SFA-2026-221", "SFA-2026-222",
+                          "SFA-2026-223", "SFA-2026-224"})
         self.assertEqual({a["id"] for a in advisories if not a["applies_to"]["artifact_types"]},
                          {"SFA-2026-001", "SFA-2026-014", "SFA-2026-015", "SFA-2026-016", "SFA-2026-017",
                           "SFA-2026-018", "SFA-2026-019", "SFA-2026-030", "SFA-2026-036", "SFA-2026-037",
@@ -314,7 +315,8 @@ class StricterCheck(unittest.TestCase):
                           "SFA-2026-107", "SFA-2026-130", "SFA-2026-131",
                           "SFA-2026-132", "SFA-2026-133", "SFA-2026-134",
                           "SFA-2026-135", "SFA-2026-136", "SFA-2026-139", "SFA-2026-140", "SFA-2026-141", "SFA-2026-142",
-                          "SFA-2026-217", "SFA-2026-218", "SFA-2026-219", "SFA-2026-220", "SFA-2026-221", "SFA-2026-222"})
+                          "SFA-2026-217", "SFA-2026-218", "SFA-2026-219", "SFA-2026-220", "SFA-2026-221", "SFA-2026-222",
+                          "SFA-2026-223", "SFA-2026-224"})
 
 
 class PredicateEngine(unittest.TestCase):
