@@ -94,6 +94,8 @@ reproducible, partial reruns safe, and the provenance of every number checkable.
 - Keep each published result's producing run records (computational-run: inputs with digests, output hashes) and the
   merge record of a partitioned run with the frozen bundle (see the [preservation checklist](preservation-checklist.md)).
   No tool checks the chain from result to runs any more: the analysis check's run-lineage suite was removed in 0.28.0.
+- For long work, or when a full report is wanted, keep [work notes](work-notes.md): requests, decisions, failures and
+  corrections that no run record holds.
 
 ## Checks
 

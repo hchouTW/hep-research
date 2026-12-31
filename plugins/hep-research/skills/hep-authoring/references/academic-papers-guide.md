@@ -13,7 +13,6 @@
 | Manuscript review or mock referee report | the manuscript source; cited artifacts and literature records if any | `reviewer-style-assessment.md` | concerns with locator and severity (R0), or a hep-review report (R1, R2) | the depth is stated and nothing is claimed beyond it |
 
 
-This file holds the routing and rules for work on scientific papers. Read it when a hep-authoring task falls in its scope; the reference files it routes to are linked relative to this file.
 Finding, reading and verifying sources (quick source-backed answers, the latest result, literature records) are
 hep-citations's: its [literature guide](../../hep-citations/references/literature-guide.md).
 
