@@ -1,0 +1,277 @@
+% Worked example of a technical report (see README.md). Compile with pdfLaTeX, two runs.
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\dm}{\Delta m^2}
+\newcommand{\Pmt}{P(\nu_\mu\to\nu_\tau)}
+
+\title{Two-Flavour Vacuum Oscillation of Muon to Tau Neutrinos:\\ Formula, Values and Size of the Neglected Effects}
+\author{Worked example}
+\date{31 December 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Summary}
+\label{sec:summary}
+
+A muon neutrino of energy $E$ is found as a tau neutrino after a distance $L$ in vacuum with the probability
+\begin{equation}
+  \Pmt = \sin^2 2\theta \, \sin^2\!\left(\frac{\dm L}{4E}\right) ,
+  \label{eq:main}
+\end{equation}
+if only two flavours mix, with angle $\theta$ and squared-mass difference $\dm$. At $L=1300$~km and $E=4$~GeV this is
+0.74. Use Eq.~\eqref{eq:main} for the size and the position of the oscillation, not for a prediction to better than
+about 0.1: the full three-flavour mixing (normal mass ordering, best-fit parameters) gives 0.68 at the same point, and at 1~GeV the two differ by 0.123. The energy
+spread of a real beam has to be averaged over. At 4~GeV the other approximations, plane waves and
+$m\ll E$, change the probability by less than 0.001, even with unfavourable assumptions; at 1~GeV a wave packet as
+short as a nucleon would change it by 0.06. Matter along the path was not evaluated.
+
+\section{Question and scope}
+\label{sec:scope}
+
+Three questions are answered: which probability follows from two-flavour mixing and why; what it is at a long-baseline
+example; and how large the effects are that the formula leaves out. The mixing parameters come from the Review of
+Particle Physics~\cite{pdg} (Table~\ref{tab:inputs}); $L$ and the energies are chosen for illustration and do not
+describe a named experiment. The result is a probability at fixed $L$ and $E$, not an event rate: flux, cross section
+and detection efficiency are outside the scope.
+
+Units with $\hbar=c=1$ are used in the formulas; $E$ is the neutrino energy, $p$ its momentum and $m_1,m_2$ are the masses
+of the two mass states, with $\dm=m_2^2-m_1^2$.
+
+\section{The oscillation formula}
+\label{sec:formula}
+
+\label{item:formula:question}
+Why does the probability have the form of Eq.~\eqref{eq:main}, and what must hold for it?
+\label{item:formula:inputs}
+Four assumptions enter: (A)~two flavours, so that
+$|\nu_\mu\rangle=\cos\theta\,|\nu_1\rangle+\sin\theta\,|\nu_2\rangle$ and
+$|\nu_\tau\rangle=-\sin\theta\,|\nu_1\rangle+\cos\theta\,|\nu_2\rangle$; (B)~each mass state propagates as a plane wave,
+and both arrive together; (C)~$m_{1,2}\ll E$; (D)~vacuum.
+
+\label{item:formula:method}
+The method is to follow the phase of each mass state from source to detector and to project the sum on $\nu_\tau$.
+\label{item:formula:reasoning}
+By~(D) nothing but the free phase acts on a mass state, $|\nu_k\rangle\to e^{-i(E_kt-p_kL)}|\nu_k\rangle$. With~(A) the
+amplitude is
+\begin{equation}
+  \langle\nu_\tau|\nu(L,t)\rangle = \sin\theta\cos\theta
+  \left(-e^{-i(E_1t-p_1L)}+e^{-i(E_2t-p_2L)}\right) ,
+  \label{eq:amplitude}
+\end{equation}
+and its square contains only the phase difference $\varphi$:
+\begin{equation}
+  \Pmt = \tfrac12\sin^22\theta\,(1-\cos\varphi) = \sin^22\theta\,\sin^2\frac{\varphi}{2} ,\qquad
+  \varphi=(E_2-E_1)\,t-(p_2-p_1)\,L .
+  \label{eq:phase}
+\end{equation}
+
+\label{item:formula:intermediate}
+It remains to find $\varphi$ without assuming that the two states have the same energy or the same momentum, which is in
+general not justified~\cite{akhmedov}. The pair moves with the mean velocity $v=(p_1+p_2)/(E_1+E_2)$. Write the time of
+detection as $t=L/v+\tau$, where $\tau$ is the deviation from the arrival of the centre. With $E_k^2=p_k^2+m_k^2$,
+\begin{equation}
+  \varphi = \frac{(E_2^2-E_1^2)-(p_2^2-p_1^2)}{p_1+p_2}\,L+(E_2-E_1)\,\tau
+          = \frac{\dm L}{p_1+p_2}+(E_2-E_1)\,\tau .
+  \label{eq:exact}
+\end{equation}
+This is exact. Assumption~(B) removes the second term: it is negligible if production and detection are localized in
+regions much shorter than the oscillation length~\cite{akhmedov},
+\begin{equation}
+  L_\mathrm{osc}=\frac{4\pi E}{\dm} .
+  \label{eq:losc}
+\end{equation}
+Assumption~(C) replaces $p_1+p_2$ by $2E$, so $\varphi=\dm L/2E$, and Eq.~\eqref{eq:phase} becomes Eq.~\eqref{eq:main}.
+Section~\ref{sec:neglected} tests (A), (B) and (C) with numbers.
+
+\label{item:formula:checks}
+The argument $\dm L/4E$ is dimensionless. The probability vanishes for $\theta=0$, for equal masses and for $L=0$, and
+reaches 1 only for $\theta=45^\circ$. Equation~\eqref{eq:main} is also the two-neutrino limit given in
+Ref.~\cite{pdg}, Eq.~(14.43). That derivation uses plane waves with equal momenta, so the agreement confirms the
+algebra, but it is no independent test of~(B). A derivation with source and detector as part of the quantum process,
+which would be such a test, was not made.
+
+\label{item:formula:result}
+The result is Eq.~\eqref{eq:main}. It depends neither on the sign of $\dm$ nor on whether $\theta$ is above or below
+$45^\circ$, so a measurement of this probability alone determines neither.
+
+\section{Values at 1300 km}
+\label{sec:value}
+
+\label{item:value:question}
+What does Eq.~\eqref{eq:main} give in practical units?
+\label{item:value:inputs}
+The inputs are $\theta=43.3^\circ$, $\dm=2.513\times10^{-3}$~eV$^2$, $L=1300$~km and
+$\hbar c=1.973270\times10^{-7}$~eV\,m, which is exact in the SI apart from rounding.
+\label{item:value:method}
+Restoring $\hbar c$ and converting km to m and GeV to eV gives
+\label{item:value:reasoning}
+\begin{equation}
+  \frac{\varphi}{2} = k\,\frac{\dm\,[\mathrm{eV}^2]\;L\,[\mathrm{km}]}{E\,[\mathrm{GeV}]} ,\qquad
+  k=\frac{10^3}{4\times10^9\,\hbar c\,[\mathrm{eV\,m}]}=1.26693 .
+  \label{eq:k}
+\end{equation}
+
+\label{item:value:intermediate}
+With $\sin^22\theta=0.9965$ this leads to Table~\ref{tab:values}. At 4~GeV, $\varphi/2=1.26693\times2.513\times10^{-3}
+\times1300/4=1.0347$. The first maximum ($\varphi=\pi$) is at $E=2.63$~GeV.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Half phase and probability at $L=1300$~km. Six digits are given for recomputation only. $P_3$ is the
+    three-flavour vacuum probability of Section~\ref{sec:neglected}.}
+  \label{tab:values}
+  \begin{tabular}{rcccc}
+    \toprule
+    $E$ [GeV] & $\varphi/2$ & $\Pmt$, Eq.~\eqref{eq:main} & $P_3$ & difference \\
+    \midrule
+    1.0  & 4.1389 & 0.703179 & 0.580 & 0.123 \\
+    2.6  & 1.5919 & 0.996039 & 0.945 & 0.051 \\
+    4.0  & 1.0347 & 0.736531 & 0.683 & 0.054 \\
+    10.0 & 0.4139 & 0.161178 & 0.148 & 0.013 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\label{item:value:checks}
+A second program, which diagonalizes the three-flavour Hamiltonian numerically, was run with
+$\theta_{12}=\theta_{13}=0$, $\dm_{21}=0$, $\theta_{23}=\theta$ and $\dm_{31}=\dm$. It agrees at all four energies to
+better than $10^{-12}$; its output is delivered in \texttt{tool-output/}. It solves the same equation with the same
+$\hbar c$, plane waves and expansion in $m/E$. It therefore checks the calculation, not the derivation.
+
+\label{item:value:result}
+The two-flavour probability at 4~GeV is 0.737. It has no uncertainty as an evaluation of the formula; one standard
+deviation of the measured splitting ($0.021\times10^{-3}$~eV$^2$) moves it by 0.008 and one of the angle by $+0.002$ or
+$-0.003$, less than the third flavour does.
+
+\section{Size of the neglected effects}
+\label{sec:neglected}
+
+\label{item:neglected:question}
+How far is Eq.~\eqref{eq:main} from the probability without assumptions (A) to (C)?
+\label{item:neglected:inputs}
+The three-flavour parameters are in Table~\ref{tab:inputs}. Where the true value is not known, an unfavourable one is
+\emph{assumed}: a lighter mass of 1~eV, a wave packet as short as a nucleon ($10^{-15}$~m), and regions of production and
+detection of 1~km. The energy spread (standard deviation) of 10\% is an example.
+
+\label{item:neglected:method}
+Each effect is computed alone at 4~GeV (Table~\ref{tab:neglected}).
+\label{item:neglected:reasoning}
+\emph{Expansion in $m/E$:} since $p\simeq E(1-m^2/2E^2)$, the relative change of the phase is of order $m^2/2E^2$.
+\emph{Separation of the packets:} the heavier state is slower by $\dm/2E^2$, so after $L$ the packets are
+$d=\dm L/2E^2$ apart. For Gaussian packets of standard deviation $\sigma_x$ the interference term is multiplied by
+$\exp(-d^2/8\sigma_x^2)$, in agreement with Ref.~\cite{giunti}, Eqs.~(4.19) and~(4.21).
+\emph{Localization:} moving the point of production by $\ell$ changes $L$, and so the phase, by
+$2\pi\ell/L_\mathrm{osc}$. The term $(E_2-E_1)\,\tau$ of Eq.~\eqref{eq:exact} has at most this order: if the neutrino comes from
+the two-body decay of a particle at rest, $|E_2-E_1|$ is below $\dm/2E$ and $|\tau|$ of order $\ell$; for a decay in flight
+the energy difference is larger, but $\tau$ is smaller by about the same factor.
+Both changes are carried to the probability with Eq.~\eqref{eq:phase}.
+\emph{Energy spread:} Eq.~\eqref{eq:main} is averaged over a Gaussian in $E$, cut at five standard deviations.
+\emph{Third flavour:} the probability is evaluated with Eq.~\eqref{eq:three} of the appendix, which keeps
+(B), (C) and (D).
+
+\label{item:neglected:intermediate}
+\begin{table}[htbp]
+  \centering
+  \caption{Neglected effects at $L=1300$~km, $E=4$~GeV, where Eq.~\eqref{eq:main} gives 0.737.}
+  \label{tab:neglected}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{llll}
+    \toprule
+    Assumption & Value used & Intermediate result & Probability \\
+    \midrule
+    (C) $m\ll E$ & $m_1=1$~eV & $m^2/2E^2=3\times10^{-20}$ & unchanged \\
+    (B) overlap & $\sigma_x=10^{-15}$~m & $d=1.0\times10^{-16}$~m, $d^2/8\sigma_x^2=1\times10^{-3}$ & changes by $3\times10^{-4}$ \\
+    (B) location & $\ell=1$~km & $L_\mathrm{osc}=3947$~km, phase $1.6\times10^{-3}$ & changes by $7\times10^{-4}$ \\
+    (B) one energy & spread 10\% & --- & $0.737\to0.740$ \\
+    (A) two flavours & three & $\cos^4\theta_{13}=0.9562$ & $0.737\to0.683$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Two parts make up the last row. With $\dm_{21}=0$ the three-flavour result is Eq.~\eqref{eq:main} times
+$\cos^4\theta_{13}$, which gives 0.704; the splitting $\dm_{21}$ and the phase $\delta$ change this to 0.683. The two-flavour
+formula also does not say which of the two nearly equal splittings to insert: $\dm_{32}$ instead of $\dm_{31}$ gives 0.709.
+
+\label{item:neglected:checks}
+The expansion was tested by evaluating $\varphi$ with 80 digits for equal momenta, for equal energies, and for equal
+momenta with $t=L$; with $m_1=1$~eV all agree with $\dm L/2E$ to a relative
+$3\times10^{-20}$. The second program reproduces $P_3$ at
+4~GeV to better than $10^{-12}$. The poorly known phase was varied: over all $\delta$, $P_3$ at 4~GeV lies between 0.680 and
+0.692 and at 1~GeV between 0.570 and 0.612, always below the two-flavour value. The overlap
+term grows as $E^{-4}$: at 1~GeV, $\sigma_x=10^{-15}$~m gives $d^2/8\sigma_x^2=0.33$ and a change of 0.058;
+$\sigma_x=10^{-14}$~m gives 0.0007. The location term is 0.003 there. The energy spread matters more where the oscillation is
+fast: at 1~GeV it changes 0.703 to 0.649. Not done: inverted mass ordering, other values of $\theta_{12}$ and
+$\theta_{13}$, matter, and a simulation of the packets.
+
+\label{item:neglected:result}
+At 4~GeV the three-flavour value is 7.3\% below the two-flavour one. Over the four energies the difference is 0.013 to
+0.123, but its sign is not general: between about 1.3 and 1.9~GeV the three-flavour value is larger, by up to 0.03 near
+1.54~GeV. Below 1~GeV nothing was evaluated. The first maximum moves only from 2.63 to 2.58~GeV, so the formula gives its
+position well. The expansion in $m/E$ never limits the formula. The plane-wave treatment does
+not at 4~GeV; at 1~GeV this holds only if the packet is longer than about $10^{-14}$~m.
+
+\section{Open points and next steps}
+\label{sec:together}
+
+Where a difference of 0.1 in the probability matters, replace Eq.~\eqref{eq:main} by Eq.~\eqref{eq:three} and average it over the energy
+distribution. For a path through the Earth, matter has to be added: electrons act on the $\nu_e$ part
+only~\cite{pdg}, which is absent with two flavours but not with three. Its size is unknown here; computing it needs the
+density along the path and is the most useful next step. A reviewer who took no part in the work read the
+report, repeated the derivation and recomputed the tables with separate code; the statement on plane waves at low energy
+was corrected as a result. Matter and the points listed as not done remain unchecked.
+
+\appendix
+
+\section{Inputs and the three-flavour formula}
+\label{app:inputs}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Input values. Source of the parameters: Ref.~\cite{pdg}, Table~14.7, second column (Ref.~[193] there, with
+    the atmospheric data), normal ordering, best fit. For
+    $\dm_{32}$ the larger of two unequal errors is given.}
+  \label{tab:inputs}
+  \begin{tabular}{lll}
+    \toprule
+    Quantity & Value & Used for \\
+    \midrule
+    $\theta_{23}$ & $43.3^\circ$ ($+1.0^\circ$, $-0.9^\circ$) & $\theta$ in Eq.~\eqref{eq:main}, and $P_3$ \\
+    $\dm_{32}$ & $(2.438\pm0.021)\times10^{-3}$~eV$^2$ & $\dm_{31}$ \\
+    $\dm_{21}$ & $7.49\times10^{-5}$~eV$^2$ & $\dm_{31}$, $P_3$ \\
+    $\dm_{31}=\dm_{32}+\dm_{21}$ & $2.513\times10^{-3}$~eV$^2$ (rounded) & $\dm$ in Eq.~\eqref{eq:main}, and $P_3$ \\
+    $\theta_{12}$, $\theta_{13}$, $\delta$ & $33.68^\circ$, $8.56^\circ$, $212^\circ$ & $P_3$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For three flavours the sum over mass states has three terms ($\dm_{11}=0$):
+\begin{equation}
+  P_3=\Bigl|\sum_{i=1}^{3}U_{\mu i}^{*}U_{\tau i}\,e^{-i\,\dm_{i1}L/2E}\Bigr|^2 .
+  \label{eq:three}
+\end{equation}
+With $s_{ij}=\sin\theta_{ij}$, $c_{ij}=\cos\theta_{ij}$ and Ref.~\cite{pdg}, Eq.~(14.34), the matrix elements are
+\begin{align*}
+  U_{\mu1}&=-s_{12}c_{23}-c_{12}s_{13}s_{23}e^{i\delta}, & U_{\mu2}&=c_{12}c_{23}-s_{12}s_{13}s_{23}e^{i\delta}, &
+  U_{\mu3}&=c_{13}s_{23},\\
+  U_{\tau1}&=s_{12}s_{23}-c_{12}s_{13}c_{23}e^{i\delta}, & U_{\tau2}&=-c_{12}s_{23}-s_{12}s_{13}c_{23}e^{i\delta}, &
+  U_{\tau3}&=c_{13}c_{23}.
+\end{align*}
+The script \texttt{report\_numbers.py}, delivered with this report, computes every calculated number given here.
+
+\begin{thebibliography}{9}
+\bibitem{pdg} F.~Takahashi \emph{et al.} (Particle Data Group), Int.\ J.\ Mod.\ Phys.\ A \textbf{41}, 2630011 (2026),
+  review ``Neutrino Masses, Mixing, and Oscillations''.
+\bibitem{akhmedov} E.~Kh.~Akhmedov and A.~Yu.~Smirnov, Phys.\ Atom.\ Nucl.\ \textbf{72}, 1363 (2009),
+  \href{https://arxiv.org/abs/0905.1903}{arXiv:0905.1903}, Sections 2, 3.3 and 5.3.
+\bibitem{giunti} C.~Giunti, Found.\ Phys.\ Lett.\ \textbf{17}, 103 (2004),
+  \href{https://arxiv.org/abs/hep-ph/0302026}{arXiv:hep-ph/0302026}.
+\end{thebibliography}
+
+\end{document}

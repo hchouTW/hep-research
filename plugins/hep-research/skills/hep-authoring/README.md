@@ -1,10 +1,10 @@
 # hep-authoring
 
-Physics writing and its presentation (papers, figures, diagrams, talks, referee replies, handover notes and packaged results), with every quantitative claim linked to a result artifact or a recorded source.
+Physics writing and its presentation (papers, figures, diagrams, talks, referee replies, technical reports, handover notes and packaged results), with every quantitative claim linked to a result artifact or a recorded source.
 
 ## Core capabilities
 
-- Drafting and revising paper sections, abstracts and captions; papers from results (short summaries, terminology, numbers and units; English or Chinese); theses, proposals and handover notes.
+- Drafting and revising paper sections, abstracts and captions; papers from results (short summaries, terminology, numbers and units; English or Chinese); technical reports on single results or on all the work done (`references/technical-reports.md`); theses, proposals and handover notes.
 - Figures and tables; spectra from dataset-records; diagrams as editable sources (`.dot`, `.mmd`, `.puml`, `.svg`, `.tex`) and their rendering.
 - Talks and posters; referee reports and replies; manuscript review: a referee-style read (R0) or a recorded review through hep-review with its manuscript and citations cards (R1, R2) (`references/reviewer-style-assessment.md`).
 - Packaging results with claim-to-result links and honest status.
@@ -18,7 +18,7 @@ Physics writing and its presentation (papers, figures, diagrams, talks, referee 
 Use when:
 
 - The deliverable is physics writing or its presentation, even one sentence for an abstract or summary.
-- A paper is to be planned (paper plan, argument map, content plan), or a draft, section (Introduction positioning, related work, Discussion), caption, figure, table, diagram, talk, poster, referee report (also a quick referee read), thesis, proposal or handover note is to be written, revised, cut to a length limit or checked.
+- A paper is to be planned (paper plan, argument map, content plan), or a draft, section (Introduction positioning, related work, Discussion), caption, figure, table, diagram, talk, poster, referee report (also a quick referee read), technical report, thesis, proposal or handover note is to be written, revised, cut to a length limit or checked.
 - Results are to be packaged with claim-to-result links and their status.
 - A draft needs an independent review by agents that did not write it.
 
@@ -60,16 +60,17 @@ hep-authoring/
     ├── statistics/
     ├── computer-science/
     ├── evidence-linked/
+    ├── technical-report/
     └── prose/
 ```
 
 | Path | Content |
 |---|---|
 | `SKILL.md` | entry point |
-| `references/` | fifty-one references: the papers guide and the diagrams guide route to the rest (writing, bibliography and citation style, evidence-linked writing, revisions, reviews, venues, figures, diagrams per field, outreach, theses, proposals; paper planning and argument design); reading and sources are hep-citations's |
+| `references/` | fifty-two references: the papers guide and the diagrams guide route to the rest (writing, bibliography and citation style, evidence-linked writing, revisions, reviews, venues, figures, diagrams per field, outreach, theses, proposals; paper planning and argument design; technical reports); reading and sources are hep-citations's |
 | `scripts/` | thirteen command-line tools (among them `extract_names.py`, the naming extractor for LaTeX names and BibTeX keys), the skill-local package `communication_lib/` behind eight of them, and `review_lib/` behind `review.py` |
-| `assets/` | `paper/` (LaTeX skeleton, a Chinese thesis skeleton for XeLaTeX, BibTeX, methodology manual, adaptation manifest, audience templates, glossary template, the paper-plan schema and a synthetic plan template with its rendering, stage rules, definition patterns), `diagrams/` (editable skeletons), `reporting-policies.json`, `paper-blueprints.json` and its schema, `review-lenses.json` and `review-hosts.json` (independent review) |
-| `examples/` | worked diagram examples by field (`general/`, `hep/`, `statistics/`, `computer-science/`), the evidence-linked writing example (`evidence-linked/`, with byte-stable committed reports) and three weak-versus-better prose examples in `prose/` (a results paragraph, a review synthesis, a review talk; index in [examples/prose/README.md](examples/prose/README.md)) |
+| `assets/` | `paper/` (LaTeX skeleton, a technical-report skeleton, a Chinese thesis skeleton for XeLaTeX, BibTeX, methodology manual, adaptation manifest, audience templates, glossary template, the paper-plan schema and a synthetic plan template with its rendering, stage rules, definition patterns), `diagrams/` (editable skeletons), `reporting-policies.json`, `paper-blueprints.json` and its schema, `review-lenses.json` and `review-hosts.json` (independent review) |
+| `examples/` | worked diagram examples by field (`general/`, `hep/`, `statistics/`, `computer-science/`), the evidence-linked writing example (`evidence-linked/`, with byte-stable committed reports), a complete technical report beside its results-only version (`technical-report/`) and three weak-versus-better prose examples in `prose/` (a results paragraph, a review synthesis, a review talk; index in [examples/prose/README.md](examples/prose/README.md)) |
 
 ## Input and output specifications
 

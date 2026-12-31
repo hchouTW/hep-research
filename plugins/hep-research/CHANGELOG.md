@@ -3,6 +3,24 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## 0.100.0 (2026-12-31)
+
+Minor release: technical reports. The new pages are guidance and were not evaluated: no comparison shows that reports written with them are better than reports written without
+them. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+- hep-authoring: new page `references/technical-reports.md`, rules for technical reports on single results and on a whole piece of work: what every main
+  result needs, questions by type of result, structure, questions for a new reader.
+- hep-authoring: `assets/paper/technical-report-skeleton.tex`, a LaTeX skeleton for technical reports, with commented parts for a report on a whole piece of
+  work and for Chinese (`ctex`, XeLaTeX; for Traditional Chinese the font `bsmi00lp.ttf`).
+- hep-authoring: worked example of a technical report in `examples/technical-report/`, with the script `report_numbers.py` that computes its numbers.
+- hep-authoring: shorter labels in the Resources table of `SKILL.md`; no link or rule was dropped. The papers guide lost two introductory
+  sentences.
+- hep-computing: new page `references/work-notes.md`, an append-only JSON Lines format for notes on long work (requests, methods, results, decisions,
+  failures, changes, checks), from which a report can be written later.
+- hep-authoring: `check_manuscript.py --structure` reads numbers with thousands separators (`20,062`, `20{,}062`, `20\,062`, thin spaces) as one number.
+  Before, 20,062 was read as 20 and 62: a number of the abstract or conclusions could be reported as missing in the body, or a missing one overlooked.
+  Numbers directly after a LaTeX command (`\pm0.31`, `\sim142`) are now checked too, so an unchanged manuscript can get new findings.
+
 ## 0.99.2 (2026-12-30)
 
 Patch release: corrections of the ROOT reading in `trigger_emulation_check.py`, `coincidence_logic.py` and `train_bdt.py`. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.

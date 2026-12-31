@@ -45,11 +45,12 @@ description: "Use when the deliverable is physics writing or its presentation, e
 
 | Request | Read or run |
 |---|---|
-| Writing, revising papers: rules, which file per task | [papers guide](references/academic-papers-guide.md) |
+| Papers: rules, which file per task | [papers guide](references/academic-papers-guide.md) |
+| Technical report, also of all work done | [technical reports](references/technical-reports.md) |
 | Planning a paper, thesis chapter or proposal (content, sections, argument; plan file) | [planning](references/paper-planning.md), [argument](references/paper-argument-design.md); `check_paper_plan.py` |
-| Section roles, interpretation, genres (content per paper type, e.g. cosmic-ray flux, thesis chapter, null-result search); Introduction positioning | [paper structure](references/paper-structure.md), [genre variants](references/paper-genre-variants.md); `check_manuscript.py --blueprint` |
+| Section roles, interpretation, genres (content per paper type); Introduction positioning | [paper structure](references/paper-structure.md), [genre variants](references/paper-genre-variants.md); `check_manuscript.py --blueprint` |
 | Citations in a draft: each from a record or ledger | `check_citations.py` lists those without one; whether they are verified or support each citing sentence (citation-context audit), sources and lookups: load hep-citations |
-| Bibliography hygiene and citation style | [bibliography](references/citations-and-bibliography.md) |
+| Bibliography, citation style | [bibliography](references/citations-and-bibliography.md) |
 | Claims linked to results; numbers from artifacts (macros, tables, PDG rounding, version compare) | [linked writing](references/evidence-linked-writing.md); `audit_claims.py`, `render_results.py` |
 | Figures, tables, physics plots; spectra from dataset-records (E^gamma, bin position, overlays) | [figures](references/figures-and-tables.md), [physics plots](references/physics-plots.md); `spectrum_plot.py` |
 | Diagrams as editable sources (.dot, .mmd, .puml, .tex) | [diagrams guide](references/academic-diagrams-guide.md); `check_diagram_sources.py` |
@@ -59,7 +60,7 @@ description: "Use when the deliverable is physics writing or its presentation, e
 | Audience adaptation, terminology (exposure vs collection time, rigidity vs momentum) | [outreach](references/outreach-and-public-facing-summaries.md); `check_adaptation.py`, `check_terminology.py` with `assets/paper/glossary-template.json` |
 | Revisions after a changed result | `track_revision_impact.py`; [revision tracking](references/revision-impact-tracking.md) |
 | Manuscript checks and review (referee-style, mock referee, recorded via hep-review); replies | [reviewing](references/reviewer-style-assessment.md), [comment exchange](references/comment-and-reply-exchange.md); `check_manuscript.py --structure`, `--numbers` |
-| Independent review of a design note or other plain-text draft by agents that did not write it (not a manuscript) | [independent review](references/independent-review.md); `review.py` |
+| Independent review of a plain-text draft (not a manuscript) by agents that did not write it | [independent review](references/independent-review.md); `review.py` |
 | Statistics and astroparticle papers | [statistics and ML](references/statistics-and-ml-papers.md), [astroparticle](references/astroparticle-and-cosmic-ray-papers.md) |
 
 Scripts in `<plugin root>/skills/hep-authoring/scripts/` (read `--help` first; what each checks: [README.md](README.md#scripts)). Field-specific patterns, venues and reviews have their own files under `references/`; diagram skeletons in `assets/diagrams/`, paper templates in `assets/paper/`, worked diagrams in `examples/`, weak-versus-better prose examples (results paragraph, review synthesis, review talk) in [examples/prose/](examples/prose/README.md). Folder guide for people: [README.md](README.md).

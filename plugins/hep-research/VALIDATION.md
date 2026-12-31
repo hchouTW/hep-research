@@ -12662,3 +12662,55 @@ No committed output is regenerated.
 | CI on main after that merge | required to pass before the tag |
 
 Passing checks show software consistency, not physical validity.
+
+## TECHNICAL-REPORTS (2026-12-31, Slurm cluster and login node)
+
+New guidance for technical reports (hep-authoring `references/technical-reports.md`, its LaTeX skeleton and worked example), the work-notes format
+(hep-computing `references/work-notes.md`), and one correction of `check_manuscript.py --structure`. Base: main `a0ab6105` (0.99.2).
+
+**The guidance was not evaluated.** The maintainer chose to finish without the comparison of reports written with and without it. What was seen:
+
+| Observation | Result |
+|---|---|
+| three reports written with 0.99.2 (full, summary, and after long work over two sessions; synthetic material), each judged by a reader who had only the report; 18 main results | method can be followed: 11 yes, 7 partly, 0 no; reasoning given: 7, 11, 0; number can be recomputed: 5, 13, 0. The serious fault that led to this work (reports without method or argument) did not show |
+| one report written with the new rules and skeleton (a derivation), read by an agent who had only the report | both requested numbers right; the reader obtained the right result for a second case that the report does not contain. One case, no comparison |
+
+| Check of the parts | Result |
+|---|---|
+| skeleton: pdfLaTeX, and XeLaTeX with `ctex` in Simplified and Traditional Chinese (`bsmi00lp.ttf`), single-topic and whole-work (`test_technical_report_skeleton`) | pass, no missing character |
+| worked example: its script reproduces the printed numbers (`test_technical_report_example`); five recorded outputs of hep-theory's `neutrino_oscillation.py` agree within 1e-12 | pass |
+| thousands separators in `check_manuscript.py --structure` (`test_structure_thousands_separators`; its cases failed before the correction) | pass |
+
+**Live routing run** (Claude Sonnet 5.5, CLI 2.1.358, the 45 hep-authoring cases, three passes per version, USD 21.10; margin fixed before the run: at most 5 points
+lower): strictly correct 127 of 135 (94.1 %) on 0.99.2 and 121 of 135 (89.6 %) on the branch, 4.4 points lower, so the margin is kept, narrowly. In every failed
+case a turn loaded no skill. First turns: 132 and 128 of 135; the names and descriptions of all nine skills, all that a session sees of a skill before it loads one,
+are identical in both versions, so this part is not an effect of the change. Later turns: 4 and 2 of 9; here an effect cannot be excluded. A sign-flip test
+over the cases gives p = 0.16. Scored summaries: `evals/routing/results/technical-reports-20261231-*` (source repository only).
+
+Not checked: whether a request for a technical report reaches hep-authoring (no such case in `tests/routing`). `audit_claims.py --compare` still reads
+`1,500` as two numbers.
+
+Passing checks show software consistency, not physical validity.
+
+## 0.100.0 release check (2026-12-31, cluster and CI)
+
+Release commit `efb688e5` on the branch `feat/technical-reports`, which starts at main `a0ab6105` (0.99.2). Minor release, approved by the maintainer on 2026-12-31:
+- rules, LaTeX skeleton and worked example for technical reports (hep-authoring), a format for work notes (hep-computing); guidance, not evaluated;
+- `check_manuscript.py --structure` reads numbers with thousands separators as one number, so its findings can change for an unchanged manuscript. As for
+  earlier changes of this script's checks, there is a CHANGELOG entry and no ledger entry;
+- contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+Still open: the ledger entry and advisory for `train_bdt.py` (0.99.1 only) that the 0.99.2 release check announced for the next minor release are not in this
+release. They follow with the next hep-ml release.
+
+What the release adds: version 0.100.0 in 15 files; a CHANGELOG `0.100.0` section; the manifest window of the plugin's `.gitattributes` moves by one release.
+No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| full suite in ten parts, slow module alone, static checks, state tool tests and six single tools on `cacf1a96`, compute node | pass |
+| live routing run, 45 hep-authoring cases (entry TECHNICAL-REPORTS) | 121 of 135 against 127 of 135 on 0.99.2, margin of 5 points kept |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+| CI on main after that merge | required to pass before the tag |
+
+Passing checks show software consistency, not physical validity.

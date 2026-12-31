@@ -8,9 +8,9 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 
 | Skill | References | KB | Cited nowhere |
 |---|---|---|---|
-| hep-authoring | 51 | 415 | 0 |
+| hep-authoring | 52 | 429 | 0 |
 | hep-citations | 11 | 97 | 0 |
-| hep-computing | 41 | 406 | 0 |
+| hep-computing | 42 | 411 | 0 |
 | hep-detector | 88 | 1535 | 0 |
 | hep-measurement | 15 | 246 | 0 |
 | hep-ml | 43 | 233 | 0 |
@@ -73,6 +73,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 - **model**: `hadronic-calorimeter-timing-and-model-validation.md`, `resolution-shape-models.md`, `generative-models.md`, `sequence-models.md`
 - **muon**: `detector-principles-bibliography-muon-systems.md`, `muon-systems.md`, `non-collider-muon-detection.md`
 - **neutrino**: `neutrino-astronomy.md`, `noble-liquid-neutrino-and-rare-event-detectors.md`
+- **note**: `host-notes.md`, `work-notes.md`
 - **nuclear**: `nuclear-cross-sections.md`, `nuclear-parton-effects.md`, `nuclear-physics-essentials.md`
 - **numerical**: `numerical-and-computational-methods.md`, `symbolic-and-numerical-computation.md`
 - **particle**: `detector-principles-bibliography-particle-identification.md`, `particle-identification.md`
@@ -85,7 +86,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 - **quality**: `risk-and-quality.md`, `task-quality-checklist.md`
 - **rare**: `rare-event-and-neutrino-measurements.md`, `rare-signal-efficiency.md`
 - **readout**: `readout-digitization-and-overlay.md`, `signal-formation-and-readout.md`
-- **report**: `code-review-report.md`, `preregistration-and-registered-reports.md`
+- **report**: `code-review-report.md`, `preregistration-and-registered-reports.md`, `technical-reports.md`
 - **residual**: `calibration-residual-propagation.md`, `performance-metrics-and-residual-diagnostics.md`
 - **root**: `root-balanced-design-guidelines.md`, `root-debugging.md`, `root-usage-patterns.md`
 - **sensor**: `sensor-and-gas-transport-tools.md`, `threshold-and-quantum-sensor-reconstruction.md`
@@ -113,7 +114,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | Reference | Owner | KB | In SKILL.md | Cited by (files) | Other skills citing | Last commit |
 |---|---|---|---|---|---|---|
 | `academic-diagrams-guide.md` | hep-authoring | 10.8 | yes | 4 | - | ebb581365 2026-10-19 |
-| `academic-papers-guide.md` | hep-authoring | 13.8 | yes | 16 | hep-citations | aeae259da 2026-12-08 |
+| `academic-papers-guide.md` | hep-authoring | 13.6 | yes | 16 | hep-citations | 50708ea3b 2026-12-31 |
 | `artifact-packaging-for-release.md` | hep-authoring | 2.9 | no | 3 | - | ebb581365 2026-10-19 |
 | `astroparticle-and-cosmic-ray-papers.md` | hep-authoring | 15.3 | yes | 15 | hep-citations, hep-measurement | f3bd1f95d 2026-12-08 |
 | `citations-and-bibliography.md` | hep-authoring | 15.4 | yes | 17 | hep-citations, hep-computing | f3bd1f95d 2026-12-08 |
@@ -134,9 +135,9 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `general-diagram-principles.md` | hep-authoring | 7.8 | no | 2 | - | ebb581365 2026-10-19 |
 | `grant-and-fellowship-proposal-writing.md` | hep-authoring | 4.8 | yes | 2 | - | ebb581365 2026-10-19 |
 | `graphviz-patterns.md` | hep-authoring | 3.5 | no | 2 | - | ebb581365 2026-10-19 |
-| `independent-review.md` | hep-authoring | 17.2 | yes | 7 | hep-detector, hep-review | f1b9bc434 2026-12-08 |
+| `independent-review.md` | hep-authoring | 17.2 | yes | 8 | hep-detector, hep-review | f1b9bc434 2026-12-08 |
 | `latex-mechanics-and-tooling.md` | hep-authoring | 14.9 | no | 9 | hep-computing | 16214af17 2026-10-26 |
-| `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 16 | - | 4eae529bb 2026-10-22 |
+| `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 17 | - | 4eae529bb 2026-10-22 |
 | `legends-panels-and-export.md` | hep-authoring | 6.6 | no | 2 | - | ebb581365 2026-10-19 |
 | `logical-consistency-and-argument-uniformity.md` | hep-authoring | 5.8 | no | 8 | hep-citations, hep-review, hep-statistics, hep-theory | 3381602b1 2026-12-18 |
 | `manuscript-consistency-auditing.md` | hep-authoring | 3.6 | no | 5 | hep-citations, hep-review | ebb581365 2026-10-19 |
@@ -145,7 +146,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `outreach-and-public-facing-summaries.md` | hep-authoring | 4.2 | yes | 6 | - | ebb581365 2026-10-19 |
 | `paper-argument-design.md` | hep-authoring | 7.5 | yes | 10 | - | 3e60a738c 2026-12-08 |
 | `paper-genre-variants.md` | hep-authoring | 14.7 | yes | 9 | - | f3bd1f95d 2026-12-08 |
-| `paper-planning.md` | hep-authoring | 15.8 | yes | 15 | - | 4f996e9c4 2026-12-08 |
+| `paper-planning.md` | hep-authoring | 15.8 | yes | 16 | - | 4f996e9c4 2026-12-08 |
 | `paper-structure.md` | hep-authoring | 20.6 | yes | 18 | hep-citations | f3bd1f95d 2026-12-08 |
 | `papers-review-modes-and-reference-index.md` | hep-authoring | 12.5 | no | 2 | - | f1b9bc434 2026-12-08 |
 | `physics-plots.md` | hep-authoring | 8.2 | yes | 11 | hep-review | ebb581365 2026-10-19 |
@@ -157,10 +158,11 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `reproducibility-auditing.md` | hep-authoring | 3.1 | no | 9 | hep-citations, hep-computing | ebb581365 2026-10-19 |
 | `reviewer-style-assessment.md` | hep-authoring | 9.6 | yes | 8 | - | cefdc62c2 2026-12-25 |
 | `revision-impact-tracking.md` | hep-authoring | 4.4 | yes | 15 | - | c888be495 2026-10-29 |
-| `scientific-style.md` | hep-authoring | 15.7 | no | 21 | hep-citations, hep-review, hep-statistics | f3bd1f95d 2026-12-08 |
+| `scientific-style.md` | hep-authoring | 15.7 | no | 22 | hep-citations, hep-review, hep-statistics | f3bd1f95d 2026-12-08 |
 | `statistics-and-ml-papers.md` | hep-authoring | 15.3 | yes | 11 | hep-citations | f3fc151cf 2026-12-08 |
 | `submission-and-peer-review.md` | hep-authoring | 16.9 | no | 12 | - | 5b94e1bfc 2026-10-29 |
 | `supplementary-material-planning.md` | hep-authoring | 2.2 | no | 2 | - | 0ae364d55 2026-12-08 |
+| `technical-reports.md` | hep-authoring | 14.3 | yes | 2 | - | 52a5832e2 2026-12-31 |
 | `thesis-by-publication-assembly.md` | hep-authoring | 4.0 | no | 3 | - | ff442a1b7 2026-12-08 |
 | `tikz-patterns.md` | hep-authoring | 5.9 | no | 8 | - | ebb581365 2026-10-19 |
 | `citation-databases.md` | hep-citations | 7.5 | yes | 6 | hep-authoring | ebb581365 2026-10-19 |
@@ -177,7 +179,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `acceptance-criteria.md` | hep-computing | 3.7 | no | 3 | - | 351029c0b 2026-10-07 |
 | `agile-development-guide.md` | hep-computing | 10.9 | yes | 8 | hep-ml | 2295bf8b4 2026-12-05 |
 | `analysis-data-pipelines.md` | hep-computing | 12.6 | yes | 11 | hep-measurement | 5dbb8c4de 2026-10-26 |
-| `analysis-workflows.md` | hep-computing | 9.1 | yes | 7 | - | 7eda91a27 2026-11-13 |
+| `analysis-workflows.md` | hep-computing | 9.3 | yes | 8 | - | 50708ea3b 2026-12-31 |
 | `bash-balanced-design-guidelines.md` | hep-computing | 7.6 | yes | 3 | - | 8eefac0ff 2026-10-13 |
 | `batch-scheduling.md` | hep-computing | 33.0 | yes | 17 | - | 8f04914b2 2026-12-03 |
 | `batch-site-cern-htcondor.md` | hep-computing | 11.2 | no | 2 | - | 6815df4ba 2026-10-10 |
@@ -201,7 +203,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `prompt-engineering-and-token-optimization.md` | hep-computing | 9.4 | no | 3 | - | 351029c0b 2026-10-07 |
 | `python-balanced-design-guidelines.md` | hep-computing | 7.5 | yes | 8 | hep-ml | 5dbb8c4de 2026-10-26 |
 | `python-hep-coding-patterns.md` | hep-computing | 7.8 | yes | 10 | - | 16214af17 2026-10-26 |
-| `research-workflow-control.md` | hep-computing | 24.8 | no | 6 | hep-detector, hep-statistics | a6a9d27b1 2026-10-31 |
+| `research-workflow-control.md` | hep-computing | 24.8 | no | 7 | hep-detector, hep-statistics | a6a9d27b1 2026-10-31 |
 | `risk-and-quality.md` | hep-computing | 7.4 | no | 3 | - | 2295bf8b4 2026-12-05 |
 | `root-balanced-design-guidelines.md` | hep-computing | 37.3 | yes | 10 | - | 56a5a6c91 2026-10-23 |
 | `root-debugging.md` | hep-computing | 3.6 | yes | 4 | - | 9257d7b5d 2026-10-15 |
@@ -215,7 +217,8 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `task-authoring-guide.md` | hep-computing | 11.9 | yes | 9 | - | 2295bf8b4 2026-12-05 |
 | `task-quality-checklist.md` | hep-computing | 3.0 | no | 4 | - | 351029c0b 2026-10-07 |
 | `validation-and-done.md` | hep-computing | 3.7 | yes | 7 | - | 9257d7b5d 2026-10-15 |
-| `beam-test-measurements.md` | hep-detector | 24.6 | no | 4 | - | eadcd460d 2026-12-26 |
+| `work-notes.md` | hep-computing | 4.5 | no | 2 | hep-authoring | 56d57b194 2026-12-31 |
+| `beam-test-measurements.md` | hep-detector | 24.6 | no | 5 | hep-authoring | eadcd460d 2026-12-26 |
 | `calibration-and-alignment.md` | hep-detector | 23.5 | yes | 44 | hep-computing, hep-measurement, hep-statistics | 474cfd5c3 2026-12-24 |
 | `calibration-residual-propagation.md` | hep-detector | 2.7 | no | 5 | - | 676356852 2026-11-19 |
 | `calorimeter-cluster-reconstruction.md` | hep-detector | 24.7 | no | 5 | - | ef0881a68 2026-11-29 |
@@ -258,7 +261,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `ground-based-detection-arrays.md` | hep-detector | 24.6 | no | 21 | - | ef0881a68 2026-11-29 |
 | `hadronic-calorimeter-reconstruction.md` | hep-detector | 24.5 | no | 5 | - | 1121f8582 2026-11-29 |
 | `hadronic-calorimeter-timing-and-model-validation.md` | hep-detector | 24.0 | no | 4 | - | ef0881a68 2026-11-29 |
-| `hardware-qualification-and-stress-screening.md` | hep-detector | 17.8 | no | 2 | - | 85a15ab58 2026-12-23 |
+| `hardware-qualification-and-stress-screening.md` | hep-detector | 17.8 | no | 3 | hep-authoring | 85a15ab58 2026-12-23 |
 | `imaging-atmospheric-cherenkov.md` | hep-detector | 13.4 | no | 21 | hep-citations, hep-ml, hep-statistics | 267d534a8 2026-10-30 |
 | `in-situ-alignment-and-momentum-scale.md` | hep-detector | 32.0 | no | 11 | - | 772fe3eca 2026-12-03 |
 | `in-situ-calibration-methods.md` | hep-detector | 24.6 | no | 13 | - | a11144ef5 2026-11-29 |
