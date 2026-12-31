@@ -14,9 +14,14 @@ Software checks establish contract consistency only, not physical validity.
   Their best-of-N difference is 0 too.
 - Constant columns: whether a column is constant no longer depends on the last digit of its value or on the processor. This concerns `set_classifier.py` (a new event with another
   value was moved to 1e9 or more), `omnifold_train.py` with a network, `train_classifier.py --protected-column`, `waveform_regressor.py`, `score_systematics.py` and `correct_inputs.py`.
-  A saved set model is affected when a `std` in its `standardization` is below about 1e-9 of the `mean` (1e-14 for 1,000 particles, more for many). Train it again; another `std` alone does not
-  repair it. `apply_standardization` warns about such a file.
-  Not repaired: `training_data.py` (all features of `train_classifier.py`), `domain_shift_report.py` and `generative_report.py` can take a constant for a varying column from about 200,000 rows on.
+  A saved set model is affected when a `std` in its `standardization` is below about 1e-9 of the `mean` (1e-14 for 1,000 particles, more for many) and not exactly 1, and the feature was constant.
+  Train it again; another `std` alone does not repair it. `apply_standardization` warns about such a file. If the feature varied, subtract an offset from its values before the training.
+- `train_classifier.py` refuses every constant feature now. From about 100,000 training rows on it took some for varying ones (100000.1 with 100,000 rows, 91.2 with 150,000, 0.1 with a million)
+  and divided them by a rounding error, so a new event with another value was moved by 1e9 or more. `inference.py` names such features of a stored model: remove them and train again.
+- `generative_report.py`: the Frechet and kernel distances leave out constant features of large tables too; a copy of the constant in single precision was millions of widths away. The verdict does
+  not use the distances. `domain_shift_report.py` follows the same rule (the AUC changes in the tenth digit at most), and `waveform_regressor.py` refuses a constant target of many pulses.
+- `omnifold_train.py`: a detector-level feature with one value in both samples no longer fails the tests at detector level, which ended the run as `inconclusive` for every constant but 0, and a
+  constant particle-level feature is no longer named as not converged. Repeat a run that was inconclusive for such a feature.
 - `calibration.py` (0.101.0): a map that moves every log-odds by at most 1e-6 (above 1: 1e-6 of its size) is no change; before, the paired test could call rounding "better" or "worse".
   This was seen in the function, not in a run of the script. Stored probabilities near 1 are rounded more coarsely and can still differ.
 

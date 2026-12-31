@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 46,
-   "bytes": 414696,
+   "bytes": 414774,
    "uncited": 0
   },
   "hep-review": {
@@ -5191,7 +5191,7 @@
   {
    "path": "skills/hep-ml/references/particle-and-jet-architectures.md",
    "owner": "hep-ml",
-   "bytes": 8932,
+   "bytes": 9010,
    "lines": 137,
    "linked_from_skill_md": true,
    "cited_by": [

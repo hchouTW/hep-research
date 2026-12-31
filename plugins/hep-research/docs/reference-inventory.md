@@ -352,7 +352,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `omnifold-training.md` | hep-ml | 22.3 | no | 5 | hep-statistics | 7fd14dec3 2026-12-30 |
 | `optimization-and-training-dynamics.md` | hep-ml | 3.8 | no | 1 | - | 9257d7b5d 2026-10-15 |
 | `parallelism-strategy.md` | hep-ml | 3.5 | no | 5 | - | 9257d7b5d 2026-10-15 |
-| `particle-and-jet-architectures.md` | hep-ml | 8.9 | yes | 8 | - | 0a511b184 2026-12-31 |
+| `particle-and-jet-architectures.md` | hep-ml | 9.0 | yes | 8 | - | 0a511b184 2026-12-31 |
 | `performance-memory.md` | hep-ml | 3.4 | no | 6 | - | 9257d7b5d 2026-10-15 |
 | `reproducibility.md` | hep-ml | 6.3 | no | 8 | hep-computing | 16214af17 2026-10-26 |
 | `robustness-and-distribution-shift.md` | hep-ml | 27.3 | yes | 15 | hep-statistics | 8a25f7547 2026-12-30 |
