@@ -16,8 +16,8 @@ Tests come in two tiers. The fast tier is the default. `HEP_SLOW_TESTS=1` adds t
 Feldman-Cousins tables, the 10,000-mutation contract fuzz and the full theory-comparison example). `run_all_checks.py`
 runs each test module in its own process with a time limit (`--module-timeout`, default 600 s, or the
 `HEP_MODULE_TIMEOUT` environment variable) and records every module's duration. The slow tier needs more:
-`tests.examples.test_stats_benchmarks` alone takes about 525-545 s there and timed out under parallel load, so the
-weekly `latest` CI job, which runs the slow tier, sets `HEP_MODULE_TIMEOUT=5400` (beside other modules on 4 cores some need more than 1800 s) and runs in ten parallel jobs; the AMS-optional rerun has its own limit, 1200 s or `HEP_AMS_OPTIONAL_TIMEOUT` (2400 s in the checks legs and in the hostile-paths relocated run, 5400 s in `latest`); do the same for a local slow-tier
+the four modules `tests/examples/test_discrete_profile_study_*.py` take about 12 minutes each on two cores, so the
+weekly `latest` CI job, which runs the slow tier, sets `HEP_MODULE_TIMEOUT=5400` (beside other modules on 4 cores some need more than 1800 s) and runs in twenty parallel jobs; the AMS-optional rerun has its own limit, 1200 s or `HEP_AMS_OPTIONAL_TIMEOUT` (2400 s in the checks legs and in the hostile-paths relocated run, 5400 s in `latest`); do the same for a local slow-tier
 run (`HEP_SLOW_TESTS=1 HEP_MODULE_TIMEOUT=5400 python3 tools/run_all_checks.py`) rather than reducing toys, seeds or
 tolerances. A fast-tier module listed under `slow_modules` (over 60 s) belongs in the slow tier. Modules start
 slowest first, using the durations recorded in `tools/module_timings.json`. CI splits the run into parallel jobs:
@@ -28,9 +28,13 @@ runs the profile suites and the static and host checks, and `--part ams-optional
 with the units' planner (`shard_modules`: slowest first by the same durations, deterministic) and runs its few-second
 fixed steps (AMS-02 profile absent, registry, Paths B and C, the two profile suites) in every shard, so each shard
 reports the same checks; CI runs it as three shards, in the checks matrix and in the relocated hostile-paths legs.
-Without `--shard` it runs whole, as locally. `--part checks` is `static` plus `ams-optional`. Refresh the durations from the CI check-runs (the median per module
-over the units shards of one run on main) when the balance drifts; a module with no record gets the median and still
-runs. Every check records its seconds; failed test ids with their traceback tails are printed and, with
+Without `--shard` it runs whole, as locally. `--part checks` is `static` plus `ams-optional`. Refresh the durations from the CI
+check-runs when the balance drifts: the median per module over several runs, after each job's seconds are divided by the
+speed of its runner (the median ratio of its modules to their medians), because one run alone puts the speed of one
+runner into every module of a shard. `slow_seconds` holds the durations with the slow tier, `backend_seconds` those with
+the optional packages installed, and `ledger_seconds` those of the ledger's oracle nodes; modules listed under
+`not_from_ci` were measured on another machine and scaled, so replace them first, from the first full run on main. A
+module with no record gets the median and still runs. Every check records its seconds; failed test ids with their traceback tails are printed and, with
 `--summary FILE` (CI: `$GITHUB_STEP_SUMMARY`), written as Markdown. Each units run records its plan (the full module
 list, its SHA-256 and the shard's modules), and the `checks-complete` job runs `tools/reconcile_check_runs.py` over
 every checks record of the run: each expected run present once, of the tested commit, passing, with only the host CLI
@@ -42,16 +46,23 @@ no shard record missing. The default (1) expects the unsharded record. A missing
 record fails the gate; equal test counts are never taken as evidence. Every subprocess call in the tests and tools
 has a timeout (`tests/tools/test_subprocess_timeouts.py`).
 
-**How many shards.** The slowest expected job of a group should stay near 70% of its limit. The speed of the runners
-varies: a units shard took from about 0.7 to 1.6 times its expected time (152 of them in 19 runs, 2026-12-29 and 30), so judge
-the split by the slowest runs and not by the median, and add shards rather than raise a limit. Since 2026-12-30: units
-in seven shards in `checks` and in `hostile-paths` (four took up to 29.6 of 30 min and 59.3 of 60 min), the
-AMS-optionality check in three, and the full optional runs (pushes to main, weekly, manual) in two per extra (one job
-took up to 117.6 of 120 min). `optional_selection.py` accepts the shards of an optional run only when together they are
-the full run. The number of shards stands in the matrix, in `--shards` or `--ams-optional-shards` of the job that
-reconciles it, and in the comments of `tests.yml`; `tests/tools/test_ci_plan.py` checks that matrix and reconciler agree.
-In those runs at most 20 jobs of the repository ran at once, so more shards help only while the jobs of one run about
-fill that number; `max-parallel` keeps the optional shards from taking the places of the required jobs.
+**How many shards.** No job of the workflows should need more than 30 minutes, set-up and upload included, even on a slow
+runner; the time limits of the jobs are wider. The speed of the runners varies: a units shard took from about 0.7 to
+1.6 times its expected time (152 of them in 19 runs, 2026-12-29 and 30), so judge a split by the slowest runs and not by
+the median. `tests/tools/test_ci_time_budget.py` computes the expected worst time of every part of every job from
+`tools/module_timings.json` and fails when one passes 30 minutes; `python3 -m tests.tools.test_ci_time_budget` prints
+the table. Then add a shard; do not raise a limit. Aim at 25 minutes, so that new tests have room.
+- The number of shards stands in the matrix, in the command, in the job that reconciles the shards and in the comments
+  of the workflow; `tests/tools/test_ci_plan.py` checks that they agree.
+- `run_all_checks.py --shard` splits the test modules and `reconcile_check_runs.py` checks the records.
+  `optional_selection.py` accepts the shards of the required jobs and of an optional run only when together they are the
+  full run, and wants a run of every extra. `run_required_backends.py --shard` splits the modules of a gate, the ledger's
+  nodes or a folder, and its `--reconcile` accepts only the complete, passing parts of one gate (`backends-complete`,
+  `evidence-complete`, `windows-complete`).
+- More shards do not make one module faster. The units jobs stop a module after 600 s, and the same test warns when one is
+  expected above 70% of that on a slow runner; split such a module or make it faster.
+- At most 20 jobs of the repository ran at once in those runs, so more shards help only while the jobs of one run about
+  fill that number; `max-parallel` keeps the optional shards from taking the places of the required jobs.
 
 **Selective CI on pull requests.** A `plan` job runs `tools/ci_plan.py` first.
 - **How the plan is made.** The pull request's changed files (its merge commit against `HEAD^1`) go through the impact
@@ -221,7 +232,7 @@ Oracle rules:
   must be locked by a required CI gate. `python3 tools/run_required_backends.py --from-ledger --no-skips` runs every
   oracle node and classifies each one that does not pass: a missing core dependency is an environment error, a
   missing backend leaves the evidence unverified, any other failure means the evidence does not hold. The weekly
-  `ledger-evidence` job of `statistics-validation` runs it with every backend installed (pyhf, ArviZ, pdg).
+  `ledger-evidence` jobs of `statistics-validation` run it in parts with every backend installed.
 - Kinds: **analytic**, an expected value derived in closed form; **independent implementation**, a different algorithm
   computing the same quantity; **symbolic**, a computer-algebra derivation; **published**, a value printed in a source;
   **exhaustive**, every case of a stated finite domain. Invariants, closures and behavioral checks are evidence, not

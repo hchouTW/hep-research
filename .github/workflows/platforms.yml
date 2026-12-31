@@ -1,18 +1,20 @@
 # platforms: the plugin on macOS and Windows runners (cross-platform task, PR 2). Not a required check, so the path
 # filter below is safe; results are recorded and read by the maintainer.
 #   macos      macos-latest (arm64, 3 vCPUs): the units part under `ulimit -n 256` (the macOS default soft limit) in
-#              three parallel shards (--shard 1/3-3/3, balanced by tools/module_timings.json, 3 workers each); shard 1
+#              five parallel shards (--shard 1/5-5/5, balanced by tools/module_timings.json, 3 workers each); shard 1
 #              also runs `/bin/bash -n` on the plugin's shell scripts and prints the host facts (macOS version, machine,
 #              the system /usr/bin/python3); a failure fails the job (the known-differences list of tolerance tests is
-#              empty: evals/cross-platform/progress.md); records platform-run-macos-1..3
-#   macos-complete  reconciles the three macOS records (tools/reconcile_check_runs.py --shards 3): every shard present
+#              empty: evals/cross-platform/progress.md); records platform-run-macos-1..5
+#   macos-complete  reconciles the five macOS records (tools/reconcile_check_runs.py --shards 5): every shard present
 #              once and passing, and the shards together run every module of the tree exactly once; it runs even when
 #              a shard failed
 #   windows    windows-latest, checked out under a folder named with a space and Chinese characters, with USERPROFILE,
 #              HOME, TEMP, TMP and LOCALAPPDATA moved there: every skill script under the interpreter guard's
 #              Windows rule and with PYTHONUTF8=1 (tools/platform_checks.py windows: AC11), the line endings of a fresh
-#              clone with core.autocrlf=true (AC12), and tests/contracts. The only Windows evidence: installing the
-#              plugin into Claude Code or Codex on Windows is not covered
+#              clone with core.autocrlf=true (AC12), and tests/contracts in three parts (run_required_backends.py
+#              --shard; the first two checks run beside part 1). The only Windows evidence: installing the plugin into
+#              Claude Code or Codex on Windows is not covered
+#   windows-complete  reconciles the three reports: every part once and passing, every contract test module in one
 # Actions are pinned to the commit SHAs tests.yml uses.
 name: platforms
 on:
@@ -38,13 +40,13 @@ concurrency:
 
 jobs:
   macos:
-    name: macos (units ${{ matrix.shard }}/3)
+    name: macos (units ${{ matrix.shard }}/5)
     runs-on: macos-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     defaults:
       run:
         working-directory: plugins/hep-research
@@ -70,12 +72,12 @@ jobs:
           for f in adapters/environments/assets/lcg_view_setup.sh skills/hep-computing/scripts/check_root_cpp_env.sh skills/hep-computing/scripts/new_root_cpp_project.sh; do
             /bin/bash -n "$f"
           done
-      - name: Units shard ${{ matrix.shard }}/3 under ulimit -n 256
+      - name: Units shard ${{ matrix.shard }}/5 under ulimit -n 256
         env:
           SHARD: ${{ matrix.shard }}
         run: |
           ulimit -n 256
-          python tools/run_all_checks.py --no-cli --jobs 3 --part units --shard "$SHARD/3" --out ../../platform-runs --summary "$GITHUB_STEP_SUMMARY"
+          python tools/run_all_checks.py --no-cli --jobs 3 --part units --shard "$SHARD/5" --out ../../platform-runs --summary "$GITHUB_STEP_SUMMARY"
       - name: Keep the record
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -119,7 +121,7 @@ jobs:
           exit $failed
 
   macos-complete:
-    # The three macOS shards together: each record present once, of one commit, passing, and the shards partition the
+    # The five macOS shards together: each record present once, of one commit, passing, and the shards partition the
     # module list of this tree. Runs after a failed shard too (always()); a cancelled run stays cancelled.
     needs: macos
     if: ${{ always() }}
@@ -138,11 +140,16 @@ jobs:
           pattern: platform-run-macos-*
           path: platform-runs  # one subfolder per shard: record names are second-resolution timestamps
       - name: Reconcile the records
-        run: python tools/reconcile_check_runs.py ../../platform-runs --python 3.13 --shards 3 --parts "" --summary "$GITHUB_STEP_SUMMARY"
+        run: python tools/reconcile_check_runs.py ../../platform-runs --python 3.13 --shards 5 --parts "" --summary "$GITHUB_STEP_SUMMARY"
 
   windows:
+    name: windows (contract tests ${{ matrix.shard }}/3)
     runs-on: windows-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     defaults:
       run:
         shell: bash
@@ -168,6 +175,7 @@ jobs:
         working-directory: .
         run: mkdir -p "hep 測試/home/AppData/Local" "hep 測試/tmp"
       - name: Skill scripts under the guard (AC11)
+        if: matrix.shard == 1
         env:
           PY: ${{ steps.py.outputs.python-path }}
           USERPROFILE: ${{ github.workspace }}\hep 測試\home
@@ -177,6 +185,7 @@ jobs:
           LOCALAPPDATA: ${{ github.workspace }}\hep 測試\home\AppData\Local
         run: '"$PY" -X utf8 tools/platform_checks.py windows --python "$PY" | tee "$RUNNER_TEMP/windows.json"'
       - name: Line endings of a fresh clone with core.autocrlf=true (AC12)
+        if: matrix.shard == 1
         working-directory: .
         run: |
           git -c core.autocrlf=true clone -q --no-local "hep 測試/src" "hep 測試/crlf-clone"
@@ -185,7 +194,7 @@ jobs:
           echo "files checked out with CRLF: $(printf '%s' "$crlf" | grep -c . || true)"
           printf '%s\n' "$crlf" | sed -n '1,20p'
           test -z "$crlf"
-      - name: Contract tests
+      - name: Contract tests, shard ${{ matrix.shard }}/3
         if: always()
         env:
           PY: ${{ steps.py.outputs.python-path }}
@@ -195,4 +204,35 @@ jobs:
           TEMP: ${{ github.workspace }}\hep 測試\tmp
           TMP: ${{ github.workspace }}\hep 測試\tmp
           LOCALAPPDATA: ${{ github.workspace }}\hep 測試\home\AppData\Local
-        run: '"$PY" -m unittest discover -s tests/contracts -t .'
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/windows-runs"
+          "$PY" tools/run_required_backends.py --folder tests/contracts --shard "$SHARD/3" --out "$RUNNER_TEMP/windows-runs/windows-$SHARD.json"
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: windows-run-${{ matrix.shard }}
+          path: ${{ runner.temp }}/windows-runs/
+
+  windows-complete:
+    # The three parts of the contract tests together: one report of each, of this commit, passing, every module of
+    # tests/contracts in one part. It runs after a failed part too.
+    needs: windows
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: plugins/hep-research
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          pattern: windows-run-*
+          path: windows-runs
+      - name: Reconcile the parts
+        run: python tools/run_required_backends.py --reconcile ../../windows-runs --shards 3 --folder tests/contracts --sha "$GITHUB_SHA"
