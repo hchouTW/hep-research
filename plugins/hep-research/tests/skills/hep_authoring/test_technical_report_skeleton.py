@@ -33,7 +33,7 @@ ZH_ITEMS = {
     "result": "结果、不确定度与适用范围。",
 }
 # Traditional: titles with the characters that the Fandol fonts lack or that differ from the Simplified ones.
-TW_TITLES = {
+TRADITIONAL_TITLES = {
     "Summary": "摘要", "Question and scope": "問題與範圍", "Shared inputs and method": "共用輸入與方法",
     "First main result": "第一項主要結果：衛星與強子的關係",
     "The results together, open points and next steps": "結果的整體意義、未決問題與後續工作",
@@ -41,21 +41,21 @@ TW_TITLES = {
     "Checks and variants": "檢查與變體", "Long derivations": "詳細推導",
     "Requests and replaced values": "要求與被取代的數值", "Files": "檔案",
 }
-TW_ITEMS = {
+TRADITIONAL_ITEMS = {
     "question": "本結果回答的問題：決定為了說明什麼？", "inputs": "輸入與假設。", "method": "步驟、方程式與設定，線性關係。",
     "reasoning": "各步驟成立的理由。", "intermediate": "\\textbf{中間結果}與\\textit{紀錄}，\\textsf{閱讀}\\texttt{檔案}。",
     "checks": "已做與未做的檢查。", "result": "結果、不確定度與適用範圍。",
 }
-TW_NAMES = ("目錄", "插圖", "圖", "參考文獻", "附錄", "證明")
-TW_COMMON = "決定為了說明關係強子衛星線性紀錄閱讀"
-TW_END = r"""
+TRADITIONAL_NAMES = ("目錄", "插圖", "圖", "參考文獻", "附錄", "證明")
+TRADITIONAL_COMMON = "決定為了說明關係強子衛星線性紀錄閱讀"
+TRADITIONAL_END = r"""
 \begin{figure}[H]\centering\rule{2cm}{1cm}\caption{%s}\label{fig:tw}\end{figure}
 \begin{table}[H]\centering\caption{%s}\label{tab:tw}\begin{tabular}{l}%s\end{tabular}\end{table}
 \textbf{\contentsname\listfigurename\figurename\refname\appendixname\proofname}
 \begin{thebibliography}{9}\bibitem{tw} %s\end{thebibliography}
 \makeatletter\immediate\write\@auxout{\string\gdef\string\twnames{\contentsname,\listfigurename,\figurename,\refname,%%
 \appendixname,\proofname}}\makeatother
-\end{document}""" % ((TW_COMMON,) * 4)
+\end{document}""" % ((TRADITIONAL_COMMON,) * 4)
 SINGLE_TOPIC = ["Summary", "Question and scope", "Shared inputs and method", "First main result",
                 "The results together, open points and next steps", "Input values"]
 WHOLE_WORK_HEADINGS = SINGLE_TOPIC[:5] + [
@@ -77,11 +77,11 @@ def chinese(tex, traditional=False):
     tex, n = re.subn(r"^(\\documentclass.*\{article\})$", r"% \1", tex, flags=re.M)
     tex, m = re.subn(r"^% (\\documentclass.*\{ctexart\})$", r"\1", tex, flags=re.M)
     assert (n, m) == (1, 1), "the two document classes were not found"
-    titles, items = (TW_TITLES, TW_ITEMS) if traditional else (ZH_TITLES, ZH_ITEMS)
+    titles, items = (TRADITIONAL_TITLES, TRADITIONAL_ITEMS) if traditional else (ZH_TITLES, ZH_ITEMS)
     if traditional:
         tex, k = re.subn(r"^% (\\(?:setCJK|ctexset).*)$", r"\1", tex, flags=re.M)
         assert k == 4, "the lines for Traditional Chinese were not found"
-        tex = tex.replace(r"\end{document}", TW_END)
+        tex = tex.replace(r"\end{document}", TRADITIONAL_END)
     tex = HEADING.sub(lambda h: h.group(0).replace(h.group(1), titles[h.group(1)]), tex)
     return re.sub(r"^\\label\{item:r1:(\w+)\}$", lambda i: f"{i.group(0)}\n{items[i.group(1)]}", tex, flags=re.M)
 
@@ -179,7 +179,7 @@ class TechnicalReportSkeleton(unittest.TestCase):
                 aux = self.compile("xelatex", zh)
                 for title in HEADING.findall(active(zh)):
                     self.assertIn(title, aux)
-                self.assertIn(r"\gdef\twnames{%s}" % ",".join(TW_NAMES), aux)
+                self.assertIn(r"\gdef\twnames{%s}" % ",".join(TRADITIONAL_NAMES), aux)
 
 
 if __name__ == "__main__":
