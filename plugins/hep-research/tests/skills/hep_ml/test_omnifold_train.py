@@ -398,6 +398,8 @@ class NothingBehindItTests(ToolCase):
             inconclusive(self, *tables, self.quick(detector_features=["r", "s"]), "almost no event")
         _, summary, _ = self.unfold({**sample, "s": np.zeros(5000)}, {**seen, "s": np.zeros(5000)}, self.quick(detector_features=["r", "s"]))
         self.assertIn("s: one value in all events", " ".join(summary["warnings"]))
+        _, _, report = self.unfold({**sample, "s": np.full(5000, 0.1)}, {**seen, "s": np.full(5000, 0.1)}, self.quick(detector_features=["r", "s"]))
+        self.assertEqual(report["reasons"], [])  # any constant, not only 0
 
     def test_simulation_too_small(self):
         inconclusive(self, events(34, 400), measured_part(events(35, 20_000, first_id=10 ** 6)), self.quick(), "support_resolution")
@@ -519,6 +521,33 @@ class NothingBehindItTests(ToolCase):
         config = {"limits": {**tool.LIMITS, **limits}, "detector_features": names, "particle_features": names,
                   "background": "none" if background is None else {"treatment": treatment}}
         return tool.detector_tests(np, config, simulated, simulated.weight, measured, background)
+
+    def test_a_constant_feature_does_not_tell_two_samples_apart(self):
+        """sci-fix CONSTANT-FEATURE-DETECTOR-TESTS, independent implementation: the Kolmogorov-Smirnov test of SciPy gives equal constants p = 1. Before, the
+        error of their mean was a rounding error, so equal constants were 60 and more errors apart. Another constant is still found."""
+        from scipy.stats import ks_2samp
+        rng = np.random.default_rng(5)
+        first, second, weight = rng.normal(size=20000), rng.normal(size=5000), rng.uniform(0.5, 1.5, 20000)
+        for value in (0.1, 1 / 3, 0.5, 91.2, 1e5 + 0.1):
+            for other in (value, 1.01 * value):
+                X, Y = np.column_stack([first, np.full(20000, value)]), np.column_stack([second, np.full(5000, other)])
+                found, _ = self.level_tests(self.level_sample(X, weight), self.level_sample(Y), detector_error_rate=1e-3)
+                with self.subTest(value=value, other=other):
+                    self.assertEqual(found["failed"] == 0, ks_2samp(X[:, 1], Y[:, 1]).pvalue == 1)
+                    if other == value:
+                        self.assertIsNone(found["smallest_particle_shift_found"][self.names("r", 2)[1]])
+
+    def test_a_constant_feature_never_moves(self):
+        """The mean of a constant is the same in every iteration. Before, its change in units of its width was a ratio of two rounding errors, up to 3."""
+        rng, judged = np.random.default_rng(1), 0
+        for _ in range(300):
+            rows, value = int(rng.integers(100, 3000)), float(rng.choice([0.1, 1 / 3, 91.2, 1e5 + 0.1, rng.uniform(0, 100)]))
+            sample = self.level_sample(np.column_stack([rng.normal(size=rows), np.full(rows, value)]), rng.uniform(0.5, 1.5, rows))
+            config = {"particle_features": ["t", "constant"], "limits": tool.LIMITS}
+            record, _ = tool.convergence(np, config, sample, sample.weight, [rng.uniform(0.8, 1.2, rows) for _ in range(3)], 1e4)
+            self.assertIn("t", record["features"])
+            judged += "constant" in record["features"]
+        self.assertEqual(judged, 0)
 
     def test_the_tests_at_detector_level_by_hand(self):
         rng = np.random.default_rng(94)
