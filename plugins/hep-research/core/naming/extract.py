@@ -12,6 +12,8 @@ is the common command line: --surface, --out, --root, --scope, --changed (the sc
 from __future__ import annotations
 
 import argparse
+import ast
+import contextlib
 import datetime as _dt
 import hashlib
 import json
@@ -112,9 +114,10 @@ class TextIndex:
                 continue
             self.files += 1
             for n, line in enumerate(text.splitlines(), 1):
+                place = (rel, n)  # one object for all tokens of the line: there are millions of them
                 for m in pattern.finditer(line):
                     tok = m.group(0).rstrip(".-")
-                    self.hits.setdefault(tok, []).append((rel, n))
+                    self.hits.setdefault(tok, []).append(place)
 
     def find(self, token: str, exclude=()) -> list[tuple[str, int]]:
         ex = set(exclude)
@@ -123,6 +126,39 @@ class TextIndex:
     def refs(self, token: str, at=None, kind: str = "mentions") -> list[dict]:
         """References {from: file:line, kind} of a token, the declaration itself (at = (file, line)) left out."""
         return [{"from": f"{f}:{n}", "kind": kind} for f, n in self.find(token) if (f, n) != at]
+
+
+_shared: dict | None = None  # within shared_reads(): the indexes and syntax trees made so far
+
+
+@contextlib.contextmanager
+def shared_reads():
+    """Within this block text_index() and parse_python() keep what they made, for a caller that runs several surfaces over
+    one unchanged tree (tools/check_naming.py). Nothing is kept outside of it, so a changed file is read again."""
+    global _shared
+    outer, _shared = _shared, {} if _shared is None else _shared
+    try:
+        yield
+    finally:
+        _shared = outer
+
+
+def _kept(key: tuple, make):
+    if _shared is None:
+        return make()
+    if key not in _shared:
+        _shared[key] = make()
+    return _shared[key]
+
+
+def text_index(root: Path, files, pattern=WORD) -> TextIndex:
+    """TextIndex(root, files, pattern); read only, because surfaces may share it (shared_reads)."""
+    return _kept(("index", str(root), tuple(files), pattern), lambda: TextIndex(root, files, pattern))
+
+
+def parse_python(source: str) -> ast.Module:
+    """ast.parse(source); read only, because surfaces may share it (shared_reads)."""
+    return _kept(("tree", source), lambda: ast.parse(source))
 
 
 class PathIndex:

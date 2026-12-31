@@ -12998,6 +12998,23 @@ Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 
 
 Passing checks show software consistency, not physical validity.
 
+## EXTRACT-NAMES-STALE-LOADS (2026-12-31, E6): sci-fix, extract_names.py, references of parameters and local names
+
+Parent: release 0.99.2 (`a0ab6105d`); the test file of the fix was copied into its tree. SYNTHETIC sources only. The tests replace `id()` by a version that
+gives the smallest number no living object has, so that the ids of freed nodes come back in every run.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_computing/test_extract_names.py::ReferencesWhenIdsAreReused::test_every_pair_of_read_patterns_in_two_files` | exhaustive | fail (AssertionError: 56 of 64 projects with wrong references) | pass | no | E6 |
+| `tests/skills/hep_computing/test_extract_names.py::ReferencesWhenIdsAreReused::test_a_change_set_without_one_line_is_refused` | invariant or behavioral | fail (AssertionError: the incomplete change set passes, `naming.change_set_valid`) | pass | no | E6 |
+
+- mutant (revert), reads kept under the id of the node: killed by 2 test(s)
+
+First affected version: both tests give the same failures on the file of release 0.42.0, the first one with the script (sha256 as in its release manifest). With the `id()` of
+CPython, one run on the plugin's own tree gave 1,668 of 307,294 parameters and local names other references than a direct count of the reads; with the fix 0.
+In a run of the review 66 of 1,696 names with wrong references listed lines of a function in another file. Release 0.100.0 has the file of 0.99.2, so it is
+affected, too. The tests came with a later commit (`938df7365`) than the fix (`9a1749bd4`).
+
 ## HEP-ML-STRENGTHENING (2026-12-28, E6): new tools and wider trainers of hep-ml
 
 All samples are SYNTHETIC. Environment: Linux (EL9) shared cluster, Python 3.13, NumPy 2.4.6, SciPy 1.17.1, xgboost 3.4.1, scikit-learn 1.9.1, PyTorch 2.14.1 on CPU,

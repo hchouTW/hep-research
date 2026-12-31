@@ -1,0 +1,54 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-225",
+ "published": "2026-12-31T00:00:00Z",
+ "modified": "2026-12-31T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "EXTRACT-NAMES-STALE-LOADS"
+ ],
+ "summary": "extract_names.py --surface N1 could leave out references of parameters and local names, or give lines read by a function of another file, while it reported the search as complete.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-computing/scripts/extract_names.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.42.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "5dbb8c4de78c6aa5c4c752434e2b504c809b7bf2",
+    "fixed_commit": "9a1749bd441fb40475b56d4286cceabfc45b4b69",
+    "introduced_basis": "first release with the script; the regression test fails on the file of 0.42.0, whose sha256 is that of the release manifest"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "references of parameters and local names in an N1 inventory",
+   "verdict of naming_check.py on a change set built from such an inventory"
+  ],
+  "bias": "references are missing, or lines that a function of another file reads are listed (in one run 66 of the 1,696 names with wrong references): a rename can leave a line with the old name, and the change-set check accepts that",
+  "trigger": "--surface N1 (or the plugin's naming gate) over two or more Python files; which names are concerned depends on the memory allocator and changes from run to run"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-computing/scripts/extract_names.py"
+   ],
+   "how_to_recognize": "an N1 inventory over more than one Python file; compare the references of its entities of kind local with those of a new inventory"
+  }
+ },
+ "remedy": "Make the N1 inventory again with the fixed version, and check renames of parameters and local names that were made from an older one. Module-level names, classes and attributes are not concerned.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/5dbb8c4de78c6aa5c4c752434e2b504c809b7bf2"
+ ]
+}

@@ -1,7 +1,10 @@
 """T4.7: machine-readable tool contracts. Every shipped contract passes against its tool's command line, the tool
 behaves as its contract says on synthetic inputs (declared outputs present, declared failure exits observed), and
 mutated contracts or scopes fail with a specific code. Synthetic values only."""
+import contextlib
 import copy
+import functools
+import io
 import json
 import os
 import shutil
@@ -10,6 +13,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 try:
     import resource
@@ -48,7 +52,12 @@ def run_tool(entry, args):
                           timeout=60)
 
 
+# the --help texts of the shipped tools, one process per tool and subcommand for all tests that check every shipped contract
+SHIPPED_HELP = mock.patch.object(tc, "run_help", functools.lru_cache(maxsize=None)(tc.run_help))
+
+
 class ShippedContractTests(unittest.TestCase):
+    @SHIPPED_HELP
     def test_every_shipped_contract_passes(self):
         paths = sorted(tc.CONTRACT_DIR.glob("*.json"))
         self.assertTrue(paths)
@@ -251,13 +260,20 @@ class ScopeTests(unittest.TestCase):
 class ShippedScopeTests(unittest.TestCase):
     """P5.4: every tool a shipped recipe uses, the blinding CLIs and release preparation have passing contracts."""
 
+    @SHIPPED_HELP
     def test_shipped_scopes_pass(self):
+        """Each scope with the --help check in this process, so that the help texts are read once, and as a command
+        without it; test_cli_runs is the command with the --help check."""
         scopes = sorted((ROOT / "contracts" / "tool_scopes").glob("*.json"))
         self.assertEqual([p.stem for p in scopes], ["fixed-execution", "validation"])
         for path in scopes:
             with self.subTest(scope=path.stem):
-                p = subprocess.run([sys.executable, "-B", str(ROOT / "contracts" / "tool_contract.py"), "--scope", str(path)],
-                                   capture_output=True, text=True, timeout=600)
+                with contextlib.redirect_stdout(io.StringIO()) as printed:
+                    code = tc.main(["--scope", str(path)])
+                self.assertEqual(code, 0, printed.getvalue()[-2000:])
+                self.assertEqual(json.loads(printed.getvalue())["scope"]["status"], "pass")
+                p = subprocess.run([sys.executable, "-B", str(ROOT / "contracts" / "tool_contract.py"), "--scope", str(path),
+                                    "--no-help-check"], capture_output=True, text=True, timeout=600)
                 self.assertEqual(p.returncode, 0, p.stdout[-2000:])
                 self.assertEqual(json.loads(p.stdout)["scope"]["status"], "pass")
 

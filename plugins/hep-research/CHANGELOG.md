@@ -45,6 +45,11 @@ Software checks establish contract consistency only, not physical validity.
   **Changed results**: those runs are refused now; with 30% of the signal labels empty, the AUC of an example was 0.770 instead of 0.863.
 - sci-fix BDT-LABEL-SPELLING (S1, advisory SFA-2026-224; affected since 0.14.0): `train_bdt.py` compares labels that are numbers by value. Signal written in another way than `signal_label` (01 beside 1, -0.0 beside 0 with `signal_label` 0, 1 with `signal_label` 1.0)
   counted as background, with status `ok` and no warning. **Changed results**: those tables, with the same size of effect. 1 beside 1.0 with `signal_label` 1 was right.
+- sci-fix EXTRACT-NAMES-STALE-LOADS (S2, advisory SFA-2026-225; affected since 0.42.0): `extract_names.py --surface N1` (hep-computing) could leave out references of a
+  parameter or local name, or give lines of a function in another file, and still report the search as complete; which names are concerned changed from run to run.
+  **Changed results**: `references` of such names, about 0.5% of them on the plugin's own tree. **Changed verdicts**: `naming_check.py` accepted a change set that left out such a
+  line and refuses it now, with a new inventory. Module-level names, classes and attributes are as before. Make inventories again before you rename from them.
+- The naming check of the plugin (`tools/check_naming.py`) stops at a file that it cannot read, such as one with a syntax error, and names it. Before, every name became a finding.
 - Evidence for a correction of 0.99.2: ledger entry BDT-ROOT-ENTRIES-BEYOND-TREE (S1) and advisory SFA-2026-216 for `train_bdt.py` of 0.99.1, which could train on entries that the branches
   of a ROOT file hold beyond the tree. The correction itself is in 0.99.2 and 0.100.0; 0.100.0 came without this record, which was not signed then. A run of 0.99.1 is affected if `scores.csv` has more rows than the tree has entries.
 - hep-ml: `train_bdt.py` warns when a ROOT tree has more entries than its needed branches, all of one length, and gives both numbers. The rows that exist are used, as before. Entries beyond those of the tree are not read;

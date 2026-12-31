@@ -881,7 +881,8 @@
   "tests.skills.hep_ml.test_training_memory_verdict": 2.1,
   "tests.skills.hep_ml.test_training_pipeline": 2.0,
   "tests.skills.hep_ml.test_waveform_regressor": 70.7,
-  "tests.skills.hep_ml.test_weak_supervision_tests": 274.3,
+  "tests.skills.hep_ml.test_weak_supervision_chain": 151.0,
+  "tests.skills.hep_ml.test_weak_supervision_tests": 124.0,
   "tests.skills.hep_ml.test_write_ml_artifact": 11.3,
   "tests.skills.hep_review.test_claim_requirements": 4.0,
   "tests.skills.hep_review.test_claim_statements": 0.8,
@@ -1264,7 +1265,7 @@
   "tests.skills.hep_ml.test_training_loop": 2.9,
   "tests.skills.hep_ml.test_training_pipeline": 61.9,
   "tests.skills.hep_ml.test_waveform_regressor": 253.0,
-  "tests.skills.hep_ml.test_weak_supervision_tests": 120.1
+  "tests.skills.hep_ml.test_weak_supervision_tests": 54.0
  },
  "ledger_seconds": {
   "tests/adapters/test_adapter_missing_dependency.py::AdapterMissingDependency::test_each_hidden_module_gives_exit_3_and_status_missing_dependency": 5.0,
@@ -1764,6 +1765,7 @@
   "tests.skills.hep_ml.test_training_memory_verdict",
   "tests.skills.hep_ml.test_training_pipeline",
   "tests.skills.hep_ml.test_waveform_regressor",
+  "tests.skills.hep_ml.test_weak_supervision_chain",
   "tests.skills.hep_ml.test_weak_supervision_tests",
   "tests.skills.hep_ml.test_write_ml_artifact",
   "tests.skills.hep_review.test_claim_requirements",

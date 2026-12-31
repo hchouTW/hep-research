@@ -40,6 +40,15 @@ class SciFixSchemas(unittest.TestCase):
             with self.subTest(advisory=path.name):
                 self.assertEqual(errors(json.loads(path.read_text(encoding="utf-8")), ADVISORY_SCHEMA), [])
 
+    def test_a_fix_hash_of_forty_zeros_is_refused(self):
+        """Such a hash is a placeholder that was never filled in; the files with their own hashes pass."""
+        ledger, advisory = copy.deepcopy(LEDGER), json.loads(ADVISORIES[-1].read_text(encoding="utf-8"))
+        self.assertEqual(errors(ledger, LEDGER_SCHEMA) + errors(advisory, ADVISORY_SCHEMA), [])
+        ledger["fixes"][-1]["commits"]["fix"] = 40 * "0"
+        advisory["affected"][0]["database_specific"]["fixed_commit"] = 40 * "0"
+        self.assertEqual(len(errors(ledger, LEDGER_SCHEMA)), 1)
+        self.assertEqual(len(errors(advisory, ADVISORY_SCHEMA)), 1)
+
     def test_broken_files_are_refused(self):
         def ledger(edit):
             doc = copy.deepcopy(LEDGER)

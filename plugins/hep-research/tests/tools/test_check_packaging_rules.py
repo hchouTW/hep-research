@@ -4,6 +4,7 @@ must name (maintainer decision 2026-10-21); the private-path rule still catches 
 import base64
 import importlib.util
 import json
+import re
 import struct
 import subprocess
 import sys
@@ -38,6 +39,49 @@ class PrivatePathRuleTests(unittest.TestCase):
         for text in ("<tmp>/claude-<uid>/<project-slug>/*/scratchpad", "<claude-config>/projects/<project-slug>/*/tool-results"):
             self.assertIsNone(CP.PRIVATE.search(text), text)
             self.assertIsNone(CP.RESTRICTED.search(text), text)
+
+
+class TextRuleTests(unittest.TestCase):
+    """A text is searched only for the alternatives whose literals it holds; the match must be that of the joined pattern."""
+
+    # one text per alternative, in the order of the rule; the parts are joined at run time (see above)
+    PLANTED = {"PRIVATE": (("/ho", "me/ab/"), ("/Us", "ers/a.b/"), ("C:\\\\Us", "ers\\\\"), ("/mnt/pro", "ject-files"), ("/tmp/cl", "aude"),
+                           (".cla", "ude/projects/")),
+               "SECRET": (("BEGIN RSA PRIV", "ATE KEY"), ("gh", "p_" + 10 * "a1"), ("sk-a", "nt-" + 5 * "b-"), ("AK", "IA" + 8 * "A1"),
+                          ("api", "_key = 'abcdefgh'")),
+               "RESTRICTED": (("/e", "os/"), ("/a", "fs/"), ("/cvm", "fs/ams"), ("lxp", "lus7"), ("/Us", "ers/"), ("-Us", "ers-"),
+                              ("/tm", "p/abc1/"), ("hitr", "onhub"), ("mac.lo", "cal"), ("AMSCh", "ain"), ("AMSEv", "entR"),
+                              ("AMSDa", "taDir"), ("vd", "ev"), ("ISS", ".B12")),
+               "LEGACY": (("agen", "tic_ai-skills"), ("3e99", "5a4"), (".leg", "acy/"), ("lega", "cy_id"), ("ported", " from"),
+                          ("migrated", " routing"), ("lega", "cy `a-b spec"), ("migra", "tion map"), ("ams-ana", "lysis"),
+                          ("fetch_", "legacy"))}
+
+    def test_every_alternative_is_found_through_its_literals(self):
+        for name, planted in self.PLANTED.items():
+            rule = getattr(CP, name)
+            self.assertEqual(len(planted), len(rule.alternatives), f"{name}: plant one text per alternative")
+            joined = re.compile(rule.pattern, re.I if rule.ignore_case else 0)
+            texts = ["".join(parts) for parts in planted]
+            for text, (_, alone) in zip(texts, rule.alternatives):
+                self.assertTrue(alone.search(text), (name, text))
+            spelled = [t for text in texts for t in (text, text.upper(), text.lower())]
+            pairs = [f"{a} {b}\n" for a in spelled for b in texts]
+            for text in [*spelled, *pairs, "", "nothing here"]:
+                got, expected = rule.search(text), joined.search(text)
+                self.assertEqual(got and (got.span(), got.group(0)), expected and (expected.span(), expected.group(0)), text)
+
+    def test_the_other_literals_of_an_alternative(self):
+        for text in ("api" + "-key: 'abcdefgh'", "API" + "KEY=\"abcdefgh\"", "tok" + "en : 'abcdefgh'", "pass" + "word='abcdefgh'"):
+            self.assertTrue(CP.SECRET.search(text), text)
+        for text in ("migrated" + " from", "migration" + "-map"):
+            self.assertTrue(CP.LEGACY.search(text), text)
+
+    def test_letters_outside_ascii_that_count_as_ascii(self):
+        """re.IGNORECASE takes some other characters for ASCII letters: FOLDED holds all of them."""
+        others = "".join(map(chr, (*range(128, 0xD800), *range(0xE000, 0x110000))))
+        self.assertEqual(set(re.findall("[a-z]", others, re.I)), set(CP.TextRule.FOLDED.findall(others)))
+        self.assertTrue(CP.SECRET.search("pa\u017f" + "sword = 'abcdefgh'"))
+        self.assertTrue(CP.LEGACY.search("m\u0131gration" + " map"))
 
 
 def scan(files: dict[str, str | bytes]) -> list[dict]:

@@ -10,7 +10,9 @@ hep-computing plan). The simulator-calibration scripts (`simcal_*.py`) are fuzze
 hep-statistics scripts in `test_cli_input_fuzz_scripts_a.py` and `_b.py` (each half of them); this module fuzzes
 core/stats. Each module so stays within the 600 s module limit on CI runners (this module, with the scripts, passed
 600 s in the hostile-paths job of PR #481). All inputs SYNTHETIC."""
+import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -18,7 +20,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests._script_worker import ForkedRuns, map_with_workers
+
 PLUGIN = Path(__file__).resolve().parents[3]
+HAVE_NUMPY = all(importlib.util.find_spec(name) for name in ("numpy", "scipy"))
 CORE = sorted(p for p in (PLUGIN / "core" / "stats").glob("*.py") if not p.name.startswith("_") and p.name != "__init__.py")
 SCRIPTS = sorted((PLUGIN / "skills" / "hep-statistics" / "scripts").glob("*.py"))
 CALIB = [p for p in SCRIPTS if p.name.startswith("simcal_")]  # fuzzed in test_cli_input_fuzz_simcal_a.py and _b.py
@@ -77,9 +82,27 @@ FILL_BY_SCRIPT = {"two_sample.py": {"--statistic": "ks"},  # TST-1: ks is valid 
 VALID_EDGE = {("--y", "0")}  # pcl_efficiency_ratio.py ratio: the Fieller set exists for y = 0 (no point estimate)
 
 
+FORKED, STARTED = ForkedRuns(), set()
+
+
 def run(args, timeout=300, hide=False):
+    """The command in a process of its own for core/stats, with hide, and for up to two runs of each script: its first --help
+    and its first other run. Every other run of a script is forked from one process, because it is mostly the import of NumPy
+    and SciPy otherwise. Those runs are also made that way and must give the same. The first other run gets past the argument
+    parsing for 56 of the 76 scripts; 19 have only --help runs here, and periodicity_scan.py stops in its parser. Of a script
+    with subcommands one is compared."""
+    forked = None
+    if not hide and args[0] in SCRIPTS and hasattr(os, "fork") and HAVE_NUMPY:
+        forked = FORKED.run(args, timeout, PLUGIN)
+        kind = (args[0], "--help" in args)
+        if kind in STARTED:
+            return forked
+        STARTED.add(kind)
     cmd = [sys.executable, "-c", HIDE] + [str(a) for a in args] if hide else [sys.executable] + [str(a) for a in args]
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=str(PLUGIN))
+    alone = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=str(PLUGIN))
+    if forked and (forked.returncode, forked.stdout, forked.stderr) != (alone.returncode, alone.stdout, alone.stderr):
+        raise AssertionError(f"{args}: another result in a forked process: {forked} and {alone}")
+    return alone
 
 
 def help_text(script, sub=None):
@@ -248,6 +271,53 @@ class CliInputFuzz(FuzzCases, unittest.TestCase):
             self.check(run([sc / "result_artifact.py", "--cli-output", lst, "--poi", "mu", "--construction", "asymptotic",
                             "--test-statistic", "q_mu", "--label", "observed", "--artifact-id", "x",
                             "--out", Path(td) / "o.json"]), "result_artifact list")
+
+
+class RunnersWithoutANewInterpreter(unittest.TestCase):
+    """tests/_script_worker.py against the command itself, on small scripts."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def script(self, name, text):
+        path = self.folder / name
+        path.write_text(text)
+        return path
+
+    @unittest.skipUnless(hasattr(os, "fork") and HAVE_NUMPY, "needs os.fork, NumPy and SciPy")
+    def test_a_forked_run_ends_like_the_command(self):
+        scripts = {
+            "threads.py": "import atexit, threading, time\natexit.register(print, 'exit function')\n"
+                          "threading.Thread(target=lambda: (time.sleep(0.3), print('late'))).start()\nprint('main')\n",
+            "pool.py": "from concurrent.futures import ThreadPoolExecutor\nThreadPoolExecutor(2).submit(print, 'in a pool')\n",
+            "text.py": "import sys\nprint('out')\nsys.exit('a message')\n", "code.py": "raise SystemExit(5)\n"}
+        for name, text in scripts.items():
+            with self.subTest(script=name):
+                path = self.script(name, text)
+                got = FORKED.run([path], 60, self.folder)
+                alone = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, timeout=60)
+                self.assertEqual((got.returncode, got.stdout, got.stderr), (alone.returncode, alone.stdout, alone.stderr))
+        self.assertEqual(FORKED.run([self.folder / "threads.py"], 60, self.folder).stdout, "main\nlate\nexit function\n")
+
+    @unittest.skipUnless(hasattr(os, "fork") and HAVE_NUMPY, "needs os.fork, NumPy and SciPy")
+    def test_unseeded_forked_runs_draw_other_numbers(self):
+        path = self.script("draw.py", "import random\nimport numpy as np\nprint(random.random())\nprint(np.random.random())\n")
+        first, second = (FORKED.run([path], 60, self.folder).stdout.split() for _ in range(2))
+        self.assertNotEqual(first[0], second[0])
+        self.assertNotEqual(first[1], second[1])
+
+    def test_a_worker_that_ends_names_the_item(self):
+        path = self.script("dies.py", "import os, sys\ndef main():\n    if sys.argv[1] == '3':\n"
+                                      "        os.write(2, b'the reason')\n        os._exit(7)\n    print(sys.argv[1])\n")
+
+        def call(worker, item):
+            return worker.run([item], 60).stdout
+        self.assertEqual(map_with_workers(call, (1, 2), path), ["1\n", "2\n"])
+        for workers in (1, 4):
+            with self.assertRaisesRegex(RuntimeError, r"item 3: the worker ended with exit code 7 .*\['3'\].*the reason"):
+                map_with_workers(call, range(8), path, workers=workers)
 
 
 if __name__ == "__main__":

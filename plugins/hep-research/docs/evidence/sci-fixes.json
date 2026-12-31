@@ -44243,6 +44243,87 @@
      ]
     }
    ]
+  },
+  {
+   "id": "EXTRACT-NAMES-STALE-LOADS",
+   "title": "extract_names.py could give a parameter or local name the references of a function in another file, and leave out its own, while it reported the search as complete. The reads of a function were kept under the id of a syntax node that had been freed, and Python gives such ids again. They are kept with the node now",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "extract_names.py, surface N1, references of parameters and local names"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_computing/test_extract_names.py::ReferencesWhenIdsAreReused::test_a_change_set_without_one_line_is_refused",
+    "tests/skills/hep_computing/test_extract_names.py::ReferencesWhenIdsAreReused::test_every_pair_of_read_patterns_in_two_files"
+   ],
+   "oracle_kinds": [
+    "exhaustive"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "the tests replace id() by a version that gives the smallest free number, because the reuse of ids by CPython depends on its memory allocator and changes from run to run; the rate in practice comes from single runs",
+    "the regression tests came with a later commit (938df7365) than the fix (9a1749bd4); for the records the test file was copied into the tree of the parent"
+   ],
+   "note": "Present since the script exists (5dbb8c4de, first release 0.42.0; the test fails on the released files of 0.42.0 and 0.99.2). In one run on the plugin's own tree 1,668 of 307,294 parameters and local names had other references than a direct count; none has with the fix. In a review 5 of 3,962 N1 names of asyncio lost references, and validate_change_set accepted a change set without one of the lines. Most affected names are of level C0 or C1, where a rename needs no change set; a parameter that another file passes by keyword is C2 and needs one. The verdict of tools/check_naming.py on the plugin did not change. The parent named here is release 0.99.2: between it and the fix the reading of files and the lookup of imports were changed, too. Release 0.100.0 has the file of 0.99.2, so it is affected, too. VALIDATION EXTRACT-NAMES-STALE-LOADS. Advisory SFA-2026-225.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_computing/test_extract_names.py::ReferencesWhenIdsAreReused::test_every_pair_of_read_patterns_in_two_files",
+     "basis": "exhaustive",
+     "detail": "two files with one function each, which reads its parameter on any subset of three lines: all 64 pairs; the expected references are the lines on which the read was written",
+     "requires": {
+      "core": [],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "a0ab6105dd8064fcc5ac97e2eb5384863d712418",
+    "fix": "9a1749bd441fb40475b56d4286cceabfc45b4b69",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_computing/test_extract_names.py::ReferencesWhenIdsAreReused::test_every_pair_of_read_patterns_in_two_files",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EXTRACT-NAMES-STALE-LOADS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_computing/test_extract_names.py::ReferencesWhenIdsAreReused::test_a_change_set_without_one_line_is_refused",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "EXTRACT-NAMES-STALE-LOADS",
+     "requires": {
+      "core": [],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-computing/scripts/extract_names.py::_loads",
+     "mutation": "revert",
+     "detail": "reads kept under the id of the node",
+     "killed_by": [
+      "tests/skills/hep_computing/test_extract_names.py::ReferencesWhenIdsAreReused::test_a_change_set_without_one_line_is_refused",
+      "tests/skills/hep_computing/test_extract_names.py::ReferencesWhenIdsAreReused::test_every_pair_of_read_patterns_in_two_files"
+     ]
+    }
+   ]
   }
  ],
  "documentation_fixes": [
