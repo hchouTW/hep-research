@@ -10,6 +10,7 @@ Software checks establish contract consistency only, not physical validity.
   not define is null, with a warning. Read earlier numbers as those of another mixture of events, and run again. A choice among hyperparameter points can change; with several points and no defined validation RMSE the run is refused.
 - **sci-fix** `hep_metrics.cell_resample` (`--negative-weights resample` of `train_bdt.py` and `train_classifier.py`): with several events at one point, negative weights stayed and `cells_still_negative` was 0. A cell starts
   with its own event now. Train again when the features have few values. Samples without equal events do not change.
+- **sci-fix** `train_bdt.py`, working points: when the same share of the rows of every signal event passes, `background_efficiency_uncertainty_chosen_cut` was null for most numbers of rows per event (3, 7) and right for others (2).
 
 ## 0.101.0 (2026-12-31)
 

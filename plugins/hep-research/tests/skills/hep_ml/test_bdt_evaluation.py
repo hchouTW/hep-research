@@ -201,6 +201,33 @@ class Events(unittest.TestCase):
         self.assertAlmostEqual(found[UNCERTAINTIES[0]], 0, delta=1e-12)
         self.assertAlmostEqual(found[CHOSEN], found[FIXED], delta=1e-6)
 
+    @unittest.skipUnless(importlib.util.find_spec("scipy") is not None, "SciPy not installed")
+    def test_the_same_share_for_any_number_of_rows(self):
+        """One of k signal rows of every event passes: no sample moves the efficiency 1/k, so the error of a chosen cut is that of a given
+        one, the binomial error of the background (SciPy). In binary arithmetic 1 - k (1/k) is not always summed to 0."""
+        from scipy.stats import binom
+        for k in range(2, 14):
+            for spread in (0.0, 0.5):
+                with self.subTest(rows=k, spread=spread):
+                    rng = np.random.default_rng(k)
+                    signal = np.concatenate([rng.uniform(1, 2, 300), rng.uniform(-1, 0, 300 * (k - 1))])
+                    score, label = np.concatenate([signal, rng.normal(size=400)]), np.repeat([1, 0], [300 * k, 400])
+                    weight = np.concatenate([np.tile(np.exp(spread * rng.normal(size=300)), k), np.ones(400)])
+                    found = point(score, label, weight, 1 / k, np.concatenate([np.tile(np.arange(300), k), np.arange(300, 700)]))
+                    self.assertEqual(found["limitations"], [])
+                    self.assertAlmostEqual(found[CHOSEN], binom.std(400, found["background_efficiency"]) / 400, delta=1e-12)
+                    self.assertEqual(found[UNCERTAINTIES[0]], 0)
+
+    def test_one_event_with_another_share_counts(self):
+        """300 events of three rows; in one of them two rows pass: the signal efficiency has the error sqrt(sum (n - 3 e)^2) / 900."""
+        rng, passing = np.random.default_rng(3), np.zeros((300, 3), dtype=bool)
+        passing[:, 0] = passing[0, 1] = True
+        signal = np.where(passing, rng.uniform(1, 2, (300, 3)), rng.uniform(-1, 0, (300, 3))).ravel()
+        score, label = np.concatenate([signal, rng.normal(size=400)]), np.repeat([1, 0], [900, 400])
+        found = point(score, label, np.ones(1300), 301 / 900, np.concatenate([np.repeat(np.arange(300), 3), np.arange(300, 700)]))
+        expected = math.sqrt(float(299 * (1 - Fraction(301, 300)) ** 2 + (2 - Fraction(301, 300)) ** 2)) / 900
+        self.assertAlmostEqual(found[UNCERTAINTIES[0]] / expected, 1, delta=1e-9)
+
     def test_equal_keys_get_one_number(self):
         self.assertIsNone(bdt_evaluation.event_units(np, ["5", "9", "7"]))
         self.assertEqual(bdt_evaluation.event_units(np, ["7", "9", "7", "8"]).tolist(), [0, 1, 0, 2])

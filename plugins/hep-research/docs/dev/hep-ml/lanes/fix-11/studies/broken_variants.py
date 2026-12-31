@@ -36,6 +36,8 @@ VARIANTS = [
     ("the seed stands twice", METRICS, "np.concatenate(([seed], idx[idx != seed]))", "np.concatenate(([seed], idx))", CELLS),
     ("equal distances count as proven", METRICS, "np.all(np.diff(square) > 1e-12 * square[1:] + 1e-290)", "True", CELLS),
     ("open cells are not counted", METRICS, "unresolved += not resolved", "unresolved += 0", CELLS),
+    ("a signal error of 1e-18 is an error", EVALUATION, "if signal_sigma <= ROUNDING * math", "if signal_sigma <= 0 * math", "test_bdt_evaluation.Events"),
+    ("a small signal error is rounding", EVALUATION, "if signal_sigma <= ROUNDING * math", "if signal_sigma <= 0.1 * math", "test_bdt_evaluation.Events"),
 ]
 
 

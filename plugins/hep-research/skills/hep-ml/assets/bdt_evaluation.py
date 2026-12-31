@@ -454,6 +454,8 @@ def _uncertainties(np, score, y, w, unit, cut, target, chosen_at) -> dict:
     signal_sigma = fixed = chosen = None
     if not few_s:
         signal_sigma = math.sqrt(float(np.sum(_event_sums(np, _part(unit, signal), s["influence"]) ** 2)))
+        if signal_sigma <= ROUNDING * math.sqrt(float(np.sum(_event_sums(np, _part(unit, signal), np.abs(s["influence"])) ** 2))):
+            signal_sigma = 0.0  # the rows of every event cancel up to the rounding of 1 - k (1/k)
     if not few_b:
         fixed = math.sqrt(float(np.sum(_event_sums(np, _part(unit, background), b["influence"]) ** 2)))
     reasons = few_s + few_b
