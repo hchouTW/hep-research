@@ -7,7 +7,8 @@ Usage: python3 tools/run_all_checks.py [--out DIR] [--no-cli] [--module-timeout 
 Writes DIR/check-run-<UTC timestamp>.json when --out is given; always prints the summary.
 Exit 0 when nothing failed (skips are reported, not hidden), 1 otherwise.
 Each test module runs in its own process with a timeout (default 600 s, or HEP_MODULE_TIMEOUT): a module that
-does not finish is a failure with its reason, never a hang, and every module's duration is in the JSON output.
+does not finish is a failure with its reason and the end of its output, never a hang, and every module's duration is in
+the JSON output.
 Each check script has the same timeout; one that does not finish fails with its reason and the other checks still run.
 Test modules start slowest first (tools/module_timings.json). --part and --shard split the work across CI runners:
 'units' runs the test modules (all of them, or shard K of N, balanced by the recorded timings), 'checks' runs the
@@ -153,14 +154,29 @@ def parse_shard(text: str) -> tuple[int, int]:
     return k, n
 
 
+STOPPED = "output of the stopped module"  # how its text begins; failure_report prints it in full
+OUTPUT_TAIL = 4096  # bytes of stdout and of stderr kept from a module stopped at its time limit
+
+
+def stopped_output(exc: subprocess.TimeoutExpired) -> str:
+    """The end of what a stopped process had written (a random seed, say, without which a hang cannot be repeated)."""
+    parts = []
+    for name, raw in (("stdout", exc.stdout), ("stderr", exc.stderr)):
+        printed = raw.encode("utf-8", "replace") if isinstance(raw, str) else raw or b""  # bytes on POSIX, text on Windows
+        text = printed[-OUTPUT_TAIL:].decode("utf-8", "replace").strip()
+        parts.append(f"{STOPPED}, {name}{f' (last {OUTPUT_TAIL} bytes)' if len(printed) > OUTPUT_TAIL else ''}: {text or '(none)'}")
+    return "\n".join(parts)
+
+
 def run_module(module: str, timeout: float) -> dict:
     start = time.monotonic()
-    try:
-        p = subprocess.run([sys.executable, "-c", MODULE_RUNNER, module], capture_output=True, text=True, cwd=str(ROOT),
+    try:  # -u: what the module printed is not lost in a buffer when it is stopped
+        p = subprocess.run([sys.executable, "-u", "-c", MODULE_RUNNER, module], capture_output=True, text=True, cwd=str(ROOT),
                            timeout=timeout)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as exc:
         return {"module": module, "status": "fail", "seconds": round(time.monotonic() - start, 2),
-                "reason": f"timed out after {timeout:g} s", "counts": None, "failed": [module], "skipped": []}
+                "reason": f"timed out after {timeout:g} s", "counts": None, "failed": [module], "skipped": [],
+                "messages": {module: stopped_output(exc)}}
     seconds = round(time.monotonic() - start, 2)
     try:
         r = json.loads(p.stdout.strip().splitlines()[-1])
@@ -514,7 +530,8 @@ def failure_report(checks: list[dict]) -> str:
     for c in checks:
         for item, tail in failure_details(c):
             lines.append(f"FAILED [{c['name']}] {item}")
-            lines += [f"    {line}" for line in tail.strip().splitlines()[-12:]]
+            shown = tail.strip().splitlines()
+            lines += [f"    {line}" for line in (shown if tail.startswith(STOPPED) else shown[-12:])]
     return "\n".join(lines)
 
 

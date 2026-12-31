@@ -53,6 +53,23 @@ class ModuleTimeoutTests(unittest.TestCase):
         self.assertNotIn("tests.tools.sleeping_module_fixture", mod.test_modules())
         self.assertNotIn("tests.tools.passing_module_fixture", mod.test_modules())
 
+    def test_the_output_of_a_stopped_module_is_kept_and_printed(self):
+        """A random seed printed before a hang must be in the log, or the hang cannot be repeated."""
+        mod, name = _load("run_all_checks", TOOL), "tests.tools.sleeping_module_fixture"
+        with mock.patch.object(mod, "test_modules", lambda: [name]):
+            check = mod.run_unittests(timeout=10)
+        self.assertEqual((check["status"], check["failed"]), ("fail", [name, f"{name}: timed out after 10 s"]))
+        report = mod.failure_report([check])
+        for text in ("stdout: a line of stdout", "stderr: fixture: seed 20261231", "line 29", "timed out after 10 s"):
+            self.assertIn(text, report)
+
+    def test_only_the_end_of_a_long_output_is_kept(self):
+        mod = _load("run_all_checks", TOOL)
+        for long, short in ((b"x" * 9000 + b"end", None), ("x" * 9000 + "end", "")):  # POSIX: bytes, None; Windows: text
+            text = mod.stopped_output(subprocess.TimeoutExpired(["python"], 1, output=long, stderr=short))
+            self.assertIn("x" * 4093 + "end\n", text)
+            self.assertNotIn("x" * 4094, text)
+            self.assertTrue(text.endswith("stderr: (none)"), text[-80:])
 
     def test_a_hanging_check_script_fails_without_aborting_the_run(self):
         mod = _load("run_all_checks", TOOL)
