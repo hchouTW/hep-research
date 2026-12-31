@@ -849,7 +849,10 @@ class SignedRegressionMetrics(unittest.TestCase):
         self.assertIsNotNone(bdt_evaluation.signed_mean_bias(np, far - truth, w))
 
     def test_the_validation_rmse_for_every_sign_pattern(self):
-        """All 256 signs of eight weights, in rational arithmetic: the root of sum(w r^2) / sum(w), where both sums allow it."""
+        """All 256 signs of eight weights, in rational arithmetic: the root of sum(w r^2) / sum(w), where both sums allow it.
+        Negative control: the released rule, |w|, misses the exact value for nearly every pattern with a negative sign."""
+        absolute = math.sqrt(Fraction(1 * 9 + 2 * 1 + 3 * 4 + 5 * 4 + 6 * 1 + 7 * 16 + 9 * 1, 37))
+        agree = 0
         size, residual = [1, 2, 3, 4, 5, 6, 7, 9], [3, -1, 2, 0, -2, 1, 4, -1]
         every, undefined = np.ones(8, dtype=bool), 0
         for signs in itertools.product((1, -1), repeat=8):
@@ -861,10 +864,12 @@ class SignedRegressionMetrics(unittest.TestCase):
             square = sum(Fraction(a) * b * b for a, b in zip(w, residual)) / net if net else Fraction(-1)
             if net > 0 and square >= 0:
                 self.assertAlmostEqual(got, -math.sqrt(square), delta=1e-14, msg=str(w))
+                agree += abs(absolute - math.sqrt(square)) < 1e-9
             else:
                 undefined += 1
                 self.assertFalse(math.isfinite(got), w)
         self.assertGreater(undefined, 100)
+        self.assertLess(agree, 5)  # one of them has no negative sign
 
     def test_the_selection_uses_the_signed_weights(self):
         """Two constant predictions: the signed mean of the target is 0, the mean with |w| is 1."""
