@@ -581,7 +581,7 @@ class TorchTrainer:
         settings, loop = self.settings, self.loop
         loop.seed_everything(seed % 2 ** 31)
         mean, spread = X.mean(axis=0, dtype=float), X.std(axis=0, dtype=float)
-        spread[~(spread > 0)] = 1.0
+        spread[~table_reader.varying(X)] = 1.0
         inputs = ((X - mean) / spread).astype(np.float32)
         units = np.unique(groups)
         drawn = np.random.default_rng(seed).permutation(units)[:max(1, round(settings["validation_fraction"] * len(units)))]

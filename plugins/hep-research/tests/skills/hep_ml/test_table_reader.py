@@ -14,6 +14,24 @@ import table_reader as reader  # noqa: E402
 BIG = 2 ** 53 + 1
 
 
+class ConstantColumns(unittest.TestCase):
+    def test_equal_numbers_do_not_vary_whatever_their_last_digit(self):
+        misled = 0
+        for value in (0.1, 1 / 3, 91.2, 1e5 + 0.1, 1e-12, -0.7, 0.0, 0.5, 1e300):
+            for count in (1, 3, 600, 1000, 4097):
+                for kind in ("float64", "float32") if value < 1e30 else ("float64",):
+                    column = np.full(count, value, dtype=kind)
+                    self.assertFalse(reader.varying(column), (value, count, kind))
+                    misled += bool(column.std() > 0)
+        self.assertGreater(misled, 10)  # negative control: the standard deviation
+        self.assertFalse(reader.varying(np.array([0.3, 0.1 + 0.2])))
+
+    def test_columns_that_vary(self):
+        x = np.column_stack([np.full(500, 0.1), 1e9 + 1e-3 * np.arange(500), 1e-30 * np.arange(500), np.arange(500) == 7, np.full(500, 7)])
+        self.assertEqual(reader.varying(x).tolist(), [False, True, True, True, False])
+        self.assertTrue(reader.varying(np.array([-128, 127], dtype=np.int8)))
+
+
 class TableReaderTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

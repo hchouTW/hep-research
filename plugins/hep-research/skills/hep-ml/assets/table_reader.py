@@ -8,6 +8,7 @@
   late_fields(path, tree, names)               the fields of an RNTuple that were added after its first rows
   parquet_batches(path, names, rows)           the record batches of a Parquet file or folder, for a caller with a conversion of its own
   sentinel_forms(declared), is_sentinel(values, sentinels)    which numbers stand for a declared "no value"; one rule for all tools
+  varying(values)                              whether the values of a column differ by more than rounding; one rule for constant columns
   signal_mask(labels, signal_label)            which events are signal; one rule for the trainer and the search
   signal_spellings(labels, mask)               a warning when the signal is written in several ways, else None
   signal_look_alikes(labels, mask, signal_label)  a warning when a background label differs from signal_label only by capitals, else None
@@ -142,6 +143,14 @@ def is_sentinel(values, sentinels):
 
 
 # ---------------------------------------------------------------- CSV
+
+def varying(values):
+    """For every column (first axis: rows) whether its values differ by more than the rounding of a double. The standard deviation of equal
+    numbers cannot tell: it is 0 or about 1e-15 of their size, depending on their last digit, their count and the processor."""
+    np = _numpy()
+    low, high = (np.asarray(edge, dtype=float) for edge in (values.min(axis=0), values.max(axis=0)))
+    return high - low > 1e-14 * np.maximum(np.abs(low), np.abs(high))
+
 
 def _label_value(label):
     """(text, number or None) of a class label. Integers stay exact."""

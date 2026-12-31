@@ -83,6 +83,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from core.status import exit_code  # noqa: E402
+from table_reader import varying  # noqa: E402
 from training_data import InputError, apply_preprocessing, domain_record  # noqa: E402
 
 try:
@@ -648,7 +649,7 @@ def train_regressor(train, validation, target_names, *, saturation=None, network
     # one scale for all samples keeps the noise and its correlation as they are; centred samples put both edges of the
     # amplitude range at the same distance, so the network learns the shrinkage at the upper edge as well as at the lower
     centre, scale = x.mean(axis=0, dtype=float).tolist(), float(x.std(dtype=float))
-    if not scale > 0:
+    if not varying(x.ravel()):
         raise InputError("the training waveforms are constant")
     flags = len(features) - samples
     step = {"step": "standardize", "features": features, "mean": centre + [0.0] * flags,

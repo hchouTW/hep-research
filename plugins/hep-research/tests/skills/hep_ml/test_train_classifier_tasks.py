@@ -705,6 +705,13 @@ class PhysicsOptionTests(TrainerCase):
 
 
 class RefusalTests(TrainerCase):
+    def test_a_constant_protected_column_is_refused_whatever_its_last_digit(self):
+        rng = np.random.default_rng(16)
+        x = rng.normal(size=1200)
+        for number, value in enumerate((0.1, 1 / 3, 91.2, 0.5)):
+            sample = write_sample(self.dir, f"events{number}", x=x, label=(x + rng.normal(size=1200) > 0).astype(int), mass=np.full(1200, value))
+            self.refused("constant on the training split", *sample, "--features", "x", "--epochs", "1", "--disco-lambda", "1", "--protected-column", "mass")
+
     def test_combinations_without_a_meaning(self):
         rng = np.random.default_rng(15)
         columns = {**set_sample(rng, size=200), "energy": rng.normal(size=200), "flat": np.ones(200)}

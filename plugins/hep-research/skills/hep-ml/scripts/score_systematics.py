@@ -787,7 +787,7 @@ def check_match(nominal, varied, matched, number, name, variation, what, config,
     smaller = min(int((events["sample"] == number).sum()) for events in (nominal, varied))
     if same and len(a) < MATCH_SHARE * smaller:
         warnings.append(f"{what}, {name}: declared same-events, but only {len(a)} of {smaller} ids are in both samples")
-    known = len(a) >= 30 and a.std() > 0 and b.std() > 0
+    known = len(a) >= 30 and bool(table_reader.varying(a) and table_reader.varying(b))
     correlation = float(np.corrcoef(a, b)[0, 1]) if known else None
     if not len(a) or (known and same == (correlation >= MATCH_CORRELATION)) or not (known or same):
         return

@@ -107,7 +107,7 @@ def fit_standardization(sets):
     """Per-feature mean and std over all particles of the training partition (never the validation/test)."""
     allp = np.concatenate([np.asarray(s, dtype=float).reshape(-1, np.shape(s)[-1]) for s in sets if len(s)])
     std = allp.std(axis=0)
-    return {"mean": allp.mean(axis=0).tolist(), "std": np.where(std > 0, std, 1.0).tolist()}
+    return {"mean": allp.mean(axis=0).tolist(), "std": np.where(_sibling("table_reader").varying(allp), std, 1.0).tolist()}
 
 
 def apply_standardization(sets, stats):

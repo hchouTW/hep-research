@@ -25,6 +25,16 @@ spec.loader.exec_module(sc)
 
 
 class NoTorch(unittest.TestCase):
+    def test_a_constant_feature_is_not_scaled(self):
+        """The standard deviation of equal numbers can be 1e-15; a new event with another value was then moved to 1e13."""
+        for value in (0.1, 1 / 3, 91.2, 1e5 + 0.1, 0.5):
+            sets = [np.column_stack([np.linspace(-1, 1, 10), np.full(10, value)]) for _ in range(500)]
+            stats = sc.fit_standardization(sets)
+            self.assertEqual(stats["std"][1], 1.0)
+            self.assertAlmostEqual(stats["std"][0], np.linspace(-1, 1, 10).std(), delta=1e-12)
+            moved = sc.apply_standardization([np.array([[0.0, 1.1 * value]])], stats)[0][0, 1]
+            self.assertAlmostEqual(moved / (0.1 * value), 1.0, delta=1e-6)
+
     def test_wrap_phi_range_and_values(self):
         x = np.linspace(-20, 20, 4001)
         w = sc.wrap_phi(x)

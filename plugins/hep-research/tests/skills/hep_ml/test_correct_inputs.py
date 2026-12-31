@@ -530,6 +530,17 @@ class ChainTests(unittest.TestCase):
         self.assertLessEqual(same["condition-in-sparse-region"].mean(), 0.01)
 
 
+    def test_a_constant_condition_has_one_scale_whatever_its_last_digit(self):
+        """Its spread is 0 or 1e-14; another value is outside the range in both cases, but was "in a sparse region" in the second only."""
+        for value in (0.5, 0.1, 91.2, 1e5 + 0.1):
+            rng = np.random.default_rng(6)
+            events, target = (rows_of([rng.normal(size=4000), np.full(4000, value)], [rng.normal(size=4000)]) for _ in range(2))
+            domain = tool.Domain.fit(settings(["y"], ("x", "c"))["features"], events, target, np.random.default_rng(0))
+            self.assertEqual(domain.state["scale"][1], 1.0)
+            flags = domain.flags(np.array([[0.0, value + 0.01]]), np.zeros((1, 1)), np.zeros((1, 1)))
+            self.assertEqual([k for k, v in flags.items() if v[0]], ["condition-outside-range"], value)
+
+
 @unittest.skipUnless(HAS_NUMPY, "numpy or scipy not installed")
 class VerdictTests(unittest.TestCase):
     """Three verdicts from distances of samples with a known difference. The rates over all cases are a study."""

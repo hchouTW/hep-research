@@ -992,6 +992,19 @@ class BackendTests(ToolCase):
             self.assertEqual(float(model[0].size), used)
             np.testing.assert_allclose(trainer.margin(model, X, start), start + shift * X[:, 0], atol=1.0 if used else 1e-6)
 
+    @unittest.skipUnless(HAS_TORCH, "PyTorch not installed")
+    def test_a_constant_feature_is_not_scaled(self):
+        """The spread of equal numbers can be 1e-15, which gave a row with another value a margin of 1e10."""
+        rng = np.random.default_rng(3)
+        x = rng.normal(size=2000)
+        label = (rng.random(2000) < 1 / (1 + np.exp(-x))).astype(float)
+        for value in (0.1, 91.2, 0.5):
+            trainer = tool.TorchTrainer(tool.TRAINING["torch"], 1)
+            model = trainer.fit(np.column_stack([x, np.full(2000, value)]), label, np.ones(2000), np.arange(2000), 1)
+            self.assertEqual(model[2][1], 1.0)
+            same, other = (trainer.margin(model, np.array([[0.0, value * factor]])) for factor in (1, 1 + 1e-3))
+            self.assertLess(abs(float(other[0] - same[0])), 0.5)
+
 
 if __name__ == "__main__":
     unittest.main()
