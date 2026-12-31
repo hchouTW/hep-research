@@ -27,3 +27,15 @@ Answer, quoted: "approve G0 with this charter, start stages 1 and 2"
   "end_date": null
 }
 ```
+
+## Traditional Chinese font, 2026-12-31
+
+Answer, quoted: "continue, use bsmi00lp.ttf for Traditional Chinese"
+
+## Stage 2 question, 2026-12-31
+
+Asked: stage 2 did not clearly show the problem (18 main results of three reports with the base plugin: method can be followed 11 yes, 7 partly, 0 no; reasoning given 7, 11, 0; number can be recomputed 5, 13, 0). Options: 1 a real report of the maintainer, 2 finish without the paid evaluation, 3 the full evaluation.
+
+Answer, quoted: "finish without the paid evaluation, integrate the texts"
+
+Effect: evaluation level `none`; stages 3 to 5 are left out; the text may be called "guidance, not evaluated". The next gate is G3, answered by the maintainer. This answer allows no push, pull request, merge or paid run.
