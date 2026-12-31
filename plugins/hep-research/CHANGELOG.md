@@ -3,6 +3,14 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+- sci-fix SURROGATE-DOMAIN-ROUNDING (proposed S2; affected since 0.6.17): the training-domain check (`check_surrogate_domain.py`, `inference.py`) called usual events outside when they were
+  stored in single precision and the features obey an exact relation (61% to 99.6% from 100 spreads off zero on), and events with few possible values when they were checked one by one (up to
+  100%). A distance must now exceed its threshold by more than the rounding of the numbers of that event. **Changed verdicts**: such events are inside. Stored models need no new fit; scores do not change.
+- robust-fix SURROGATE-DOMAIN-FEW-GROUPS (S4): when only one group can be held out (5 or fewer equal groups), the script says how many are needed instead of an IndexError, and
+  `train_classifier.py` goes on with the range check, with a warning, instead of a traceback.
+
 ## 0.101.0 (2026-12-31)
 
 Minor release (PR #555, #556): ten new hep-ml scripts, 14 signed science corrections (11 S1, 3 S2; advisories SFA-2026-213 to 225) and shorter CI jobs. All checks used synthetic

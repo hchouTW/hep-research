@@ -1,0 +1,10 @@
+unit: FIX-10
+status: repaired, gates in the records of the driver
+branch: task/hep-ml-fix-10
+base: 30cef29df
+commits: {repair: 1213e4b41}
+card_changes: []
+parent_runs: "the tests of the entries were seen to fail by assertion on the base and to pass on the repair; rows in VALIDATION.md"
+broken_variants: {total: 13, caught: 13, unchanged_copy: passes}
+study: "first run missed Q2 (21 of 30,000 verdicts changed at an offset of 1e5, because every number counted as single precision for the whitened distances); after the correction every criterion of the card holds"
+stored_models: "format and numbers of the record are those of 0.101.0; the rule is applied when an event is judged"

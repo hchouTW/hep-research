@@ -39,7 +39,7 @@ Input JSON: {"features": ["a", "b"], "training": [[...], ...], "queries": [[...]
   one seen in training; they are not whitened).
 The fitted method is the importable class DomainModel (fit, classify, to_dict, from_dict), which
 assets/train_classifier.py stores in its checkpoint and assets/inference.py applies: one domain method for training,
-inference and surrogates. A model stored by an earlier version keeps its verdicts: it dropped directions in the units of the
+inference and surrogates. A model stored by an earlier version keeps its verdicts, apart from the rule on rounding above: it dropped directions in the units of the
 table and has only one common limit for features of small spread. DomainModel.warnings names them with this limit; fit it again. The false-positive estimate comes with a Clopper-Pearson 68.27% interval.
 A constant feature may differ by 2.5e-7 of its size, a few roundings in single precision; one that is 0 in all training points has
 no size, so every other value is outside.

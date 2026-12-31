@@ -1,0 +1,111 @@
+[
+ {
+  "variant": "none",
+  "failed": []
+ },
+ {
+  "variant": "revert: no allowance for rounding",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_broken_sum_against_exact_arithmetic",
+   "test_a_threshold_from_another_processor",
+   "test_every_combination_of_few_values_alone_and_together",
+   "test_models_of_earlier_versions",
+   "test_single_precision_changes_no_verdict_of_an_exact_relation",
+   "test_single_precision_events_of_a_model_trained_in_double"
+  ]
+ },
+ {
+  "variant": "half of the rounding",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_broken_sum_against_exact_arithmetic",
+   "test_single_precision_changes_no_verdict_of_an_exact_relation"
+  ]
+ },
+ {
+  "variant": "revert: one held-out group is taken",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_the_message_says_what_is_needed",
+   "test_too_few_groups_for_a_domain_model"
+  ]
+ },
+ {
+  "variant": "no allowance for single precision",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_broken_sum_against_exact_arithmetic",
+   "test_every_combination_of_few_values_alone_and_together",
+   "test_models_of_earlier_versions",
+   "test_single_precision_changes_no_verdict_of_an_exact_relation",
+   "test_single_precision_events_of_a_model_trained_in_double"
+  ]
+ },
+ {
+  "variant": "twice the rounding",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_broken_sum_against_exact_arithmetic"
+  ]
+ },
+ {
+  "variant": "no group left for the fit",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_the_message_says_what_is_needed"
+  ]
+ },
+ {
+  "variant": "no allowance for the sums in double precision",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_threshold_from_another_processor",
+   "test_every_combination_of_few_values_alone_and_together"
+  ]
+ },
+ {
+  "variant": "the rounding of a whitened distance is not limited",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_rounding_does_not_hide_a_far_event"
+  ]
+ },
+ {
+  "variant": "the checkpoint names rows only",
+  "file": "skills/hep-ml/assets/training_data.py",
+  "failed": [
+   "test_too_few_groups_for_a_domain_model"
+  ]
+ },
+ {
+  "variant": "every number counts as single precision",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_broken_sum_against_exact_arithmetic",
+   "test_double_precision_keeps_a_strict_relation"
+  ]
+ },
+ {
+  "variant": "the limits of train_bdt.py are raised twice",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_record_of_train_bdt_keeps_its_limits"
+  ]
+ },
+ {
+  "variant": "the text of a single-precision number is not recognized",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_single_precision_changes_no_verdict_of_an_exact_relation",
+   "test_single_precision_events_of_a_model_trained_in_double"
+  ]
+ },
+ {
+  "variant": "the squares of the axes overflow",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_powers_of_two_change_nothing"
+  ]
+ }
+]
