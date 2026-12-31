@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 46,
-   "bytes": 414127,
+   "bytes": 413926,
    "uncited": 0
   },
   "hep-review": {
@@ -4705,8 +4705,8 @@
   {
    "path": "skills/hep-ml/references/data-strategy.md",
    "owner": "hep-ml",
-   "bytes": 23205,
-   "lines": 283,
+   "bytes": 22980,
+   "lines": 282,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/deep-learning-guide.md",
@@ -4720,7 +4720,7 @@
     "tests/skills/hep_ml/test_lane_q3.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "dc6c2fbc2 2026-12-31"
+   "last_commit": "a45ce902c 2026-12-31"
   },
   {
    "path": "skills/hep-ml/references/debugging-pytorch.md",
@@ -5117,8 +5117,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 38539,
-   "lines": 432,
+   "bytes": 38563,
+   "lines": 433,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
@@ -5140,7 +5140,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "60035b2ca 2026-12-31"
+   "last_commit": "a45ce902c 2026-12-31"
   },
   {
    "path": "skills/hep-ml/references/omnifold-training.md",

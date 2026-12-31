@@ -21,7 +21,7 @@ VARIANTS = [
      "float(np.average(res, weights=np.abs(w)))", REGRESSION),
     ("selection with |w|", EVALUATION, "rmse = weighted_rmse(np, predictions, y, w)", "rmse = weighted_rmse(np, predictions, y, np.abs(w))", SIGNED),
     ("response with |w|", EVALUATION, "ratio, w = pred[ok] / truth[ok], w[ok]", "ratio, w = pred[ok] / truth[ok], np.abs(w[ok])", SIGNED),
-    ("quantiles of the unsigned rule", EVALUATION, "    if (w < 0).any():\n        from hep_metrics", "    if False:\n        from hep_metrics", SIGNED),
+    ("quantiles of the unsigned rule", EVALUATION, "    if (w < 0).any():\n        from hep_metrics", "    if False:\n        from hep_metrics", f"{SIGNED} test_train_classifier_tasks.SignedReportTests"),
     ("signed rule without negative weights", EVALUATION, "    if (w < 0).any():\n        from hep_metrics", "    if True:\n        from hep_metrics", SIGNED),
     ("outliers with |w|", EVALUATION, "float(w[np.abs(ratio - med) > 5 * res].sum() / w.sum())",
      "float(np.abs(w)[np.abs(ratio - med) > 5 * res].sum() / np.abs(w).sum())", SIGNED),

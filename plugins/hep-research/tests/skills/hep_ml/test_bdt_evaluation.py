@@ -726,14 +726,14 @@ class RegressionWithNegativeWeights(unittest.TestCase):
                 with open(run / "scores.csv", newline="") as handle:
                     score = np.array([float(row["prediction"]) for row in csv.DictReader(handle)])
                 residual = score - events["energy"]
-                test, signed = out["metrics"]["test"], np.average(residual, weights=events["w"])
-                self.assertEqual(test["mean_bias"], test["mean_bias_signed_weights"])
-                self.assertAlmostEqual(test["mean_bias"], signed, delta=1e-5)
-                self.assertIn("signed physical weights", test["evaluated_on"])
+                reported, signed = out["metrics"]["test"], np.average(residual, weights=events["w"])
+                self.assertEqual(reported["mean_bias"], reported["mean_bias_signed_weights"])
+                self.assertAlmostEqual(reported["mean_bias"], signed, delta=1e-5)
+                self.assertIn("signed physical weights", reported["evaluated_on"])
                 square = np.average(residual ** 2, weights=events["w"])
-                self.assertEqual(test["rmse"] is None, bool(square < 0))
+                self.assertEqual(reported["rmse"] is None, bool(square < 0))
                 if square >= 0:
-                    self.assertAlmostEqual(test["rmse"], math.sqrt(square), delta=1e-5)
+                    self.assertAlmostEqual(reported["rmse"], math.sqrt(square), delta=1e-5)
                 named = [w for w in out["warnings"] if "(mean_bias)" in w]
                 self.assertEqual(len(named), 1 if shift else 0, out["warnings"])
                 if shift:
@@ -769,7 +769,7 @@ def released_checks(pred, truth, w, bins=10):
 @unittest.skipUnless(HAS_NUMPY, "numpy not installed")
 class SignedRegressionMetrics(unittest.TestCase):
     """RMSE, response, resolution and outliers with signed weights. Oracles: a density known in closed form; an event and its
-    copy of opposite weight cancel; the report of train_classifier.py; the released function where no weight is negative."""
+    copy of opposite weight cancel; the released function where no weight is negative."""
 
     def numbers(self, pred, truth, w, bins=1):
         checks = bdt_evaluation.regression_checks(np, pred, truth, w, bins)
@@ -816,22 +816,6 @@ class SignedRegressionMetrics(unittest.TestCase):
                 got, want = bdt_evaluation.regression_checks(np, pred, truth, w), released_checks(pred, truth, w)
                 self.assertEqual({key: got[key] for key in want}, want)
                 self.assertEqual(bdt_evaluation.weighted_rmse(np, pred, truth, w), math.sqrt(np.sum(w * (pred - truth) ** 2) / np.sum(w)))
-
-    @unittest.skipUnless(HAS_XGB and importlib.util.find_spec("torch") is not None, "PyTorch not installed")
-    def test_the_same_numbers_as_the_network_trainer(self):
-        import training_loop
-        rng = np.random.default_rng(6)
-        truth = rng.uniform(1, 9, 4000)
-        pred, w = truth * rng.normal(1, 0.2, 4000), np.where(rng.random(4000) < 0.2, -1.0, 1.0) * rng.uniform(0.5, 1.5, 4000)
-        got, want = bdt_evaluation.regression_checks(np, pred, truth, w), training_loop.regression_report(pred, truth, w, kind="ratio")
-        for block in ("response_vs_truth", "response_vs_reco"):
-            self.assertEqual(len(got[block]), len(want[block]))
-            for a, b in zip(got[block], want[block]):
-                self.assertEqual(a["n"], b["n"])
-                np.testing.assert_allclose([a["response"], a["resolution"]], [b["response"], b["resolution"]], rtol=1e-12)
-        self.assertAlmostEqual(got["outlier_fraction"], want["outlier_fraction"], delta=1e-12)
-        metrics = training_loop.evaluate_regression(pred, truth, w, lambda p, t, v: ((p[:, 0] - t) ** 2 * v).sum() / v.abs().sum())
-        self.assertAlmostEqual(bdt_evaluation.weighted_rmse(np, pred, truth, w), metrics["rmse_weighted"], delta=1e-12)
 
     def test_numbers_that_are_not_defined_are_null(self):
         truth, one = np.linspace(1, 2, 40), np.ones(40)
