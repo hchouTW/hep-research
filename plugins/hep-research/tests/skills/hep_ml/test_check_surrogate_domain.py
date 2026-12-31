@@ -342,7 +342,7 @@ class RecordsOfEarlierVersions(unittest.TestCase):
                 texts = model.warnings(case["features"])
                 self.assertEqual(len(texts), len(blind[name]))
                 for text, features in zip(texts, blind[name]):
-                    self.assertRegex(text, f"of up to {features} Where")
+                    self.assertRegex(text, f"units of the table: {features} Below it")
                     self.assertIn("earlier version", text)
                     self.assertNotIn("'energy'", text)
                 self.assertEqual(model.to_dict(), case["record"])  # stored again, it is still a record of the earlier kind
@@ -364,26 +364,27 @@ class RecordsOfEarlierVersions(unittest.TestCase):
         return model
 
     def test_the_warning_is_true(self):
-        """Two shapes and their sum beside an energy. When all spreads are alike the relation is checked and nothing is lost: no warning, and the same
-        broken events are found as by a new model. When the energy hides the shapes, the warning holds the change that is not seen."""
+        """Two shapes and their sum beside an energy, and events with the shapes or the sum of others. Without a warning the record finds as many as
+        a new model. With one a change of a single feature is seen from the stated limit on, and not below it."""
         rng = np.random.default_rng(41)
 
-        def sample(n, energy, sign=1.0):
+        def sample(n, energy):
             a = rng.normal(size=n)
-            b = sign * a + 0.1 * rng.normal(size=n)
+            b = 0.5 * a + rng.normal(size=n)
             return np.column_stack([energy * rng.normal(size=n), a, b, a + b])
-        for energy, hidden in ((1.0, False), (1e3, False), (1e5, False), (1e7, True), (1e9, True)):
+        for energy, hidden in ((1.0, False), (1e3, False), (3e4, False), (1e5, True), (1.5e5, True), (1e7, True), (1e9, True)):
             with self.subTest(energy=energy):
-                x, broken = sample(1500, energy), sample(400, energy, sign=-1.0)
+                x, broken = sample(1500, energy), sample(400, energy)
+                broken[:, 3] = rng.permutation(broken[:, 3])
                 old, present = self.earlier(x), csd.DomainModel.fit(x)
                 found, wanted = (model.classify(broken)[0].count("inside") for model in (old, present))
-                self.assertLess(wanted, 60)
+                self.assertLess(wanted, 20)
                 texts = old.warnings(["energy", "a", "b", "sum"])
                 self.assertEqual(len(texts), int(hidden))
                 if not hidden:
-                    self.assertLess(abs(found - wanted), 20)
+                    self.assertLess(found, 40)
                     continue
-                self.assertGreater(found, 380)
+                self.assertGreater(found, 250)
                 changes = {name: float(value) for name, value in re.findall(r"'(\w+)' ([\d.e+-]+\d)", texts[0])}
                 self.assertEqual(set(changes), {"a", "b", "sum"})
                 for place, name in ((1, "a"), (2, "b"), (3, "sum")):
@@ -392,6 +393,26 @@ class RecordsOfEarlierVersions(unittest.TestCase):
                         query[place] += factor * changes[name]
                         flagged = old._flagged(old._stats(query[None]), old.thresholds)[0]
                         self.assertEqual(bool(flagged[0]), seen, (name, factor))
+
+    def test_one_dropped_direction(self):
+        """One feature of small spread has a limit of its own, which finds far values as a new model does. A gap in the middle of the training points
+        is no distance from the mean, so it is missed, and the warning says so. A feature with a relation to a kept one is in the same place."""
+        rng = np.random.default_rng(43)
+        energy, side = 5e5 * rng.uniform(-1, 1, 1500), rng.choice([-1.0, 1.0], 1500)
+        x = np.column_stack([energy, side + 0.05 * rng.normal(size=1500)])
+        old, present = self.earlier(x), csd.DomainModel.fit(x)
+        self.assertEqual(old.white.dropped, 1)
+        self.assertGreater(old.thresholds["residual"], old.residual_floor)
+        for value, found, wanted in ((1.0, "inside", "inside"), (6.0, "outside", "outside"), (0.0, "inside", "sparse")):
+            query = [[1e5, value]]
+            self.assertEqual((old.classify(query)[0][0], present.classify(query)[0][0]), (found, wanted), value)
+        self.assertRegex(old.warnings(["energy", "side"])[0], r"units of the table: 'side' 1\.\d+\. Below it .* in a gap between the training points")
+        a = rng.normal(size=1500)
+        for energy, hidden in ((1e3, False), (3e4, True)):  # c is 1% of a, both small beside the energy
+            old = self.earlier(np.column_stack([energy * rng.normal(size=1500), a, 0.01 * a]))
+            self.assertEqual(old.white.dropped, 1)
+            self.assertEqual(old.classify([[0.0, 1.0, -0.01]])[0][0], "inside" if hidden else "outside")
+            self.assertEqual([("'c' " in w, "'a' " in w) for w in old.warnings(["energy", "a", "c"])], [(True, False)] * hidden)
 
     def test_a_new_record_survives_storage(self):
         train, queries = UnitsOfTheFeatures().cases()

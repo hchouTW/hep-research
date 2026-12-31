@@ -35,8 +35,7 @@ Input JSON: {"features": ["a", "b"], "training": [[...], ...], "queries": [[...]
 The fitted method is the importable class DomainModel (fit, classify, to_dict, from_dict), which
 assets/train_classifier.py stores in its checkpoint and assets/inference.py applies: one domain method for training,
 inference and surrogates. A model stored by an earlier version keeps its verdicts: it dropped directions in the units of the
-table and can be nearly blind to features of small spread. DomainModel.warnings names them with the change that it does not see;
-fit it again. The false-positive estimate comes with a Clopper-Pearson 68.27% interval.
+table and has only one common limit for features of small spread. DomainModel.warnings names them with this limit; fit it again. The false-positive estimate comes with a Clopper-Pearson 68.27% interval.
 A constant feature may differ by 2.5e-7 of its size, a few roundings in single precision; one that is 0 in all training points has
 no size, so every other value is outside.
 One extreme training value (an undeclared marker, a failed fit) widens the standard deviation of its feature and hides what is unusual
@@ -87,7 +86,8 @@ CONSTANT_TOLERANCE = 2.5e-7  # a query may differ from a constant by this fracti
 LISTED = 20  # names of features in a warning
 SMALL_CONSTANT = 1e-6  # earlier versions allowed a difference of 1e-9 whatever the size; below this size that is not small
 IN_A_RELATION = 1e-4  # a feature belongs to the dropped directions when its unit vector has this component along them
-UNSEEN = 2.0  # with every axis kept a change by the threshold times the spread is always seen; an earlier record that needs more than this multiple is reported
+DESCRIBED = 1.5  # the kept axes describe a feature when they see its change within this multiple of the usual limit, threshold times spread
+NOTICEABLE = 0.25  # an earlier record is reported when it misses changes of a feature up to this fraction of its spread along the kept axes
 ONE_POINT = 0.01  # a training point stands alone when the variance of its feature without it is below this fraction
 
 
@@ -205,18 +205,20 @@ class _Whitener:
 
     def unseen_changes(self, thresholds):
         """For a record in the units of the table: per feature the change, away from the training mean, up to which neither the Mahalanobis
-        distance nor the residual passes its threshold (0 for a constant), and the spread along the axes that were kept."""
+        distance nor the residual passes its threshold; 0 for a feature that the kept axes describe. One threshold covers all dropped directions, so the record
+        does not tell how far the training points spread along each of them."""
         import numpy as np
 
-        change, kept = np.zeros(len(self.mean)), np.zeros(len(self.mean))
+        change = np.zeros(len(self.mean))
         if self.dropped and self.active.any():
             with np.errstate(divide="ignore"):
                 along_kept = thresholds["mahalanobis"] / np.linalg.norm(self.basis, axis=1)
                 along_dropped = thresholds["residual"] / np.linalg.norm(self.null, axis=1)
             variance = 1 / (self.basis ** 2).sum(axis=0)  # the axes are orthonormal, divided by the standard deviations along them
-            change[self.active] = np.minimum(along_kept, along_dropped)
-            kept[self.active] = np.sqrt((self.basis ** 2) @ variance ** 2)
-        return change, kept
+            kept = np.sqrt((self.basis ** 2) @ variance ** 2)
+            described = along_kept <= DESCRIBED * thresholds["mahalanobis"] * kept
+            change[self.active] = np.where(~described & (along_dropped > NOTICEABLE * kept), np.minimum(along_kept, along_dropped), 0)
+        return change
 
     def to_dict(self) -> dict:
         out = {"mean": self.mean.tolist(), "constant": self.constant.tolist(), "constant_tol": self.constant_tol.tolist(),
@@ -432,14 +434,15 @@ class DomainModel:
             return out
         if not self.residual_floor:  # train_bdt.py: axes in units of the rounding of each feature, no limit on the variance
             return []
-        change, kept = white.unseen_changes(self.thresholds)
+        change = white.unseen_changes(self.thresholds)
         small = white.constant & (np.abs(white.mean) < SMALL_CONSTANT) & (white.mean != 0)
         change[small] = white.constant_tol[small]
-        places = np.flatnonzero(change > UNSEEN * self.thresholds["mahalanobis"] * kept)
-        return [f"the domain model was stored by an earlier version, which dropped directions by their variance in the units of the table. It is nearly "
-                f"blind to features of small spread and does not see a change, in the units of the table and from the training mean, of up to "
-                f"{listed(places, lambda j: f' {change[j]:.2g}')}. Where the training spreads by less than that, a query far outside can be called "
-                "inside. The verdicts are those of that version; train or fit again to repair them"] if len(places) else []
+        places = np.flatnonzero(change)
+        return [f"the domain model was stored by an earlier version, which dropped directions by their variance in the units of the table. For some features "
+                f"it has only one limit on the distance from the training mean, in the units of the table: {listed(places, lambda j: f' {change[j]:.2g}')}. "
+                "Below it a value counts as inside, also in a gap between the training points, against a relation of the features, or far outside when the "
+                "training spreads by much less than the limit; the record does not tell whether there is such a case. The verdicts are those of that "
+                "version; train or fit again to repair them"] if len(places) else []
 
     def classify(self, queries):
         """(statuses, reasons) per query."""

@@ -4,7 +4,7 @@
 
 **Domain model** (record of `check_surrogate_domain.DomainModel` in checkpoints, emulators and the output of the script): `whitener.spread` | list, optional (FIX-9), one number per active feature | Standard deviations by which
 the features were divided before the axes were found. `basis` and `null` hold these factors already, so a reader that applies them to centred values needs no change. Absent: a record of an earlier version, or one of
-`train_bdt.py`, which has axes of its own (`residual_floor` 0). An earlier record keeps its verdicts, and `DomainModel.warnings(names)` names the features that are hidden in it, with the change that is not seen. `whitener.alone` | list of true and false, optional (FIX-9), one per active feature | One training point makes more than
+`train_bdt.py`, which has axes of its own (`residual_floor` 0). An earlier record keeps its verdicts, and `DomainModel.warnings(names)` names the features that have only one common limit in it, with this limit. `whitener.alone` | list of true and false, optional (FIX-9), one per active feature | One training point makes more than
 99% of the variance. Only `warnings` reads it.
 
 **I7, `run_summary.json` of `train_classifier.py`** (new row): `domain_warnings` | list of texts, optional (FIX-9) | Features in an exact relation, or with one training point that makes nearly all of the variance. Absent: none.

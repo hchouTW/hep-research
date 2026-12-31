@@ -93,7 +93,8 @@ Software checks establish contract consistency only, not physical validity.
     precision on one side only is no longer `outside`; a small constant with another value (3.2e-19 for 1.6e-19) is now, and so is every value but 0 for a feature that is 0 in all training points.
 
   New `warnings` name the features in an exact relation, and a feature in which one training point makes more than 99% of the variance: such a value hides what is unusual in the feature. A checkpoint of an earlier version keeps its
-  verdicts, because its thresholds belong to its axes. If one feature hides others there, a warning names them with the change that is not seen: train again then.
+  verdicts, because its thresholds belong to its axes. There, features of small spread can have only one limit on the distance from the training mean. A warning names them
+  with this limit: below it, values in a gap or against a relation of the features count as inside. It cannot tell whether that occurs, so train again then.
 - sci-fix BEST-OF-N-LOWER-IS-BETTER (S1, advisory SFA-2026-218; affected since 0.3.0): `best_of_n_difference` of `compare_model_runs.py` compares the smallest scores with `--lower-is-better`; it compared the
   largest, so the worst ones. **Changed results**: this field and the remark on best-of-N; verdict, interval and p-value did not use it.
 - sci-fix BDT-MARKER-SINGLE-PRECISION and BDT-MARKER-LIST-IGNORED (S1, advisory SFA-2026-219; affected since 0.14.0): `train_bdt.py` takes a declared marker such as -999.1 as missing in a single-precision column
