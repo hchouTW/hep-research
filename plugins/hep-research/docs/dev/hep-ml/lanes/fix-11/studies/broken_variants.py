@@ -15,7 +15,9 @@ ASSETS = "skills/hep-ml/assets/"
 EVALUATION, BACKENDS, METRICS = (ASSETS + f"{name}.py" for name in ("bdt_evaluation", "bdt_backends", "hep_metrics"))
 SIGNED, REGRESSION = "test_bdt_evaluation.SignedRegressionMetrics", "test_bdt_evaluation.RegressionWithNegativeWeights"
 CELLS = "test_hep_metrics_cell_resample test_training_data_columnar.PreprocessingTests.test_negative_weights_that_the_resampling_leaves"
+OWN_FIRST, EQUAL = "        idx = np.concatenate(([seed], idx[idx != seed]))", "(equal := _equal_events(z)) is not None"  # both parts of the repair
 VARIANTS = [
+    ("the released cells", METRICS, (OWN_FIRST, EQUAL), ("        idx = idx + 0", "(equal := None) is not None"), CELLS),
     ("rmse with |w|", EVALUATION, "weighted_rmse(np, score, y, w),", "weighted_rmse(np, score, y, np.abs(w)),", REGRESSION),
     ("mean bias with |w|", EVALUATION, "signed if signed is None or (w < 0).any() else float(np.average(res, weights=w))",
      "float(np.average(res, weights=np.abs(w)))", REGRESSION),
@@ -56,6 +58,12 @@ def main() -> int:
         good = not found
         print(json.dumps({"variant": "none", "failed": found}), flush=True)
     for name, path, old, broken, tests in VARIANTS[part::parts]:
+        if isinstance(old, tuple):  # several changes: the whole file is replaced
+            pairs, old = list(zip(old, broken)), (plugin / path).read_text(encoding="utf-8")
+            broken = old
+            for before, after in pairs:
+                assert broken.count(before) == 1, before
+                broken = broken.replace(before, after)
         found = failed_tests(plugin, (path, old, broken), tests)
         good &= bool(found) and found != ["(no result)"]
         print(json.dumps({"variant": name, "file": path, "failed": found}), flush=True)
