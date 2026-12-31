@@ -14,7 +14,7 @@ equal numbers is 0 or about 1e-15 of their size, depending on their last digit, 
 ## Approach
 - A: the factor for the level is computed from the interval that the script uses, Student's below 10 seeds and the bootstrap from 10 on. The table of 95% stays, and the ratio of the two factors is applied to it.
   So the default level keeps its numbers, and there is no jump at 95%.
-- B: `table_reader.varying`: a column varies when its largest and smallest value differ by more than 1e-14 of their size.
+- B: `table_reader.varying`: a column varies when its largest and smallest value differ by more than 1e-14 of their size and by more than 1e-150; integers are compared exactly.
 
 ## Results
 | Check | Result |
@@ -23,7 +23,14 @@ equal numbers is 0 or about 1e-15 of their size, depending on their last digit, 
 | The same with 10 to 40 seeds | before 32% to 99%, now 78% to 91%; 80% to 90% at the default level, as before |
 | Factors against `scipy.stats.nct` | 2e-3 below 10 seeds (the table has three digits), 1e-4 for the ratio to 95% |
 | B1 | closed by FIX-9: quantiles beyond 1000 are right, a tail below 1e-12 is refused. Nothing to do |
-| Broken variants | 18 of 18 noticed (`broken-variants.json`) |
+| Broken variants | 24 of 24 noticed (`broken-variants.json`) |
+
+## After review 1
+- Scores per event had the fault of part A too, in 0.98.0 to 0.100.0. 09a47b23e repaired it in 0.101.0 without a record. It has an entry of its own, because it is another fix.
+- The best-of-N difference of arms that are equal up to rounding is 0, so the remark on it no longer appears.
+- A column with a range below about 1e-150 counts as constant: before, 1e-163 gave a stored std of 0 (never released).
+- `apply_standardization` warns about a stored std below 1e-9 of the mean. The review named 1e-14; with a million rows the rounding is 1e-11.
+- SciPy, SymPy, scikit-learn, exact fractions and decimal numbers are the oracles now; each has a parent record.
 
 ## Part B, place by place
 | Place | Finding |
@@ -37,9 +44,10 @@ equal numbers is 0 or about 1e-15 of their size, depending on their last digit, 
 | `calibration.log_odds_change` | **Wrong verdict** for a map that changes scores by rounding only: "worse" in 100 of 100 toys with an offset. Shown for the function; no run of the script is known in which a fitted map is that close to no change |
 | `compare_model_runs.compare` | **Wrong verdict**: 0.3 against 0.1 + 0.2 for every seed gave "better" |
 | `correct_inputs`, the three standardisations | Harmless: the trees cannot split on a constant, and the linear part cuts inputs to the range of the training. Corrected values are the same bit by bit for 1.1 times the constant |
-| `domain_shift_report.py`, `hidden_groups_test` | Harmless: at a cut above all values the share is a sum divided by the same sum, exactly 1. The other tests there have a limit relative to the size |
+| `domain_shift_report.py`, `hidden_groups_test` | Harmless: at a cut above all values the share is a sum divided by the same sum, exactly 1. For its other tests see the line on large tables |
 | `sbi_diagnostics.py`, both places | Harmless: a constant data column gives no finding for six constants and six sizes, and a column with one bin is not used in any case. `folded`, `rank_shape` and `chain_ranks` have a limit or half-integer ranks |
-| `training_data.fit_standardization`, regression target, `generative_report.py` | Harmless: limit relative to the size |
+| `training_data.fit_standardization`, `domain_shift_report.py` (`_Design`, `_correlations`), `generative_report.py` | **Wrong for large tables, not repaired here.** The first judgement, "harmless, limit relative to the size", was made with few rows. From about 200,000 rows on the rounding of the standard deviation passes that limit of 1e-12: see [follow-ups.md](follow-ups.md) |
+| `training_data.py`, regression target | Harmless for few rows; not measured for large tables |
 | `training_data.training_weights` (cells) | Harmless: differences of equal numbers are exactly 0 for every scale |
 | `train_emulator.py` | Harmless: a component of rounding size is multiplied by its own size again |
 | `check_training_inputs.py`, `search_hyperparameters.py` | Harmless: the spread is reported, or a second limit decides |

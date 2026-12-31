@@ -15,12 +15,20 @@ from pathlib import Path
 COMPARE, SYSTEMATICS, UNFOLD, INPUTS = (f"skills/hep-ml/scripts/{name}.py" for name in ("compare_model_runs", "score_systematics", "omnifold_train", "correct_inputs"))
 READER, SETS, TRAINER, PULSES, CALIBRATION = (f"skills/hep-ml/assets/{name}.py" for name in ("table_reader", "set_classifier", "train_classifier", "waveform_regressor", "calibration"))
 SEEDS = "test_audit_small_corrections.SmallSeedComparisonTests"
-EFFECT = " ".join(f"{SEEDS}.test_detectable_effect_{t}" for t in ("against_the_noncentral_t_distribution", "far_out_against_the_closed_form", "of_the_default_level_is_that_of_the_table",
+EFFECT = " ".join(f"{SEEDS}.test_detectable_effect_{t}" for t in ("against_the_noncentral_t_distribution", "against_the_integral_of_sympy", "far_out_against_the_closed_form", "of_the_default_level_is_that_of_the_table",
                                                                   "grows_with_the_level_and_with_the_spread", "is_seen_with_80_percent_at_every_level"))
 LEVEL_TEXT = "test_compare_model_runs_test_sample.CommandLine.test_the_text_names_the_level_of_the_interval_and_of_the_effect"
-EQUAL, CONSTANT = f"{SEEDS}.test_scores_equal_up_to_rounding_are_equal", "test_table_reader.ConstantColumns"
+EVENTS = " ".join(f"test_compare_model_runs_test_sample.Uncertainty.test_detectable_effect_{t}" for t in ("against_scipy", "against_the_integral_of_sympy", "beyond_the_half_width_does_not_depend_on_the_level"))
+EQUAL = f"{SEEDS}.test_scores_equal_up_to_rounding_are_equal {SEEDS}.test_sums_in_another_order_against_decimal_numbers"
+CONSTANT, SET_MODEL = "test_table_reader.ConstantColumns", "test_set_classifier.NoTorch test_constant_columns_oracles"
 # name, file, text, text of the variant, tests
 VARIANTS = [
+    ("revert: scores per event, the effect of 95% at every level", COMPARE, "half + _t_quantile(0.80, dof) * error", "(_t_quantile(0.975, dof) + _t_quantile(0.80, dof)) * error", EVENTS),
+    ("scores per event, 70% probability instead of 80%", COMPARE, "half + _t_quantile(0.80, dof) * error", "half + _t_quantile(0.70, dof) * error", EVENTS),
+    ("revert: best of n of equal arms", COMPARE, "mean_difference = low = high = best_difference = 0.0", "mean_difference = low = high = 0.0", EQUAL),
+    ("a range that underflows varies", READER, "np.abs(high)), 1e-150)", "np.abs(high)), 0)", f"{CONSTANT} {SET_MODEL}"),
+    ("integers are compared as floats", READER, 'if values.dtype.kind in "biu":', "if False:", CONSTANT),
+    ("no warning for a stored rounding error", SETS, "    if len(rounding):", "    if False:", SET_MODEL),
     ("revert: the effect of 95% at every level", COMPARE, "if level == 0.95 or effect == 0:", "if True:", EFFECT),
     ("the normal distribution for few seeds", COMPARE, "    if n < SMALL_SAMPLE:\n        critical, df = -", "    if n < 0:\n        critical, df = -", EFFECT),
     ("Student's interval from 10 seeds on", COMPARE, "critical, df = -statistics.NormalDist().inv_cdf(tail) * math.sqrt((n - 1) / n)", "critical, df = -student_t_quantile(tail, n - 1)", EFFECT),
@@ -29,9 +37,9 @@ VARIANTS = [
     ("revert: the text says 5% at every level", COMPARE, 'size = f"{100 * (1 - result[\'level\']):g}"', 'size = "5"', LEVEL_TEXT),
     ("revert: a sum in another order is a better model", COMPARE, "if max(abs(low), abs(high)) <= ROUNDING *", "if max(abs(low), abs(high)) < 0 *", EQUAL),
     ("a real difference counts as rounding", COMPARE, "ROUNDING = 1e-12", "ROUNDING = 1e-6", EQUAL),
-    ("the standard deviation decides", READER, "return high - low > 1e-14 * np.maximum(np.abs(low), np.abs(high))", "return values.std(axis=0) > 0", CONSTANT),
-    ("a variation of one part in a million is none", READER, "> 1e-14 *", "> 1e-6 *", CONSTANT),
-    ("revert: set models", SETS, '_sibling("table_reader").varying(allp)', "std > 0", "test_set_classifier.NoTorch"),
+    ("the standard deviation decides", READER, "return high - low > np.maximum(1e-14 * np.maximum(np.abs(low), np.abs(high)), 1e-150)", "return values.std(axis=0) > 0", CONSTANT),
+    ("a variation of one part in a million is none", READER, "np.maximum(1e-14 *", "np.maximum(1e-6 *", CONSTANT),
+    ("revert: set models", SETS, '_sibling("table_reader").varying(allp)', "std > 0", SET_MODEL),
     ("revert: protected column", TRAINER, "if not varying(protected[tr]):", "if not width > 0:", "test_train_classifier_tasks.RefusalTests.test_a_constant_protected_column_is_refused_whatever_its_last_digit"),
     ("revert: pulses", PULSES, "if not varying(x.ravel()):", "if not scale > 0:", "test_waveform_regressor.RefusalTests.test_constant_waveforms_are_refused_whatever_their_last_digit"),
     ("revert: network of the unfolding", UNFOLD, "spread[~table_reader.varying(X)] = 1.0", "spread[~(spread > 0)] = 1.0", "test_omnifold_train.BackendTests.test_a_constant_feature_is_not_scaled"),

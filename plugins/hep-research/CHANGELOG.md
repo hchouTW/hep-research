@@ -8,10 +8,17 @@ Software checks establish contract consistency only, not physical validity.
 **Corrections in hep-ml** (not signed yet):
 - `compare_model_runs.py`, scores per seed: the detectable effect belongs to `--level` now; it was that of 95% at every level. Results at the default level are the same.
   Table and sentences name the level with its decimals (99.9%, not 100%).
+- `compare_model_runs.py`, scores per event: the same fault was in 0.98.0 to 0.100.0. It was repaired in 0.101.0 without a word in its notes; this line and a ledger entry make up for it.
+  Repeat a comparison at another level than 0.95 that was made with these releases, if its detectable effect was used.
 - `compare_model_runs.py`: scores that agree up to rounding are equal; before, 0.1 + 0.2 against 0.3 for every seed gave "better".
+  Their best-of-N difference is 0 too.
 - Constant columns: whether a column is constant no longer depends on the last digit of its value or on the processor. This concerns `set_classifier.py` (a new event with another
-  value was moved to about 1e13), `omnifold_train.py` with a network, `train_classifier.py --protected-column`, `waveform_regressor.py`, `score_systematics.py` and `correct_inputs.py`.
-- `calibration.py`: a map that changes the log-odds by rounding only is no change; before, it could be called "better" or "worse".
+  value was moved to 1e9 or more), `omnifold_train.py` with a network, `train_classifier.py --protected-column`, `waveform_regressor.py`, `score_systematics.py` and `correct_inputs.py`.
+  A saved set model is affected when a `std` in its `standardization` is below about 1e-9 of the `mean` (1e-14 for 1,000 particles, more for many). Train it again; another `std` alone does not
+  repair it. `apply_standardization` warns about such a file.
+  Not repaired: `training_data.py` (all features of `train_classifier.py`), `domain_shift_report.py` and `generative_report.py` can take a constant for a varying column from about 200,000 rows on.
+- `calibration.py` (0.101.0): a map that moves every log-odds by at most 1e-6 (above 1: 1e-6 of its size) is no change; before, the paired test could call rounding "better" or "worse".
+  This was seen in the function, not in a run of the script. Stored probabilities near 1 are rounded more coarsely and can still differ.
 
 ## 0.101.0 (2026-12-31)
 

@@ -1,0 +1,639 @@
+[
+ {
+  "id": "SEED-DETECTABLE-EFFECT-LEVEL",
+  "title": "The detectable effect of compare_model_runs.py for scores per seed was that of a 95% interval at every --level. It belongs to the chosen level now",
+  "changelog": {
+   "kind": "unreleased",
+   "detail": "compare_model_runs.py, detectable effect of scores per seed"
+  },
+  "severity": "S1",
+  "evidence_tests": [
+   "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_against_the_integral_of_sympy",
+   "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_against_the_noncentral_t_distribution",
+   "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_far_out_against_the_closed_form",
+   "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_is_seen_with_80_percent_at_every_level"
+  ],
+  "oracle_kinds": [
+   "independent-implementation",
+   "invariant",
+   "symbolic"
+  ],
+  "correctness": "C3",
+  "discrimination": "D3",
+  "negative_control_emulates_pre_fix": true,
+  "gaps": [
+   "with 10 to 30 seeds the reported effect is found in 80% to 91% of the toys, at 95% too: the table of 95% is that of Student's interval, while the bootstrap decides; kept, so that the default numbers stay",
+   "synthetic scores only"
+  ],
+  "note": "Affected: 0.3.0 to 0.101.0, scores per seed with a --level other than 0.95. The effect was too small above 0.95 and too large below. From 0.10.0 on (Student's interval below 10 seeds, fd637dcc8) by 2.2 at 0.99, 7 at 0.999 and 2.0 at 0.8 for 3 seeds; by 1.2, 1.5 and 1.3 for 20 seeds. From 0.3.0 to 0.9.x a bootstrap decided for every number of seeds, so the factors for fewer than 10 seeds do not hold there; they were not measured. Not affected: the interval, the verdict and the default level. Scores per event: EVENT-DETECTABLE-EFFECT-LEVEL. How to recognize: \"5% two-sided\" beside another level. Remedy: repeat the comparison, or read the effect as that of 95%.",
+  "independence": [
+   {
+    "kind": "independent-implementation",
+    "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_against_the_noncentral_t_distribution",
+    "basis": "third-party",
+    "detail": "scipy.stats.nct and scipy.stats.norm: the interval excludes zero with 80% probability at the reported effect; 2 to 9 seeds directly, 10 and more as the ratio to 95%",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    },
+    "expected_from": "third-party-definition"
+   },
+   {
+    "kind": "symbolic",
+    "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_against_the_integral_of_sympy",
+    "basis": "third-party",
+    "detail": "SymPy integrates the densities of its own StudentT, ChiSquared and Normal in closed form for three seeds: the chance that the interval excludes zero is 80% at four levels; with the effect of 95%, the old rule, it is not",
+    "requires": {
+     "core": [
+      "numpy",
+      "sympy"
+     ],
+     "backend": []
+    },
+    "expected_from": "third-party-definition"
+   }
+  ],
+  "commits": {
+   "parent": "30cef29dfbf7783a7685ce1211d41e012fb3bcd4",
+   "fix": "0deb04584361c064607352441d58bc06f398f08a",
+   "follow_up": []
+  },
+  "parent_records": [
+   {
+    "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_against_the_noncentral_t_distribution",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "SEED-DETECTABLE-EFFECT-LEVEL",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_against_the_integral_of_sympy",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "SEED-DETECTABLE-EFFECT-LEVEL",
+    "requires": {
+     "core": [
+      "numpy",
+      "sympy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_far_out_against_the_closed_form",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "SEED-DETECTABLE-EFFECT-LEVEL",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_is_seen_with_80_percent_at_every_level",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "SEED-DETECTABLE-EFFECT-LEVEL",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   }
+  ],
+  "mutants": [
+   {
+    "function": "skills/hep-ml/scripts/compare_model_runs.py::minimum_detectable_effect",
+    "mutation": "revert",
+    "detail": "the effect of 95% at every level",
+    "killed_by": [
+     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_against_the_integral_of_sympy",
+     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_against_the_noncentral_t_distribution",
+     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_far_out_against_the_closed_form",
+     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_is_seen_with_80_percent_at_every_level"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/compare_model_runs.py::_power_factor",
+    "mutation": "other",
+    "detail": "70% probability instead of 80%",
+    "killed_by": [
+     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_against_the_integral_of_sympy",
+     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_against_the_noncentral_t_distribution",
+     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_far_out_against_the_closed_form"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "EVENT-DETECTABLE-EFFECT-LEVEL",
+  "title": "The detectable effect of compare_model_runs.py for scores per event was that of a 95% interval at every --level. It belongs to the chosen level since 0.101.0",
+  "changelog": {
+   "kind": "release",
+   "release": "0.101.0",
+   "detail": "compare_model_runs.py, detectable effect of scores per event"
+  },
+  "severity": "S1",
+  "evidence_tests": [
+   "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_against_scipy",
+   "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_against_the_integral_of_sympy",
+   "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_beyond_the_half_width_does_not_depend_on_the_level",
+   "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_is_seen_with_80_percent_at_every_level"
+  ],
+  "oracle_kinds": [
+   "independent-implementation",
+   "invariant",
+   "symbolic"
+  ],
+  "correctness": "C3",
+  "discrimination": "D3",
+  "negative_control_emulates_pre_fix": true,
+  "gaps": [
+   "the independent tests were written after the fix; they fail on its parent",
+   "synthetic events only",
+   "the CHANGELOG of 0.101.0 does not name the repair; that of the next release does"
+  ],
+  "note": "Affected: 0.98.0, the first release with scores per event, to 0.100.0, with a --level other than 0.95. Repaired in 0.101.0 by 09a47b23e without a record; found by the review of SEED-DETECTABLE-EFFECT-LEVEL. In one example with 24 degrees of freedom the scripts of 0.98.0, 0.99.2 and 0.100.0 report 2.907 standard errors at every level; right are 2.169 at 0.8, 3.626 at 0.99 and 4.545 at 0.999, as 0.101.0 reports. Not affected: the interval, the verdict and the default level. How to recognize: \"5% two-sided\" beside another level. Remedy: repeat the comparison with 0.101.0 or later.",
+  "independence": [
+   {
+    "kind": "independent-implementation",
+    "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_against_scipy",
+    "basis": "third-party",
+    "detail": "scipy.stats.t: an estimate around the reported effect leaves zero outside its interval with 80% probability, at five levels; with the effect of 95%, the old rule, it does not",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    },
+    "expected_from": "third-party-definition"
+   },
+   {
+    "kind": "symbolic",
+    "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_against_the_integral_of_sympy",
+    "basis": "third-party",
+    "detail": "SymPy integrates the density of its own StudentT above the half width (the tail of the level) and above half width minus effect (80%), at five levels",
+    "requires": {
+     "core": [
+      "numpy",
+      "sympy"
+     ],
+     "backend": []
+    },
+    "expected_from": "third-party-definition"
+   }
+  ],
+  "commits": {
+   "parent": "2b96adca951f1c6ea4eeb8a3b51c7f4ce253139e",
+   "fix": "09a47b23edbfb18723e4cac2eda8d0737628229e",
+   "follow_up": []
+  },
+  "parent_records": [
+   {
+    "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_against_scipy",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "EVENT-DETECTABLE-EFFECT-LEVEL",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_against_the_integral_of_sympy",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "EVENT-DETECTABLE-EFFECT-LEVEL",
+    "requires": {
+     "core": [
+      "numpy",
+      "sympy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_beyond_the_half_width_does_not_depend_on_the_level",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "EVENT-DETECTABLE-EFFECT-LEVEL",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_is_seen_with_80_percent_at_every_level",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "EVENT-DETECTABLE-EFFECT-LEVEL",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   }
+  ],
+  "mutants": [
+   {
+    "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+    "mutation": "revert",
+    "detail": "the effect of 95% at every level",
+    "killed_by": [
+     "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_against_scipy",
+     "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_against_the_integral_of_sympy",
+     "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_beyond_the_half_width_does_not_depend_on_the_level"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+    "mutation": "other",
+    "detail": "70% probability instead of 80%",
+    "killed_by": [
+     "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_against_scipy",
+     "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_against_the_integral_of_sympy"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "SEED-SCORES-EQUAL-UP-TO-ROUNDING",
+  "title": "compare_model_runs.py: scores per seed that differ in the last digit only gave an interval without width beside zero, so \"the variant is better\". Such arms are equal now, and their best-of-N difference is 0",
+  "changelog": {
+   "kind": "unreleased",
+   "detail": "compare_model_runs.py, scores equal up to rounding"
+  },
+  "severity": "S2",
+  "evidence_tests": [
+   "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_scores_equal_up_to_rounding_are_equal",
+   "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_sums_in_another_order_against_decimal_numbers"
+  ],
+  "oracle_kinds": [
+   "behavioral",
+   "independent-implementation"
+  ],
+  "correctness": "C2",
+  "discrimination": "D3",
+  "negative_control_emulates_pre_fix": false,
+  "gaps": [
+   "arms count as equal when the whole interval lies within 1e-12 of the largest score; a real difference as small as that is lost"
+  ],
+  "note": "Affected: 0.3.0 to 0.101.0, when all seeds have the same rounding difference, such as 0.3 and 0.1 + 0.2. How to recognize: an interval of 1e-16 or less around the difference. Remedy: none needed beyond reading such a result as no difference.",
+  "independence": [
+   {
+    "kind": "independent-implementation",
+    "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_sums_in_another_order_against_decimal_numbers",
+    "basis": "third-party",
+    "detail": "decimal.Decimal of Python adds all 729 triples of 0.1 to 0.9 exactly, in two orders, and with 1e-9 more: the arms differ or not",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    },
+    "expected_from": "third-party-definition"
+   }
+  ],
+  "commits": {
+   "parent": "30cef29dfbf7783a7685ce1211d41e012fb3bcd4",
+   "fix": "0deb04584361c064607352441d58bc06f398f08a",
+   "follow_up": [
+    "0a511b184250292e8015add4a025e8434d61eb46"
+   ]
+  },
+  "parent_records": [
+   {
+    "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_sums_in_another_order_against_decimal_numbers",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "SEED-SCORES-EQUAL-UP-TO-ROUNDING",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_scores_equal_up_to_rounding_are_equal",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "SEED-SCORES-EQUAL-UP-TO-ROUNDING",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   }
+  ],
+  "mutants": [
+   {
+    "function": "skills/hep-ml/scripts/compare_model_runs.py::compare",
+    "mutation": "revert",
+    "detail": "a sum in another order is a better model",
+    "killed_by": [
+     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_scores_equal_up_to_rounding_are_equal",
+     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_sums_in_another_order_against_decimal_numbers"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/compare_model_runs.py::compare",
+    "mutation": "revert",
+    "detail": "best of n of equal arms from the rounded scores",
+    "killed_by": [
+     "tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_scores_equal_up_to_rounding_are_equal"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CONSTANT-COLUMN-LAST-DIGIT",
+  "title": "Whether a column is constant was decided by \"standard deviation above 0\". For equal numbers this is 0 or a rounding error, depending on their last digit, so set_classifier.py and omnifold_train.py divided a constant feature by a rounding error. The largest and the smallest value decide now",
+  "changelog": {
+   "kind": "unreleased",
+   "detail": "constant columns"
+  },
+  "severity": "S1",
+  "evidence_tests": [
+   "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_against_the_scaler_of_scikit_learn",
+   "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_every_column_of_a_finite_list_against_exact_fractions",
+   "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_order_repetition_and_unit_of_the_rows",
+   "tests/skills/hep_ml/test_correct_inputs.py::ChainTests::test_a_constant_condition_has_one_scale_whatever_its_last_digit",
+   "tests/skills/hep_ml/test_omnifold_train.py::BackendTests::test_a_constant_feature_is_not_scaled",
+   "tests/skills/hep_ml/test_score_systematics.py::ConstantScores::test_equal_scores_have_no_correlation",
+   "tests/skills/hep_ml/test_set_classifier.py::NoTorch::test_a_constant_feature_is_not_scaled",
+   "tests/skills/hep_ml/test_train_classifier_tasks.py::RefusalTests::test_a_constant_protected_column_is_refused_whatever_its_last_digit",
+   "tests/skills/hep_ml/test_waveform_regressor.py::RefusalTests::test_constant_waveforms_are_refused_whatever_their_last_digit"
+  ],
+  "oracle_kinds": [
+   "exhaustive",
+   "independent-implementation",
+   "invariant"
+  ],
+  "correctness": "C3",
+  "discrimination": "D3",
+  "negative_control_emulates_pre_fix": true,
+  "gaps": [
+   "the independent oracles judge set_classifier.py; the same rule in the other five scripts rests on behavioural tests, each with a parent record",
+   "the test table_reader.varying has no parent record, because the function is new",
+   "a float column with a range below 1e-14 of its size, or below 1e-150, counts as constant; a constant with single-precision rounding counts as varying",
+   "training_data.py, domain_shift_report.py and generative_report.py have a limit of 1e-12 that the rounding passes from about 200,000 rows on; not repaired by this entry"
+  ],
+  "note": "Affected, S1: set_classifier.py 0.6.17 to 0.101.0 (skill folder physics-ml at first); omnifold_train.py with a network, 0.101.0. Affected, S2, 0.101.0 only: train_classifier.py --protected-column (a constant column was accepted and the penalty did nothing), waveform_regressor.py (constant waveforms accepted), score_systematics.py (a correlation of equal scores in a warning), correct_inputs.py (the count of rows in a sparse region). Trigger for S1: a feature that is constant in the training and has another value later; it was moved to about 1e13 (1,000 rows), 1e10 (a million). How to recognize a saved set model: a std in \"standardization\" below about 1e-9 of the mean (1e-14 for 1,000 particles, 1e-11 for a million); apply_standardization warns. Remedy: train again; another std alone does not repair the network. Nothing to do when every feature varies.",
+  "independence": [
+   {
+    "kind": "independent-implementation",
+    "test": "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_against_the_scaler_of_scikit_learn",
+    "basis": "third-party",
+    "detail": "StandardScaler of scikit-learn, with its own rule for constants: five constants and five normal columns with 3 to 200,000 rows",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    },
+    "expected_from": "third-party-definition"
+   },
+   {
+    "kind": "exhaustive",
+    "test": "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_every_column_of_a_finite_list_against_exact_fractions",
+    "basis": "exhaustive",
+    "detail": "all 625 columns of four of the values 0.1, 1/3, 0.5, 91.2 and 100000.1, each repeated 250 times; exact variance from fractions.Fraction, scale 1 where it is 0",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    },
+    "expected_from": "exhaustive"
+   }
+  ],
+  "commits": {
+   "parent": "3a4d02f8a31c442d9186b10f19a6db2826d51c9e",
+   "fix": "002f9b50c052d9d0df60c72de0f1a15e341804b3",
+   "follow_up": [
+    "0a511b184250292e8015add4a025e8434d61eb46"
+   ]
+  },
+  "parent_records": [
+   {
+    "test": "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_against_the_scaler_of_scikit_learn",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-LAST-DIGIT",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_every_column_of_a_finite_list_against_exact_fractions",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-LAST-DIGIT",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_order_repetition_and_unit_of_the_rows",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-LAST-DIGIT",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_set_classifier.py::NoTorch::test_a_constant_feature_is_not_scaled",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-LAST-DIGIT",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_omnifold_train.py::BackendTests::test_a_constant_feature_is_not_scaled",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-LAST-DIGIT",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "torch"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_train_classifier_tasks.py::RefusalTests::test_a_constant_protected_column_is_refused_whatever_its_last_digit",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-LAST-DIGIT",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "torch"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_waveform_regressor.py::RefusalTests::test_constant_waveforms_are_refused_whatever_their_last_digit",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-LAST-DIGIT",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "torch"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_score_systematics.py::ConstantScores::test_equal_scores_have_no_correlation",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-LAST-DIGIT",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_correct_inputs.py::ChainTests::test_a_constant_condition_has_one_scale_whatever_its_last_digit",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-LAST-DIGIT",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    }
+   }
+  ],
+  "mutants": [
+   {
+    "function": "skills/hep-ml/assets/set_classifier.py::fit_standardization",
+    "mutation": "revert",
+    "detail": "the standard deviation decides",
+    "killed_by": [
+     "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_against_the_scaler_of_scikit_learn",
+     "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_every_column_of_a_finite_list_against_exact_fractions",
+     "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_order_repetition_and_unit_of_the_rows",
+     "tests/skills/hep_ml/test_set_classifier.py::NoTorch::test_a_constant_feature_is_not_scaled"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/assets/table_reader.py::varying",
+    "mutation": "other",
+    "detail": "a variation of one part in a million is none",
+    "killed_by": [
+     "tests/skills/hep_ml/test_table_reader.py::ConstantColumns::test_columns_that_vary"
+    ]
+   }
+  ]
+ }
+]
