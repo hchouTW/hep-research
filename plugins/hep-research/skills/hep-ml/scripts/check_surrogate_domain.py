@@ -51,7 +51,9 @@ in it: a query 50 usual spreads away can be inside. "warnings" names a feature i
 variance; it does not see several such points. Remove or mark them before the fit.
 Limits of the rounding rule: without the types of the columns, a relation between columns in single and in double precision is flagged in
 usual queries; and where all numbers of a relation in double precision have few digits (start, stop and length of runs on whole 10 minutes, in
-seconds since 1970), a break below 2^-24 of their sizes (200 s there) passes in most queries. Half precision, longer numbers rounded to a
+seconds since 1970), a break below 2^-24 of their sizes (200 s there) passes in most queries.
+Whole numbers below 2^24 look like single precision also in columns of doubles: a sum of counts that is wrong by one passes when the counts
+and their sum add up to more than 2^24 (about 1.7e7), without a warning. Store counts in an integer type, then it is found. Half precision, longer numbers rounded to a
 few digits in a text, and features calculated from single precision are not recognized, so their usual queries can still be flagged when the
 features obey a relation or have few values. The same holds for few values that are no short decimals (1/3) when the training is in single
 and the query in double precision, and for a relation that is not exact but holds within less than the rounding: with a spread of 1e-4 around
