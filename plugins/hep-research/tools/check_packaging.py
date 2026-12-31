@@ -141,7 +141,9 @@ UUID_TEXT = re.compile(rb"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-1[0-9a-fA-F]{3}-[0-9a-fA
 
 def root_uuid_hosts(content: bytes) -> list[str]:
     """Where a ROOT file holds a UUID whose last six bytes, the host part, are not zero. The records are followed from fBEGIN on; a file
-    whose records cannot be followed is reported, too, because nothing is known about it then."""
+    whose records cannot be followed is reported, too, because nothing is known about it then. uproot leaves zero bytes between records;
+    they are passed over only when a record that gives this place as its own follows them directly. A file that uproot changed several times
+    can hold rests of old records there; it stays reported, because they can hold a UUID."""
     if content[:4] != b"root":
         return ["not a ROOT file"]
     out = []
@@ -150,6 +152,17 @@ def root_uuid_hosts(content: bytes) -> list[str]:
         node = content[place + 12:place + 18]  # after the version of the streamer (2 bytes) and the first 10 bytes of the UUID
         if len(node) < 6 or any(node):
             out.append(f"{where}, bytes {place + 2} to {place + 17}")
+
+    def behind_zeros(place: int) -> int:
+        stop = next((i for i in range(place, len(content)) if content[i]), len(content))
+        for start in range(max(place + 4, stop - 3), stop + 1):  # the length of a record begins with up to three zero bytes
+            if start + 26 > len(content):
+                break
+            key_version = struct.unpack(">h", content[start + 4:start + 6])[0]
+            wide = key_version > 1000
+            if struct.unpack(">q" if wide else ">i", content[start + 18:start + (26 if wide else 22)])[0] == start:
+                return start
+        raise ValueError(f"record of length 0 at byte {place}, and no record directly behind the zero bytes: write the file with ROOT, or in one go")
 
     try:
         version, begin = struct.unpack(">ii", content[4:12])
@@ -161,7 +174,8 @@ def root_uuid_hosts(content: bytes) -> list[str]:
         while place < min(end, len(content)):
             size = struct.unpack(">i", content[place:place + 4])[0]
             if size == 0:
-                raise ValueError(f"record of length 0 at byte {place}")
+                place = behind_zeros(place)
+                continue
             if size > 0:
                 key_version, key_length = struct.unpack(">h8xh", content[place + 4:place + 16])
                 name = place + (34 if key_version > 1000 else 26)

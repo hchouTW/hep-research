@@ -35,7 +35,7 @@
    "model, scores, metrics and working points of a training on such a ROOT or .npz file"
   ],
   "bias": "the features belong to other events than the targets, so the model learns a wrong relation, usually a loss of separation; in the test file a prediction moved by up to 11.9 for targets from 40 to 59",
-  "trigger": "a ROOT file in which the branches of label, weight and event number were created after the first events and hold fewer entries than the tree, while a feature has all entries (some of the features may be late too). Up to 0.97.0 label and weight were enough. Every other use of a late branch beside complete ones ended with an error. A .npz file is affected when its label, weight and event number are shorter than a feature. Files whose branches or columns all have the same number of entries are not affected"
+  "trigger": "a ROOT file in which label, weight, event number and mass (if used) hold the same number of entries, fewer than the tree, while a feature holds more: branches that were created after the first events (some of the features may be late too). Up to 0.97.0 label and weight were enough. Every other use of a late branch beside complete ones ended with an error. A .npz file is affected when its label, weight and event number are shorter than a feature. Files whose branches or columns all have the same number of entries are not affected"
  },
  "applies_to": {
   "artifact_types": [],

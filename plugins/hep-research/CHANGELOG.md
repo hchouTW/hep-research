@@ -38,8 +38,8 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix STUDENT-T-QUANTILE-RANGE (S1, advisory SFA-2026-221; affected since 0.10.0): the interval of `compare_model_runs.py` for few seeds does not stop at 1000 standard errors. **Changed results**: two pairs of seeds (one degree of freedom)
   with a level above 0.99936, three pairs above 0.999999, and up to five at levels still closer to 1; for two pairs at 0.9999 the interval was 6.4 times too narrow. Elsewhere a level whose tail is below 1e-7 changes the last digits (at most 1.1e-5 of the
   value), and every other level keeps every digit. A level whose tail is below 1e-12 is refused.
-- sci-fix BDT-LATE-ROOT-BRANCH (S1, advisory SFA-2026-222; affected since 0.14.0): `train_bdt.py` refuses a needed ROOT branch that was created after the first events beside needed ones that hold all of them. When label, weight and event number were such branches and
-  the features were not, the run had status `ok`, no warning, and joined the targets of the last events with the features of the first ones. **Changed results**: those runs are refused now. Up to 0.97.0 a late label and a late weight were enough. Every other such mixture ended with an error before.
+- sci-fix BDT-LATE-ROOT-BRANCH (S1, advisory SFA-2026-222; affected since 0.14.0): `train_bdt.py` refuses a needed ROOT branch that was created after the first events beside needed ones that hold all of them. When label, weight, event number and mass (if used) were such
+  branches of the same length and a feature held more entries, the run had status `ok`, no warning, and joined the targets of the last events with the features of the first ones. **Changed results**: those runs are refused now. Up to 0.97.0 a late label and a late weight were enough. Every other such mixture ended with an error before.
   When all needed branches are equally short, their rows belong together: they are used, as before, now with a warning.
 - sci-fix BDT-EMPTY-LABEL (S1, advisory SFA-2026-223; affected since 0.14.0): `train_bdt.py` refuses a classification in which an event has no label (empty, blank, nan or null). It counted as background, with status `ok` and no warning.
   **Changed results**: those runs are refused now; with 30% of the signal labels empty, the AUC of an example was 0.770 instead of 0.863.
@@ -50,6 +50,8 @@ Software checks establish contract consistency only, not physical validity.
   **Changed results**: `references` of such names, about 0.5% of them on the plugin's own tree. **Changed verdicts**: `naming_check.py` accepted a change set that left out such a
   line and refuses it now, with a new inventory. Module-level names, classes and attributes are as before. Make inventories again before you rename from them.
 - The naming check of the plugin (`tools/check_naming.py`) stops at a file that it cannot read, such as one with a syntax error, and names it. Before, every name became a finding.
+- Five naming rules (`naming.common.forbidden`, `naming.common.vocabulary`, `naming.common.status-honesty`, `naming.n10.declared-correlation`, `naming.cross.glossary-identifier`) have version 1.0.1:
+  the code that splits a name into words keeps its result for equal names. The verdicts are the same; reports give the new `rule_version`. Version 1.0.0 is retired.
 - Evidence for a correction of 0.99.2: ledger entry BDT-ROOT-ENTRIES-BEYOND-TREE (S1) and advisory SFA-2026-216 for `train_bdt.py` of 0.99.1, which could train on entries that the branches
   of a ROOT file hold beyond the tree. The correction itself is in 0.99.2 and 0.100.0; 0.100.0 came without this record, which was not signed then. A run of 0.99.1 is affected if `scores.csv` has more rows than the tree has entries.
 - hep-ml: `train_bdt.py` warns when a ROOT tree has more entries than its needed branches, all of one length, and gives both numbers. The rows that exist are used, as before. Entries beyond those of the tree are not read;

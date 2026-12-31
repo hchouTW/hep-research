@@ -155,23 +155,24 @@ class PlaceholderEmailTests(unittest.TestCase):
 
 
 
-def root_file(node=bytes(6), sub_node=bytes(6), title=b"", big=False):
-    """The records of a ROOT file with a top directory and one folder in it, laid out as in the TFile and TDirectory documentation."""
+def root_file(node=bytes(6), sub_node=bytes(6), title=b"", big=False, hole=0, shift=0):
+    """The records of a ROOT file with a top directory and one folder in it, laid out as in the TFile and TDirectory documentation.
+    hole: zero bytes before the folder, as uproot leaves them; shift: error of the place that the folder gives for itself."""
     seek = "q" if big else "i"
 
     def uuid(host):
         return b"\0\1" + b"\1" * 10 + host
 
-    def record(kind, payload, name=b""):
+    def record(kind, payload, name=b"", at=0):
         head = struct.calcsize(f">ihiIhh{seek}{seek}") + 3 + len(kind) + len(name) + len(title)
-        return struct.pack(f">ihiIhh{seek}{seek}", head + len(payload), 1004 if big else 4, len(payload), 0, head, 1, 0, 0) \
+        return struct.pack(f">ihiIhh{seek}{seek}", head + len(payload), 1004 if big else 4, len(payload), 0, head, 1, at, 0) \
             + bytes([len(kind)]) + kind + bytes([len(name)]) + name + bytes([len(title)]) + title + payload, head
 
     def directory(host):
         return struct.pack(f">hIIii{seek}{seek}{seek}", 1005 if big else 5, 0, 0, 0, 0, 0, 0, 0) + uuid(host)
     top, name_length = record(b"TFile", b"\1f\0" + directory(node))
-    folder = record(b"TDirectoryFile", directory(sub_node), b"d")[0]
-    gap = struct.pack(">i", -20) + bytes(16)
+    gap = struct.pack(">i", -20) + bytes(16 + hole)
+    folder = record(b"TDirectoryFile", directory(sub_node), b"d", 100 + len(top) + len(gap) + shift)[0]
     end = 100 + len(top) + len(gap) + len(folder)
     version = 1063210 if big else 63210
     header = b"root" + struct.pack(f">ii{seek}{seek}iiiBi{seek}i", version, 100, end, 0, 0, 0, name_length + 3, 4, 101, 0, 0) + uuid(node)
@@ -210,6 +211,16 @@ class RootUuidRuleTests(unittest.TestCase):
         good = root_file()
         for content in (good[:60], good[:100] + bytes(len(good) - 100), good[:-10], b"text"):
             self.assertTrue(self.places("tests/a.root", content), len(content))
+
+    def test_zero_bytes_between_records_are_passed_over(self):
+        for big in (False, True):
+            for hole in (4, 5, 6, 7, 979):
+                with self.subTest(big=big, hole=hole):
+                    self.assertEqual(self.places("tests/a.root", root_file(big=big, hole=hole)), [])
+                    found = self.places("tests/a.root", root_file(sub_node=self.HOST, big=big, hole=hole))
+                    self.assertEqual([where.split(",")[0] for where in found], ["directory"])
+                    lost = self.places("tests/a.root", root_file(big=big, hole=hole, shift=1))
+                    self.assertRegex(lost[0], "no record directly behind the zero bytes")
 
     def test_the_root_file_of_the_repository(self):
         path = ROOT / "tests" / "skills" / "hep_ml" / "fixtures" / "root_tree_entries" / "trees.root"
