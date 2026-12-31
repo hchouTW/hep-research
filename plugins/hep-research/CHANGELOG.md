@@ -3,6 +3,16 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+**Corrections in hep-ml** (not signed yet):
+- `compare_model_runs.py`, scores per seed: the detectable effect belongs to `--level` now; it was that of 95% at every level. Results at the default level are the same.
+  Table and sentences name the level with its decimals (99.9%, not 100%).
+- `compare_model_runs.py`: scores that agree up to rounding are equal; before, 0.1 + 0.2 against 0.3 for every seed gave "better".
+- Constant columns: whether a column is constant no longer depends on the last digit of its value or on the processor. This concerns `set_classifier.py` (a new event with another
+  value was moved to about 1e13), `omnifold_train.py` with a network, `train_classifier.py --protected-column`, `waveform_regressor.py`, `score_systematics.py` and `correct_inputs.py`.
+- `calibration.py`: a map that changes the log-odds by rounding only is no change; before, it could be called "better" or "worse".
+
 ## 0.101.0 (2026-12-31)
 
 Minor release (PR #555, #556): ten new hep-ml scripts, 14 signed science corrections (11 S1, 3 S2; advisories SFA-2026-213 to 225) and shorter CI jobs. All checks used synthetic
