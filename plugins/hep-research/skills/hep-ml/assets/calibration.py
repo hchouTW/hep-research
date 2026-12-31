@@ -870,9 +870,12 @@ def log_odds_change(z_before, z_after, labels, weights=None, alpha=ALPHA, groups
     The sum of w (loss before - loss after), with the log-loss of signal against background, over its own spread: the noise
     that both share cancels. "better" or "worse" at a two-sided alpha / 2. "worse" also when the offset moves away from zero
     significantly (one-sided alpha / 2) and is significant after the map. "none": no significant change. "inconclusive":
-    too few entries for the test.
+    too few entries for the test. A map that moves every log-odds by at most 1e-6 (above 1: 1e-6 of its size) changes nothing: this is rounding,
+    also that of log-odds in single precision. Stored probabilities do not have this precision near 1, where their rounding is larger.
     """
     (before, y, w), (after, *_) = (_log_odds_arrays(z, labels, weights) for z in (z_before, z_after))
+    if np.all(np.abs(after - before) <= 1e-6 * np.maximum(np.abs(before), 1.0)):
+        after = before
     loss = [[np.minimum(np.logaddexp(0.0, s * z), -math.log(_EPS)) for s in (-1.0, 1.0)] for z in (before, after)]
     gain = [b - a for b, a in zip(*loss)]
     terms = w * np.where(y, *gain)

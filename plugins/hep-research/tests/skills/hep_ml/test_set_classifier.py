@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +26,35 @@ spec.loader.exec_module(sc)
 
 
 class NoTorch(unittest.TestCase):
+    def test_a_constant_feature_is_not_scaled(self):
+        """The standard deviation of equal numbers can be 1e-15; a new event with another value was then moved to 1e13."""
+        for value in (0.1, 1 / 3, 91.2, 1e5 + 0.1, 0.5):
+            sets = [np.column_stack([np.linspace(-1, 1, 10), np.full(10, value)]) for _ in range(500)]
+            stats = sc.fit_standardization(sets)
+            self.assertEqual(stats["std"][1], 1.0)
+            self.assertAlmostEqual(stats["std"][0], np.linspace(-1, 1, 10).std(), delta=1e-12)
+            moved = sc.apply_standardization([np.array([[0.0, 1.1 * value]])], stats)[0][0, 1]
+            self.assertAlmostEqual(moved / (0.1 * value), 1.0, delta=1e-6)
+
+    def test_a_spread_whose_square_underflows_is_not_stored_as_zero(self):
+        stats = sc.fit_standardization([1e-163 * np.arange(12.0).reshape(6, 2)])
+        self.assertEqual(stats["std"], [1.0, 1.0])
+
+    def test_a_stored_rounding_error_gives_a_warning(self):
+        """What releases up to 0.101.0 stored for a constant feature, with 1,000 and with 5 million rows."""
+        for std in (1.4e-17, 9e-12):
+            with self.assertWarnsRegex(UserWarning, r"features \[1\].*train again"):
+                sc.apply_standardization([np.ones((2, 2))], {"mean": [0.0, 0.1], "std": [1.0, std]})
+        with warnings.catch_warnings(record=True) as given:
+            warnings.simplefilter("always")
+            sc.apply_standardization([np.ones((2, 3))], {"mean": [0.0, 91.2, 1e5], "std": [1e-12, 1.0, 1e-3]})
+            sets = [np.column_stack([np.arange(5.0), np.full(5, 3e9)])]  # the 1 that this release stores is below 1e-9 of 3e9
+            sc.apply_standardization(sets, sc.fit_standardization(sets))
+        self.assertEqual([str(w.message) for w in given], [])
+        with self.assertWarnsRegex(UserWarning, "If it varied, subtract an offset"):  # seconds since 1970, all within one second
+            sets = [1.8e9 + np.random.default_rng(1).random((100, 1))]
+            sc.apply_standardization(sets, sc.fit_standardization(sets))
+
     def test_wrap_phi_range_and_values(self):
         x = np.linspace(-20, 20, 4001)
         w = sc.wrap_phi(x)

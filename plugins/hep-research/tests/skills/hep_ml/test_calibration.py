@@ -155,6 +155,20 @@ class Reliability(unittest.TestCase):
         cal.expected_calibration_error(t)        # still defined from the other bins
 
 
+class RoundingIsNoChange(unittest.TestCase):
+    def test_a_map_that_moves_scores_by_rounding_only(self):
+        """The paired test took changes of 1e-15 for a gain or a loss: "worse" in 100 of 100 samples with an offset, "better" for equal scores."""
+        rng = np.random.default_rng(17)
+        z = rng.normal(0, 1.5, 4000)
+        for name, scores, offset in (("offset", z, 0.3), ("equal scores", np.full(4000, 0.3), 0.0)):
+            labels = (rng.random(4000) < 1 / (1 + np.exp(offset - scores))).astype(int)
+            for moved in (scores + 1e-15, scores - 1e-15, scores * (1 + 2.3e-16), scores.astype(np.float32).astype(float)):
+                change = cal.log_odds_change(scores, moved, labels)[0]
+                self.assertEqual((change["verdict"], change["loss_pull"], change["offset_moved_away"]), ("none", None, 0.0), name)
+        labels = (rng.random(4000) < 1 / (1 + np.exp(-z))).astype(int)
+        self.assertEqual([cal.log_odds_change(z, z + shift, labels)[0]["verdict"] for shift in (0.5, -0.5)], ["worse", "worse"])  # a real change
+
+
 class Provenance(unittest.TestCase):
     def test_same_sample_refused_unless_allowed(self):
         with self.assertRaises(ValueError):

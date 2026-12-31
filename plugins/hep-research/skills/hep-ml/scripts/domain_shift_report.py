@@ -126,8 +126,10 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # importing plugin packages leaves no __pycache__ (F-10)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the plugin root
+sys.path.insert(1, str(Path(__file__).resolve().parents[1] / "assets"))
 from core.stats.statistical_toys import chi2_sf  # noqa: E402
 from core.status import add_status_argument, exit_code  # noqa: E402
+from table_reader import varying  # noqa: E402
 
 OUTCOMES = ("no-shift", "corrected", "bounded-by-nuisance", "uncorrected")
 INSTALL = "pip install 'numpy>=2.4,<3' 'scipy>=1.17,<2'"
@@ -857,7 +859,7 @@ class _Design:
     def __init__(self, X, pairs):
         import numpy as np
         self.first, self.second = (np.array([p[i] for p in pairs], dtype=int) for i in (0, 1))
-        self.centre, self.scale = X.mean(axis=0), self._scale(X.std(axis=0), np.abs(X).max(axis=0))
+        self.centre, self.scale = X.mean(axis=0), np.where(varying(X), self._scale(X.std(axis=0), np.abs(X).max(axis=0)), np.inf)
         n, total, squares = len(X), 0.0, 0.0
         for rows in _chunks(n):
             terms = self._terms(X[rows])
@@ -1082,7 +1084,7 @@ def _correlations(X, w):
     share = w / w.sum()
     centred = X - share @ X
     spread = np.sqrt(share @ centred ** 2)
-    Z = centred / np.where(spread > 1e-12 * np.abs(X).max(axis=0), spread, np.nan)
+    Z = centred / np.where(varying(X) & (spread > 1e-12 * np.abs(X).max(axis=0)), spread, np.nan)
     return (Z * share[:, None]).T @ Z, Z
 
 

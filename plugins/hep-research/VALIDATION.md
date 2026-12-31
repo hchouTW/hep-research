@@ -13444,3 +13444,155 @@ When one event has another share, the signal efficiency keeps its error (`test_o
 background efficiency of 0.15 to 0.17, against 0.02 for a given cut. The reason names this case now (`test_a_target_at_a_step_has_no_single_error`).
 
 Passing checks show software consistency, not physical validity.
+
+## SEED-DETECTABLE-EFFECT-LEVEL (2026-12-31, E6): sci-fix, compare_model_runs.py, detectable effect of scores per seed
+
+Parent `30cef29df`, fix `0deb04584`. Both columns were run with the tests of the unit's last commit; the fix column has the code of that commit too. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_against_the_noncentral_t_distribution` | independent-implementation | fail (AssertionError: 3.61449338940959 != 1.0 within 0.002 delta (2.61449338940959 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_against_the_integral_of_sympy` | symbolic | fail (AssertionError: 0.9999968373006823 != 0.8 within 0.001 delta (0.1999968373006823 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_far_out_against_the_closed_form` | check | fail (AssertionError: 0.00040031324567812234 != 1.0 within 0.002 delta (0.9995996867543219 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_detectable_effect_is_seen_with_80_percent_at_every_level` | check | fail (AssertionError: np.float64(0.99) not less than 0.88) | pass | no | E6 |
+
+- mutant (revert), `compare_model_runs.py::minimum_detectable_effect`, the effect of 95% at every level: killed by 4 test(s)
+- mutant (other), `compare_model_runs.py::_power_factor`, 70% probability instead of 80%: killed by 3 test(s)
+
+Study `docs/dev/hep-ml/lanes/fix-12/studies/level_effect.py`: share of 1,000 toys in which the reported effect is found (wanted: 80%), over the levels 0.68 to 0.999.
+
+| Seeds | before | after |
+|---|---|---|
+| 3, 5, 9 | 3% to 100% | 77% to 83% |
+| 10 to 40 | 32% to 99% | 78% to 91% |
+
+At the default level the numbers did not change (80% to 90% of the toys for 10 to 40 seeds).
+
+Not tested: scores of real trainings; arms of different length (the smaller number of seeds counts); releases 0.3.0 to 0.9.x with fewer than 10 seeds, where the bootstrap decided: their factors were not measured.
+
+Passing checks show software consistency, not physical validity.
+
+## EVENT-DETECTABLE-EFFECT-LEVEL (2026-12-31, E6): sci-fix, compare_model_runs.py, detectable effect of scores per event
+
+Parent `2b96adca9`, fix `09a47b23e`. Both columns were run with the tests of the unit's last commit; the fix column has the code of that commit too. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_against_scipy` | independent-implementation | fail (AssertionError: 0.9826207359317933 != 0.8 within 1e-06 delta (0.1826207359317933 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_against_the_integral_of_sympy` | symbolic | fail (AssertionError: 0.9826207359317931 != 0.8 within 1e-06 delta (0.18262073593179307 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_beyond_the_half_width_does_not_depend_on_the_level` | check | fail (AssertionError: 3.0061644352867707 not less than 1e-09) | pass | no | E6 |
+| `tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_detectable_effect_is_seen_with_80_percent_at_every_level` | check | fail (AssertionError: 0.06136923258356143 != 0.2 within 1e-05 delta (0.1386307674164386 difference) : 0.8) | pass | no | E6 |
+
+- mutant (revert), `compare_model_runs.py::compare_events`, the effect of 95% at every level: killed by 3 test(s)
+- mutant (other), `compare_model_runs.py::compare_events`, 70% probability instead of 80%: killed by 2 test(s)
+
+The repair is in 0.101.0 already; this section and the tests came later. One example with 27 degrees of freedom, effect in standard errors:
+
+| Level | 0.98.0, 0.99.2, 0.100.0 | 0.101.0 |
+|---|---|---|
+| 0.8 | 2.907 | 2.169 |
+| 0.95 | 2.907 | 2.907 |
+| 0.99 | 2.907 | 3.626 |
+| 0.999 | 2.907 | 4.545 |
+
+Not tested: real events; the releases between those in the table were not run.
+
+Passing checks show software consistency, not physical validity.
+
+## SEED-SCORES-EQUAL-UP-TO-ROUNDING (2026-12-31, E6): sci-fix, compare_model_runs.py, scores equal up to rounding
+
+Parent `30cef29df`, fix `0deb04584`, then `0a511b184`. Both columns were run with the tests of the unit's last commit; the fix column has the code of that commit too. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_sums_in_another_order_against_decimal_numbers` | independent-implementation | fail (AssertionError: True != False : ('0.1', '0.1', '0.4', '0')) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_scores_equal_up_to_rounding_are_equal` | check | fail (AssertionError: Tuples differ: (True, 5.551115123125783e-17, [5.551115123125783e-17, 5.551115123125783e-17]) != (False, 0, [0, 0])) | pass | no | E6 |
+
+- mutant (revert), `compare_model_runs.py::compare`, a sum in another order is a better model: killed by 2 test(s)
+- mutant (revert), `compare_model_runs.py::compare`, best of n of equal arms from the rounded scores: killed by 1 test(s)
+
+With 0.3 against 0.1 + 0.2 for every seed the verdict was "the variant is better"; now the arms are equal.
+
+Not tested: real differences below 1e-12 of the score, which are lost by construction.
+
+Passing checks show software consistency, not physical validity.
+
+## CONSTANT-COLUMN-LAST-DIGIT (2026-12-31, E6): sci-fix, constant columns
+
+Parent `3a4d02f8a`, fix `002f9b50c`, then `0a511b184`. Both columns were run with the tests of the unit's last commit; the fix column has the code of that commit too. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_against_the_scaler_of_scikit_learn` | independent-implementation | fail (AssertionError) | pass | no | E6 |
+| `tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_every_column_of_a_finite_list_against_exact_fractions` | exhaustive | fail (AssertionError) | pass | no | E6 |
+| `tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeatures::test_order_repetition_and_unit_of_the_rows` | check | fail (AssertionError) | pass | no | E6 |
+| `tests/skills/hep_ml/test_set_classifier.py::NoTorch::test_a_constant_feature_is_not_scaled` | check | fail (AssertionError: 9.034439862887211e-15 != 1.0) | pass | no | E6 |
+| `tests/skills/hep_ml/test_omnifold_train.py::BackendTests::test_a_constant_feature_is_not_scaled` | check | fail (AssertionError: np.float64(3.5388358909926865e-15) != 1.0) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_classifier_tasks.py::RefusalTests::test_a_constant_protected_column_is_refused_whatever_its_last_digit` | check | fail (AssertionError: 0 != 2 : WARNING: about 63 background events per batch: the DisCo penalty needs several hundred, and batches with fewer than 32 get no penalty a) | pass | no | E6 |
+| `tests/skills/hep_ml/test_waveform_regressor.py::RefusalTests::test_constant_waveforms_are_refused_whatever_their_last_digit` | check | fail (AssertionError: InputError not raised) | pass | no | E6 |
+| `tests/skills/hep_ml/test_score_systematics.py::ConstantScores::test_equal_scores_have_no_correlation` | check | fail (AssertionError: Lists differ: ['scale, background: declared independent,[153 chars]rge'] != []) | pass | no | E6 |
+| `tests/skills/hep_ml/test_correct_inputs.py::ChainTests::test_a_constant_condition_has_one_scale_whatever_its_last_digit` | check | fail (AssertionError: 1.416922135177856e-14 != 1.0) | pass | no | E6 |
+
+- mutant (revert), `set_classifier.py::fit_standardization`, the standard deviation decides: killed by 4 test(s)
+- mutant (other), `table_reader.py::varying`, a variation of one part in a million is none: killed by 1 test(s)
+
+A constant of 0.1, 1/3, 91.2 or 100000.1 in 1,000 or 5,000 particles had a stored spread of 1e-14 of its value: a new particle with 1.1 times the value became 1e12 to 2e13. With 0.5 it became 0.05.
+
+Not tested: stored models of real analyses; other processors than those of the login and compute nodes. `table_reader.varying` is new, so its own test has no result on the parent.
+
+Passing checks show software consistency, not physical validity.
+
+## CONSTANT-COLUMN-MANY-ROWS (2026-12-31, E6): sci-fix, constant features of large tables
+
+Parent `184bb0e8a`, fix `215d2e555`. Both columns were run with the tests of the unit's last commit; the fix column has the code of that commit too. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_against_the_scaler_of_scikit_learn` | independent-implementation | fail (AssertionError: False != np.True_) | pass | no | E6 |
+| `tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_every_pair_of_values_against_exact_fractions` | exhaustive | fail (AssertionError: False != True) | pass | no | E6 |
+| `tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_a_constant_is_refused_in_every_form` | check | fail (AssertionError: InputError not raised) | pass | no | E6 |
+| `tests/skills/hep_ml/test_generative_report.py::DistanceTests::test_a_constant_feature_of_a_large_table_is_left_out` | check | fail (AssertionError: 2 != 1) | pass | no | E6 |
+| `tests/skills/hep_ml/test_domain_shift_verdict.py::ConstantFeatureOfALargeTable::test_it_changes_no_digit` | check | fail (AssertionError: {'sta[83 chars]46454058127, 'auc_se': 0.0005890947360392355, [534 chars]': 1} != {'sta[83 chars]46454171647, 'auc_se': 0.0005890947360439701, [5) | pass | no | E6 |
+
+- mutant (revert), `training_data.py::fit_standardization`, the limit of 1e-12 alone: killed by 3 test(s)
+- mutant (revert), `generative_report.py::distances`, the limit of 1e-12 alone: killed by 1 test(s)
+- mutant (revert), `domain_shift_report.py::_Design`, the limit of 1e-12 alone: killed by 1 test(s)
+- mutant (revert), `domain_shift_report.py::_correlations`, the limit of 1e-12 alone: killed by 1 test(s)
+
+Trainer, two features, one of them constant, standardised value of a new event, before:
+
+| Rows | Constant | 1.1 times the constant | the constant in single precision |
+|---|---|---|---|
+| 100,000 | 100000.1 | 5.3e10 | 8.3e3 |
+| 150,000 | 91.2 | 4.4e10 | 1.5e4 |
+| 1,000,000 | 0.1 | 7.5e9 | 1.1e3 |
+| 1,000,000 | 91.2 | 5.4e9 | 1.8e3 |
+
+All of them are refused now. `generative_report.py`, a million rows: the Frechet distance to a copy with the constant in single precision was 3e6 and is 2e-6. Of 300 random tables 282 have the same standardisation byte by byte; the other 18 have
+a constant column in single precision and are refused now. 40 random pairs of samples give the same numbers in `generative_report.py`, `domain_shift_report.py` and the detector-level tests of `omnifold_train.py`.
+
+Not tested: a complete training with a large table (the functions were run, not the script); stored models of real analyses; constants other than those in the tests; other processors.
+
+Passing checks show software consistency, not physical validity.
+
+## CONSTANT-FEATURE-DETECTOR-TESTS (2026-12-31, E6): sci-fix, omnifold_train.py, constant features
+
+Parent `215d2e555`, fix `439170bab`, then `5a9a232f3`. Both columns were run with the tests of the unit's last commit; the fix column has the code of that commit too. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_does_not_tell_two_samples_apart` | independent-implementation | fail (AssertionError: False != np.True_) | pass | no | E6 |
+| `tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_never_moves` | check | fail (AssertionError: 15 != 0) | pass | no | E6 |
+| `tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_units_and_a_feature_that_is_constant_in_one_sample` | check | fail (AssertionError: 3 != 0 : {'status': 'incomplete', 'status_label': 'synthetic', 'verdict': 'inconclusive', 'ok_covers': 'means and yield after the last iteration) | pass | no | E6 |
+| `tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_two_different_constants_always_fail` | check | fail (AssertionError: False != True : [{'test': 'the mean of r0', 'difference': -0.07085744909892044, 'error': 0.03453511601186817, 'probability': 0.04019389490405836) | pass | no | E6 |
+
+- mutant (revert), `omnifold_train.py::detector_tests`, the mean and the width of a constant are tested: killed by 1 test(s)
+- mutant (revert), `omnifold_train.py::convergence`, the change of a constant in its widths: killed by 1 test(s)
+- mutant (other), `omnifold_train.py::detector_tests`, two different constants are not tested: killed by 1 test(s)
+
+Five constants, 20,000 weighted against 5,000 events: the mean of the constant was 60 to 110 errors apart; now equal constants are not tested. Two different constants always fail; before, 13 of 120 pairs of samples passed the tests, when the error of the mean was exactly 0. The whole runs tried with such pairs were inconclusive by other checks. In 50 of 1,500 toys a constant particle-level feature was named as not
+converged, now in none. A complete run of the script with the constant 0.1 ended with exit code 3 before and 0 now.
+
+Not tested: a sample with subtracted or added background that has a constant feature; samples of a real analysis.
+
+Passing checks show software consistency, not physical validity.

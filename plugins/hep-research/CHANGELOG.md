@@ -18,6 +18,25 @@ Software checks establish contract consistency only, not physical validity.
   0. A cell starts with its own event now, takes the largest weights of its point first, and leaves out events of weight 0 there, also below `--resample-max-cell`. Train again when `n_negative` was above 0. Samples without equal events do not change.
 - **sci-fix** `train_bdt.py`, working points: when the same share of the rows of every signal event passes, `background_efficiency_uncertainty_chosen_cut` was null for most numbers of rows per event (3, 7) and right for others (2).
 - **feat** `train_bdt.py`, regression: a warning when the choice of the hyperparameter point by the signed RMSE is noisy (fewer than 100 effective validation events).
+- **sci-fix** `compare_model_runs.py`, scores per seed: the detectable effect belongs to `--level` now; it was that of 95% at every level. Results at the default level are the same.
+  Table and sentences name the level with its decimals (99.9%, not 100%).
+- **sci-fix** `compare_model_runs.py`, scores per event: the same fault was in 0.98.0 to 0.100.0. It was repaired in 0.101.0 without a word in its notes; this line and a ledger entry make up for it.
+  Repeat a comparison at another level than 0.95 that was made with these releases, if its detectable effect was used.
+- **sci-fix** `compare_model_runs.py`: scores that agree up to rounding are equal; before, 0.1 + 0.2 against 0.3 for every seed gave "better".
+  Their best-of-N difference is 0 too.
+- **sci-fix** Constant columns: whether a column is constant no longer depends on the last digit of its value or on the processor. This concerns `set_classifier.py` (a new event with another
+  value was moved to 1e9 or more), `omnifold_train.py` with a network, `train_classifier.py --protected-column`, `waveform_regressor.py`, `score_systematics.py` and `correct_inputs.py`.
+  A saved set model is affected when a `std` in its `standardization` is below about 1e-9 of the `mean` (1e-14 for 1,000 particles, more for many) and not exactly 1, and the feature was constant.
+  Train it again; another `std` alone does not repair it. `apply_standardization` warns about such a file. If the feature varied, subtract an offset from its values before the training.
+- **sci-fix** `train_classifier.py` refuses every constant feature now. From about 100,000 training rows on it took some for varying ones (100000.1 with 100,000 rows, 91.2 with 150,000, 0.1 with a million)
+  and divided them by a rounding error, so a new event with another value was moved by 1e9 or more. `inference.py` names such features of a stored model: remove them and train again.
+- **sci-fix** `generative_report.py`: the Frechet and kernel distances leave out constant features of large tables too; a copy of the constant in single precision was millions of widths away. The verdict does
+  not use the distances. `domain_shift_report.py` follows the same rule (the AUC changes in the tenth digit at most), and `waveform_regressor.py` refuses a constant target of many pulses.
+- **sci-fix** `omnifold_train.py`: a detector-level feature with one value in both samples no longer fails the tests at detector level, which ended the run as `inconclusive` for all five constants tried, and a
+  constant particle-level feature is no longer named as not converged. Repeat a run that was inconclusive for such a feature.
+  Two different constants always fail those tests now; some pairs passed them, but in the runs tried other checks ended the run.
+- `calibration.py` (0.101.0): a map that moves every log-odds by at most 1e-6 (above 1: 1e-6 of its size) is no change; before, the paired test could call rounding "better" or "worse".
+  This was seen in the function, not in a run of the script. Stored probabilities near 1 are rounded more coarsely and can still differ.
 
 **Tests and CI:**
 - The `ledger-evidence` job of `statistics-validation` installs and requires pyarrow 27.0.0, which two oracle tests of BDT-PARQUET-PART-TYPES need (the job

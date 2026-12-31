@@ -31,7 +31,7 @@ Found before the release of 0.98.0; the state at FIX-9 (3c3d8e88f) comes from a 
 | 4 | Ordinary events in single precision are flagged as outside | Repaired by fix-10 (SURROGATE-DOMAIN-ROUNDING). Left: false alarms in tables without column types when a relation joins single and double precision; all limits in `lanes/fix-10/follow-ups.md` |
 | 5 | Features with few values are flagged when they are checked one by one | Repaired by fix-10 (the same entry). Left: values that are no short decimals (1/3), trained in single and checked in double precision, are still flagged |
 | 6 | Few groups give an IndexError in the domain check | Repaired by fix-10 (SURROGATE-DOMAIN-FEW-GROUPS). Left: with too few groups there is no distance check, only the check of the ranges in `train_classifier.py`, with a warning |
-| 7 | The detectable effect of `compare_model_runs.py` ignores `--level` | Half repaired: right for scores per event, open for scores per seed (found in 95%, 83%, 65% and 45% at levels 0.8, 0.95, 0.99 and 0.999) |
+| 7 | The detectable effect of `compare_model_runs.py` ignores `--level` | Repaired by fix-12 (SEED-DETECTABLE-EFFECT-LEVEL; for scores per event in 0.101.0, EVENT-DETECTABLE-EFFECT-LEVEL). Left: with 10 to 30 seeds the effect is up to 16% too large at every level, because the default numbers were kept |
 
 ### After the merge (T10)
 

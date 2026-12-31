@@ -629,7 +629,7 @@ def within(sums, n, chosen):
 def distances(X_r, X_g, groups_r, groups_g, scale_kind: str, rng) -> dict:
     """Frechet and kernel distance with errors and floors, or the reason why there is none."""
     centre, spread = X_r.mean(axis=0), X_r.std(axis=0)
-    varies = spread > 1e-12 * np.abs(X_r).max(axis=0)
+    varies = table_reader.varying(X_r) & (spread > 1e-12 * np.abs(X_r).max(axis=0))
     if scale_kind == "reference-max":
         centre, spread = np.zeros(X_r.shape[1]), np.abs(X_r).max(axis=0)
     elif scale_kind == "none":

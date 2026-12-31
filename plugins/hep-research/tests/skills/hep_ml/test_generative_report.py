@@ -136,6 +136,20 @@ class DistanceTests(unittest.TestCase):
         self.assertGreater(plain.mean() - exact, limit)
         self.assertLess(abs(np.mean([f["error"] for f in found]) / estimates.std() - 1), 0.4)
 
+    def test_a_constant_feature_of_a_large_table_is_left_out(self):
+        """From about 100,000 rows on the rounding of a standard deviation is above 1e-12 of the value. A constant was then divided by it, and its copy in
+        single precision was 3e6 away. The distances are those without this feature."""
+        rng, rows = np.random.default_rng(12), 1_000_000
+        full, fast = rng.normal(size=(rows, 1)), rng.normal(size=(5000, 1))
+        alone = report.distances(full, fast, None, None, "reference-sd", np.random.default_rng(1))
+        for value in (91.2, 1e5 + 0.1):
+            for copy in (value, float(np.float32(value))):
+                both = [np.column_stack([x, np.full(len(x), v)]) for x, v in ((full, value), (fast, copy))]
+                found = report.distances(*both, None, None, "reference-sd", np.random.default_rng(1))
+                self.assertEqual(found["features"], 1)
+                for kind, delta in (("frechet", 1e-9), ("kernel", 1e-9)):
+                    self.assertAlmostEqual(found[kind]["estimate"], alone[kind]["estimate"], delta=delta)
+
     def test_kernel_distance_of_equal_laws_is_zero_on_average(self):
         rng = np.random.default_rng(8)
         found = [report.distances(rng.normal(size=(200, 2)), rng.normal(size=(200, 2)), None, None, "none", rng)["kernel"]["estimate"] for _ in range(40)]

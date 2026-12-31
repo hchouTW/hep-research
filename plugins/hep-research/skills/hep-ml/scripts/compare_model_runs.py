@@ -25,7 +25,7 @@ trainings fail) a 95% interval covered the true difference in 90 to 93% of the t
 nearly all misses favour that arm: a stable baseline and an unstable variant of equal mean
 AUC gave a false "better" in 8% of the toys instead of 2.5%. Look at the score of each seed.
 Train further or use 20 seeds (about 94%); 10 did not repair it. The detectable effect is the true difference that the interval of --level
-shows with 80% probability.
+shows with 80% probability (seed scores: up to 91% from 10 to 30 seeds, where the value is a little too large).
 Without a verdict (too few groups, no spread) the status is "incomplete", exit 3.
 
 Seed scores alone (a runs file, or --baseline and --variant): the interval covers the
@@ -64,6 +64,7 @@ if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_p
         _guard()
 
 import argparse
+import functools
 import json
 import math
 import random
@@ -73,6 +74,8 @@ import sys
 DEFAULT_RESAMPLES = 20000
 DEFAULT_EVENT_RESAMPLES = 2000  # scatter of the bootstrap standard error: about 1.6%
 MAX_UNDEFINED_RESAMPLES = 0.01  # share of resamples without a defined metric (a class or its weight missing)
+# Scores that agree to this part of their size are equal: the last digit of a sum depends on its order and on the processor.
+ROUNDING = 1e-12
 # z(0.975) + z(0.80): the two-sided 5% / 80% power constant for a mean difference.
 # Valid for large n; with few seeds the t distribution needs a larger factor.
 POWER_CONSTANT = 2.80
@@ -129,13 +132,6 @@ def bootstrap_interval(samples, level=0.95, resamples=DEFAULT_RESAMPLES, seed=0)
     low = means[max(0, int(math.floor(tail * resamples)) - 1)]
     high = means[min(resamples - 1, int(math.ceil((1.0 - tail) * resamples)) - 1)]
     return low, high
-
-
-def minimum_detectable_effect(stdev, n):
-    """Smallest mean difference detectable at 5% two-sided with 80% power (seed scores; compare_events follows its level)."""
-    if n < 2:
-        raise ValueError("need at least two observations")
-    return T_POWER_FACTOR.get(n, POWER_CONSTANT) * stdev / math.sqrt(n)
 
 
 SMALL_SAMPLE = 10  # below this many seeds the percentile bootstrap undercovers; an exact test decides instead
@@ -209,6 +205,62 @@ def student_t_quantile(p, df):
     return 0.5 * (lo + hi)
 
 
+def _chance_to_exclude_zero(effect, critical, df):
+    """P(|Z + effect| > critical * s), Z normal and s^2 = chi^2 / df; df None: s = 1. The mean over Z of the chi-square distribution function."""
+    normal = statistics.NormalDist()
+    if df is None:
+        return normal.cdf(effect - critical) + normal.cdf(-effect - critical)
+    if critical == 0:
+        return 1.0
+    total = 0.0
+    for step in range(-160, 161):
+        z = step / 20
+        x = 0.5 * df * ((effect + z) / critical) ** 2
+        if x > 40 + 2 * df:
+            inside = 1.0
+        elif x == 0:
+            inside = 0.0
+        else:  # the series of the lower incomplete gamma function
+            shape = 0.5 * df
+            term = series = math.exp(shape * math.log(x) - x - math.lgamma(shape + 1))
+            while term > 1e-13 * series:
+                shape += 1
+                term *= x / shape
+                series += term
+            inside = min(series, 1.0)
+        total += normal.pdf(z) / 20 * inside
+    return total
+
+
+@functools.lru_cache(maxsize=256)
+def _power_factor(n, level):
+    """Effect in standard errors that an interval of this level from n seeds shows with 80% probability. Below SMALL_SAMPLE seeds the
+    interval is Student's; the bootstrap interval is a normal one with the spread of n values around their own mean."""
+    tail = (1.0 - level) / 2.0
+    if n < SMALL_SAMPLE:
+        critical, df = -student_t_quantile(tail, n - 1), n - 1
+    else:
+        critical, df = -statistics.NormalDist().inv_cdf(tail) * math.sqrt((n - 1) / n), n - 1 if n in T_POWER_FACTOR else None
+    low, high = 0.0, 1.0
+    while _chance_to_exclude_zero(high, critical, df) < 0.8:
+        low, high = high, 2.0 * high
+    for _ in range(40):
+        middle = 0.5 * (low + high)
+        low, high = (middle, high) if _chance_to_exclude_zero(middle, critical, df) < 0.8 else (low, middle)
+    return 0.5 * (low + high)
+
+
+def minimum_detectable_effect(stdev, n, level=0.95):
+    """Smallest mean difference that the interval of this level shows with 80% probability (seed scores). The factor of the table,
+    which is that of 95%, times the ratio of the factors of the two levels."""
+    if n < 2:
+        raise ValueError("need at least two observations")
+    effect = T_POWER_FACTOR.get(n, POWER_CONSTANT) * stdev / math.sqrt(n)
+    if level == 0.95 or effect == 0:
+        return effect
+    return effect * _power_factor(n, level) / _power_factor(n, 0.95)
+
+
 def permutation_p_value(baseline, variant, paired, sign):
     """Exact two-sided permutation p-value of the mean difference: all sign flips of the paired differences, or all
     reassignments of the pooled scores to the two arms."""
@@ -263,12 +315,12 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
         mean_difference = statistics.fmean(differences)
         difference_stdev = statistics.stdev(differences)
         low, high = bootstrap_interval(differences, level, resamples, seed)
-        detectable = minimum_detectable_effect(difference_stdev, len(differences))
+        detectable = minimum_detectable_effect(difference_stdev, len(differences), level)
     else:
         mean_difference = sign * (variant_summary["mean"] - baseline_summary["mean"])
         difference_stdev = math.hypot(baseline_summary["stdev"], variant_summary["stdev"])
         detectable = minimum_detectable_effect(
-            difference_stdev, min(len(baseline), len(variant)))
+            difference_stdev, min(len(baseline), len(variant)), level)
 
     best = "min" if lower_is_better else "max"
     noise_floor = max(baseline_summary["spread"], variant_summary["spread"])
@@ -288,10 +340,11 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
             df = (vb + vv) ** 2 / ((vb ** 2 / (len(baseline) - 1) if vb else 0) + (vv ** 2 / (len(variant) - 1) if vv else 0)
                                    or 1.0)
         t_crit = student_t_quantile(1.0 - (1.0 - level) / 2.0, df) if se > 0 else 0.0
-        low, high = mean_difference - t_crit * se, mean_difference + t_crit * se
-        significant = (low > 0.0) or (high < 0.0)  # the t test decides; the permutation p-value is reported beside it
-    else:
-        significant = (low > 0.0) or (high < 0.0)
+        low, high = mean_difference - t_crit * se, mean_difference + t_crit * se  # decides; the p-value is reported beside it
+    best_difference = sign * (variant_summary[best] - baseline_summary[best])
+    if max(abs(low), abs(high)) <= ROUNDING * max(map(abs, baseline + variant)):  # the arms are equal
+        mean_difference = low = high = best_difference = 0.0
+    significant = (low > 0.0) or (high < 0.0)
 
     return {
         "comparison_kind": "seed-scores",
@@ -309,7 +362,7 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
         "seed_noise_floor": noise_floor,
         "exceeds_noise_floor": abs(mean_difference) > noise_floor,
         "minimum_detectable_effect": detectable,
-        "best_of_n_difference": sign * (variant_summary[best] - baseline_summary[best]),
+        "best_of_n_difference": best_difference,
         "uncertainty": {
             "test_sample_variance": None,  # unknown: seed scores do not carry it
             "seed_variance": (difference_stdev ** 2 / len(differences) if paired else
@@ -548,7 +601,7 @@ def compare_events(baseline, variant, metric="auc", level=0.95, resamples=DEFAUL
     total = seed_variance + test_variance
     if not math.isfinite(total):
         raise ValueError(f"the variance of {metric} is not finite")
-    rounding = 1e-12 * max(map(abs, scores_b + scores_v))
+    rounding = ROUNDING * max(map(abs, scores_b + scores_v))
     if math.sqrt(total) > rounding:
         shares = [(v / total, d) for v, d in parts]
         dof = 1.0 / sum(share ** 2 / d for share, d in shares)
@@ -628,7 +681,7 @@ def verdict(result):
     lines = []
     direction = "better" if result["mean_difference"] > 0 else "worse"
     if result["interval_excludes_zero"]:
-        lines.append(f"seed-difference-only: the {result['level'] * 100:.0f}% interval over the seeds excludes zero, "
+        lines.append(f"seed-difference-only: the {result['level'] * 100:g}% interval over the seeds excludes zero, "
                      f"so the variant is {direction} on this test sample. The chance of the finite test sample is "
                      "not in this interval; per-event scores (--baseline-events, --variant-events) are needed to "
                      f"say that the model is {direction}.")
@@ -644,9 +697,9 @@ def verdict(result):
             lines.append("But the mean difference is smaller than the seed spread of an "
                          "individual arm - report the distribution, not the mean alone.")
     else:
-        lines.append(f"Not supported: the {result['level'] * 100:.0f}% interval on the "
+        lines.append(f"Not supported: the {result['level'] * 100:g}% interval on the "
                      "difference includes zero. This is consistent with seed noise.")
-        lines.append(f"With this many seeds the smallest reliably detectable effect is "
+        lines.append(f"With this many seeds the smallest effect that a {result['level'] * 100:g}% interval reliably shows is "
                      f"{result['minimum_detectable_effect']:.4g}; observed difference is "
                      f"{result['mean_difference']:.4g}.")
     if abs(result["best_of_n_difference"]) > abs(result["mean_difference"]) * 1.5:
@@ -656,8 +709,8 @@ def verdict(result):
 
 
 def _format(result, lines):
-    per_event = result["comparison_kind"] == "per-event"  # the detectable effect of seed scores is always that of 5%
-    size = f"{100 * (1 - result['level']) if per_event else 5:g}"
+    per_event = result["comparison_kind"] == "per-event"
+    size = f"{100 * (1 - result['level']):g}"
     out = [
         f"{'Arm':<10} {'n':>3} {'mean':>12} {'stdev':>12} {'spread':>12}",
         f"{'baseline':<10} {result['baseline']['n']:>3} "
@@ -669,7 +722,7 @@ def _format(result, lines):
         "",
         f"Comparison:        {'paired' if result['paired'] else 'unpaired'}",
         f"Mean difference:   {result['mean_difference']:.6g}",
-        f"{result['level'] * 100:{'g' if per_event else '.0f'}}% interval:     "
+        f"{result['level'] * 100:g}% interval:     "
         f"[{result['interval'][0]:.6g}, {result['interval'][1]:.6g}]",
         f"Seed noise floor:  {result['seed_noise_floor']:.6g}",
         f"Detectable effect: {result['minimum_detectable_effect']:.6g}  "
