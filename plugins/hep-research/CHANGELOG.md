@@ -19,6 +19,7 @@ them. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged
   failures, changes, checks), from which a report can be written later.
 - hep-authoring: `check_manuscript.py --structure` reads numbers with thousands separators (`20,062`, `20{,}062`, `20\,062`, thin spaces) as one number.
   Before, 20,062 was read as 20 and 62: a number of the abstract or conclusions could be reported as missing in the body, or a missing one overlooked.
+  Numbers directly after a LaTeX command (`\pm0.31`, `\sim142`) are now checked too, so an unchanged manuscript can get new findings.
 
 ## 0.99.2 (2026-12-30)
 
