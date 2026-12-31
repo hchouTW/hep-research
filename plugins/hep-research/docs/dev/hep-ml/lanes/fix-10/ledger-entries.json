@@ -11,14 +11,10 @@
    "severity": "S2",
    "evidence_tests": [
     "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_broken_sum_against_exact_arithmetic",
-    "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_record_of_train_bdt_keeps_its_limits",
     "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_threshold_from_another_processor",
-    "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_double_precision_keeps_a_strict_relation",
     "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_every_combination_of_few_values_alone_and_together",
     "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_models_of_earlier_versions",
-    "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_rounding_does_not_hide_a_far_event",
     "tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_single_precision_changes_no_verdict_of_an_exact_relation",
-    "tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_two_change_nothing",
     "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_single_precision_events_of_a_model_trained_in_double"
    ],
    "oracle_kinds": [
@@ -279,8 +275,7 @@
    },
    "severity": "S4",
    "evidence_tests": [
-    "tests/skills/hep_ml/test_check_surrogate_domain.py::FewGroups::test_the_message_says_what_is_needed",
-    "tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_too_few_groups_for_a_domain_model"
+    "tests/skills/hep_ml/test_check_surrogate_domain.py::FewGroups::test_the_message_says_what_is_needed"
    ],
    "oracle_kinds": [
     "behavioral"
