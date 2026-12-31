@@ -13148,3 +13148,28 @@ a spread of z 1.4 times that of the reference (19% of redrawn tests passed for s
 - The times and memory at 1,000,000 events and more are single measurements.
 
 Passing checks show software consistency, not physical validity.
+
+## 0.101.0 release check (2026-12-31, Slurm and login node)
+
+Release commit `4bce2a4b` on the branch of the hep-ml task, which holds main `fdc1534e` (0.100.0 and PR #554). Minor release:
+- the hep-ml work (entry HEP-ML-STRENGTHENING) with 14 ledger entries, signed by the maintainer on 2026-12-31. Thirteen name this release; BDT-ROOT-ENTRIES-BEYOND-TREE names 0.99.2, which
+  has its fix. This closes the point that the release checks of 0.99.2 and 0.100.0 left open;
+- advisories SFA-2026-213 to 225; all but 216 get this release as the fixed one;
+- new versions of five naming rules, faster checks, and CI jobs in more parts;
+- contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+What the release commits add: version 0.101.0 in 15 files; a CHANGELOG `0.101.0` section made from the former `Unreleased` entries, with a summary; the release in the ledger entries and
+advisories; the manifest window of the plugin's `.gitattributes` moves by one release. No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| rehearsal of the public checks at `c38d90843` and, for the backends, `6eb73b199`, Slurm (section "Final gates after the merge with `main`" of HEP-ML-STRENGTHENING) | pass |
+| ledger and advisory tests on the release edits, login node | pass |
+| static checks and all of `tests/tools` on the final head, this section and the manifest included | required to pass before the pull request |
+| CI on the release pull request at its final head | required to pass before the merge |
+| CI on main after that merge | required to pass before the tag |
+
+Not run: the GPU tests. `docs/maintenance.md` asks for them before a release that changes the GPU paths of hep-ml, and this release changes the network trainer, `inference.py` and `calibration.py`.
+The GPU results in the capability matrix stay those of TORCH-GPU-RUN, made with the earlier code. The other gaps are listed in HEP-ML-STRENGTHENING, "Not run".
+
+Passing checks show software consistency, not physical validity.
