@@ -34,8 +34,8 @@ class OptionalSelection(unittest.TestCase):
         mods = ["tests.a.test_x", "tests.a.test_y", "tests.b.test_z"]
         skip_x = "test_fit (tests.a.test_x.Fit.test_fit): pyhf not installed"
         skip_slow = "test_slow (tests.b.test_z.Slow.test_slow): slow: set HEP_SLOW_TESTS=1"
-        record(self.d / "req1", mods[:2], [skip_x], shard="1/2")
-        record(self.d / "req2", mods[2:], [skip_slow], shard="2/2")
+        record(self.d / "req1", mods[:2], [skip_x], shard="1/2", pool=mods)
+        record(self.d / "req2", mods[2:], [skip_slow], shard="2/2", pool=mods)
         record(self.d / "opt", mods, [skip_slow])  # pyhf unlocks test_fit; the slow test stays skipped
         self.req = [self.d / "req1", self.d / "req2"]
 
@@ -62,6 +62,21 @@ class OptionalSelection(unittest.TestCase):
         code, rep = run("generate", "--required", *self.req, "--optional", f"pyhf={self.d / 'sel-run'}")
         self.assertEqual(code, 2, rep)
         self.assertIn("full run", rep["error"])
+
+    def test_a_missing_required_shard_is_refused(self):
+        # without the shard that holds test_x nothing looks unlocked, so verify would pass
+        sel = self.d / "sel.json"
+        sel.write_text(json.dumps({"extras": {"pyhf": ["tests.a.test_y"]}}))
+        code, rep = run("verify", "--required", self.d / "req2", "--optional", f"pyhf={self.d / 'opt'}", "--selection", sel)
+        self.assertEqual(code, 2, rep)
+        self.assertIn("required run must be a full run", rep["error"])
+
+    def test_an_extra_without_a_record_is_refused(self):
+        sel = self.d / "sel.json"
+        sel.write_text(json.dumps({"extras": {"pyhf": ["tests.a.test_x"], "ROOT": []}}))
+        code, rep = run("verify", "--required", *self.req, "--optional", f"pyhf={self.d / 'opt'}", "--selection", sel)
+        self.assertEqual(code, 2, rep)
+        self.assertIn("['ROOT']", rep["error"])
 
     def verify_shards(self, *shards):
         """shards: (name of the folder, modules, skipped, shard, keyword arguments of record)."""

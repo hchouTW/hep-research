@@ -61,23 +61,23 @@ def module_of(tid: str) -> str:
     return ".".join(parts[:-2]) if len(parts) > 2 and parts[-1] == tid.split(" ", 1)[0] else ".".join(parts[:-1])
 
 
-def full_run_modules(records: list[dict]) -> set[str]:
-    """The modules of a full optional run: one unsharded record, or every shard of one split. Anything else (a selective
+def full_run_modules(records: list[dict], run: str = "optional run") -> set[str]:
+    """The modules of a full run (of an extra, or of the required jobs): one unsharded record, or every shard of one split. Anything else (a selective
     run, a shard missing or present twice, shards of different plans, a module in none or in two) is refused."""
     plans = [u.get("plan") or {} for u in records]
     if any(p.get("extra") for p in plans):
-        raise InputError("the optional run must be a full run (no --extra)")
+        raise InputError(f"the {run} must be a full run (no --extra)")
     shards = sorted(str(p.get("shard", "1/1")) for p in plans)
     if shards != sorted(f"{k}/{len(plans)}" for k in range(1, len(plans) + 1)):
-        raise InputError(f"the optional run must be a full run: one record, or each shard once; found shards {shards}")
+        raise InputError(f"the {run} must be a full run: one record, or each shard once; found shards {shards}")
     ran = [r["module"] for u in records for r in u["modules"]]
     if len(records) > 1:
         whole = plans[0].get("all_modules") or []
         if any(p.get("all_modules") != whole or p.get("timings_sha256") != plans[0].get("timings_sha256") for p in plans):
-            raise InputError("the shards of the optional run were planned from different module lists or timings")
+            raise InputError(f"the shards of the {run} were planned from different module lists or timings")
         if sorted(ran) != sorted(whole):
             lost, twice = sorted(set(whole) - set(ran)), sorted({m for m in ran if ran.count(m) > 1})
-            raise InputError(f"the shards of the optional run are not a full run: not run {lost}, run twice {twice}")
+            raise InputError(f"the shards of the {run} are not a full run: not run {lost}, run twice {twice}")
     return set(ran)
 
 
@@ -120,8 +120,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     try:
         required = [u for d in args.required for u in unit_records(d)]
-        if any((u.get("plan") or {}).get("extra") for u in required):
-            raise InputError("a --required record was run with --extra")
+        full_run_modules(required, "required run")  # a test only a missing shard skipped would look not unlocked
         found = {name: unlocked(required, [u for d in folders for u in unit_records(d)])
                  for name, folders in parse_optional(args.optional).items()}
         if args.cmd == "generate":
@@ -133,6 +132,9 @@ def main(argv=None) -> int:
             print(json.dumps({"status": "ok", "extras": {k: len(v) for k, v in doc["extras"].items()}}, indent=1))
             return 0
         listed = json.loads(args.selection.read_text(encoding="utf-8")).get("extras", {})
+        absent = sorted(set(listed) - set(found))
+        if absent:
+            raise InputError(f"no --optional run of the listed extras {absent}")
     except (InputError, OSError, ValueError) as exc:
         print(json.dumps({"status": "rejected", "error": str(exc)}, indent=1))
         return 2

@@ -96,8 +96,16 @@ def test_modules() -> list[str]:
 
 
 def load_timings(path: Path = TIMINGS) -> dict[str, float]:
+    """Seconds per test module; with HEP_SLOW_TESTS=1 those of the slow tier for the modules that have one, and with
+    HEP_TIMINGS_EXTRA=NAME (an optional CI extra) those with the backends installed for the modules the extra unlocks."""
     try:
-        return {k: float(v) for k, v in json.loads(path.read_text(encoding="utf-8"))["seconds"].items()}
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        slow = doc.get("slow_seconds", {}) if os.environ.get("HEP_SLOW_TESTS") == "1" else {}
+        unlocked = doc.get("backend_seconds", {}) if os.environ.get("HEP_TIMINGS_EXTRA") else {}
+        if unlocked:
+            extras = json.loads(OPTIONAL_MODULES.read_text(encoding="utf-8"))["extras"]
+            unlocked = {m: unlocked[m] for m in extras.get(os.environ["HEP_TIMINGS_EXTRA"], []) if m in unlocked}
+        return {k: float(v) for k, v in {**doc["seconds"], **unlocked, **slow}.items()}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return {}
 
@@ -448,7 +456,7 @@ def main(argv=None) -> int:
                    codex_load() if not opts.no_cli else {"name": "codex-plugin-load", "status": "skip", "reason": "--no-cli"}]
     if opts.write_timings and units:
         old = json.loads(TIMINGS.read_text(encoding="utf-8")) if TIMINGS.is_file() else {}
-        record = {"note": old.get("note", ""),
+        record = {**old, "note": old.get("note", ""),
                   "source": f"run_all_checks.py --jobs {opts.jobs} on {platform.platform()}, Python {platform.python_version()}",
                   "seconds": {r["module"]: r["seconds"] for r in sorted(units[0]["modules"], key=lambda r: r["module"])}}
         opts.write_timings.parent.mkdir(parents=True, exist_ok=True)
