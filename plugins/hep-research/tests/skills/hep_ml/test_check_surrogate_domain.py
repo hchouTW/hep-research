@@ -559,6 +559,11 @@ class RoundingOfTheQueries(unittest.TestCase):
         found = {name: (np.array(model.classify(events, stored)[0]) != "inside").mean() for name, stored in (("double", ["float64"] * 3), ("whole", ["int64"] * 3), ("text", None))}
         self.assertGreater(min(found["double"], found["whole"]), 0.99, found)
         self.assertLess(found["text"], 0.9, found)  # the stated limit of the guess
+        first, second = 8_000_000 + rng.integers(-3000, 3000, (2, 3000))  # counts that single precision holds, with a sum that is wrong by one
+        counts = np.column_stack([first, second, first + second])
+        model_of_counts = csd.DomainModel.fit(counts[:2000])
+        self.assertLess(self.flagged(model_of_counts, counts[2000:]).mean(), 0.03)
+        self.assertEqual(set(model_of_counts.classify(counts[2000:] + [0, 0, 1], ["int64"] * 3)[0]), {"outside"})
         with self.assertRaisesRegex(ValueError, "must have 3 types"):
             model.classify(events, ["float64"])
 

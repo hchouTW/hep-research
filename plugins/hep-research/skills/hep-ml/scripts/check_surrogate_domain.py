@@ -51,11 +51,11 @@ in it: a query 50 usual spreads away can be inside. "warnings" names a feature i
 variance; it does not see several such points. Remove or mark them before the fit.
 Limits of the rounding rule: without the types of the columns, a relation between columns in single and in double precision is flagged in
 usual queries; and where all numbers of a relation in double precision have few digits (start, stop and length of runs on whole 10 minutes, in
-seconds since 1970), a break below 2^-24 of their sizes (200 s there) can pass. Half precision, longer numbers rounded to a few digits in a text, and features calculated from single
-precision are not recognized, so their usual queries can still be flagged when the features obey a relation or have few values. The same
-holds for few values that are no short decimals (1/3) when the training is in single and the query in double precision, and for a relation
-that is not exact but holds within less than the rounding: with a spread of 1e-4 around it at 10,000 spreads from zero, half of the usual
-events in single precision are flagged. Give such data in double precision.
+seconds since 1970), a break below 2^-24 of their sizes (200 s there) passes in most queries. Half precision, longer numbers rounded to a
+few digits in a text, and features calculated from single precision are not recognized, so their usual queries can still be flagged when the
+features obey a relation or have few values. The same holds for few values that are no short decimals (1/3) when the training is in single
+and the query in double precision, and for a relation that is not exact but holds within less than the rounding: with a spread of 1e-4 around
+it at 10,000 spreads from zero, half of the usual events in single precision are flagged. Give such data in double precision.
 Output: JSON report (strict JSON, no NaN or Infinity) on stdout, with "status" (passed, failed, rejected, incomplete,
   missing-dependency; core/status.py) and "status_label" (--status, the inputs' artifact label).
 Exit codes: 0 every query inside, 1 any query outside or sparse, 2 bad input (malformed JSON, wrong dimensions,
@@ -452,8 +452,9 @@ class DomainModel:
             single, double = self.white.rounding(x, self.white.null if name == "residual" else self.white.basis, known | _in_single(x))
             if not self.residual_floor:  # train_bdt.py raised its thresholds by the rounding to single precision
                 above[above] = values[above] > t[name] + (double if name == "residual" else np.minimum(double, LARGEST_SHIFT))
-            elif name == "residual":  # a number of single precision in a column of doubles was copied there: it is held exactly
-                left = self.white.beyond_single(x, known, _in_single(x, np.array([kind is None for kind in columns])))
+            elif name == "residual":  # a number of single precision in a column of doubles was copied there, so it is held exactly; whole-number types are exact
+                whole = np.array([kind is not None and kind.kind in "iub" for kind in columns])
+                left = self.white.beyond_single(x, known, _in_single(x, np.array([kind is None for kind in columns])) & ~whole)
                 above[above] = left > t[name] + double
             else:
                 above[above] = values[above] > t[name] + np.minimum(single.sum(axis=1) + double, LARGEST_SHIFT)
