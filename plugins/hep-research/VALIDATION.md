@@ -12662,3 +12662,26 @@ No committed output is regenerated.
 | CI on main after that merge | required to pass before the tag |
 
 Passing checks show software consistency, not physical validity.
+
+## TECHNICAL-REPORTS (2026-12-31, Slurm cluster and login node)
+
+New guidance for technical reports (hep-authoring `references/technical-reports.md`, its LaTeX skeleton and worked example), the work-notes format
+(hep-computing `references/work-notes.md`), and one correction of `check_manuscript.py --structure`. Base: main `a0ab6105` (0.99.2).
+
+**The guidance was not evaluated.** The maintainer chose to finish without the comparison of reports written with and without it. What was seen:
+
+| Observation | Result |
+|---|---|
+| three reports written with 0.99.2 (full, summary, and after long work over two sessions; synthetic material), each judged by a reader who had only the report; 18 main results | method can be followed: 11 yes, 7 partly, 0 no; reasoning given: 7, 11, 0; number can be recomputed: 5, 13, 0. The serious fault that led to this work (reports without method or argument) did not show |
+| one report written with the new rules and skeleton (a derivation), read by an agent who had only the report | both requested numbers right; the reader obtained the right result for a second case that the report does not contain. One case, no comparison |
+
+| Check of the parts | Result |
+|---|---|
+| skeleton: pdfLaTeX, and XeLaTeX with `ctex` in Simplified and Traditional Chinese (`bsmi00lp.ttf`), single-topic and whole-work (`test_technical_report_skeleton`) | pass, no missing character |
+| worked example: its script reproduces the printed numbers (`test_technical_report_example`); five recorded outputs of hep-theory's `neutrino_oscillation.py` agree within 1e-12 | pass |
+| thousands separators in `check_manuscript.py --structure` (`test_structure_thousands_separators`; its cases failed before the correction) | pass |
+
+Not checked: whether a request for a technical report reaches hep-authoring (no such case in `tests/routing`; the live routing run is paid and needs the
+maintainer's approval). `audit_claims.py --compare` still reads `1,500` as two numbers.
+
+Passing checks show software consistency, not physical validity.
