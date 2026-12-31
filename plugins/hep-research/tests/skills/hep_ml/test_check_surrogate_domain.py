@@ -375,8 +375,8 @@ class RecordsOfEarlierVersions(unittest.TestCase):
         for energy, hidden in ((1.0, False), (1e3, False), (1e5, False), (1e7, True), (1e9, True)):
             with self.subTest(energy=energy):
                 x, broken = sample(1500, energy), sample(400, energy, sign=-1.0)
-                old, new = self.earlier(x), csd.DomainModel.fit(x)
-                found, wanted = (model.classify(broken)[0].count("inside") for model in (old, new))
+                old, present = self.earlier(x), csd.DomainModel.fit(x)
+                found, wanted = (model.classify(broken)[0].count("inside") for model in (old, present))
                 self.assertLess(wanted, 60)
                 texts = old.warnings(["energy", "a", "b", "sum"])
                 self.assertEqual(len(texts), int(hidden))

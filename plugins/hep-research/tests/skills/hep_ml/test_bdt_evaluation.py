@@ -69,14 +69,14 @@ def table(rows=1800, seed=5, negative=0.1):
 
 
 def train(folder, events, name="run", policy="abs-train-signed-eval", **config):
-    folder, data = Path(folder), events
+    folder, sample = Path(folder), events
     if isinstance(events, dict):
-        data = folder / f"{name}.npz"
-        np.savez(data, **events)
+        sample = folder / f"{name}.npz"
+        np.savez(sample, **events)
     (folder / f"{name}.json").write_text(json.dumps({**CONFIG, **config}), encoding="utf-8")
     out = io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-        code = train_bdt.main(["--data", str(data), "--config", str(folder / f"{name}.json"), "--negative-weights",
+        code = train_bdt.main(["--data", str(sample), "--config", str(folder / f"{name}.json"), "--negative-weights",
                                policy, "--status", "synthetic", "--out-dir", str(folder / name)])
     return code, json.loads(out.getvalue()), folder / name
 
