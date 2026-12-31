@@ -86,11 +86,11 @@ FORKED, STARTED = ForkedRuns(), set()
 
 
 def run(args, timeout=300, hide=False):
-    """The command in a process of its own for the first run of a script and with hide; every other run is forked from one
-    process, because it is mostly the import of NumPy and SciPy otherwise. The first run is repeated that way and must
-    give the same."""
+    """The command in a process of its own for core/stats, for the first run of a script and with hide; every other run of a
+    script is forked from one process, because it is mostly the import of NumPy and SciPy otherwise. The first run is
+    repeated that way and must give the same."""
     forked = None
-    if not hide and hasattr(os, "fork") and HAVE_NUMPY:
+    if not hide and args[0] in SCRIPTS and hasattr(os, "fork") and HAVE_NUMPY:
         forked = FORKED.run(args, timeout, PLUGIN)
         if args[0] in STARTED:
             return forked
