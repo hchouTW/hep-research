@@ -5,8 +5,10 @@ Software checks establish contract consistency only, not physical validity.
 
 ## Unreleased
 
-Leftovers of the technical-reports work. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+A request for a summary report now reaches the report rules, and leftovers of the technical-reports work. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
 
+- hep-authoring: the skill description names technical reports and summary reports of the work done in a project. Before, a live test loaded no skill in 6 of 6
+  requests for a summary report; now it does.
 - hep-authoring: `audit_claims.py --compare` reads numbers with thousands separators (`1,500`, `1{,}500`, `1\,500`, thin spaces) as one number. Before, an
   English text with 1,500 and a Chinese one with 1500 were reported as different. `100,200` can be one number or two and is read as
   the other text shows it; a list such as `5,10,100` stays a list.

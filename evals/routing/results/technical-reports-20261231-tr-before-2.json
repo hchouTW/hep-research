@@ -1,0 +1,302 @@
+{
+ "meta": {
+  "run_id": "tr-2",
+  "date": "2026-12-31",
+  "cli": "claude",
+  "cli_version": "2.1.358",
+  "model": "claude-sonnet-5-5",
+  "models_reported": [
+   "claude-sonnet-5-5"
+  ],
+  "isolation": "setting-sources",
+  "plugin_commit": "6078b5634b41458f798fa1a2ce532695e55952e5",
+  "plugin_dirty": false,
+  "cases_file_sha256": "7c55f29d3688319757f5ffb8c9b916a60d381f039a2b739630ae0b6e491da061",
+  "selected": 5,
+  "completed": 5,
+  "full_set": false,
+  "max_turns": 6,
+  "case_budget_usd": 0.32,
+  "budget_usd": 1.6,
+  "reused_cases": 0,
+  "spent_usd": 0.5582,
+  "stopped_early": false
+ },
+ "summary": {
+  "overall": {
+   "cases": 5,
+   "strict_pass": 3,
+   "lenient_pass": 3
+  },
+  "by_lang": {
+   "en": {
+    "cases": 3,
+    "strict_pass": 2,
+    "lenient_pass": 2
+   },
+   "zh-Hant": {
+    "cases": 2,
+    "strict_pass": 1,
+    "lenient_pass": 1
+   }
+  },
+  "by_kind": {
+   "direct": {
+    "cases": 5,
+    "strict_pass": 3,
+    "lenient_pass": 3
+   }
+  },
+  "by_variant": {
+   "-": {
+    "cases": 5,
+    "strict_pass": 3,
+    "lenient_pass": 3
+   }
+  },
+  "by_expected_primary": {
+   "hep-authoring": {
+    "cases": 5,
+    "strict_pass": 3,
+    "lenient_pass": 3
+   }
+  },
+  "by_set": {
+   "TECHREP": {
+    "cases": 5,
+    "strict_pass": 3,
+    "lenient_pass": 3
+   }
+  },
+  "outcomes": {
+   "pass": 3,
+   "no-skill": 2
+  },
+  "loading_violations": [],
+  "cost_usd": {
+   "total": 0.5582,
+   "per_case": 0.1116,
+   "per_turn": 0.013
+  }
+ },
+ "cases": [
+  {
+   "id": "tr-derivation-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "TECHREP",
+   "expected_primary": "hep-authoring",
+   "turns": [
+    {
+     "expected": "hep-authoring",
+     "first_skill": "hep-authoring",
+     "skills": [
+      "hep-authoring"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.118627,
+   "n_turns": 9,
+   "loading_violation": false
+  },
+  {
+   "id": "tr-report-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "TECHREP",
+   "expected_primary": "hep-authoring",
+   "turns": [
+    {
+     "expected": "hep-authoring",
+     "first_skill": "hep-authoring",
+     "skills": [
+      "hep-authoring"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.15834,
+   "n_turns": 10,
+   "loading_violation": false
+  },
+  {
+   "id": "tr-report-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": "TECHREP",
+   "expected_primary": "hep-authoring",
+   "turns": [
+    {
+     "expected": "hep-authoring",
+     "first_skill": "hep-authoring",
+     "skills": [
+      "hep-authoring"
+     ],
+     "outcome": "pass",
+     "strict": true,
+     "lenient": true,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "pass",
+   "strict": true,
+   "lenient": true,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.165449,
+   "n_turns": 10,
+   "loading_violation": false
+  },
+  {
+   "id": "tr-summary-1",
+   "lang": "en",
+   "kind": "direct",
+   "variant": null,
+   "set": "TECHREP",
+   "expected_primary": "hep-authoring",
+   "turns": [
+    {
+     "expected": "hep-authoring",
+     "first_skill": null,
+     "skills": [],
+     "outcome": "no-skill",
+     "strict": false,
+     "lenient": false,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "no-skill",
+   "strict": false,
+   "lenient": false,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.055124,
+   "n_turns": 7,
+   "loading_violation": false
+  },
+  {
+   "id": "tr-summary-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "variant": null,
+   "set": "TECHREP",
+   "expected_primary": "hep-authoring",
+   "turns": [
+    {
+     "expected": "hep-authoring",
+     "first_skill": null,
+     "skills": [],
+     "outcome": "no-skill",
+     "strict": false,
+     "lenient": false,
+     "heuristic": false,
+     "exit_code": 0
+    }
+   ],
+   "outcome": "no-skill",
+   "strict": false,
+   "lenient": false,
+   "profile_reads": [],
+   "other_skills": [],
+   "plugins_reported": [
+    "hep-research"
+   ],
+   "builtin_plugins": [
+    "cc-plugin-agents-md",
+    "cc-plugin-flag",
+    "cc-plugin-flag-gate",
+    "cc-plugin-plugin-authoring",
+    "cc-plugin-privacy",
+    "cc-plugin-telemetry",
+    "cc-plugin-verbs"
+   ],
+   "cli_version": "2.1.358",
+   "model_reported": "claude-sonnet-5-5",
+   "cost_usd": 0.060683,
+   "n_turns": 7,
+   "loading_violation": false
+  }
+ ],
+ "contaminated": [],
+ "note": "scored summary only: prompts, answers and transcripts are not stored here (raw streams stay in runs/tr-2/raw/, not committed)"
+}

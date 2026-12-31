@@ -12733,6 +12733,10 @@ graders are language models of one kind, and the questions ask for what the rule
 An independent review of the first version of these corrections found five defects (lists joined in part, a heading character lost without the font, a negative
 yield width past the fuzz filter, too many jobs filtered, objects of another type); each has a test and is corrected.
 
-Not checked: a live run of the five new routing cases; that the time limit reached on GitHub came from such a seed (its seed was not recorded).
+**Live routing of the five new cases** (Claude Sonnet 5.5, three passes each, approved cap USD 5, USD 3.35 spent): with the description of 0.100.0 9 of 15, all six
+requests for a summary report loaded no skill; with technical reports and summary reports named in the hep-authoring description 15 of 15. The same cases showed the gap
+and tested the correction.
+
+Not checked: the effect of the new description on the other routing cases; that the time limit reached on GitHub came from such a seed (its seed was not recorded).
 
 Passing checks show software consistency, not physical validity.

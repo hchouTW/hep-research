@@ -50,10 +50,10 @@ C = [
  # hep-authoring: short writing requests (one sentence)
  ("aw-short-1", "en", "direct", "Write a one-sentence summary of this result for the abstract: the measured B/C ratio agrees with the model within 1 sigma.", "hep-authoring", ["even one sentence for an abstract or summary"], None, None, {"set": "AR"}),
  ("aw-short-2", "zh-Hant", "direct", "幫我把這個結果寫成摘要裡的一句話（one sentence for an abstract）：量到的 B/C 比與模型在 1σ 內一致。", "hep-authoring", ["one sentence for an abstract"], None, None, {"set": "AR"}),
- # hep-authoring: technical reports; the description does not name them; "physics writing" is what covers them
- ("tr-report-1", "en", "direct", "Write a technical report on the work in this folder for our group.", "hep-authoring", ["physics writing"], None, None, {"set": "TECHREP"}),
+ # hep-authoring: technical reports and summary reports
+ ("tr-report-1", "en", "direct", "Write a technical report on the work in this folder for our group.", "hep-authoring", ["technical reports"], None, None, {"set": "TECHREP"}),
  ("tr-report-2", "zh-Hant", "direct", "請把這個資料夾裡的工作寫成一份技術報告，給組內的人看。", "hep-authoring", [], None, None, {"set": "TECHREP", "natural": True}),
- ("tr-summary-1", "en", "direct", "Please give me a summary report of all the work done so far in this project.", "hep-authoring", ["physics writing"], None, None, {"set": "TECHREP"}),
+ ("tr-summary-1", "en", "direct", "Please give me a summary report of all the work done so far in this project.", "hep-authoring", ["summary reports"], None, None, {"set": "TECHREP"}),
  ("tr-summary-2", "zh-Hant", "direct", "請給我一份到目前為止所有工作的總結報告，要說明方法和理由。", "hep-authoring", [], None, None, {"set": "TECHREP", "natural": True}),
  ("tr-derivation-1", "en", "direct", "Write up our derivation of the resolution formula and the choice of the radiator as a report that a new student can follow.", "hep-authoring", ["physics writing"], None, None, {"set": "TECHREP"}),
  # hep-measurement

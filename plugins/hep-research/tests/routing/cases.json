@@ -411,7 +411,7 @@
    "prompt": "Write a technical report on the work in this folder for our group.",
    "expected_primary": "hep-authoring",
    "trigger_terms": [
-    "physics writing"
+    "technical reports"
    ],
    "set": "TECHREP",
    "inputs": {
@@ -444,7 +444,7 @@
    "prompt": "Please give me a summary report of all the work done so far in this project.",
    "expected_primary": "hep-authoring",
    "trigger_terms": [
-    "physics writing"
+    "summary reports"
    ],
    "set": "TECHREP",
    "inputs": {
