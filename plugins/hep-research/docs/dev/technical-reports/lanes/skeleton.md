@@ -44,3 +44,8 @@ Python 3.13, TeX Live 2026, login node.
 2. `check_manuscript.py` also reports markers in comments. `%W` lines that are left in a single-topic report are reported; the header of the skeleton says to delete them.
 3. `bsmi00lp.ttf` has no bold and no italic; both are computed (`AutoFakeBold`, `AutoFakeSlant`). It draws 強 (U+5F37) and 說 (U+8AAA) in the forms 强 and 説. It lacks many Simplified characters, so the two scripts cannot be mixed with it. Only the characters of the test were checked; the skeleton tells the writer to look for "Missing character" in the log.
 4. `latex-venue-setup.md` does not name this font, and `thesis-skeleton-zh.tex` still uses the `ctex` default, so a Traditional thesis can lose characters such as 決. This lane owns neither file.
+
+## Corrected after the first look
+
+Tables of checks, variants, requests and replaced values wrap their text (`array`, column type `L`); comments say when the
+input appendix can be left out and where "not independently reviewed" stands; the summary names the case of its numbers.

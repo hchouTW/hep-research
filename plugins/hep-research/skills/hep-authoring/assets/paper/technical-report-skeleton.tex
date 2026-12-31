@@ -17,7 +17,8 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
-\usepackage{booktabs}
+\usepackage{array,booktabs}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}} % text that wraps
 \usepackage{float}
 \usepackage[hidelinks]{hyperref}
 \setlength{\belowcaptionskip}{6pt}
@@ -34,7 +35,8 @@
 \label{sec:summary}
 
 The answer the reader can act on: [VALUE NEEDED: main result with uncertainty and unit, or verdict].
-The limit that could overturn it, and the decision needed, from whom.
+The limit that could overturn it, for which case its numbers hold, and the decision needed, from whom.
+% If no new reader checked the report, add: This report was not independently reviewed.
 
 %W How far each answer can be trusted and under which assumption, and the checks that failed.
 
@@ -83,7 +85,7 @@ Table~\ref{tab:r1-checks} lists what was checked and what was not.
   \centering
   \caption{Checks of the first main result.}
   \label{tab:r1-checks}
-  \begin{tabular}{lll}
+  \begin{tabular}{L{0.27\linewidth}L{0.3\linewidth}L{0.33\linewidth}}
     \toprule
     Check & Needed to repeat it & Outcome \\
     \midrule
@@ -118,6 +120,7 @@ What is unverified or not done, what is needed for it, and the most useful next 
 \section{Input values}
 \label{app:inputs}
 
+% Leave this appendix out if all values are in the text.
 % A table longer than a page needs longtable (package and environment) instead of table and tabular.
 \begin{table}[H]
   \centering
@@ -141,7 +144,7 @@ What is unverified or not done, what is needed for it, and the most useful next 
 %W   \centering
 %W   \caption{All computed variants of the main results.}
 %W   \label{tab:variants}
-%W   \begin{tabular}{lll}
+%W   \begin{tabular}{L{0.27\linewidth}L{0.3\linewidth}L{0.33\linewidth}}
 %W     \toprule
 %W     Variant or check & What was changed & Outcome \\
 %W     \midrule
@@ -162,7 +165,7 @@ What is unverified or not done, what is needed for it, and the most useful next 
 %W   \centering
 %W   \caption{Requests.}
 %W   \label{tab:requests}
-%W   \begin{tabular}{lll}
+%W   \begin{tabular}{L{0.4\linewidth}L{0.27\linewidth}L{0.23\linewidth}}
 %W     \toprule
 %W     Request & Status (done, partly, not done) & Where answered \\
 %W     \midrule
@@ -175,7 +178,7 @@ What is unverified or not done, what is needed for it, and the most useful next 
 %W   \centering
 %W   \caption{Replaced values.}
 %W   \label{tab:replaced}
-%W   \begin{tabular}{llll}
+%W   \begin{tabular}{L{0.17\linewidth}L{0.22\linewidth}L{0.22\linewidth}L{0.27\linewidth}}
 %W     \toprule
 %W     Quantity & Earlier value & Value now & Reason \\
 %W     \midrule
