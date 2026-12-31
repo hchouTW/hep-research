@@ -10,7 +10,8 @@ Files: the [LaTeX skeleton](../assets/paper/technical-report-skeleton.tex), a
 
 ## Working order
 
-A report on a single topic needs this section and the next three. [Whole work](#report-on-a-whole-piece-of-work) is for
+A report on a single topic needs this section, the next three and the
+[new reader's questions](#questions-for-a-new-reader). [Whole work](#report-on-a-whole-piece-of-work) is for
 a report on a whole piece of work, [the last section](#languages-formats-and-limits-set-by-the-user) for special wishes
 of the user.
 
@@ -87,14 +88,15 @@ decision row. If no row fits, take the nearest and say what differs.
 | Type | What to show | Questions to answer before writing |
 |---|---|---|
 | Derivation | strategy, key equations, reason and condition of each step; limits, dimensions, a numerical value | Where does each assumption enter? Is it fulfilled in the case at hand, with numbers? Does a second method share the starting equation? |
-| Analysis | selection, corrections, inputs per bin, uncertainty components with correlation; closure, second method, varied conditions | Does every deviation seen in a check appear in the uncertainty? Is it signed or correlated? Do the checks cover the range and shape of the real data? Was the second method checked itself? What do two methods share? What was excluded, why, and is it removed everywhere? |
+| Analysis | selection, corrections, inputs per bin, uncertainty components with correlation; closure, second method, varied conditions | Does every deviation seen in a check appear in the uncertainty budget? Is it signed or correlated? Do the checks cover the range and shape of the real data? Was the second method checked itself? What do two methods share? What was excluded, why, and is it removed everywhere? |
 | Test | setup, procedure, criterion with its date and every change, outcome of every unit, attribution of failures | Is the criterion the one of the requirement? What is the count under each criterion in question, under all together, and by the version in force for each unit? Was it changed with results known? How large is the measurement error against the limit? Was there a control? Can an average hide a local fault? Are other units exposed to the same failure, and what is left without them? Could a retest settle the open cases? Do dates and durations fit? |
 | Computation (simulation, numerical study, trained model) | configuration, versions, seeds, data split; convergence or learning; a known case | Does it converge? Does the test lie outside what was tuned? Which part of the result comes from the model, not from data? |
 | Decision | the selection rule; every option, also rejected ones, against every requirement; reason and date | Which options pass each requirement, at the time of the decision and now? How firm is each number (measured, simulated, assumed)? Under which conditions does the requirement hold? Is the condition behind each requirement stated? What would reverse the choice? |
 
 - An approximation is tested with numbers, or its size is estimated and the missing test named.
 - A difference from an earlier result or between two methods is quantified, with the statement whether the uncertainty
-  contains it.
+  budget includes it; words of agreement or tension follow
+  [interpretation wording](scientific-style.md#interpretation-wording).
 - Checking the same equation with a second program verifies the calculation, not the derivation.
 - Test reports of hardware also follow hep-detector:
   [qualification](../../hep-detector/references/hardware-qualification-and-stress-screening.md) and
@@ -140,7 +142,8 @@ without repetition.
   move?
 - "Insensitive to" and "robust" name what was varied and what was not.
 - "Fixed beforehand" is checked against the file and its date.
-- A check made while writing is allowed and marked once; a comparison drawn from it carries uncertainties like any other.
+- A check made while writing is allowed and marked once; a comparison drawn from it carries uncertainties and
+  follows the wording rule like any other.
 - Meaning comes before formulas and lists of variants, and a concept is explained before it is used.
 - Organize by topic, not by time. Merge repeated attempts into one paragraph or table. No running commentary ("then I
   ran"), no long command output.
@@ -151,10 +154,11 @@ without repetition.
 ## Questions for a new reader
 
 The reader took no part in the work and gets only the report. Where no separate agent can be started, the report says
-"not independently reviewed". `scripts/review.py` ([independent review](independent-review.md)) handles Markdown only,
-and the LaTeX reader of hep-review is experimental, so for LaTeX use this list directly.
+"not independently reviewed". Give the reader the report and this list, whatever the format. `scripts/review.py`
+([independent review](independent-review.md)) is an optional addition for Markdown only and does not ask these
+questions; the LaTeX reader of hep-review is experimental.
 
-1. For each main result, restate the reasoning from input to result. Where does it break? Which statements of the abstract
+1. For each main result, restate the reasoning from input to result. Where does it break? Which statements of the summary
    have no argument of their own and do not follow from a main result?
 2. List every assumption used, including any the report does not state.
 3. Recompute one result per type from numbers and equations in the report, or, where a simulation or a trained model
@@ -172,11 +176,12 @@ stated in the report.
 
 - **Format.** The rules hold for LaTeX and Markdown alike; the skeleton is LaTeX. If the user wants another format or has
   a template, keep that and place the seven items in its sections.
-- **Length.** If the user sets a limit, keep all main results and all seven items. Move algebra and tables to an appendix
-  or a second file, and say what was moved. If it still does not fit, ask which main results to drop instead of thinning
-  all of them.
-- **Chinese.** Use the chapters and items of the English skeleton and write Chinese directly, with `ctex` and XeLaTeX
-  ([set-up](latex-venue-setup.md)). Do not write English first and translate. Other languages work the same way. If both
+- **Length.** If the user sets a limit, keep all main results and all seven items. Move algebra and tables to a second
+  file, or to an appendix if the limit does not cover it, and say what was moved. If it still does not fit, ask which
+  main results to drop instead of thinning all of them.
+- **Chinese.** Use the chapters and items of the English skeleton and write Chinese directly; in LaTeX use `ctex` and
+  XeLaTeX ([set-up](latex-venue-setup.md)), and the log must show no "Missing character": the default font drops common
+  Traditional characters silently. Do not write English first and translate. Other languages work the same way. If both
   languages are requested, compare them with `scripts/audit_claims.py --compare A B` (the two text files).
 
 **Done when:** every main result has its seven items or a plain statement of what is missing, a new reader answered the

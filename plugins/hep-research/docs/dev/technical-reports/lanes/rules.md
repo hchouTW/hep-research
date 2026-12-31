@@ -4,13 +4,14 @@ Branch `technical-reports/rules`; the commit is the one that adds this file.
 
 ## Files
 
-- `skills/hep-authoring/references/technical-reports.md` (new, 13,850 bytes; limit 14,336)
+- `skills/hep-authoring/references/technical-reports.md` (new, 14,291 bytes; limit 14,336)
 - `docs/dev/technical-reports/lanes/rules.md` (this file)
 
 ## Requirement table
 
-Compared sentence by sentence with `report-requirements.md`, sections 1 to 7, by a script that ignores punctuation.
-Eight sentences differ, all only in how they refer to a section, page or script (listed below). No gap was left.
+Compared sentence by sentence with `report-requirements.md`, sections 1 to 7, by a script that ignores punctuation. In
+the first version eight sentences differed, only in how they refer to a section, page or script. The review then changed
+the wording in the places listed below. No requirement was dropped.
 
 | Requirements | Place in `technical-reports.md` |
 |---|---|
@@ -23,10 +24,22 @@ Eight sentences differ, all only in how they refer to a section, page or script 
 | 6: reader, "not independently reviewed", tool limits, questions 1 to 7, at most twice | "Questions for a new reader" |
 | 7: format, length, Chinese and other languages, comparison | "Languages, formats and limits set by the user" |
 
-Differences in wording: section numbers became links (five sentences); the hep-detector guidance is linked as two pages;
-the location of `review.py` and its page are given; the two arguments of `audit_claims.py --compare` are named.
+Links and paths: section numbers became links; the hep-detector guidance is linked as two pages; the location of
+`review.py` and its page are given; the two arguments of `audit_claims.py --compare` are named.
 Added, not in the requirements: a sentence sending papers to paper planning, the list of files, and the "Done when" line,
 which repeats existing rules only.
+
+### Departures from the wording of the requirements, after the review
+
+| Section | Now | Why |
+|---|---|---|
+| 1 | a single-topic report also needs the new reader's questions | step 5 of the working order asks for them |
+| 3, analysis row; difference between results | "uncertainty budget"; the statement is whether the budget includes the difference; words of agreement or tension follow `scientific-style.md`, "Interpretation wording" | "the uncertainty contains it" invites a compatibility claim by eye, which that page forbids |
+| 5, check made while writing | its comparison also follows the wording rule | same reason |
+| 6, opening | reader gets the report and the list in every format; `review.py` is an optional addition for Markdown | `review.py` does not ask these questions, so it cannot replace the list |
+| 6, question 1 | "summary" instead of "abstract" | the structure has a summary, no abstract |
+| 7, length | second file first, appendix only if the limit does not cover it | an appendix inside the limit saves nothing |
+| 7, Chinese | `ctex` and XeLaTeX only for LaTeX; the log must show no "Missing character" | Markdown needs neither; the default font drops common Traditional characters silently (reviewer's finding, not tested here) |
 
 ## Placing examples in the seven items
 
@@ -48,12 +61,12 @@ do not), and the rule "say what differs" covers it. For a decision, item 5 is th
 
 | Check | Result |
 |---|---|
-| size | 13,850 bytes |
-| links | five links to existing pages resolve; three point to files of other lanes (below) |
+| size | 14,291 bytes |
+| links | all links to existing pages and anchors resolve; three point to files of other lanes (below) |
 | forbidden words (Slurm, Linux, `tests/`, `docs/dev/`, evals) | none |
 | `scripts/audit_claims.py --compare A B` on an English and a Chinese sentence | runs, exit 0 |
 | `review.py` | takes one Markdown document (its docstring and `independent-review.md`) |
-| `check_instruction_text.py`, `check_host_neutral.py`, `check_layering.py` | pass (exit 0) on the final text; a repeat of the third with the file staged hit a 110 s wall-time limit without a result |
+| `check_instruction_text.py`, `check_host_neutral.py`, `check_layering.py` | pass (exit 0) after the review changes; only line breaks were changed afterwards |
 | `check_packaging.py`, `check_naming.py` | **no result**: each stopped after 55 s of CPU time on the login node; run them in a job |
 | `check_wiring.py` | not run; expected to fail on a lane alone |
 
@@ -73,3 +86,6 @@ do not), and the rule "say what differs" covers it. For a decision, item 5 is th
 2. `check_packaging.py` and `check_naming.py` still need a complete run.
 3. The item labels of the skeleton (`item:<result-id>:<item-id>`) are not in the rules, because sections 1 to 7 of the
    requirements do not name them; the skeleton must explain them itself.
+4. `audit_claims.py --compare` reads "1,500" as 1 and 500 and reports a false difference against "1500" (reproduced).
+   Known limit; the thousands separator is a planned later fix.
+5. Only 45 bytes are left in the page; a later revision has to shorten something first.
