@@ -1,10 +1,10 @@
 # hep-authoring
 
-Physics writing and its presentation (papers, figures, diagrams, talks, referee replies, handover notes and packaged results), with every quantitative claim linked to a result artifact or a recorded source.
+Physics writing and its presentation (papers, figures, diagrams, talks, referee replies, technical reports, handover notes and packaged results), with every quantitative claim linked to a result artifact or a recorded source.
 
 ## Core capabilities
 
-- Drafting and revising paper sections, abstracts and captions; papers from results (short summaries, terminology, numbers and units; English or Chinese); theses, proposals and handover notes.
+- Drafting and revising paper sections, abstracts and captions; papers from results (short summaries, terminology, numbers and units; English or Chinese); technical reports on single results or on all the work done (`references/technical-reports.md`); theses, proposals and handover notes.
 - Figures and tables; spectra from dataset-records; diagrams as editable sources (`.dot`, `.mmd`, `.puml`, `.svg`, `.tex`) and their rendering.
 - Talks and posters; referee reports and replies; manuscript review: a referee-style read (R0) or a recorded review through hep-review with its manuscript and citations cards (R1, R2) (`references/reviewer-style-assessment.md`).
 - Packaging results with claim-to-result links and honest status.
@@ -18,7 +18,7 @@ Physics writing and its presentation (papers, figures, diagrams, talks, referee 
 Use when:
 
 - The deliverable is physics writing or its presentation, even one sentence for an abstract or summary.
-- A paper is to be planned (paper plan, argument map, content plan), or a draft, section (Introduction positioning, related work, Discussion), caption, figure, table, diagram, talk, poster, referee report (also a quick referee read), thesis, proposal or handover note is to be written, revised, cut to a length limit or checked.
+- A paper is to be planned (paper plan, argument map, content plan), or a draft, section (Introduction positioning, related work, Discussion), caption, figure, table, diagram, talk, poster, referee report (also a quick referee read), technical report, thesis, proposal or handover note is to be written, revised, cut to a length limit or checked.
 - Results are to be packaged with claim-to-result links and their status.
 - A draft needs an independent review by agents that did not write it.
 

@@ -13,8 +13,8 @@ them. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged
 - hep-authoring: `assets/paper/technical-report-skeleton.tex`, a LaTeX skeleton for technical reports, with commented parts for a report on a whole piece of
   work and for Chinese (`ctex`, XeLaTeX; for Traditional Chinese the font `bsmi00lp.ttf`).
 - hep-authoring: worked example of a technical report in `examples/technical-report/`, with the script `report_numbers.py` that computes its numbers.
-- hep-authoring: shorter labels in the Resources table of `SKILL.md`; no link or rule was dropped. The papers guide lost two sentences that its scope
-  paragraph repeats.
+- hep-authoring: shorter labels in the Resources table of `SKILL.md`; no link or rule was dropped. The papers guide lost two introductory
+  sentences.
 - hep-computing: new page `references/work-notes.md`, an append-only JSON Lines format for notes on long work (requests, methods, results, decisions,
   failures, changes, checks), from which a report can be written later.
 
