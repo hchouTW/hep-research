@@ -227,7 +227,13 @@ def config_defaults(path: str, parser: argparse.ArgumentParser) -> dict:
     except ModuleNotFoundError as exc:
         raise ValueError(f"--config needs PyYAML ({exc})") from exc
     with open(path, encoding="utf-8") as handle:
-        raw = yaml.safe_load(handle) or {}
+        try:
+            raw = yaml.safe_load(handle)
+        except yaml.YAMLError as exc:
+            raise ValueError(f"{path} is not a YAML file: {exc}") from None
+    raw = {} if raw is None else raw
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path} must hold a map of keys and values, not a {type(raw).__name__}")
     flat = {}
     for key, value in raw.items():
         if isinstance(value, dict):
@@ -237,7 +243,7 @@ def config_defaults(path: str, parser: argparse.ArgumentParser) -> dict:
     options = {action.dest: action for action in parser._actions if action.dest not in ("help", "config")}
     out = {}
     for key, value in flat.items():
-        dest = CONFIG_RENAMES.get(key, key).replace("-", "_")
+        dest = CONFIG_RENAMES.get(key, str(key)).replace("-", "_")
         if dest not in options:
             raise ValueError(f"unknown config key {key!r} in {path}")
         if dest in NAME_LISTS and isinstance(value, list):
@@ -285,7 +291,7 @@ from hand_over import label_conflict  # noqa: E402
 from models import state_dict_hash  # noqa: E402
 from table_reader import MissingDependency  # noqa: E402
 from training_data import (TREATMENT, InputError, apply_particle_preprocessing, apply_preprocessing,  # noqa: E402
-                           assign_splits, canonical_key, domain_record, draw_background_parameters, fill_missing,
+                           assign_splits, canonical_key, domain_record, domain_warnings, draw_background_parameters, fill_missing,
                            first_particles, fit_missing_values, fit_particle_standardization, fit_standardization,
                            is_sentinel, make_synthetic, read_events, run_split_check, summary_features,
                            training_weights)
@@ -607,6 +613,9 @@ def run(args) -> int:
         seen = summary_features(domain_names, data["particles"], data["mask"], particle_names, x_filled, features)
     groups_train = [idx["groups"].get(canonical_key(data["ids"][i])) for i in tr]
     domain = domain_record(seen[tr], groups_train, args.ood_quantile, args.seed)
+    domain_notes = domain_warnings(domain, domain_names)
+    for text in domain_notes:
+        print(f"WARNING: {text}", file=sys.stderr)
     z = model_inputs(data, preprocessing, particle_names, max_particles)
 
     class_of = np.zeros(len(y), dtype=int) if regression else y
@@ -832,7 +841,7 @@ def run(args) -> int:
         "grouping_key": data["grouping_key"], "split_manifest": str(Path(data["manifest"]).resolve()),
         "split_manifest_sha256": manifest_sha256,
         "split_check": {k: split_check[k] for k in ("tool", "result", "report")},
-        "training_domain": ranges,
+        "training_domain": ranges, **({"domain_warnings": domain_notes} if domain_notes else {}),
         "preprocessing": preprocessing, "weights": weights_summary,
         "model_hash": weights_hash(best_path), "checkpoint": str(best_path.resolve()),
         "environment": {"torch_version": torch.__version__, "device": str(device), "precision": args.precision,

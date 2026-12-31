@@ -73,9 +73,15 @@ The tool refuses a configuration that lacks one of these, and one that the table
 
 Exit 3, the files are written, and the reasons name the sample, the feature and the limit. All limits are proposals (`limits`).
 
+- **`inconclusive` does not mean wrong, and good results get it often.** In the blind search below 218 of 371 good results (59%) did, and 157 of 297 (53%) with 4 iterations or more. **This misses the conditions set before the
+  search**, at most 35% and 20%. The reason is the rule on the size of the simulation, added after it: half of the toys had fewer simulated than measured events, and none had replicas. Without the rule it was 22% and 11%.
+  In ten fixed cases the condition was at least 70% `ok`; one case missed it, with 13 of 20 (one feature, 5,000 events, a shift of 1 width).
+- **The verdict holds for the last iteration only**, and so do the tests at detector level, the distance, the convergence and `ok_covers`. `checks` has one entry per iteration with `enough_events`: it looks at the events behind the
+  weights and at nothing else, so `true` stands also at an iteration that is far from the data. To use an earlier iteration, judge it by a run that ends there (`iterations`).
+
 | Check | What it needs |
 | --- | --- |
-| Enough events | `effective_events` = (sum W)^2 / sum W^2 over the **groups**, and the largest share of one group: for the measured sample less background and fakes, for the simulation with both levels, and for the unfolded weights of each iteration |
+| Enough events | `effective_events` = (sum W)^2 / sum W^2 over the **groups**, and the largest share of one group: for the measured sample less background and fakes, for the simulation with both levels, and for the unfolded weights of each iteration (`enough_events`; one `false` makes the run `inconclusive`) |
 | Size of the simulation | At least as many effective events in the simulation with both levels as in the measured sample less background and fakes, or `bootstrap` replicas with the source `simulation`. With such replicas it is a warning: their scatter is the error. For n replicas that scatter is itself uncertain by about 1/sqrt(2(n-1)): 71% with 2, 16% with 20 |
 | Support | At most `unsupported_share` of the measured weight where the simulation has almost no event, and at most `unmatched_share` of the simulation where almost nothing was measured |
 | Relation of the levels | If the samples differed clearly at the start, the last iteration brings the simulation at least 10% closer (`refolding`) in the detector feature that differed most |
@@ -116,7 +122,7 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 
   The worst `ok` mean was off by 0.10 widths, the worst yield by 8%. **All 7 had fewer simulated than measured events**: 7 of 145 `ok` there (4.8%), 0 of 153 with at least as many. Most of these errors have the size of
   the fluctuation of the simulation, which only replicas show. So such a run without replicas of the simulation is `inconclusive`: of the 298 `ok` results 153 stay, none of them off. The price are good results: without the rule 80 of 371 (22%) were
-  `inconclusive`, 47 of 74 with 2 or 3 iterations and 33 of 297 (11%) with 4 or more; with it 218 (59%), because half of the toys had a small simulation. Simulate more events, or run replicas.
+  `inconclusive`, 47 of 74 with 2 or 3 iterations and 33 of 297 (11%) with 4 or more; with it 218 (59%), and 157 of 297 (53%) with 4 or more, because half of the toys had a small simulation. Simulate more events, or run replicas.
 - **`ok` speaks of means and yield only** (`ok_covers` in the output). **Widths and tails are worse:** in 23 of the 298 `ok` results a width was off by more than 8%, at most by 31%, and the content of the upper 5% of a feature was off by up to a fifth in small tries.
   If the width, a tail or a correlation is the result, study that quantity itself with a known target.
 
@@ -140,7 +146,7 @@ Exit 3, the files are written, and the reasons name the sample, the feature and 
 Neither replaces the other: rounds decide what one training can learn, iterations undo the smearing. `iterations` has no default and the tool gives results for all of them.
 
 - **One feature:** start with the default rounds (50 in step 1, 100 in the averages) and 4 to 6 iterations; 2 or 3 are mostly `not-converged`. In a fixed study a shift of 1 width with 5,000 events
-  gave `ok` in only 13 of 20 toys although all 20 were good: events at the edge of the simulation, or a detector test that failed. The mean had an average bias of 0.02 widths there, below 0.001 with 10,000 events.
+  gave `ok` in only 13 of 20 toys (14 were asked for) although all 20 were good: events at the edge of the simulation, or a detector test that failed. The mean had an average bias of 0.02 widths there, below 0.001 with 10,000 events.
 - **Several features** share the trees, so each gets fewer of them. Because the averages go on from the last iteration, later iterations make up for it: with 2 to 5 features and 5 iterations the
   means had an average bias of at most 0.01 widths (160 toys), without a change of the rounds. Do not lower the iterations below 4.
 - **Large samples need more iterations.** The tests count statistical errors, so they see ever smaller differences: with 1,000,000 events and 5 iterations a width that was still 0.5% too large
@@ -164,6 +170,7 @@ hep-statistics.
 
 | Block | Use |
 | --- | --- |
+| `verdict`, `reasons`, `warnings`, `ok_covers`, `run_status` | The result of the run, on stdout (there `run_status` is `status`), in `run_summary.json` and again inside `reweighting_validation` |
 | `reweighting_validation.closure` | One half of the simulated groups unfolded with the other half. The differences are given without a verdict; their errors do not contain the amplification by the unfolding. Passing it says nothing about another truth: add pseudo-data from another generator, and a stress test with reweighted pseudo-data ([G], Section III.G) |
 | `reweighting_validation.prior_dependence` | Shift of yield and bins per prior and iteration |
 | `reweighting_validation.unmatched_events` | Numbers and treatment of fakes and lost events |
@@ -175,3 +182,5 @@ One such error covered the truth in 0 to 33% of the toys after 1 iteration, wher
 is one example, not a statement about coverage.
 
 `write_ml_artifact.py --run-summary <out-dir>/run_summary.json` makes the `ml-artifact` with the task `reweighting`. The models are not kept, only their hash.
+The artifact holds the block `reweighting_validation` with the verdict, its reasons, the warnings and `ok_covers`. The writer also writes it for an `inconclusive` run, with exit 0 and no message: read
+`extension.reweighting_validation.verdict` before you use such an artifact.

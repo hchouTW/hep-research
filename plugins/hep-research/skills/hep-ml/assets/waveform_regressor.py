@@ -702,7 +702,10 @@ def estimate(model, metadata: dict, waveforms, *, saturation=None, check_domain=
     outside = None
     if check_domain and metadata["training_domain"].get("model"):
         from check_surrogate_domain import DomainModel
-        status, _ = DomainModel.from_dict(metadata["training_domain"]["model"]).classify(waveforms)
+        domain = DomainModel.from_dict(metadata["training_domain"]["model"])
+        for text in domain.warnings(metadata["domain_features"]):
+            print(f"WARNING: {text}", file=sys.stderr)
+        status, _ = domain.classify(waveforms)
         outside = np.array([s != "inside" for s in status], dtype=bool)
     sigma, lowest = np.exp(outputs[:, k:]), np.asarray(metadata["lowest_sigma"])
     return {"value": outputs[:, :k], "sigma": np.maximum(sigma, lowest), "sigma_raised": sigma < lowest, "out_of_domain": outside,

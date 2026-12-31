@@ -160,8 +160,10 @@ HistGradientBoosting as a fallback; optional extra `bdt`; exit 3 with the pip co
   positive plus negative density), `drop` (from training only, which learns the positive-weight density) or `resample`. `abs-train-signed-eval` and `drop`
   distort the learned density where negative weights matter, so either is acceptable only when you show the effect
   against a signed-weight or resampled training ([ml-analysis-weights.md](ml-analysis-weights.md), "Negative weights",
-  options 3 and 4); with negative weights present the run output warns. Yields, metrics and working points always use
-  the signed physical weights; the run records the negative fraction and sum and keeps training and physical weights
+  options 3 and 4); with negative weights present the run output warns. Yields, metrics and working points of a
+  classifier always use the signed physical weights. The metrics of a regression use |w| (RMSE, mean bias, response, resolution, outliers): with
+  negative weights they describe another mixture of events than the physical one. `mean_bias_signed_weights` stands beside `mean_bias` in every regression, and a warning names both when they differ
+  beyond their statistical precision. With about 10 or fewer events of negative weight the warning can miss any difference, because their number itself fluctuates: compare the two values there. The run records the negative fraction and sum and keeps training and physical weights
   apart. `resample` keeps positive weights without |w| (see "Resampled training weights and user-supplied folds").
 - **Scale of the training weights.** Both backends compare weight sums with absolute limits (XGBoost `min_child_weight`,
   default 1; scikit-learn a fixed summed hessian of 10^-3), so small physical weights would stop every split. The

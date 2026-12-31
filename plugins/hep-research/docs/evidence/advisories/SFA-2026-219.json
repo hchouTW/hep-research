@@ -1,0 +1,55 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-219",
+ "published": "2026-12-30T00:00:00Z",
+ "modified": "2026-12-30T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "BDT-MARKER-SINGLE-PRECISION",
+  "BDT-MARKER-LIST-IGNORED"
+ ],
+ "summary": "The BDT trainer used declared markers for missing values as ordinary values, for markers that single precision cannot hold and for missing_values given as a list or a text.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f3e0ff6d4ce0f3c9b81d96a9dbc0be1463a67a40",
+    "fixed_commit": "3c52b34bbe4ab39ea4dd11165839f171c7e133b8",
+    "introduced_basis": "the script's first release: the marker was compared in double precision, and a list was never read, from the start"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "model, scores, metrics, working points and importance of train_bdt.py, and the scores of the model on other samples"
+  ],
+  "bias": "no fixed sign; in a synthetic sample with 30% missing values the scores moved by up to 0.29. A marker far outside the range acts like a category of its own, which can use a missingness that differs between simulation and data",
+  "trigger": "a marker such as -999.1 or 0.1 in a single-precision column (markers -999 and -1 are exact and were right), or missing_values that is a list with entries or a text. Status ok, no warning"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "how_to_recognize": "run_summary.json whose preprocessing names a marker that is not a single-precision number while the column is stored in float32, or whose missing_values is no map; missing_rates of the feature is then 0"
+  }
+ },
+ "remedy": "Train again with the corrected version, with missing_values as a map from features to numbers. Or write NaN into the table first.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/3c52b34bbe4ab39ea4dd11165839f171c7e133b8",
+  "https://github.com/hchouTW/hep-research/commit/b1670f20e637a4809d7b66847085fbed1f848b99"
+ ]
+}

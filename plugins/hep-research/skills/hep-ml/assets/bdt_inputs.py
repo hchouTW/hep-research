@@ -500,13 +500,11 @@ def numeric_column(state: dict, name: str):
 
 
 def class_labels(np, values, signal_label):
-    """1 for signal, 0 for the rest: a label is signal when its text is that of signal_label, or of its value as a float."""
-    signal = (str(signal_label), str(float(signal_label)))
-    kind = getattr(getattr(values, "dtype", None), "kind", "")
-    if kind and not (kind == "f" and (np.signbit(values) & (values == 0)).any()):  # -0.0 has another text than 0.0
-        kinds, number = np.unique(values, return_inverse=True)
-        return np.array([1.0 if str(v).strip() in signal else 0.0 for v in kinds.tolist()])[number]
-    return np.array([1.0 if str(v).strip() in signal else 0.0 for v in (values.tolist() if kind else values)])
+    """1 for signal, 0 for the rest, by the rule of table_reader.signal_mask."""
+    try:
+        return np.array(table_reader.signal_mask(values, signal_label), dtype=float)
+    except table_reader.TableError as exc:
+        raise InputError(str(exc)) from exc
 
 
 def mark_missing(np, cfg: dict, x) -> dict:
@@ -617,9 +615,13 @@ def read_events(args, state: dict) -> None:
     x = feature_matrix(np, chunks, features, n)
     w = numeric_column(state, cfg["weight"])
     try:
-        y = numeric_column(state, label) if reg else class_labels(np, columns[label], cfg["signal_label"])
+        y = numeric_column(state, label) if reg else None
     except (TypeError, ValueError) as exc:
         raise InputError(f"a feature, weight or label value is not numeric: {exc}") from exc
+    if not reg:
+        y = class_labels(np, columns[label], cfg["signal_label"])
+        if several := table_reader.signal_spellings(columns[label], y):
+            state["warnings"].append(several)
     mass = numeric_column(state, cfg["mass_column"]) if cfg.get("mass_column") else None
     rounded = mark_missing(np, cfg, x)
     if not np.all(np.isfinite(w)):

@@ -112,7 +112,7 @@ Script notes:
 - `sbi_diagnostics.py`: calibration of posterior draws or ratio estimates of any framework, with the power of the report; exit 1 when miscalibrated, 3 when inconclusive.
 - `compare_quantized_scores.py`: a floating-point model against its quantized version, event by event, from two score files of any tool chain; judged against declared tolerances.
 - `weak_supervision_tests.py`: null and injection tests of a selection trained on data-like samples: false bump, sculpting, smallest useful signal fraction; local significance only; about 90 runs for a pass, and the scores need the column `fold`.
-- `omnifold_train.py`: per-event weights of an unbinned unfolding (OmniFold), all iterations, cross-fitted, with replicas and alternative priors; exit 3 when inconclusive. `ok` speaks of means and yield only, and a simulation smaller than the data needs replicas.
+- `omnifold_train.py`: per-event weights of an unbinned unfolding (OmniFold), all iterations, cross-fitted, with replicas and alternative priors; exit 3 when inconclusive. `ok` speaks of means and yield after the last iteration only, and a simulation smaller than the data needs replicas. Good results are often `inconclusive`: 59% in a blind search, where at most 35% was the condition.
 - Scripts that need PyTorch say so and skip cleanly without it.
 
 ## Setup requirements
