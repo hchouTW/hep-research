@@ -9348,7 +9348,7 @@ Parent `e645a5782`, fix `b1670f20e`. SYNTHETIC data only.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
-| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_missing_values_of_every_other_kind_is_refused` | exhaustive | fail (AssertionError: 0 != 2 : {'status': 'ok', 'status_label': 'synthetic', 'inputs': {'data': '/tmp/tmpaq4ivu2y/m.npz', 'config': '/tmp/tmpaq4ivu2y/c.json) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_missing_values_of_every_other_kind_is_refused` | exhaustive | fail (AssertionError: 0 != 2; status ok) | pass | no | E6 |
 | `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_no_run_scores_a_listed_marker_as_a_number` | independent-implementation | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-06) | pass | no | E6 |
 | `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_number_that_marks_a_missing_value_does_not_matter` | check | fail (AssertionError: Lists differ: [0.3479166328907013, 0.38207879662513733, 0.8[12003 chars]4197] != [0.38305604457855225, 0.5144897699356079, 0.7[12013 c) | pass | no | E6 |
 
@@ -9365,7 +9365,7 @@ Parent `ef6355e9c`, fix `dd6595a06`. SYNTHETIC data only.
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
 | `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_pair_of_number_types` | exhaustive | fail (AssertionError: Lists differ: [0.39073359966278076, 0.3131854832172394, 0.7[12021 chars]2394] != [0.3519259989261627, 0.30602172017097473, 0.7[12196 c) | pass | no | E6 |
-| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_stored_values` | independent-implementation | fail (AssertionError: 0 != 2 : {'status': 'ok', 'status_label': 'synthetic', 'inputs': {'data': '/tmp/tmpz5towrao/s_f2_f8.parquet', 'config': '/tmp/tmpz5tow) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_stored_values` | independent-implementation | fail (AssertionError: 0 != 2; status ok) | pass | no | E6 |
 | `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_order_of_the_parts_does_not_matter` | check | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-05 ('f2', 'f8') Mismatched elements: 600 / 600 (100%)) | pass | no | E6 |
 
 - mutant (revert), parts are cast to the first type: killed by 3 test(s)

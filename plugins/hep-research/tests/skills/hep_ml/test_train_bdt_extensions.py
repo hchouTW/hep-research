@@ -426,14 +426,14 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
         label = rng.integers(0, 2, 600)
         return label, 0.5 * label[:, None] + rng.normal(size=(600, features))
 
-    def train(self, data, names, **config):
+    def train(self, sample, names, **config):
         """(exit code, stdout, test scores, fold of each event, folder)"""
         self.runs += 1
         out = self.folder / f"run{self.runs}"
         (self.folder / "c.json").write_text(json.dumps({
             "features": names, "label": "label", "weight": "w", "event_number": "event", "folds": 2, "backend": "xgboost", "objective": "auc",
             "hyperparameters": {"max_depth": [3], "learning_rate": [0.3], "n_estimators": [12]}, **config}))
-        code, said, err = run(TRAIN, "--data", data, "--config", self.folder / "c.json", "--negative-weights", "reject", "--status", "synthetic", "--out-dir", out)
+        code, said, err = run(TRAIN, "--data", sample, "--config", self.folder / "c.json", "--negative-weights", "reject", "--status", "synthetic", "--out-dir", out)
         if code:
             return code, said, None, None, out
         with open(out / "scores.csv", newline="") as handle:
@@ -510,14 +510,14 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
         """Exhaustive over the kinds of JSON values: only a map names the feature of a marker. An empty list or text declares none."""
         label, x = self.events(2)
         x[::3, 0] = -999
-        data = self.table("m.npz", label, {"f0": x[:, 0], "f1": x[:, 1]})
+        sample = self.table("m.npz", label, {"f0": x[:, 0], "f1": x[:, 1]})
         for value in ([-999], [["f0", -999]], [{"f0": -999}], ["f0"], "f0", "-999", -999, 0, 1.5, True, False):
             with self.subTest(missing_values=value):
-                code, said, *_ , out = self.train(data, ["f0", "f1"], missing_values=value)
+                code, said, *_ , out = self.train(sample, ["f0", "f1"], missing_values=value)
                 self.assertEqual(code, 2, said)
                 self.assertIn("missing_values", said["error"])
                 self.assertFalse((out / "scores.csv").exists())
-        self.assertEqual(self.train(data, ["f0", "f1"], missing_values={"f0": -999})[0], 0)
+        self.assertEqual(self.train(sample, ["f0", "f1"], missing_values={"f0": -999})[0], 0)
 
     def test_no_run_scores_a_listed_marker_as_a_number(self):
         """Third party: a run with status ok has the scores that XGBoost gives with missing=marker."""
@@ -526,15 +526,15 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
             label, x = self.events(2, seed=5)
             x = x.astype("f4")
             x[np.random.default_rng(6).random(x.shape) < 0.3] = marker
-            data = self.table("m.npz", label, {"f0": x[:, 0], "f1": x[:, 1]})
+            sample = self.table("m.npz", label, {"f0": x[:, 0], "f1": x[:, 1]})
             for value in ({"f0": marker, "f1": marker}, [marker], [["f0", marker], ["f1", marker]], str(marker)):
                 with self.subTest(missing_values=value):
-                    code, said, score, fold, out = self.train(data, ["f0", "f1"], missing_values=value)
+                    code, said, score, fold, out = self.train(sample, ["f0", "f1"], missing_values=value)
                     self.assertEqual(code, 0 if isinstance(value, dict) else code, said)
                     if code == 0:
                         np.testing.assert_allclose(score, self.by_xgboost(out, fold, x, marker), rtol=0, atol=1e-6)
                         right = score
-            _, _, score, *_ = self.train(data, ["f0", "f1"])  # negative control: the marker as a number, as before the fix, is seen
+            _, _, score, *_ = self.train(sample, ["f0", "f1"])  # negative control: the marker as a number, as before the fix, is seen
             self.assertGreater(np.abs(score - right).max(), 0.01)
 
     def test_the_number_that_marks_a_missing_value_does_not_matter(self):
@@ -545,8 +545,8 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
         for form in (lambda m: {"f0": m}, lambda m: [m], lambda m: [["f0", m]]):
             found = []
             for marker in (-999.0, 999.0):
-                data = self.table("m.npz", label, {"f0": np.where(gone, marker, x[:, 0]), "f1": x[:, 1]})
-                code, _, score, *_ = self.train(data, ["f0", "f1"], missing_values=form(marker))
+                sample = self.table("m.npz", label, {"f0": np.where(gone, marker, x[:, 0]), "f1": x[:, 1]})
+                code, _, score, *_ = self.train(sample, ["f0", "f1"], missing_values=form(marker))
                 found.append(score.tolist() if code == 0 else code)
             with self.subTest(form=form(0)):
                 self.assertEqual(found[0], found[1])
