@@ -66,6 +66,7 @@
   "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
   "failed": [
    "test_a_checkpoint_of_an_earlier_version_says_what_it_does_not_see",
+   "test_one_dropped_direction",
    "test_the_warning_is_true",
    "test_they_keep_their_verdicts_and_say_what_they_do_not_see"
   ]
@@ -88,6 +89,22 @@
   "variant": "a relation counts as blindness",
   "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
   "failed": [
+   "test_one_dropped_direction"
+  ]
+ },
+ {
+  "variant": "a lost relation of small features is no matter",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_one_dropped_direction",
+   "test_the_warning_is_true"
+  ]
+ },
+ {
+  "variant": "features of the kept axes are named",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_one_dropped_direction",
    "test_the_warning_is_true",
    "test_they_keep_their_verdicts_and_say_what_they_do_not_see"
   ]
@@ -96,6 +113,7 @@
   "variant": "the change that is not seen is too small",
   "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
   "failed": [
+   "test_one_dropped_direction",
    "test_the_warning_is_true"
   ]
  },
@@ -334,6 +352,7 @@
   "failed": [
    "test_a_file_with_empty_labels",
    "test_a_run_with_named_classes_is_the_run_with_numbers",
+   "test_a_signal_with_several_spellings_is_named",
    "test_an_event_without_a_class_is_refused",
    "test_which_labels_are_signal"
   ]
@@ -365,7 +384,33 @@
   "variant": "numbers are compared as texts",
   "file": "skills/hep-ml/assets/table_reader.py",
   "failed": [
+   "test_a_run_names_the_spellings",
+   "test_a_signal_with_several_spellings_is_named",
+   "test_bad_configurations_are_refused",
    "test_which_labels_are_signal"
+  ]
+ },
+ {
+  "variant": "several spellings of the signal are not named",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_a_run_names_the_spellings",
+   "test_a_signal_with_several_spellings_is_named",
+   "test_bad_configurations_are_refused"
+  ]
+ },
+ {
+  "variant": "the trainer keeps the spellings to itself",
+  "file": "skills/hep-ml/assets/bdt_inputs.py",
+  "failed": [
+   "test_a_run_names_the_spellings"
+  ]
+ },
+ {
+  "variant": "the search keeps the spellings to itself",
+  "file": "skills/hep-ml/scripts/search_hyperparameters.py",
+  "failed": [
+   "test_bad_configurations_are_refused"
   ]
  },
  {

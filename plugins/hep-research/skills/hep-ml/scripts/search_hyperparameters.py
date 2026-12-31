@@ -484,9 +484,9 @@ def regression(cfg: dict) -> bool:
     return cfg["task"] == "regression"
 
 
-def read_events(cfg: dict, path: Path, warnings: list) -> dict:
+def read_events(cfg: dict, path: Path, warnings: list | None = None) -> dict:
     """The columns of the search: id, group (text), x, y (0 or 1, or the target), w. With an id column the rows are
-    sorted by it, so their order in the file has no influence. A warning about the labels is added to warnings."""
+    sorted by it, so their order in the file has no influence. A warning about the labels is added to the list warnings."""
     np = numpy()
     stored = [c for c in (*cfg["group"], cfg["id"], None if regression(cfg) else cfg["label"]) if c]
     columns = [*cfg["features"], cfg["label"], *([cfg["weight"]] if cfg["weight"] else []), *stored]
@@ -535,8 +535,8 @@ def read_events(cfg: dict, path: Path, warnings: list) -> dict:
             y = np.array(table_reader.signal_mask(table[cfg["label"]], cfg["signal_label"]), dtype=float)
         except table_reader.TableError as exc:
             raise InputError(f"{path}, column {cfg['label']!r}: {exc}") from exc
-        if several := table_reader.signal_spellings(table[cfg["label"]], y):
-            warnings.append(several)
+        if warnings is not None and (several := table_reader.signal_spellings(table[cfg["label"]], y)):
+            warnings.append(f"{path}: {several}")
         if y.min() == y.max():
             raise InputError(f"{path}: {'every' if y[0] else 'no'} event has the signal_label {cfg['signal_label']!r} in the column "
                              f"{cfg['label']!r}; two classes are needed")
@@ -1612,7 +1612,7 @@ def place_in_the_sequence(cfg: dict, record: dict, others: list[dict], lost: int
             f"{min(bound, 1.0):.3g}"}
 
 
-def unused_samples(document: dict, args, winners: dict) -> tuple[str, dict, dict]:
+def unused_samples(document: dict, args, winners: dict, warnings: list) -> tuple[str, dict, dict]:
     """What was kept unused, {name: (events searched, events unused, parameters of the winner)}, and the checks of a new table."""
     cfg, base = document["config"], Path(document["config_folder"])
     if cfg["trainer"] == "none":
@@ -1623,7 +1623,7 @@ def unused_samples(document: dict, args, winners: dict) -> tuple[str, dict, dict
     events = read_events(cfg, path)
     parts = held_out_parts(cfg, base, events)
     if args.confirm_data:
-        other = read_events(cfg, Path(args.confirm_data))
+        other = read_events(cfg, Path(args.confirm_data), warnings)
         checks = check_new_events(cfg, args.confirm_data, events, other)
         return "confirm-data", {"all": (subset(events, parts["all"][0]), other, winners["all"])}, checks
     kept = {name: (subset(events, rows), subset(events, unused), winners[name]) for name, (rows, unused) in parts.items() if unused.any()}
@@ -1789,7 +1789,8 @@ def confirm(args) -> tuple[str, dict]:
         raise InputError("trainer none reads no table; --confirm-data does not apply")
     if args.confirm_data and cfg["split_manifest"] and not cfg["nested"]:
         raise InputError("the split manifest already keeps events unused; leave out --confirm-data")
-    source, samples, new_events = unused_samples(document, args, winners)
+    warnings: list[str] = []
+    source, samples, new_events = unused_samples(document, args, winners, warnings)
     selected = {**found["searches"]["all"]["winner"], "status_labels": list(dict.fromkeys([args.status, BIASED]))}
     head = {"selected": selected, "counts": found["counts"], "failures": found["failures"], "unused_events": {"source": source, **new_events}}
     if not samples:
@@ -1807,7 +1808,7 @@ def confirm(args) -> tuple[str, dict]:
     lost = without_record(document, folder)
     repeated = [REPEATED] if others or lost else []
     head["confirmation"] = place = place_in_the_sequence(cfg, record, others, len(lost))
-    head["warnings"] = lost_records_warning(lost)
+    head["warnings"] = [*lost_records_warning(lost), *warnings]
     fits = {(name, object_hash(p), r): (p, r) for name, (_, _, won) in samples.items() for p in (reference, won)
             for r in range(cfg["confirm"]["replicas"])}
     results, problems = {}, []

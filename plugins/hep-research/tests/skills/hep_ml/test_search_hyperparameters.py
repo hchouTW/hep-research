@@ -314,7 +314,7 @@ class SearchWithAStub(Workspace):
             (self.folder / "events.csv").write_text("a,b,c,kind,weight,run,event\n" + "".join(f"{i},2,3,{kind},1,{i},{i}\n" for i, kind in enumerate(kinds)))
             report = self.call("plan", "--config", self.configuration({**table, "signal_label": "1.0"}), "--out-dir", self.folder / f"labels{last}", code=code)
             self.assertRegex(report.get("error") or "", words)
-            self.assertEqual([w for w in report.get("warnings", []) if "3 ways to write the label" in w and "'01', '1', '1.0'" in w] != [], code == 0)
+            self.assertEqual([w for w in report.get("warnings", []) if "events.csv: 3 ways to write the label" in w and "'01', '1', '1.0'" in w] != [], code == 0)
         for text in ("", "{", '{"seed": NaN}', '{"seed": 1, "seed": 2}'):
             (self.folder / "config.json").write_text(text)
             self.call("plan", "--config", self.folder / "config.json", "--out-dir", self.folder / "bad", code=2)
@@ -830,12 +830,15 @@ class SearchOfABdt(Workspace):
 
     def test_search_and_confirmation_on_new_events(self):
         self.events(groups=200)
-        self.events("unused.npz", groups=200, first_group=5000, seed=4)
+        unused = self.events("unused.npz", groups=200, first_group=5000, seed=4)
+        spelled = np.where(unused["kind"] == 0, "0", np.where(unused["event"] % 2, "01", "1"))  # the signal, written in two ways
+        np.savez(self.folder / "unused.npz", **{**unused, "kind": spelled})
         manifest = self.planned(self.bdt(objective="asimov"))
         self.call("run", "--manifest", manifest, "--jobs", 2)
         self.assertEqual(self.call("confirm", "--manifest", manifest, code=3)["verdict"], "inconclusive")
         report = self.call("confirm", "--manifest", manifest, "--confirm-data", self.folder / "unused.npz", "--jobs", 4)
         self.assertEqual((report["verdict"], report["use"]), ("better-than-reference", "winner"))
+        self.assertEqual(len([w for w in report["warnings"] if "unused.npz: 2 ways to write the label" in w and "'01', '1'" in w]), 1, report["warnings"])
         self.assertNotIn("optimization-biased", report["status_labels"])
         self.assertIn("optimization-biased", report["selected"]["status_labels"])
         self.assertEqual(report["unused_events"]["groups"], 200)
