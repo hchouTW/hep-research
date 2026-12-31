@@ -172,7 +172,7 @@ from check_surrogate_domain import DomainModel  # noqa: E402  (one domain method
 from hand_over import (JUDGED, calibration_labels, calibration_texts, calibration_warnings, label_list,  # noqa: E402, F401
                        label_warnings, log_odds_after, parse_with_label)
 from table_reader import MissingDependency, iter_table, table_columns  # noqa: E402
-from training_data import (InputError, apply_particle_preprocessing, apply_preprocessing, canonical_key, domain_warnings,  # noqa: E402
+from training_data import (InputError, apply_particle_preprocessing, apply_preprocessing, canonical_key, domain_warnings, preprocessing_warnings,  # noqa: E402
                            first_particles, is_sentinel, summary_features, unused_masks)
 
 _EXTERNAL = __name__ == "__main__" and "--external-scores" in sys.argv[1:]
@@ -833,6 +833,7 @@ def run(args) -> int:
     checked = domain_features(meta)
     with refused_as("the training domain of the checkpoint"):
         domain_notes = domain_warnings(domain, checked)
+    domain_notes += preprocessing_warnings(meta["preprocessing"], dict(zip(checked, zip(domain["min"], domain["max"]))))
     if args.batch_size < 1:
         raise InputError("--batch-size must be positive")
     # the mask is not asked for here: a table with list columns needs none (particle_arrays refuses arrays without it)

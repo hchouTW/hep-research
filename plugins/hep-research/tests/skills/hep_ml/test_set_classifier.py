@@ -48,6 +48,11 @@ class NoTorch(unittest.TestCase):
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             sc.apply_standardization([np.ones((2, 3))], {"mean": [0.0, 91.2, 1e5], "std": [1e-12, 1.0, 1e-3]})
+            sets = [np.column_stack([np.arange(5.0), np.full(5, 3e9)])]  # the 1 that this release stores is below 1e-9 of 3e9
+            sc.apply_standardization(sets, sc.fit_standardization(sets))
+        with self.assertWarnsRegex(UserWarning, "If it varied, subtract an offset"):  # seconds since 1970, all within one second
+            sets = [1.8e9 + np.random.default_rng(1).random((100, 1))]
+            sc.apply_standardization(sets, sc.fit_standardization(sets))
 
     def test_wrap_phi_range_and_values(self):
         x = np.linspace(-20, 20, 4001)

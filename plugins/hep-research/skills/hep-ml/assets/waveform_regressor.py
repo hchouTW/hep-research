@@ -642,7 +642,7 @@ def train_regressor(train, validation, target_names, *, saturation=None, network
             raise InputError(f"targets: need finite numbers [pulses, {len(target_names)}], one row per pulse")
         sets.append((waveforms, targets))
     (x, y), (x_val, y_val) = sets
-    if np.any(y.std(axis=0) <= 1e-12 * np.maximum(np.abs(y.mean(axis=0)), 1.0)):
+    if np.any(~varying(y) | (y.std(axis=0) <= 1e-12 * np.maximum(np.abs(y.mean(axis=0)), 1.0))):
         raise InputError("a target is constant in the training sample")
     table, features = model_table(x, saturation)
     samples = x.shape[1]

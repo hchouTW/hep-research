@@ -620,6 +620,25 @@ def runs(rng, prefix: str, offset: float, features: int = 2, groups: int = 20, r
     return columns(x, run=np.array([f"{prefix}{i}" for i in index]))
 
 
+class ConstantFeatureOfALargeTable(unittest.TestCase):
+    def test_it_changes_no_digit(self):
+        """A constant feature carries no information: the classifier test gives the same numbers as with 0.5, whose standard deviation is exactly 0,
+        and with weights the constant has no correlation. The rounding of a standard deviation passes 1e-12 of the value from about 100,000 rows on."""
+        rng, rows = np.random.default_rng(3), 1_000_000
+        first, second, weight = rng.normal(size=rows), 0.002 + rng.normal(size=rows), rng.uniform(0.5, 1.5, rows)
+
+        def tested(value):
+            both = (np.column_stack([x, np.full(rows, value)]) for x in (first, second))
+            a, b = both
+            return dsr.split_test(a, np.ones(rows), None, b, weight, None, alpha=0.01, seed=1)
+        exact = tested(0.5)
+        for value in (91.2, 1e5 + 0.1):
+            self.assertEqual(tested(value), exact)
+            for w in (np.ones(rows), weight):
+                correlation = dsr._correlations(np.column_stack([first, np.full(rows, value)]), w)[0]
+                self.assertEqual(np.isnan(correlation).tolist(), [[False, True], [True, True]])
+
+
 class GroupedDataOracle(unittest.TestCase):
     """Rows of one run move together: the evidence is the number of runs."""
 

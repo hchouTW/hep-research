@@ -749,6 +749,14 @@ def run(*arguments, prefix=()):
 
 class RefusalTests(unittest.TestCase):
     @unittest.skipUnless(HAS_TORCH, "PyTorch not installed")
+    def test_a_constant_target_of_many_pulses_is_refused(self):
+        rng = np.random.default_rng(1)
+        waveforms = rng.normal(size=(1_000_000, 32)).astype(np.float32)
+        for value in (0.1, 91.2):
+            with self.assertRaisesRegex(wave.InputError, "a target is constant"):
+                wave.train_regressor((waveforms, np.column_stack([np.full(len(waveforms), value), np.arange(len(waveforms))])), (waveforms[:10], rng.normal(size=(10, 2))), ["c", "t"], training={"epochs": 1})
+
+    @unittest.skipUnless(HAS_TORCH, "PyTorch not installed")
     def test_constant_waveforms_are_refused_whatever_their_last_digit(self):
         targets = np.random.default_rng(1).normal(size=(500, 1))
         for value in (0.1, 1 / 3, 91.2, 0.5):

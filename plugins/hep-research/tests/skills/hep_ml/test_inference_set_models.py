@@ -129,6 +129,15 @@ class InferenceCase(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("torch"), "PyTorch not installed")
 class TableModelTests(InferenceCase):
+    def test_a_model_with_a_constant_feature_of_an_earlier_release_is_named(self):
+        """The feature eta was 0.1 in every training event; its stored std is the rounding error of a million rows."""
+        step = {"step": "standardize", "features": FEATURES, "mean": [50.0, 0.1, 90.0], "std": [20.0, 1.3e-12, 9.0]}
+        table = self.arrays(id=np.arange(4), **{f: np.array([50.0, 60.0, 70.0, 80.0]) if k != 1 else np.array([0.1, 0.1, 0.11, 0.1]) for k, f in enumerate(FEATURES)})
+        for low, high, named in ((0.1, 0.1, True), (-2.5, 2.5, False)):
+            self.dense_model(preprocessing=[step], training_domain=self.box([0.0, low, 60.0], [100.0, high, 120.0]))
+            found = [text for text in self.infer(table)["warnings"] if f"'{FEATURES[1]}': constant in the training" in text]
+            self.assertEqual(len(found), int(named))
+
     def dense_model(self, outputs=1, inputs=3, shift=0.0, **changes):
         import torch
         import training_models
