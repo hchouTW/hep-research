@@ -12681,7 +12681,13 @@ New guidance for technical reports (hep-authoring `references/technical-reports.
 | worked example: its script reproduces the printed numbers (`test_technical_report_example`); five recorded outputs of hep-theory's `neutrino_oscillation.py` agree within 1e-12 | pass |
 | thousands separators in `check_manuscript.py --structure` (`test_structure_thousands_separators`; its cases failed before the correction) | pass |
 
-Not checked: whether a request for a technical report reaches hep-authoring (no such case in `tests/routing`; the live routing run is paid and needs the
-maintainer's approval). `audit_claims.py --compare` still reads `1,500` as two numbers.
+**Live routing run** (Claude Sonnet 5.5, CLI 2.1.358, the 45 hep-authoring cases, three passes per version, USD 21.10; margin fixed before the run: at most 5 points
+lower): strictly correct 127 of 135 (94.1 %) on 0.99.2 and 121 of 135 (89.6 %) on the branch, 4.4 points lower, so the margin is kept, narrowly. In every failed
+case a turn loaded no skill. First turns: 132 and 128 of 135; the names and descriptions of all nine skills, all that a session sees of a skill before it loads one,
+are identical in both versions, so this part is not an effect of the change. Later turns: 4 and 2 of 9; here an effect cannot be excluded. A sign-flip test
+over the cases gives p = 0.16. Scored summaries: `evals/routing/results/technical-reports-20261231-*` (source repository only).
+
+Not checked: whether a request for a technical report reaches hep-authoring (no such case in `tests/routing`). `audit_claims.py --compare` still reads
+`1,500` as two numbers.
 
 Passing checks show software consistency, not physical validity.
