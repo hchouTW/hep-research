@@ -63,7 +63,7 @@
     "skills/hep-authoring/references/figures-and-tables.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "unknown"
+   "last_commit": "ebb581365 2026-10-19"
   },
   {
    "path": "skills/hep-authoring/references/academic-papers-guide.md",
@@ -5049,7 +5049,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "150842134 2026-12-30"
+   "last_commit": "60035b2ca 2026-12-31"
   },
   {
    "path": "skills/hep-ml/references/omnifold-training.md",
