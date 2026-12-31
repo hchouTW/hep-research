@@ -4720,7 +4720,7 @@
     "tests/skills/hep_ml/test_lane_q3.py"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "dc6c2fbc2 2026-12-31"
+   "last_commit": "04b802be5 2026-12-31"
   },
   {
    "path": "skills/hep-ml/references/debugging-pytorch.md",
@@ -5140,7 +5140,7 @@
    "cited_by_other_skills": [
     "hep-detector"
    ],
-   "last_commit": "60035b2ca 2026-12-31"
+   "last_commit": "5fcd314fc 2026-12-31"
   },
   {
    "path": "skills/hep-ml/references/omnifold-training.md",

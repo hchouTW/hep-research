@@ -13360,6 +13360,8 @@ Parent `30cef29df`, fix `1213e4b41`, corrected after a review in `660c99d93`; th
 
 1, 2, 3 and 5 equal groups are refused with a message, 6 and 10 work with the default fraction of 0.2, 3 with 0.4.
 
+Passing checks show software consistency, not physical validity.
+
 ## BDT-REGRESSION-SIGNED-WEIGHTS (2026-12-31, E6): sci-fix, train_bdt.py, regression with negative weights
 
 Parent `30cef29df`, fix `04b802be5`, follow-up `d2d0c6fa4` (tests). SYNTHETIC data only.
