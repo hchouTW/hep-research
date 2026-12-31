@@ -45,11 +45,12 @@ class NoTorch(unittest.TestCase):
         for std in (1.4e-17, 9e-12):
             with self.assertWarnsRegex(UserWarning, r"features \[1\].*train again"):
                 sc.apply_standardization([np.ones((2, 2))], {"mean": [0.0, 0.1], "std": [1.0, std]})
-        with warnings.catch_warnings():
-            warnings.simplefilter("error")
+        with warnings.catch_warnings(record=True) as given:
+            warnings.simplefilter("always")
             sc.apply_standardization([np.ones((2, 3))], {"mean": [0.0, 91.2, 1e5], "std": [1e-12, 1.0, 1e-3]})
             sets = [np.column_stack([np.arange(5.0), np.full(5, 3e9)])]  # the 1 that this release stores is below 1e-9 of 3e9
             sc.apply_standardization(sets, sc.fit_standardization(sets))
+        self.assertEqual([str(w.message) for w in given], [])
         with self.assertWarnsRegex(UserWarning, "If it varied, subtract an offset"):  # seconds since 1970, all within one second
             sets = [1.8e9 + np.random.default_rng(1).random((100, 1))]
             sc.apply_standardization(sets, sc.fit_standardization(sets))

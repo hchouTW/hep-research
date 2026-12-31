@@ -534,8 +534,11 @@ class NothingBehindItTests(ToolCase):
                 found, _ = self.level_tests(self.level_sample(X, weight), self.level_sample(Y), detector_error_rate=1e-3)
                 with self.subTest(value=value, other=other):
                     self.assertEqual(found["failed"] == 0, ks_2samp(X[:, 1], Y[:, 1]).pvalue == 1)
-                    if other == value:
-                        self.assertIsNone(found["smallest_particle_shift_found"][self.names("r", 2)[1]])
+                    self.assertIsNone(found["smallest_particle_shift_found"][self.names("r", 2)[1]])
+            constant, moving = np.full(20000, value), value + rng.normal(size=20000)
+            for X, Y in ((constant, moving[:5000]), (moving, constant[:5000])):  # one value in one sample only: its mean is still tested
+                found, _ = self.level_tests(self.level_sample(np.column_stack([first, X]), weight), self.level_sample(np.column_stack([second, Y])))
+                self.assertIn(f"the mean of {self.names('r', 2)[1]}", [entry["test"] for entry in found["results"]])
 
     def test_a_constant_feature_never_moves(self):
         """The mean of a constant is the same in every iteration. Before, its change in units of its width was a ratio of two rounding errors, up to 3."""

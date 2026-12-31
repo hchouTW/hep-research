@@ -12,8 +12,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-COMPARE, SYSTEMATICS, UNFOLD, INPUTS = (f"skills/hep-ml/scripts/{name}.py" for name in ("compare_model_runs", "score_systematics", "omnifold_train", "correct_inputs"))
-READER, SETS, TRAINER, PULSES, CALIBRATION = (f"skills/hep-ml/assets/{name}.py" for name in ("table_reader", "set_classifier", "train_classifier", "waveform_regressor", "calibration"))
+COMPARE, SYSTEMATICS, UNFOLD, INPUTS, SHIFT, GENERATIVE = (f"skills/hep-ml/scripts/{name}.py" for name in ("compare_model_runs", "score_systematics", "omnifold_train", "correct_inputs", "domain_shift_report", "generative_report"))
+READER, SETS, TRAINER, PULSES, CALIBRATION, TABLES, INFERENCE = (f"skills/hep-ml/assets/{name}.py" for name in ("table_reader", "set_classifier", "train_classifier", "waveform_regressor", "calibration", "training_data", "inference"))
 SEEDS = "test_audit_small_corrections.SmallSeedComparisonTests"
 EFFECT = " ".join(f"{SEEDS}.test_detectable_effect_{t}" for t in ("against_the_noncentral_t_distribution", "against_the_integral_of_sympy", "far_out_against_the_closed_form", "of_the_default_level_is_that_of_the_table",
                                                                   "grows_with_the_level_and_with_the_spread", "is_seen_with_80_percent_at_every_level"))
@@ -22,7 +22,23 @@ EVENTS = " ".join(f"test_compare_model_runs_test_sample.Uncertainty.test_detecta
 EQUAL = f"{SEEDS}.test_scores_equal_up_to_rounding_are_equal {SEEDS}.test_sums_in_another_order_against_decimal_numbers"
 CONSTANT, SET_MODEL = "test_table_reader.ConstantColumns", "test_set_classifier.NoTorch test_constant_columns_oracles"
 # name, file, text, text of the variant, tests
+LARGE = "test_constant_columns_oracles.ConstantFeaturesOfLargeTables"
+LEVEL_CONSTANT = "test_omnifold_train.NothingBehindItTests.test_a_constant_feature_does_not_tell_two_samples_apart"
+STORED = "test_training_data_columnar.PreprocessingTests.test_a_stored_rounding_error_gives_a_warning"
 VARIANTS = [
+    ("revert: features of the trainer", TABLES, "~varying(x_train) | (std", "(std", LARGE),
+    ("the trainer refuses a spread of 1e-2 as constant", TABLES, "(std <= 1e-12 *", "(std <= 1e-2 *", LARGE),
+    ("revert: classifier test of two samples", SHIFT, "np.where(varying(X), self._scale(X.std(axis=0), np.abs(X).max(axis=0)), np.inf)", "self._scale(X.std(axis=0), np.abs(X).max(axis=0))", "test_domain_shift_verdict.ConstantFeatureOfALargeTable"),
+    ("revert: correlations of two samples", SHIFT, "varying(X) & (spread", "(spread", "test_domain_shift_verdict.ConstantFeatureOfALargeTable"),
+    ("revert: distances of generated samples", GENERATIVE, "table_reader.varying(X_r) & (spread", "(spread", "test_generative_report.DistanceTests.test_a_constant_feature_of_a_large_table_is_left_out"),
+    ("revert: tests at detector level", UNFOLD, "if error > 0 and text not in constant:", "if error > 0:", LEVEL_CONSTANT),
+    ("a feature that is constant in one sample is left out", UNFOLD, "for part in seen + simulated]))", "for part in seen]))", LEVEL_CONSTANT),
+    ("revert: shift of a constant at particle level", UNFOLD, "min(sizes) if varies[j] and sizes", "min(sizes) if sizes", LEVEL_CONSTANT),
+    ("revert: change per iteration of a constant", UNFOLD, "(variance > 0).all() and table_reader.varying(values)", "(variance > 0).all()", "test_omnifold_train.NothingBehindItTests.test_a_constant_feature_never_moves"),
+    ("a stored 1 gives a warning in set models", SETS, " & (s != 1))", ")", SET_MODEL),
+    ("a stored 1 gives a warning in the trainer", TABLES, " and s != 1:", ":", STORED),
+    ("the training range does not decide", TABLES, "if f in known:", "if False:", STORED),
+    ("inference is silent about stored constants", INFERENCE, "    domain_notes += preprocessing_warnings(", "    preprocessing_warnings(", "test_inference_set_models.TableModelTests.test_a_model_with_a_constant_feature_of_an_earlier_release_is_named"),
     ("revert: scores per event, the effect of 95% at every level", COMPARE, "half + _t_quantile(0.80, dof) * error", "(_t_quantile(0.975, dof) + _t_quantile(0.80, dof)) * error", EVENTS),
     ("scores per event, 70% probability instead of 80%", COMPARE, "half + _t_quantile(0.80, dof) * error", "half + _t_quantile(0.70, dof) * error", EVENTS),
     ("revert: best of n of equal arms", COMPARE, "mean_difference = low = high = best_difference = 0.0", "mean_difference = low = high = 0.0", EQUAL),
