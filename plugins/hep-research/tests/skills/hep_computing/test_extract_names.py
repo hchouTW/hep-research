@@ -2,20 +2,26 @@
 project, change marking against a git revision, the working-file rule and the hand-off to contracts/naming_check.py."""
 from __future__ import annotations
 
+import gc
 import importlib.util
+import itertools
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import weakref
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "skills/hep-computing/scripts/extract_names.py"
 sys.path.insert(0, str(ROOT))
 
+from contracts.naming_check import registries  # noqa: E402
 from contracts.schema import validate  # noqa: E402
+from core.naming.engine import classify, validate_change_set  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("extract_names", SCRIPT)
 X = importlib.util.module_from_spec(spec)
@@ -237,6 +243,71 @@ class ProjectTests(unittest.TestCase):
                               "--out", str(out)], capture_output=True, text=True, timeout=120)
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
         self.assertTrue(validate(json.loads(out.read_text()), "naming_inventory.json").ok)
+
+
+class SmallestFreeId:
+    """id() of an interpreter that always gives the smallest number that no living object has: ids are unique among the
+    objects that exist at one time, which is all that id() promises, and those of freed objects come back at once. In
+    CPython that depends on the memory allocator and changes from run to run."""
+
+    def __init__(self):
+        self.living: dict[int, weakref.ref] = {}
+
+    def __call__(self, obj) -> int:
+        gc.collect()  # what nothing refers to is gone, also when it is part of a cycle
+        self.living = {number: ref for number, ref in self.living.items() if ref() is not None}
+        for number, ref in self.living.items():
+            if ref() is obj:
+                return number
+        number = next(n for n in itertools.count() if n not in self.living)
+        self.living[number] = weakref.ref(obj)
+        return number
+
+
+class ReferencesWhenIdsAreReused(unittest.TestCase):
+    """EXTRACT-NAMES-STALE-LOADS: the references of a local name are those in its own function, also when the memory of the
+    functions of an earlier file is used again. Up to 0.99.2 a function could get the loads of a function of another file."""
+
+    @staticmethod
+    def source(lines) -> str:
+        """A function that reads its parameter `limit` on the given lines (2, 3, 4) and nowhere else."""
+        return "def select(limit):\n" + "".join(f"    {'print(limit)' if n in lines else 'pass'}\n" for n in (2, 3, 4))
+
+    def inventory(self, root: Path, *sources) -> dict:
+        for name, lines in zip(("a.py", "b.py"), sources):
+            (root / name).write_text(self.source(lines))
+        with mock.patch.object(X, "id", SmallestFreeId(), create=True):
+            return X.extract_n1(root, ["."])
+
+    def test_every_pair_of_read_patterns_in_two_files(self):
+        """Exhaustive: 8 patterns of reads in each of two files, 64 projects; the expected lines are the ones written."""
+        patterns = [p for size in range(4) for p in itertools.combinations((2, 3, 4), size)]
+        wrong = {}
+        with tempfile.TemporaryDirectory() as td:
+            for pair in itertools.product(patterns, repeat=2):
+                inv = self.inventory(Path(td), *pair)
+                self.assertNotIn("skipped_inputs", inv)
+                got = {e["scope"]["file"]: sorted(r["from"] for r in e["references"]) for e in inv["entities"] if e["name"] == "limit"}
+                expected = {f: [f"{f}:{n}" for n in lines] for f, lines in zip(("a.py", "b.py"), pair)}
+                if got != expected:
+                    wrong[pair] = got
+        self.assertEqual(len(wrong), 0, f"{len(wrong)} of 64 projects, e.g. {next(iter(wrong.items()), None)}")
+
+    def test_a_change_set_without_one_line_is_refused(self):
+        """b.py reads the name on lines 3 and 4; a change set that replaces only line 3 must not pass."""
+        rules_surfaces = registries()[1]
+        with tempfile.TemporaryDirectory() as td:
+            inv = self.inventory(Path(td), (), (3, 4))
+            classify(inv["entities"], {"N1": ["."]}, rules_surfaces)
+            entity = next(e for e in inv["entities"] if e["name"] == "limit" and e["scope"]["file"] == "b.py")
+            change_set = {"entity_id": entity["entity_id"], "contract_level": entity["contract_level"], "proposed": "upper_limit",
+                          "source_sha256": {}, "inventory_digests": {}, "replacements": [{"location": "b.py:3"}]}
+            supplied = {s["surface_id"] for s in rules_surfaces}
+            verdict = validate_change_set(change_set, inv["entities"], rules_surfaces, td, supplied)
+            self.assertEqual((verdict["status"], verdict["code"]), ("fail", "naming.replacement_missing"), verdict)
+            change_set["replacements"].append({"location": "b.py:4"})
+            verdict = validate_change_set(change_set, inv["entities"], rules_surfaces, td, supplied)
+            self.assertEqual((verdict["status"], verdict["code"]), ("pass", "naming.change_set_valid"), verdict)
 
 
 class PluginTests(unittest.TestCase):
