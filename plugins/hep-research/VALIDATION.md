@@ -12714,3 +12714,25 @@ No committed output is regenerated.
 | CI on main after that merge | required to pass before the tag |
 
 Passing checks show software consistency, not physical validity.
+
+## TECHNICAL-REPORTS-FOLLOWUP (2026-12-31, Slurm cluster and login node)
+
+**Comparison of reports written with 0.99.2 and with 0.100.0**, plan committed before the new reports: three requests on two synthetic projects, two reports per request
+and version, two blind graders per request; score 0 to 2 for method, reasoning and recomputability. Mean 1.60, 1.18, 0.96 with 0.99.2 and 2.00, 1.93, 1.83 with 0.100.0; wrong or
+baseless statements 11 and 7 in all, but 1 and 4 in the third case. "Better" by the rule of the plan. The new reports are about twice as long; writers and
+graders are language models of one kind, and the questions ask for what the rules ask for. Plan, numbers and limits: `docs/dev/technical-reports/comparison.md`.
+
+| Check | Result |
+|---|---|
+| `audit_claims.py --compare`: spellings of 1,500; lists; groups that can be one number or two (`test_report_followups`) | pass; failed before |
+| `check_manuscript.py`: `[WARRANT NEEDED]`, also over two lines | pass; failed before |
+| Chinese thesis skeleton, XeLaTeX, with `bsmi00lp.ttf`: no missing character; without it the headings stay complete | pass; failed before |
+| two PyROOT examples: missing file, no ROOT file, missing object, object of another type (ROOT 6.32.10) | exit 2 with a JSON status; traceback before |
+| `test_g4sim_digi_fuzz` on 2,400 random seeds of the old code | two hang (1599867225, 3591816208), in `scipy.stats.binom.ppf`; both pass with the corrected filter |
+
+An independent review of the first version of these corrections found five defects (lists joined in part, a heading character lost without the font, a negative
+yield width past the fuzz filter, too many jobs filtered, objects of another type); each has a test and is corrected.
+
+Not checked: a live run of the five new routing cases; that the time limit reached on GitHub came from such a seed (its seed was not recorded).
+
+Passing checks show software consistency, not physical validity.

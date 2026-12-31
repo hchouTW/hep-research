@@ -40,9 +40,20 @@ class CompareThousands(unittest.TestCase):
         self.assertEqual((got[0]["only_in_a"], got[0]["only_in_b"]), (["1500"], ["1501"]))
 
     def test_lists_and_groups_that_are_not_thousands_stay_apart(self):
-        for a, b in (("bins 1, 500", "bins 1 and 500"), ("(3,50)", "3 and 50"), ("1,5000", "1 and 5000"), ("0,500", "0 and 500")):
+        for a, b in (("bins 1, 500", "bins 1 and 500"), ("(3,50)", "3 and 50"), ("1,5000", "1 and 5000"), ("0,500", "0 and 500"),
+                     ("5,10,100 GeV", "5、10、100 GeV"), ("bins 10,20,300", "10, 20, 300"), ("runs 1,500,20", "1, 500, 20"),
+                     ("10{,}20{,}300", "10, 20, 300")):
             with self.subTest(text=a):
                 self.assertEqual(self.differences(a, b), [])
+
+    def test_a_group_that_can_be_both_is_read_as_the_other_text_shows_it(self):
+        for a, b in (("the point (100,200)", "(100, 200)"), (r"\cite{12,130}", "[12, 130]"), ("x_{1,200}", "1 and 200"),
+                     ("(100,200) and 1,500 events", "(100, 200) and 1500 events")):
+            with self.subTest(text=a):
+                self.assertEqual(self.differences(a, b), [])
+                self.assertEqual(self.differences(b, a), [])
+        got = self.differences("1,500 events", "1 of 501 events")
+        self.assertEqual((got[0]["only_in_a"], got[0]["only_in_b"]), (["1500"], ["1", "501"]))
 
     def test_signs_and_powers_as_before(self):
         self.assertEqual(self.differences("-1.5e-3 and +2", "-0.0015 and 2"), [])
@@ -59,6 +70,15 @@ class WarrantMarker(unittest.TestCase):
                 self.assertIn("WARRANT NEEDED", out)
 
 
+    def test_a_marker_over_two_lines_is_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "paper.tex").write_text("\\documentclass{article}\\begin{document}\nIt holds [WARRANT NEEDED: why the\nnoise is "
+                                               "Gaussian].\n\\end{document}\n", encoding="utf-8")
+            code, out, err = script("check_manuscript.py", d)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("WARRANT NEEDED", out)
+
+
 class TraditionalFont(unittest.TestCase):
     TEX = SKILL / "assets" / "paper" / "thesis-skeleton-zh.tex"
 
@@ -73,14 +93,19 @@ class TraditionalFont(unittest.TestCase):
                 self.skipTest(f"{name} is not installed")
         text = self.TEX.read_text(encoding="utf-8")
         self.assertIn("\\chapter{緒論}", text)
+        without = self.missing(text.replace("bsmi00lp.ttf", "no-such-font.ttf"))
+        self.assertNotIn("錄", "".join(without))  # the headings stay complete without the font
+        # 決 and other common characters that the default fonts of TeX Live lack
+        self.assertEqual(self.missing(text.replace("\\chapter{緒論}", "\\chapter{緒論}\n決定、為了、說明、峰值、裡面、線性。")), [])
+
+    def missing(self, text):
         with tempfile.TemporaryDirectory() as d:
-            # 決 and other common characters that the default fonts of TeX Live lack
-            (Path(d) / "t.tex").write_text(text.replace("\\chapter{緒論}", "\\chapter{緒論}\n決定、為了、說明、峰值、裡面、線性。"), encoding="utf-8")
+            (Path(d) / "t.tex").write_text(text, encoding="utf-8")
             p = subprocess.run(["xelatex", "-interaction=nonstopmode", "-halt-on-error", "t.tex"], cwd=d, capture_output=True,
                                text=True, errors="replace", timeout=600)
             self.assertEqual(p.returncode, 0, p.stdout[-2000:])
             log = (Path(d) / "t.log").read_text(encoding="utf-8", errors="replace")
-        self.assertEqual(re.findall(r"Missing character:.*", log), [])
+        return re.findall(r"Missing character:.*", log)
 
 
 if __name__ == "__main__":

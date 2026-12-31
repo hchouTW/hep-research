@@ -119,3 +119,16 @@ allowed more cost and more parallel work, and I set the ceiling to USD 30; USD 2
 
 Use: 21 agents in the main phase and its integration; the cluster jobs used about 31 core hours of 400 allowed. Records: `approvals.md`, `lanes/`, and the validation entry
 TECHNICAL-REPORTS.
+
+## Follow-up of the same day
+
+The text above is the state at the release of 0.100.0. Afterwards the maintainer asked for the open points to be done. State now:
+
+| Open point | Now |
+|---|---|
+| whether reports get better | better by a rule fixed beforehand, on three requests with synthetic data; the reports are also about twice as long. Numbers and limits: [comparison](comparison.md) |
+| routing of a request for a technical report | five cases added (`tr-*` in the routing cases), static check passes; not run with a live model |
+| `test_g4sim_digi_fuzz` ran 600 s into its limit on GitHub | 2 of 2,400 random seeds hang (1599867225, 3591816208), in `scipy.stats.binom.ppf`: a bin of 1e18 MeV with a relative yield width of about 0.2. The filter against slow binomial quantiles compared only the largest possible photon number with the upper end of the slow range. Fixed in the test; both seeds now pass in under 20 s. The seed of the GitHub run was not recorded, so that it had this cause is likely, not shown |
+| `audit_claims.py --compare` and `1,500`; `[WARRANT NEEDED]` marker; Chinese thesis skeleton; two PyROOT examples | fixed, each with a test that failed before |
+
+An independent review of these corrections found five defects in their first version; all are corrected, each with a test (VALIDATION, TECHNICAL-REPORTS-FOLLOWUP).

@@ -8,13 +8,15 @@ Software checks establish contract consistency only, not physical validity.
 Leftovers of the technical-reports work. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
 
 - hep-authoring: `audit_claims.py --compare` reads numbers with thousands separators (`1,500`, `1{,}500`, `1\,500`, thin spaces) as one number. Before, an
-  English text with 1,500 and a Chinese one with 1500 were reported as different. A list without spaces such as `100,200` is read as one number.
-- hep-authoring: `check_manuscript.py` reports a leftover `[WARRANT NEEDED]` marker, like `[VALUE NEEDED]` and `[CITATION NEEDED]`.
+  English text with 1,500 and a Chinese one with 1500 were reported as different. `100,200` can be one number or two and is read as
+  the other text shows it; a list such as `5,10,100` stays a list.
+- hep-authoring: `check_manuscript.py` reports a leftover `[WARRANT NEEDED]` marker, like `[VALUE NEEDED]` and `[CITATION NEEDED]`, and all
+  three also when they end on a later line.
 - hep-authoring: the Chinese thesis skeleton uses `bsmi00lp.ttf` of TeX Live when it is installed, and headings in Traditional characters. With the default
   fonts, common Traditional characters were missing in the PDF with only a warning in the log. The LaTeX page names the font.
 - root-uproot adapter: the two PyROOT example scripts end with exit 2 and a JSON status for an input that is missing or cannot be used, not with a traceback.
-- Tests: `test_g4sim_digi_fuzz` no longer draws jobs in which scipy's binomial quantile takes minutes although the yield width hides it (seed 1599867225 ran
-  into the time limit); five routing cases for technical reports.
+- Tests: `test_g4sim_digi_fuzz` no longer draws jobs in which scipy's binomial quantile takes minutes although the yield width hides it (2 of 2,400
+  random seeds ran into the time limit, 1599867225 and 3591816208); five routing cases for technical reports.
 
 ## 0.100.0 (2026-12-31)
 

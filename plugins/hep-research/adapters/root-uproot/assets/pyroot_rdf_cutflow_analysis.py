@@ -47,6 +47,8 @@ def validate_inputs(paths: list[Path], tree_name: str) -> None:
             tree = root_file.Get(tree_name)
             if not tree:
                 raise KeyError(f"Tree '{tree_name}' not found in {path}")
+            if not tree.InheritsFrom("TTree"):
+                raise KeyError(f"'{tree_name}' in {path} is a {tree.ClassName()}, not a tree")
             for branch in ("nMuon", "Muon_pt", "Muon_eta", "event_weight"):
                 if not tree.GetBranch(branch):
                     raise KeyError(f"Branch '{branch}' not found in {path}")

@@ -50,6 +50,8 @@ def load_histogram(path: Path, hist_name: str) -> ROOT.TH1:
         hist = root_file.Get(hist_name)
         if not hist:
             raise KeyError(f"Histogram not found: {hist_name}")
+        if not hist.InheritsFrom("TH1"):
+            raise KeyError(f"'{hist_name}' is a {hist.ClassName()}, not a histogram")
         if hist.GetEntries() <= 0:
             raise ValueError(f"Histogram has no entries: {hist_name}")
         detached = hist.Clone(f"{hist.GetName()}_fit_input")

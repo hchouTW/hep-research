@@ -428,9 +428,12 @@ def audit_claims(record: dict, context: dict, policy: dict) -> dict:
 
 # ---------------------------------------------------------------- two versions of one text (Com7, audit_claims.py --compare)
 
-# thousands separators as in structure.py (a comma, LaTeX {,} or \\, or a thin space), only before groups of three digits
+# Thousands separators as in structure.py: a comma, LaTeX {,} or \, and thin spaces, only between groups of three digits. A group next to
+# another digit and separator is part of a list (5,10,100) and is not joined.
 _SEPARATOR = r"(?:,|\{,\}|\\,|[\u2009\u202f\u200a])"
-_NUM = re.compile(r"(?<![A-Za-z_\d.])[-+]?(?:[1-9]\d{0,2}(?:" + _SEPARATOR + r"\d{3})+(?!\d)|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?")
+_NOT_IN_LIST = r"(?<!\d,)(?<!\d\{,\})(?<!\d\\,)(?<!\d[\u2009\u202f\u200a])"
+_NUM = re.compile(r"(?<![A-Za-z_\d.])[-+]?(?:" + _NOT_IN_LIST + r"[1-9]\d{0,2}(?:" + _SEPARATOR + r"\d{3})+(?!\d|" + _SEPARATOR + r"\d)|\d+)"
+                  r"(?:\.\d+)?(?:[eE][-+]?\d+)?")
 _STATUS_WORDS = {
     "synthetic": r"\bsynthetic\b|合成|模[拟擬][数數][据據]",
     "asimov": r"\basimov\b",
@@ -445,16 +448,30 @@ _STRENGTH = ((3, r"\bobservation of\b|\bdiscover(?:y|ed)\b|[观觀][测測]到.{
 
 
 def _features(text: str) -> dict:
-    nums = sorted(str(Decimal(re.sub(_SEPARATOR, "", m.group(0)))) for m in _NUM.finditer(text))
+    tokens = [[str(Decimal(part)) for part in re.split(_SEPARATOR, m.group(0))] + [str(Decimal(re.sub(_SEPARATOR, "", m.group(0))))]
+              for m in _NUM.finditer(text)]
     status = sorted(k for k, rx in _STATUS_WORDS.items() if re.search(rx, text, re.I))
     level = max((lvl for lvl, rx in _STRENGTH if re.search(rx, text, re.I)), default=0)
-    return {"numbers": nums, "status_words": status, "claim_strength": level}
+    return {"tokens": tokens, "status_words": status, "claim_strength": level}
+
+
+def _numbers(tokens: list, other: list) -> list:
+    """The numbers of one text. (100,200) can be one number or two: it is read as two only when the other text shows every
+    part and not the joined number."""
+    joined = {t[-1] for t in other}
+    parts = {p for t in other for p in (t[:-1] if len(t) > 2 else t[-1:])}
+    out = []
+    for t in tokens:
+        split = len(t) > 2 and t[-1] not in joined and all(p in parts for p in t[:-1])
+        out += t[:-1] if split else t[-1:]
+    return sorted(out)
 
 
 def compare_versions(a: str, b: str) -> dict:
     """Numbers (with their uncertainties), status words and the strongest claim level of two versions of one text,
     such as an English and a Chinese draft; any difference is reported."""
     fa, fb = _features(a), _features(b)
+    fa["numbers"], fb["numbers"] = _numbers(fa["tokens"], fb["tokens"]), _numbers(fb["tokens"], fa["tokens"])
     diffs = []
     if fa["numbers"] != fb["numbers"]:
         only_a = sorted((set(fa["numbers"]) - set(fb["numbers"])) | {n for n in fa["numbers"] if fa["numbers"].count(n) > fb["numbers"].count(n)})

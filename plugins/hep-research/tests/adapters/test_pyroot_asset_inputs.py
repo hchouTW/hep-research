@@ -48,6 +48,11 @@ class MissingInput(unittest.TestCase):
                 self.check(self.run_script(name, Path(d) / "text.root", d, stub=False), "text.root")
                 ROOT.TFile(str(Path(d) / "empty.root"), "RECREATE").Close()
                 self.check(self.run_script(name, Path(d) / "empty.root", d, stub=False), "not found")
+                f = ROOT.TFile(str(Path(d) / "wrong.root"), "RECREATE")
+                for key in ("h", "Events"):  # an object of another type under the name that the script asks for
+                    f.WriteObject(ROOT.TNamed(key, "x"), key)
+                f.Close()
+                self.check(self.run_script(name, Path(d) / "wrong.root", d, stub=False), "is a TNamed")
 
 
 if __name__ == "__main__":

@@ -135,8 +135,8 @@ NON_ENTRY_TYPES = {"string", "comment", "preamble"}
 COMMENT_RE = re.compile(r"(?<!\\)%.*")
 # Upper-case TODO/FIXME/XXX only: lower-case "xxx" is a common template placeholder
 # ("fontset=xxx"). "(?<!\\)" skips a macro name such as "\newcommand\TODO"; a
-# \todo{...} call (todonotes) is still a marker.
-TODO_RE = re.compile(r"(?<!\\)\b(?:TODO|FIXME|XXX)\b|(?i:\\todo(?:\[[^\]]*\])?\{|\[VALUE NEEDED[^\]]*\]|\[CITATION NEEDED[^\]]*\]|\[WARRANT NEEDED[^\]]*\])")
+# \todo{...} call (todonotes) is still a marker. A [... NEEDED marker may end on a later line.
+TODO_RE = re.compile(r"(?<!\\)\b(?:TODO|FIXME|XXX)\b|(?i:\\todo(?:\[[^\]]*\])?\{|\[(?:VALUE|CITATION|WARRANT) NEEDED[^\]]*(?:\]|$))")
 PLACEHOLDER_RE = re.compile(r"lorem ipsum|\?\?\?|\[FIGURE HERE\]|\[TABLE HERE\]", re.IGNORECASE)
 # Advisory --style checks.
 # Only after a label word ("Fig. \ref", "Table \ref"), not "and \ref" or "in \eqref",
