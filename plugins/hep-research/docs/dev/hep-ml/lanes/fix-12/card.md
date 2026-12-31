@@ -23,7 +23,7 @@ equal numbers is 0 or about 1e-15 of their size, depending on their last digit, 
 | The same with 10 to 40 seeds | before 32% to 99%, now 78% to 91%; 80% to 90% at the default level, as before |
 | Factors against `scipy.stats.nct` | 2e-3 below 10 seeds (the table has three digits), 1e-4 for the ratio to 95% |
 | B1 | closed by FIX-9: quantiles beyond 1000 are right, a tail below 1e-12 is refused. Nothing to do |
-| Broken variants | 24 of 24 noticed (`broken-variants.json`) |
+| Broken variants | 37 of 37 noticed (`broken-variants.json`) |
 
 ## After review 1
 - Scores per event had the fault of part A too, in 0.98.0 to 0.100.0. 09a47b23e repaired it in 0.101.0 without a record. It has an entry of its own, because it is another fix.
@@ -31,6 +31,12 @@ equal numbers is 0 or about 1e-15 of their size, depending on their last digit, 
 - A column with a range below about 1e-150 counts as constant: before, 1e-163 gave a stored std of 0 (never released).
 - `apply_standardization` warns about a stored std below 1e-9 of the mean. The review named 1e-14; with a million rows the rounding is 1e-11.
 - SciPy, SymPy, scikit-learn, exact fractions and decimal numbers are the oracles now; each has a parent record.
+
+## After review 2
+- The large tables, the two reports and OmniFold are repaired, each with a test that failed before. The old limits stay beside `varying`, so nothing that was refused before is accepted now.
+- 282 of 300 random tables give the same standardisation byte by byte; the other 18 have a constant column in single precision, which is refused now (the trainer reads double precision). 40 random pairs of samples give the same numbers in both reports and in the OmniFold tests.
+- The warnings about stored models leave out a std of exactly 1, and say what to do when the feature did vary.
+- No trainer fits its standardisation in parts: the tables are read whole, only `inference.py` reads in parts. The standardisation uses no weights.
 
 ## Part B, place by place
 | Place | Finding |
@@ -44,10 +50,18 @@ equal numbers is 0 or about 1e-15 of their size, depending on their last digit, 
 | `calibration.log_odds_change` | **Wrong verdict** for a map that changes scores by rounding only: "worse" in 100 of 100 toys with an offset. Shown for the function; no run of the script is known in which a fitted map is that close to no change |
 | `compare_model_runs.compare` | **Wrong verdict**: 0.3 against 0.1 + 0.2 for every seed gave "better" |
 | `correct_inputs`, the three standardisations | Harmless: the trees cannot split on a constant, and the linear part cuts inputs to the range of the training. Corrected values are the same bit by bit for 1.1 times the constant |
-| `domain_shift_report.py`, `hidden_groups_test` | Harmless: at a cut above all values the share is a sum divided by the same sum, exactly 1. For its other tests see the line on large tables |
+| `domain_shift_report.py`, `hidden_groups_test` | Harmless: at a cut above all values the share is a sum divided by the same sum, exactly 1. For its other tests see the lines below |
 | `sbi_diagnostics.py`, both places | Harmless: a constant data column gives no finding for six constants and six sizes, and a column with one bin is not used in any case. `folded`, `rank_shape` and `chain_ranks` have a limit or half-integer ranks |
-| `training_data.fit_standardization`, `domain_shift_report.py` (`_Design`, `_correlations`), `generative_report.py` | **Wrong for large tables, not repaired here.** The first judgement, "harmless, limit relative to the size", was made with few rows. From about 200,000 rows on the rounding of the standard deviation passes that limit of 1e-12: see [follow-ups.md](follow-ups.md) |
-| `training_data.py`, regression target | Harmless for few rows; not measured for large tables |
+| `training_data.fit_standardization` (event and particle features) | **Wrong for large tables.** The first judgement, "harmless, limit relative to the size", was made with few rows. The rounding of the standard deviation of two or more columns passes that limit of 1e-12 for 100000.1 with 100,000 rows, 91.2 with 150,000 and 0.1 with a million. A value 1.1 times the constant then becomes 5e9 to 5e10, one in single precision 1e3 to 2e4 |
+| `generative_report.distances` | **Wrong numbers for large tables**, no verdict. A constant of a million rows counted as a feature: the Frechet distance to its copy in single precision was 3e6 instead of 2e-6 |
+| `domain_shift_report.py`, `_Design`, `_correlations` | The constant entered as rounding: the AUC of the classifier test changed in the tenth digit at most, no verdict. Shared rule all the same |
+| `waveform_regressor.py`, targets | A constant target of a million pulses was accepted; the training then stopped without a finite loss, so no result was wrong |
+| `omnifold_train.detector_tests` | **Wrong verdict**, in small tables too: the mean of a constant in both samples was 60 to 110 "errors" apart, for all five constants tried (20,000 and 5,000 events); a run with the constant 0.1 ended as `inconclusive` |
+| `omnifold_train.convergence` | **Wrong verdict, rare**: in 50 of 1,500 toys the constant was named as not converged |
+| `training_data.domain_warnings` | A constant in the record of an earlier trainer could be named as part of a relation (read in the code and from the size of the rounding, not run); the stored range decides now |
+| `correct_inputs.py`, constant feature | Harmless with a million rows: 1e-14 against a limit of 1e-12, because least squares removes the mean again |
+| `domain_shift_report.py`, `auc_test`, `rank_sum_test`; `sbi_diagnostics.py`, `computed_from_truth` | Harmless with a million rows: no difference for equal scores, no finding for a constant column |
+| `train_classifier.py`, regression target | Harmless: limit 1e-5 |
 | `training_data.training_weights` (cells) | Harmless: differences of equal numbers are exactly 0 for every scale |
 | `train_emulator.py` | Harmless: a component of rounding size is multiplied by its own size again |
 | `check_training_inputs.py`, `search_hyperparameters.py` | Harmless: the spread is reported, or a second limit decides |

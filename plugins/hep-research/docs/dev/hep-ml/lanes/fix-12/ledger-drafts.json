@@ -177,7 +177,7 @@
    "synthetic events only",
    "the CHANGELOG of 0.101.0 does not name the repair; that of the next release does"
   ],
-  "note": "Affected: 0.98.0, the first release with scores per event, to 0.100.0, with a --level other than 0.95. Repaired in 0.101.0 by 09a47b23e without a record; found by the review of SEED-DETECTABLE-EFFECT-LEVEL. In one example with 24 degrees of freedom the scripts of 0.98.0, 0.99.2 and 0.100.0 report 2.907 standard errors at every level; right are 2.169 at 0.8, 3.626 at 0.99 and 4.545 at 0.999, as 0.101.0 reports. Not affected: the interval, the verdict and the default level. How to recognize: \"5% two-sided\" beside another level. Remedy: repeat the comparison with 0.101.0 or later.",
+  "note": "Affected: 0.98.0, the first release with scores per event, to 0.100.0, with a --level other than 0.95. Repaired in 0.101.0 by 09a47b23e without a record; found by the review of SEED-DETECTABLE-EFFECT-LEVEL. In one example with 27 degrees of freedom the scripts of 0.98.0, 0.99.2 and 0.100.0 report 2.907 standard errors at every level; right are 2.169 at 0.8, 3.626 at 0.99 and 4.545 at 0.999, as 0.101.0 reports. Not affected: the interval, the verdict and the default level. How to recognize: \"5% two-sided\" beside another level. Remedy: repeat the comparison with 0.101.0 or later.",
   "independence": [
    {
     "kind": "independent-implementation",
@@ -427,9 +427,9 @@
    "the independent oracles judge set_classifier.py; the same rule in the other five scripts rests on behavioural tests, each with a parent record",
    "the test of table_reader.varying has no parent record, because the function is new",
    "a float column with a range below 1e-14 of its size, or below 1e-150, counts as constant; a constant with single-precision rounding counts as varying",
-   "training_data.py, domain_shift_report.py and generative_report.py have a limit of 1e-12 that the rounding passes from about 200,000 rows on; not repaired by this entry"
+   "tables of the trainer and of two reports had a limit that large tables pass: CONSTANT-COLUMN-MANY-ROWS"
   ],
-  "note": "Affected, S1: set_classifier.py 0.6.17 to 0.101.0 (skill folder physics-ml at first); omnifold_train.py with a network, 0.101.0. Affected, S2, 0.101.0 only: train_classifier.py --protected-column (a constant column was accepted and the penalty did nothing), waveform_regressor.py (constant waveforms accepted), score_systematics.py (a correlation of equal scores in a warning), correct_inputs.py (the count of rows in a sparse region). Trigger for S1: a feature that is constant in the training and has another value later; it was moved to about 1e13 (1,000 rows), 1e10 (a million). How to recognize a saved set model: a std in \"standardization\" below about 1e-9 of the mean (1e-14 for 1,000 particles, 1e-11 for a million); apply_standardization warns. Remedy: train again; another std alone does not repair the network. Nothing to do when every feature varies.",
+  "note": "Affected, S1: set_classifier.py 0.6.17 to 0.101.0 (skill folder physics-ml at first); omnifold_train.py with a network, 0.101.0. Affected, S2, 0.101.0 only: train_classifier.py --protected-column (a constant column was accepted and the penalty did nothing), waveform_regressor.py (constant waveforms accepted), score_systematics.py (a correlation of equal scores in a warning), correct_inputs.py (the count of rows in a sparse region). Trigger for S1: a feature that is constant in the training and has another value later; it was moved to about 1e13 (1,000 rows), 1e10 (a million). How to recognize a saved set model: a std in \"standardization\" below about 1e-9 of the mean (1e-14 for 1,000 particles, 1e-11 for a million) and not exactly 1, for a feature that was constant; apply_standardization warns. A feature that varied by less than that (unix time within a second) needs an offset subtracted instead. Remedy: train again; another std alone does not repair the network. Nothing to do when every feature varies.",
   "independence": [
    {
     "kind": "independent-implementation",
@@ -632,6 +632,309 @@
     "detail": "a variation of one part in a million is none",
     "killed_by": [
      "tests/skills/hep_ml/test_table_reader.py::ConstantColumns::test_columns_that_vary"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CONSTANT-COLUMN-MANY-ROWS",
+  "title": "train_classifier.py took constant features of large tables for varying ones and divided them by a rounding error, because the rounding of a standard deviation grows with the rows and passes the limit of 1e-12 of the value. generative_report.py had the same limit in its distances. The largest and the smallest value decide now",
+  "changelog": {
+   "kind": "unreleased",
+   "detail": "constant features of large tables"
+  },
+  "severity": "S1",
+  "evidence_tests": [
+   "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_a_constant_is_refused_in_every_form",
+   "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_against_the_scaler_of_scikit_learn",
+   "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_every_pair_of_values_against_exact_fractions",
+   "tests/skills/hep_ml/test_domain_shift_verdict.py::ConstantFeatureOfALargeTable::test_it_changes_no_digit",
+   "tests/skills/hep_ml/test_generative_report.py::DistanceTests::test_a_constant_feature_of_a_large_table_is_left_out"
+  ],
+  "oracle_kinds": [
+   "exhaustive",
+   "independent-implementation",
+   "invariant"
+  ],
+  "correctness": "C3",
+  "discrimination": "D3",
+  "negative_control_emulates_pre_fix": true,
+  "gaps": [
+   "the oracles judge the standardisation of the trainer; the distances of generative_report.py rest on a behavioural test with a parent record",
+   "found with the constants 0.1, 91.2 and 100000.1; the number of rows from which a constant passes depends on its digits and the processor",
+   "synthetic tables; no stored model of a real analysis was looked at"
+  ],
+  "note": "Affected, S1: train_classifier.py 0.10.0 to 0.101.0, event features, and since 0.101.0 particle features; two or more features and a constant one: 100000.1 from 100,000 training rows on, 91.2 from 150,000, 0.1 with a million; 0.5 was refused in every run. A new event with 1.1 times the constant became 5e9 to 5e10, one that differs by single precision only 1e3 to 2e4, and its score means nothing. Since fd637dcc8 (ML-SMALL-C25), which brought the refusal of constant features with this limit. generative_report.py, 0.101.0: the Frechet and kernel distances counted the constant as a feature; to a copy in single precision the Frechet distance was 3e6 instead of 2e-6 (no verdict uses them). Changed without effect on a verdict: domain_shift_report.py (the AUC in the tenth digit at most) and the check for a constant target in waveform_regressor.py (the training stopped with an error before). How to recognize: inference.py names the features whose training range has no width; without a range, a stored std below 1e-9 of the mean that is not exactly 1. Remedy: remove the feature and train again; another std alone does not repair the model. Same cause as CONSTANT-COLUMN-LAST-DIGIT, another rule and another fix.",
+  "independence": [
+   {
+    "kind": "independent-implementation",
+    "test": "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_against_the_scaler_of_scikit_learn",
+    "basis": "third-party",
+    "detail": "StandardScaler of scikit-learn, with its own rule for constants: five constants and five normal columns of a million rows, each beside another feature",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    },
+    "expected_from": "third-party-definition"
+   },
+   {
+    "kind": "exhaustive",
+    "test": "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_every_pair_of_values_against_exact_fractions",
+    "basis": "exhaustive",
+    "detail": "all 25 columns of a million rows whose halves are one of the values 0.1, 1/3, 0.5, 91.2 and 100000.1 each; exact variance from fractions.Fraction, refused where it is 0",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    },
+    "expected_from": "exhaustive"
+   }
+  ],
+  "commits": {
+   "parent": "184bb0e8aef688897ea264c143c7281a9c3ebe30",
+   "fix": "215d2e55537cb1f00b6c4133a4353bedcd96e5c4",
+   "follow_up": []
+  },
+  "parent_records": [
+   {
+    "test": "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_against_the_scaler_of_scikit_learn",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-MANY-ROWS",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "sklearn"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_every_pair_of_values_against_exact_fractions",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-MANY-ROWS",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_a_constant_is_refused_in_every_form",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-MANY-ROWS",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_generative_report.py::DistanceTests::test_a_constant_feature_of_a_large_table_is_left_out",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-MANY-ROWS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_domain_shift_verdict.py::ConstantFeatureOfALargeTable::test_it_changes_no_digit",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-COLUMN-MANY-ROWS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": []
+    }
+   }
+  ],
+  "mutants": [
+   {
+    "function": "skills/hep-ml/assets/training_data.py::fit_standardization",
+    "mutation": "revert",
+    "detail": "the limit of 1e-12 alone",
+    "killed_by": [
+     "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_a_constant_is_refused_in_every_form",
+     "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_against_the_scaler_of_scikit_learn",
+     "tests/skills/hep_ml/test_constant_columns_oracles.py::ConstantFeaturesOfLargeTables::test_every_pair_of_values_against_exact_fractions"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/generative_report.py::distances",
+    "mutation": "revert",
+    "detail": "the limit of 1e-12 alone",
+    "killed_by": [
+     "tests/skills/hep_ml/test_generative_report.py::DistanceTests::test_a_constant_feature_of_a_large_table_is_left_out"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/domain_shift_report.py::_Design",
+    "mutation": "revert",
+    "detail": "the limit of 1e-12 alone",
+    "killed_by": [
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::ConstantFeatureOfALargeTable::test_it_changes_no_digit"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/domain_shift_report.py::_correlations",
+    "mutation": "revert",
+    "detail": "the limit of 1e-12 alone",
+    "killed_by": [
+     "tests/skills/hep_ml/test_domain_shift_verdict.py::ConstantFeatureOfALargeTable::test_it_changes_no_digit"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CONSTANT-FEATURE-DETECTOR-TESTS",
+  "title": "omnifold_train.py: a detector-level feature with one value in both samples failed the tests at detector level, because the error of its mean was a rounding error, and the run ended as inconclusive. Constant features have no such tests now, and none is named as not converged",
+  "changelog": {
+   "kind": "unreleased",
+   "detail": "omnifold_train.py, constant features"
+  },
+  "severity": "S2",
+  "evidence_tests": [
+   "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_does_not_tell_two_samples_apart",
+   "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_never_moves",
+   "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_units_and_a_feature_that_is_constant_in_one_sample"
+  ],
+  "oracle_kinds": [
+   "behavioral",
+   "independent-implementation",
+   "invariant"
+  ],
+  "correctness": "C2",
+  "discrimination": "D3",
+  "negative_control_emulates_pre_fix": false,
+  "gaps": [
+   "a verdict was too strict, never too kind, as far as seen"
+  ],
+  "note": "Affected: 0.101.0, small tables too; shown for the constants 0.1, 1/3, 0.5, 91.2 and 100000.1. In a run with 5,000 events per sample and the constant 0.1 as second detector-level feature the exit code was 3 instead of 0, with the mean of the constant 73 errors apart. A constant particle-level feature was named as not converged in 50 of 1,500 toys. How to recognize: the reason names the mean or the width of a feature that has one value. Remedy: repeat the run, or leave the feature out.",
+  "independence": [
+   {
+    "kind": "independent-implementation",
+    "test": "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_does_not_tell_two_samples_apart",
+    "basis": "third-party",
+    "detail": "scipy.stats.ks_2samp: p = 1 for equal constants, and not for another constant; the tests at detector level fail in the same cases, for five values",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    },
+    "expected_from": "third-party-definition"
+   }
+  ],
+  "commits": {
+   "parent": "215d2e55537cb1f00b6c4133a4353bedcd96e5c4",
+   "fix": "439170babfcace4cee35645a56f86888e4507fa5",
+   "follow_up": []
+  },
+  "parent_records": [
+   {
+    "test": "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_does_not_tell_two_samples_apart",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-FEATURE-DETECTOR-TESTS",
+    "requires": {
+     "core": [
+      "numpy",
+      "scipy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_never_moves",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-FEATURE-DETECTOR-TESTS",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    }
+   },
+   {
+    "test": "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_units_and_a_feature_that_is_constant_in_one_sample",
+    "parent": "fail",
+    "fix": "pass",
+    "failure": "assertion",
+    "env": "E6",
+    "adapted_parent": false,
+    "validation": "CONSTANT-FEATURE-DETECTOR-TESTS",
+    "requires": {
+     "core": [
+      "numpy"
+     ],
+     "backend": [
+      "xgboost"
+     ]
+    }
+   }
+  ],
+  "mutants": [
+   {
+    "function": "skills/hep-ml/scripts/omnifold_train.py::detector_tests",
+    "mutation": "revert",
+    "detail": "the mean and the width of a constant are tested",
+    "killed_by": [
+     "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_does_not_tell_two_samples_apart"
+    ]
+   },
+   {
+    "function": "skills/hep-ml/scripts/omnifold_train.py::convergence",
+    "mutation": "revert",
+    "detail": "the change of a constant in its widths",
+    "killed_by": [
+     "tests/skills/hep_ml/test_omnifold_train.py::NothingBehindItTests::test_a_constant_feature_never_moves"
     ]
    }
   ]
