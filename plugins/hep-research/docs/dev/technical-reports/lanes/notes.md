@@ -1,10 +1,10 @@
 # Hand-over of lane `notes`
 
-Branch `technical-reports/notes`; the commit is the one that adds this file.
+Branch `technical-reports/notes`; commits: `2c5c1229d` and the one after it with the corrections of the review.
 
 ## Files
 
-- `skills/hep-computing/references/work-notes.md` (new, 4,412 bytes)
+- `skills/hep-computing/references/work-notes.md` (new, 4,497 bytes)
 
 ## Requirements of `report-requirements.md`, section 8
 
@@ -30,11 +30,11 @@ Branch `technical-reports/notes`; the commit is the one that adds this file.
 
 | Check | Result |
 |---|---|
-| Example, one-off script: 6 lines parse, required and conditional fields present, only known fields and values, ids unique, `replaces` and `closes` name earlier entries | pass |
+| Example, one-off script, repeated after the review: 5 lines parse, required and conditional fields present, only known fields and values, ids unique, `replaces` and `closes` name earlier entries | pass |
 | Relative links (2) exist | pass |
 | No mention of Slurm, Linux, `tests/`, `docs/dev/`, `evals/` | pass |
-| `check_instruction_text.py` | exit 0 |
-| `check_host_neutral.py` | first attempt stopped at 110 s without a result; second exit 0 |
+| `check_instruction_text.py` | exit 0 (before the review corrections) |
+| `check_host_neutral.py` | first attempt stopped at 110 s without a result; second exit 0 (before the review corrections) |
 | `check_packaging.py` | **no result**: stopped at 110 s twice; run it at the integration |
 | `check_wiring.py` | not run (fails on a lane alone) |
 
@@ -47,8 +47,10 @@ Branch `technical-reports/notes`; the commit is the one that adds this file.
   `- hep-computing: new page `work-notes.md`, an append-only JSON Lines format for notes on long work (requests, methods, results, decisions, failures, changes, checks), from which a report can be written later.`
 - `docs/reference-inventory.md` and its JSON: regenerate with `python3 tools/reference_inventory.py`.
 
+## Review
+
+No blocker, no major finding. Applied: time format of `written` and `happened`; which fields are lists; `not-run` checks in "Done when"; example shortened to five entries (n4 is a result that replaces n2, the check n5 closes the request); an existing `work-notes.jsonl` stays, and ids may refer to another file.
+
 ## Open points
 
-- Section 8 leaves three details open. The page shows them only through its example: `evidence`, `replaces` and `closes` are lists; times are ISO 8601 in UTC. Decide whether they should be stated.
-- The "Done when" line asks that a request without a closing entry is reported as open; this is the check of `closes`, not a new field or rule.
 - Section 8 gives no default folder for the notes, so the page gives none.
