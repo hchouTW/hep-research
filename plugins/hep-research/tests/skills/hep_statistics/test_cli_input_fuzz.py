@@ -20,7 +20,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests._script_worker import ForkedRuns
+from tests._script_worker import ForkedRuns, map_with_workers
 
 PLUGIN = Path(__file__).resolve().parents[3]
 HAVE_NUMPY = all(importlib.util.find_spec(name) for name in ("numpy", "scipy"))
@@ -86,15 +86,16 @@ FORKED, STARTED = ForkedRuns(), set()
 
 
 def run(args, timeout=300, hide=False):
-    """The command in a process of its own for core/stats, for the first run of a script and with hide; every other run of a
-    script is forked from one process, because it is mostly the import of NumPy and SciPy otherwise. The first run is
-    repeated that way and must give the same."""
+    """The command in a process of its own for core/stats, with hide, and for two runs of each script: its first --help and its
+    first other run, which gets past the argument parsing. Every other run of a script is forked from one process, because it
+    is mostly the import of NumPy and SciPy otherwise. The two runs are also made that way and must give the same."""
     forked = None
     if not hide and args[0] in SCRIPTS and hasattr(os, "fork") and HAVE_NUMPY:
         forked = FORKED.run(args, timeout, PLUGIN)
-        if args[0] in STARTED:
+        kind = (args[0], "--help" in args)
+        if kind in STARTED:
             return forked
-        STARTED.add(args[0])
+        STARTED.add(kind)
     cmd = [sys.executable, "-c", HIDE] + [str(a) for a in args] if hide else [sys.executable] + [str(a) for a in args]
     alone = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=str(PLUGIN))
     if forked and (forked.returncode, forked.stdout, forked.stderr) != (alone.returncode, alone.stdout, alone.stderr):
@@ -268,6 +269,53 @@ class CliInputFuzz(FuzzCases, unittest.TestCase):
             self.check(run([sc / "result_artifact.py", "--cli-output", lst, "--poi", "mu", "--construction", "asymptotic",
                             "--test-statistic", "q_mu", "--label", "observed", "--artifact-id", "x",
                             "--out", Path(td) / "o.json"]), "result_artifact list")
+
+
+class RunnersWithoutANewInterpreter(unittest.TestCase):
+    """tests/_script_worker.py against the command itself, on small scripts."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def script(self, name, text):
+        path = self.folder / name
+        path.write_text(text)
+        return path
+
+    @unittest.skipUnless(hasattr(os, "fork") and HAVE_NUMPY, "needs os.fork, NumPy and SciPy")
+    def test_a_forked_run_ends_like_the_command(self):
+        scripts = {
+            "threads.py": "import atexit, threading, time\natexit.register(print, 'exit function')\n"
+                          "threading.Thread(target=lambda: (time.sleep(0.3), print('late'))).start()\nprint('main')\n",
+            "pool.py": "from concurrent.futures import ThreadPoolExecutor\nThreadPoolExecutor(2).submit(print, 'in a pool')\n",
+            "text.py": "import sys\nprint('out')\nsys.exit('a message')\n", "code.py": "raise SystemExit(5)\n"}
+        for name, text in scripts.items():
+            with self.subTest(script=name):
+                path = self.script(name, text)
+                got = FORKED.run([path], 60, self.folder)
+                alone = subprocess.run([sys.executable, str(path)], capture_output=True, text=True, timeout=60)
+                self.assertEqual((got.returncode, got.stdout, got.stderr), (alone.returncode, alone.stdout, alone.stderr))
+        self.assertEqual(FORKED.run([self.folder / "threads.py"], 60, self.folder).stdout, "main\nlate\nexit function\n")
+
+    @unittest.skipUnless(hasattr(os, "fork") and HAVE_NUMPY, "needs os.fork, NumPy and SciPy")
+    def test_unseeded_forked_runs_draw_other_numbers(self):
+        path = self.script("draw.py", "import random\nimport numpy as np\nprint(random.random())\nprint(np.random.random())\n")
+        first, second = (FORKED.run([path], 60, self.folder).stdout.split() for _ in range(2))
+        self.assertNotEqual(first[0], second[0])
+        self.assertNotEqual(first[1], second[1])
+
+    def test_a_worker_that_ends_names_the_item(self):
+        path = self.script("dies.py", "import os, sys\ndef main():\n    if sys.argv[1] == '3':\n"
+                                      "        os.write(2, b'the reason')\n        os._exit(7)\n    print(sys.argv[1])\n")
+
+        def call(worker, item):
+            return worker.run([item], 60).stdout
+        self.assertEqual(map_with_workers(call, (1, 2), path), ["1\n", "2\n"])
+        for workers in (1, 4):
+            with self.assertRaisesRegex(RuntimeError, r"item 3: the worker ended with exit code 7 .*\['3'\].*the reason"):
+                map_with_workers(call, range(8), path, workers=workers)
 
 
 if __name__ == "__main__":
