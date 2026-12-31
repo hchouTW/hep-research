@@ -67,3 +67,7 @@ While the run was going on, quoted: "make high parallel in this task" and "allow
 Asked: if the last checks pass, push the branch to GitHub, open a pull request, merge it into main once GitHub's tests pass, and publish it as a new release. Told before: routing 121 of 135 against 127 of 135, margin kept narrowly; benefit for reports not evaluated.
 
 Answer, quoted: "yes, push, open PR, merge and release"
+
+Asked after that: the ledger entry and advisory for `train_bdt.py` (0.99.1 only), announced by 0.99.2 for the next minor release, are unsigned and not on this branch, and `docs/maintenance.md` wants such entries signed before a minor release; merge and publish 0.100.0 without them?
+
+Answer, quoted: "yes, merge and publish 0.100.0 without the train_bdt.py record"
