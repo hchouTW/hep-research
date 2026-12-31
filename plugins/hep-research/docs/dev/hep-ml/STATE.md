@@ -46,3 +46,4 @@ interfaces: {version: 8, changes: ["8: scoring precision, stored_as, assignment 
 - 2026-12-30 16:29 UTC train 34 landed: H (OmniFold)
 - 2026-12-30 18:11 UTC train 35 landed: FIX-8 (network chain repairs of T8)
 - 2026-12-30 22:50 UTC train 36 landed: FIX-7 and JN-5
+- 2026-12-31 03:28 UTC train 37 landed: FIX-9
