@@ -13260,7 +13260,7 @@ Passing checks show software consistency, not physical validity.
 
 ## BDT-REGRESSION-SIGNED-WEIGHTS (2026-12-31, E6): sci-fix, train_bdt.py, regression with negative weights
 
-Parent `30cef29df`, fix `a45ce902c`, follow-up `d87106f5f` (tests). SYNTHETIC data only.
+Parent `30cef29df`, fix `a45ce902c`, follow-up `0e163cdce` (tests). SYNTHETIC data only.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
@@ -13292,7 +13292,7 @@ Passing checks show software consistency, not physical validity.
 
 ## CELL-RESAMPLE-EQUAL-EVENTS (2026-12-31, E6): sci-fix, hep_metrics.cell_resample, several events at one point
 
-Parent `30cef29df`, fix `a45ce902c`, follow-up `d87106f5f` (tests). SYNTHETIC data only.
+Parent `30cef29df`, fix `a45ce902c`, follow-up `0e163cdce` (tests). SYNTHETIC data only.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|

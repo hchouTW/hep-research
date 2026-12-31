@@ -23,7 +23,7 @@
    ],
    "correctness": "C3",
    "discrimination": "D3",
-   "negative_control_emulates_pre_fix": false,
+   "negative_control_emulates_pre_fix": true,
    "gaps": [
     "the rule for a quantile that the cumulative weight crosses more than once (the middle between the first and the last crossing) is a choice, the one of train_classifier.py; so is the limit n_eff min(q, 1 - q) >= 1, which applies only to events among which one has a negative weight",
     "synthetic events only",
@@ -78,7 +78,7 @@
     "parent": "30cef29dfbf7783a7685ce1211d41e012fb3bcd4",
     "fix": "a45ce902c5b98b8a454fa37ee724fe127e71c746",
     "follow_up": [
-     "d87106f5f181106706bbd9d1ada424df497e81e0"
+     "0e163cdcef09765e9415d3dd931baa39b46f51ec"
     ]
    },
    "parent_records": [
@@ -254,7 +254,7 @@
     "parent": "30cef29dfbf7783a7685ce1211d41e012fb3bcd4",
     "fix": "a45ce902c5b98b8a454fa37ee724fe127e71c746",
     "follow_up": [
-     "d87106f5f181106706bbd9d1ada424df497e81e0"
+     "0e163cdcef09765e9415d3dd931baa39b46f51ec"
     ]
    },
    "parent_records": [
