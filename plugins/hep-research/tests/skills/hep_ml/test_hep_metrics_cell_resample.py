@@ -3,6 +3,7 @@
 `tree_only` is the loop of the function before the change; the results must be equal byte for byte, on both routes. Since FIX-11 a cell
 starts with its seed: `seed_first=False` is the released function, which differs only when events lie at one point.
 `exact_cells` is an independent reading of eq. (2.2) of arXiv:2109.07851 with distances in rational arithmetic."""
+import itertools
 import sys
 import unittest
 from fractions import Fraction
@@ -191,7 +192,8 @@ class HepMetricsCellResampleTests(unittest.TestCase):
         for route in (True, False):
             with mock.patch.object(hm, "_blocks_are_faster", return_value=route):
                 results.append(hm.cell_resample(x, w, **options))
-        self.assertEqual((results[0][0].tobytes(), results[0][1]), (results[1][0].tobytes(), results[1][1]))
+        self.assertTrue(results[0][0].tobytes() == results[1][0].tobytes(), "the weights differ between blocks and tree")
+        self.assertEqual(results[0][1], results[1][1])
         return results
 
     def test_equal_events_by_hand(self):
@@ -213,6 +215,22 @@ class HepMetricsCellResampleTests(unittest.TestCase):
                 self.assertGreater(got.min(), -1e-12)
                 self.assertEqual((report["n_negative_after"], report["cells_still_negative"]), (int((got < 0).sum()), 0))
                 self.assertAlmostEqual(got.sum(), w.sum(), delta=1e-9 * len(w))
+
+    def test_every_small_sample_at_two_points(self):
+        """All 4,096 samples of six events of weight 1 or -1 at two points. The total is kept; no negative weight is left when it is not
+        negative; a point whose neighbours are not needed keeps its sum."""
+        for wide in (1, 9):
+            for case in itertools.product(((0.0, 1.0), (0.0, -1.0), (1.0, 1.0), (1.0, -1.0)), repeat=6):
+                point, w = np.array(case).T
+                got, report = hm.cell_resample(np.repeat(point[:, None], wide, axis=1), w)
+                self.assertAlmostEqual(got.sum(), w.sum(), delta=1e-12, msg=str(case))
+                if w.sum() >= 0:
+                    self.assertGreater(got.min(), -1e-12, case)
+                    self.assertEqual(report["cells_still_negative"], 0, case)
+                sums = [w[point == p].sum() for p in (0, 1)]
+                if min(sums) >= 0:
+                    for p in (0, 1):
+                        self.assertAlmostEqual(got[point == p].sum(), sums[p], delta=1e-12, msg=str(case))
 
     def test_points_with_a_positive_sum_keep_it(self):
         """Every point has a positive sum, so every cell closes among the events of its point: the sums are exact, whatever the order of ties."""

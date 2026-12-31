@@ -1,7 +1,7 @@
 """Breaks each repair of FIX-11 on purpose, in a copy of the plugin, and runs the tests that must notice it.
 
-python3 broken_variants.py PLUGIN_ROOT    one line of JSON per variant; exit 1 when one is not noticed or a copy without a change
-fails. All events are synthetic. The copy and the test run are those of FIX-9; the tests need XGBoost, SciPy and PyTorch.
+python3 broken_variants.py PLUGIN_ROOT [K/N]    one line of JSON per variant (every Nth from K on; part 0 also runs the copy without a
+change); exit 1 when one is not noticed or the unchanged copy fails. All events are synthetic. The copy and the test run are those of FIX-9; the tests need XGBoost, SciPy and PyTorch.
 """
 import json
 import sys
@@ -41,10 +41,12 @@ VARIANTS = [
 
 def main() -> int:
     plugin, good = Path(sys.argv[1]), True
-    found = failed_tests(plugin, None, " ".join(dict.fromkeys(word for v in VARIANTS for word in v[4].split())))
-    good = not found
-    print(json.dumps({"variant": "none", "failed": found}), flush=True)
-    for name, path, old, broken, tests in VARIANTS:
+    part, parts = map(int, (sys.argv[2] if len(sys.argv) > 2 else "0/1").split("/"))
+    if part == 0:
+        found = failed_tests(plugin, None, " ".join(dict.fromkeys(word for v in VARIANTS for word in v[4].split())))
+        good = not found
+        print(json.dumps({"variant": "none", "failed": found}), flush=True)
+    for name, path, old, broken, tests in VARIANTS[part::parts]:
         found = failed_tests(plugin, (path, old, broken), tests)
         good &= bool(found) and found != ["(no result)"]
         print(json.dumps({"variant": name, "file": path, "failed": found}), flush=True)

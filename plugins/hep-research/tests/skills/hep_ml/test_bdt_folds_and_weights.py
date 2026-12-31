@@ -269,7 +269,7 @@ class Resampling(InFolder):
     def test_negative_copies_are_averaged_with_the_others(self):
         """100 events of weight -0.1 among 200 at one point: they ended the run, because a cell could close without its own event."""
         table = sample(negative=0.0)
-        copies = np.flatnonzero((table["label"] == 1))[:200]
+        copies = np.flatnonzero(table["label"] == 1)[:200]
         for name in ("f0", "f1"):
             table[name][copies] = 0.5
         table["w"][copies[100:]] = -0.1

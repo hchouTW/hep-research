@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from fractions import Fraction
 from pathlib import Path
 from statistics import NormalDist
 
@@ -776,8 +777,10 @@ class SignedRegressionMetrics(unittest.TestCase):
         return [bdt_evaluation.weighted_rmse(np, pred, truth, w), bdt_evaluation.signed_mean_bias(np, pred - truth, w),
                 row["response"], row["resolution"], checks["outlier_fraction"]]
 
+    @unittest.skipUnless(importlib.util.find_spec("scipy") is not None, "SciPy not installed")
     def test_a_density_known_in_closed_form(self):
-        """0.6 N(0, 1) + 0.2 N(1.5, 0.5) - 0.2 N(1.5, 0.5): the signed density of the relative residual is N(0, 1)/10."""
+        """0.6 N(0, 1) + 0.2 N(1.5, 0.5) - 0.2 N(1.5, 0.5): the signed density of the relative residual is N(0, 1)/10. Quantiles from SciPy."""
+        from scipy.stats import norm
         rng = np.random.default_rng(3)
         u, size = rng.random(200000), 200000
         noise = np.where(u < 0.6, rng.normal(size=size), rng.normal(1.5, 0.5, size))
@@ -787,8 +790,8 @@ class SignedRegressionMetrics(unittest.TestCase):
         rows = checks["response_vs_truth"]
         self.assertEqual(len(rows), 4)
         for row in rows:  # n_eff 18,000: error of the median 0.0012, twice that for the local negative weights
-            self.assertAlmostEqual(row["response"], 1.0, delta=0.01)
-            self.assertAlmostEqual(row["resolution"], 0.099446, delta=0.01)
+            self.assertAlmostEqual(row["response"], 1 + 0.1 * norm.ppf(0.5), delta=0.01)
+            self.assertAlmostEqual(row["resolution"], 0.05 * (norm.ppf(0.84) - norm.ppf(0.16)), delta=0.01)
         self.assertLess(abs(checks["outlier_fraction"]), 1e-3)
         self.assertAlmostEqual(bdt_evaluation.weighted_rmse(np, 7 + noise, np.full(size, 7.0), w), 1.0, delta=0.03)
         self.assertIn("signed weights", checks["definition"])
@@ -844,6 +847,24 @@ class SignedRegressionMetrics(unittest.TestCase):
         far[0], w[0] = 9.0, -1.0  # one event of negative weight far away: a negative mean square
         self.assertIsNone(bdt_evaluation.weighted_rmse(np, far, truth, w))
         self.assertIsNotNone(bdt_evaluation.signed_mean_bias(np, far - truth, w))
+
+    def test_the_validation_rmse_for_every_sign_pattern(self):
+        """All 256 signs of eight weights, in rational arithmetic: the root of sum(w r^2) / sum(w), where both sums allow it."""
+        size, residual = [1, 2, 3, 4, 5, 6, 7, 9], [3, -1, 2, 0, -2, 1, 4, -1]
+        every, undefined = np.ones(8, dtype=bool), 0
+        for signs in itertools.product((1, -1), repeat=8):
+            w = [s * v for s, v in zip(signs, size)]
+            state = {"np": np, "cfg": {"objective": "rmse"}, "y": np.zeros(8), "w": np.array(w, dtype=float), "regression": True, "fold": np.zeros(8),
+                     "validation_rows": [every], "used_in_training": every, "fold_weights": [np.array(size, dtype=float)]}
+            got = bdt_evaluation.validation_objective(state, 0, np.array(residual, dtype=float))
+            net = sum(map(Fraction, w))
+            square = sum(Fraction(a) * b * b for a, b in zip(w, residual)) / net if net else Fraction(-1)
+            if net > 0 and square >= 0:
+                self.assertAlmostEqual(got, -math.sqrt(square), delta=1e-14, msg=str(w))
+            else:
+                undefined += 1
+                self.assertFalse(math.isfinite(got), w)
+        self.assertGreater(undefined, 100)
 
     def test_the_selection_uses_the_signed_weights(self):
         """Two constant predictions: the signed mean of the target is 0, the mean with |w| is 1."""
