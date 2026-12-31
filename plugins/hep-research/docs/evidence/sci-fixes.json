@@ -24416,8 +24416,8 @@
        "numpy"
       ],
       "backend": [
-       "xgboost",
-       "sklearn"
+       "sklearn",
+       "xgboost"
       ]
      },
      "expected_from": "third-party-definition"
@@ -24459,8 +24459,8 @@
        "numpy"
       ],
       "backend": [
-       "xgboost",
-       "sklearn"
+       "sklearn",
+       "xgboost"
       ]
      }
     },
@@ -24547,8 +24547,8 @@
        "numpy"
       ],
       "backend": [
-       "xgboost",
-       "sklearn"
+       "sklearn",
+       "xgboost"
       ]
      },
      "expected_from": "third-party-definition"
@@ -24592,8 +24592,8 @@
        "numpy"
       ],
       "backend": [
-       "xgboost",
-       "sklearn"
+       "sklearn",
+       "xgboost"
       ]
      }
     },
