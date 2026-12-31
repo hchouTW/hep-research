@@ -150,14 +150,14 @@ class DomainUnitsTests(TrainerCase):
             return {"first": first, "second": second, "total": first + second}
         arguments = write_sample(self.dir, **events(2000), label=rng.integers(0, 2, 2000))
         self.train(*arguments, "--features", "first,second,total", "--epochs", 1, "--ood-quantile", 0.99)
-        new = events(1000)
-        new["total"][500:] += 0.01
+        scored = events(1000)
+        scored["total"][500:] += 0.01
         for kind in ("float64", "float32"):
-            np.savez(self.dir / f"{kind}.npz", id=np.arange(1000) + 10 ** 6, **{name: values.astype(kind) for name, values in new.items()})
+            np.savez(self.dir / f"{kind}.npz", id=np.arange(1000) + 10 ** 6, **{name: values.astype(kind) for name, values in scored.items()})
             with open(self.dir / f"{kind}.csv", "w", newline="") as handle:
                 writer = csv.writer(handle)
-                writer.writerow(["id", *new])
-                writer.writerows(zip(range(1000), *(values.astype(kind).astype(str) for values in new.values())))
+                writer.writerow(["id", *scored])
+                writer.writerows(zip(range(1000), *(values.astype(kind).astype(str) for values in scored.values())))
             for table in (f"{kind}.npz", f"{kind}.csv"):
                 with self.subTest(table):
                     _, flags = self.flags("out", self.dir / table)
