@@ -873,6 +873,8 @@ def log_odds_change(z_before, z_after, labels, weights=None, alpha=ALPHA, groups
     too few entries for the test.
     """
     (before, y, w), (after, *_) = (_log_odds_arrays(z, labels, weights) for z in (z_before, z_after))
+    if np.all(np.abs(after - before) <= 1e-6 * np.maximum(np.abs(before), 1.0)):  # rounding, also to single precision: the map changes nothing
+        after = before
     loss = [[np.minimum(np.logaddexp(0.0, s * z), -math.log(_EPS)) for s in (-1.0, 1.0)] for z in (before, after)]
     gain = [b - a for b, a in zip(*loss)]
     terms = w * np.where(y, *gain)
