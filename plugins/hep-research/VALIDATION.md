@@ -9404,7 +9404,7 @@ Parent `dc6c2fbc2`, fix `60035b2ca`. SYNTHETIC data only.
 
 - mutant (revert), an empty label is background: killed by 3 test(s)
 
-Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.50.0, 0.97.0, 0.98.0, 0.99.0, 0.99.1 and 0.99.2. With 30% of the signal labels empty (4,000 events, one useful feature) the AUC was 0.770 instead of 0.863. A NaN in a .npz or Parquet file and a null in a Parquet file did the same. The search tool had the same fault, but no release has it. A regression was not affected. VALIDATION and this entry were added after the fix. Advisory SFA-2026-223.
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.50.0, 0.97.0, 0.98.0, 0.99.0, 0.99.1 and 0.99.2. With 30% of the signal labels empty (4,000 events, one useful feature) the AUC was 0.770 instead of 0.863. A NaN in a .npz, Parquet or ROOT file and a null in a Parquet file did the same (ROOT: seen on 0.14.0 and 0.99.2). The search tool had the same fault, but no release has it. A regression was not affected. VALIDATION and this entry were added after the fix. Advisory SFA-2026-223.
 
 Passing checks show software consistency, not physical validity.
 

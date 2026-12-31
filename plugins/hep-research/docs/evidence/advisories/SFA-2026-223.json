@@ -35,7 +35,7 @@
    "model, scores, metrics and working points of a classification with such a table"
   ],
   "bias": "signal events without a label are trained and counted as background, usually a loss of separation: with 30% of the signal labels empty the AUC was 0.770 instead of 0.863. Background events without a label changed nothing for signal_label 1 and the class 0; with the background as signal_label they were taken as the other class",
-  "trigger": "a classification in which the label of some events is empty, blank, nan or null, in a CSV, .npz or Parquet file. Tables in which every event has a class, and regressions, are not affected"
+  "trigger": "a classification in which the label of some events is empty, blank, nan or null, in a CSV, .npz, Parquet or ROOT file. Tables in which every event has a class, and regressions, are not affected"
  },
  "applies_to": {
   "artifact_types": [],
