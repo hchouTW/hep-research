@@ -74,6 +74,15 @@ class GateTests(unittest.TestCase):
         with G.shared_reads():  # a new block reads the files again
             self.assertIn("apply_trigger_cuts", [e["name"] for e in x.EXTRACT["N1"](self.root, ["."])["entities"]])
 
+    def test_a_syntax_error_stops_the_gate(self):
+        before = self.gaps.read_text() if self.gaps.is_file() else None
+        (self.root / "core" / "helpers.py").write_text("def do_something(:\n")
+        for extra in ((), ("--write-known-gaps",)):
+            code, out = self.gate(*extra)
+            self.assertEqual((code, out["status"]), (1, "fail"), out)
+            self.assertEqual(out["skipped_inputs"], [{"path": "core/helpers.py", "reason": "syntax error line 1"}])
+        self.assertEqual(self.gaps.read_text() if self.gaps.is_file() else None, before)
+
     def test_zero_inputs_fail(self):
         (self.root / "skills" / "hep-demo" / "SKILL.md").unlink()
         code, out = self.gate()

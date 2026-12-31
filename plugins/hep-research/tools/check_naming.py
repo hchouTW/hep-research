@@ -15,8 +15,9 @@ Usage: python3 tools/check_naming.py [--known-gaps FILE] [--root PLUGIN_ROOT] [-
 --write-known-gaps rewrites the file from the current findings (only to record the baseline when a rule comes in, or
 after fixing gaps; review its diff). The baseline only shrinks: an entry that grew since --base (default
 origin/main) for a rule the base registry already had fails the gate; a rule new since then may bring entries. Without
-the base revision (a shallow clone) the comparison is skipped and baseline_note says so. Exit 0 no new finding, 1 a
-new finding or a grown baseline, 2 unusable input. Output: one JSON object with a status key. Standard library only.
+the base revision (a shallow clone) the comparison is skipped and baseline_note says so. An input that cannot be read, such
+as a Python file with a syntax error, stops the gate before any name is judged: no search for references is complete
+without it. Exit 0 no new finding, 1 a new finding, a grown baseline or an input that cannot be read, 2 unusable input. Output: one JSON object with a status key. Standard library only.
 """
 from __future__ import annotations
 if __name__ == "__main__":  # hep-research interpreter guard (tests/tools/test_python_compat.py)
@@ -64,10 +65,18 @@ def gap_key(f: dict) -> str:
     return f"{f['rule_id']}|{where}"
 
 
+class UnreadableInputs(Exception):
+    """args[0]: the skipped inputs of a surface, [{path, reason}]."""
+
+
 def run(root: Path, known: dict) -> dict:
     x = extractor()
+    inventories = []
     with shared_reads():
-        inventories = [x.EXTRACT[s](root, ["."]) for s in GATE_SURFACES]
+        for s in GATE_SURFACES:
+            inventories.append(x.EXTRACT[s](root, ["."]))
+            if inventories[-1].get("skipped_inputs"):  # each name would become a finding, with a list of all files
+                raise UnreadableInputs(inventories[-1]["skipped_inputs"])
     rules, surfaces = registries()
     rep = run_check(inventories, rules=rules, surfaces=surfaces, waivers=known.get("waivers", []), report_all=True,
                     mode="gate", expect=GATE_SURFACES, scope={"gate": list(GATE_SURFACES)})
@@ -132,7 +141,12 @@ def main(argv=None) -> int:
     except ValueError as exc:
         print(json.dumps({"status": "rejected", "error": f"{args.known_gaps}: {exc}"}))
         return 2
-    out = run(args.root.resolve(), {} if args.write_known_gaps else known)
+    try:
+        out = run(args.root.resolve(), {} if args.write_known_gaps else known)
+    except UnreadableInputs as exc:
+        print(json.dumps({"status": "fail", "error": "no name was judged: these inputs cannot be read",
+                          "skipped_inputs": exc.args[0][:50], "skipped_count": len(exc.args[0])}, indent=1))
+        return 1
     if args.write_known_gaps:
         doc = {"known_gaps_version": "1.0.0",
                "$comment": "Naming findings of the plugin's own code when the gate came in (tools/check_naming.py). "
