@@ -3,6 +3,23 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+A request for a summary report now reaches the report rules, and leftovers of the technical-reports work. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+- hep-authoring: the skill description names technical reports and summary reports of the work done in a project. Before, a live test loaded no skill in 6 of 6
+  requests for a summary report; now it does.
+- hep-authoring: `audit_claims.py --compare` reads numbers with thousands separators (`1,500`, `1{,}500`, `1\,500`, thin spaces) as one number. Before, an
+  English text with 1,500 and a Chinese one with 1500 were reported as different. `100,200` can be one number or two and is read as
+  the other text shows it; a list such as `5,10,100` stays a list.
+- hep-authoring: `check_manuscript.py` reports a leftover `[WARRANT NEEDED]` marker, like `[VALUE NEEDED]` and `[CITATION NEEDED]`, and all
+  three also when they end on a later line.
+- hep-authoring: the Chinese thesis skeleton uses `bsmi00lp.ttf` of TeX Live when it is installed, and headings in Traditional characters. With the default
+  fonts, common Traditional characters were missing in the PDF with only a warning in the log. The LaTeX page names the font.
+- root-uproot adapter: the two PyROOT example scripts end with exit 2 and a JSON status for an input that is missing or cannot be used, not with a traceback.
+- Tests: `test_g4sim_digi_fuzz` no longer draws jobs in which scipy's binomial quantile takes minutes although the yield width hides it (2 of 2,400
+  random seeds ran into the time limit, 1599867225 and 3591816208); five routing cases for technical reports.
+
 ## 0.100.0 (2026-12-31)
 
 Minor release: technical reports. The new pages are guidance and were not evaluated: no comparison shows that reports written with them are better than reports written without

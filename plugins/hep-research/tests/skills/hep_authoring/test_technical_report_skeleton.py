@@ -140,9 +140,9 @@ class TechnicalReportSkeleton(unittest.TestCase):
         tex = source()
         for marker in ("VALUE", "CITATION", "WARRANT"):
             self.assertRegex(active(tex), r"\[%s NEEDED: [^\]]+\]" % marker)
-        # check_manuscript.py reports each line with one of the first two; it does not know the third.
+        # check_manuscript.py reports each line with one of them.
         expected = {f"main.tex:{n}" for n, line in enumerate(tex.splitlines(), 1)
-                    if re.search(r"\[(?:VALUE|CITATION) NEEDED", line)}
+                    if re.search(r"\[(?:VALUE|CITATION|WARRANT) NEEDED", line)}
         with tempfile.TemporaryDirectory() as td:
             shutil.copy(SKELETON, Path(td) / "main.tex")
             res = subprocess.run([sys.executable, "-I", str(CHECK), td, "--format", "json"], capture_output=True,

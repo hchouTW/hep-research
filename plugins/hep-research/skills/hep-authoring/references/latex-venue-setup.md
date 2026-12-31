@@ -402,6 +402,8 @@ value comes from a search engine's copy of that official page.
 - Fonts: ctex detects the operating system and picks a `fontset` (mac, windows, ubuntu, ...); `fontset = fandol`
   uses the free Fandol fonts shipped with TeX Live, which also works on a build server. Check that the chosen fonts
   cover Traditional characters before a long document; a missing glyph is a warning in the log, not an error.
+  Fandol lacks common ones (for example 決). For Traditional text name a font that has them, such as `bsmi00lp.ttf` of
+  TeX Live: `\setCJKmainfont[AutoFakeBold=2.5,AutoFakeSlant]{bsmi00lp.ttf}`.
 - With xeCJK alone (no ctex): `\setCJKmainfont{...}` names the font; English text keeps the Latin font.
 - A thesis: `<plugin root>/skills/hep-authoring/assets/paper/thesis-skeleton-zh.tex` (ctexbook, Chinese and
   English abstracts, chapters, a systematics table, `[VALUE NEEDED]` placeholders) builds with `xelatex`. A

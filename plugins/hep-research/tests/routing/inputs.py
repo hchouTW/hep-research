@@ -104,3 +104,14 @@ INPUTS["t19-turns-1"] = {
   "11,10.4", "13,14.1", "14,13.2", "16,17.3", "18,18.9", "19,20.6", "21,19.5", "23,24.2", "24,22.7", "26,27.1", "28,28.8", "29,30.9",
   "31,29.4", "33,32.1", "34,35.0", "36,36.8", "38,37.1", "39,38.3"]),
  "measured_spectrum.csv": _csv("reco_lo_GeV,reco_hi_GeV,counts", ["10,20,412", "20,30,287", "30,40,195"])}
+
+# technical reports: one small finished project
+_PROJECT = {
+    "README.md": "# Aerogel ring-imaging prototype (SYNTHETIC routing fixture: invented values, not data from any experiment)\n"
+                 "optics.md: resolution formula and radiator choice; beam.md: beam-test result; CHANGES.log: history\n",
+    "optics.md": "sigma_beta = tan(theta) * sigma_theta / sqrt(N). Expected 0.79e-3 for n = 1.05 and 8.6 hits.\n"
+                 "Radiator: n = 1.05 instead of 1.04, more hits per ring.\n",
+    "beam.md": "sigma_beta = 1.05e-3 (n = 1.05, gap 297.4 mm). 6.9 % of the rings have fewer than 5 hits (limit 5 %).\n",
+    "CHANGES.log": "2026-04-05 run 105 excluded (cooling stopped)\n2026-04-10 gap 297.4 mm instead of 300 mm, all beam results redone\n",
+}
+INPUTS.update({cid: dict(_PROJECT) for cid in ("tr-report-1", "tr-report-2", "tr-summary-1", "tr-summary-2", "tr-derivation-1")})
