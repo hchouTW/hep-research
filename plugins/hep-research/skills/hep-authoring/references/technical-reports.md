@@ -71,14 +71,14 @@ three sentences.
 - **The first paragraph gives the answer the reader can act on**: the result or a working verdict, also when it is
   provisional or negative. If it hangs on an open choice, recommend one reading with the reason, and give the outcome for
   each. Say which decision is needed from whom.
-- The limit that could overturn a result stands with it in the summary; it is explained once in full and elsewhere in a
-  clause.
+- The limit that could overturn a result stands with it in the summary, with the case its numbers hold for; it is
+  explained once in full and elsewhere in a clause.
 - Apart from the summary, each number, caveat and table appears once. No repeated template, no remarks on the writing, no
   trivial checks, no statistics that change nothing.
 - Digits as far as the result supports them.
-- Length follows the argument. As orientation, a small finished work with two to four main results needs about 1,000 to
-  1,500 words, tables included; beyond that, cut or move material to an appendix. Input tables needed for recomputation
-  may go there and do not count.
+- Length follows the argument. As orientation, a small finished work with one to four main results needs at most about
+  1,000 to 1,500 words, tables included, formulas not; beyond that, cut or move material to an appendix. Input tables
+  there do not count.
 
 ## Questions by result type
 
@@ -93,7 +93,8 @@ decision row. If no row fits, take the nearest and say what differs.
 | Computation (simulation, numerical study, trained model) | configuration, versions, seeds, data split; convergence or learning; a known case | Does it converge? Does the test lie outside what was tuned? Which part of the result comes from the model, not from data? |
 | Decision | the selection rule; every option, also rejected ones, against every requirement; reason and date | Which options pass each requirement, at the time of the decision and now? How firm is each number (measured, simulated, assumed)? Under which conditions does the requirement hold? Is the condition behind each requirement stated? What would reverse the choice? |
 
-- An approximation is tested with numbers, or its size is estimated and the missing test named.
+- An approximation is tested with numbers, or its size is estimated and the missing test named. Inputs assumed for the
+  test are marked, and its equation is derived or cited.
 - A difference from an earlier result or between two methods is quantified, with the statement whether the uncertainty
   budget includes it; words of agreement or tension follow
   [interpretation wording](scientific-style.md#interpretation-wording).
@@ -111,11 +112,11 @@ decision row. If no row fits, take the nearest and say what differs.
 5. What the results mean together, open points and next steps.
 6. Appendices.
 
-This is the only structure; sections may be merged or renamed. A short report has no separate conclusions.
+Sections may be merged or renamed. A short report has no separate conclusions.
 
 ## Report on a whole piece of work
 
-An outer layer that contains any combination of the types above. It is an organized technical report, not a log.
+An outer layer that contains any combination of the types above.
 
 **Before writing, go through the work once more**: every request, every result file and log, every earlier answer. List
 what was computed, changed, dropped, failed or said wrongly. Memory of the work is not enough, least of all after a long
@@ -153,8 +154,8 @@ without repetition.
 
 ## Questions for a new reader
 
-The reader took no part in the work and gets only the report. Where no separate agent can be started, the report says
-"not independently reviewed". Give the reader the report and this list, whatever the format. `scripts/review.py`
+The reader took no part in the work and gets only the report. Where no separate agent can be started, the summary
+says "not independently reviewed". Give the reader the report and this list, whatever the format. `scripts/review.py`
 ([independent review](independent-review.md)) is an optional addition for Markdown only and does not ask these
 questions; the LaTeX reader of hep-review is experimental.
 

@@ -89,3 +89,9 @@ do not), and the rule "say what differs" covers it. For a decision, item 5 is th
 4. `audit_claims.py --compare` reads "1,500" as 1 and 500 and reports a false difference against "1500" (reproduced).
    Known limit; the thousands separator is a planned later fix.
 5. Only 45 bytes are left in the page; a later revision has to shorten something first.
+
+## Corrected after the first look
+
+One agent wrote a report from the rules and the skeleton only, another one read it. Changed: length guide also for one
+main result and without formulas; the summary names the case its numbers hold for, and carries "not independently
+reviewed"; assumed inputs and the equation of a test of an approximation.
