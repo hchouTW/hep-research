@@ -1,6 +1,6 @@
 {
  "note": "Seconds per test module, from CI checks (Python 3.13); used only to order and shard modules (tools/run_all_checks.py --shard). Refresh with --write-timings, or from the CI check-runs: the median per module over several runs, after dividing each job's seconds by the speed of its runner (the median ratio of its modules to their medians; it varies by a factor of 1.8), because one run alone puts the speed of one runner into every module of a shard. A module missing here gets the median. slow_seconds: with HEP_SLOW_TESTS=1, for the modules with a slow tier; backend_seconds: with the packages of torch-backend and bdt-backend, for the modules of these jobs; ledger_seconds: per oracle node of the sci-fix ledger; not_from_ci: the modules of seconds measured elsewhere; slow_from_ci: those of slow_seconds from CI; slow_from_text: those of slow_seconds estimated from a few of their cases.",
- "source": "1032 modules: median over the checks units shards of GitHub Actions tests runs 52443477075, 52472415787 and 52484326603 (2026-12-29, up to PR #542), each job scaled to the mean speed of the twelve runners with the help of the six full optional runs of 52443477075; ubuntu-24.04, --jobs 4, Python 3.13. 87 modules added or changed since (hep-ml, hep-review, trigger design, template profiles): measured on 2026-12-30 two at a time with the packages of the checks jobs on a machine that is not a CI runner, divided by 1.13, its median ratio to the runners; replace them at the next refresh from CI. slow_seconds and ledger_seconds: measured on 2026-12-31 on a busy cluster node, two at a time, times 1.1 (the weekly run 52314708439 needed about that in all); the study modules from the campaigns job of ten statistics-validation runs, the two interval tables from the weekly run 51472168572. backend_seconds: hep-ml gate runs on cluster nodes; five modules that grew on 2026-12-31 from two later gate runs scaled to them, and test_train_bdt_tree_entries and test_train_bdt_root from one run on a busy login node",
+ "source": "1032 modules: median over the checks units shards of GitHub Actions tests runs 52443477075, 52472415787 and 52484326603 (2026-12-29, up to PR #542), each job scaled to the mean speed of the twelve runners with the help of the six full optional runs of 52443477075; ubuntu-24.04, --jobs 4, Python 3.13. 87 modules added or changed since (hep-ml, hep-review, trigger design, template profiles): measured on 2026-12-30 two at a time with the packages of the checks jobs on a machine that is not a CI runner, divided by 1.13, its median ratio to the runners; replace them at the next refresh from CI. slow_seconds and ledger_seconds: measured on 2026-12-31 on a busy cluster node, two at a time, times 1.1 (the weekly run 52314708439 needed about that in all); the study modules from the campaigns job of ten statistics-validation runs, the two interval tables from the weekly run 51472168572. backend_seconds: hep-ml gate runs on cluster nodes; modules that grew on 2026-12-31, test_train_bdt_tree_entries and test_train_bdt_root from three later runs there",
  "seconds": {
   "tests.adapters.test_acts_cai_refit": 0.8,
   "tests.adapters.test_acts_fake_rate": 2.0,
@@ -1255,9 +1255,9 @@
   "tests.skills.hep_ml.test_set_classifier": 6.7,
   "tests.skills.hep_ml.test_table_reader_columnar": 2.4,
   "tests.skills.hep_ml.test_train_bdt": 171.4,
-  "tests.skills.hep_ml.test_train_bdt_extensions": 145.0,
-  "tests.skills.hep_ml.test_train_bdt_root": 0.9,
-  "tests.skills.hep_ml.test_train_bdt_tree_entries": 46.0,
+  "tests.skills.hep_ml.test_train_bdt_extensions": 190.0,
+  "tests.skills.hep_ml.test_train_bdt_root": 0.7,
+  "tests.skills.hep_ml.test_train_bdt_tree_entries": 1.8,
   "tests.skills.hep_ml.test_train_classifier_tasks": 24.0,
   "tests.skills.hep_ml.test_trainer_oracles": 10.4,
   "tests.skills.hep_ml.test_training_data_columnar": 0.6,

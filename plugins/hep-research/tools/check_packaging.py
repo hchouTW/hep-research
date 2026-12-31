@@ -103,41 +103,41 @@ def is_appledouble(p: Path) -> bool:
 UUID_TEXT = re.compile(rb"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-1[0-9a-fA-F]{3}-[0-9a-fA-F]{4}-(?!0{12})[0-9a-fA-F]{12}")
 
 
-def root_uuid_hosts(data: bytes) -> list[str]:
+def root_uuid_hosts(content: bytes) -> list[str]:
     """Where a ROOT file holds a UUID whose last six bytes, the host part, are not zero. The records are followed from fBEGIN on; a file
     whose records cannot be followed is reported, too, because nothing is known about it then."""
-    if data[:4] != b"root":
+    if content[:4] != b"root":
         return ["not a ROOT file"]
     out = []
 
     def look(place: int, where: str) -> None:
-        node = data[place + 12:place + 18]  # after the version of the streamer (2 bytes) and the first 10 bytes of the UUID
+        node = content[place + 12:place + 18]  # after the version of the streamer (2 bytes) and the first 10 bytes of the UUID
         if len(node) < 6 or any(node):
             out.append(f"{where}, bytes {place + 2} to {place + 17}")
 
     try:
-        version, begin = struct.unpack(">ii", data[4:12])
+        version, begin = struct.unpack(">ii", content[4:12])
         big = version >= 1000000
-        end = struct.unpack(">q" if big else ">i", data[12:20 if big else 16])[0]
-        name_length = struct.unpack(">i", data[36:40] if big else data[28:32])[0]
+        end = struct.unpack(">q" if big else ">i", content[12:20 if big else 16])[0]
+        name_length = struct.unpack(">i", content[36:40] if big else content[28:32])[0]
         look(57 if big else 45, "file header")
         place = begin
-        while place < min(end, len(data)):
-            size = struct.unpack(">i", data[place:place + 4])[0]
+        while place < min(end, len(content)):
+            size = struct.unpack(">i", content[place:place + 4])[0]
             if size == 0:
                 raise ValueError(f"record of length 0 at byte {place}")
             if size > 0:
-                key_version, key_length = struct.unpack(">h8xh", data[place + 4:place + 16])
+                key_version, key_length = struct.unpack(">h8xh", content[place + 4:place + 16])
                 name = place + (34 if key_version > 1000 else 26)
-                kind = data[name + 1:name + 1 + data[name]]
+                kind = content[name + 1:name + 1 + content[name]]
                 if place == begin or kind in (b"TDirectory", b"TDirectoryFile"):
                     folder = place + (name_length if place == begin else key_length)
-                    wide = struct.unpack(">h", data[folder:folder + 2])[0] > 1000
+                    wide = struct.unpack(">h", content[folder:folder + 2])[0] > 1000
                     look(folder + (42 if wide else 30), "directory")
             place += abs(size)
     except (struct.error, ValueError, IndexError) as exc:
         out.append(f"records not readable: {exc}")
-    return out + [f"text, byte {m.start()}" for m in UUID_TEXT.finditer(data)]
+    return out + [f"text, byte {m.start()}" for m in UUID_TEXT.finditer(content)]
 
 
 def files() -> list[Path]:
