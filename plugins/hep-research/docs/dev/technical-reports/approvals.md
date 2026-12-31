@@ -61,3 +61,9 @@ Sign-in and cap, quoted: "yes, use my normal Claude login, up to USD 23". This r
 This answer allows no push, pull request or merge.
 
 While the run was going on, quoted: "make high parallel in this task" and "allow more Cost usage". Effect: the remaining passes run side by side; the ceiling for the six planned passes is USD 30 (figure set by the lead, none was named). No run was added.
+
+## G5, 2026-12-31
+
+Asked: if the last checks pass, push the branch to GitHub, open a pull request, merge it into main once GitHub's tests pass, and publish it as a new release. Told before: routing 121 of 135 against 127 of 135, margin kept narrowly; benefit for reports not evaluated.
+
+Answer, quoted: "yes, push, open PR, merge and release"
