@@ -146,10 +146,19 @@ def is_sentinel(values, sentinels):
 
 def varying(values):
     """For every column (first axis: rows) whether its values differ by more than the rounding of a double. The standard deviation of equal
-    numbers cannot tell: it is 0 or about 1e-15 of their size, depending on their last digit, their count and the processor."""
+    numbers cannot tell: it is 0 or a rounding error, 1e-15 of their size for 1,000 rows and 1e-11 for a million, depending on their last
+    digit and the processor.
+
+    Limits. In a column of floats a range below 1e-14 of the largest value counts as constant, so a real variation as small as that is lost:
+    times in ns since 1970 (1.8e18) that lie within 0.02 ms. Subtract an offset first. Integers are compared exactly. A range below 1e-150
+    counts as constant too, because its square, and with it the standard deviation, can underflow to 0. Values that are equal only up to
+    single precision, or a sum minus its parts, differ by more than this and count as varying."""
     np = _numpy()
-    low, high = (np.asarray(edge, dtype=float) for edge in (values.min(axis=0), values.max(axis=0)))
-    return high - low > 1e-14 * np.maximum(np.abs(low), np.abs(high))
+    low, high = values.min(axis=0), values.max(axis=0)
+    if values.dtype.kind in "biu":
+        return low != high
+    low, high = np.asarray(low, dtype=float), np.asarray(high, dtype=float)
+    return high - low > np.maximum(1e-14 * np.maximum(np.abs(low), np.abs(high)), 1e-150)
 
 
 def _label_value(label):

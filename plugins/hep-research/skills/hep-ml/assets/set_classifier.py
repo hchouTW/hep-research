@@ -48,6 +48,7 @@ import json
 import math
 import sys
 import time
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -111,7 +112,14 @@ def fit_standardization(sets):
 
 
 def apply_standardization(sets, stats):
+    """(x - mean) / std per feature. Warns when a stored std is so small that it is probably the rounding error of a constant feature:
+    releases up to 0.101.0 stored it, and a new event with another value is then moved to 1e9 or more. Such a network must be trained
+    again; another std alone does not repair it."""
     m, s = np.asarray(stats["mean"]), np.asarray(stats["std"])
+    rounding = np.flatnonzero(s <= 1e-9 * np.abs(m))
+    if len(rounding):
+        warnings.warn(f"features {rounding.tolist()} (counted from 0): the stored std is below 1e-9 of the mean. If the feature was constant "
+                      "in the training, this is a rounding error of an older release: train again", stacklevel=2)
     return [(np.asarray(x, dtype=float) - m) / s if len(x) else np.asarray(x, dtype=float) for x in sets]
 
 

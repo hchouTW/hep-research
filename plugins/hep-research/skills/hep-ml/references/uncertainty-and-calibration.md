@@ -43,7 +43,8 @@ printed uncertainty times the square root of evaluation over fit events, for a t
   every bin. The comment names the range and what is lacking. The map is written, not shown to be right (exit 3 with new
   options or more than two classes).
 - `compatible` covers average errors of a bin down to the stated size (for the common offset with a margin set from toys, not derived), not smaller ones and not errors that cancel inside it.
-- `improved` and `worse` come from the log-loss before minus after on the same events (p < 0.005 each). With 1,000 signal
+- `improved` and `worse` come from the log-loss before minus after on the same events (p < 0.005 each). A map that moves every log-odds by at
+  most 1e-6 (above 1: 1e-6 of its size) changes nothing. This covers the rounding of log-odds in single precision, not that of stored probabilities near 1. With 1,000 signal
   events a common error by 1.25 is called `improved` in about half of the cases, one by 1.5 nearly always.
 
 A rare signal and classes 2 or more standard deviations apart are a trap: a few heavy background events at high score

@@ -31,6 +31,17 @@ class ConstantColumns(unittest.TestCase):
         self.assertEqual(reader.varying(x).tolist(), [False, True, True, True, False])
         self.assertTrue(reader.varying(np.array([-128, 127], dtype=np.int8)))
 
+    def test_limits(self):
+        """Those of the docstring: floats lose a range below 1e-14 of the value, integers do not; a range whose square underflows is none."""
+        time = 1_800_000_000_000_000_000 + 1000 * np.arange(10)
+        self.assertEqual([bool(reader.varying(x)) for x in (time, time.astype(float), (time - time[0]).astype(float))], [True, False, True])
+        self.assertEqual([bool(reader.varying(np.array(x))) for x in ([True, False], [True, True], [2, 2])], [True, False, False])
+        for unit in (1e-140, 1e-163, 1e-320):
+            x = unit * np.arange(5)
+            self.assertEqual(bool(reader.varying(x)), unit == 1e-140)
+            self.assertTrue(x.std() > 0 or not reader.varying(x))
+        self.assertTrue(reader.varying(np.full(100, 0.1) + 1e-9 * (np.arange(100) % 2)))  # about the rounding of single precision
+
 
 class TableReaderTests(unittest.TestCase):
     def setUp(self):

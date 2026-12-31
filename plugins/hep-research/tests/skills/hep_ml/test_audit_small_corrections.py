@@ -5,11 +5,13 @@ Before the fix: compare_model_runs.py called noise an improvement 26%, 15% and 1
 was standardized with std 1e-12; the model hash covered the checkpoint file (paths, optimizer state, epoch). The
 domain false-positive estimate now carries an interval (tested in test_audit_domain_method.py). All SYNTHETIC."""
 import importlib.util
+import itertools
 import math
 import random
 import sys
 import tempfile
 import unittest
+from decimal import Decimal
 from pathlib import Path
 
 import numpy as np
@@ -196,7 +198,38 @@ class SmallSeedComparisonTests(unittest.TestCase):
         for baseline, variant in (([0.3] * 5, [0.1 + 0.2] * 5), ([0.3] * 12, [0.1 + 0.2] * 12), ([0.3] * 3, [0.1 + 0.2] * 5)):
             r = cmr.compare(baseline, variant, resamples=100)
             self.assertEqual((r["interval_excludes_zero"], r["mean_difference"], r["interval"]), (False, 0, [0, 0]))
+            self.assertEqual(r["best_of_n_difference"], 0)
+            self.assertNotIn("best-of-N", " ".join(cmr.verdict(r)))
         self.assertTrue(cmr.compare([0.3] * 5, [0.3 + 1e-9] * 5)["interval_excludes_zero"])
+
+    def test_sums_in_another_order_against_decimal_numbers(self):
+        """sci-fix SEED-SCORES-EQUAL-UP-TO-ROUNDING, independent implementation: decimal.Decimal adds a, b and c exactly and says whether the scores of
+        the arms differ. All 729 triples of 0.1 to 0.9; the third variant is another number by 1e-9. Negative control: floats differ in many."""
+        tenths, misled = [f"0.{k}" for k in range(1, 10)], 0
+        for a, b, c in itertools.product(tenths, repeat=3):
+            baseline = (float(a) + float(b)) + float(c)
+            for extra in ("0", "1e-9"):
+                variant = float(a) + (float(b) + float(c)) + float(extra)
+                differ = (Decimal(a) + Decimal(b)) + Decimal(c) != Decimal(a) + (Decimal(b) + Decimal(c)) + Decimal(extra)
+                self.assertEqual(cmr.compare([baseline] * 5, [variant] * 5)["interval_excludes_zero"], differ, (a, b, c, extra))
+                misled += (baseline != variant) != differ
+        self.assertGreater(misled, 50)
+
+    def test_detectable_effect_against_the_integral_of_sympy(self):
+        """sci-fix SEED-DETECTABLE-EFFECT-LEVEL, symbolic: SymPy integrates the densities of its own StudentT, ChiSquared and Normal in closed form.
+        Three seeds: the mean Z + effect is seen when its square exceeds critical^2 V / 2, V of ChiSquared(2). That happens in 80% of the cases."""
+        import sympy as sp
+        from sympy.stats import ChiSquared, Normal, StudentT, cdf, density
+        z, u, v = sp.symbols("z u v", real=True)
+        critical, effect = sp.symbols("critical effect", positive=True)
+        tail_of_t = sp.integrate(sp.simplify(density(StudentT("T", 2))(u)), (u, critical, sp.oo))
+        smaller = sp.simplify(cdf(ChiSquared("V", 2))(v).subs(v, sp.Symbol("w", positive=True)).subs(sp.Symbol("w", positive=True), 2 * (z + effect) ** 2 / critical ** 2))
+        seen = sp.integrate(sp.expand(density(Normal("Z", 0, 1))(z) * smaller), (z, -sp.oo, sp.oo), conds="none")
+        for level in ("0.5", "0.8", "0.99", "0.999"):
+            with self.subTest(level=level):
+                limit = sp.nsolve(tail_of_t - (1 - sp.Rational(level)) / 2, critical, float(cmr.student_t_quantile((1 + float(level)) / 2, 2)))
+                chance = seen.subs({critical: limit, effect: sp.Float(self.effect(3, float(level)))})
+                self.assertAlmostEqual(float(sp.re(sp.N(chance))), 0.8, delta=1e-3)  # the table at 95% has three digits
 
     def test_false_improvement_rate_is_the_t_test_size_and_the_bootstrap_rate_is_not(self):
         """Analytic oracle, two-sided: with fewer than 10 seeds the decision is the one-sample t test on the paired

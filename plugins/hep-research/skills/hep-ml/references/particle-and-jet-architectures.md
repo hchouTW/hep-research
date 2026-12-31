@@ -29,7 +29,7 @@ The usual set, relative to the jet axis or event frame:
 - **Tracks (for flavor tagging):** impact parameters and their significances, secondary-vertex association.
 
 Logs tame the steep spectra. Standardize with statistics from the training partition only, and store them with the
-model.
+model. A `set_classifier.pt` of release 0.101.0 or earlier with a stored `std` below about 1e-9 of the `mean` had a constant feature: train again.
 
 Wrap φ differences. A raw φ difference across the ±π boundary is a classic silent bug: it turns a narrow jet into a
 wide one.

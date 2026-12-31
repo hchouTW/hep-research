@@ -227,6 +227,42 @@ class Uncertainty(unittest.TestCase):
             density = np.exp(math.lgamma((k + 1) / 2) - math.lgamma(k / 2) - (k + 1) / 2 * np.log1p(grid ** 2 / k)) / math.sqrt(k * math.pi)
             self.assertAlmostEqual(float((density[1:] + density[:-1]).sum() / 2 * (grid[1] - grid[0])), 0.2, delta=1e-5, msg=str(level))
 
+    def effect_in_standard_errors(self):
+        """(level, degrees of freedom, detectable effect, half width) for scores per event, the last two in standard errors."""
+        base, var = pair(seed=7, groups=25)
+        for level in (0.5, 0.8, 0.95, 0.99, 0.999):
+            r = events(base, var, level=level)
+            error = math.sqrt(r["uncertainty"]["test_sample_variance"] + r["uncertainty"]["seed_variance"])
+            yield level, r["uncertainty"]["dof"], r["minimum_detectable_effect"] / error, (r["interval"][1] - r["interval"][0]) / 2 / error
+
+    def test_detectable_effect_against_scipy(self):
+        """sci-fix EVENT-DETECTABLE-EFFECT-LEVEL, independent implementation: scipy.stats.t. The estimate, true effect plus noise, leaves zero outside in
+        80% of the cases."""
+        from scipy import stats
+        for level, dof, effect, _ in self.effect_in_standard_errors():
+            with self.subTest(level=level):
+                self.assertAlmostEqual(float(stats.t(dof, loc=effect).sf(stats.t.isf((1 - level) / 2, dof))), 0.8, delta=1e-6)
+
+    def test_detectable_effect_against_the_integral_of_sympy(self):
+        """sci-fix EVENT-DETECTABLE-EFFECT-LEVEL, symbolic: SymPy integrates the density of its own StudentT, from the half width up it is the tail of
+        the level, from half width minus effect up it is 80%."""
+        import sympy as sp
+        from sympy.stats import StudentT, density
+        t = sp.Symbol("t", real=True)
+        for level, dof, effect, half in self.effect_in_standard_errors():
+            law = density(StudentT("T", sp.Float(dof)))(t)
+
+            def above(start):
+                return float(sp.Integral(law, (t, start, 0)).evalf() + sp.Rational(1, 2))
+            with self.subTest(level=level):
+                self.assertAlmostEqual(above(half), (1 - level) / 2, delta=1e-6)
+                self.assertAlmostEqual(above(half - effect), 0.8, delta=1e-6)
+
+    def test_detectable_effect_beyond_the_half_width_does_not_depend_on_the_level(self):
+        """Invariant: the level moves the end of the interval, not the spread of the estimate."""
+        beyond = [effect - half for _, _, effect, half in self.effect_in_standard_errors()]
+        self.assertLess(max(beyond) - min(beyond), 1e-9)
+
     def test_a_rare_class_sets_the_degrees_of_freedom(self):
         base, var = pair(seed=2, n=2000, spread=0.0)
         for arm in (base, var):

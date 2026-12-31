@@ -341,8 +341,9 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
                                    or 1.0)
         t_crit = student_t_quantile(1.0 - (1.0 - level) / 2.0, df) if se > 0 else 0.0
         low, high = mean_difference - t_crit * se, mean_difference + t_crit * se  # decides; the p-value is reported beside it
+    best_difference = sign * (variant_summary[best] - baseline_summary[best])
     if max(abs(low), abs(high)) <= ROUNDING * max(map(abs, baseline + variant)):  # the arms are equal
-        mean_difference = low = high = 0.0
+        mean_difference = low = high = best_difference = 0.0
     significant = (low > 0.0) or (high < 0.0)
 
     return {
@@ -361,7 +362,7 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
         "seed_noise_floor": noise_floor,
         "exceeds_noise_floor": abs(mean_difference) > noise_floor,
         "minimum_detectable_effect": detectable,
-        "best_of_n_difference": sign * (variant_summary[best] - baseline_summary[best]),
+        "best_of_n_difference": best_difference,
         "uncertainty": {
             "test_sample_variance": None,  # unknown: seed scores do not carry it
             "seed_variance": (difference_stdev ** 2 / len(differences) if paired else
