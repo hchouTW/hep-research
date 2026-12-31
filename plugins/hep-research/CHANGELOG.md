@@ -5,7 +5,7 @@ Software checks establish contract consistency only, not physical validity.
 
 ## 0.101.0 (2026-12-31)
 
-Minor release (PR #555): ten new hep-ml scripts, 14 signed science corrections (11 S1, 3 S2; advisories SFA-2026-213 to 225) and shorter CI jobs. All checks used synthetic
+Minor release (PR #555, #556): ten new hep-ml scripts, 14 signed science corrections (11 S1, 3 S2; advisories SFA-2026-213 to 225) and shorter CI jobs. All checks used synthetic
 samples. Contracts 3.41.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
 
 **GPU:** the network trainer and `inference.py` were tested on V100 (VALIDATION, HEP-ML-GPU-RUN), not on the RTX PRO 6000, whose last test used earlier code. No BDT was trained on a GPU:
@@ -14,6 +14,8 @@ xgboost 3.4.1 from PyPI is not built for V100, and `train_bdt.py` with `device: 
 **New in hep-ml:** scoring new data with the models of a BDT run, score templates for systematic variations, checks of a training table, hyperparameter search, correction of simulated
 inputs, reports on generated samples, posterior draws and quantized models, tests of weakly supervised searches, and the training of OmniFold; a page and a small network for detector
 pulses. The trainers do more too: BDT folds from a split manifest, regression, set models, calibration of several classes.
+
+**Reports and other skills:** a request for a summary report now reaches the report rules of hep-authoring, and leftovers of the technical-reports work are corrected (PR #556).
 
 **What to repeat** (the entries below give the exact conditions):
 - BDT trainings (`train_bdt.py`), train again: a missing-value marker such as -999.1 in a single-precision column, or `missing_values` not given as a map; a Parquet folder whose parts
@@ -76,6 +78,18 @@ pulses. The trainers do more too: BDT folds from a split manifest, regression, s
 - The naming check of the plugin (`tools/check_naming.py`) stops at a file that it cannot read, such as one with a syntax error, and names it. Before, every name became a finding.
 - Five naming rules (`naming.common.forbidden`, `naming.common.vocabulary`, `naming.common.status-honesty`, `naming.n10.declared-correlation`, `naming.cross.glossary-identifier`) have version 1.0.1:
   the code that splits a name into words keeps its result for equal names. The verdicts are the same; reports give the new `rule_version`. Version 1.0.0 is retired.
+- hep-authoring: the skill description names technical reports and summary reports of the work done in a project. Before, a live test loaded no skill in 6 of 6
+  requests for a summary report; now it does.
+- hep-authoring: `audit_claims.py --compare` reads numbers with thousands separators (`1,500`, `1{,}500`, `1\,500`, thin spaces) as one number. Before, an
+  English text with 1,500 and a Chinese one with 1500 were reported as different. `100,200` can be one number or two and is read as
+  the other text shows it; a list such as `5,10,100` stays a list.
+- hep-authoring: `check_manuscript.py` reports a leftover `[WARRANT NEEDED]` marker, like `[VALUE NEEDED]` and `[CITATION NEEDED]`, and all
+  three also when they end on a later line.
+- hep-authoring: the Chinese thesis skeleton uses `bsmi00lp.ttf` of TeX Live when it is installed, and headings in Traditional characters. With the default
+  fonts, common Traditional characters were missing in the PDF with only a warning in the log. The LaTeX page names the font.
+- root-uproot adapter: the two PyROOT example scripts end with exit 2 and a JSON status for an input that is missing or cannot be used, not with a traceback.
+- Tests: `test_g4sim_digi_fuzz` no longer draws jobs in which scipy's binomial quantile takes minutes although the yield width hides it (2 of 2,400
+  random seeds ran into the time limit, 1599867225 and 3591816208); five routing cases for technical reports.
 - Evidence for a correction of 0.99.2: ledger entry BDT-ROOT-ENTRIES-BEYOND-TREE (S1) and advisory SFA-2026-216 for `train_bdt.py` of 0.99.1, which could train on entries that the branches
   of a ROOT file hold beyond the tree. The correction itself is in 0.99.2 and 0.100.0; 0.100.0 came without this record, which was not signed then. A run of 0.99.1 is affected if `scores.csv` has more rows than the tree has entries.
 - hep-ml: `train_bdt.py` warns when a ROOT tree has more entries than its needed branches, all of one length, and gives both numbers. The rows that exist are used, as before. Entries beyond those of the tree are not read;
@@ -262,6 +276,11 @@ pulses. The trainers do more too: BDT folds from a split manifest, regression, s
     In a JSON sample also an id list with a null or of another length than the scores.
   - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls hold the record `assignment` now (mode, seed, fractions, group columns, case rule); the rest is byte-identical.
   - `assets/training_data.py`: particle masks of the integers 0 and 1 are taken, other values are refused; `--negative-weights resample` of the network trainer warns when events keep a negative weight.
+- hep-authoring and root-uproot adapter, **Changes of behavior for users of 0.100.0** (entries above):
+  - `audit_claims.py --compare` and `check_manuscript.py` can give other findings for unchanged files: numbers with thousands separators are read as one number, and leftover `[WARRANT NEEDED]` markers
+    and markers that end on a later line are reported.
+  - The Chinese thesis skeleton gives a PDF in another font where `bsmi00lp.ttf` is installed, with headings in Traditional characters.
+  - The PyROOT example scripts end with exit 2 and a JSON status, not with a traceback, when an input is missing or cannot be used.
 
 ## 0.100.0 (2026-12-31)
 

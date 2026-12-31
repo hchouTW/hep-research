@@ -21,6 +21,13 @@ def import_root() -> Any:
     return root
 
 
+def stop(reason: str) -> None:
+    """Exit 2, an input that cannot be used, with a JSON status (hep-computing script contract)."""
+    print(json.dumps({"status": "error", "reason": reason}))
+    print(reason, file=sys.stderr)
+    raise SystemExit(2)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Fit a mass histogram with a RooFit signal plus background model.")
     parser.add_argument("--input", required=True, type=Path)
@@ -43,6 +50,8 @@ def load_histogram(path: Path, hist_name: str) -> ROOT.TH1:
         hist = root_file.Get(hist_name)
         if not hist:
             raise KeyError(f"Histogram not found: {hist_name}")
+        if not hist.InheritsFrom("TH1"):
+            raise KeyError(f"'{hist_name}' is a {hist.ClassName()}, not a histogram")
         if hist.GetEntries() <= 0:
             raise ValueError(f"Histogram has no entries: {hist_name}")
         detached = hist.Clone(f"{hist.GetName()}_fit_input")
@@ -63,9 +72,12 @@ def main() -> None:
     ROOT = import_root()
     ROOT.gROOT.SetBatch(True)
 
-    hist = load_histogram(args.input, args.hist)
+    try:
+        hist = load_histogram(args.input, args.hist)
+    except (OSError, KeyError, ValueError) as err:
+        stop(str(err.args[0]))
     if count_nonzero_bins(hist) < 5:
-        raise ValueError("Histogram has fewer than five nonzero bins; fit is likely underconstrained")
+        stop("Histogram has fewer than five nonzero bins; fit is likely underconstrained")
 
     x = ROOT.RooRealVar(args.observable, args.observable, args.x_min, args.x_max)
     data = ROOT.RooDataHist("data", "binned input data", ROOT.RooArgList(x), hist)

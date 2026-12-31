@@ -8,7 +8,7 @@ Overlap: Jaccard index of 8-word shingles, pairs >= 0.08. full history
 
 | Skill | References | KB | Cited nowhere |
 |---|---|---|---|
-| hep-authoring | 52 | 429 | 0 |
+| hep-authoring | 52 | 430 | 0 |
 | hep-citations | 11 | 97 | 0 |
 | hep-computing | 42 | 411 | 0 |
 | hep-detector | 88 | 1535 | 0 |
@@ -137,7 +137,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `graphviz-patterns.md` | hep-authoring | 3.5 | no | 2 | - | ebb581365 2026-10-19 |
 | `independent-review.md` | hep-authoring | 17.2 | yes | 8 | hep-detector, hep-review | f1b9bc434 2026-12-08 |
 | `latex-mechanics-and-tooling.md` | hep-authoring | 14.9 | no | 9 | hep-computing | 16214af17 2026-10-26 |
-| `latex-venue-setup.md` | hep-authoring | 30.4 | yes | 17 | - | 4eae529bb 2026-10-22 |
+| `latex-venue-setup.md` | hep-authoring | 30.6 | yes | 18 | - | 4eae529bb 2026-10-22 |
 | `legends-panels-and-export.md` | hep-authoring | 6.6 | no | 2 | - | ebb581365 2026-10-19 |
 | `logical-consistency-and-argument-uniformity.md` | hep-authoring | 5.8 | no | 8 | hep-citations, hep-review, hep-statistics, hep-theory | 3381602b1 2026-12-18 |
 | `manuscript-consistency-auditing.md` | hep-authoring | 3.6 | no | 5 | hep-citations, hep-review | ebb581365 2026-10-19 |

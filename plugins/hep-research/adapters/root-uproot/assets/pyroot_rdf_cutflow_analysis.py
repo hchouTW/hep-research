@@ -21,6 +21,13 @@ def import_root() -> Any:
     return root
 
 
+def stop(reason: str) -> None:
+    """Exit 2, an input that cannot be used, with a JSON status (hep-computing script contract)."""
+    print(json.dumps({"status": "error", "reason": reason}))
+    print(reason, file=sys.stderr)
+    raise SystemExit(2)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run a PyROOT RDataFrame analysis.")
     parser.add_argument("--input", required=True, action="append", type=Path)
@@ -40,6 +47,8 @@ def validate_inputs(paths: list[Path], tree_name: str) -> None:
             tree = root_file.Get(tree_name)
             if not tree:
                 raise KeyError(f"Tree '{tree_name}' not found in {path}")
+            if not tree.InheritsFrom("TTree"):
+                raise KeyError(f"'{tree_name}' in {path} is a {tree.ClassName()}, not a tree")
             for branch in ("nMuon", "Muon_pt", "Muon_eta", "event_weight"):
                 if not tree.GetBranch(branch):
                     raise KeyError(f"Branch '{branch}' not found in {path}")
@@ -55,7 +64,10 @@ def main() -> None:
     ROOT.gROOT.SetBatch(True)
     ROOT.EnableImplicitMT()
 
-    validate_inputs(args.input, args.tree)
+    try:
+        validate_inputs(args.input, args.tree)
+    except (OSError, KeyError) as err:
+        stop(str(err.args[0]))
 
     df = ROOT.RDataFrame(args.tree, [str(path) for path in args.input])
     selected = (
