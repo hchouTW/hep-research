@@ -78,9 +78,10 @@ def map_with_workers(call, items, script, workers=4, cwd=None) -> list:
 
 
 FORKS = """
-import json, os, runpy, sys
+import atexit, gc, json, os, runpy, sys, traceback
 for name in json.loads(sys.argv[1]):
     __import__(name)
+gc.freeze()  # a collection in a run does not touch, and so copy, the memory of the modules loaded here
 for line in iter(sys.stdin.readline, ""):
     args, cwd, out, err = json.loads(line)
     child = os.fork()
@@ -89,8 +90,21 @@ for line in iter(sys.stdin.readline, ""):
             os.dup2(os.open(path, mode), fd)
         os.chdir(cwd)
         sys.argv, sys.path[0] = args, os.path.dirname(os.path.realpath(args[0]))
-        runpy.run_path(args[0], run_name="__main__")
-        sys.exit(0)
+        code = 0
+        try:
+            runpy.run_path(args[0], run_name="__main__")
+        except SystemExit as end:
+            code = end.code
+            if code is not None and not isinstance(code, int):
+                print(code, file=sys.stderr)
+                code = 1
+        except BaseException:
+            traceback.print_exc()
+            code = 1
+        atexit._run_exitfuncs()
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit((code or 0) & 255)  # without taking down all loaded modules, which takes longer than most runs
     print(os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]), flush=True)
 """
 
