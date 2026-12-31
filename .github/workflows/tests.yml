@@ -49,9 +49,10 @@
 #              3.9 byte-compiles every skill script (tests/tools/test_python_compat.py)
 #   latest     weekly and on demand: the latest releases (no lock) and the slow tier (HEP_SLOW_TESTS=1), with a
 #              5400 s module limit (HEP_MODULE_TIMEOUT; the slowest modules need more than 1800 s beside others). The
-#              modules run in ten shards, the AMS-optionality check in five and the static checks in their own job:
+#              modules run in fourteen shards, the AMS-optionality check in five and the static checks in their own job:
 #              together they need more than the hour one job has (every weekly run from 2026-11-16 to 2026-12-21 was
-#              stopped at the limit)
+#              stopped at the limit). No job reconciles these records: a failed or stopped shard is red itself, and
+#              tests/tools/test_ci_plan.py checks that the matrix names every shard
 # Actions are pinned to commit SHAs; the comment names the release. pip downloads are cached (setup-python, keyed on
 # the lock file); a cache hit only saves downloads: the pinned set is installed and every test runs on every run.
 name: tests

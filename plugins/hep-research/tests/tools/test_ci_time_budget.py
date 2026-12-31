@@ -8,6 +8,7 @@ not help one module: the 600 s limit of a module (HEP_MODULE_TIMEOUT) is checked
 `python3 -m tests.tools.test_ci_time_budget` prints the table."""
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import json
 import os
@@ -29,11 +30,14 @@ ESTIMATE = 1.5
 # job: (workflow, job, what it runs, minutes of set-up and upload on a slow runner, test processes at once, factor).
 # What it runs: units and slow-units (the shards of all modules, without and with the slow tier), gate and slow-gate (the
 # shards of run_required_backends.py), folder (the same for --folder), ledger (for --from-ledger), hostile-subset (the
-# pull-request subset of the packaging leg), or measured minutes at the mean speed, divided among the shards. The factor
-# is the measured time over the one expected from the seconds of the timings file.
+# pull-request subset of the packaging leg), ams (the shards of the AMS-optionality check), or measured minutes at the
+# mean speed. The factor is the measured time over the one expected from the seconds of the timings file; for ams it was
+# measured on the whole check (43 min, 63 in latest with the slow tier), so its seconds get no further margin.
+# What the measured minutes cannot show: new or slower tests and checks in static, stats-backends, old-python, published,
+# combine, macos-g4sim-digi and guard. Measure those again when they grow.
 JOBS = {
     "checks (units)": ("tests.yml", "checks", "units", 1.5, 4, 1.0),
-    "checks (AMS optional)": ("tests.yml", "checks", 43.0, 1.5, 1, 1.0),
+    "checks (AMS optional)": ("tests.yml", "checks", "ams", 1.5, 4, 1.02),
     "checks (static)": ("tests.yml", "checks", 9.0, 1.5, 1, 1.0),
     "stats-backends": ("tests.yml", "stats-backends", 5.8, 1.5, 1, 1.0),
     "torch-backend": ("tests.yml", "torch-backend", "gate", 3.0, 1, 1.0),
@@ -41,13 +45,13 @@ JOBS = {
     "optional-python": ("tests.yml", "optional-python", "units", 2.0, 4, 1.18),
     "optional-root": ("tests.yml", "optional-root", "units", 3.0, 4, 1.05),
     "hostile-paths (units)": ("tests.yml", "hostile-paths", "units", 1.5, 4, 1.0),
-    "hostile-paths (AMS optional)": ("tests.yml", "hostile-paths", 43.0, 1.5, 1, 1.0),
+    "hostile-paths (AMS optional)": ("tests.yml", "hostile-paths", "ams", 1.5, 4, 1.02),
     "hostile-paths (static)": ("tests.yml", "hostile-paths", 8.0, 1.5, 1, 1.0),
     "hostile-paths (packaging)": ("tests.yml", "hostile-paths", "hostile-subset", 2.0, 4, 1.0),
     "hostile-units": ("tests.yml", "hostile-units", "units", 1.5, 4, 1.0),
     "old-python": ("tests.yml", "old-python", 2.5, 1.5, 1, 1.0),
     "latest (units)": ("tests.yml", "latest", "slow-units", 1.5, 4, 1.0),
-    "latest (AMS optional)": ("tests.yml", "latest", 63.0, 1.5, 1, 1.0),
+    "latest (AMS optional)": ("tests.yml", "latest", "ams", 1.5, 4, 1.5),
     "latest (static)": ("tests.yml", "latest", 9.0, 1.5, 1, 1.0),
     "campaigns": ("statistics-validation.yml", "campaigns", "slow-gate", 1.5, 1, 1.0),
     "slow-evidence": ("statistics-validation.yml", "slow-evidence", "slow-gate", 1.5, 1, 1.0),
@@ -62,7 +66,7 @@ JOBS = {
 SHARDS = {  # the number of parts in the text of the job
     "units": r"--part units --shard \"?(?:\$SHARD|\d+)/(\d+)|format\('--shard \{0\}/(\d+)', matrix.part\)"
              r"|shard: \"\d+/(\d+)\", part: units",
-    "AMS optional": r"--part ams-optional --shard \d+/(\d+)|shard: \"\d+/(\d+)\", part: ams-optional",
+    "ams": r"--part ams-optional --shard \d+/(\d+)|shard: \"\d+/(\d+)\", part: ams-optional",
     "gate": r"--shard \$\{\{ matrix.shard \}\}/(\d+)", "folder": r"--shard \"\$SHARD/(\d+)\"",
 }
 SHARDS |= {"slow-units": SHARDS["units"], "slow-gate": SHARDS["gate"], "ledger": SHARDS["gate"]}
@@ -77,7 +81,15 @@ def load(name):
     return mod
 
 
-CHECKS, GATES = load("run_all_checks"), load("run_required_backends")
+CHECKS, GATES, AMS = load("run_all_checks"), load("run_required_backends"), load("check_ams_optional")
+
+
+@contextlib.contextmanager
+def tier(slow: bool):
+    """The timings of the fast or the slow tier, whatever the job that runs this test has in its environment."""
+    with mock.patch.dict(os.environ, {"HEP_SLOW_TESTS": "1" if slow else "0"}):
+        os.environ.pop("HEP_TIMINGS_EXTRA", None)
+        yield
 
 
 def job_text(workflow: str, job: str) -> str:
@@ -112,10 +124,9 @@ def worst_minutes(name: str, shards: int | None = None) -> list[float]:
     workflow, job, what, setup, jobs, factor = JOBS[name]
     text = job_text(workflow, job)
     if not isinstance(what, str):
-        n = shards or (shard_count("AMS optional", text) if "AMS" in name else 1)
-        return [setup + SLOW * what / n] * n
-    with mock.patch.dict(os.environ, {"HEP_SLOW_TESTS": "1" if what.startswith("slow") else "0"}):
-        units, n = CHECKS.test_modules(), shards or (1 if what == "hostile-subset" else shard_count(what, text))
+        return [setup + SLOW * what]
+    with tier(what.startswith("slow")):
+        units, n = AMS.all_modules() if what == "ams" else CHECKS.test_modules(), shards or (1 if what == "hostile-subset" else shard_count(what, text))
         if what == "hostile-subset":
             units = [m for m in units if m.startswith(SUBSET)]
         elif what == "folder":
@@ -130,7 +141,7 @@ def worst_minutes(name: str, shards: int | None = None) -> list[float]:
         else:
             plan = CHECKS.expected_seconds(units, CHECKS.load_timings())
         parts = [CHECKS.shard_modules(units, k, n, plan) for k in range(1, n + 1)]
-    worst = with_margin(plan, json.loads(CHECKS.TIMINGS.read_text(encoding="utf-8")))
+    worst = plan if what == "ams" else with_margin(plan, json.loads(CHECKS.TIMINGS.read_text(encoding="utf-8")))
     return [setup + SLOW * factor * makespan([worst[m] for m in part], jobs) / 60 for part in parts]
 
 
@@ -163,15 +174,32 @@ class TimeBudget(unittest.TestCase):
 
     def test_a_slow_new_module_is_reported(self):
         """One module of 20 minutes at the mean speed is too long whatever the shards."""
-        seconds = {**CHECKS.load_timings(), CHECKS.test_modules()[0]: 1200.0}
+        with tier(slow=False):
+            seconds = {**CHECKS.load_timings(), CHECKS.test_modules()[0]: 1200.0}
         with mock.patch.object(CHECKS, "load_timings", lambda: seconds):
             self.assertEqual(len(too_long("checks (units)")), 1)
+
+    def test_new_modules_without_a_time_do_not_fail_it(self):
+        """Until the next refresh of the timings a new module counts as the median, in every job that runs it."""
+        every, suites = CHECKS.test_modules(), AMS.all_modules()
+        for folder in ("contracts", "core", "tools"):
+            added = [f"tests.{folder}.test_new_{i}" for i in range(80)]
+            with (self.subTest(folder=folder), mock.patch.object(CHECKS, "test_modules", return_value=sorted(every + added)),
+                  mock.patch.object(AMS, "all_modules", return_value=sorted(suites + added))):
+                self.assertEqual([line for name in JOBS for line in too_long(name)], [])
+
+    def test_every_pull_request_that_changes_a_test_module_runs_this_test(self):
+        from contracts.rule_registry import impact
+        registry = json.loads((ROOT / "contracts" / "rules" / "registry.json").read_text(encoding="utf-8"))
+        plan = impact(["tests/skills/hep_authoring/test_new.py"], registry)
+        self.assertFalse(plan["full"])
+        self.assertIn("tests.tools.test_ci_time_budget", plan["modules"])
 
 
 class ModuleLimit(unittest.TestCase):
     def test_no_module_of_the_fast_tier_comes_near_its_own_limit(self):
         """The units jobs stop a module after 600 s, whatever the number of shards."""
-        with mock.patch.dict(os.environ, {"HEP_SLOW_TESTS": "0"}):
+        with tier(slow=False):
             seconds = CHECKS.load_timings()
         limit = 600.0
         margin = with_margin(seconds, json.loads(CHECKS.TIMINGS.read_text(encoding="utf-8")))

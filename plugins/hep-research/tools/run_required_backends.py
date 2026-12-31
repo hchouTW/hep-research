@@ -166,8 +166,8 @@ def _runner():
 
 def gate_seconds(units: list[str], timings: Path | None = None) -> dict[str, float]:
     """Expected seconds of each module or ledger node with the backends installed: its own record in the timings
-    file (ledger_seconds for a node; for a module backend_seconds before seconds), 60 s for a module and 5 s for a node
-    without one."""
+    file (ledger_seconds for a node; for a module backend_seconds before seconds). Without one, a module counts as the
+    median of the others in this list (60 s when none has a record) and a node as 5 s."""
     try:
         doc = json.loads((timings or ROOT / "tools" / "module_timings.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -175,7 +175,9 @@ def gate_seconds(units: list[str], timings: Path | None = None) -> dict[str, flo
     slow = doc.get("slow_seconds", {}) if os.environ.get("HEP_SLOW_TESTS") == "1" else {}
     modules = {**doc.get("seconds", {}), **doc.get("backend_seconds", {}), **slow}
     nodes = doc.get("ledger_seconds", {})
-    return {u: float(nodes.get(u, 5.0) if "::" in u else modules.get(u, 60.0)) for u in units}
+    known = sorted(modules[u] for u in units if u in modules)
+    default = known[len(known) // 2] if known else 60.0
+    return {u: float(nodes.get(u, 5.0) if "::" in u else modules.get(u, default)) for u in units}
 
 
 def shard_plan(units: list[str], shard: str) -> dict:

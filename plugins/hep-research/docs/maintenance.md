@@ -52,6 +52,10 @@ runner; the time limits of the jobs are wider. The speed of the runners varies: 
 the median. `tests/tools/test_ci_time_budget.py` computes the expected worst time of every part of every job from
 `tools/module_timings.json` and fails when one passes 30 minutes; `python3 -m tests.tools.test_ci_time_budget` prints
 the table. Then add a shard; do not raise a limit. Aim at 25 minutes, so that new tests have room.
+- What that test cannot see: the static jobs, `stats-backends`, `old-python`, `published`, `combine`, `macos-g4sim-digi`
+  and `guard` stand in it as measured minutes, so new or slower tests there do not count; read their times on GitHub now
+  and then, and correct the minutes. A new module without a recorded time counts as the median, however slow it is, until
+  the timings are refreshed.
 - The number of shards stands in the matrix, in the command, in the job that reconciles the shards and in the comments
   of the workflow; `tests/tools/test_ci_plan.py` checks that they agree.
 - `run_all_checks.py --shard` splits the test modules and `reconcile_check_runs.py` checks the records.
