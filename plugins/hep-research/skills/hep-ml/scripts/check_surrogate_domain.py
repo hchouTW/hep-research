@@ -435,7 +435,7 @@ class DomainModel:
         change, kept = white.unseen_changes(self.thresholds)
         small = white.constant & (np.abs(white.mean) < SMALL_CONSTANT) & (white.mean != 0)
         change[small] = white.constant_tol[small]
-        places = np.flatnonzero(small | (change > UNSEEN * self.thresholds["mahalanobis"] * kept))
+        places = np.flatnonzero(change > UNSEEN * self.thresholds["mahalanobis"] * kept)
         return [f"the domain model was stored by an earlier version, which dropped directions by their variance in the units of the table. It is nearly "
                 f"blind to features of small spread and does not see a change, in the units of the table and from the training mean, of up to "
                 f"{listed(places, lambda j: f' {change[j]:.2g}')}. Where the training spreads by less than that, a query far outside can be called "

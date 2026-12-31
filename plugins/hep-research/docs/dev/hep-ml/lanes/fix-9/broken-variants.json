@@ -1,39 +1,413 @@
 [
- {"variant": "none", "failed": []},
- {"variant": "revert: axes in the units of the table", "file": "skills/hep-ml/scripts/check_surrogate_domain.py", "failed": ["test_a_constant_is_judged_by_its_own_size", "test_an_energy_in_small_units_hides_no_other_feature", "test_distance_against_scipy_with_one_feature_in_small_units", "test_dropped_directions_are_named", "test_powers_of_ten_change_no_status", "test_powers_of_two_change_nothing", "test_the_broken_relation_is_seen_in_every_unit"]},
- {"variant": "revert: a constant is judged against 1", "file": "skills/hep-ml/scripts/check_surrogate_domain.py", "failed": ["test_a_constant_is_judged_by_its_own_size", "test_powers_of_ten_change_no_status", "test_powers_of_two_change_nothing", "test_the_broken_relation_is_seen_in_every_unit"]},
- {"variant": "the spread of very small values vanishes", "file": "skills/hep-ml/scripts/check_surrogate_domain.py", "failed": ["test_powers_of_two_change_nothing"]},
- {"variant": "residuals in the units of the table", "file": "skills/hep-ml/scripts/check_surrogate_domain.py", "failed": ["test_powers_of_ten_change_no_status", "test_powers_of_two_change_nothing"]},
- {"variant": "no warning for a relation", "file": "skills/hep-ml/scripts/check_surrogate_domain.py", "failed": ["test_a_relation_between_features_is_named_by_every_tool", "test_dropped_directions_are_named"]},
- {"variant": "the spread is not stored", "file": "skills/hep-ml/scripts/check_surrogate_domain.py", "failed": ["test_a_new_record_survives_storage"]},
- {"variant": "an older record says nothing about dropped directions", "file": "skills/hep-ml/scripts/check_surrogate_domain.py", "failed": ["test_a_checkpoint_of_an_earlier_version_says_what_it_does_not_see", "test_they_keep_their_verdicts_and_say_what_they_do_not_see"]},
- {"variant": "an older record says nothing about small constants", "file": "skills/hep-ml/scripts/check_surrogate_domain.py", "failed": ["test_they_keep_their_verdicts_and_say_what_they_do_not_see"]},
- {"variant": "a record of train_bdt.py counts as an older one", "file": "skills/hep-ml/scripts/check_surrogate_domain.py", "failed": ["test_a_record_of_train_bdt_is_no_older_record"]},
- {"variant": "the trainer keeps the relation to itself", "file": "skills/hep-ml/assets/train_classifier.py", "failed": ["test_a_relation_between_features_is_named_by_every_tool"]},
- {"variant": "inference.py keeps the domain warnings to itself", "file": "skills/hep-ml/assets/inference.py", "failed": ["test_a_checkpoint_of_an_earlier_version_says_what_it_does_not_see", "test_a_relation_between_features_is_named_by_every_tool"]},
- {"variant": "the emulator keeps the relation to itself", "file": "skills/hep-ml/scripts/train_emulator.py", "failed": ["test_parameters_in_a_relation_are_named"]},
- {"variant": "a record with mean and covariance says nothing", "file": "skills/hep-ml/assets/training_data.py", "failed": ["test_a_mahalanobis_record_of_an_earlier_trainer"]},
- {"variant": "revert: best of n from the largest scores", "file": "skills/hep-ml/scripts/compare_model_runs.py", "failed": ["test_a_score_and_its_negative_give_the_same_answer", "test_against_numpy", "test_every_pair_of_short_score_lists", "test_the_advice_of_the_script"]},
- {"variant": "best of n from the smallest scores always", "file": "skills/hep-ml/scripts/compare_model_runs.py", "failed": ["test_a_score_and_its_negative_give_the_same_answer", "test_against_numpy", "test_every_pair_of_short_score_lists", "test_the_advice_of_the_script"]},
- {"variant": "revert: the quantile ends at 1000", "file": "skills/hep-ml/scripts/compare_model_runs.py", "failed": ["test_interval_of_two_seeds_at_a_high_level", "test_student_t_quantile_against_the_integral_of_the_density", "test_student_t_quantile_beyond_1000", "test_student_t_quantile_far_tails_against_scipy", "test_student_t_quantile_scales_like_its_tail"]},
- {"variant": "the far quantile without its sign", "file": "skills/hep-ml/scripts/compare_model_runs.py", "failed": ["test_student_t_quantile_beyond_1000"]},
- {"variant": "a tail that a float cannot hold is taken", "file": "skills/hep-ml/scripts/compare_model_runs.py", "failed": ["test_a_level_that_a_float_cannot_hold_is_refused"]},
- {"variant": "revert: only the marker as written", "file": "skills/hep-ml/assets/table_reader.py", "failed": ["test_every_marker_with_one_decimal", "test_markers_against_the_missing_argument_of_xgboost", "test_the_precision_of_the_column_does_not_matter"]},
- {"variant": "the neighbours of a marker count as missing", "file": "skills/hep-ml/assets/bdt_inputs.py", "failed": ["test_markers_against_the_missing_argument_of_xgboost"]},
- {"variant": "revert: missing_values that is no map is ignored", "file": "skills/hep-ml/assets/bdt_inputs.py", "failed": ["test_missing_values_of_every_other_kind_is_refused", "test_no_run_scores_a_listed_marker_as_a_number", "test_the_number_that_marks_a_missing_value_does_not_matter"]},
- {"variant": "revert: parts are cast to the first type", "file": "skills/hep-ml/assets/table_reader.py", "failed": ["test_every_pair_of_number_types", "test_scores_belong_to_the_stored_values", "test_the_order_of_the_parts_does_not_matter"]},
- {"variant": "a wider floating-point part is taken", "file": "skills/hep-ml/assets/table_reader.py", "failed": ["test_every_pair_of_number_types", "test_scores_belong_to_the_stored_values", "test_the_order_of_the_parts_does_not_matter"]},
- {"variant": "an integer part is cast to half precision", "file": "skills/hep-ml/assets/table_reader.py", "failed": ["test_parts_with_other_types"]},
- {"variant": "a regression says signed weights", "file": "skills/hep-ml/assets/bdt_weights.py", "failed": ["test_the_run_says_which_weights_it_used"]},
- {"variant": "the record of a regression says signed weights", "file": "skills/hep-ml/assets/bdt_weights.py", "failed": ["test_the_run_says_which_weights_it_used"]},
- {"variant": "the two mean biases are not compared", "file": "skills/hep-ml/assets/bdt_evaluation.py", "failed": ["test_the_run_says_which_weights_it_used"]},
- {"variant": "every difference of the mean biases is named", "file": "skills/hep-ml/assets/bdt_evaluation.py", "failed": ["test_a_difference_within_the_noise_is_not_named", "test_the_run_says_which_weights_it_used"]},
- {"variant": "rows of one event count as independent", "file": "skills/hep-ml/assets/bdt_evaluation.py", "failed": ["test_both_values_and_the_error_of_their_difference"]},
- {"variant": "a text without a value as signal_label is refused", "file": "skills/hep-ml/assets/bdt_inputs.py", "failed": ["test_a_run_with_named_classes_is_the_run_with_numbers", "test_which_labels_are_signal"]},
- {"variant": "a signal_label of any kind", "file": "skills/hep-ml/assets/bdt_inputs.py", "failed": ["test_which_labels_are_signal"]},
- {"variant": "a list as configuration", "file": "skills/hep-ml/assets/train_classifier.py", "failed": ["test_a_configuration_file_that_holds_no_map_is_bad_input"]},
- {"variant": "an empty value counts as no configuration", "file": "skills/hep-ml/assets/train_classifier.py", "failed": ["test_a_configuration_file_that_holds_no_map_is_bad_input"]},
- {"variant": "the writer names no verdict", "file": "skills/hep-ml/scripts/write_ml_artifact.py", "failed": ["test_a_verdict_that_is_no_pass_is_named"]},
- {"variant": "the writer reads the first level only", "file": "skills/hep-ml/scripts/write_ml_artifact.py", "failed": ["test_a_verdict_that_is_no_pass_is_named"]},
- {"variant": "the writer does not name the status of the run", "file": "skills/hep-ml/scripts/write_ml_artifact.py", "failed": ["test_the_status_of_the_run_is_named"]}
+ {
+  "variant": "none",
+  "failed": []
+ },
+ {
+  "variant": "revert: axes in the units of the table",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_constant_is_judged_by_its_own_size",
+   "test_an_energy_in_small_units_hides_no_other_feature",
+   "test_distance_against_scipy_with_one_feature_in_small_units",
+   "test_dropped_directions_are_named",
+   "test_one_extreme_training_value_is_named",
+   "test_powers_of_ten_change_no_status",
+   "test_powers_of_two_change_nothing",
+   "test_the_broken_relation_is_seen_in_every_unit"
+  ]
+ },
+ {
+  "variant": "revert: a constant is judged against 1",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_constant_in_the_other_precision",
+   "test_a_constant_is_judged_by_its_own_size",
+   "test_a_feature_that_is_zero_in_training_has_no_size",
+   "test_powers_of_ten_change_no_status",
+   "test_powers_of_two_change_nothing",
+   "test_the_broken_relation_is_seen_in_every_unit"
+  ]
+ },
+ {
+  "variant": "the spread of very small values vanishes",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_dropped_directions_are_named",
+   "test_one_extreme_training_value_is_named",
+   "test_powers_of_two_change_nothing"
+  ]
+ },
+ {
+  "variant": "residuals in the units of the table",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_powers_of_ten_change_no_status",
+   "test_powers_of_two_change_nothing"
+  ]
+ },
+ {
+  "variant": "no warning for a relation",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_relation_between_features_is_named_by_every_tool",
+   "test_dropped_directions_are_named"
+  ]
+ },
+ {
+  "variant": "the spread is not stored",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_new_record_survives_storage"
+  ]
+ },
+ {
+  "variant": "an older record says nothing about dropped directions",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_checkpoint_of_an_earlier_version_says_what_it_does_not_see",
+   "test_the_warning_is_true",
+   "test_they_keep_their_verdicts_and_say_what_they_do_not_see"
+  ]
+ },
+ {
+  "variant": "an older record says nothing about small constants",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_they_keep_their_verdicts_and_say_what_they_do_not_see"
+  ]
+ },
+ {
+  "variant": "a record of train_bdt.py counts as an older one",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_record_of_train_bdt_is_no_older_record"
+  ]
+ },
+ {
+  "variant": "a relation counts as blindness",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_the_warning_is_true",
+   "test_they_keep_their_verdicts_and_say_what_they_do_not_see"
+  ]
+ },
+ {
+  "variant": "the change that is not seen is too small",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_the_warning_is_true"
+  ]
+ },
+ {
+  "variant": "a constant in single precision is another value",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_constant_in_the_other_precision"
+  ]
+ },
+ {
+  "variant": "a constant may change by a part in ten thousand",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_a_constant_in_the_other_precision",
+   "test_powers_of_two_change_nothing"
+  ]
+ },
+ {
+  "variant": "no training point stands alone",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_one_extreme_training_value_is_named"
+  ]
+ },
+ {
+  "variant": "usual samples have a point that stands alone",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_dropped_directions_are_named",
+   "test_one_extreme_training_value_is_named"
+  ]
+ },
+ {
+  "variant": "a stored model forgets the point that stands alone",
+  "file": "skills/hep-ml/scripts/check_surrogate_domain.py",
+  "failed": [
+   "test_one_extreme_training_value_is_named"
+  ]
+ },
+ {
+  "variant": "an early record says nothing about a relation",
+  "file": "skills/hep-ml/assets/training_data.py",
+  "failed": [
+   "test_a_mahalanobis_record_of_an_earlier_trainer"
+  ]
+ },
+ {
+  "variant": "the trainer keeps the relation to itself",
+  "file": "skills/hep-ml/assets/train_classifier.py",
+  "failed": [
+   "test_a_relation_between_features_is_named_by_every_tool"
+  ]
+ },
+ {
+  "variant": "inference.py keeps the domain warnings to itself",
+  "file": "skills/hep-ml/assets/inference.py",
+  "failed": [
+   "test_a_checkpoint_of_an_earlier_version_says_what_it_does_not_see",
+   "test_a_relation_between_features_is_named_by_every_tool"
+  ]
+ },
+ {
+  "variant": "the emulator keeps the relation to itself",
+  "file": "skills/hep-ml/scripts/train_emulator.py",
+  "failed": [
+   "test_parameters_in_a_relation_are_named"
+  ]
+ },
+ {
+  "variant": "a record with mean and covariance says nothing",
+  "file": "skills/hep-ml/assets/training_data.py",
+  "failed": [
+   "test_a_mahalanobis_record_of_an_earlier_trainer"
+  ]
+ },
+ {
+  "variant": "revert: best of n from the largest scores",
+  "file": "skills/hep-ml/scripts/compare_model_runs.py",
+  "failed": [
+   "test_a_score_and_its_negative_give_the_same_answer",
+   "test_against_numpy",
+   "test_every_pair_of_short_score_lists",
+   "test_the_advice_of_the_script"
+  ]
+ },
+ {
+  "variant": "best of n from the smallest scores always",
+  "file": "skills/hep-ml/scripts/compare_model_runs.py",
+  "failed": [
+   "test_a_score_and_its_negative_give_the_same_answer",
+   "test_against_numpy",
+   "test_every_pair_of_short_score_lists",
+   "test_the_advice_of_the_script"
+  ]
+ },
+ {
+  "variant": "revert: the quantile ends at 1000",
+  "file": "skills/hep-ml/scripts/compare_model_runs.py",
+  "failed": [
+   "test_interval_of_two_seeds_at_a_high_level",
+   "test_student_t_quantile_against_the_integral_of_the_density",
+   "test_student_t_quantile_beyond_1000",
+   "test_student_t_quantile_far_tails_against_scipy",
+   "test_student_t_quantile_scales_like_its_tail"
+  ]
+ },
+ {
+  "variant": "the far quantile without its sign",
+  "file": "skills/hep-ml/scripts/compare_model_runs.py",
+  "failed": [
+   "test_student_t_quantile_beyond_1000"
+  ]
+ },
+ {
+  "variant": "a tail that a float cannot hold is taken",
+  "file": "skills/hep-ml/scripts/compare_model_runs.py",
+  "failed": [
+   "test_a_level_that_a_float_cannot_hold_is_refused"
+  ]
+ },
+ {
+  "variant": "revert: only the marker as written",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_every_marker_with_one_decimal",
+   "test_markers_against_the_missing_argument_of_xgboost",
+   "test_the_precision_of_the_column_does_not_matter"
+  ]
+ },
+ {
+  "variant": "the neighbours of a marker count as missing",
+  "file": "skills/hep-ml/assets/bdt_inputs.py",
+  "failed": [
+   "test_markers_against_the_missing_argument_of_xgboost"
+  ]
+ },
+ {
+  "variant": "revert: missing_values that is no map is ignored",
+  "file": "skills/hep-ml/assets/bdt_inputs.py",
+  "failed": [
+   "test_missing_values_of_every_other_kind_is_refused",
+   "test_no_run_scores_a_listed_marker_as_a_number",
+   "test_the_number_that_marks_a_missing_value_does_not_matter"
+  ]
+ },
+ {
+  "variant": "revert: parts are cast to the first type",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_every_pair_of_number_types",
+   "test_scores_belong_to_the_stored_values",
+   "test_the_order_of_the_parts_does_not_matter"
+  ]
+ },
+ {
+  "variant": "a wider floating-point part is taken",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_every_pair_of_number_types",
+   "test_scores_belong_to_the_stored_values",
+   "test_the_order_of_the_parts_does_not_matter"
+  ]
+ },
+ {
+  "variant": "an integer part is cast to half precision",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_parts_with_other_types"
+  ]
+ },
+ {
+  "variant": "a regression says signed weights",
+  "file": "skills/hep-ml/assets/bdt_weights.py",
+  "failed": [
+   "test_the_run_says_which_weights_it_used"
+  ]
+ },
+ {
+  "variant": "the record of a regression says signed weights",
+  "file": "skills/hep-ml/assets/bdt_weights.py",
+  "failed": [
+   "test_the_run_says_which_weights_it_used"
+  ]
+ },
+ {
+  "variant": "the two mean biases are not compared",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_the_run_says_which_weights_it_used"
+  ]
+ },
+ {
+  "variant": "every difference of the mean biases is named",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_a_difference_within_the_noise_is_not_named",
+   "test_few_negative_events_are_not_named",
+   "test_the_run_says_which_weights_it_used"
+  ]
+ },
+ {
+  "variant": "rows of one event count as independent",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_both_values_and_the_error_of_their_difference"
+  ]
+ },
+ {
+  "variant": "revert: values of a late branch stand beside the first events",
+  "file": "skills/hep-ml/assets/bdt_inputs.py",
+  "failed": [
+   "test_a_late_branch_is_named",
+   "test_every_use_of_a_late_branch",
+   "test_scores_belong_to_the_events_of_the_target",
+   "test_the_format_of_the_file_does_not_matter"
+  ]
+ },
+ {
+  "variant": "the metrics have the bias with absolute weights only",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_the_run_says_which_weights_it_used"
+  ]
+ },
+ {
+  "variant": "no positive sum of the weights is no matter",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_weights_without_a_positive_sum"
+  ]
+ },
+ {
+  "variant": "a text without a value as signal_label is refused",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_a_file_with_empty_labels",
+   "test_a_run_with_named_classes_is_the_run_with_numbers",
+   "test_an_event_without_a_class_is_refused",
+   "test_which_labels_are_signal"
+  ]
+ },
+ {
+  "variant": "a signal_label of any kind",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_which_labels_are_signal"
+  ]
+ },
+ {
+  "variant": "revert: an empty label is background",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_a_file_with_empty_labels",
+   "test_an_event_without_a_class_is_refused",
+   "test_bad_configurations_are_refused"
+  ]
+ },
+ {
+  "variant": "NaN as a label is background",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_an_event_without_a_class_is_refused"
+  ]
+ },
+ {
+  "variant": "numbers are compared as texts",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_which_labels_are_signal"
+  ]
+ },
+ {
+  "variant": "1_0 counts as 10",
+  "file": "skills/hep-ml/assets/table_reader.py",
+  "failed": [
+   "test_the_value_or_the_text_of_a_label_decides"
+  ]
+ },
+ {
+  "variant": "a list as configuration",
+  "file": "skills/hep-ml/assets/train_classifier.py",
+  "failed": [
+   "test_a_configuration_file_that_holds_no_map_is_bad_input"
+  ]
+ },
+ {
+  "variant": "an empty value counts as no configuration",
+  "file": "skills/hep-ml/assets/train_classifier.py",
+  "failed": [
+   "test_a_configuration_file_that_holds_no_map_is_bad_input"
+  ]
+ },
+ {
+  "variant": "the writer names no verdict",
+  "file": "skills/hep-ml/scripts/write_ml_artifact.py",
+  "failed": [
+   "test_a_verdict_that_is_no_pass_is_named"
+  ]
+ },
+ {
+  "variant": "the writer reads the first level only",
+  "file": "skills/hep-ml/scripts/write_ml_artifact.py",
+  "failed": [
+   "test_a_verdict_that_is_no_pass_is_named"
+  ]
+ },
+ {
+  "variant": "the writer does not name the status of the run",
+  "file": "skills/hep-ml/scripts/write_ml_artifact.py",
+  "failed": [
+   "test_the_status_of_the_run_is_named"
+  ]
+ }
 ]
