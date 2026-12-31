@@ -289,7 +289,8 @@ def _chunks(path, suffix, tree, leaves, stored) -> list[dict]:
 
 
 def _refuse_uneven(path, chunk) -> int:
-    """The number of rows. A ROOT branch that was made after the first events holds its values from row 0 on, so they stand beside the wrong events."""
+    """The number of rows. A ROOT branch that was made after the first events holds its values from row 0 on, so they stand beside the wrong events
+    when another needed branch has more."""
     rows = {name: len(values) for name, values in chunk.items() if getattr(values, "ndim", 1)}  # the user of a column refuses a single value
     if len(set(rows.values())) > 1:
         raise InputError(f"{path}: the columns differ in their number of rows, {rows} in one piece of the table: values and events cannot be matched")
@@ -394,7 +395,7 @@ def _root_parts(path, names, tree, notes=None):
             yield part  # the caller refuses it when its columns differ in length
         if leaves and rows < entries and notes is not None:
             notes.append(f"the tree {tree!r} has {entries} entries, but the needed branches hold only {rows}: {rows} rows were read. "
-                         "Check how the file was written, and whether events are missing")
+                         "Check how the file was written, and whether events are missing; branches that were created after the first events hold the last ones")
     return [*header, *leaves], parts()
 
 

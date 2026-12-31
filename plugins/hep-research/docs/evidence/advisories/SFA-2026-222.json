@@ -35,7 +35,7 @@
    "model, scores, metrics and working points of a training on such a ROOT or .npz file"
   ],
   "bias": "the features belong to other events than the targets, so the model learns a wrong relation, usually a loss of separation; in the test file a prediction moved by up to 11.9 for targets from 40 to 59",
-  "trigger": "a ROOT file in which the branches of label, weight and event number were created after the first events and hold fewer entries than the tree, while a feature has all entries (some of the features may be late too). Up to 0.97.0 label and weight were enough. Every other use of a late branch ended with an error. A .npz file is affected when its label, weight and event number are shorter than a feature. Files whose branches or columns all have the same number of entries are not affected"
+  "trigger": "a ROOT file in which the branches of label, weight and event number were created after the first events and hold fewer entries than the tree, while a feature has all entries (some of the features may be late too). Up to 0.97.0 label and weight were enough. Every other use of a late branch beside complete ones ended with an error. A .npz file is affected when its label, weight and event number are shorter than a feature. Files whose branches or columns all have the same number of entries are not affected"
  },
  "applies_to": {
   "artifact_types": [],
@@ -43,7 +43,7 @@
    "producer": [
     "skills/hep-ml/scripts/train_bdt.py"
    ],
-   "how_to_recognize": "the run has fewer events than the tree: scores.csv has fewer rows than the tree has entries, or than a feature column of the .npz file has values"
+   "how_to_recognize": "the run has fewer events than the tree: scores.csv has fewer rows than the tree has entries, or than a feature column of the .npz file has values. A run whose needed branches are all equally short has fewer rows too and is not affected; the version with the fix gives a warning for it"
   }
  },
  "remedy": "Write the branches or columns for all events and train again.",

@@ -27,7 +27,7 @@ class TreeEntries(unittest.TestCase):
         self.folder = Path(folder.name)
         self.root = json.loads((FIXTURE / "root_values.json").read_text(encoding="utf-8"))["trees"]
 
-    def train(self, path, tree, name="run"):
+    def train(self, path, tree, name="run", expected=0):
         """The text of scores.csv of a run on this tree, and its rows."""
         sys.path.insert(0, str(SCRIPTS))
         self.addCleanup(sys.path.remove, str(SCRIPTS))
@@ -41,7 +41,9 @@ class TreeEntries(unittest.TestCase):
             code = train_bdt.main(["--data", str(path), "--config", str(self.folder / "config.json"), "--negative-weights", "reject",
                                    "--out-dir", str(self.folder / name)])
         self.said = said.getvalue()
-        self.assertEqual(code, 0, self.said + errors.getvalue())
+        self.assertEqual(code, expected, self.said + errors.getvalue())
+        if code:
+            return None
         text = (self.folder / name / "scores.csv").read_text(encoding="utf-8")
         return text, list(csv.DictReader(io.StringIO(text)))
 
@@ -105,6 +107,20 @@ class TreeEntries(unittest.TestCase):
                 self.assertEqual(len(found), warned, found)
                 if warned:
                     self.assertIn("has 55 entries, but the needed branches hold only 40: 40 rows were read", found[0])
+
+    def test_short_branches_of_a_file_from_root(self):
+        """All needed branches equally short: used, with a warning. One short and the others longer than the tree: refused, with the lengths within the
+        tree, and no word on rows that were read."""
+        self.assertEqual(self.root["all_short"], {"entries": 60, "branch_entries": dict.fromkeys(self.root["plain"]["columns"], 40)})
+        rows = self.train(FIXTURE / "trees.root", "all_short")[1]
+        self.assertEqual([int(row["id"]) for row in rows], self.root["plain"]["columns"]["event"][:40])
+        self.assertIn("has 60 entries, but the needed branches hold only 40: 40 rows were read", self.said)
+        self.assertEqual(self.root["short_label"]["branch_entries"], {**self.root["all_longer"]["branch_entries"], "label": 20})
+        self.train(FIXTURE / "trees.root", "short_label", "refused", expected=2)
+        self.assertRegex(self.said, "differ in their number of rows.*'label': 20")
+        self.assertRegex(self.said, "'event': 60")
+        self.assertNotIn("rows were read", self.said)
+        self.assertFalse((self.folder / "refused" / "scores.csv").exists())
 
     def test_entries_beyond_the_tree_change_nothing(self):
         """The invariant: the two trees agree in their 60 entries and differ in what the branches hold after them."""
