@@ -362,6 +362,12 @@ class Attempts(Base):
         self.assertEqual([a["cap_usd"] for a in self.saved()["tasks"]["G1"]["answers"]], [10, 40])
         self.start("pilot")
 
+    def test_a_no_names_no_cap(self):
+        self.walk(until="G1")
+        for option in ("--cap-usd", "--total-cap-usd"):
+            self.human("G1", option, 40, answer="no", code=2)
+        self.assertNotIn("G1", self.saved()["tasks"])
+
     def test_a_finished_paid_task_is_reopened_only_by_the_maintainer(self):
         self.walk(until="pilot")
         self.start("pilot")
@@ -532,7 +538,9 @@ class Lock(Base):
         before = (self.work / "state.json").read_bytes()
         doc = self.cli("lock", "take", owner="lead-2", code=3)
         self.assertIn("lead-1", doc["reason"])
-        self.start("baseline", owner="lead-2", code=3)
+        for reason in (doc["reason"], self.start("baseline", owner="lead-2", code=3)["reason"]):
+            self.assertIn("lead-1", reason)
+            self.assertNotIn(self.owners["lead-1"], reason)
         self.cli("lock", "release", owner="lead-2", code=3)
         self.cli("lock", "take", code=3)
         self.assertEqual((self.work / "state.json").read_bytes(), before)
@@ -621,6 +629,14 @@ class Lock(Base):
                         self.cli("lock", "replace", "--words", "yes", owner="lead-2")
                 self.assertEqual(self.exit_code, 3)
                 self.assertEqual(self.saved()["tasks"], {})
+
+    def test_a_slow_take_does_not_overwrite_a_replacement(self):
+        (self.work / "charter.json").write_text(json.dumps(STEPWISE))
+        with self.paused("flock", "lock", "take") as there:
+            self.assertTrue(there)
+            self.cli("lock", "replace", "--words", "yes", owner="lead-2")
+        self.assertEqual(self.exit_code, 3)
+        self.cli("init", owner="lead-2")
 
     def test_a_replacement_does_not_hit_a_newer_lock(self):
         self.begin()

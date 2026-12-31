@@ -184,12 +184,17 @@ def lock_owner(work: Path) -> dict | None:
     return {"owner": " ".join(filter(None, texts)) or "unknown", "since": None}
 
 
+def name_of(held: dict | None) -> str:
+    """The owner without the random part, for messages."""
+    return "unknown" if held is None else held["owner"].rpartition("-")[0] if held["since"] else held["owner"]
+
+
 def need_lock(work: Path, owner: str) -> dict:
     held = lock_owner(work)
     if held is None:
         raise Stop(ASK, "no lock: take it first")
     if held["owner"] != owner or not held["since"]:
-        raise Stop(ASK, f"the lock belongs to {held['owner']}, since {held['since']}: change nothing, ask the maintainer")
+        raise Stop(ASK, f"the lock belongs to {name_of(held)}, since {held['since']}: change nothing, ask the maintainer")
     return held
 
 
@@ -229,7 +234,7 @@ def cmd_lock(a) -> tuple[dict, int]:
         try:
             os.mkdir(lock)
         except FileExistsError:
-            held = (lock_owner(a.work) or {"owner": "unknown"})["owner"]
+            held = name_of(lock_owner(a.work))
             raise Stop(ASK, f"another lead holds the lock: {held}. Change nothing, ask the maintainer") from None
     elif lock_owner(a.work) is None:
         raise Stop(FAIL, "there is no lock to replace")
@@ -528,6 +533,8 @@ def cmd_gate(a, state, charter, session) -> tuple[dict, int]:
     r = state["tasks"].setdefault(a.task, record(state, a.task))
     if a.automatic:
         return automatic_gate(a, state, charter, r)
+    if a.answer == "no" and (a.cap_usd is not None or a.total_cap_usd is not None):
+        raise Stop(BAD_INPUT, "a cap goes with yes only")
     add_answer(state, a, a.answer)
     if a.answer == "yes" and a.task in CAPS and gate_cap(state, charter, a.task) is None and (
             a.task == "G1" or total_cap(state, charter) is None):

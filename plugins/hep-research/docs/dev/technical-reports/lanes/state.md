@@ -46,9 +46,23 @@ $S summary --out plugins/hep-research/docs/dev/technical-reports/STATE.md --owne
 $S lock release --owner $OWNER
 ```
 
-Later session: `lock take`, or `lock replace --owner lead-1 --words "<maintainer's word>"`. Both print a new owner with a new random part, so the earlier session cannot write any more, also under the same name. If that output is lost, only a replacement helps. Afterwards run `resume`, `settle` or `finish` or `fail` for each task in `settle_first`, then `next`. Nothing starts before that. `settle --as` takes `running` (its job or agent still works), `restarted` (a lane agent goes on from its last commit; same attempt, new clock; not for paid tasks) and `not-started --cause "<text>"` (nothing was started; the attempt is given back, for a paid task only once). The first two work only for tasks of an earlier session and cannot raise a time limit. All of them are logged in the task under `settled`.
+Later session: `lock take`, or `lock replace --owner lead-1 --words "<maintainer's word>"`. Both print a new owner with a new random part, so the earlier session cannot write any more, also under the same name. If that output is lost, read `lead.lock/owner.json`; refusals print only the name. Afterwards run `resume`, `settle` or `finish` or `fail` for each task in `settle_first`, then `next`. Nothing starts before that. `settle --as` takes `running` (its job or agent still works), `restarted` (a lane agent goes on from its last commit; same attempt, new clock; not for paid tasks) and `not-started --cause "<text>"` (nothing was started; the attempt is given back, for a paid task only once). The first two work only for tasks of an earlier session and cannot raise a time limit. All of them are logged in the task under `settled`. A lead can renew the clock of an unpaid task by releasing the lock, taking it again and using `restarted`; the tool does not prevent this, but it is logged there too.
 
 `resume` lists results as `verified`, `changed`, `cannot_check` (the clone is not there or not readable; exit 3) or `no_digest`. For a commit the tool keeps the common git folder, so the worktree of a lane may be removed.
+
+**Stage 2 does not show the problem, and the maintainer chooses level `none`:**
+
+```bash
+$S fail show-problem --cause "<text>" --ask "<question>" --owner $OWNER
+$S level-none --words "<answer>" --owner $OWNER
+$S retry show-problem --words "<answer>" --owner $OWNER
+$S start show-problem --limit-hours 1 --owner $OWNER
+$S finish show-problem --check "evidence sent" --exit 0 --path <evidence> --owner $OWNER
+```
+
+Then finish the text lanes, `first-look` and `integrate-phase-a`; the next gate is G3.
+
+**Corrupt state file.** Keep a copy of `state.json` at each gate. If the file cannot be read, ask the maintainer and move `state.json` away. Only then does `lock replace` work, if you do not hold the lock. Put the last copy back, run `resume`, and record again what happened since that copy, before anything new starts.
 
 Exit codes: 0 ok; 1 refused, or a failure was recorded or found; 2 bad input; 3 stop: settle first, or ask the maintainer.
 
@@ -58,7 +72,7 @@ Exit codes: 0 ok; 1 refused, or a failure was recorded or found; 2 bad input; 3 
 
 `PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s evals/technical-report/state/tests -t evals/technical-report/state`
 
-57 tests pass, in 3 to 41 seconds on a login node, depending on its load (most of the time is disk access). They cover the three levels to the end, automatic mode to the end, a real SIGKILL before and after every step that changes the disk, a second lead, two processes that write, release or replace at the same time, the questions of automatic mode, resume and the import. Deliberate faults put into copies of the code, one at a time, among them all those named in review round 1, were each found by at least one test. An import of a copy of the real hand-kept file also worked.
+59 tests pass, in 3 to 41 seconds on a login node, depending on its load (most of the time is disk access). They cover the three levels to the end, automatic mode to the end, a real SIGKILL before and after every step that changes the disk, a second lead, two processes that write, release or replace at the same time, the questions of automatic mode, resume and the import. Deliberate faults put into copies of the code, one at a time, among them all those named in review round 1, were each found by at least one test. An import of a copy of the real hand-kept file also worked.
 
 ## Lines for shared files
 
