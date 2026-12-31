@@ -12,7 +12,8 @@ Series: "control" keeps random events, "reference" gives the features of the eve
 
 Verdict, in this order (m, s, e: mean, standard deviation and standard error of z in a series; r: number of independent runs):
   inconclusive  too-few-runs      fewer than 10 independent runs
-  inconclusive  fits-failed       more than 2% of the runs of a series gave no fit or no model
+  inconclusive  fits-failed       more than 2% of the runs of a series gave no fit or no model; or z is the same in all runs of the control, or of
+                                  a reference without a bump
   inconclusive  background-model  control: |m| > 3 e, and |m| above max_control_mean or above what the test of the chain would notice
   failed        no-k-folding      reference: m > 3 e. An event was scored by a model that saw it, or the score uses the resonant variable itself
   inconclusive  fold-offset       reference: m < -3 e and m < -max_offset. For one cut on the scores of all folds together (no column fold, or one
@@ -114,6 +115,7 @@ INSTALL = "pip install 'numpy>=2.4,<3' 'scipy>=1.17,<2'"
 MIN_RUNS = 10            # [Proposal] below this a mean and a width say nothing
 MAX_FAILED = 0.02        # [Proposal] share of the runs of a series without a result
 STANDARD_ERRORS = 3.0    # steps a and b
+SAME_Z = 1e-9             # local z that agree to this part of their size do not vary: far above the rounding of a fit, far below any statistical spread
 RATIO_LIMIT = 100.0       # largest ratio of two spreads that is looked at
 FOLD_CHANCE = 1e-9       # [Proposal] folds that depend on the resonant variable with a smaller p-value are refused
 TESTS = 3                # tests of the null runs, which share error_rate: uniform p-values, mean above zero, spread above that of the reference
@@ -729,7 +731,8 @@ def summary(values, independent: float) -> dict:
     z = np.array([v for v in values if v is not None], float)
     if len(z) < 2:
         return {"runs": len(values), "without_result": len(values) - len(z), "mean_z": None, "spread": None, "standard_error": None}
-    spread = float(z.std(ddof=1))
+    # equal z, as when each run keeps equally many events and all of them in the signal region: whether std gives 0 or 1e-15 depends on their last digit
+    spread = float(z.std(ddof=1)) if np.ptp(z) > SAME_Z * np.abs(z).max() else 0.0
     return {"runs": len(values), "without_result": len(values) - len(z), "mean_z": float(z.mean()), "spread": spread,
             "standard_error": spread / math.sqrt(independent * len(z))}
 
@@ -809,8 +812,8 @@ def judge(z: dict, effective: float, cfg: dict, one_cut: bool = False, by_chance
         return end("inconclusive", "fits-failed", f"runs without a model or a fit: {', '.join(short)}. Keep more events, use fewer bins, another background function or a classifier that can split")
     control, reference = series["control"], series["reference"]
     width, freedom = reference["spread"], effective * (1 - reference["without_result"] / runs) - 1
-    if not width or not control["spread"]:
-        return end("inconclusive", "fits-failed", "the local z does not vary between the runs")
+    if not control["spread"]:
+        return end("inconclusive", "fits-failed", "the local z of the control does not vary between the runs")
     count = effective * (1 - series["null"]["without_result"] / runs)
     noticed = float(stats.t.isf(level, freedom)) * width / math.sqrt(count)
     limit = min(cfg["max_control_mean"], noticed)
@@ -821,6 +824,8 @@ def judge(z: dict, effective: float, cfg: dict, one_cut: bool = False, by_chance
     if reference["mean_z"] > STANDARD_ERRORS * reference["standard_error"]:
         return end("failed", "no-k-folding", f"with features that know nothing of the resonant variable the chain gives a mean local z of {reference['mean_z']:+.2f} +- "
                    f"{reference['standard_error']:.2f}: events were scored by a model that was trained on them, or the score uses the resonant variable or the region itself")
+    if not width:  # after the test above: the same bump in every run is the clearest sign of a score that knows the resonant variable
+        return end("inconclusive", "fits-failed", "the local z of the reference does not vary between the runs, so it gives no width")
     null, offset = series["null"], min(0.0, reference["mean_z"] / width) if one_cut else 0.0  # an offset between folds hides a part of a bump
     tests = shift_tests(z["null"], width, share, freedom)
     power = {"sculpting": cfg["sculpting"], "offset": offset, "power": power_of(cfg["sculpting"] + offset, count, level, freedom), "min_power": cfg["min_power"],

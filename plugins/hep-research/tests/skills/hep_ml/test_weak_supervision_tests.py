@@ -206,6 +206,19 @@ class JudgementTests(Case):
         gaps["null"][:3] = [None] * 3
         self.assertEqual(tool.judge(gaps, 100, cfg)["reason"], "fits-failed")
 
+    def test_the_same_z_in_every_run(self):
+        """A score that uses the resonant variable keeps equally many events in every run, all in the signal region: one z for all runs. Whether the standard
+        deviation of equal numbers is 0 or 1e-15 depends on their number and last digit, and the last digit of a fit on the processor. No verdict may."""
+        cfg = self.config()
+        for z, reason in ((17.941225779941014, "no-k-folding"), (17.941225779941018, "no-k-folding"), (-17.941225779941014, "fits-failed"), (-17.941225779941018, "fits-failed"), (0.0, "fits-failed")):
+            for runs in (10, 12, 16, 20, 100):
+                for last in (z, np.nextafter(z, 99)):  # also when one run differs in the last digit
+                    with self.subTest(z=z, runs=runs, last=last):
+                        series = {**self.series(20, runs), "reference": [z] * (runs - 1) + [last]}
+                        report = tool.judge(series, runs, cfg)
+                        self.assertEqual((report["reason"], report["series"]["reference"]["spread"]), (reason, 0.0), report["detail"])
+        self.assertEqual(tool.judge({**self.series(20, 12), "control": [1.1] * 12}, 12, cfg)["reason"], "fits-failed")
+
     def test_one_cut_on_all_folds(self):
         """An offset between folds lowers both series alike. It is never called sculpting, and one beyond the limit of -0.2 does not pass; a bump on top of it is found."""
         cfg = self.config()
