@@ -35,14 +35,19 @@ content rules below apply to every text file (a known text suffix, or no NUL byt
   tests a profile capability cites, plugin-root path constants and path strings into those trees in Python files, and
   relative Markdown links (maintainer tools that run the test suite, MAINTAINER_TOOLS, and the kept test files of the
   top-level tests/ are not checked; code below a profile's own tests/ folder is)
+- no UUID with a host part in a ROOT file (rule host-in-uuid): ROOT makes time-based UUIDs whose last six bytes hold the network address
+  of the machine; they stand in the file header, in every directory and, as text, in the title of a TProcessID. Those bytes must be 0.
+  A ROOT file in base64 (its text begins with cm9vd) is decoded first. Not seen: compressed records and freed space. Binary files of other formats are not judged
 Usage: python3 tools/check_packaging.py [--root PLUGIN_ROOT]   Exit 0 clean, 1 findings. Output: JSON.
 """
 from __future__ import annotations
 
+import base64
 import fnmatch
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -54,14 +59,50 @@ CACHE = re.compile(r"(^|/)(__pycache__|\.pytest_cache|\.hypothesis)(/|$)|\.pyc$|
 TRANSCRIPT = re.compile(r"\.jsonl$|transcript", re.I)
 ARCHIVE = re.compile(r"\.(tar|tgz|tar\.gz|tar\.bz2|tar\.xz|zip|7z|rar)$", re.I)  # build or tool outputs, never shipped
 RUBRIC = re.compile(r"rubric|answer[-_]?key|grading|prompts_eval|routing_eval", re.I)
-PRIVATE = re.compile(r"/home/[a-z_][a-z0-9_-]*/|/Users/[A-Za-z0-9_.-]+/|C:\\\\Users\\\\|/mnt/project-files|/tmp/claude|\.claude/projects/")
-SECRET = re.compile(r"BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|sk-ant-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|(api[_-]?key|token|password)\s*[:=]\s*['\"][^'\"\s]{8,}", re.I)
+
+
+class TextRule:
+    """One rule of the text scan: a pattern in alternatives, each with literals of which a text must hold at least one for
+    that alternative to match. Only the alternatives whose literals a text holds are searched in it: the search itself is
+    most of the time of the scan. The match is the one of the joined pattern: the leftmost, of the first alternative
+    there."""
+
+    # the characters outside ASCII that re.IGNORECASE takes for an ASCII letter: dotted and dotless i, long s, Kelvin sign
+    FOLDED = re.compile("[\u0130\u0131\u017f\u212a]")
+
+    def __init__(self, *alternatives: tuple[tuple[str, ...], str], ignore_case: bool = False):
+        self.ignore_case = ignore_case
+        self.pattern = "|".join(pattern for _, pattern in alternatives)
+        self.alternatives = [(tuple(x.lower() if ignore_case else x for x in literals),
+                              re.compile(pattern, re.I if ignore_case else 0)) for literals, pattern in alternatives]
+
+    def search(self, text: str) -> re.Match | None:
+        every = self.ignore_case and not text.isascii() and self.FOLDED.search(text) is not None
+        held = text.lower() if self.ignore_case else text
+        found = [m for literals, regex in self.alternatives if every or any(x in held for x in literals)
+                 if (m := regex.search(text))]
+        return min(found, key=re.Match.start, default=None)  # the first of those that start at the same place
+
+
+PRIVATE = TextRule((("/home/",), r"/home/[a-z_][a-z0-9_-]*/"), (("/Users/",), r"/Users/[A-Za-z0-9_.-]+/"),
+                   (("Users",), r"C:\\\\Users\\\\"), (("/mnt/project-files",), r"/mnt/project-files"),
+                   (("/tmp/claude",), r"/tmp/claude"), ((".claude/projects/",), r"\.claude/projects/"))
+SECRET = TextRule((("PRIVATE KEY",), r"BEGIN [A-Z ]*PRIVATE KEY"), (("ghp_",), r"ghp_[A-Za-z0-9]{20,}"),
+                  (("sk-ant-",), r"sk-ant-[A-Za-z0-9-]{10,}"), (("AKIA",), r"AKIA[0-9A-Z]{16}"),
+                  (("api_key", "api-key", "apikey", "token", "password"), r"(api[_-]?key|token|password)\s*[:=]\s*['\"][^'\"\s]{8,}"), ignore_case=True)
 # A local hostname (mymac.local); a name followed by .md or .json is a file, such as the Claude Code files CLAUDE.local.md
 # and settings.local.json that the independent review host notes must name (maintainer decision, 2026-10-21).
-RESTRICTED = re.compile(r"/eos/|/afs/|/cvmfs/ams|lxplus\d+|/Users/|-Users-|/tmp/[a-z]{3,}[a-z0-9]*/|hitronhub|[A-Za-z0-9-]+\.local\b(?!\.(?:md|json))"
-                        r"|AMSChain|AMSEventR|AMSDataDir|\bvdev\b|ISS\.B\d+")
-LEGACY = re.compile(r"agentic[-_]ai[-_]skills|3e995a4|\.legacy/|legacy_id|\bported from|migrated (from|routing)"
-                    r"|legacy [`a-z-]+ (skill|ledger|spec|tests?|sample|scripts?|repo|checkout)|migration[- ]map|ams-analysis|fetch_legacy", re.I)
+RESTRICTED = TextRule((("/eos/",), r"/eos/"), (("/afs/",), r"/afs/"), (("/cvmfs/ams",), r"/cvmfs/ams"), (("lxplus",), r"lxplus\d+"),
+                      (("/Users/",), r"/Users/"), (("-Users-",), r"-Users-"), (("/tmp/",), r"/tmp/[a-z]{3,}[a-z0-9]*/"),
+                      (("hitronhub",), r"hitronhub"), ((".local",), r"[A-Za-z0-9-]+\.local\b(?!\.(?:md|json))"),
+                      (("AMSChain",), r"AMSChain"), (("AMSEventR",), r"AMSEventR"), (("AMSDataDir",), r"AMSDataDir"),
+                      (("vdev",), r"\bvdev\b"), (("ISS.B",), r"ISS\.B\d+"))
+LEGACY = TextRule((("agentic",), r"agentic[-_]ai[-_]skills"), (("3e995a4",), r"3e995a4"), ((".legacy/",), r"\.legacy/"),
+                  (("legacy_id",), r"legacy_id"), (("ported from",), r"\bported from"),
+                  (("migrated from", "migrated routing"), r"migrated (from|routing)"),
+                  (("legacy ",), r"legacy [`a-z-]+ (skill|ledger|spec|tests?|sample|scripts?|repo|checkout)"),
+                  (("migration-map", "migration map"), r"migration[- ]map"), (("ams-analysis",), r"ams-analysis"),
+                  (("fetch_legacy",), r"fetch_legacy"), ignore_case=True)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 EMAIL_OK = {"noreply@anthropic.com", "license@geant4.org"}  # the second is in the Geant4 Software License, reproduced verbatim in adapters/geant4/assets/GEANT4-LICENSE.txt
 # Placeholder addresses are exempt only at a reserved domain (RFC 2606 / RFC 6761): example.com/.org/.net and their
@@ -93,6 +134,60 @@ def is_appledouble(p: Path) -> bool:
             return fh.read(4) == APPLEDOUBLE_MAGIC
     except OSError:
         return False
+
+
+UUID_TEXT = re.compile(rb"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-1[0-9a-fA-F]{3}-[0-9a-fA-F]{4}-(?!0{12})[0-9a-fA-F]{12}")
+
+
+def root_uuid_hosts(content: bytes) -> list[str]:
+    """Where a ROOT file holds a UUID whose last six bytes, the host part, are not zero. The records are followed from fBEGIN on; a file
+    whose records cannot be followed is reported, too, because nothing is known about it then. uproot leaves zero bytes between records;
+    they are passed over only when a record that gives this place as its own follows them directly. A file that uproot changed several times
+    can hold rests of old records there; it stays reported, because they can hold a UUID."""
+    if content[:4] != b"root":
+        return ["not a ROOT file"]
+    out = []
+
+    def look(place: int, where: str) -> None:
+        node = content[place + 12:place + 18]  # after the version of the streamer (2 bytes) and the first 10 bytes of the UUID
+        if len(node) < 6 or any(node):
+            out.append(f"{where}, bytes {place + 2} to {place + 17}")
+
+    def behind_zeros(place: int) -> int:
+        stop = next((i for i in range(place, len(content)) if content[i]), len(content))
+        for start in range(max(place + 4, stop - 3), stop + 1):  # the length of a record begins with up to three zero bytes
+            if start + 26 > len(content):
+                break
+            key_version = struct.unpack(">h", content[start + 4:start + 6])[0]
+            wide = key_version > 1000
+            if struct.unpack(">q" if wide else ">i", content[start + 18:start + (26 if wide else 22)])[0] == start:
+                return start
+        raise ValueError(f"record of length 0 at byte {place}, and no record directly behind the zero bytes: write the file with ROOT, or in one go")
+
+    try:
+        version, begin = struct.unpack(">ii", content[4:12])
+        big = version >= 1000000
+        end = struct.unpack(">q" if big else ">i", content[12:20 if big else 16])[0]
+        name_length = struct.unpack(">i", content[36:40] if big else content[28:32])[0]
+        look(57 if big else 45, "file header")
+        place = begin
+        while place < min(end, len(content)):
+            size = struct.unpack(">i", content[place:place + 4])[0]
+            if size == 0:
+                place = behind_zeros(place)
+                continue
+            if size > 0:
+                key_version, key_length = struct.unpack(">h8xh", content[place + 4:place + 16])
+                name = place + (34 if key_version > 1000 else 26)
+                kind = content[name + 1:name + 1 + content[name]]
+                if place == begin or kind in (b"TDirectory", b"TDirectoryFile"):
+                    folder = place + (name_length if place == begin else key_length)
+                    wide = struct.unpack(">h", content[folder:folder + 2])[0] > 1000
+                    look(folder + (42 if wide else 30), "directory")
+            place += abs(size)
+    except (struct.error, ValueError, IndexError) as exc:
+        out.append(f"records not readable: {exc}")
+    return out + [f"text, byte {m.start()}" for m in UUID_TEXT.finditer(content)]
 
 
 def files() -> list[Path]:
@@ -429,8 +524,18 @@ def main(argv=None) -> int:
             add(rel, "project-config-outside-fixtures")
         if p.stat().st_size > MAX_BYTES:
             add(rel, "large-file", f"{p.stat().st_size} bytes")
+        if p.suffix == ".root" or not is_text(p) and p.open("rb").read(4) == b"root":
+            for where in root_uuid_hosts(p.read_bytes()):
+                add(rel, "host-in-uuid", where)
         if is_text(p):
             text = p.read_text(encoding="utf-8", errors="replace")
+            if text[:64].lstrip().startswith("cm9vd"):  # "root" in base64
+                try:
+                    places = root_uuid_hosts(base64.b64decode(text))
+                except ValueError as exc:
+                    places = [f"not readable: {exc}"]
+                for where in places:
+                    add(rel, "host-in-uuid", f"base64, {where}")
             for rule, rx in (("private-path", PRIVATE), ("credential", SECRET), ("restricted-site-fact", RESTRICTED), ("legacy-repo-trace", LEGACY)):
                 m = rx.search(text)
                 if m and rel != "tools/check_packaging.py":  # the patterns themselves live here
@@ -442,7 +547,7 @@ def main(argv=None) -> int:
                     bad = []
                 if bad:
                     add(rel, "batch-site-fact", ", ".join(bad)[:120])
-            for m in EMAIL.finditer(text):
+            for m in EMAIL.finditer(text) if "@" in text else ():
                 domain = m.group(0).rsplit("@", 1)[1]
                 if m.group(0) not in EMAIL_OK and not RESERVED_DOMAIN.search(domain):
                     add(rel, "email", m.group(0))

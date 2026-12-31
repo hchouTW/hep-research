@@ -1,0 +1,108 @@
+[
+ {
+  "format": "hep-research-scifix-advisory/2",
+  "id": "SFA-2026-NEXT-1",
+  "published": "FILL",
+  "modified": "FILL",
+  "severity": "S1",
+  "ledger": [
+   "BDT-WEIGHT-SCALE"
+  ],
+  "summary": "train_bdt.py trained on unscaled weights; with small weights the BDT learned little or nothing and the run still ended with status ok.",
+  "affected": [
+   {
+    "paths": [
+     "skills/hep-ml/scripts/train_bdt.py"
+    ],
+    "ranges": [
+     {
+      "type": "SEMVER",
+      "events": [
+       {
+        "introduced": "0.14.0"
+       }
+      ]
+     }
+    ],
+    "database_specific": {
+     "introduced_commit": "f3e0ff6d4ce0f3c9b81d96a9dbc0be1463a67a40",
+     "fixed_commit": "bbe5c23409cd5cee4edf184ad9b6beb5db4c5f60",
+     "introduced_basis": "first release that holds the script; the defect is in its first version"
+    }
+   }
+  ],
+  "impact": {
+   "observables": [
+    "scores, AUC, working points and selected hyperparameters of train_bdt.py"
+   ],
+   "bias": "separation too low. All weights at 1e-4: AUC 0.497 instead of 0.792 with XGBoost (min_child_weight 1), and with scikit-learn the same at 1e-6 and below; for weights far above 1 the regularization was weaker than stated",
+   "trigger": "event weights whose mean is not 1 (XGBoost: any size; scikit-learn: very small weights, 1e-6 and below in the example, or reg_lambda set)"
+  },
+  "applies_to": {
+   "artifact_types": [],
+   "outputs": {
+    "producer": [
+     "skills/hep-ml/scripts/train_bdt.py"
+    ],
+    "how_to_recognize": "run_summary.json of train_bdt.py without weights.training.scale, for a run with weights other than 1; a score that is the same for all events of a fold"
+   }
+  },
+  "remedy": "Train again with the fixed version every BDT that used non-unit weights, on either backend.",
+  "references": [
+   "https://github.com/hchouTW/hep-research/commit/bbe5c23409cd5cee4edf184ad9b6beb5db4c5f60"
+  ]
+ },
+ {
+  "format": "hep-research-scifix-advisory/2",
+  "id": "SFA-2026-NEXT-2",
+  "published": "FILL",
+  "modified": "FILL",
+  "severity": "S1",
+  "ledger": [
+   "BDT-ASIMOV-TIED-SCORES"
+  ],
+  "summary": "With objective asimov, train_bdt.py counted cuts between events with equal scores, so the row order decided the selected model and the reported significance.",
+  "affected": [
+   {
+    "paths": [
+     "skills/hep-ml/scripts/train_bdt.py"
+    ],
+    "ranges": [
+     {
+      "type": "SEMVER",
+      "events": [
+       {
+        "introduced": "0.14.0"
+       }
+      ]
+     }
+    ],
+    "database_specific": {
+     "introduced_commit": "f3e0ff6d4ce0f3c9b81d96a9dbc0be1463a67a40",
+     "fixed_commit": "fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f",
+     "introduced_basis": "first release that holds the script; the defect is in its first version"
+    }
+   }
+  ],
+  "impact": {
+   "observables": [
+    "metrics.test.asimov_z_best_cut and the selected hyperparameters of train_bdt.py"
+   ],
+   "bias": "Z_A too high when signal rows come before background rows (10.59 instead of 1.56 in the example), and shallow or short models preferred",
+   "trigger": "objective asimov and tied scores; largest for shallow or short models and for files with the signal first"
+  },
+  "applies_to": {
+   "artifact_types": [],
+   "outputs": {
+    "producer": [
+     "skills/hep-ml/scripts/train_bdt.py"
+    ],
+    "how_to_recognize": "run_summary.json with metrics.val.objective asimov and without metrics.test.asimov_best_cut"
+   }
+  },
+  "remedy": "Train again with the fixed version every BDT selected with objective asimov.",
+  "references": [
+   "https://github.com/hchouTW/hep-research/commit/fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f"
+  ]
+ }
+]

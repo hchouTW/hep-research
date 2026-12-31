@@ -7,7 +7,8 @@ Usage: python3 tools/run_all_checks.py [--out DIR] [--no-cli] [--module-timeout 
 Writes DIR/check-run-<UTC timestamp>.json when --out is given; always prints the summary.
 Exit 0 when nothing failed (skips are reported, not hidden), 1 otherwise.
 Each test module runs in its own process with a timeout (default 600 s, or HEP_MODULE_TIMEOUT): a module that
-does not finish is a failure with its reason, never a hang, and every module's duration is in the JSON output.
+does not finish is a failure with its reason and the end of its output, never a hang, and every module's duration is in
+the JSON output.
 Each check script has the same timeout; one that does not finish fails with its reason and the other checks still run.
 Test modules start slowest first (tools/module_timings.json). --part and --shard split the work across CI runners:
 'units' runs the test modules (all of them, or shard K of N, balanced by the recorded timings), 'checks' runs the
@@ -18,8 +19,8 @@ check_ams_optional.py, which splits its modules with the same planner (its fixed
 names the shard, and tools/reconcile_check_runs.py --ams-optional-shards N checks that the shards partition its modules.
 Every check records its seconds; a units run records its plan (the full module list with its digest and the modules
 of this shard), which tools/reconcile_check_runs.py checks across shards. --extra NAME (with --part units) runs only
-the modules tools/optional_modules.json lists for an optional extra: the CI optional jobs on pull requests; pushes to
-main and the weekly run keep the full suite, and tools/optional_selection.py verify checks the list against them.
+the modules tools/optional_modules.json lists for an optional extra: the CI optional jobs on pull requests and
+pushes to main; the weekly run keeps the full suite, and tools/optional_selection.py verify checks the list.
 --plan FILE (a pull request's CI plan, tools/ci_plan.py): units shards split only the modules the plan selects, and a
 part the plan does not select runs nothing but still writes its record (selection.selected false), so the gate can tell
 a skipped part from a lost one; every record names the plan's digest. Failed test ids and traceback tails are
@@ -70,8 +71,8 @@ for _variable in THREAD_VARIABLES:
     os.environ.setdefault(_variable, "1")
 MODULE_TIMEOUT = float(os.environ.get("HEP_MODULE_TIMEOUT", "600"))  # seconds per test module or check
 # check_ams_optional.py reruns the generic suites in a copy of the tree: about 15 min on CI runners (924 s on PR #411),
-# slower in the hostile-paths relocated run, which sets HEP_AMS_OPTIONAL_TIMEOUT (CI runs it in two shards, each about
-# half of that; the limits were kept, not halved, until the shard times are measured on GitHub)
+# slower in the hostile-paths relocated run, which sets HEP_AMS_OPTIONAL_TIMEOUT (CI runs it in three
+# shards; as two they took 16 to 35 min on GitHub, so the limits were kept)
 AMS_OPTIONAL_TIMEOUT = float(os.environ.get("HEP_AMS_OPTIONAL_TIMEOUT", "1200"))
 TIMINGS = ROOT / "tools" / "module_timings.json"
 OPTIONAL_MODULES = ROOT / "tools" / "optional_modules.json"
@@ -96,8 +97,16 @@ def test_modules() -> list[str]:
 
 
 def load_timings(path: Path = TIMINGS) -> dict[str, float]:
+    """Seconds per test module; with HEP_SLOW_TESTS=1 those of the slow tier for the modules that have one, and with
+    HEP_TIMINGS_EXTRA=NAME (an optional CI extra) those with the backends installed for the modules the extra unlocks."""
     try:
-        return {k: float(v) for k, v in json.loads(path.read_text(encoding="utf-8"))["seconds"].items()}
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        slow = doc.get("slow_seconds", {}) if os.environ.get("HEP_SLOW_TESTS") == "1" else {}
+        unlocked = doc.get("backend_seconds", {}) if os.environ.get("HEP_TIMINGS_EXTRA") else {}
+        if unlocked:
+            extras = json.loads(OPTIONAL_MODULES.read_text(encoding="utf-8"))["extras"]
+            unlocked = {m: unlocked[m] for m in extras.get(os.environ["HEP_TIMINGS_EXTRA"], []) if m in unlocked}
+        return {k: float(v) for k, v in {**doc["seconds"], **unlocked, **slow}.items()}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return {}
 
@@ -145,14 +154,29 @@ def parse_shard(text: str) -> tuple[int, int]:
     return k, n
 
 
+STOPPED = "output of the stopped module"  # how its text begins; failure_report prints it in full
+OUTPUT_TAIL = 4096  # bytes of stdout and of stderr kept from a module stopped at its time limit
+
+
+def stopped_output(exc: subprocess.TimeoutExpired) -> str:
+    """The end of what a stopped process had written (a random seed, say, without which a hang cannot be repeated)."""
+    parts = []
+    for name, raw in (("stdout", exc.stdout), ("stderr", exc.stderr)):
+        printed = raw.encode("utf-8", "replace") if isinstance(raw, str) else raw or b""  # bytes on POSIX, text on Windows
+        text = printed[-OUTPUT_TAIL:].decode("utf-8", "replace").strip()
+        parts.append(f"{STOPPED}, {name}{f' (last {OUTPUT_TAIL} bytes)' if len(printed) > OUTPUT_TAIL else ''}: {text or '(none)'}")
+    return "\n".join(parts)
+
+
 def run_module(module: str, timeout: float) -> dict:
     start = time.monotonic()
-    try:
-        p = subprocess.run([sys.executable, "-c", MODULE_RUNNER, module], capture_output=True, text=True, cwd=str(ROOT),
+    try:  # -u: what the module printed is not lost in a buffer when it is stopped
+        p = subprocess.run([sys.executable, "-u", "-c", MODULE_RUNNER, module], capture_output=True, text=True, cwd=str(ROOT),
                            timeout=timeout)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as exc:
         return {"module": module, "status": "fail", "seconds": round(time.monotonic() - start, 2),
-                "reason": f"timed out after {timeout:g} s", "counts": None, "failed": [module], "skipped": []}
+                "reason": f"timed out after {timeout:g} s", "counts": None, "failed": [module], "skipped": [],
+                "messages": {module: stopped_output(exc)}}
     seconds = round(time.monotonic() - start, 2)
     try:
         r = json.loads(p.stdout.strip().splitlines()[-1])
@@ -448,7 +472,7 @@ def main(argv=None) -> int:
                    codex_load() if not opts.no_cli else {"name": "codex-plugin-load", "status": "skip", "reason": "--no-cli"}]
     if opts.write_timings and units:
         old = json.loads(TIMINGS.read_text(encoding="utf-8")) if TIMINGS.is_file() else {}
-        record = {"note": old.get("note", ""),
+        record = {**old, "note": old.get("note", ""),
                   "source": f"run_all_checks.py --jobs {opts.jobs} on {platform.platform()}, Python {platform.python_version()}",
                   "seconds": {r["module"]: r["seconds"] for r in sorted(units[0]["modules"], key=lambda r: r["module"])}}
         opts.write_timings.parent.mkdir(parents=True, exist_ok=True)
@@ -506,7 +530,8 @@ def failure_report(checks: list[dict]) -> str:
     for c in checks:
         for item, tail in failure_details(c):
             lines.append(f"FAILED [{c['name']}] {item}")
-            lines += [f"    {line}" for line in tail.strip().splitlines()[-12:]]
+            shown = tail.strip().splitlines()
+            lines += [f"    {line}" for line in (shown if tail.startswith(STOPPED) else shown[-12:])]
     return "\n".join(lines)
 
 

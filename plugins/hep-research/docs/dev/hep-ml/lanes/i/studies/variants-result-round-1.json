@@ -1,0 +1,312 @@
+{
+ "control_passes": true,
+ "control": {
+  "caught": false,
+  "tests": [],
+  "ran": "52"
+ },
+ "variants": 43,
+ "missed": [
+  "too few rows for the fit accepted",
+  "quantile of the floor from full simulation alone"
+ ],
+ "results": {
+  "no correction for the number of tests": {
+   "caught": true,
+   "tests": [
+    "test_feature_that_is_constant_in_one_bin"
+   ],
+   "ran": "28"
+  },
+  "cells left out of the number of tests": {
+   "caught": true,
+   "tests": [
+    "test_number_of_tests"
+   ],
+   "ran": "37"
+  },
+  "row-level p-value with groups": {
+   "caught": true,
+   "tests": [
+    "test_groups_of_equal_rows_count_once"
+   ],
+   "ran": "22"
+  },
+  "group p-value without the row-level one": {
+   "caught": true,
+   "tests": [
+    "test_groups_never_beat_independent_rows"
+   ],
+   "ran": "21"
+  },
+  "a rare value of few groups is tested": {
+   "caught": true,
+   "tests": [
+    "test_a_value_of_one_group_does_not_decide"
+   ],
+   "ran": "17"
+  },
+  "conditions not matched": {
+   "caught": true,
+   "tests": [
+    "test_kept_rows_have_the_common_spectrum"
+   ],
+   "ran": "33"
+  },
+  "only products in the fit of the spectra": {
+   "caught": true,
+   "tests": [
+    "test_condition_that_one_sample_lacks"
+   ],
+   "ran": "26"
+  },
+  "only the generated sample thinned": {
+   "caught": true,
+   "tests": [
+    "test_kept_rows_have_the_common_spectrum"
+   ],
+   "ran": "33"
+  },
+  "no check after the matching": {
+   "caught": true,
+   "tests": [
+    "test_never_clean_without_a_test"
+   ],
+   "ran": "36"
+  },
+  "conditions that vary in groups accepted": {
+   "caught": true,
+   "tests": [
+    "test_bins_that_cut_groups"
+   ],
+   "ran": "25"
+  },
+  "spectra that hardly overlap accepted": {
+   "caught": true,
+   "tests": [
+    "test_strong_tilt_in_few_rows_is_not_matched"
+   ],
+   "ran": "46"
+  },
+  "too few rows for the fit accepted": {
+   "caught": false,
+   "tests": [],
+   "ran": "52"
+  },
+  "a bin that was not compared gives findings": {
+   "caught": true,
+   "tests": [
+    "test_conditions_that_vary_in_groups"
+   ],
+   "ran": "27"
+  },
+  "groups in one sample accepted": {
+   "caught": true,
+   "tests": [
+    "test_groups_in_one_sample_only"
+   ],
+   "ran": "29"
+  },
+  "missing tail test without a reason": {
+   "caught": true,
+   "tests": [
+    "test_tail_without_a_test_is_a_reason"
+   ],
+   "ran": "47"
+  },
+  "bins without power not named": {
+   "caught": true,
+   "tests": [
+    "test_feature_that_is_constant_in_one_bin"
+   ],
+   "ran": "28"
+  },
+  "quantile of the floor from full simulation alone": {
+   "caught": false,
+   "tests": [],
+   "ran": "52"
+  },
+  "dealt blocks cut groups": {
+   "caught": true,
+   "tests": [
+    "test_dealt_blocks"
+   ],
+   "ran": "10"
+  },
+  "huge values accepted": {
+   "caught": true,
+   "tests": [
+    "test_huge_values_are_refused"
+   ],
+   "ran": "31"
+  },
+  "conditions that one sample lacks ignored": {
+   "caught": true,
+   "tests": [
+    "test_condition_that_one_sample_lacks"
+   ],
+   "ran": "26"
+  },
+  "floor without the size factor": {
+   "caught": true,
+   "tests": [
+    "test_floor_has_the_size_of_the_comparison"
+   ],
+   "ran": "11"
+  },
+  "plain distance instead of the jackknife": {
+   "caught": true,
+   "tests": [
+    "test_closed_forms"
+   ],
+   "ran": "9"
+  },
+  "jackknife bias with the wrong sign": {
+   "caught": true,
+   "tests": [
+    "test_closed_forms"
+   ],
+   "ran": "9"
+  },
+  "kernel sum with the pairs of a row with itself": {
+   "caught": true,
+   "tests": [
+    "test_kernel_distance_of_equal_laws_is_zero_on_average"
+   ],
+   "ran": "14"
+  },
+  "kernel of degree 3": {
+   "caught": true,
+   "tests": [
+    "test_kernel_distance_closed_form"
+   ],
+   "ran": "13"
+  },
+  "power for all rows in every bin": {
+   "caught": true,
+   "tests": [
+    "test_hundred_events_are_inconclusive"
+   ],
+   "ran": "32"
+  },
+  "power without a distortion": {
+   "caught": true,
+   "tests": [
+    "test_clean_report_and_its_block"
+   ],
+   "ran": "2"
+  },
+  "power from rows drawn twice": {
+   "caught": true,
+   "tests": [
+    "test_power_agrees_with_direct_toys"
+   ],
+   "ran": "39"
+  },
+  "power at the level of one test": {
+   "caught": true,
+   "tests": [
+    "test_power_agrees_with_direct_toys"
+   ],
+   "ran": "39"
+  },
+  "zeros moved by a shift": {
+   "caught": true,
+   "tests": [
+    "test_small_distortion_of_zeros_and_counts_is_not_seen_by_new_values"
+   ],
+   "ran": "45"
+  },
+  "counts leave their values": {
+   "caught": true,
+   "tests": [
+    "test_small_distortion_of_zeros_and_counts_is_not_seen_by_new_values"
+   ],
+   "ran": "45"
+  },
+  "split test that did not run ignored": {
+   "caught": true,
+   "tests": [
+    "test_test_that_did_not_run_is_a_reason"
+   ],
+   "ran": "48"
+  },
+  "empty bin ignored": {
+   "caught": true,
+   "tests": [
+    "test_never_clean_without_a_test"
+   ],
+   "ran": "36"
+  },
+  "low power ignored": {
+   "caught": true,
+   "tests": [
+    "test_hundred_events_are_inconclusive"
+   ],
+   "ran": "32"
+  },
+  "shared events ignored": {
+   "caught": true,
+   "tests": [
+    "test_shared_events"
+   ],
+   "ran": "44"
+  },
+  "equal rows by chance called shared": {
+   "caught": true,
+   "tests": [
+    "test_shared_events"
+   ],
+   "ran": "44"
+  },
+  "cuts from full simulation alone": {
+   "caught": true,
+   "tests": [
+    "test_cuts_do_not_depend_on_the_labels"
+   ],
+   "ran": "19"
+  },
+  "halves that cut groups": {
+   "caught": true,
+   "tests": [
+    "test_blocks_keep_groups"
+   ],
+   "ran": "8"
+  },
+  "split test left out": {
+   "caught": true,
+   "tests": [
+    "test_clean_report_and_its_block"
+   ],
+   "ran": "2"
+  },
+  "Fisher one-sided": {
+   "caught": true,
+   "tests": [
+    "test_cuts_do_not_depend_on_the_labels"
+   ],
+   "ran": "19"
+  },
+  "bin edges in double precision": {
+   "caught": true,
+   "tests": [
+    "test_single_precision_in_one_file"
+   ],
+   "ran": "5"
+  },
+  "columns in two precisions": {
+   "caught": true,
+   "tests": [
+    "test_single_precision_in_one_file"
+   ],
+   "ran": "5"
+  },
+  "not finite accepted": {
+   "caught": true,
+   "tests": [
+    "test_bad_input"
+   ],
+   "ran": "1"
+  }
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "seeds": [
+  5,
+  20268001
+ ],
+ "distinct_scores": {
+  "bf16": 3075,
+  "fp32": 673439
+ },
+ "cuts": [
+  {
+   "class": "signal",
+   "wanted": 0.05,
+   "events": 400000,
+   "passed_bf16": 20406,
+   "passed_fp32": 20127,
+   "relative_change_percent": -1.37
+  },
+  {
+   "class": "signal",
+   "wanted": 0.2,
+   "events": 400000,
+   "passed_bf16": 81253,
+   "passed_fp32": 80538,
+   "relative_change_percent": -0.88
+  },
+  {
+   "class": "signal",
+   "wanted": 0.3,
+   "events": 400000,
+   "passed_bf16": 121828,
+   "passed_fp32": 120891,
+   "relative_change_percent": -0.77
+  },
+  {
+   "class": "signal",
+   "wanted": 0.5,
+   "events": 400000,
+   "passed_bf16": 202165,
+   "passed_fp32": 201152,
+   "relative_change_percent": -0.5
+  },
+  {
+   "class": "signal",
+   "wanted": 0.7,
+   "events": 400000,
+   "passed_bf16": 280305,
+   "passed_fp32": 279921,
+   "relative_change_percent": -0.14
+  },
+  {
+   "class": "signal",
+   "wanted": 0.9,
+   "events": 400000,
+   "passed_bf16": 360037,
+   "passed_fp32": 359998,
+   "relative_change_percent": -0.01
+  },
+  {
+   "class": "background",
+   "wanted": 0.0001,
+   "events": 400000,
+   "passed_bf16": 40,
+   "passed_fp32": 40,
+   "relative_change_percent": 0.0
+  },
+  {
+   "class": "background",
+   "wanted": 0.001,
+   "events": 400000,
+   "passed_bf16": 405,
+   "passed_fp32": 393,
+   "relative_change_percent": -2.96
+  },
+  {
+   "class": "background",
+   "wanted": 0.01,
+   "events": 400000,
+   "passed_bf16": 4039,
+   "passed_fp32": 4010,
+   "relative_change_percent": -0.72
+  }
+ ]
+}

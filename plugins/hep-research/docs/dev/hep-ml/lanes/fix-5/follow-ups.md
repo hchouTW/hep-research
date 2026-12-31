@@ -1,0 +1,9 @@
+- FIX-5, limit: which group is in which part must be decided by chance or by something unrelated to the group. Where the groups of the parts differ in size by construction the permutation is not exact, and with a
+  value shared by whole runs (flag in 10% of the runs, equal laws, level 5%) the false findings exceed the level. Own 2,000 toys, in brackets without the condition: 12 runs of 120 rows beside 60 of 30: 190, 9.5% (269);
+  12 of 200 beside 60 of 15: 256, 12.8% (259); 12 of 60 beside 60 of 30: 93, 4.7% (263); 12 of 30 beside 60 of 120: 66, 3.3% (243). Review 1, 1,000 toys: 8.4%, 14.1%, 4.7% and 3.6%, and 9.9% for 20 of 120 beside 80 of 30.
+  Without such a value (S15 of the card, offsets only): 4.2% and 3.9%. The result names a ratio of 2 or more; the verdict is not changed. Weights that differ between the parts by construction were not studied.
+- FIX-5, open: a condition that is valid for parts of different group size, for instance dealing only within classes of similar size.
+- FIX-5, limit: a part with fewer than 8 effective groups is never judged, also not by the permutation, although 5 groups beside 25 could be dealt out in 142,506 ways. The limit belongs to the other tests of `split_test`.
+- FIX-5, not done: the same permutation for `domain_shift_report.py` with one column name (second review of FIX-2). There one kind does not mean one population: files beside runs under one name would be false shifts.
+- FIX-5: the time grows with the square of the held-out groups. For 1,950 held-out groups of 10 rows 1 s at a level of 5%. At 0.1% 1.5 s without a finding (2,000 draws) and 18 s with one (50,000). With 500 rows per group (1.9 million rows) 39 s and 52 s: there
+  the comparison of every group with every other one takes most of the time, before any draw. 50 tests on such a table take half an hour or more.

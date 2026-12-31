@@ -1,0 +1,57 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-215",
+ "published": "2026-12-30T00:00:00Z",
+ "modified": "2026-12-30T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "BDT-EXPORT-ROUNDS-AFTER-BEST"
+ ],
+ "summary": "The export of a BDT trained with early stopping held the boosting rounds after the best one, so programs that evaluate the exported file gave other scores than the training run.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/export_bdt.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      },
+      {
+       "fixed": "0.101.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "3398e5c329529783e4dc8e4b9c666163f1773420",
+    "fixed_commit": "e4c1a01b5dd24694145897dd8a6c3d6e18bc80f6",
+    "introduced_basis": "the script's first release: it wrote the whole model from the start",
+    "fixed_basis": "released in 0.101.0 (PR #555)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "scores computed from an exported JSON, UBJSON, ONNX or TMVA file, and every efficiency, template or working point made from them"
+  ],
+  "bias": "no fixed sign; the scores are those of a model trained too long. In the synthetic samples of the evidence tests a probability moved by up to 0.16 (run of train_bdt.py) and 0.26 (small model with 12 rounds). Cuts from the training run then have other efficiencies",
+  "trigger": "model trained with early_stopping_rounds above 0, and an exported file evaluated by a program that does not apply best_iteration itself (Booster.predict with its defaults, ONNX, TMVA). XGBClassifier.load_model on an exported JSON or UBJSON file applies it and was right. Not run: ONNX and TMVA files, before and after the fix, because onnxmltools and ROOT were not installed; stand-ins show which model the converters are given. Some versions of onnxmltools may leave these rounds out themselves"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/export_bdt.py"
+   ],
+   "how_to_recognize": "an output without the field rounds, for a source model whose file has the attribute best_iteration smaller than its number of rounds minus one"
+  }
+ },
+ "remedy": "Export the model again and repeat what was computed with the exported file. The source model, scores.csv and the metrics of the run stay valid. Until then pass iteration_range=(0, best_iteration + 1) where the program allows it.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/e4c1a01b5dd24694145897dd8a6c3d6e18bc80f6"
+ ]
+}

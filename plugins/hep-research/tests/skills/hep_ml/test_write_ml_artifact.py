@@ -2,6 +2,7 @@
 ml-artifact; a failed split check, a probability output without a calibration and malformed input are refused.
 All inputs SYNTHETIC."""
 import contextlib
+import hashlib
 import io
 import json
 import subprocess
@@ -55,8 +56,8 @@ class WriteMlArtifactTests(unittest.TestCase):
 
     def test_an_illustrative_run_keeps_its_label(self):
         """Contracts 3.40.0: from the run summary and from --status."""
-        self.assertEqual(wma.statuses({"status": "illustrative"}, None), ["illustrative"])
-        self.assertEqual(wma.statuses({}, ["illustrative"]), ["illustrative"])
+        self.assertEqual(wma.statuses({"status": "illustrative"}, None, []), ["illustrative"])
+        self.assertEqual(wma.statuses({}, ["illustrative"], []), ["illustrative"])
         code, out = self.run_main("--run-summary", self.write("run.json", {**SUMMARY, "status": ["synthetic"]}), "--artifact-id", "synthetic-label",
                                   "--output-semantics", "score", "--status", "illustrative")
         self.assertEqual((code, out["status"]), (0, "written"), out)
@@ -104,6 +105,26 @@ class WriteMlArtifactTests(unittest.TestCase):
         self.assertEqual([(o["ref"], o["kind"]) for o in doc["outputs"]],
                          [("m0.json", "checkpoint:fold0"), ("m1.json", "checkpoint:fold1"),
                           ("scores_test.npz", "scores:test")])
+
+    def test_domain_models_beside_the_summary_are_outputs(self):
+        """The entries of the run summary name files in its folder: they become outputs, so the folder still validates. A
+        missing file, a changed file and a path are refused. Without the key the artifact keeps its bytes."""
+        self.write("domain0.json", {"kind": "synthetic"})
+        entry = {"file": "domain0.json", "sha256": "sha256:" + hashlib.sha256((self.tmp / "domain0.json").read_bytes()).hexdigest()}
+        arguments = ("--output-semantics", "score", "--status", "synthetic", "--artifact-id", "ml-one")
+        artifacts = []
+        for extra in ({}, {"domain_models": []}, {"domain_models": [entry]}):
+            code, out = self.run_main("--run-summary", self.write("run.json", {**SUMMARY, **extra}), *arguments)
+            self.assertEqual(code, 0, out)
+            artifacts.append(json.loads((self.tmp / "ml.json").read_text()))
+        plain = [{"ref": "model.pt", "kind": "checkpoint"}, {"ref": "scores_test.npz", "kind": "scores:test"}]
+        added = [{"ref": str((self.tmp / "domain0.json").resolve()), "kind": "domain-model:0"}]
+        self.assertEqual([a["outputs"] for a in artifacts], [plain, plain, plain + added])
+        for bad in ({**entry, "file": "absent.json"}, {**entry, "sha256": "sha256:" + "0" * 64},
+                    {**entry, "file": str(self.tmp / "domain0.json")}, "domain0.json"):
+            with self.subTest(entry=bad):
+                code, out = self.run_main("--run-summary", self.write("run.json", {**SUMMARY, "domain_models": [bad]}), *arguments)
+                self.assertEqual((code, out["status"]), (2, "rejected"))
 
     def test_validate_cli_accepts_the_output(self):
         code, _ = self.run_main(*self.full_args())
@@ -156,6 +177,42 @@ class WriteMlArtifactTests(unittest.TestCase):
                                   "--status", "synthetic")
         self.assertEqual(code, 0, out)
         self.assertIn("ml.no_downstream_validation", {f["code"] for f in out["findings"]})
+
+    def test_a_verdict_that_is_no_pass_is_named(self):
+        """In every block that a task has, also deeper in it; the exit code, the labels and the artifact stay."""
+        blocks = {"generative_validation": lambda v: {"verdict": v, "reasons": ["too few events in bin 3"], "observables": {}},
+                  "sbi_validation": lambda v: {"coverage": {"method": "central intervals by ranks", "verdict": v}, "handoff": "hep-statistics"},
+                  "anomaly_validation": lambda v: {"verdict": v, "reason": "too-few-runs"},
+                  "reweighting_validation": lambda v: {"run_status": "ok" if v == "ok" else "incomplete", "verdict": v, "reasons": ["the last iteration moved"]},
+                  "regression_validation": lambda v: {"checks": [{"verdict": "ok"}, {"verdict": v}]}}
+        good = ("ok", "passed", "no-problem-found", "no-difference-found")
+        for name, block in blocks.items():
+            for verdict in ("inconclusive", "incomplete", "failed", "difference-found", "miscalibrated", *good):
+                with self.subTest(block=name, verdict=verdict):
+                    summary = {**SUMMARY, name: block(verdict)}
+                    code, out = self.run_main(*self.full_args(summary))
+                    self.assertEqual((code, out["status"], out["labels"]), (0, "written", ["synthetic", "unvalidated"]))
+                    named = [f for f in out["findings"] if f["code"] == "writer.run_verdict"]
+                    if verdict in good:
+                        self.assertEqual([f["path"].rsplit(".", 1)[1] for f in named], ["run_status"] if name.startswith("rew") and verdict != "ok" else [])
+                    else:
+                        (finding,) = [f for f in named if f["path"].endswith(".verdict") or f["path"].endswith("].verdict")]
+                        self.assertTrue(finding["path"].startswith(f"extension.{name}"), finding)
+                        self.assertEqual(finding["severity"], "warning")
+                        self.assertIn(repr(verdict), finding["message"])
+                        for reason in ("reason", "reasons"):
+                            if reason in summary[name]:
+                                self.assertIn(summary[name][reason] if reason == "reason" else summary[name][reason][0], finding["message"])
+                    self.assertEqual(json.loads((self.tmp / "ml.json").read_text())["extension"][name], block(verdict))
+
+    def test_the_status_of_the_run_is_named(self):
+        for status, expected in (("incomplete", 1), ("failed", 1), ("ok", 0)):
+            code, out = self.run_main(*self.full_args({**SUMMARY, "run_status": status}))
+            named = [f for f in out["findings"] if f["code"] == "writer.run_verdict"]
+            self.assertEqual((code, len(named)), (0, expected), out)
+            if named:
+                self.assertEqual(named[0]["path"], "run_summary.run_status")
+                self.assertIn(repr(status), named[0]["message"])
 
     def test_malformed_input_exits_2(self):
         bad = dict(SUMMARY)

@@ -17,10 +17,13 @@ the group metadata was complete, with the test split named by the manifest's "ro
 case-insensitive). A summary split_check with no
 report behind it is recorded as not-run, never as pass; adds the calibration, domain-shift check and downstream
 validations when given; lists every file it read with its sha256 in extension.source_files (tool outputs, not
-artifacts, so not inputs[]) and the checkpoint (or train_bdt.py's per-fold "models") and score files as outputs;
+artifacts, so not inputs[]) and the checkpoint (or train_bdt.py's per-fold "models" and its "domain_models",
+files beside the summary; one that is missing or has another sha256 is refused) and score files as outputs;
 fills the envelope (contract and plugin versions, plugin_release identity, status labels). It then validates the
 artifact with contracts/validate.py (validate_artifact) and writes it only when there is no error. Warnings and
 unresolved findings are reported and kept: an unresolved artifact is valid but not yet usable as a final result.
+A run whose verdict or run status is not a good one (inconclusive, failed, difference-found, ...) is written all the same,
+with a warning for each such field of the run summary and of its validation blocks (code writer.run_verdict).
 
 Input:
   --run-summary  JSON written by train_classifier.py: {"task", "features", "units", "labels", "grouping_key",
@@ -28,14 +31,19 @@ Input:
                  {f: [lo, hi]}, "preprocessing": [...], "weights": {"source", "negative_weight_treatment",
                  "class_balancing", "used_in"}, "model_hash", "checkpoint", "environment": {"torch_version", "device",
                  "precision", "seeds"}, "metrics": {"val", "test"}, "scores": {"test": path}}; or train_bdt.py's,
-                 with "models": [path per fold] in place of "checkpoint"
+                 with "models": [path per fold] in place of "checkpoint" and optional "domain_models":
+                 [{"file": name, "sha256"}]
   --calibration  JSON with a top-level "calibration": {"method", "params", "fit_sample", "validation": {"metric",
                  "sample", "before", "after", "bins", "binning"}}
   --domain-shift JSON {"control_sample", "method", "result", "status"} (or wrapped in "domain_shift")
   --downstream   JSON list of downstream validations ({"metric", ...} each)
   --split-report JSON output of check_split_integrity.py --json
   --status       artifact status label, repeatable (synthetic, unvalidated, preliminary, ...); added to the run
-                 summary's own "status"; with neither, the writer refuses (exit 2)
+                 summary's own "status"; with neither, the writer refuses (exit 2). The labels of the calibration file are
+                 added too, except unvalidated, which calibration.py writes when it got no --status, and
+                 validated-in-scope, which says nothing about the model. The label observed
+                 of a run or a calibration does not become a status: the contract takes it only from an input that is an
+                 artifact with this label, and the files here are none. "notes" and stderr say that data were used
   --output-semantics probability|score|density-ratio|regression-value|generated-sample (probability and
                  density-ratio need a calibration)
 Output: the artifact at --out, and a JSON summary on stdout (status written or invalid, findings).
@@ -77,6 +85,9 @@ from contracts import CONTRACTS_VERSION  # noqa: E402
 from contracts import trace  # noqa: E402
 from contracts.identity import plugin_release  # noqa: E402
 from contracts.validate import validate_artifact  # noqa: E402
+from core.status import ARTIFACT_LABELS, DEFAULT_LABEL  # noqa: E402
+sys.path.insert(0, str(PLUGIN / "skills" / "hep-ml" / "assets"))
+from hand_over import calibration_labels, calibration_warnings  # noqa: E402  standard library only
 
 LABELS = ("synthetic", "asimov", "observed", "preliminary", "unvalidated", "user-supplied", "failed",
           "illustrative")  # the last since contracts 3.40.0
@@ -143,19 +154,87 @@ def test_split_name(summary: dict) -> str:
     return "test"
 
 
-def statuses(summary: dict, given) -> list:
+def statuses(summary: dict, given, notes: list) -> list:
     """Status labels: the run summary's own labels (train_classifier.py writes "synthetic" on its synthetic path) plus
     --status; with neither there is no basis for a label, and the writer refuses rather than default."""
     own = summary.get("status")
     own = [own] if isinstance(own, str) else list(own or [])
-    bad = [x for x in own if x not in LABELS]
+    bad = [x for x in own if x not in ARTIFACT_LABELS]
     if bad:
         raise ValueError(f"the run summary carries unknown status labels {bad}")
-    labels = list(dict.fromkeys(own + list(given or [])))
+    labels = list(dict.fromkeys(data_note(own, "training run", notes) + list(given or [])))
+    if own and not labels:
+        raise ValueError("the run summary has the label 'observed' only, which this artifact cannot carry without an input artifact that has it: "
+                         "add another with --status, such as preliminary or unvalidated")
     if not labels:
         raise ValueError("no status label: pass --status (synthetic, observed, ...) or record 'status' in the run "
                          "summary; the writer no longer defaults to 'unvalidated', which would drop 'synthetic'")
     return labels
+
+
+def data_note(labels: list, role: str, notes: list) -> list:
+    """The labels of a file without observed; the note keeps the fact that data were used (contracts/validate.py, ml.status_unsupported)."""
+    if "observed" in labels:
+        notes.append(f"the {role} carries the status label 'observed': it used data. The status of this artifact does not say so, because no input "
+                     "artifact with that label is listed")
+    return [x for x in labels if x != "observed"]
+
+
+def add_calibration(document: dict, block: dict, labels: list, notes: list) -> list:
+    """The labels with those of the calibration file; its warnings, also those that stand beside the block, go into the block."""
+    texts = calibration_warnings(None, document)
+    if texts:
+        block["warnings"] = texts
+    more = data_note(calibration_labels(document), "calibration", notes)
+    return list(dict.fromkeys([*labels, *(x for x in more if x in ARTIFACT_LABELS and x not in (DEFAULT_LABEL, "validated-in-scope"))]))
+
+
+def domain_model_outputs(summary: dict, folder: Path) -> list[dict]:
+    """The domain models that train_bdt.py lists by file name; they lie beside the run summary and are read with it."""
+    entries = summary.get("domain_models")
+    if entries is None:
+        return []
+    if not isinstance(entries, list) or not all(isinstance(e, dict) and isinstance(e.get("file"), str) for e in entries):
+        raise ValueError("domain_models must be a list of objects with 'file'")
+    outputs = []
+    for number, entry in enumerate(entries):
+        path = folder / entry["file"]
+        if Path(entry["file"]).name != entry["file"] or not path.is_file():
+            raise ValueError(f"domain model {entry['file']!r} is not a file beside the run summary")
+        if "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest() != entry.get("sha256"):
+            raise ValueError(f"domain model {entry['file']!r} does not have the sha256 of the run summary")
+        outputs.append({"ref": str(path.resolve()), "kind": f"domain-model:{number}"})
+    return outputs
+
+
+GOOD_VERDICTS = ("ok", "pass", "passed", "no-problem-found", "no-difference-found")  # of the hep-ml tools; any other one is named
+
+
+def verdict_findings(summary: dict, ext: dict) -> list[dict]:
+    """A warning for each verdict or run status, of the run summary or anywhere in a block "*_validation", that is not a good one. They
+    change neither the exit code nor the labels: the artifact records what the run found, and the reader must not take it for a pass."""
+    found = []
+
+    def look(value, path):
+        if isinstance(value, list):
+            for k, entry in enumerate(value):
+                look(entry, f"{path}[{k}]")
+        elif isinstance(value, dict):
+            for key, entry in value.items():
+                if key in ("verdict", "run_status") and isinstance(entry, str):
+                    if entry.strip().casefold() not in GOOD_VERDICTS:
+                        found.append((f"{path}.{key}", entry, value.get("reasons") or value.get("reason")))
+                else:
+                    look(entry, f"{path}.{key}")
+
+    look({key: summary[key] for key in ("run_status", "verdict", "reasons", "reason") if key in summary}, "run_summary")
+    for key, block in ext.items():
+        if key.endswith("_validation"):
+            look(block, f"extension.{key}")
+    return [{"severity": "warning", "code": "writer.run_verdict", "path": path, "message":
+             f"the {'run ended with the status' if path.endswith('run_status') else 'verdict of the run is'} {word!r}: this artifact is no evidence that "
+             "the check passed" + (f". Given reason: {why if isinstance(why, str) else '; '.join(map(str, why))}" if isinstance(why, (str, list)) else "")}
+            for path, word, why in found]
 
 
 def build(a: argparse.Namespace) -> dict:
@@ -201,6 +280,8 @@ def build(a: argparse.Namespace) -> dict:
     semantics = a.output_semantics or summary.get("output_semantics")
     if semantics:
         ext["output_semantics"] = semantics
+    notes: list = []
+    labels = statuses(summary, a.status, notes)
     if a.calibration:
         cal, h = _load(a.calibration)
         if not (isinstance(cal, dict) and isinstance(cal.get("calibration"), dict)):
@@ -208,6 +289,7 @@ def build(a: argparse.Namespace) -> dict:
         ext["calibration"] = dict(cal["calibration"])
         if isinstance(cal.get("sample_check"), dict):  # older calibration.py output keeps it beside the block
             ext["calibration"].setdefault("sample_check", cal["sample_check"])
+        labels = add_calibration(cal, ext["calibration"], labels, notes)
         sources.append({"ref": a.calibration, "sha256": h, "role": "calibration"})
     if a.domain_shift:
         ds, h = _load(a.domain_shift)
@@ -224,6 +306,10 @@ def build(a: argparse.Namespace) -> dict:
         ext["downstream_validation"] = dv
         sources.append({"ref": a.downstream, "sha256": h, "role": "downstream-validation"})
     ext["source_files"] = sources
+    if notes:
+        ext["notes"] = " ".join([*([str(ext["notes"])] if ext.get("notes") else []), *(f"{n[0].upper()}{n[1:]}." for n in notes)])
+        for text in notes:
+            print(f"note: {text}", file=sys.stderr)
     outputs = [{"ref": summary["checkpoint"], "kind": "checkpoint"}] if summary.get("checkpoint") else []
     # train_bdt.py saves one model per fold and lists them as "models"
     models = summary.get("models")
@@ -232,6 +318,7 @@ def build(a: argparse.Namespace) -> dict:
     for split, path in sorted((summary.get("scores") or {}).items()):
         if path:
             outputs.append({"ref": path, "kind": f"scores:{split}"})
+    outputs += domain_model_outputs(summary, Path(a.run_summary).parent)
     plugin_version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
     model = str(summary["model_hash"]).split(":", 1)[-1][:12] or "unnamed"
     return {"contract_version": CONTRACTS_VERSION, "artifact_id": a.artifact_id or f"ml-{summary['task']}-{model}",
@@ -239,7 +326,7 @@ def build(a: argparse.Namespace) -> dict:
             "versions": {"plugin": plugin_version, "contracts": CONTRACTS_VERSION, "plugin_release": plugin_release(),
                          "profiles": {}},
             "provenance": {"producer_skill": "hep-ml", **trace.provenance(), "created": a.created, "evidence_ids": []},
-            "inputs": inputs, "outputs": outputs, "status": statuses(summary, a.status),
+            "inputs": inputs, "outputs": outputs, "status": labels,
             "unresolved_inputs": [], "extension": ext}
 
 
@@ -259,11 +346,12 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     try:
         doc = build(a)
+        verdicts = verdict_findings(_load(a.run_summary)[0], doc["extension"])
     except (OSError, ValueError, TypeError, KeyError) as exc:
         print(json.dumps({"status": "rejected", "error": str(exc)}))
         return 2
     rep = validate_artifact(doc)
-    findings = rep.as_dict()["findings"]
+    findings = [*rep.as_dict()["findings"], *verdicts]
     if not rep.ok:
         print(json.dumps({"status": "invalid", "out": None, "findings": findings}, indent=1))
         return 1

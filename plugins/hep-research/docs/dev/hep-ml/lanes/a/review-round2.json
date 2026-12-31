@@ -1,0 +1,38 @@
+{
+ "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+ "reviewer": "reviewer-a-2",
+ "worker": "worker-a",
+ "critical": 0,
+ "major": 0,
+ "minor": 2,
+ "findings": [
+  {
+   "id": "A-9",
+   "severity": "minor",
+   "file": "skills/hep-ml/scripts/train_bdt.py:291",
+   "title": "A key column stored as a scalar (0-d .npz array) still ends in a traceback",
+   "reproduction": ".npz with evt=np.array(5): TypeError from len(cols[c]), exit 1 (the parent also fails with a traceback). Columns of shape (2, n), one row and zero rows are refused with exit 2; (n, 2) and (n, 1) run as on the parent.",
+   "requirement": "G8: bad input gives exit 2 without a traceback.",
+   "fix": "Refuse a column that is not a list in the same check."
+  },
+  {
+   "id": "A-10",
+   "severity": "minor",
+   "file": "lanes/a/record (ledger-entries.json, validation-sections.md)",
+   "title": "The robust-fix commit e0851de9a has no parent record",
+   "reproduction": "test_a_key_column_of_another_length_is_refused appears in no entry or VALIDATION row. Run against the script of cb32ac4aa it fails in all 8 subtests by assertion.",
+   "requirement": "docs/maintenance.md: robust-fix 'still needs its regression test and parent record'.",
+   "fix": "Add the record in T2: parent cb32ac4aa, fix e0851de9a."
+  }
+ ],
+ "closed": [
+  "A-1",
+  "A-2",
+  "A-3",
+  "A-4",
+  "A-5",
+  "A-6",
+  "A-7",
+  "A-8"
+ ]
+}

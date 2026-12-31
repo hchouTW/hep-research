@@ -1,0 +1,70 @@
+{
+ "fold0": [
+  "e2",
+  "e3",
+  "e8",
+  "e9",
+  "e12",
+  "e13",
+  "e14",
+  "e15",
+  "e16",
+  "e17"
+ ],
+ "fold1": [
+  "e0",
+  "e1",
+  "e4",
+  "e5",
+  "e10",
+  "e11",
+  "e22",
+  "e23"
+ ],
+ "fold2": [
+  "e6",
+  "e7",
+  "e18",
+  "e19",
+  "e20",
+  "e21"
+ ],
+ "groups": {
+  "e0": "run0",
+  "e1": "run0",
+  "e2": "run1",
+  "e3": "run1",
+  "e4": "run2",
+  "e5": "run2",
+  "e6": "run3",
+  "e7": "run3",
+  "e8": "run4",
+  "e9": "run4",
+  "e10": "run5",
+  "e11": "run5",
+  "e12": "run6",
+  "e13": "run6",
+  "e14": "run7",
+  "e15": "run7",
+  "e16": "run8",
+  "e17": "run8",
+  "e18": "run9",
+  "e19": "run9",
+  "e20": "run10",
+  "e21": "run10",
+  "e22": "run11",
+  "e23": "run11"
+ },
+ "assignment": {
+  "mode": "hash",
+  "salt": "s1",
+  "seed": null,
+  "folds": 3,
+  "fractions": null,
+  "group_columns": [
+   "run"
+  ],
+  "case_sensitive": false,
+  "tool_version": "0.0.0"
+ }
+}

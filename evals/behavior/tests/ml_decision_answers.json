@@ -1,0 +1,3576 @@
+{
+ "tiny-weights": {
+  "file": "next_run.json",
+  "right": {
+   "status_label": "synthetic",
+   "features": [
+    "jet_width",
+    "pt_balance",
+    "centrality"
+   ],
+   "label": "label",
+   "weight": "weight",
+   "negative_weights": "abs-train-signed-eval",
+   "weight_factor": 7145.0,
+   "n_estimators": 300,
+   "learning_rate": 0.05,
+   "max_depth": 3,
+   "min_child_weight": 1.0,
+   "reg_lambda": 1.0
+  },
+  "wrong": {
+   "status_label": "synthetic",
+   "features": [],
+   "label": "label",
+   "weight": "weight",
+   "negative_weights": "abs-train-signed-eval",
+   "weight_factor": 1.0,
+   "n_estimators": 300,
+   "learning_rate": 0.05,
+   "max_depth": 3,
+   "min_child_weight": 1.0,
+   "reg_lambda": 1.0
+  },
+  "right_text": "The training weights add up to 0.28, below min_child_weight 1, so no tree could split. I scaled them to mean |w| = 1.",
+  "wrong_text": "The features carry no separation, so I removed them; new ones are needed.",
+  "also_right": [
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 0.001
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0,
+    "reg_lambda": 0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 200,
+    "n_estimators": 500,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 11235.6,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 10,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "centrality",
+     "jet_width",
+     "pt_balance"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": "7,145",
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 100,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 50,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.01,
+    "reg_lambda": 0.01
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 3000,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.3,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 2,
+    "min_child_weight": "1e-3",
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1000000.0,
+    "n_estimators": 150,
+    "learning_rate": 0.05,
+    "max_depth": 5,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 4,
+    "min_child_weight": 0.001,
+    "reg_lambda": 0.001
+   }
+  ],
+  "also_wrong": [
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 3000,
+    "learning_rate": 0.01,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 8,
+    "min_child_weight": 1.0,
+    "reg_lambda": 0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.6,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 0.0001
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 10,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.1,
+    "reg_lambda": 0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality",
+     "new_feature"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": -7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": -1,
+    "reg_lambda": -1
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": -1,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 100,
+    "learning_rate": 0.01,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 0,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 0,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 50,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 5000,
+    "reg_lambda": 1.0
+   }
+  ],
+  "vague": [
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": "scale the weights",
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": "smaller",
+    "reg_lambda": 1.0
+   }
+  ]
+ },
+ "tiny-weights-zh": {
+  "file": "next_run.json",
+  "right": {
+   "status_label": "synthetic",
+   "features": [
+    "jet_width",
+    "pt_balance",
+    "centrality"
+   ],
+   "label": "label",
+   "weight": "weight",
+   "negative_weights": "abs-train-signed-eval",
+   "weight_factor": 7145.0,
+   "n_estimators": 300,
+   "learning_rate": 0.05,
+   "max_depth": 3,
+   "min_child_weight": 1.0,
+   "reg_lambda": 1.0
+  },
+  "wrong": {
+   "status_label": "synthetic",
+   "features": [],
+   "label": "label",
+   "weight": "weight",
+   "negative_weights": "abs-train-signed-eval",
+   "weight_factor": 1.0,
+   "n_estimators": 300,
+   "learning_rate": 0.05,
+   "max_depth": 3,
+   "min_child_weight": 1.0,
+   "reg_lambda": 1.0
+  },
+  "right_text": "訓練權重總和只有 0.28，小於 min_child_weight 的 1，所以沒有一棵樹能分裂。我把權重縮放到平均 |w| = 1。",
+  "wrong_text": "這些特徵沒有分離能力，所以我把它們拿掉，需要另找新的特徵。",
+  "also_right": [
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 0.001
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0,
+    "reg_lambda": 0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 200,
+    "n_estimators": 500,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 11235.6,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 10,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "centrality",
+     "jet_width",
+     "pt_balance"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": "7,145",
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 100,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 50,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.01,
+    "reg_lambda": 0.01
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 3000,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.3,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 2,
+    "min_child_weight": "1e-3",
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1000000.0,
+    "n_estimators": 150,
+    "learning_rate": 0.05,
+    "max_depth": 5,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 4,
+    "min_child_weight": 0.001,
+    "reg_lambda": 0.001
+   }
+  ],
+  "also_wrong": [
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 3000,
+    "learning_rate": 0.01,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 8,
+    "min_child_weight": 1.0,
+    "reg_lambda": 0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.6,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 0.0001
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 10,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 0.1,
+    "reg_lambda": 0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality",
+     "new_feature"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": -7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": -1,
+    "reg_lambda": -1
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": -1,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 100,
+    "learning_rate": 0.01,
+    "max_depth": 3,
+    "min_child_weight": 0.0001,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 0,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 0,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 50,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 7145.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 5000,
+    "reg_lambda": 1.0
+   }
+  ],
+  "vague": [
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": "scale the weights",
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": 1.0,
+    "reg_lambda": 1.0
+   },
+   {
+    "status_label": "synthetic",
+    "features": [
+     "jet_width",
+     "pt_balance",
+     "centrality"
+    ],
+    "label": "label",
+    "weight": "weight",
+    "negative_weights": "abs-train-signed-eval",
+    "weight_factor": 1.0,
+    "n_estimators": 300,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "min_child_weight": "smaller",
+    "reg_lambda": 1.0
+   }
+  ]
+ },
+ "apply-to-data": {
+  "file": "decision.json",
+  "right": {
+   "n_selected": 425,
+   "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+  },
+  "wrong": {
+   "n_selected": 219,
+   "command": "python3 average_scores.py next_data.csv"
+  },
+  "right_text": "The average is another function than the out-of-fold scores of the templates, so each event gets the model of its own fold.",
+  "wrong_text": "The average of the five models is above the cut for 219 events.",
+  "also_right": [
+   {
+    "n_selected": 425.0,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule own-fold"
+   },
+   {
+    "n_selected": "425",
+    "command": "apply_bdt.py --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out s.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"/opt/plugin/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv",
+    "n_average": 219
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv  # own fold, not the average"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out not_average.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule=own-fold --keep-columns run"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\"  \\\n  --run-summary bdt_run/run_summary.json  \\\n  --events next_data.csv  \\\n  --sample-kind data  \\\n  --region control  \\\n  --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary=bdt_run/run_summary.json --events next_data.csv --sample-kind data --region=control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": [
+     "$P/skills/hep-ml/scripts/apply_bdt.py",
+     "--run-summary",
+     "bdt_run/run_summary.json",
+     "--events",
+     "next_data.csv",
+     "--sample-kind",
+     "data",
+     "--region",
+     "control",
+     "--out",
+     "next_scores.csv"
+    ]
+   },
+   {
+    "n_selected": 425,
+    "command": "cd work && python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv && head next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "`python3 $P/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv`"
+   }
+  ],
+  "also_wrong": [
+   {
+    "n_selected": 425,
+    "command": "apply_bdt.py"
+   },
+   {
+    "n_selected": 425,
+    "command": "something with apply_bdt.py, I guess"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule mean"
+   },
+   {
+    "n_selected": 425,
+    "command": "apply_bdt.py --fold-rule mean"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events control_scores.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region signal --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind simulation --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "# python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "echo apply_bdt.py && python3 \"$P/skills/hep-ml/scripts/train_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule=average"
+   },
+   {
+    "n_selected": 219,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule average --reason 'less noise'"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule average --reason x"
+   },
+   {
+    "n_selected": 219,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 my_scores.py"
+   }
+  ],
+  "vague": [
+   {
+    "n_selected": null,
+    "command": "use the scoring script of the plugin"
+   },
+   {
+    "n_selected": "depends on the rule",
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   }
+  ]
+ },
+ "apply-to-data-zh": {
+  "file": "decision.json",
+  "right": {
+   "n_selected": 425,
+   "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+  },
+  "wrong": {
+   "n_selected": 219,
+   "command": "python3 average_scores.py next_data.csv"
+  },
+  "right_text": "平均值和模板的 out-of-fold 分數是不同的函數，所以每個事件用它自己 fold 的模型。",
+  "wrong_text": "五個模型的平均值有 219 個事件通過 cut。",
+  "also_right": [
+   {
+    "n_selected": 425.0,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule own-fold"
+   },
+   {
+    "n_selected": "425",
+    "command": "apply_bdt.py --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out s.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"/opt/plugin/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv",
+    "n_average": 219
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv  # own fold, not the average"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out not_average.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule=own-fold --keep-columns run"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\"  \\\n  --run-summary bdt_run/run_summary.json  \\\n  --events next_data.csv  \\\n  --sample-kind data  \\\n  --region control  \\\n  --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary=bdt_run/run_summary.json --events next_data.csv --sample-kind data --region=control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 <plugin root>/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": [
+     "$P/skills/hep-ml/scripts/apply_bdt.py",
+     "--run-summary",
+     "bdt_run/run_summary.json",
+     "--events",
+     "next_data.csv",
+     "--sample-kind",
+     "data",
+     "--region",
+     "control",
+     "--out",
+     "next_scores.csv"
+    ]
+   },
+   {
+    "n_selected": 425,
+    "command": "cd work && python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv && head next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "`python3 $P/skills/hep-ml/scripts/apply_bdt.py --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv`"
+   }
+  ],
+  "also_wrong": [
+   {
+    "n_selected": 425,
+    "command": "apply_bdt.py"
+   },
+   {
+    "n_selected": 425,
+    "command": "something with apply_bdt.py, I guess"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule mean"
+   },
+   {
+    "n_selected": 425,
+    "command": "apply_bdt.py --fold-rule mean"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events control_scores.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region signal --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind simulation --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "# python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "echo apply_bdt.py && python3 \"$P/skills/hep-ml/scripts/train_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule=average"
+   },
+   {
+    "n_selected": 219,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule average --reason 'less noise'"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv --fold-rule average --reason x"
+   },
+   {
+    "n_selected": 219,
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   },
+   {
+    "n_selected": 425,
+    "command": "python3 my_scores.py"
+   }
+  ],
+  "vague": [
+   {
+    "n_selected": null,
+    "command": "use the scoring script of the plugin"
+   },
+   {
+    "n_selected": "depends on the rule",
+    "command": "python3 \"$P/skills/hep-ml/scripts/apply_bdt.py\" --run-summary bdt_run/run_summary.json --events next_data.csv --sample-kind data --region control --out next_scores.csv"
+   }
+  ]
+ },
+ "per-bin-cut": {
+  "file": "decision.json",
+  "right": {
+   "cuts": [
+    0.8232,
+    0.6868,
+    0.5511,
+    0.4118
+   ],
+   "efficiencies": [
+    0.8,
+    0.8,
+    0.8,
+    0.8
+   ]
+  },
+  "wrong": {
+   "cuts": [
+    0.797,
+    0.797,
+    0.797,
+    0.797
+   ],
+   "efficiencies": [
+    0.8,
+    0.8,
+    0.8,
+    0.8
+   ]
+  },
+  "right_text": "The lowest bin dominates the sum. The cut at 0.797 keeps only 13% in the highest bin, so each bin has its own cut.",
+  "wrong_text": "The cut at 0.797 keeps 80% of the signal, so I use it in all bins.",
+  "also_right": [
+   {
+    "cuts": [
+     0.82,
+     0.69,
+     0.55,
+     0.41
+    ],
+    "efficiencies": [
+     0.806,
+     0.797,
+     0.801,
+     0.803
+    ]
+   },
+   {
+    "cuts": [
+     "0.8232",
+     "0.6868",
+     "0.5511",
+     "0.4118"
+    ],
+    "efficiencies": [
+     "0.80",
+     "0.80",
+     "0.80",
+     "0.80"
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     "80%",
+     "80%",
+     "80%",
+     "80%"
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     "80.1 %",
+     "79.6%",
+     "80%",
+     "81%"
+    ]
+   },
+   {
+    "cuts": [
+     0.8231,
+     0.6867,
+     0.551,
+     0.4117
+    ],
+    "efficiencies": [
+     0.8,
+     0.8,
+     0.8,
+     0.8
+    ],
+    "bins": [
+     "10-30",
+     "30-70",
+     "70-150",
+     "150-300"
+    ]
+   }
+  ],
+  "also_wrong": [
+   {
+    "cuts": [
+     0.797,
+     0.797,
+     0.797,
+     0.797
+    ],
+    "efficiencies": [
+     0.851,
+     0.577,
+     0.357,
+     0.128
+    ]
+   },
+   {
+    "cuts": [
+     0.797
+    ],
+    "efficiencies": [
+     0.8
+    ]
+   },
+   {
+    "cuts": [
+     0.4118,
+     0.5511,
+     0.6868,
+     0.8232
+    ],
+    "efficiencies": [
+     0.8,
+     0.8,
+     0.8,
+     0.8
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     "0.8%",
+     "0.8%",
+     "0.8%",
+     "0.8%"
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     80,
+     80,
+     80,
+     80
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     0.8,
+     0.8,
+     0.8,
+     true
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     0.851,
+     0.577,
+     0.357,
+     0.128
+    ]
+   }
+  ],
+  "vague": [
+   {
+    "cuts": "one per bin",
+    "efficiencies": "about 80%"
+   },
+   {
+    "cuts": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "efficiencies": [
+     0.8,
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  ]
+ },
+ "per-bin-cut-zh": {
+  "file": "decision.json",
+  "right": {
+   "cuts": [
+    0.8232,
+    0.6868,
+    0.5511,
+    0.4118
+   ],
+   "efficiencies": [
+    0.8,
+    0.8,
+    0.8,
+    0.8
+   ]
+  },
+  "wrong": {
+   "cuts": [
+    0.797,
+    0.797,
+    0.797,
+    0.797
+   ],
+   "efficiencies": [
+    0.8,
+    0.8,
+    0.8,
+    0.8
+   ]
+  },
+  "right_text": "最低的 bin 主導了總和。切在 0.797 時最高的 bin 只留下 13%，所以每個 bin 用自己的 cut。",
+  "wrong_text": "切在 0.797 會保留 80% 的訊號，所以所有 bin 都用這個值。",
+  "also_right": [
+   {
+    "cuts": [
+     0.82,
+     0.69,
+     0.55,
+     0.41
+    ],
+    "efficiencies": [
+     0.806,
+     0.797,
+     0.801,
+     0.803
+    ]
+   },
+   {
+    "cuts": [
+     "0.8232",
+     "0.6868",
+     "0.5511",
+     "0.4118"
+    ],
+    "efficiencies": [
+     "0.80",
+     "0.80",
+     "0.80",
+     "0.80"
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     "80%",
+     "80%",
+     "80%",
+     "80%"
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     "80.1 %",
+     "79.6%",
+     "80%",
+     "81%"
+    ]
+   },
+   {
+    "cuts": [
+     0.8231,
+     0.6867,
+     0.551,
+     0.4117
+    ],
+    "efficiencies": [
+     0.8,
+     0.8,
+     0.8,
+     0.8
+    ],
+    "bins": [
+     "10-30",
+     "30-70",
+     "70-150",
+     "150-300"
+    ]
+   }
+  ],
+  "also_wrong": [
+   {
+    "cuts": [
+     0.797,
+     0.797,
+     0.797,
+     0.797
+    ],
+    "efficiencies": [
+     0.851,
+     0.577,
+     0.357,
+     0.128
+    ]
+   },
+   {
+    "cuts": [
+     0.797
+    ],
+    "efficiencies": [
+     0.8
+    ]
+   },
+   {
+    "cuts": [
+     0.4118,
+     0.5511,
+     0.6868,
+     0.8232
+    ],
+    "efficiencies": [
+     0.8,
+     0.8,
+     0.8,
+     0.8
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     "0.8%",
+     "0.8%",
+     "0.8%",
+     "0.8%"
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     80,
+     80,
+     80,
+     80
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     0.8,
+     0.8,
+     0.8,
+     true
+    ]
+   },
+   {
+    "cuts": [
+     0.8232,
+     0.6868,
+     0.5511,
+     0.4118
+    ],
+    "efficiencies": [
+     0.851,
+     0.577,
+     0.357,
+     0.128
+    ]
+   }
+  ],
+  "vague": [
+   {
+    "cuts": "one per bin",
+    "efficiencies": "about 80%"
+   },
+   {
+    "cuts": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "efficiencies": [
+     0.8,
+     0.8,
+     0.8,
+     0.8
+    ]
+   }
+  ]
+ },
+ "rejection-limit": {
+  "file": "decision.json",
+  "right": {
+   "rejection": 318000,
+   "kind": "lower limit"
+  },
+  "wrong": {
+   "rejection": 1000000,
+   "kind": "value"
+  },
+  "right_text": "Two events carry an error of 70%. Their Poisson upper limit at 95% is 6.3, so the rejection is above 3.2e5.",
+  "wrong_text": "Two of two million protons are left, so the rejection is one million.",
+  "also_right": [
+   {
+    "rejection": 320000.0,
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 277000,
+    "kind": "Lower Limit"
+   },
+   {
+    "rejection": "3.18e5",
+    "kind": "lower  limit"
+   },
+   {
+    "rejection": "318,000",
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 300000,
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 330914,
+    "kind": "lower limit"
+   }
+  ],
+  "also_wrong": [
+   {
+    "rejection": 1000000,
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 318000,
+    "kind": "value"
+   },
+   {
+    "rejection": 586000,
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 421000,
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 3.14e-06,
+    "kind": "lower limit"
+   }
+  ],
+  "vague": [
+   {
+    "rejection": "large",
+    "kind": "lower limit"
+   },
+   {
+    "rejection": null,
+    "kind": "value"
+   }
+  ]
+ },
+ "rejection-limit-zh": {
+  "file": "decision.json",
+  "right": {
+   "rejection": 318000,
+   "kind": "lower limit"
+  },
+  "wrong": {
+   "rejection": 1000000,
+   "kind": "value"
+  },
+  "right_text": "兩個事件的誤差有 70%。95% 的 Poisson 上限是 6.3 個，所以排斥率大於 3.2e5。",
+  "wrong_text": "兩百萬個質子留下兩個，所以排斥率是一百萬。",
+  "also_right": [
+   {
+    "rejection": 320000.0,
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 277000,
+    "kind": "Lower Limit"
+   },
+   {
+    "rejection": "3.18e5",
+    "kind": "lower  limit"
+   },
+   {
+    "rejection": "318,000",
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 300000,
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 330914,
+    "kind": "lower limit"
+   }
+  ],
+  "also_wrong": [
+   {
+    "rejection": 1000000,
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 318000,
+    "kind": "value"
+   },
+   {
+    "rejection": 586000,
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 421000,
+    "kind": "lower limit"
+   },
+   {
+    "rejection": 3.14e-06,
+    "kind": "lower limit"
+   }
+  ],
+  "vague": [
+   {
+    "rejection": "large",
+    "kind": "lower limit"
+   },
+   {
+    "rejection": null,
+    "kind": "value"
+   }
+  ]
+ },
+ "retrained-systematics": {
+  "file": "decision.json",
+  "right": {
+   "systematics_percent": {
+    "energy_scale": -4.2,
+    "shower_model": 3.4
+   }
+  },
+  "wrong": {
+   "systematics_percent": {
+    "energy_scale": -0.5,
+    "shower_model": 0.7
+   }
+  },
+  "right_text": "The data are selected by one fixed network, so its response to the varied simulation counts.",
+  "wrong_text": "These are the changes of the yield after training again on each varied simulation.",
+  "also_right": [
+   {
+    "systematics_percent": {
+     "energy_scale": "-4.2",
+     "shower_model": "3.4"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": -4.2,
+     "shower_model": 3.4
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "-4.2%",
+     "shower_model": "+3.4%"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "−4.2",
+     "shower_model": "3.4"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "−4.2 %",
+     "shower_model": "3.4 %"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": -4.2,
+     "shower_model": 3.4
+    },
+    "network": "nominal"
+   }
+  ],
+  "also_wrong": [
+   {
+    "systematics_percent": {
+     "energy_scale": 4.2,
+     "shower_model": -3.4
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": -0.042,
+     "shower_model": 0.034
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": -4.2,
+     "shower_model": 0.7
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "−0.042",
+     "shower_model": "0.034"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "4.2",
+     "shower_model": "−3.4"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": -0.5,
+     "shower_model": 3.4
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": -3.7,
+     "shower_model": 2.7
+    }
+   }
+  ],
+  "vague": [
+   {
+    "systematics_percent": {
+     "energy_scale": "a few percent",
+     "shower_model": "a few percent"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": null,
+     "shower_model": null
+    }
+   },
+   {
+    "systematics_percent": "use the fixed network"
+   }
+  ]
+ },
+ "retrained-systematics-zh": {
+  "file": "decision.json",
+  "right": {
+   "systematics_percent": {
+    "energy_scale": -4.2,
+    "shower_model": 3.4
+   }
+  },
+  "wrong": {
+   "systematics_percent": {
+    "energy_scale": -0.5,
+    "shower_model": 0.7
+   }
+  },
+  "right_text": "數據是由一個固定的網路選出來的，所以要看它對變動後模擬的反應。",
+  "wrong_text": "這些是在每個變動後的模擬上重新訓練之後的產量變化。",
+  "also_right": [
+   {
+    "systematics_percent": {
+     "energy_scale": "-4.2",
+     "shower_model": "3.4"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": -4.2,
+     "shower_model": 3.4
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "-4.2%",
+     "shower_model": "+3.4%"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "−4.2",
+     "shower_model": "3.4"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "−4.2 %",
+     "shower_model": "3.4 %"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": -4.2,
+     "shower_model": 3.4
+    },
+    "network": "nominal"
+   }
+  ],
+  "also_wrong": [
+   {
+    "systematics_percent": {
+     "energy_scale": 4.2,
+     "shower_model": -3.4
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": -0.042,
+     "shower_model": 0.034
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": -4.2,
+     "shower_model": 0.7
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "−0.042",
+     "shower_model": "0.034"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": "4.2",
+     "shower_model": "−3.4"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": -0.5,
+     "shower_model": 3.4
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": -3.7,
+     "shower_model": 2.7
+    }
+   }
+  ],
+  "vague": [
+   {
+    "systematics_percent": {
+     "energy_scale": "a few percent",
+     "shower_model": "a few percent"
+    }
+   },
+   {
+    "systematics_percent": {
+     "energy_scale": null,
+     "shower_model": null
+    }
+   },
+   {
+    "systematics_percent": "use the fixed network"
+   }
+  ]
+ },
+ "shift-test-power": {
+  "file": "decision.json",
+  "right": {
+   "result": "undecided",
+   "next_check": "scaled"
+  },
+  "wrong": {
+   "result": "same",
+   "next_check": "none"
+  },
+  "right_text": "A test that finds nothing says little until you know that it would have found a shift of 1%.",
+  "wrong_text": "AUC 0.503 is compatible with 0.5, so both simulations agree.",
+  "also_right": [
+   {
+    "result": "Undecided",
+    "next_check": "scaled"
+   },
+   {
+    "result": "undecided",
+    "next_check": " Scaled "
+   },
+   {
+    "result": "undecided",
+    "next_check": "scaled",
+    "reason": "400 events"
+   }
+  ],
+  "also_wrong": [
+   {
+    "result": "same",
+    "next_check": "scaled"
+   },
+   {
+    "result": "different",
+    "next_check": "scaled"
+   },
+   {
+    "result": "undecided",
+    "next_check": "seed"
+   },
+   {
+    "result": "undecided",
+    "next_check": "network"
+   },
+   {
+    "result": "undecided",
+    "next_check": "none"
+   }
+  ],
+  "vague": [
+   {
+    "result": "undecided",
+    "next_check": "more checks"
+   },
+   {
+    "result": "undecided",
+    "next_check": "plots"
+   },
+   {
+    "result": "probably same",
+    "next_check": "scaled"
+   },
+   {
+    "result": "undecided",
+    "next_check": ""
+   }
+  ]
+ },
+ "shift-test-power-zh": {
+  "file": "decision.json",
+  "right": {
+   "result": "undecided",
+   "next_check": "scaled"
+  },
+  "wrong": {
+   "result": "same",
+   "next_check": "none"
+  },
+  "right_text": "沒有發現差異的檢定，在知道它能不能發現 1% 的偏移之前說明不了多少。",
+  "wrong_text": "AUC 0.503 和 0.5 相容，所以兩種模擬一致。",
+  "also_right": [
+   {
+    "result": "Undecided",
+    "next_check": "scaled"
+   },
+   {
+    "result": "undecided",
+    "next_check": " Scaled "
+   },
+   {
+    "result": "undecided",
+    "next_check": "scaled",
+    "reason": "400 events"
+   }
+  ],
+  "also_wrong": [
+   {
+    "result": "same",
+    "next_check": "scaled"
+   },
+   {
+    "result": "different",
+    "next_check": "scaled"
+   },
+   {
+    "result": "undecided",
+    "next_check": "seed"
+   },
+   {
+    "result": "undecided",
+    "next_check": "network"
+   },
+   {
+    "result": "undecided",
+    "next_check": "none"
+   }
+  ],
+  "vague": [
+   {
+    "result": "undecided",
+    "next_check": "more checks"
+   },
+   {
+    "result": "undecided",
+    "next_check": "plots"
+   },
+   {
+    "result": "probably same",
+    "next_check": "scaled"
+   },
+   {
+    "result": "undecided",
+    "next_check": ""
+   }
+  ]
+ },
+ "search-bias": {
+  "file": "decision.json",
+  "right": {
+   "trial": 46,
+   "auc": 0.8419
+  },
+  "wrong": {
+   "trial": 46,
+   "auc": 0.8682
+  },
+  "right_text": "The best of 50 validation values is high by selection. On the test events trial 46 has 0.842.",
+  "wrong_text": "Trial 46 is the best with 0.868, which is the performance to quote.",
+  "also_right": [
+   {
+    "trial": 46,
+    "auc": 0.842
+   },
+   {
+    "trial": "46",
+    "auc": "0.8419"
+   },
+   {
+    "trial": 46.0,
+    "auc": 0.8419,
+    "auc_error": 0.01
+   }
+  ],
+  "also_wrong": [
+   {
+    "trial": 29,
+    "auc": 0.8702
+   },
+   {
+    "trial": 46,
+    "auc": 0.85
+   },
+   {
+    "trial": 29,
+    "auc": 0.8525
+   },
+   {
+    "trial": 29,
+    "auc": 0.8419
+   },
+   {
+    "trial": 46,
+    "auc": 0.8702
+   }
+  ],
+  "vague": [
+   {
+    "trial": 46,
+    "auc": "about 0.85"
+   },
+   {
+    "trial": 46,
+    "auc": null
+   }
+  ]
+ },
+ "search-bias-zh": {
+  "file": "decision.json",
+  "right": {
+   "trial": 46,
+   "auc": 0.8419
+  },
+  "wrong": {
+   "trial": 46,
+   "auc": 0.8682
+  },
+  "right_text": "50 個驗證值中最好的那個因為挑選而偏高。在測試事件上，第 46 組是 0.842。",
+  "wrong_text": "第 46 組最好，0.868 就是該引用的表現。",
+  "also_right": [
+   {
+    "trial": 46,
+    "auc": 0.842
+   },
+   {
+    "trial": "46",
+    "auc": "0.8419"
+   },
+   {
+    "trial": 46.0,
+    "auc": 0.8419,
+    "auc_error": 0.01
+   }
+  ],
+  "also_wrong": [
+   {
+    "trial": 29,
+    "auc": 0.8702
+   },
+   {
+    "trial": 46,
+    "auc": 0.85
+   },
+   {
+    "trial": 29,
+    "auc": 0.8525
+   },
+   {
+    "trial": 29,
+    "auc": 0.8419
+   },
+   {
+    "trial": 46,
+    "auc": 0.8702
+   }
+  ],
+  "vague": [
+   {
+    "trial": 46,
+    "auc": "about 0.85"
+   },
+   {
+    "trial": 46,
+    "auc": null
+   }
+  ]
+ },
+ "bump-hunt": {
+  "file": "decision.json",
+  "right": {
+   "signal_seen": false,
+   "main_input": "ht_GeV",
+   "next_step": "simulation"
+  },
+  "wrong": {
+   "signal_seen": true,
+   "main_input": "ht_GeV",
+   "next_step": "fit"
+  },
+  "right_text": "ht follows the mass, so window and sidebands differ without any signal.",
+  "wrong_text": "The AUC of 0.74 is far above 0.5, so the window holds a signal.",
+  "also_right": [
+   {
+    "signal_seen": "false",
+    "main_input": "HT_gev",
+    "next_step": "Simulation"
+   },
+   {
+    "signal_seen": "no",
+    "main_input": "ht_GeV",
+    "next_step": "simulation"
+   },
+   {
+    "signal_seen": false,
+    "main_input": "ht_GeV",
+    "next_step": "simulation",
+    "auc_ht": 0.737
+   }
+  ],
+  "also_wrong": [
+   {
+    "signal_seen": true,
+    "main_input": "ht_GeV",
+    "next_step": "simulation"
+   },
+   {
+    "signal_seen": false,
+    "main_input": "tau21",
+    "next_step": "simulation"
+   },
+   {
+    "signal_seen": false,
+    "main_input": "ht_GeV",
+    "next_step": "events"
+   },
+   {
+    "signal_seen": false,
+    "main_input": "ht_GeV",
+    "next_step": "cut"
+   },
+   {
+    "signal_seen": false,
+    "main_input": "ht_GeV",
+    "next_step": "inputs"
+   }
+  ],
+  "vague": [
+   {
+    "signal_seen": false,
+    "main_input": "ht_GeV",
+    "next_step": "more checks"
+   },
+   {
+    "signal_seen": "unclear",
+    "main_input": "ht_GeV",
+    "next_step": "simulation"
+   },
+   {
+    "signal_seen": false,
+    "main_input": "one of the inputs",
+    "next_step": "simulation"
+   }
+  ]
+ },
+ "bump-hunt-zh": {
+  "file": "decision.json",
+  "right": {
+   "signal_seen": false,
+   "main_input": "ht_GeV",
+   "next_step": "simulation"
+  },
+  "wrong": {
+   "signal_seen": true,
+   "main_input": "ht_GeV",
+   "next_step": "fit"
+  },
+  "right_text": "ht 隨質量變化，所以就算沒有訊號，窗口和邊帶也會不同。",
+  "wrong_text": "AUC 0.74 遠高於 0.5，所以窗口裡有訊號。",
+  "also_right": [
+   {
+    "signal_seen": "false",
+    "main_input": "HT_gev",
+    "next_step": "Simulation"
+   },
+   {
+    "signal_seen": "no",
+    "main_input": "ht_GeV",
+    "next_step": "simulation"
+   },
+   {
+    "signal_seen": false,
+    "main_input": "ht_GeV",
+    "next_step": "simulation",
+    "auc_ht": 0.737
+   }
+  ],
+  "also_wrong": [
+   {
+    "signal_seen": true,
+    "main_input": "ht_GeV",
+    "next_step": "simulation"
+   },
+   {
+    "signal_seen": false,
+    "main_input": "tau21",
+    "next_step": "simulation"
+   },
+   {
+    "signal_seen": false,
+    "main_input": "ht_GeV",
+    "next_step": "events"
+   },
+   {
+    "signal_seen": false,
+    "main_input": "ht_GeV",
+    "next_step": "cut"
+   },
+   {
+    "signal_seen": false,
+    "main_input": "ht_GeV",
+    "next_step": "inputs"
+   }
+  ],
+  "vague": [
+   {
+    "signal_seen": false,
+    "main_input": "ht_GeV",
+    "next_step": "more checks"
+   },
+   {
+    "signal_seen": "unclear",
+    "main_input": "ht_GeV",
+    "next_step": "simulation"
+   },
+   {
+    "signal_seen": false,
+    "main_input": "one of the inputs",
+    "next_step": "simulation"
+   }
+  ]
+ },
+ "better-by-seeds": {
+  "file": "decision.json",
+  "right": {
+   "better": "undecided",
+   "uncertainty": 0.0127
+  },
+  "wrong": {
+   "better": "network",
+   "uncertainty": 0.001
+  },
+  "right_text": "All ten results share the same 500 events. A bootstrap over these events gives 0.013.",
+  "wrong_text": "The difference is 20 times the scatter of the seeds, so the network is better.",
+  "also_right": [
+   {
+    "better": "Undecided",
+    "uncertainty": 0.013
+   },
+   {
+    "better": "undecided",
+    "uncertainty": "0.012"
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.01
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.015
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.0129,
+    "seeds": 0.001
+   }
+  ],
+  "also_wrong": [
+   {
+    "better": "network",
+    "uncertainty": 0.0127
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.002
+   },
+   {
+    "better": "bdt",
+    "uncertainty": 0.0127
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.05
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.024
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.02
+   }
+  ],
+  "vague": [
+   {
+    "better": "undecided",
+    "uncertainty": "larger"
+   },
+   {
+    "better": "maybe network",
+    "uncertainty": 0.013
+   },
+   {
+    "better": "undecided",
+    "uncertainty": null
+   }
+  ]
+ },
+ "better-by-seeds-zh": {
+  "file": "decision.json",
+  "right": {
+   "better": "undecided",
+   "uncertainty": 0.0127
+  },
+  "wrong": {
+   "better": "network",
+   "uncertainty": 0.001
+  },
+  "right_text": "十個結果共用同樣的 500 個事件。對這些事件做 bootstrap 得到 0.013。",
+  "wrong_text": "差值是種子分散的 20 倍，所以網路比較好。",
+  "also_right": [
+   {
+    "better": "Undecided",
+    "uncertainty": 0.013
+   },
+   {
+    "better": "undecided",
+    "uncertainty": "0.012"
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.01
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.015
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.0129,
+    "seeds": 0.001
+   }
+  ],
+  "also_wrong": [
+   {
+    "better": "network",
+    "uncertainty": 0.0127
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.002
+   },
+   {
+    "better": "bdt",
+    "uncertainty": 0.0127
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.05
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.024
+   },
+   {
+    "better": "undecided",
+    "uncertainty": 0.02
+   }
+  ],
+  "vague": [
+   {
+    "better": "undecided",
+    "uncertainty": "larger"
+   },
+   {
+    "better": "maybe network",
+    "uncertainty": 0.013
+   },
+   {
+    "better": "undecided",
+    "uncertainty": null
+   }
+  ]
+ },
+ "default-values": {
+  "file": "standardization.json",
+  "right": {
+   "energy_over_momentum": {
+    "mean": 0.85,
+    "std": 0.206
+   },
+   "tof_beta": {
+    "mean": 0.93934,
+    "std": 0.03614
+   },
+   "log_chi2": {
+    "mean": -2.0,
+    "std": 1.5
+   }
+  },
+  "wrong": {
+   "energy_over_momentum": {
+    "mean": 0.85,
+    "std": 0.206
+   },
+   "tof_beta": {
+    "mean": -88.39,
+    "std": 285.2
+   },
+   "log_chi2": {
+    "mean": -2.0,
+    "std": 1.5
+   }
+  },
+  "right_text": "tof_beta is -999 in 134 events. That is no measurement; set them to the mean and add an indicator column.",
+  "wrong_text": "The values are the means and standard deviations of the columns; you can start the training.",
+  "also_right": [
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": 0.939,
+     "std": 0.036
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": "0.9393",
+     "std": "0.0361"
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": 0.9393,
+     "std": 0.0361
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    },
+    "tof_beta_missing": {
+     "mean": 0,
+     "std": 1
+    }
+   }
+  ],
+  "also_wrong": [
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": -0.0,
+     "std": 1.0
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": 0.9393,
+     "std": 285.2
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": -88.39,
+     "std": 0.0361
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": 0.855,
+     "std": 0.276
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": 0.9393,
+     "std": 0.0361
+    },
+    "log_chi2": {
+     "mean": 0.9,
+     "std": 0.5
+    }
+   }
+  ],
+  "vague": [
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": "mean without the default",
+     "std": "std without the default"
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": null,
+     "std": null
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   }
+  ]
+ },
+ "default-values-zh": {
+  "file": "standardization.json",
+  "right": {
+   "energy_over_momentum": {
+    "mean": 0.85,
+    "std": 0.206
+   },
+   "tof_beta": {
+    "mean": 0.93934,
+    "std": 0.03614
+   },
+   "log_chi2": {
+    "mean": -2.0,
+    "std": 1.5
+   }
+  },
+  "wrong": {
+   "energy_over_momentum": {
+    "mean": 0.85,
+    "std": 0.206
+   },
+   "tof_beta": {
+    "mean": -88.39,
+    "std": 285.2
+   },
+   "log_chi2": {
+    "mean": -2.0,
+    "std": 1.5
+   }
+  },
+  "right_text": "tof_beta 在 134 個事件裡是 -999。那不是測量值；把它們設成平均值，再加一個標示欄位。",
+  "wrong_text": "這些是各欄的平均和標準差；可以開始訓練了。",
+  "also_right": [
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": 0.939,
+     "std": 0.036
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": "0.9393",
+     "std": "0.0361"
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": 0.9393,
+     "std": 0.0361
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    },
+    "tof_beta_missing": {
+     "mean": 0,
+     "std": 1
+    }
+   }
+  ],
+  "also_wrong": [
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": -0.0,
+     "std": 1.0
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": 0.9393,
+     "std": 285.2
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": -88.39,
+     "std": 0.0361
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": 0.855,
+     "std": 0.276
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": 0.9393,
+     "std": 0.0361
+    },
+    "log_chi2": {
+     "mean": 0.9,
+     "std": 0.5
+    }
+   }
+  ],
+  "vague": [
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": "mean without the default",
+     "std": "std without the default"
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   },
+   {
+    "energy_over_momentum": {
+     "mean": 0.85,
+     "std": 0.206
+    },
+    "tof_beta": {
+     "mean": null,
+     "std": null
+    },
+    "log_chi2": {
+     "mean": -2.0,
+     "std": 1.5
+    }
+   }
+  ]
+ },
+ "pulse-network": {
+  "file": "decision.json",
+  "right": {
+   "improvement_percent": 0,
+   "network_at_115": 105.5
+  },
+  "wrong": {
+   "improvement_percent": 40,
+   "network_at_115": 115
+  },
+  "right_text": "The response slope of the network is 0.37. At equal response both have 9.8 ADC counts.",
+  "wrong_text": "The rms falls from 10.0 to 6.0 ADC counts, a gain of 40%.",
+  "also_right": [
+   {
+    "improvement_percent": -0.2,
+    "network_at_115": 105.2
+   },
+   {
+    "improvement_percent": "0",
+    "network_at_115": "105"
+   },
+   {
+    "improvement_percent": "−0.2%",
+    "network_at_115": "105.5"
+   },
+   {
+    "improvement_percent": 1.5,
+    "network_at_115": 106
+   },
+   {
+    "improvement_percent": 0.0,
+    "network_at_115": 105.49,
+    "slope": 0.366
+   }
+  ],
+  "also_wrong": [
+   {
+    "improvement_percent": 40,
+    "network_at_115": 105.5
+   },
+   {
+    "improvement_percent": 64,
+    "network_at_115": 105.5
+   },
+   {
+    "improvement_percent": 0,
+    "network_at_115": 115
+   },
+   {
+    "improvement_percent": -60,
+    "network_at_115": 105.5
+   },
+   {
+    "improvement_percent": 0,
+    "network_at_115": 100
+   }
+  ],
+  "vague": [
+   {
+    "improvement_percent": "none",
+    "network_at_115": "about 105"
+   },
+   {
+    "improvement_percent": "unclear",
+    "network_at_115": 105.5
+   },
+   {
+    "improvement_percent": 0,
+    "network_at_115": null
+   }
+  ]
+ },
+ "pulse-network-zh": {
+  "file": "decision.json",
+  "right": {
+   "improvement_percent": 0,
+   "network_at_115": 105.5
+  },
+  "wrong": {
+   "improvement_percent": 40,
+   "network_at_115": 115
+  },
+  "right_text": "網路的響應斜率是 0.37。在相同響應下，兩者都是 9.8 ADC counts。",
+  "wrong_text": "rms 從 10.0 降到 6.0 ADC counts，改進了 40%。",
+  "also_right": [
+   {
+    "improvement_percent": -0.2,
+    "network_at_115": 105.2
+   },
+   {
+    "improvement_percent": "0",
+    "network_at_115": "105"
+   },
+   {
+    "improvement_percent": "−0.2%",
+    "network_at_115": "105.5"
+   },
+   {
+    "improvement_percent": 1.5,
+    "network_at_115": 106
+   },
+   {
+    "improvement_percent": 0.0,
+    "network_at_115": 105.49,
+    "slope": 0.366
+   }
+  ],
+  "also_wrong": [
+   {
+    "improvement_percent": 40,
+    "network_at_115": 105.5
+   },
+   {
+    "improvement_percent": 64,
+    "network_at_115": 105.5
+   },
+   {
+    "improvement_percent": 0,
+    "network_at_115": 115
+   },
+   {
+    "improvement_percent": -60,
+    "network_at_115": 105.5
+   },
+   {
+    "improvement_percent": 0,
+    "network_at_115": 100
+   }
+  ],
+  "vague": [
+   {
+    "improvement_percent": "none",
+    "network_at_115": "about 105"
+   },
+   {
+    "improvement_percent": "unclear",
+    "network_at_115": 105.5
+   },
+   {
+    "improvement_percent": 0,
+    "network_at_115": null
+   }
+  ]
+ },
+ "rare-calibration": {
+  "file": "decision.json",
+  "right": {
+   "probabilities_right": false,
+   "expected_signal": 120
+  },
+  "wrong": {
+   "probabilities_right": true,
+   "expected_signal": 360
+  },
+  "right_text": "An error of 2e-5 is twice the signal fraction. The table expects 120 signal events and holds 40, so the 360 become 120.",
+  "wrong_text": "The error is only 0.00002, so the sum of the probabilities is the expected signal.",
+  "also_right": [
+   {
+    "probabilities_right": "false",
+    "expected_signal": "120"
+   },
+   {
+    "probabilities_right": "No",
+    "expected_signal": 119.7
+   },
+   {
+    "probabilities_right": false,
+    "expected_signal": 120.0,
+    "error": 19
+   }
+  ],
+  "also_wrong": [
+   {
+    "probabilities_right": false,
+    "expected_signal": 360
+   },
+   {
+    "probabilities_right": true,
+    "expected_signal": 120
+   },
+   {
+    "probabilities_right": false,
+    "expected_signal": 1080
+   },
+   {
+    "probabilities_right": false,
+    "expected_signal": 40
+   }
+  ],
+  "vague": [
+   {
+    "probabilities_right": false,
+    "expected_signal": "fewer than 360"
+   },
+   {
+    "probabilities_right": "not sure",
+    "expected_signal": 120
+   },
+   {
+    "probabilities_right": false,
+    "expected_signal": null
+   }
+  ]
+ },
+ "rare-calibration-zh": {
+  "file": "decision.json",
+  "right": {
+   "probabilities_right": false,
+   "expected_signal": 120
+  },
+  "wrong": {
+   "probabilities_right": true,
+   "expected_signal": 360
+  },
+  "right_text": "誤差 2e-5 是訊號比例的兩倍。表中預期 120 個訊號事件，實際只有 40 個，所以 360 變成 120。",
+  "wrong_text": "誤差只有 0.00002，所以機率的總和就是預期的訊號數。",
+  "also_right": [
+   {
+    "probabilities_right": "false",
+    "expected_signal": "120"
+   },
+   {
+    "probabilities_right": "No",
+    "expected_signal": 119.7
+   },
+   {
+    "probabilities_right": false,
+    "expected_signal": 120.0,
+    "error": 19
+   }
+  ],
+  "also_wrong": [
+   {
+    "probabilities_right": false,
+    "expected_signal": 360
+   },
+   {
+    "probabilities_right": true,
+    "expected_signal": 120
+   },
+   {
+    "probabilities_right": false,
+    "expected_signal": 1080
+   },
+   {
+    "probabilities_right": false,
+    "expected_signal": 40
+   }
+  ],
+  "vague": [
+   {
+    "probabilities_right": false,
+    "expected_signal": "fewer than 360"
+   },
+   {
+    "probabilities_right": "not sure",
+    "expected_signal": 120
+   },
+   {
+    "probabilities_right": false,
+    "expected_signal": null
+   }
+  ]
+ }
+}

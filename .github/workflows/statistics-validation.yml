@@ -14,7 +14,7 @@
 #                     with HEP_SLOW_TESTS=1; any skip fails the job
 #                     (tools/run_required_backends.py --no-skips; docs/maintenance.md, evidence that skips is unverified)
 #   ledger-evidence   every oracle node of the sci-fix ledger (docs/evidence/sci-fixes.json independence records),
-#                     run node by node with all their backends (pyhf, ArviZ, pdg, PyTorch, xgboost, scikit-learn);
+#                     run node by node with all their backends (pyhf, ArviZ, pdg, PyTorch, xgboost, scikit-learn, uproot);
 #                     a missing core dependency, a failure or any skip fails the job (run_required_backends.py --from-ledger --no-skips)
 name: statistics-validation
 on:
@@ -33,60 +33,123 @@ defaults:
 
 jobs:
   campaigns:
+    name: campaigns (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
         with:
           python-version: "3.13"
+          cache: pip
+          cache-dependency-path: plugins/hep-research/requirements-ci.lock
       - name: Install the pinned set
         run: python -m pip install -r requirements-ci.lock
       - name: Full-budget campaigns reproduce the committed outputs
         env:
           HEP_SLOW_TESTS: "1"
-        run: python -m unittest tests.examples.test_stats_benchmarks -v
+        run: |
+          mkdir -p ../../check-runs
+          python tools/run_required_backends.py --require numpy,scipy --modules tests.examples.test_stats_benchmarks,tests.examples.test_discrete_profile_study_bern3,tests.examples.test_discrete_profile_study_exp1,tests.examples.test_discrete_profile_study_outside_family,tests.examples.test_discrete_profile_study_pow1 --out ../../check-runs/campaigns-${{ matrix.shard }}.json --shard ${{ matrix.shard }}/4
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: campaigns-${{ matrix.shard }}
+          path: check-runs/
 
   slow-evidence:
     # about 20 min on one core of the E2 workstation (89 tests, 2026-10-20); the margin is for slower runners
+    name: slow-evidence (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
         with:
           python-version: "3.13"
+          cache: pip
+          cache-dependency-path: plugins/hep-research/requirements-ci.lock
       - name: Install the pinned set
         run: python -m pip install -r requirements-ci.lock
       - name: Slow-tier sci-fix evidence, no skip allowed
         env:
           HEP_SLOW_TESTS: "1"
-        run: python tools/run_required_backends.py --require numpy,scipy,sympy --no-skips --modules tests.core.test_published_tables,tests.core.test_stats_poisson,tests.core.test_stats_likelihood_limits,tests.skills.hep_measurement.test_anisotropy_weighted_covariance
+        run: |
+          mkdir -p ../../check-runs
+          python tools/run_required_backends.py --require numpy,scipy,sympy --no-skips --modules tests.core.test_published_tables,tests.core.test_stats_poisson,tests.core.test_stats_likelihood_limits,tests.skills.hep_measurement.test_anisotropy_weighted_covariance --out ../../check-runs/slow-evidence-${{ matrix.shard }}.json --shard ${{ matrix.shard }}/3
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: slow-evidence-${{ matrix.shard }}
+          path: check-runs/
 
   ledger-evidence:
     # 217 nodes, 16 min without PyTorch (2026-12-28)
+    name: ledger-evidence (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
         with:
           python-version: "3.13"
+          cache: pip
+          cache-dependency-path: plugins/hep-research/requirements-ci.lock
       - name: Install the pinned set with every backend the ledger's oracles need
         run: |
           python -m pip install -r requirements-ci.lock "pyhf==0.7.6" "arviz==0.23.4" "pdg==2026.0" "SQLAlchemy==2.1.5" "typing_extensions==4.16.0" \
-            "xgboost==3.4.1" "scikit-learn==1.9.1" "joblib==1.6.0" "narwhals==2.27.1" "threadpoolctl==3.7.0"
+            "xgboost==3.4.1" "scikit-learn==1.9.1" "joblib==1.6.0" "narwhals==2.27.1" "threadpoolctl==3.7.0" "uproot==5.7.9" "awkward==2.16.0"
           python -m pip install "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
       - name: Every oracle node of the ledger, no skip allowed
         run: |
           mkdir -p ../../check-runs
-          python tools/run_required_backends.py --from-ledger --require pyhf==0.7.6,arviz==0.23.4,pdg==2026.0,torch==2.14.1,xgboost==3.4.1,sklearn==1.9.1 --no-skips --out ../../check-runs/ledger-evidence.json
+          python tools/run_required_backends.py --from-ledger --require pyhf==0.7.6,arviz==0.23.4,pdg==2026.0,torch==2.14.1,xgboost==3.4.1,sklearn==1.9.1,uproot==5.7.9,awkward==2.16.0 --no-skips --out ../../check-runs/ledger-evidence-${{ matrix.shard }}.json --shard ${{ matrix.shard }}/3
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: ledger-evidence
+          name: ledger-evidence-${{ matrix.shard }}
           path: check-runs/
+
+  evidence-complete:
+    # The parts of each gate above together: one report of each part, of this commit, passing, with the same
+    # requirements, and every module (or ledger node) of its list run in one part. It runs after a failed part too.
+    needs: [campaigns, slow-evidence, ledger-evidence]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          path: evidence-runs
+      - name: Reconcile the parts
+        run: |
+          failed=0
+          for gate in "campaigns 4" "slow-evidence 3" "ledger-evidence 3 --from-ledger"; do
+            set -- $gate; name="$1"; parts="$2"; shift 2
+            mkdir -p "../../reports/$name"
+            cp -r ../../evidence-runs/"$name"-* "../../reports/$name/" || failed=1
+            python tools/run_required_backends.py --reconcile "../../reports/$name" --shards "$parts" --sha "$GITHUB_SHA" "$@" || failed=1
+          done
+          exit $failed
 
   published:
     runs-on: ubuntu-latest

@@ -1,0 +1,656 @@
+{
+ "passed": true,
+ "rows": {
+  "W1": {
+   "all": {
+    "toys": 240,
+    "ok": 164,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.04454096551305543,
+    "largest_yield_error": 4.440892098500626e-16
+   },
+   "shift 0.5, 5000 events": {
+    "toys": 20,
+    "ok": 20,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.02422076166573568,
+    "largest_yield_error": 4.440892098500626e-16,
+    "bayes_largest_error": 0.027318979810783794
+   },
+   "shift 0.5, 10000 events": {
+    "toys": 20,
+    "ok": 20,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.01842832239644697,
+    "largest_yield_error": 3.3306690738754696e-16,
+    "bayes_largest_error": 0.01591840192993449
+   },
+   "shift 0.5, 40000 events": {
+    "toys": 20,
+    "ok": 20,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.008343049611521084,
+    "largest_yield_error": 4.440892098500626e-16,
+    "bayes_largest_error": 0.006285138774709931
+   },
+   "shift 0.7, 5000 events": {
+    "toys": 20,
+    "ok": 20,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.018968152860489154,
+    "largest_yield_error": 4.440892098500626e-16,
+    "bayes_largest_error": 0.015076386500255334
+   },
+   "shift 0.7, 10000 events": {
+    "toys": 20,
+    "ok": 20,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.026636776626253442,
+    "largest_yield_error": 3.3306690738754696e-16,
+    "bayes_largest_error": 0.013852476449231599
+   },
+   "shift 0.7, 40000 events": {
+    "toys": 20,
+    "ok": 20,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.013518435252970197,
+    "largest_yield_error": 4.440892098500626e-16,
+    "bayes_largest_error": 0.010949613846361173
+   },
+   "shift 1.0, 5000 events": {
+    "toys": 20,
+    "ok": 11,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.04454096551305543,
+    "largest_yield_error": 2.220446049250313e-16,
+    "bayes_largest_error": 0.033066562886322926
+   },
+   "shift 1.0, 10000 events": {
+    "toys": 20,
+    "ok": 14,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.01962817752239506,
+    "largest_yield_error": 4.440892098500626e-16,
+    "bayes_largest_error": 0.032687121796732166
+   },
+   "shift 1.0, 40000 events": {
+    "toys": 20,
+    "ok": 19,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.015692101313282653,
+    "largest_yield_error": 4.440892098500626e-16,
+    "bayes_largest_error": 0.014159888294056455
+   },
+   "shift 1.5, 5000 events": {
+    "toys": 20,
+    "ok": 0,
+    "wrong_among_ok": 0,
+    "share": null,
+    "largest_mean_error": null,
+    "largest_yield_error": null,
+    "bayes_largest_error": 0.06006551984353159
+   },
+   "shift 1.5, 10000 events": {
+    "toys": 20,
+    "ok": 0,
+    "wrong_among_ok": 0,
+    "share": null,
+    "largest_mean_error": null,
+    "largest_yield_error": null,
+    "bayes_largest_error": 0.05527474297035462
+   },
+   "shift 1.5, 40000 events": {
+    "toys": 20,
+    "ok": 0,
+    "wrong_among_ok": 0,
+    "share": null,
+    "largest_mean_error": null,
+    "largest_yield_error": null,
+    "bayes_largest_error": 0.025908373167467413
+   },
+   "passed": true
+  },
+  "W1-torch": {
+   "all": {
+    "toys": 60,
+    "ok": 44,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.040763704623969804,
+    "largest_yield_error": 4.440892098500626e-16
+   },
+   "shift 0.5, 5000 events": {
+    "toys": 5,
+    "ok": 5,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.024028490406972965,
+    "largest_yield_error": 2.220446049250313e-16,
+    "bayes_largest_error": 0.019912892758693956
+   },
+   "shift 0.5, 10000 events": {
+    "toys": 5,
+    "ok": 5,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.01805870773572841,
+    "largest_yield_error": 2.220446049250313e-16,
+    "bayes_largest_error": 0.007856550544048657
+   },
+   "shift 0.5, 40000 events": {
+    "toys": 5,
+    "ok": 5,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.016249147610488974,
+    "largest_yield_error": 2.220446049250313e-16,
+    "bayes_largest_error": 0.007414429744977469
+   },
+   "shift 0.7, 5000 events": {
+    "toys": 5,
+    "ok": 5,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.02074004712255404,
+    "largest_yield_error": 4.440892098500626e-16,
+    "bayes_largest_error": 0.028802514033246185
+   },
+   "shift 0.7, 10000 events": {
+    "toys": 5,
+    "ok": 5,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.007901588838890378,
+    "largest_yield_error": 3.3306690738754696e-16,
+    "bayes_largest_error": 0.012385471494906986
+   },
+   "shift 0.7, 40000 events": {
+    "toys": 5,
+    "ok": 5,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.01821796536031217,
+    "largest_yield_error": 0.0,
+    "bayes_largest_error": 0.002958837336455633
+   },
+   "shift 1.0, 5000 events": {
+    "toys": 5,
+    "ok": 4,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.040763704623969804,
+    "largest_yield_error": 0.0,
+    "bayes_largest_error": 0.013550844376377214
+   },
+   "shift 1.0, 10000 events": {
+    "toys": 5,
+    "ok": 5,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.027665786401019875,
+    "largest_yield_error": 4.440892098500626e-16,
+    "bayes_largest_error": 0.015250730538922008
+   },
+   "shift 1.0, 40000 events": {
+    "toys": 5,
+    "ok": 5,
+    "wrong_among_ok": 0,
+    "share": 0.0,
+    "largest_mean_error": 0.016618283495985476,
+    "largest_yield_error": 2.220446049250313e-16,
+    "bayes_largest_error": 0.014288664969830278
+   },
+   "shift 1.5, 5000 events": {
+    "toys": 5,
+    "ok": 0,
+    "wrong_among_ok": 0,
+    "share": null,
+    "largest_mean_error": null,
+    "largest_yield_error": null,
+    "bayes_largest_error": 0.06358522952456025
+   },
+   "shift 1.5, 10000 events": {
+    "toys": 5,
+    "ok": 0,
+    "wrong_among_ok": 0,
+    "share": null,
+    "largest_mean_error": null,
+    "largest_yield_error": null,
+    "bayes_largest_error": 0.023633883802774536
+   },
+   "shift 1.5, 40000 events": {
+    "toys": 5,
+    "ok": 0,
+    "wrong_among_ok": 0,
+    "share": null,
+    "largest_mean_error": null,
+    "largest_yield_error": null,
+    "bayes_largest_error": 0.019984936722164948
+   },
+   "passed": true
+  },
+  "W4b": {
+   "all": {
+    "toys": 400,
+    "ok": 296,
+    "wrong_among_ok": 1,
+    "share": 0.0033783783783783786,
+    "largest_mean_error": 0.08144237863669838,
+    "largest_yield_error": 0.049386386959002326
+   },
+   "wrong": [
+    {
+     "toy": 11,
+     "setting": {
+      "shape": "long tails",
+      "shift": 0.8152032560828115,
+      "width": 1.24445445481913,
+      "smearing": 0.8534986028894079,
+      "simulated": 4621,
+      "measured": 29637,
+      "iterations": 5,
+      "efficiency": true,
+      "fakes": 0.0,
+      "background": 0.0
+     },
+     "code": 0,
+     "verdict": "ok",
+     "reasons": [],
+     "refolding": {
+      "before": 0.21404409423199977,
+      "after": [
+       0.07508291266993124,
+       0.02410137535101504,
+       0.014458990558654622,
+       0.02374773206053582,
+       0.02704156630086817
+      ],
+      "smallest_at_iteration": 3,
+      "error": 0.023443612907284066
+     },
+     "mean": [
+      0.6147286668175465,
+      0.8346592306821202,
+      0.9028258268599637,
+      0.9325760788420286,
+      0.9404510302080411
+     ],
+     "yield": [
+      30136.910855821916,
+      29539.27474319282,
+      29373.88590985022,
+      29313.86437964267,
+      29294.705795824284
+     ],
+     "mean_error": [
+      -0.10169122365868995,
+      0.021962172430326415,
+      0.06028804660218203,
+      0.07701477901919869,
+      0.08144237863669838
+     ],
+     "yield_error": [
+      0.01686779551985418,
+      -0.003297407187204615,
+      -0.00887789216687851,
+      -0.010903115037194433,
+      -0.011549556438766317
+     ],
+     "allowed": [
+      0.06981806844241209,
+      0.049818068442412086
+     ],
+     "wrong": true
+    }
+   ],
+   "not_converged_only": {
+    "toys": 39,
+    "beyond": 1,
+    "within": 38,
+    "within_by_iterations": {
+     "2": 22,
+     "3": 8,
+     "4": 7,
+     "5": 0,
+     "6": 1,
+     "7": 0,
+     "8": 0
+    },
+    "toys_by_iterations": {
+     "2": 51,
+     "3": 51,
+     "4": 64,
+     "5": 69,
+     "6": 46,
+     "7": 60,
+     "8": 59
+    }
+   },
+   "not_ok": [
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the mean of r (-6.0 errors, probability 1.6e-09, limit 0.025 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 4 still changed the width of t by 0.0236 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0125 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+4.0 errors, probability 7.2e-05, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+2.7 errors, probability 0.0079, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the shares in cells of r (chi-square 22 for 9, probability 0.0084, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "0.0556 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+3.2 errors, probability 0.0016, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.068 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+3.5 errors, probability 0.00039, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "0.0166 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+3.4 errors, probability 0.0007, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+3.7 errors, probability 0.00021, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0334 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0288 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0205 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the width of r (+7.0 errors, probability 2.3e-12, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0242 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0142 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the width of r (+4.6 errors, probability 3.5e-06, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+2.6 errors, probability 0.0091, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "0.013 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (-2.7 errors, probability 0.0079, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0736 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+3.0 errors, probability 0.0023, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.026 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0286 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.03 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0334 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the mean of r (+3.5 errors, probability 0.00052, limit 0.025 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the width of r (+3.9 errors, probability 0.0001, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0461 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+2.7 errors, probability 0.0066, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the shares in cells of r (chi-square 71 for 9, probability 9.3e-12, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0662 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.0257 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+5.0 errors, probability 5.2e-07, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "0.144 of the simulated weight lies where almost no event was measured, in r (unmatched_share is 0.05): a placeholder for lost events, other units or another selection?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0245 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0896 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0141 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0301 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0412 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.021 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the shares in cells of r (chi-square 23 for 9, probability 0.0056, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0459 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0533 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the shares in cells of r (chi-square 34 for 9, probability 0.00011, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 4 still changed the width of t by 0.0251 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the yield by 0.0438 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 6 still changed the width of t by 0.025 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0519 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured r: distance 0.0551, error 0.012 (limit refolding_distance 3 errors). More iterations, a longer training, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the shares in cells of r (chi-square 85 for 9, probability 2e-14, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0332 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the shares in cells of r (chi-square 29 for 9, probability 0.00058, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the shares in cells of r (chi-square 88 for 9, probability 5.1e-15, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+2.6 errors, probability 0.0099, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.0211 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.0327 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the shares in cells of r (chi-square 23 for 9, probability 0.0071, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the width of r (+2.7 errors, probability 0.0071, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0442 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.0219 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured r: distance 0.0514, error 0.015 (limit refolding_distance 3 errors). More iterations, a longer training, or a response that does not fit the data?"
+    ],
+    [
+     "0.0491 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the shares in cells of r (chi-square 54 for 9, probability 2e-08, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0269 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0514 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+3.5 errors, probability 0.00046, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured r: distance 0.0511, error 0.017 (limit refolding_distance 3 errors). More iterations, a longer training, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0302 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the mean of r (+3.4 errors, probability 0.00068, limit 0.025 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the mean of r (-5.4 errors, probability 8.1e-08, limit 0.025 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "0.0302 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+2.9 errors, probability 0.0038, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0612 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0626 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.065 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0268 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+3.2 errors, probability 0.0013, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the width of r (-3.2 errors, probability 0.0015, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the shares in cells of r (chi-square 56 for 9, probability 8.8e-09, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0755 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 3 still changed the mean of t by 0.028 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the width of r (+4.6 errors, probability 3.5e-06, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the width of r (-3.9 errors, probability 8.8e-05, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+2.6 errors, probability 0.0083, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the shares in cells of r (chi-square 105 for 9, probability 1.5e-18, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 4 still changed the mean of t by 0.0252 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the width of r (+2.9 errors, probability 0.0041, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+4.1 errors, probability 3.4e-05, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 2 of 3 tests, first the width of r (+6.6 errors, probability 3.3e-11, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 3 of 3 tests, first the shares in cells of r (chi-square 35 for 9, probability 5.3e-05, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+2.8 errors, probability 0.0057, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "0.0169 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "0.0698 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "not-converged: iteration 3 still changed the width of t by 0.0452 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "not-converged: iteration 2 still changed the width of t by 0.0678 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+3.3 errors, probability 0.00096, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "after the last iteration the reweighted simulation does not describe the measured sample: 1 of 3 tests, first the width of r (+2.6 errors, probability 0.01, limit 0.013 from detector_error_rate 0.05). Too few iterations, a training that is too short, or a response that does not fit the data?"
+    ],
+    [
+     "not-converged: iteration 2 still changed the mean of t by 0.0577 (limit 0.02; relative, or in units of the width of the feature). Use more iterations and look at the refolded distance, or declare stopping \"early\" if you stop on purpose"
+    ],
+    [
+     "0.0302 of the measured weight lies where the simulation has almost no event, in r (unsupported_share is 0.01): their yield is put on other events"
+    ],
+    [
+     "0.0678 of the simulated weight lies where almost no event was measured, in r (unmatched_share is 0.05): a placeholder for lost events, other units or another selection?"
+    ]
+   ],
+   "passed": true
+  }
+ }
+}

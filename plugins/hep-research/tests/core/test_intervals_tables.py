@@ -2,7 +2,8 @@
 core/stats/intervals.py (exact single-count Neyman construction, R8 feldman-cousins ordering, POI step 0.001, upper
 ends made non-increasing in b as in the paper's Sec. IV.A): every end within 0.01 (hep-statistics INF-1 acceptance;
 the same fixture as tests/core/test_published_tables.py, tests/core/fixtures/fc1998_tables.json). A few entries are
-checked in the fast tier; the full tables are the slow tier (HEP_SLOW_TESTS=1).
+checked in the fast tier; the full tables are the slow tier (HEP_SLOW_TESTS=1), Table IV here and Table VI in
+tests/core/test_intervals_tables_cl95.py, so that CI can run them at the same time.
 """
 import json
 import os
@@ -26,13 +27,26 @@ def interval(n, b, cl):
     return iv.exact_count_interval(sel, n, 1.0, b, cl, 0.001, True)
 
 
-class FeldmanCousinsTablesGeneralEngine(unittest.TestCase):
+class TableCheck:
     def check(self, table, n, b):
         tab = next(t for t in FC if t["table"] == table)
         lo, hi, _ = tab["rows"][str(n)][tab["b"].index(b)]
         r = interval(n, b, tab["cl"])
         self.assertAlmostEqual(r["lower"], lo, delta=TOL, msg=(table, n, b))
         self.assertAlmostEqual(r["upper"], hi, delta=TOL, msg=(table, n, b))
+
+    def check_table(self, table):
+        tab = next(t for t in FC if t["table"] == table)
+        self.assertEqual((len(tab["rows"]), sorted({len(r) for r in tab["rows"].values()})), (21, [len(tab["b"])]))
+        for n in tab["rows"]:
+            for b in tab["b"]:
+                with self.subTest(table=table, n=n, b=b):
+                    self.check(table, int(n), b)
+
+
+class FeldmanCousinsTablesGeneralEngine(TableCheck, unittest.TestCase):
+    def test_the_fixture_has_the_two_tables(self):
+        self.assertEqual([t["table"] for t in FC], ["IV", "VI"])
 
     def test_monotone_entries(self):
         # entries the monotone-in-b construction lengthens (the plain construction misses them by more than 0.01)
@@ -41,12 +55,8 @@ class FeldmanCousinsTablesGeneralEngine(unittest.TestCase):
                 self.check(table, n, b)
 
     @unittest.skipUnless(SLOW, "slow: set HEP_SLOW_TESTS=1")
-    def test_full_tables(self):
-        for tab in FC:
-            for n in tab["rows"]:
-                for b in tab["b"]:
-                    with self.subTest(table=tab["table"], n=n, b=b):
-                        self.check(tab["table"], int(n), b)
+    def test_full_table_cl90(self):
+        self.check_table("IV")
 
 
 if __name__ == "__main__":

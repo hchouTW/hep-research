@@ -1,0 +1,94 @@
+{
+ "task": "classification",
+ "features": [
+  "pt",
+  "eta"
+ ],
+ "units": {
+  "pt": "GeV",
+  "eta": ""
+ },
+ "labels": [
+  "background",
+  "signal"
+ ],
+ "model": {
+  "type": "MLPClassifier",
+  "input_dim": 3,
+  "hidden_dim": 4,
+  "num_classes": 1,
+  "dropout": 0.0
+ },
+ "preprocessing": [
+  {
+   "step": "missing-values",
+   "features": {
+    "eta": [
+     -999.0
+    ]
+   },
+   "fill": {
+    "eta": 0.1
+   },
+   "indicators": [
+    "eta"
+   ]
+  },
+  {
+   "step": "standardize",
+   "features": [
+    "pt",
+    "eta"
+   ],
+   "mean": [
+    40.0,
+    0.1
+   ],
+   "std": [
+    8.0,
+    1.2
+   ]
+  }
+ ],
+ "training_domain": {
+  "min": [
+   10.0,
+   -2.5
+  ],
+  "max": [
+   90.0,
+   2.5
+  ],
+  "fit_on": "train",
+  "quantile": 0.999,
+  "method": "box-only",
+  "model": null,
+  "range_role": "the only check"
+ },
+ "weights": {
+  "training": {
+   "source": "column:weight",
+   "negative_weight_treatment": "signed"
+  },
+  "evaluation": {
+   "source": "column:weight",
+   "treatment": "signed, unmodified"
+  }
+ },
+ "seeds": {
+  "torch": 1,
+  "numpy": 1,
+  "python": 1
+ },
+ "precision": "fp32",
+ "grouping_key": "run",
+ "split_manifest": "splits.json",
+ "split_manifest_sha256": "sha256:c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+ "inputs": {
+  "kind": "table"
+ },
+ "domain_features": [
+  "pt",
+  "eta"
+ ]
+}

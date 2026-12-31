@@ -1,8 +1,11 @@
 """Packaging-scan rules (tools/check_packaging.py): the local-hostname rule still catches hostnames and no longer
 flags the Claude Code file names CLAUDE.local.md and settings.local.json, which the independent review host notes
 must name (maintainer decision 2026-10-21); the private-path rule still catches Claude session folders."""
+import base64
 import importlib.util
 import json
+import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -36,6 +39,49 @@ class PrivatePathRuleTests(unittest.TestCase):
         for text in ("<tmp>/claude-<uid>/<project-slug>/*/scratchpad", "<claude-config>/projects/<project-slug>/*/tool-results"):
             self.assertIsNone(CP.PRIVATE.search(text), text)
             self.assertIsNone(CP.RESTRICTED.search(text), text)
+
+
+class TextRuleTests(unittest.TestCase):
+    """A text is searched only for the alternatives whose literals it holds; the match must be that of the joined pattern."""
+
+    # one text per alternative, in the order of the rule; the parts are joined at run time (see above)
+    PLANTED = {"PRIVATE": (("/ho", "me/ab/"), ("/Us", "ers/a.b/"), ("C:\\\\Us", "ers\\\\"), ("/mnt/pro", "ject-files"), ("/tmp/cl", "aude"),
+                           (".cla", "ude/projects/")),
+               "SECRET": (("BEGIN RSA PRIV", "ATE KEY"), ("gh", "p_" + 10 * "a1"), ("sk-a", "nt-" + 5 * "b-"), ("AK", "IA" + 8 * "A1"),
+                          ("api", "_key = 'abcdefgh'")),
+               "RESTRICTED": (("/e", "os/"), ("/a", "fs/"), ("/cvm", "fs/ams"), ("lxp", "lus7"), ("/Us", "ers/"), ("-Us", "ers-"),
+                              ("/tm", "p/abc1/"), ("hitr", "onhub"), ("mac.lo", "cal"), ("AMSCh", "ain"), ("AMSEv", "entR"),
+                              ("AMSDa", "taDir"), ("vd", "ev"), ("ISS", ".B12")),
+               "LEGACY": (("agen", "tic_ai-skills"), ("3e99", "5a4"), (".leg", "acy/"), ("lega", "cy_id"), ("ported", " from"),
+                          ("migrated", " routing"), ("lega", "cy `a-b spec"), ("migra", "tion map"), ("ams-ana", "lysis"),
+                          ("fetch_", "legacy"))}
+
+    def test_every_alternative_is_found_through_its_literals(self):
+        for name, planted in self.PLANTED.items():
+            rule = getattr(CP, name)
+            self.assertEqual(len(planted), len(rule.alternatives), f"{name}: plant one text per alternative")
+            joined = re.compile(rule.pattern, re.I if rule.ignore_case else 0)
+            texts = ["".join(parts) for parts in planted]
+            for text, (_, alone) in zip(texts, rule.alternatives):
+                self.assertTrue(alone.search(text), (name, text))
+            spelled = [t for text in texts for t in (text, text.upper(), text.lower())]
+            pairs = [f"{a} {b}\n" for a in spelled for b in texts]
+            for text in [*spelled, *pairs, "", "nothing here"]:
+                got, expected = rule.search(text), joined.search(text)
+                self.assertEqual(got and (got.span(), got.group(0)), expected and (expected.span(), expected.group(0)), text)
+
+    def test_the_other_literals_of_an_alternative(self):
+        for text in ("api" + "-key: 'abcdefgh'", "API" + "KEY=\"abcdefgh\"", "tok" + "en : 'abcdefgh'", "pass" + "word='abcdefgh'"):
+            self.assertTrue(CP.SECRET.search(text), text)
+        for text in ("migrated" + " from", "migration" + "-map"):
+            self.assertTrue(CP.LEGACY.search(text), text)
+
+    def test_letters_outside_ascii_that_count_as_ascii(self):
+        """re.IGNORECASE takes some other characters for ASCII letters: FOLDED holds all of them."""
+        others = "".join(map(chr, (*range(128, 0xD800), *range(0xE000, 0x110000))))
+        self.assertEqual(set(re.findall("[a-z]", others, re.I)), set(CP.TextRule.FOLDED.findall(others)))
+        self.assertTrue(CP.SECRET.search("pa\u017f" + "sword = 'abcdefgh'"))
+        self.assertTrue(CP.LEGACY.search("m\u0131gration" + " map"))
 
 
 def scan(files: dict[str, str | bytes]) -> list[dict]:
@@ -107,6 +153,82 @@ class PlaceholderEmailTests(unittest.TestCase):
                 self.assertEqual(scan({"docs/probe.md": f"contact {addr}\n"}), [])
         self.assertTrue(scan({"docs/probe.md": "bob" + "@" + "notexample.com\n"}))
 
+
+
+def root_file(node=bytes(6), sub_node=bytes(6), title=b"", big=False, hole=0, shift=0):
+    """The records of a ROOT file with a top directory and one folder in it, laid out as in the TFile and TDirectory documentation.
+    hole: zero bytes before the folder, as uproot leaves them; shift: error of the place that the folder gives for itself."""
+    seek = "q" if big else "i"
+
+    def uuid(host):
+        return b"\0\1" + b"\1" * 10 + host
+
+    def record(kind, payload, name=b"", at=0):
+        head = struct.calcsize(f">ihiIhh{seek}{seek}") + 3 + len(kind) + len(name) + len(title)
+        return struct.pack(f">ihiIhh{seek}{seek}", head + len(payload), 1004 if big else 4, len(payload), 0, head, 1, at, 0) \
+            + bytes([len(kind)]) + kind + bytes([len(name)]) + name + bytes([len(title)]) + title + payload, head
+
+    def directory(host):
+        return struct.pack(f">hIIii{seek}{seek}{seek}", 1005 if big else 5, 0, 0, 0, 0, 0, 0, 0) + uuid(host)
+    top, name_length = record(b"TFile", b"\1f\0" + directory(node))
+    gap = struct.pack(">i", -20) + bytes(16 + hole)
+    folder = record(b"TDirectoryFile", directory(sub_node), b"d", 100 + len(top) + len(gap) + shift)[0]
+    end = 100 + len(top) + len(gap) + len(folder)
+    version = 1063210 if big else 63210
+    header = b"root" + struct.pack(f">ii{seek}{seek}iiiBi{seek}i", version, 100, end, 0, 0, 0, name_length + 3, 4, 101, 0, 0) + uuid(node)
+    return header.ljust(100, b"\0") + top + gap + folder
+
+
+class RootUuidRuleTests(unittest.TestCase):
+    """ROOT writes the network address of the machine into its UUIDs. The planted address is from TEST-NET-1 (RFC 5737)."""
+    HOST = bytes([1, 2, 0, 192, 0xbe, 0xef])
+
+    def places(self, name, content):
+        return [f["detail"] for f in scan({name: content}) if f["rule"] == "host-in-uuid"]
+
+    def test_a_host_part_is_found_in_every_place(self):
+        for big in (False, True):
+            with self.subTest(big=big):
+                self.assertEqual(self.places("tests/a.root", root_file(big=big)), [])
+                found = self.places("tests/a.root", root_file(self.HOST, big=big))
+                self.assertEqual([where.split(",")[0] for where in found], ["file header", "directory"])
+                self.assertEqual([where.split(",")[0] for where in self.places("tests/a.root", root_file(sub_node=self.HOST, big=big))], ["directory"])
+        text = b"01010101-0101-11f0-8101-010200c0" + b"beef"
+        self.assertRegex(self.places("tests/a.root", root_file(title=text))[0], "^text, byte")
+        self.assertTrue(self.places("tests/a.dat2", root_file(self.HOST)))      # by its first bytes, whatever its name
+
+    def test_a_root_file_in_base64_is_decoded(self):
+        for node, count in ((bytes(6), 0), (self.HOST, 2)):
+            self.assertEqual(len(self.places("tests/a.root.b64", base64.encodebytes(root_file(node)))), count)
+        self.assertEqual(len(self.places("tests/a.txt", "cm9vd" + "A" * 12)), 1)       # cut off in the middle
+        fixtures = ROOT / "tests" / "skills" / "hep_ml" / "fixtures"
+        found = sorted(fixtures.glob("*.root.b64"))
+        self.assertTrue(found)
+        for path in found:
+            self.assertEqual(CP.root_uuid_hosts(base64.b64decode(path.read_text(encoding="utf-8"))), [], path.name)
+
+    def test_a_file_that_cannot_be_followed_is_reported(self):
+        good = root_file()
+        for content in (good[:60], good[:100] + bytes(len(good) - 100), good[:-10], b"text"):
+            self.assertTrue(self.places("tests/a.root", content), len(content))
+
+    def test_zero_bytes_between_records_are_passed_over(self):
+        for big in (False, True):
+            for hole in (4, 5, 6, 7, 979):
+                with self.subTest(big=big, hole=hole):
+                    self.assertEqual(self.places("tests/a.root", root_file(big=big, hole=hole)), [])
+                    found = self.places("tests/a.root", root_file(sub_node=self.HOST, big=big, hole=hole))
+                    self.assertEqual([where.split(",")[0] for where in found], ["directory"])
+                    lost = self.places("tests/a.root", root_file(big=big, hole=hole, shift=1))
+                    self.assertRegex(lost[0], "no record directly behind the zero bytes")
+
+    def test_the_root_file_of_the_repository(self):
+        path = ROOT / "tests" / "skills" / "hep_ml" / "fixtures" / "root_tree_entries" / "trees.root"
+        content = path.read_bytes()
+        self.assertEqual(CP.root_uuid_hosts(content), [])
+        for place in (57, 198):     # the two copies that ROOT wrote
+            planted = content[:place] + self.HOST + content[place + 6:]
+            self.assertEqual(len(CP.root_uuid_hosts(planted)), 1, place)
 
 
 class AppleDoubleRuleTests(unittest.TestCase):

@@ -45,6 +45,8 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXP
     os.environ.setdefault(_v, "1")
 
 PLUGIN = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(PLUGIN))
+from tests._script_worker import PerThread, map_with_workers  # noqa: E402
 SCRIPT = PLUGIN / "skills" / "hep-detector" / "scripts" / "momentum_scale_fit.py"
 PROPAGATE = PLUGIN / "skills" / "hep-detector" / "scripts" / "propagate_scale_distortion.py"
 TIMEOUT = 120
@@ -54,14 +56,32 @@ TOL = ["--scale-tolerance", "1e-4", "--sagitta-tolerance", "0.05", "--threshold-
 ETA4 = [-2.4, -1.2, 0.0, 1.2, 2.4]
 
 
+_here = PerThread()  # .worker: the process that run() uses in this thread, within over_toys()
+
+
 def run(*args, timeout=TIMEOUT):
-    res = subprocess.run([sys.executable, "-I", str(SCRIPT), *map(str, args)], capture_output=True, text=True,
-                         timeout=timeout, cwd=str(PLUGIN))
+    worker = getattr(_here, "worker", None)
+    res = worker.run(args, timeout) if worker else subprocess.run(
+        [sys.executable, "-I", str(SCRIPT), *map(str, args)], capture_output=True, text=True, timeout=timeout, cwd=str(PLUGIN))
     try:
         payload = json.loads(res.stdout)
     except ValueError:
         payload = None
     return res, payload
+
+
+def over_toys(case, toy, n):
+    """[toy(k) for k in range(n)] with run() in four processes that stay, because a toy is mostly start-up otherwise. The
+    first and the last toy are repeated with a process of their own: the same exit code, stdout and stderr."""
+    def in_worker(worker, k):
+        _here.worker = worker
+        return toy(k)
+
+    results = map_with_workers(in_worker, range(n), SCRIPT, cwd=str(PLUGIN))
+    for k in (0, n - 1):
+        (kept, _), (alone, _) = results[k], toy(k)
+        case.assertEqual((kept.returncode, kept.stdout, kept.stderr), (alone.returncode, alone.stdout, alone.stderr), k)
+    return results
 
 
 def leg_pt_equal(e1, e2):
@@ -239,11 +259,14 @@ class ResonanceControls(_TempDirCase):
         rng = random.Random(2024)
         pulls_s, pulls_d = [], []
         n = 40
-        for k in range(n):
+        kappas = [sum(truth) / 4 + rng.gauss(0.0, 0.05) for _ in range(n)]
+
+        def toy(k):
             f = pairs_csv(self.work_dir / f"toy{k}.csv", make_pairs(2000, 1000 + k, s=1e-3, deltas=truth, edges=ETA4))
-            kappa = sum(truth) / 4 + rng.gauss(0.0, 0.05)
-            res, out = run("resonance", f, "--reference-mass", MZ, "--mass-source", "test", "--eta-edges", *ETA4,
-                           *TOL, "--sagitta-constraint", repr(kappa), "0.05", "toy", "--peak-offset", "0", "toy")
+            return run("resonance", f, "--reference-mass", MZ, "--mass-source", "test", "--eta-edges", *ETA4,
+                       *TOL, "--sagitta-constraint", repr(kappas[k]), "0.05", "toy", "--peak-offset", "0", "toy")
+
+        for res, out in over_toys(self, toy, n):
             self.assertEqual(res.returncode, 0, res.stdout[-800:])
             s, d = param(out, "s"), param(out, "delta[1]")
             pulls_s.append((s["value"] - 1e-3) / s["uncertainty"])
@@ -424,8 +447,7 @@ class CosmicsControls(_TempDirCase):
             d = muons_csv(self.work_dir / f"toy{k}.csv", cosmic_rows(2000, 3000 + k, kappa=0.2))
             return run("cosmics", d, "--template", tmpl, "--edges", *EDGES, "--kappa-grid", *grid(0.2, step=0.01, n=25))
 
-        with ThreadPoolExecutor(max_workers=4) as pool:  # four subprocesses at a time: the wait is mostly start-up
-            results = list(pool.map(toy, range(n)))
+        results = over_toys(self, toy, n)
         pulls = []
         for res, out in results:
             self.assertEqual(res.returncode, 0, res.stdout[-800:])
@@ -603,8 +625,7 @@ class CosmicsGridStep(_TempDirCase):
             d = muons_csv(self.work_dir / f"toy{k}.csv", cosmic_rows(2000, 3000 + k, kappa=0.2))
             return self.fit(d, tmpl, grid(0.2))  # step 0.05/TeV
 
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            results = list(pool.map(toy, range(n)))
+        results = over_toys(self, toy, n)
         pulls = []
         for res, out in results:
             self.assertEqual(res.returncode, 0, res.stdout[-800:])
@@ -986,8 +1007,7 @@ class CosmicsTemplateSteps(_TempDirCase):
             t = muons_csv(self.work_dir / f"t{k}.csv", cosmic_rows(20000, 5000 + k))
             return self.fit(d, t, grid(0.2, step=0.01, n=25))
 
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            results = list(pool.map(toy, range(n)))
+        results = over_toys(self, toy, n)
         pulls, refused = [], 0
         for res, out in results:
             p = out["parabola"]
@@ -1070,8 +1090,7 @@ class CosmicsTemplateSteps(_TempDirCase):
             t = self.weighted_csv(f"t{k}.csv", [(q, pt, rw.uniform(0.5, 1.5)) for q, pt in cosmic_rows(20000, 5000 + k)])
             return self.fit(d, t, grid(0.2, step=0.01, n=25))
 
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            results = list(pool.map(toy, range(n)))
+        results = over_toys(self, toy, n)
         pulls, refused = [], 0
         for res, out in results:
             p = out["parabola"]
@@ -1295,8 +1314,7 @@ class CosmicsTemplateSteps(_TempDirCase):
                                 0.002)
             return self.fit(d, t, grid(0.2, step=0.01, n=25))
 
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            results = list(pool.map(toy, range(n)))
+        results = over_toys(self, toy, n)
         pulls, refused = [], 0
         for res, out in results:
             p = out["parabola"]

@@ -1,0 +1,87 @@
+{
+ "commit": "717af2ae9f7aefdc1d1207c466e32204655f184b",
+ "reviewer": "reviewer-s1-1",
+ "worker": "worker-s1",
+ "critical": 0,
+ "major": 3,
+ "minor": 8,
+ "findings": [
+  {
+   "severity": "major",
+   "title": "I7 cannot describe a set model, although D1 (writer) and D2 (reader) build on it in parallel",
+   "where": "plugins/hep-research/docs/dev/hep-ml/interfaces.md:248,268-275; plugins/hep-research/tests/skills/hep_ml/interface_checks.py:420",
+   "reproduction": "probe2.py: metadata with inputs.kind=sets and a second standardize step for particle_features (or a step of another name) is refused: 'each at most once'; standardize must name exactly the event-level features. domain_features=['whatever_undefined'] is accepted: names have no definition from which D2 could compute them. Input order (particles, mask, event features), mask polarity and storage, and model output shape are not stated (the present PFN/ParT-lite return [N], predict/classification_loss need [N,C]: IndexError). Fixture and tests hold only a table; the only 'sets' test is a broken variant.",
+   "fix": "Define preprocessing of particle features (step or key), a closed list of summary features with formulas, input order, mask True=real particle, output [N,C]; accept it in metadata_problems; add a sets fixture and test."
+  },
+  {
+   "severity": "major",
+   "title": "I3 forbids the comparison that WP-L exists for",
+   "where": "plugins/hep-research/docs/dev/hep-ml/interfaces.md:188",
+   "reproduction": "'Two scored samples may be compared ... only if model_hash, calibration and fold_rule are equal.' Lane L is a declared consumer and compares a floating-point model with its quantized emulation, which have different model hashes (inference.py --external-scores hashes the model file). WP-L also takes files 'from any tool chain', but the sidecar with model_hash is mandatory and the interface gives no rule for a file without it.",
+   "fix": "Limit the rule to one template set (WP-E); for L say that the hashes may differ, that ids must match, and what applies without a sidecar."
+  },
+  {
+   "severity": "major",
+   "title": "table_reader lets a damaged .npz escape as zipfile.BadZipFile instead of TableError",
+   "where": "plugins/hep-research/skills/hep-ml/assets/table_reader.py:122,135; plugins/hep-research/docs/dev/hep-ml/interfaces.md:122",
+   "reproduction": "probe1.py: a truncated .npz, one with a bad CRC and a file 'PK\\x03\\x04garbage' each raise zipfile.BadZipFile (neither OSError nor ValueError). Every consumer that catches TableError as I1 says ends with a traceback and exit 1 instead of 2 (G8).",
+   "fix": "Catch zipfile.BadZipFile (and zlib.error) in both places; test a truncated and a corrupted archive."
+  },
+  {
+   "severity": "minor",
+   "title": "'-0' and '-0.0' as text: fold_rules gives form text, key '-0'; lane A gives integer, key '0'",
+   "where": "plugins/hep-research/skills/hep-ml/assets/fold_rules.py:43",
+   "reproduction": "probe1.py fuzz, 20,000 cases: the only class of difference; composite keys then get another fold, and S2 replaces A's code by this module",
+   "fix": "Agree on one rule with lane A before S2"
+  },
+  {
+   "severity": "minor",
+   "title": "fold_rule has no field for the fallback of unknown groups with method manifest",
+   "where": "plugins/hep-research/docs/dev/hep-ml/interfaces.md (I3 fold_rule)",
+   "reproduction": "WP-C item 2: 'Hash of the event key mod K, recorded'",
+   "fix": "Add an optional field"
+  },
+  {
+   "severity": "minor",
+   "title": "No salt is defined for the validation-part order when the manifest has no assignment",
+   "where": "plugins/hep-research/docs/dev/hep-ml/interfaces.md (I2 rest)",
+   "reproduction": "WP-B item 5 orders groups by the salted hash; folds.salt is null there and group_hash refuses null",
+   "fix": "Add an optional recorded salt"
+  },
+  {
+   "severity": "minor",
+   "title": "No stated route for a protected column (DisCo) or for several inputs in batch_loader",
+   "where": "plugins/hep-research/skills/hep-ml/assets/training_loop.py:108; plugins/hep-research/docs/dev/hep-ml/interfaces.md:248",
+   "reproduction": "probe2.py: a column packed into targets works with n_classes=None and raises IndexError with n_classes=2; batch_loader((x, mask), ...) raises TypeError. Hand-made batches work; D1 owns the file",
+   "fix": "State the route in I7"
+  },
+  {
+   "severity": "minor",
+   "title": "predict fails on zero rows",
+   "where": "plugins/hep-research/skills/hep-ml/assets/training_loop.py:209",
+   "reproduction": "probe2.py: torch.cat of an empty list, while the reader yields a chunk for an empty table",
+   "fix": "Return an empty array"
+  },
+  {
+   "severity": "minor",
+   "title": "dtype='int64' in read_table passes through float",
+   "where": "plugins/hep-research/skills/hep-ml/assets/table_reader.py:107",
+   "reproduction": "probe1.py: 9007199254740993 becomes ...992 and 1.7 becomes 1, no message",
+   "fix": "Refuse non-float dtypes"
+  },
+  {
+   "severity": "minor",
+   "title": "A blank line in a one-column CSV drops a row silently",
+   "where": "plugins/hep-research/skills/hep-ml/assets/table_reader.py:89",
+   "reproduction": "probe1.py: 'g/A/(blank)/B' gives 2 rows; the docstring says blank lines are no rows",
+   "fix": "Refuse it for one column"
+  },
+  {
+   "severity": "minor",
+   "title": "I1 does not say how null ids of Parquet come back",
+   "where": "plugins/hep-research/docs/dev/hep-ml/interfaces.md (I1)",
+   "reproduction": "Integer columns with nulls become float in common conversions, against 'never through float'",
+   "fix": "State it for O1"
+  }
+ ]
+}

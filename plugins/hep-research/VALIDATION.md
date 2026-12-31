@@ -12744,3 +12744,516 @@ spent: the 21 cases of other skills closest to the new wording, two passes, 42 o
 Not checked: the other routing cases with the new description; that the time limit reached on GitHub came from such a seed (its seed was not recorded).
 
 Passing checks show software consistency, not physical validity.
+
+## BDT-ROOT-ENTRIES-BEYOND-TREE (2026-12-30, E6): sci-fix, train_bdt.py 0.99.1, entries that branches hold beyond the tree
+
+Parent `1037b7776` (its `train_bdt.py` is that of 0.99.1), fix `547f31e74`, released in 0.99.2. This record closes what the release checks of 0.99.2 and 0.100.0 left open: 0.100.0 has the fix, but was released without the record, which was not signed then, by a recorded decision of the maintainer. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_the_rows_are_those_that_root_reads` | independent-implementation (ROOT 6.32.10, frozen values) | fail (AssertionError: 90 != 60) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_every_number_of_entries_of_the_tree` | exhaustive | fail (AssertionError in 22 of 23 cases: the run has all 40 events; with 40 entries in the tree there is nothing beyond it) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_entries_beyond_the_tree_change_nothing` | invariant | fail (AssertionError: the two scores.csv differ) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_tree_entries.py::TreeEntries::test_a_longer_label_alone` | behavioral | fail (AssertionError: 2 != 0; the run stops with "row ids must be unique") | pass | no | E6 |
+
+- negative control `test_the_file_holds_further_entries`: a branch read by itself, as 0.99.1 did, gives 90 entries for a tree with 60, and ROOT counts them, too; it passes on both commits and is no parent record
+- mutant (revert), each branch gives all the entries it holds: killed by 4 test(s)
+- mutant (other), one entry fewer than the tree has: killed by 3 test(s)
+- mutant (other), the entries of the shortest branch instead of those of the tree: killed by 3 test(s)
+- mutant (other), the later reader of the script (`assets/table_reader.py`) takes the entries of the longest branch: killed by 3 test(s)
+
+The first three mutants were run on the fix commit, the last one on the present code, where the five tests pass as well.
+The exhaustive test was first written for 12 to 40 entries. With 12 to 17 the run is refused or learns nothing, on the fix commit, too, because three folds with a validation part need more
+events; the range therefore starts at 18.
+A larger file that ROOT wrote (600 entries in the tree, 900 in each branch, signal and background exchanged in one feature of the further ones): the parent trained on 900 rows with exit 0
+and gave a weighted AUC of 0.7276; the fix commit and the present code used 600 rows and gave 0.6729. That file is not in the repository.
+Not run: the scikit-learn backend, trees with arrays or split objects, and ROOT in CI.
+
+Passing checks show software consistency, not physical validity.
+
+## NETWORK-SCORING-PRECISION (2026-12-30, E6): sci-fix, train_classifier.py and inference.py, precision of the scores
+
+Parent `08a4bd18b`, fix `673c8c2e2`; the test file of the fix was copied into the parent tree. SYNTHETIC data only, CPU only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_both_files_hold_the_double_precision_scores` | independent-implementation | fail (AssertionError: 0.00155 not less than 2e-06 : test_scores.csv) | pass | no | E6 |
+| `tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_events_above_it` | exhaustive | fail (AssertionError: 1011 != 0 : test_scores.csv: 1011 of 1999 cuts pass other events) | pass | no | E6 |
+| `tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_every_cut_passes_the_same_events` | invariant or behavioral | fail (AssertionError: other events pass) | pass | no | E6 |
+| `tests/skills/hep_ml/test_training_pipeline.py::ScoringPrecisionTests::test_regression_and_its_unit` | invariant or behavioral | fail (AssertionError: 0.067 not less than 0.0001) | pass | no | E6 |
+
+- mutant (revert), scores in the precision of the training steps: killed by 5 test(s)
+- mutant (other), inference.py ignores the recorded precision: killed by 1 test(s)
+- mutant (other), a checkpoint without the record counts as scored in fp32: killed by 1 test(s)
+- mutant (other), no warning for another precision: killed by 2 test(s)
+- mutant (other), a run selected in bf16 is resumed: killed by 1 test(s)
+
+Toy, once, not in CI: 48,000 events, three Gaussian features, 2 epochs. In bf16 the 12,000 test events had 1,385 distinct scores; at the three recorded
+cuts the summary gave the signal efficiencies 0.2970, 0.5003 and 0.6982, `inference.py` 0.2948, 0.4978 and 0.6970. After the fix both files are equal. The
+same training in fp32 before and after the fix: score files byte-identical, weights and training log equal.
+
+Cuts fixed on bf16 scores and applied to fp32 scores of the same 400,000 new events per class (seed 20268001; script and result in
+`docs/dev/hep-ml/lanes/fix-8/`): signal efficiency lower by 1.37%, 0.88%, 0.77%, 0.50%, 0.14% and 0.01% of its value at 0.05, 0.2, 0.3, 0.5, 0.7 and 0.9;
+background 4,010 instead of 4,039 events at 0.01, 393 instead of 405 at 0.001, 40 and 40 at 0.0001. One training, so no spread is given.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
+## EXTERNAL-SCORES-ID-SPELLING (2026-12-30, E6): sci-fix, inference.py --external-scores, leakage check
+
+Parent `673c8c2e2`, fix `57de9b0dd`; the test file of the fix was copied into the parent tree. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_every_spelling_of_every_part` | exhaustive | fail (AssertionError: 12 of 15 manifests with a wrong count) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExternalScores::test_folds_in_another_spelling_and_ids_with_case` | invariant or behavioral | fail (AssertionError: (0, 3) != (0, 0)) | pass | no | E6 |
+
+- mutant (revert), ids compared as stored: killed by 2 test(s)
+- mutant (other), the case rule of the manifest is ignored: killed by 1 test(s)
+- mutant (other), folds compared as text: killed by 1 test(s)
+- mutant (other), ids of a manifest without a case rule are merged: killed by 1 test(s)
+
+Follow-up `fba4cae7d`: the first form of the fix merged ids that differ in case only when the manifest had no case rule, and refused honest scores
+(`test_ids_that_differ_in_case_only`).
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
+## BDT-EXPORT-ROUNDS-AFTER-BEST (2026-12-30, E6): sci-fix, export_bdt.py, rounds after the best one
+
+Parent `0f7232bf6`, fix `e4c1a01b5`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_every_best_round_against_a_model_trained_for_that_long` | exhaustive | fail (AssertionError: np.float32(0.26147333) not less than 1e-06 : 0) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_against_the_scikit_learn_interface_of_xgboost` | independent-implementation | fail (AssertionError: np.float32(0.213112) not less than 1e-06 : 0) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_stopped_run_is_exported_with_the_trees_of_its_scores` | behavioral, with negative control | fail (AssertionError: np.float64(0.16453814506530762) not less than 1e-06 : (0, 'json')) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_the_converters_get_the_shortened_model` | behavioral | fail (AssertionError: 15 != 5 : ('stopped', 'onnx')) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_a_best_round_that_does_not_fit_is_refused` | behavioral | fail (AssertionError: 0 != 2) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::ExportedRounds::test_an_export_exported_again_is_unchanged` | invariant | error (KeyError: 'rounds'; the output field is new) | pass | no | E6 |
+
+- mutant (revert), every round of the file is exported: killed by 5 test(s)
+- mutant (other), one round too few: killed by 5 test(s)
+- mutant (other), a best round beyond the last one is not refused: killed by 1 test(s)
+- mutant (other), the TMVA converter gets the source file: killed by 1 test(s)
+- mutant (other), a linear model is shortened: killed by 1 test(s)
+
+Not run: the exported ONNX and TMVA files against the scores of the run. onnxmltools, onnxruntime and ROOT were not installed; the two tests are skipped without them.
+The run and `apply_bdt.py` always used the rounds up to the best one; their outputs did not change.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
+Passing checks show software consistency, not physical validity.
+
+## SURROGATE-DOMAIN-UNITS (2026-12-30, E6): sci-fix, domain check, units of the features
+
+Parent `8f7be1e66`, fix `fcbd38a3a`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_distance_against_scipy_with_one_feature_in_small_units` | independent-implementation | fail (AssertionError: 3.244783 != np.float64(5.358207609199711) within 2e-06 delta (np.float64(2.1134246091997113) difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_the_broken_relation_is_seen_in_every_unit` | check | fail (AssertionError: Lists differ: ['inside', 'inside', 'inside', 'inside', 'inside', 'inside'] != ['outside', 'outside', 'outside', 'outside', 'outside', ) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_two_change_nothing` | check | fail (AssertionError: Items in the first set but not the second:) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_powers_of_ten_change_no_status` | check | fail (AssertionError: Lists differ: ['ins[192 chars]e', 'inside', 'inside', 'inside', 'inside', 'i[1392 chars]ide'] != ['ins[192 chars]e', 'outside', 'insid) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_a_constant_is_judged_by_its_own_size` | check | fail (AssertionError: Lists differ: ['charge', 'time'] != ['charge']) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::UnitsOfTheFeatures::test_dropped_directions_are_named` | check | fail (AssertionError: 5 != 2) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_an_energy_in_small_units_hides_no_other_feature` | check | fail (AssertionError: Lists differ: ['0',[392 chars]0', '1', '0', '0', '0', '0', '0', '0', '0', '0[5552 chars] '0'] != ['0',[392 chars]0', '0', '0', '0', '0) | pass | no | E6 |
+
+- mutant (revert), axes in the units of the table: killed by 7 test(s)
+- mutant (revert), a constant is judged against 1: killed by 4 test(s)
+- mutant (other), the spread of very small values vanishes: killed by 1 test(s)
+- mutant (other), residuals in the units of the table: killed by 2 test(s)
+- mutant (other), no warning for a relation: killed by 2 test(s)
+- mutant (other), an older record says nothing about dropped directions: killed by 2 test(s)
+
+Present in the script since 2f919b667 (0.6.17), in the trainer and inference.py since 7011baaf8 (0.10.0), which took the method over from the script with ML-DOMAIN. For features of similar spread the verdicts are those of 0.99.1 and the distances agree within 1e-9 (test_features_of_similar_spread_keep_their_distances, passes on the parent). The tests of old records and of the new warnings call a new method and are errors on the parent; they are no evidence here. bdt_records.fit_domain_model (domain models of train_bdt.py) has axes of its own and was right. Advisory SFA-2026-217.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
+Passing checks show software consistency, not physical validity.
+
+## BEST-OF-N-LOWER-IS-BETTER (2026-12-30, E6): sci-fix, compare_model_runs.py, best of n
+
+Parent `fcbd38a3a`, fix `fbe07aaa1`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_every_pair_of_short_score_lists` | exhaustive | fail (AssertionError: Lists differ: [((0, 0), (0, 1)), ((0, 0), (0, 2)), ((0, [104065 chars] 2))] != []) | pass | no | E6 |
+| `tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_against_numpy` | independent-implementation | fail (AssertionError: -3.6317608655282765 != np.float64(-2.0428247237809716) within 1e-12 delta (np.float64(1.588936141747305) difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_a_score_and_its_negative_give_the_same_answer` | check | fail (AssertionError: 0.7478276634315603 != -0.08754074024179115 within 1e-12 delta (0.8353684036733514 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_compare_model_runs_direction.py::BestOfNTests::test_the_advice_of_the_script` | check | fail (AssertionError: 3.8 != 0) | pass | no | E6 |
+
+- mutant (revert), best of n from the largest scores: killed by 4 test(s)
+- mutant (other), best of n from the smallest scores always: killed by 4 test(s)
+
+Present since the script exists (351029c0b, 0.3.0). Verdict, interval, p-value and the other fields did not use this number. The direction higher is better is the negative control: its values are unchanged. Advisory SFA-2026-218.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
+Passing checks show software consistency, not physical validity.
+
+## STUDENT-T-QUANTILE-RANGE (2026-12-30, E6): sci-fix, compare_model_runs.py, intervals at high levels
+
+Parent `fbe07aaa1`, fix `ffdda4f5e`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_far_tails_against_scipy` | independent-implementation | fail (AssertionError: np.float64(0.31415927569437063) != 1.0 within 1e-08 delta (np.float64(0.6858407243056294) difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_against_the_integral_of_the_density` | symbolic | fail (AssertionError: 6.36619560161188 != 1.0 within 1e-07 delta (5.36619560161188 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_beyond_1000` | check | fail (AssertionError: 0.15707963397140057 != 1.0 within 1e-08 delta (0.8429203660285994 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_student_t_quantile_scales_like_its_tail` | check | fail (AssertionError: 0.01 != 1.0 within 0.001 delta (0.99 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_interval_of_two_seeds_at_a_high_level` | check | fail (AssertionError: 0.15707963397140062 != 1.0 within 1e-08 delta (0.8429203660285993 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_audit_small_corrections.py::SmallSeedComparisonTests::test_a_level_that_a_float_cannot_hold_is_refused` | check | fail (AssertionError: ValueError not raised) | pass | no | E6 |
+
+- mutant (revert), the quantile ends at 1000: killed by 5 test(s)
+- mutant (other), the far quantile without its sign: killed by 1 test(s)
+- mutant (other), a tail that a float cannot hold is taken: killed by 1 test(s)
+
+Present since fd637dcc8 (0.10.0), the fix ML-SMALL-C10, which brought this quantile. Reached with one degree of freedom (two pairs) and a level above 0.99936, with two (three pairs) above 0.999999, with three above 0.9999999978 and with four above 0.999999999994, and with fractional degrees of freedom between them in an unpaired comparison. Inside the old range a tail below 1e-7 changes the last digits: by at most 1.1e-5 of the value on a grid of 1 to 60 degrees of freedom and tails down to 1.05e-12. On a grid of 11,182 quantiles inside the old range and with tails above 1e-7 the values are the same bit by bit (15 degrees of freedom from 1 to 10,000). Advisory SFA-2026-221.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
+Passing checks show software consistency, not physical validity.
+
+## BDT-MARKER-SINGLE-PRECISION (2026-12-30, E6): sci-fix, train_bdt.py, markers in single precision
+
+Parent `a5cc302a1`, fix `3c52b34bb`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_marker_with_one_decimal` | exhaustive | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-06 f4 Mismatched elements: 275 / 600 (45.8%)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_markers_against_the_missing_argument_of_xgboost` | independent-implementation | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-06 -999.1 Mismatched elements: 404 / 600 (67.3%)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_precision_of_the_column_does_not_matter` | check | fail (AssertionError: Lists differ: [0.46455809473991394, 0.41829830408096313, 0[12008 chars]0002] != [0.5543962121009827, 0.4763195812702179, 0.5[11989 cha) | pass | no | E6 |
+
+- mutant (revert), only the marker as written: killed by 3 test(s)
+- mutant (other), the neighbours of a marker count as missing: killed by 1 test(s)
+
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1. Markers that single precision holds exactly (-999, -1) and double columns were right. The follow-up moved the rule into the shared reader. VALIDATION and this entry were added after the fix. Advisory SFA-2026-219.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
+Passing checks show software consistency, not physical validity.
+
+## BDT-MARKER-LIST-IGNORED (2026-12-30, E6): sci-fix, train_bdt.py, missing_values that is no map
+
+Parent `e645a5782`, fix `b1670f20e`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_missing_values_of_every_other_kind_is_refused` | exhaustive | fail (AssertionError: 0 != 2; status ok) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_no_run_scores_a_listed_marker_as_a_number` | independent-implementation | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-06) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_number_that_marks_a_missing_value_does_not_matter` | check | fail (AssertionError: Lists differ: [0.3479166328907013, 0.38207879662513733, 0.8[12003 chars]4197] != [0.38305604457855225, 0.5144897699356079, 0.7[12013 c) | pass | no | E6 |
+
+- mutant (revert), missing_values that is no map is ignored: killed by 3 test(s)
+
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1 for a list and a text. A number, true or false ended with a traceback there. Advisory SFA-2026-219.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
+Passing checks show software consistency, not physical validity.
+
+## BDT-PARQUET-PART-TYPES (2026-12-30, E6): sci-fix, train_bdt.py, Parquet parts of different types
+
+Parent `ef6355e9c`, fix `dd6595a06`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_pair_of_number_types` | exhaustive | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-06) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_stored_values` | independent-implementation | fail (AssertionError: 0 != 2; status ok) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_order_of_the_parts_does_not_matter` | check | fail (AssertionError: Not equal to tolerance rtol=0, atol=1e-05 ('f2', 'f8') Mismatched elements: 600 / 600 (100%)) | pass | no | E6 |
+
+- mutant (revert), parts are cast to the first type: killed by 3 test(s)
+- mutant (other), a wider floating-point part is taken: killed by 3 test(s)
+- mutant (other), an integer part is cast to half precision: killed by 1 test(s)
+
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1: with a first part in half precision, a feature near 1000 and a separation of 0.2, the AUC went from 0.997 to 0.560 with status ok. The follow-up covers integers beside half precision. Advisory SFA-2026-220.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
+Passing checks show software consistency, not physical validity.
+
+## BDT-LATE-ROOT-BRANCH (2026-12-31, E6): sci-fix, train_bdt.py, ROOT branches made after the first events
+
+Parent `e645a5782`, fix `b1670f20e`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_use_of_a_late_branch` | exhaustive | fail (AssertionError: 0 == 0; status ok) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_scores_belong_to_the_events_of_the_target` | independent-implementation | fail (AssertionError: Not equal to tolerance rtol=0, atol=0.0001 late Mismatched elements: 14 / 20 (70%)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_format_of_the_file_does_not_matter` | check | fail (AssertionError: Not equal to tolerance rtol=0, atol=0.0001 late Mismatched elements: 20 / 20 (100%)) | pass | no | E6 |
+
+- mutant (revert), values of a late branch stand beside the first events: killed by 3 test(s)
+
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.98.0, 0.99.0, 0.99.1 and on the code of 0.99.2 (a0ab6105d), which does not have the repair. The scores were those of a table with the features of events 0 to 19 and the targets of events 40 to 59. Up to 0.97.0 a late label and a late weight were enough: the event numbers of the first events were taken then; from 0.98.0 on a key column of another length is refused. A .npz file whose label, weight and event number are shorter than a feature was joined in the same way, without a message (0.14.0, 0.97.0, 0.98.0, 0.99.1, 0.99.2; event number of full length too up to 0.97.0), and the same check refuses it. The shared table reader of the fix refuses the lengths. The exact condition for a ROOT file: label, weight, event number and mass (if used) hold the same number of entries, fewer than the tree, while a feature holds more; it need not hold all entries. With a mass branch of another length 0.99.1 and 0.99.2 stopped. VALIDATION and this entry were added after the fix. Advisory SFA-2026-222.
+
+Together with BDT-ROOT-ENTRIES-BEYOND-TREE, checked on trees that ROOT wrote (`tests/skills/hep_ml/test_train_bdt_tree_entries.py`): entries beyond those of the tree are cut off first; needed branches that then differ in
+length are refused, also when one is shorter and the others are longer than the tree; when all are equally short the rows that exist are used, with a warning. A branch that was created late and then
+filled alone up to the length of the others is not recognized; ROOT gives the same values for it.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
+Passing checks show software consistency, not physical validity.
+
+## BDT-EMPTY-LABEL (2026-12-31, E6): sci-fix, train_bdt.py, events without a class
+
+Parent `dc6c2fbc2`, fix `60035b2ca`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_an_empty_label_of_every_form_is_refused` | exhaustive | fail (AssertionError: 0 != 2; status ok) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_scored_event_has_the_class_that_numpy_reads` | independent-implementation | fail (AssertionError: Arrays are not equal holes nan location mismatch:) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_two_classes_share_the_events` | check | fail (AssertionError: Arrays are not equal holes Mismatched elements: 90 / 600 (15%)) | pass | no | E6 |
+
+- mutant (revert), an empty label is background: killed by 3 test(s)
+
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.50.0, 0.97.0, 0.98.0, 0.99.0, 0.99.1 and 0.99.2. With 30% of the signal labels empty (4,000 events, one useful feature) the AUC was 0.770 instead of 0.863. A NaN in a .npz, Parquet or ROOT file and a null in a Parquet file did the same (ROOT: seen on 0.14.0 and 0.99.2). The search tool had the same fault, but no release has it. A regression was not affected. VALIDATION and this entry were added after the fix. Advisory SFA-2026-223.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
+Passing checks show software consistency, not physical validity.
+
+## BDT-LABEL-SPELLING (2026-12-31, E6): sci-fix, train_bdt.py, a signal class written in several ways
+
+Parent `dc6c2fbc2`, fix `60035b2ca`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_every_spelling_of_a_number_is_one_class` | exhaustive | fail (AssertionError: Lists differ: [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0[2943 chars] 0.0] != [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_auc_is_that_of_the_values` | independent-implementation | fail (AssertionError: 0.7256856642676522 != 0.8085360700942894 within 1e-09 delta (0.08285040582663716 difference)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_bdt_extensions.py::FaultsOfReleasedTrainers::test_the_way_to_write_the_signal_changes_no_score` | check | fail (AssertionError: Tuples differ: ([0.7979196906089783, 0.0365850031375885, 0.4[12417 chars]s'}}) != ([0.8843822479248047, 0.0513947568833828, 0.6[12317 ) | pass | no | E6 |
+
+- mutant (revert), a number is compared with two texts only: killed by 3 test(s)
+
+Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.50.0, 0.97.0, 0.98.0, 0.99.0, 0.99.1 and 0.99.2. 1 beside 1.0 was right for signal_label 1 or "1", but not for signal_label 1.0, where every 1 counted as background. With 30% of the signal written as 01 (4,000 events, one useful feature) the AUC was 0.770 instead of 0.863. A column of floating-point numbers with -0.0 and signal_label 0 did the same. When no label had one of the two texts, the run was refused. The search tool compared by value already and is in no release. VALIDATION and this entry were added after the fix. Advisory SFA-2026-224.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
+Passing checks show software consistency, not physical validity.
+
+## EXTRACT-NAMES-STALE-LOADS (2026-12-31, E6): sci-fix, extract_names.py, references of parameters and local names
+
+Parent: release 0.99.2 (`a0ab6105d`); the test file of the fix was copied into its tree. SYNTHETIC sources only. The tests replace `id()` by a version that
+gives the smallest number no living object has, so that the ids of freed nodes come back in every run.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_computing/test_extract_names.py::ReferencesWhenIdsAreReused::test_every_pair_of_read_patterns_in_two_files` | exhaustive | fail (AssertionError: 56 of 64 projects with wrong references) | pass | no | E6 |
+| `tests/skills/hep_computing/test_extract_names.py::ReferencesWhenIdsAreReused::test_a_change_set_without_one_line_is_refused` | invariant or behavioral | fail (AssertionError: the incomplete change set passes, `naming.change_set_valid`) | pass | no | E6 |
+
+- mutant (revert), reads kept under the id of the node: killed by 2 test(s)
+
+First affected version: both tests give the same failures on the file of release 0.42.0, the first one with the script (sha256 as in its release manifest). With the `id()` of
+CPython, one run on the plugin's own tree gave 1,668 of 307,294 parameters and local names other references than a direct count of the reads; with the fix 0.
+In a run of the review 66 of 1,696 names with wrong references listed lines of a function in another file. Release 0.100.0 has the file of 0.99.2, so it is
+affected, too. The tests came with a later commit (`938df7365`) than the fix (`9a1749bd4`).
+
+## HEP-ML-STRENGTHENING (2026-12-28, E6): new tools and wider trainers of hep-ml
+
+All samples are SYNTHETIC. Environment: Linux (EL9) shared cluster, Python 3.13, NumPy 2.4.6, SciPy 1.17.1, xgboost 3.4.1, scikit-learn 1.9.1, PyTorch 2.14.1 on CPU,
+pyhf 0.7.6, pyarrow 27.0.0, uproot 5.7.9, awkward 2.16.0. Conditions stand in the cards, results and seeds in the folders below `docs/dev/hep-ml/lanes/` of the
+repository. A condition was not edited after its result; where the card changed for another reason, the folder says so. The scientific fixes of the same task have sections of their own.
+
+### What was built
+
+- Ten new scripts: `apply_bdt.py`, `score_systematics.py`, `check_training_inputs.py`, `search_hyperparameters.py`, `correct_inputs.py`, `generative_report.py`, `sbi_diagnostics.py`,
+  `compare_quantized_scores.py`, `weak_supervision_tests.py` and `omnifold_train.py`. One worked example, `waveform_regressor.py`. Pages on detector signals, hyperparameter search and OmniFold.
+- More functions in `train_bdt.py`, `train_classifier.py`, `inference.py`, `calibration.py` and `make_grouped_splits.py`; shared modules for reading tables, folds and weights, and for handing labels and warnings on.
+- 24 behaviour cases, 12 decisions in two languages. The CHANGELOG describes each part with its limits.
+
+### How it was checked
+
+- **Gates.** Each lane, join and repair unit (jn-7 together with f2) has a record of: static checks (G1), tests (G2), tests with the real backends (G3), wiring, structure and inventory (G4 to G6), size of the first pages (G7), exit
+  codes and output of the scripts (G8), sources (G9), and the acceptance rows of its card, fixed before the counted run. A gate that does not apply is recorded as such with its reason; q1 has this entry for G3, although it only was not run at its last commit: it had passed at an earlier one, and passed in the merge run. "Passed" for the
+  acceptance rows includes rows that are not met by a recorded ruling; all of them are listed below.
+- **Joins.** Seven joins ran the tools on each other's real output: splits to BDT to scores (jn-1), scores to templates (jn-2), the network chain (jn-3), the search with both trainers (jn-4), pulses (jn-5), the split
+  test with tables and sentinels (jn-6), and the inputs of the BDT trainer (jn-7).
+- **Merging.** Units were merged one after another on a local integration branch, with the static part and the tests of the hep-ml tools, both trainers and the readers run again on the merged commit: 37 runs, of which the first
+  failed and was corrected.
+- **Broken variants.** Each lane changed its code on purpose and ran its tests, see below the table.
+- **Reviews.** Every unit was reviewed by a reviewer who had not written it, and again after repairs, until no critical or major finding was open. Authors and reviewers were agents of the same
+  kind, so their errors are not independent. The records hold no review of the tools by a person.
+- **Final review.** Four reviewers looked at the whole branch (BDT chain, network chain, statistics, documentation): 0 critical, 6 major and 15 minor findings. The major ones were lost calibration warnings, lost status
+  labels, exports with the rounds after the best one, a cut applied to another score than the one it was made for, scores in bf16 applied in fp32, and a bias after calibration that was not named. They are repaired in fix-7
+  and fix-8, and the last review of each repair has no open finding.
+- **Audit after it.** A check of the claims by running the tools, and a separate review of `omnifold_train.py` (2 major, 3 minor), found more: a domain check that depended on the units of the features, two wrong numbers of
+  `compare_model_runs.py`, a text on the weights of a regression that did not hold, and an `ml-artifact` without the verdict of an inconclusive unfolding. They are repaired in fix-9, together with ledger entries for faults of `train_bdt.py` that this
+  branch had already corrected. Fix-9 passed its gates (167 modules, 3,593 tests, 36 skipped; 56 of 56 broken variants caught) and its third review has no finding; after the merge 146 modules with 2,976 tests passed, 19 skipped.
+  With a reservation for G8: 12 of 48 calls with a bad input or a missing package do not give the agreed output or exit code, the same 12 as before fix-9. They are in the follow-ups.
+
+### Final gates after the merge with `main`
+
+The gates of the complete branch (step T8) and those after the merge (step T10) were run once, on the merged branch: a rehearsal of the public checks on cluster nodes, 2026-12-31. Each leg makes the merge commit with `main` at 562294a29
+(0.100.0), installs only the packages of its job and runs the steps of `tests.yml`.
+
+| Round | Commit | Legs | Result |
+| --- | --- | --- | --- |
+| 1 | 6eb73b199 | 37: units 14, AMS 6, static, packaging and optional extras 7, backends and the rest 10 | 35 pass. Two of the relocated unit legs failed: `test_weak_supervision_chain` and `test_make_grouped_splits_hash` did not work in a temporary folder with spaces and Chinese characters. The faults were in the tests; repaired in c38d90843 |
+| 2 | c38d90843 | 27: units 14, AMS 6, static, packaging and optional extras 7 | 27 pass. `checks-complete` passes: 11 of 11 expected check records, all 1,139 modules planned |
+
+- The relocated run of T8 is the job `hostile-paths` (12 legs in round 2): the whole plugin at a path with a space, Chinese characters and links.
+- The ten backend legs ran in round 1 only: PyTorch, BDT and statistics backends, lint, `simreco`, the oldest Python and the release manifests; `backends-complete` passed. Between the two commits only tests and records changed.
+- After c38d90843 only the review fields of the ledger and texts changed; the rehearsal was not repeated for them.
+- **Not covered by the rehearsal:** the extra `hepdata`, `optional-root`, `pdg-cross-check`, macOS, Windows, `hostile-units`, the `optional-selection` of a push, coffea, ArviZ and shellcheck. ONNX and TMVA were never run, see "Not run"; GPU and fp16: HEP-ML-GPU-RUN.
+
+### What was checked
+
+| Part (folder) | Study | Result |
+|---|---|---|
+| Working points of `train_bdt.py` (b1) | 205 runs and 841 combinations of faults against the code before; 1,000,000 rows, 20 bins | only the added fields differ; about 2 s. Coverage of the uncertainties: see "Not met" |
+| Resampling and folds from a manifest (b2) | toy with a known density ratio, 5 seeds, 2 backends: error with `resample` divided by the one with \|w\| | mean 0.41, largest 0.48 (limit 0.7); 1,000,000 events in 5,000 groups: 90 s, 2.1 GB |
+| `apply_bdt.py` (c1, jn-1) | 268,800 cases of group and event names in other spellings, seeds 100 to 107; near misses of time stamps, 100 seeds | right fold 71,038, refused 186,207. In 11,555 cases names had lost their value: 9,475 are stated as unknown groups; in 2,080 a name equals another training name, and events get a wrong fold **without being named** (limit of the method; the only sign is the number of training groups that occur). Time stamps: 0 good samples refused; before a repair 35 of 100 in one case |
+| Domain models of `train_bdt.py` (c2) | 14,400 models, seed 20261228; 80 settings with changed events, seed 20261229 | usual events flagged: 0.30% to 2.11% (mean per setting; 1% wanted); in the 68 of 80 settings that can be compared, the new model finds as many changed events as `DomainModel` within the criterion of the card |
+| Network trainer (d1, jn-3) | five seeds against the released default; chain from CSV, `.npz`, Parquet and ROOT against forward passes in NumPy | mean AUC differs by 0.00006, spread over seeds 0.0043; same scores from all formats |
+| `inference.py` (d2, jn-3) | old checkpoints against the released code; 1,000,000 rows; 300 good calibration maps of each kind | raw scores identical, calibrated ones within 1.4e-7; 29 s, 558 MB. Good maps with a text that says biased or worse, with its size: 2 (temperature, three classes), 7 (temperature), 20 (Platt), 26 (vector) and 70 (isotonic) of 300; undecided up to 42 of 300 (three classes). Measured by the statistics reviewer of FIX-7 with the generator of JN-3, seeds 5000 to 5099 (`fix-7/fitted-map-warnings.json`), since `calibration.py` names every significant bias; most are the small error of the fit sample. The state before, which named large ones only, had 0 to 6 of 300 and up to 36 undecided (jn-3) |
+| `score_systematics.py` (e, jn-2) | shifted Gaussian in closed form, bootstraps, pyhf; 1,000,000 events | met except one control, see "Not met"; 8.9 s, 652 MB |
+| Speed (f1, f2, jn-7) | cell resampling of 100,000 events, 20 features; `train_bdt.py` with 200,000 and 5,000,000 events | 4.07 s instead of 30.93 s, byte-identical; 2.50 times faster at depth 4 without domain models, nearly all of it from the subsample of 20,000 events for TreeSHAP: with all events explained the time is 0.92 (0.87 to 1.02) of the former, with scikit-learn 0.95; 4,347 instead of 9,690 MiB. Of 209 cases both versions finished 131, with equal files |
+| `search_hyperparameters.py` (g) | 60 null searches, base seed 20261228; 1,000 toys for each true gain, seed 20261229 | nested AUC 0.4955 (0.0051) for 0.5, best trial higher by 0.0427 (0.0050); 0 of 60 false `better` or `worse`, 59 of them `inconclusive`; a large gain (a product of two features against trees of depth 1) found in 20 of 20. A true gain as large as `smallest_effect`, with the planned size: `better` in 78% to 82%, wrongly `no-better` in 0 to 46 of 1,000, by level |
+| the same, copied events (g) | independent and copied confirmation tables, seed 20261230 | 3 of 37,800 independent tables refused; 8,100 of 8,100 with copies refused (all rows, or a tenth of a table); fewer than ten copied events are reported only |
+| `generative_report.py` (i) | 13 conditions confirmed with the new seed 20270303; 48 older ones repeated; 200,000 rows per sample | 13 of 13 met; older ones see "Not met"; 111 s, 0.4 GB |
+| `generative_report.py` with groups in one sample or in unequal numbers (n1/one-sided) | 22 cases of equal samples, 240 or 400 toys each, seed 20261901; a shift of 1 sigma in 100 toys | 0 to 2 false alarms in each case (limit 22 of 240, 33 of 400); 100 of 100 found in both cases. A flag that goes from 25% to 50% of 40 groups is found in 49 of 100 beside single rows and in 37 of 100 beside 2,500 groups, otherwise `inconclusive` |
+| `sbi_diagnostics.py` (j) | 45 cases, base seed 20261228; 1,800 honest reports of 93 cases, base seed 20270101 | 0 cases failed; no honest file refused, 78 false alarms; 100,000 simulations with 1,000 draws: 23.9 s, 7.2 GB |
+| `check_training_inputs.py`, `table_reader.py` (o1) | 4,520 toys, base seed 20261229 | met; one rule was changed after 5 of 60 good tables failed the first version, the limit stayed |
+| `make_grouped_splits.py` (o2) | hash mode with 2,000 salts; old calls | scatter as in the binomial law; 17 accepted and 16 refused old calls unchanged |
+| Detector signals (p1, p2, jn-5) | 80 phrases of 8 publications, 67 numbers; 10 and 5 seeds of the pulse study; 40 numbers of the page with seeds 21 to 24 | no difference; two conditions not met, see below; 40 of 40 met |
+| `correct_inputs.py` (q1) | verdicts: 1,000 toys per case; whole chain: 200 toys per case; kinds of features: 640 toys | no case above its limit; 0 failures; 0 failures |
+| `calibration.py` (q2) | 192 cases of 1,000 toys, seed 20270101; 450 old calls | correct maps called `biased` in 0.31% on average, at most 1.4% in a case; one condition not met; old calls unchanged. A first run (seed 20261229) failed: 4 of 24 parts ended in an overflow, and two cases missed a limit. The code was changed and run with the new seed |
+| `check_training_inputs.py`, parts with few groups (fix-5) | 21 conditions fixed before the run, seed 20262001, 2,000 toys for most rows; groups of different size, seed 20263001, 2,000 toys per case | 21 of 21 met: 10 runs beside 50, false findings 3.25% (level 5%), a move of one standard deviation found in 100 of 100. Runs of 120 rows beside 30 that share a value: 9.5%; 200 beside 15: 12.8% (limit of the method, named in the output) |
+| `compare_quantized_scores.py` (l) | coverage and verdicts in 48 toy cases, base seed 20261228 plus the task; 16 held-out models; 1,000,000 events | 48 of 48 and 16 of 16 met; 10.0 s, 643 MB. Repaired after the last review: weights near the ends of double precision; a test gives them units from about 1e-301 to 1e304 and gets the same report |
+| `weak_supervision_tests.py` (k) | good chain with the installed trainer, 500 runs, seed 30101; error rates: 400 tests of 100 runs with random scores (seed 33000), 250 independent tests of 500 runs with a linear classifier (seed 34000); sculpting with random sign, 5 seeds | passed, mean z of the null runs -0.06 (0.05); 6 of 400 and 0 of 250 called `failed` (limits 11 and 8); 5 of 5 `failed` as they must. 5,000,000 events, 100 runs: 214 s, 0.89 GB per process. These numbers were measured before the new fit code of main (`core/stats/background_families.py`) was merged and were not measured again: on 1,200 toy histograms (4 functions, 150 and 2,000 events) z of the old and the new code differs by at most 3e-11 and no fit is lost (`lanes/k/studies/compare_fit.py`), and `5f00662d5` repairs the limit case with every kept event in the signal region, in which the new code reports no convergence |
+| `omnifold_train.py` (h) | against references: Gaussians in closed form, D'Agostini iterations in the binned limit, integration with fakes, lost events and background | rows A1 to F1 met, row D1 at the second try: the study had stopped at the first run that was not `ok` and now compares every finished run, with the same tolerance. 1,000,000 events, 4 features, 50 trainings: 187 s, 1.2 GB; this run is `inconclusive`, because 5 iterations leave the width at detector level 0.5% too large, which so many events show. With the PyTorch classifier the closure, the Gaussians and, in jn-5, fakes and lost events (6 cases, seeds 455,000 to 455,004) are met too |
+| the same, blind search (h) | 400 settings with 1 to 5 features, base seed 920,000; 400 with random settings of the training, base seed 940,000; "wrong" is a mean off by more than 0.05 widths or a yield by more than 3%, plus 3 standard errors of the data | 153 `ok`, 0 of them wrong; 85 `ok`, 0 wrong. Before the rule on small simulations (review 4) 7 of 298 and 3 of 180; both conditions on wrong results were met then too. Many good results are `inconclusive`, see "Not met" |
+| the same, tests at detector level (h) | 2,400 pairs of independent samples; 200 closure toys | false alarms 4.5% (5% wanted), the stated smallest shift found in 91%; 200 of 200 `ok` |
+| Labels from data (q3) | contaminated samples, sWeights, tag and probe; seeds 20261228 to 20261237, 20262228 to 20262237, 20263228 to 20263237 | conditions met; 30 numbers and 15 phrases of the page equal the records. For row R6 (varying purity) the commits do not show that the tolerance was fixed before the first computation |
+| Split test, tables and sentinels in the BDT tools (jn-6) | time stamps in bursts, cut to milliseconds or tenths, 40 seeds a case; training names with noise; 200,000 rows in 5 formats against the code before | 0 honest samples refused (before up to 38 of 40); noisy names alone refused in 40 of 40, among 100,000 new events of 3 rows each 0 of 40 (before 36), only a warning; time 0.99 to 1.01, memory 0.99 to 1.00 |
+| Labels, warnings and exports of the BDT chain (fix-7) | exported JSON and UBJSON files against the scores of the run, a model trained for exactly that many rounds, and the scikit-learn interface of xgboost; labels and warnings from the training to the artifact | at most 1e-6 apart, before the repair up to 0.26; every label and warning arrives. Exactly calibrated scores are called biased in 3 of 400 cases. 56 of 56 broken variants caught |
+| Precision, ids and particle inputs of the network chain (fix-8) | cuts recorded by a bf16 training applied to its scores; ids in other spellings; lists against padded arrays | the same events pass every cut; before, the signal efficiency was lower by 1.37% of its value at 0.05 and 0.50% at 0.5. Files of an fp32 training are byte-identical. 21 of 21 broken variants caught |
+| Behaviour cases (m1) | 24 cases against written right and wrong answers | the graders separate them, but the one for training settings accepts 76 of 2,304 settings that stay just below its bar (AUC 0.727 to 0.75); no model has answered |
+
+
+Broken variants of the new code: each lane changed its code on purpose and ran its tests. Variants that survived a first run led to new tests or were shown to change
+nothing; the last count is in `state.yaml` of each folder. This shows that the tests notice these faults, not that no other fault exists.
+
+### Not met
+
+The conditions were left as they stand in the cards.
+
+| Condition (folder) | Result | Consequence |
+|---|---|---|
+| b1: uncertainty of a working point covers 0.683 (0.04) and has the right size within 10% | 8 values outside, all with scores in steps of 0.1: 6 of 31 chosen-cut and 2 of 63 signal-efficiency values | judged a wrong condition for tied scores: the true spread itself covers 0.640 to 0.658 in seven of them, the eighth is 11% too large. Code unchanged |
+| e: control of the error for equal ids of independent samples above 1.10 | 1.089 | too weak by construction; a control fixed after the result (expected 1.414) is met |
+| i: "closed form, kernel" | exact distance more than two errors above the estimate in 6.5% of 1,500 toys | the estimate is unbiased; its error is a guide only |
+| i: "hundred-events" and "U3, only-tail" | one false alarm in 51 reports; stated power of the tail 0.944 instead of 0.95 | judged wrong conditions. Code unchanged |
+| jn-4: 95% interval of a confirmation covers at least 93% | 91.9% in one of four cells (network against a hardly trained reference, 5 seeds); the others 95.8%, 93.4%, 94.6% | limit stated in help and pages |
+| p2: error on channels not in training larger in every training | smaller in 1 of 20 and 1 of 10 trainings | judged a wrong condition: some training channels are harder; mean difference 0.26 (0.07) |
+| p2: warnings on coverage | no warning in 5 of 20 trainings; a needless one in 1 of 10 | the first was a fault and is repaired; the second a wrong condition |
+| q2: `biased` in at most 10% after a Platt map of calibrated scores | about 15% to 85% in 16 of 168 cases | judged a wrong condition: these maps are wrong. The tool warns |
+| h: at least 70% `ok` in each fixed case (X1) | 13 of 20 for one feature, 5,000 events and a shift of 1 width; the nine other cases met | judged a wrong condition (review 4): all 20 results were good, most losses come from the support test at the edge of the simulation. Code unchanged |
+| h: at most 35% of the good results of the blind search are `inconclusive` (X2), 20% with 4 or more iterations | 218 of 371 (59%) and 157 of 297 (53%) | only because of the rule added after the run: half of the settings have a simulation smaller than the data and none has replicas. Before the rule 80 of 371 (22%) and 33 of 297 (11%), met. The numbers with the rule come from the stored toys, without a new run |
+| fix-2, `domain_shift_report.py`: a flag in 4% of the single rows and 1% of the rows of 40 groups is a shift in at least 180 of 200 | 1 of 200, the other 199 without a decision | judged a wrong condition: 40 groups miss 3% of all groups with a probability of 30%, so no valid test finds it in more than 17% |
+| n1: at most 10% false shifts with both samples weighted alike, a flag in rows 50 and 100 times heavier | 12.5% and 13.0% of 400 | limit stated on the page |
+| n1: at most 10% false shifts when a weighted sample lacks a flag with rows 20 to 200 times heavier, beside an unweighted one | 0% to 81% of 400 | not covered by the method; a remark in the output when the distances see it |
+| k: 1% `failed` in 2,000 tests of 500 runs drawn again from one pool (row E2, limit 34) | 42 (30 with 100 and with 200 runs) | judged a wrong condition: the tests share the chance deviations of one pool, and 15% of perfectly good pools give 42 or more. Replaced by the 250 independent tests above, with a linear classifier; not repeated with the BDT |
+
+Limits found on the way: the stated power of `generative_report.py` is about 0.03 above the one found (0.924 against 0.890, and 0.745 against 0.710). The predicted uncertainty of the pulse network covers 59% to
+62% on channels that were not in training. In 88 of 177 cases of q2 too few maps were right to measure how often a right map is called `biased`. In q1 a named cut fed by 12 runs in the judged half closes in 6% of the cases without a difference.
+**What `ok` of `omnifold_train.py` does not cover:** it speaks of means and yield. In the blind search before the rule on small simulations 23 of 298 `ok` results had a width off by more than 8%, at most by 31%. Tails, correlations,
+a wrong detector response, a bias that the smearing hides and a structure of three features that no pair shows are not covered either.
+Three earlier designs of the same tool failed their review, each with a critical fault that gave `ok` for a wrong result; they stand in `lanes/h/state.yaml`.
+Noisy names of training events are only warned about by `apply_bdt.py` when they stand among many new events
+with several rows each. The upper limit of a relative efficiency change of `compare_quantized_scores.py` missed the truth in 8% instead of 5% of the toys
+when the efficiency more than doubled (review 2 of l). A pass of `weak_supervision_tests.py` with 100 runs does not exclude
+a spread of z 1.4 times that of the reference (19% of redrawn tests passed for sculpting with random sign), and shuffled fold labels are not detected. With two events at one point `cell_resample` can leave an event negative while its count says 0, as in earlier versions; `train_bdt.py` ends as `incomplete` then, the network trainer warns.
+
+### Not run
+
+- No training of a BDT on a GPU: `device: cuda` of `train_bdt.py` was refused on the only GPU type that was tried (HEP-ML-GPU-RUN, which also compares the network trainer between CPU and GPU).
+- No run of the 24 behaviour cases with a model, and no live rerun of the routing cases: both cost money and need the author.
+- No public benchmark (WP-M2), no recorded data, no detector pulses from an instrument.
+- No scores of a real firmware emulation, no weights that depend strongly on the score, for `compare_quantized_scores.py`.
+- ONNX and TMVA files of `export_bdt.py` against the scores of the run (fix-7, row E5): onnxmltools, onnxruntime and ROOT were not installed. Stand-ins show which model the converters get.
+- Two rows of `omnifold_train.py` with the PyTorch classifier in jn-5: the binned limit, whose row defines its classifier by trees, and the coverage study, which is a record without a claim. Both ran with xgboost.
+  The rows of `weak_supervision_tests.py` were not repeated in jn-5; the counted rows of its lane, a good chain and sculpting with the installed trainer, stand for them.
+- No recorded data and no detector simulation for `omnifold_train.py`, no use of its weights in a measurement, and no coverage study beyond one toy model. The runs after the last change of its verdict are unit tests; the studies ran before it.
+- No recorded sidebands, no network and no background template for `weak_supervision_tests.py`.
+- The pyhf half of the template check with real BDT scores passes on the cluster. The CI job `bdt-backend` has xgboost and pyhf together and runs it; that job has not run on GitHub with it yet.
+- The times and memory at 1,000,000 events and more are single measurements.
+
+Passing checks show software consistency, not physical validity.
+
+## HEP-ML-GPU-RUN (2026-12-31, V100 nodes of the shared cluster through Slurm): the changed hep-ml tools on a GPU
+
+The run that `docs/maintenance.md` asks for before a release that changes the GPU paths of hep-ml, on the tree of commit `33774a83d`. Approved by the maintainer; SYNTHETIC data only.
+Two jobs, 1.2 GPU hours: two GPUs for 25 minutes, one GPU for 20 minutes. GPU: Tesla V100-SXM2-32GB (compute capability 7.0), driver 580.196.07. Environment: AlmaLinux 9.9, Python 3.13.18,
+torch 2.14.1 and torchvision 0.29.1 in the CUDA 12.6 build, NCCL 2.29.3, the other packages in the versions of E6. `check_pytorch_env.py`: exit 0, both GPUs supported.
+
+**Not run on the RTX PRO 6000 Blackwell**, by decision of the maintainer: for that type the result of TORCH-GPU-RUN, made with the earlier code, stays the last one.
+
+**Test modules**, with `HEP_TORCH_GPU_TEST=1`: the 29 hep-ml modules that name PyTorch or belong to the network tools, 704 tests, 2 skipped (meant for an environment without PyTorch), 1 failed.
+`test_gpu_real.py` passes in full (4 tests, with NCCL on two GPUs). Most of the other modules ask for the CPU themselves, so they show that the tools work with the CUDA build and not that they work on the GPU.
+`waveform_regressor.py` has no option for a device and runs on the CPU.
+
+**The failure** was `test_search_hyperparameters.py`, `test_halving_over_epochs_and_confirmation`, where the trainer takes the GPU: `inconclusive` instead of `better-than-reference`. A fault of the test:
+its reference, a network that has learned nothing, had an AUC given by the random start, and 4 replicas do not always decide. Over the same 11 seeds the verdict was missing in 3 cases on the GPU and in 1 on the CPU,
+with a mean difference of 0.405 and 0.415 and alike seed variances (0.0132 and 0.0141); with 8 replicas it came in 9 of 9 on both. The test now has 12 more columns of noise, which hold the AUC of the
+reference near 0.5, and a larger learning rate; its assertions are the same. On the CPU it passes for each of 12 seeds of the search,
+and the lower end of the 95% interval is at least 0.21 (before: -0.06). The new form was not run on a GPU.
+
+**Extra runs on the GPU**, 47 checks, all pass; the limits were set before the run. Tables of 6,000 events, 4 epochs (resume: 6), one seed each.
+
+| What | Limit | Found |
+|---|---|---|
+| validation loss on the GPU against the CPU: MLP in fp32, fp16, bf16 | 5% | +0.14%, +0.14%, +0.12% |
+| the same, regression, Particle Flow Network, ParT-lite, in fp32 and fp16 | 5% | +0.59% and -0.54%; 0.00% and 0.00%; +0.14% and +0.30% |
+| `inference.py` on the GPU against `--device cpu`, recorded precision, 9 models | 1e-5 (regression: of the spread of the target) | at most 1.8e-7 in a probability, 1.9e-6 in the regression |
+| `inference.py` on the GPU against the test scores of the trainer | 1e-5 | equal |
+| after training in fp16 and bf16: `scoring_precision`, distinct test scores | fp32, more than 95% | fp32, 100% |
+| `--resume` after 3 of 6 epochs against one run, same GPU, in fp32, fp16, bf16, dropout 0.2 | 1e-4 | equal |
+| `ddp_train_skeleton.py` with one and two GPUs over NCCL | last loss within 5% | 1.350 and 1.379 (random data without a seed) |
+| fp16 with `--device cpu`: trainer and `inference.py` | refused, exit 2, with the reason | refused |
+
+- `inference.py --precision bf16` moves the scores by up to 0.0027 and leaves 24% to 25% distinct values, fp16 up to 0.0004 and 72% to 73%. The warning about cuts came in all six cases (MLP).
+- V100 has no bf16 in hardware: `torch.cuda.is_bf16_supported()` is true, without emulation false. `--precision bf16` works there and is neither refused nor replaced. Two layers of 2048 x 2048 took 5.5 ms in fp32,
+  1.0 ms in fp16 and 6.5 ms in bf16, so bf16 costs time there (single measurements), as `references/mixed-precision.md` says.
+- A run that goes on with another device or another number of visible GPUs is not the same as an uninterrupted one, and the trainer does not say so: scores differ by up to 0.020 (on the CPU after CUDA) and 0.024
+  (two visible GPUs after one), because the random numbers of dropout do not go on. Older than this release; in the follow-ups.
+- `train_bdt.py` with `device: cuda` stops as `incomplete`, exit 3: xgboost 3.4.1 from PyPI is not compiled for this GPU type. It does not fall back to the CPU in silence. So the BDT has still not been trained on a GPU.
+- `benchmark_model.py` with and without `--amp`, and `lora_finetune.py`: exit 0.
+
+Not covered: other GPU types, several nodes, FSDP, training over several GPUs with `train_classifier.py` (it has none), `test_t12_a13_gpu` of hep-detector, recorded data.
+
+Passing checks show software consistency, not physical validity.
+
+## 0.101.0 release check (2026-12-31, Slurm and login node)
+
+Release commit `4bce2a4b` on the branch of the hep-ml task, which held main `fdc1534e` (0.100.0 and PR #554) then; PR #556 (main `5bce8528`) was merged into it later. Minor release:
+- the hep-ml work (entry HEP-ML-STRENGTHENING) with 14 ledger entries, signed by the maintainer on 2026-12-31. Thirteen name this release; BDT-ROOT-ENTRIES-BEYOND-TREE names 0.99.2, which
+  has its fix. This closes the point that the release checks of 0.99.2 and 0.100.0 left open;
+- advisories SFA-2026-213 to 225; all but 216 get this release as the fixed one;
+- new versions of five naming rules, faster checks, and CI jobs in more parts;
+- PR #556 (entry TECHNICAL-REPORTS-FOLLOWUP): the hep-authoring description names technical and summary reports, and corrections of `audit_claims.py --compare`, `check_manuscript.py`,
+  the Chinese thesis skeleton, two PyROOT examples and the test `test_g4sim_digi_fuzz`; no ledger entry;
+- contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+What the release commits add: version 0.101.0 in 15 files; a CHANGELOG `0.101.0` section made from the former `Unreleased` entries, with a summary; the release in the ledger entries and
+advisories; the manifest window of the plugin's `.gitattributes` moves by one release. No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| rehearsal of the public checks at `c38d90843` and, for the backends, `6eb73b199`, Slurm (section "Final gates after the merge with `main`" of HEP-ML-STRENGTHENING) | pass |
+| ledger and advisory tests on the release edits, login node | pass |
+| static checks and all of `tests/tools` on the final head, this section and the manifest included | required to pass before the push |
+| CI on the first head of the release pull request (PR #555), `33774a83`: 55 jobs pass, 5 skipped, 2 failed | the upload of a test record of one macOS part timed out, and `macos-complete` failed for want of that record; to be repeated on the final head |
+| CI on the second head, `a4ce91e2`: 55 jobs pass, 5 skipped, 2 failed | one real failure: `test_weak_supervision_chain` (`test_sculpting_and_score_on_the_mass`) in `checks (units 1/7)`, and `checks-complete` with it; repaired, see below |
+| GPU tests on V100, on the tree of `33774a83` (HEP-ML-GPU-RUN) | pass, but for one test that depended on chance; the test was repaired |
+| CI on the release pull request at its final head | required to pass before the merge |
+| CI on main after that merge | required to pass before the tag |
+
+**The failure in the second CI run** was a fault of the new script `weak_supervision_tests.py`, not of the test. A score that uses the resonant variable gives the same local z in every run. The standard deviation of 12 equal
+numbers comes out as 0 or 4e-15, depending on their last digit, and the last digit of a fit depends on the processor. With 0 the script said `inconclusive` (`fits-failed`) instead of `failed` (`no-k-folding`). The verdict flips in the
+same way on a cluster node when the AVX512 paths of NumPy are switched off. That the CI machine had such a processor is inferred from this, not proven. Now local z that agree to 1e-9 of their size count as equal, with spread 0, and
+a bump that is the same in every run is `no-k-folding`. The new test `test_the_same_z_in_every_run` has 5 values of z and 5 numbers of runs, each also with one run that differs in the last digit. The script is in no
+release before this one, so there is no ledger entry and no advisory.
+
+The GPU tests that `docs/maintenance.md` asks for ran on V100 (HEP-ML-GPU-RUN). Most of the test modules ask for the CPU themselves; the evidence for the GPU is `test_gpu_real.py` and the 47 extra
+checks. A BDT was not trained on a GPU: xgboost 3.4.1 from PyPI is not built for V100. Not run, by decision of the maintainer: the same on the RTX PRO 6000 Blackwell, whose result in the capability matrix stays that of
+TORCH-GPU-RUN, made with the earlier code. The other gaps are listed in HEP-ML-STRENGTHENING, "Not run".
+
+Passing checks show software consistency, not physical validity.

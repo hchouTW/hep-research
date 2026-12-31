@@ -1,0 +1,16 @@
+unit: K
+status: fix round 2 and the changes after the third review done, gates in STATE.json
+branch: task/hep-ml-k
+base: acd3a7a1d   # task/hep-ml with lane L, taken in at 9ab7fcd29
+card_sha256: c997f8df701e2ba7079d17057b8f08e08655fd7a3b7a6ead4be08069565be299   # first round: 5467e9c85029952f0f9dd6ff573facf315f485941e717551cc6aa725c57479b7
+review_1: {commit: cd4d5aa055d32dbbce4b956316b8f32dbfcecf67, critical: 0, major: 1, minor: 6}
+review_2: {commit: 9e4367157466a784f4409520df5f644581bc1176, critical: 0, major: 1, minor: 5}
+review_3: {commit: b267ff47572d07d0303fe5db8d3661d87e1b60c6, critical: 0, major: 0, minor: 3, rulings: "E2: condition wrong"}
+studies:
+  counted_first_round: {commit: 1527a14aef0d9b7b312f26db99972be36cd268c5, rows: 10, result: studies/rows-result.json, note: "V2 was met with one seed and did not hold in the review; V2b, V2c and S2 replace it"}
+  one_cut: {commit: cd6605d5f50690197e4e6d63f8b66fec4329af7c, rows: "V2b, V2c, S2, R of card.md", not_met: [], result: studies/one-cut-result.json}
+  spread: {commit: 18357ebc10df32417a85000710e3944577563a6f, rows: "Q1, Q2, Q3, E1, E2, R2 of card.md", not_met: [E2 at 500 runs], result: studies/spread-result.json, note: "see follow-ups.md; the stored z are judged with the head of round 2"}
+  independent: {commit: a78c5757df80ed57a88c192ed10b1e0b780b8e69, rows: E3, not_met: [], failed: "0 of 250", result: studies/spread-result.json}
+  broken_variants: {commit: 18357ebc10df32417a85000710e3944577563a6f, variants: 68, caught: 68, unchanged_script: passes, result: studies/variants-result.json, note: "one survived and is caught after a better assertion, one is new; both run at the head of round 2. Two more were added after the third review and ran at its head. The other 64 ran before the rule for the name random-sign-sculpting changed"}
+  largest_input: {events: 5000000, columns: 6, runs: 100, processes: 4, seconds: 214, peak_memory_of_one_process_gb: 0.89, result: studies/largest-input-result.json}
+core_hours: {declared: 22, first_round: 31.3, limit_of_the_author: 60, fix_round_1_limit: 12, fix_round_1: 10.1, total_after_round_1: 41.4, fix_round_2_limit: 12, total_before_the_gates_of_round_2: 44.6}

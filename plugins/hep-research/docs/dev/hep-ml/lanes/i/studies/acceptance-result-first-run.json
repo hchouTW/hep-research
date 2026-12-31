@@ -1,0 +1,303 @@
+{
+ "rows": [
+  {
+   "case": "plain-A",
+   "result": "1 of 200",
+   "condition": "at most 19 of 200",
+   "met": true
+  },
+  {
+   "case": "plain-B",
+   "result": "4 of 200",
+   "condition": "at most 19 of 200",
+   "met": true
+  },
+  {
+   "case": "few-rows-B",
+   "result": "3 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "ten-to-one",
+   "result": "14 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "cauchy",
+   "result": "8 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "rare-and-discrete",
+   "result": "19 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "groups-A",
+   "result": "16 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "groups-B",
+   "result": "12 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "groups-in-one",
+   "result": "17 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "few-groups",
+   "result": "9 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "same-energies",
+   "result": "5 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "many-features",
+   "result": "4 of 400",
+   "condition": "at most 33 of 400",
+   "met": true
+  },
+  {
+   "case": "other-spectrum",
+   "result": "6 of 200",
+   "condition": "at most 19 of 200",
+   "met": true
+  },
+  {
+   "case": "trees",
+   "result": "3 of 100",
+   "condition": "at most 11 of 100",
+   "met": true
+  },
+  {
+   "case": "p-values, 5 bins, 50 and 50",
+   "result": 0.00825,
+   "condition": "at most 0.018 at 0.01",
+   "met": true
+  },
+  {
+   "case": "p-values, 5 bins, 50 and 50",
+   "result": 0.0006,
+   "condition": "at most 0.0023 at 0.001",
+   "met": true
+  },
+  {
+   "case": "p-values, 20 bins, 200 and 200",
+   "result": 0.0085,
+   "condition": "at most 0.018 at 0.01",
+   "met": true
+  },
+  {
+   "case": "p-values, 20 bins, 200 and 200",
+   "result": 0.0007,
+   "condition": "at most 0.0023 at 0.001",
+   "met": true
+  },
+  {
+   "case": "p-values, 20 bins, 2000 and 200",
+   "result": 0.01035,
+   "condition": "at most 0.018 at 0.01",
+   "met": true
+  },
+  {
+   "case": "p-values, 20 bins, 2000 and 200",
+   "result": 0.00135,
+   "condition": "at most 0.0023 at 0.001",
+   "met": true
+  },
+  {
+   "case": "p-values, 3 bins, 30 and 30",
+   "result": 0.00855,
+   "condition": "at most 0.018 at 0.01",
+   "met": true
+  },
+  {
+   "case": "p-values, 3 bins, 30 and 30",
+   "result": 0.0012,
+   "condition": "at most 0.0023 at 0.001",
+   "met": true
+  },
+  {
+   "case": "p-values, 8 marked of 60 and 60",
+   "result": 0.0061,
+   "condition": "at most 0.018 at 0.01",
+   "met": true
+  },
+  {
+   "case": "p-values, 8 marked of 60 and 60",
+   "result": 0.0,
+   "condition": "at most 0.0023 at 0.001",
+   "met": true
+  },
+  {
+   "case": "p-values, 20 marked of 1000 and 1000",
+   "result": 0.0021,
+   "condition": "at most 0.018 at 0.01",
+   "met": true
+  },
+  {
+   "case": "p-values, 20 marked of 1000 and 1000",
+   "result": 0.0004,
+   "condition": "at most 0.0023 at 0.001",
+   "met": true
+  },
+  {
+   "case": "p-values, 12 marked of 2000 and 200",
+   "result": 0.00315,
+   "condition": "at most 0.018 at 0.01",
+   "met": true
+  },
+  {
+   "case": "p-values, 12 marked of 2000 and 200",
+   "result": 0.0003,
+   "condition": "at most 0.0023 at 0.001",
+   "met": true
+  },
+  {
+   "case": "closed form, frechet 2",
+   "result": "0.697 inside one error, mean -0.038",
+   "condition": "0.60 to 0.76, below 0.2",
+   "met": true
+  },
+  {
+   "case": "closed form, frechet 5",
+   "result": "0.733 inside one error, mean -0.032",
+   "condition": "0.60 to 0.76, below 0.2",
+   "met": true
+  },
+  {
+   "case": "closed form, kernel",
+   "result": "0.603 inside one error, mean -0.312",
+   "condition": "0.60 to 0.76, below 0.2",
+   "met": false
+  },
+  {
+   "case": "floor, equal",
+   "result": "0.047 above the 95% quantile, mean floor over mean distance 0.996",
+   "condition": "0.02 to 0.09, 0.85 to 1.15",
+   "met": true
+  },
+  {
+   "case": "floor, five to one",
+   "result": "0.057 above the 95% quantile, mean floor over mean distance 1.024",
+   "condition": "0.02 to 0.09, 0.85 to 1.15",
+   "met": true
+  },
+  {
+   "case": "local-fault",
+   "result": "found in the bin 100, all bins silent 98 of 100",
+   "condition": "at least 95 and 90 of 100",
+   "met": true
+  },
+  {
+   "case": "only-correlation",
+   "result": "100 of 100",
+   "condition": "at least 90 of 100",
+   "met": true
+  },
+  {
+   "case": "only-tail",
+   "result": "92 of 100",
+   "condition": "at least 90 of 100",
+   "met": true
+  },
+  {
+   "case": "only-width",
+   "result": "99 of 100",
+   "condition": "at least 90 of 100",
+   "met": true
+  },
+  {
+   "case": "only-zeros",
+   "result": "100 of 100",
+   "condition": "at least 90 of 100",
+   "met": true
+  },
+  {
+   "case": "power, shift-A",
+   "result": "stated 0.688, found 0.670 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, width-A",
+   "result": "stated 0.611, found 0.542 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, decorrelate-A",
+   "result": "stated 0.828, found 0.797 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, dropout-B",
+   "result": "stated 0.833, found 0.875 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, tail-loss-A",
+   "result": "stated 0.424, found 0.468 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, shift-B",
+   "result": "stated 0.347, found 0.385 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, groups",
+   "result": "stated 0.823, found 0.820 of 400",
+   "condition": "difference at most 0.10",
+   "met": true
+  },
+  {
+   "case": "power, trees",
+   "result": "stated 0.508, found 0.458 of 400",
+   "condition": "stated - found at most 0.10",
+   "met": true
+  },
+  {
+   "case": "hundred-events",
+   "result": "1 of 51 not inconclusive",
+   "condition": "0 of 51",
+   "met": false
+  },
+  {
+   "case": "copied-rows",
+   "result": "50 of 50 right",
+   "condition": "50 of 50",
+   "met": true
+  },
+  {
+   "case": "discrete-rows",
+   "result": "200 of 200 right",
+   "condition": "200 of 200",
+   "met": true
+  }
+ ],
+ "not_met": [
+  "closed form, kernel",
+  "hundred-events"
+ ],
+ "core_hours": 0.297
+}

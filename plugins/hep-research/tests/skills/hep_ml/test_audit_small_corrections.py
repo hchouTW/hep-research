@@ -5,6 +5,7 @@ Before the fix: compare_model_runs.py called noise an improvement 26%, 15% and 1
 was standardized with std 1e-12; the model hash covered the checkpoint file (paths, optimizer state, epoch). The
 domain false-positive estimate now carries an interval (tested in test_audit_domain_method.py). All SYNTHETIC."""
 import importlib.util
+import math
 import random
 import sys
 import tempfile
@@ -63,6 +64,65 @@ class SmallSeedComparisonTests(unittest.TestCase):
         table = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 10: 2.228, 20: 2.086, 30: 2.042, 100: 1.984}
         for df, value in table.items():
             self.assertAlmostEqual(cmr.student_t_quantile(0.975, df), value, delta=5e-4, msg=df)
+
+    def test_student_t_quantile_beyond_1000(self):
+        """sci-fix STUDENT-T-QUANTILE-RANGE, analytic: the closed forms for 1 and 2 degrees of freedom, tan(pi (p - 1/2)) and
+        (2p - 1) / sqrt(2 p (1 - p)), with the tail 1 - p that a float leaves. The search stopped at 1000 before."""
+        for wanted in (4e-4, 5e-5, 1e-6, 2.0 ** -30, 2.0 ** -39):
+            p = 1.0 - wanted
+            q = 1.0 - p
+            for df, expected in ((1, 1 / math.tan(math.pi * q)), (2, (1 - 2 * q) / math.sqrt(2 * q * (1 - q)))):
+                with self.subTest(q=q, df=df):
+                    self.assertAlmostEqual(cmr.student_t_quantile(p, df) / expected, 1.0, delta=1e-8)
+                    self.assertAlmostEqual(cmr.student_t_quantile(q, df) / -expected, 1.0, delta=1e-8)
+
+    def test_student_t_quantile_against_the_integral_of_the_density(self):
+        """Symbolic: SymPy integrates its own Student density from t to infinity; at the quantile this is the tail probability."""
+        try:
+            import sympy
+            from sympy.stats import StudentT, density
+        except ImportError:
+            self.skipTest("SymPy not installed")
+        t, x = sympy.symbols("t x", positive=True)
+        for df in range(1, 7):
+            tail = sympy.integrate(sympy.simplify(density(StudentT("T", df))(x)), (x, t, sympy.oo))
+            for q in (1e-2, 5e-5, 1e-8, 2.0 ** -39):
+                p = 1.0 - q
+                with self.subTest(df=df, q=q):
+                    found = tail.subs(t, sympy.Rational(cmr.student_t_quantile(p, df))).evalf(40)
+                    self.assertAlmostEqual(float(found / sympy.Rational(1.0 - p)), 1.0, delta=1e-7)
+
+    def test_student_t_quantile_far_tails_against_scipy(self):
+        """Independent implementation: scipy.stats.t.isf."""
+        from scipy import stats
+
+        for df in (1, 1.3, 2, 2.7, 3, 5, 9, 30, 60):
+            for q in (0.4, 0.01, 1e-4, 1e-6, 1e-9, 1.1e-12):
+                p = 1.0 - q
+                with self.subTest(df=df, q=q):
+                    self.assertAlmostEqual(cmr.student_t_quantile(p, df) / stats.t.isf(1.0 - p, df), 1.0, delta=1e-8)
+        for df, q in ((1, 1e-4), (1.3, 1e-6), (3, 1e-9 / 1.5)):  # negative control: the end of the range before the fix would not pass here
+            self.assertLess(1000.0 / stats.t.isf(q, df), 1 - 1e-3)
+
+    def test_student_t_quantile_scales_like_its_tail(self):
+        """Invariant of a power-law tail: with df degrees of freedom a tail 100 times smaller lies 100^(1/df) times further out."""
+        for df, q in ((1, 1e-5), (1, 1e-7), (2, 1e-7), (2, 1e-9)):
+            for sign in (1, -1):
+                near, far = (cmr.student_t_quantile(1.0 - tail if sign > 0 else tail, df) for tail in (q, q / 100))
+                with self.subTest(df=df, q=q, sign=sign):
+                    self.assertAlmostEqual(far / near / 100 ** (1 / df), 1.0, delta=1e-3)
+
+    def test_a_level_that_a_float_cannot_hold_is_refused(self):
+        for p in (1.0 - 1e-13, 1.0, 0.0, 1e-13, 1.5, float("nan")):
+            with self.subTest(p), self.assertRaisesRegex(ValueError, "too close to one"):
+                cmr.student_t_quantile(p, 3)
+
+    def test_interval_of_two_seeds_at_a_high_level(self):
+        """Two pairs with the differences 0.9 and 1.1: the interval is 1 +- 0.1 t with one degree of freedom."""
+        for level in (0.9999, 0.99999):
+            t = 1 / math.tan(math.pi * (1 - level) / 2)
+            low, high = cmr.compare([0.0, 0.0], [0.9, 1.1], level=level, resamples=2)["interval"]
+            self.assertAlmostEqual((high - low) / 2 / (0.1 * t), 1.0, delta=1e-8)
 
     def test_false_improvement_rate_is_the_t_test_size_and_the_bootstrap_rate_is_not(self):
         """Analytic oracle, two-sided: with fewer than 10 seeds the decision is the one-sample t test on the paired

@@ -1,0 +1,47 @@
+unit: Q2
+status: fix round 3 done (texts and tests), waits for the re-review of the messages
+branch: task/hep-ml-q2
+base: 5faffc5f0
+head: 56d457ab976022a49a446cb63ac67fc40b590cf3  # last commit that changes a product or test file
+card_sha256: 02473f731dd15897f39362e1e0fba87f286a5bd876cef1ac87d5f522e09d3537
+interfaces: "version 4; I8 as written, with the optional fields calibration.scope and the uncertainties of the working points"
+gates: {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: na, G8: pass, G9: na, ACC: "pass, with row S2 not met, condition judged wrong by the reviewer (Section 3.8, step 4)"}
+studies:
+  toys_first_fresh_run: {commit: 791b6dc9d, seed: 20261229, result: "failed: 181 of 192 cases (OverflowError in 4 of 24 shares), S3 not met in cases 37 and 79"}
+  toys_second_fresh_run:
+    commit: f4e021e9f  # same decisions as c3f1b82e7, see same_decisions
+    seed: 20270101
+    toys_per_case: 1000
+    cases: 192
+    S1: "false biased 0.31% on average, at most 1.4% in a case"
+    S2: "improved and worse met; biased NOT MET in 16 cases with separation 2 to 4 and prior 1e-2 or below; condition judged wrong by the reviewer (Section 3.8, step 4)"
+    S2b: "met in 89 cases, too few toys in 88, not met in none"
+    S2c: "met in 172 cases, too few toys in 5, not met in none"
+    S3_S4_S5_S8: met
+  same_decisions: {compared_with: c3f1b82e7, cases: 192, toys_per_case: 40, command_line_calls: 190, identical: all}
+  same_decisions_after_round_3: {compared_with: f9ba38d1e, cases: 192, toys_per_case: 6, identical: "all, apart from the messages"}
+  fit_sample_terms: {cases: 26, toys_per_case: 100, temperature: "the count does not separate good from bad maps; the message says may not"}
+  compare_with_parent: {parent: 5faffc5f0, calls: 450, unchanged: all}
+  broken_variants: {defects: 107, caught: 107, rerun_in_round_3: "the 20 of the messages", control_without_defect: passes}
+  with_inference: {lane: D2 as in the integration branch, cases: 3, largest_difference: 0.0, tests_of_the_lane: "30 passed"}
+  largest_input: {rows: "1,000,000 in each sample", vector_four_classes: "26 s, 1.4 GB", platt_two_classes: "8 s, 0.7 GB"}
+reviews: {rounds: 3, dispositions: review-dispositions.md}
+joins: {JN-3: open}
+core_hours: 48.5  # limit raised by the orchestrator from 25 to 40, 46 and 52; about 6.5 of them were booked for finished tasks that hung in a failed node
+decisions:
+  - >-
+    Verdict inconclusive gives status incomplete and exit 3 in calls with more than two classes or a new option; old two-class calls keep
+    exit 0 with a warning on stderr. Orchestrator.
+  - >-
+    Row S2 is reported as not met; S2b and S2c stand beside it, with the error of the map taken from the densities of the generator.
+    The unit of that error is the size that the output promises to find at the sample size of the case. Orchestrator, unit by the lane.
+  - >-
+    An evaluation bin that cannot be judged forbids the verdict compatible. The basis also changes to the log-odds when the background
+    has a fraction below 1%.
+  - >-
+    A fit sample with fewer than 25 effective terms gives a warning, not another verdict or exit code. The warning for a temperature
+    comes also where the temperature is right. Orchestrator.
+open_points:
+  - in 88 of 177 cases, most with separation 4 or more, too few fitted maps were correct to measure how often a correct map is called biased
+  - inference.py applies a map whose outcome is biased or inconclusive without a warning (JN-3)
+next_action: re-review

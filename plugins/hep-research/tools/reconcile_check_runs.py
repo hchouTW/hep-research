@@ -19,7 +19,7 @@ With --plan FILE (a pull request's CI plan, tools/ci_plan.py; CI recomputes it h
 copy) the shards must partition the modules the plan selects, every run must name this plan's digest, a selected part
 must have run its checks and an unselected part must have a record that says it was not selected (and ran nothing); the
 AMS-optionality check must have run exactly the plan's ams_optional_modules.
-With --ams-optional-shards M (M > 1; CI's checks-complete uses 2) the part ams-optional is expected as M records, one per
+With --ams-optional-shards M (M > 1; CI's checks-complete uses 3) the part ams-optional is expected as M records, one per
 run_all_checks.py --part ams-optional --shard K/M, instead of one: each must carry its shard plan (the shard, its modules,
 the pool they were split from and its digest, the timings digest), run exactly its planned modules, and the shards must
 partition one pool, planned from one timing file: no module in two shards or in none, no shard missing. The pool must be

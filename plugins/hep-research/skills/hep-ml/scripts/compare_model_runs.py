@@ -20,6 +20,12 @@ number of groups (of the smaller class for auc) minus one. Chance variation of s
 scores between seeds enters both parts, which widens the interval. With very few seeds
 whose spread dominates it is too narrow: in toys with equal models a 95% interval
 excluded zero in up to 13% of the cases with 2 seeds and 8% with 3; use 5 or more.
+With 5 seeds and one arm whose scores are skewed from seed to seed (hardly trained, or some
+trainings fail) a 95% interval covered the true difference in 90 to 93% of the toys, and
+nearly all misses favour that arm: a stable baseline and an unstable variant of equal mean
+AUC gave a false "better" in 8% of the toys instead of 2.5%. Look at the score of each seed.
+Train further or use 20 seeds (about 94%); 10 did not repair it. The detectable effect is the true difference that the interval of --level
+shows with 80% probability.
 Without a verdict (too few groups, no spread) the status is "incomplete", exit 3.
 
 Seed scores alone (a runs file, or --baseline and --variant): the interval covers the
@@ -126,7 +132,7 @@ def bootstrap_interval(samples, level=0.95, resamples=DEFAULT_RESAMPLES, seed=0)
 
 
 def minimum_detectable_effect(stdev, n):
-    """Smallest mean difference detectable at 5% two-sided with 80% power."""
+    """Smallest mean difference detectable at 5% two-sided with 80% power (seed scores; compare_events follows its level)."""
     if n < 2:
         raise ValueError("need at least two observations")
     return T_POWER_FACTOR.get(n, POWER_CONSTANT) * stdev / math.sqrt(n)
@@ -168,9 +174,32 @@ def _student_t_cdf(t, df):
     return 1.0 - 0.5 * ib if t > 0 else 0.5 * ib
 
 
+SMALLEST_TAIL = 1e-12  # 1 - p has fewer than four digits left below this
+
+
+def _student_t_tail(t, df):
+    """P(T > t) for t > 0, for the far tail: not one minus a number near one."""
+    x = df / (df + t * t)
+    lbeta = math.lgamma(df / 2) + math.lgamma(0.5) - math.lgamma(df / 2 + 0.5)
+    if x < (df / 2 + 1) / (df / 2 + 2.5):
+        return 0.5 * math.exp(math.log(x) * df / 2 + math.log1p(-x) * 0.5 - lbeta) * _betacf(df / 2, 0.5, x) / (df / 2)
+    return 1.0 - _student_t_cdf(t, df)
+
+
 def student_t_quantile(p, df):
-    """Quantile of Student's t (bisection on the CDF); standard library only."""
+    """Quantile of Student's t (bisection on the CDF, in the far tail on the tail probability); standard library only."""
+    tail = min(p, 1.0 - p)
+    if not tail >= SMALLEST_TAIL:
+        raise ValueError(f"the level is too close to one: a tail of {tail:.3g} is below {SMALLEST_TAIL:g}")
     lo, hi = -1e3, 1e3
+    if tail < 1e-7 or not _student_t_cdf(lo, df) <= p <= _student_t_cdf(hi, df):
+        lo, hi = 0.0, 1.0
+        while _student_t_tail(hi, df) > tail:
+            lo, hi = hi, 2.0 * hi
+        for _ in range(200):
+            mid = 0.5 * (lo + hi)
+            lo, hi = (mid, hi) if _student_t_tail(mid, df) > tail else (lo, mid)
+        return math.copysign(0.5 * (lo + hi), p - 0.5)
     for _ in range(200):
         mid = 0.5 * (lo + hi)
         if _student_t_cdf(mid, df) < p:
@@ -241,6 +270,7 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
         detectable = minimum_detectable_effect(
             difference_stdev, min(len(baseline), len(variant)))
 
+    best = "min" if lower_is_better else "max"
     noise_floor = max(baseline_summary["spread"], variant_summary["spread"])
     method = "bootstrap"
     p_value = None
@@ -279,7 +309,7 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
         "seed_noise_floor": noise_floor,
         "exceeds_noise_floor": abs(mean_difference) > noise_floor,
         "minimum_detectable_effect": detectable,
-        "best_of_n_difference": (sign * (variant_summary["max"] - baseline_summary["max"])),
+        "best_of_n_difference": sign * (variant_summary[best] - baseline_summary[best]),
         "uncertainty": {
             "test_sample_variance": None,  # unknown: seed scores do not carry it
             "seed_variance": (difference_stdev ** 2 / len(differences) if paired else
@@ -433,7 +463,7 @@ def weighted_metric(metric, label, score, weights):
 
 def _t_quantile(p, dof):
     value = student_t_quantile(p, dof)
-    if abs(value) > 999.0:  # the search range of student_t_quantile ends at 1000
+    if abs(value) > 999.0:  # an interval of a thousand standard errors says nothing
         raise ValueError(f"level is too close to one for {dof:.3g} degrees of freedom")
     return value
 
@@ -524,7 +554,7 @@ def compare_events(baseline, variant, metric="auc", level=0.95, resamples=DEFAUL
         dof = 1.0 / sum(share ** 2 / d for share, d in shares)
         error = math.sqrt(total)
         half = _t_quantile(1.0 - (1.0 - level) / 2.0, dof) * error
-        detectable = (_t_quantile(0.975, dof) + _t_quantile(0.80, dof)) * error
+        detectable = half + _t_quantile(0.80, dof) * error  # seen with 80% probability by the interval of this level
     elif abs(mean_difference) <= rounding:
         dof, half, detectable, mean_difference = None, 0.0, 0.0, 0.0
     else:
@@ -568,7 +598,7 @@ def compare_events(baseline, variant, metric="auc", level=0.95, resamples=DEFAUL
 
 def _event_verdict(result):
     direction = "better" if result["mean_difference"] > 0 else "worse"
-    interval = (f"the {result['level'] * 100:.0f}% interval on the difference, which covers the test sample and the "
+    interval = (f"the {result['level'] * 100:g}% interval on the difference, which covers the test sample and the "
                 "seeds,")
     if result["interval_excludes_zero"]:
         lines = [f"Supported: {interval} excludes zero, so the variant is {direction}."]
@@ -626,6 +656,8 @@ def verdict(result):
 
 
 def _format(result, lines):
+    per_event = result["comparison_kind"] == "per-event"  # the detectable effect of seed scores is always that of 5%
+    size = f"{100 * (1 - result['level']) if per_event else 5:g}"
     out = [
         f"{'Arm':<10} {'n':>3} {'mean':>12} {'stdev':>12} {'spread':>12}",
         f"{'baseline':<10} {result['baseline']['n']:>3} "
@@ -637,13 +669,13 @@ def _format(result, lines):
         "",
         f"Comparison:        {'paired' if result['paired'] else 'unpaired'}",
         f"Mean difference:   {result['mean_difference']:.6g}",
-        f"{result['level'] * 100:.0f}% interval:     "
+        f"{result['level'] * 100:{'g' if per_event else '.0f'}}% interval:     "
         f"[{result['interval'][0]:.6g}, {result['interval'][1]:.6g}]",
         f"Seed noise floor:  {result['seed_noise_floor']:.6g}",
         f"Detectable effect: {result['minimum_detectable_effect']:.6g}  "
-        f"(5% two-sided, 80% power)",
+        f"({size}% two-sided, 80% power)",
     ]
-    if result["comparison_kind"] == "per-event":
+    if per_event:
         parts = result["uncertainty"]
         out.append(f"Standard errors:   {math.sqrt(parts['test_sample_variance']):.6g} from the test sample "
                    f"({parts['n_groups']} groups), {math.sqrt(parts['seed_variance']):.6g} from the seeds")

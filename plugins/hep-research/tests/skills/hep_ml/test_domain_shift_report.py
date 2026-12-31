@@ -111,6 +111,42 @@ class DomainShiftReport(unittest.TestCase):
         self.assertEqual(code, 1, err)
         self.assertEqual(json.loads(block.read_text())["domain_shift"]["nuisance"], "ml_shift")
 
+    def test_unused_weights_and_critical_auc_reach_the_artifact_block(self):
+        """The reference has a column of weights that moves y: named when it is not declared, and nothing else changes."""
+        rng = np.random.default_rng(8)
+        ref, tgt, block = self.d / "ref.npz", self.d / "tgt.csv", self.d / "ds.json"
+        columns = {k: np.asarray(v) for k, v in sample(rng, 2000).items()}
+        write(tgt, sample(rng, 2000))
+        reports = {}
+        for name, extra in (("plain", {}), ("weights", {"genWeight": np.exp(0.8 * columns["y"])}), ("used", {"genWeight": columns["x"]})):
+            np.savez(ref, **columns, **extra)
+            call = [*self.args(ref, tgt, "--domain-shift-out", block)]
+            if name == "used":  # a feature is not an unused column
+                target = sample(np.random.default_rng(9), 2000)
+                write(tgt, {**target, "genWeight": target["x"]})
+                call[call.index("x,y,z")] = "x,y,genWeight"
+            code, out, err = run(*call)
+            self.assertIn(code, (0, 1), err)
+            reports[name] = (code, out, json.loads(block.read_text())["domain_shift"]["result"])
+        (code, plain, _), (code_weights, out, result) = reports["plain"], reports["weights"]
+        self.assertEqual(out["notes"], result["notes"])
+        self.assertIn("genWeight", out["notes"][0])
+        self.assertIn("weight_column (each row counts once)", out["defaults_used"])
+        self.assertEqual((code, plain["features"], plain["classifier_test"]), (code_weights, out["features"], out["classifier_test"]))
+        self.assertNotIn("notes", plain)
+        self.assertNotIn("notes", reports["used"][1])
+        self.assertIsNotNone(result["classifier_critical_auc"])
+        self.assertEqual(result["classifier_critical_auc"], out["classifier_test"]["critical_auc"])
+
+    def test_declared_weights_are_not_called_unused(self):
+        rng = np.random.default_rng(10)
+        ref, tgt = self.d / "ref.csv", self.d / "tgt.csv"
+        for path in (ref, tgt):
+            write(path, {**sample(rng, 1000), "weight": [1.0] * 1000})
+        out = run(*self.args(ref, tgt, "--weight-column", "weight"))[1]
+        self.assertNotIn("notes", out)
+        self.assertNotIn("weight_column (each row counts once)", out["defaults_used"])
+
     def test_per_period_breakdown(self):
         """20 runs beside 40: a shift of 0.4 in half of the target could also come from values that 20 runs miss, one of 1.0 not."""
         ref, tgt = self.files(0.4, periods=True)

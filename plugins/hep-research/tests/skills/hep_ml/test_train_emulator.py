@@ -194,6 +194,23 @@ class TrainEmulatorCli(unittest.TestCase):
             self.assertEqual(res.returncode, 1, res.stdout)
             self.assertIn("ml.task_validation_missing", res.stdout)
 
+    def test_parameters_in_a_relation_are_named(self):
+        """A design in which c follows b: training and prediction say so; without a relation there is no key for it."""
+        with tempfile.TemporaryDirectory() as td:
+            td, points = Path(td), design(60, 4)  # fewer than 50 have no domain model
+            tied = [{**p, "c": 1.0 + p["b"]} for p in points]
+            (td / "p.json").write_text(json.dumps(points[:2]))
+            for name, sample in (("free", points), ("tied", tied)):
+                (td / "t.json").write_text(json.dumps({**training_set(60, 4), "points": sample, "values": [simulator(p) for p in sample]}))
+                shown = [json.loads(self.run_cli(*args).stdout) for args in (
+                    ("train", "--training-set", td / "t.json", "--out-dir", td / name, "--restarts", "0"),
+                    ("predict", "--model", td / name / "emulator-model.json", "--points", td / "p.json"))]
+                for report in shown:
+                    if name == "free":
+                        self.assertNotIn("warnings", report)
+                    else:
+                        self.assertEqual(["features 'b', 'c':" in text for text in report["warnings"]], [True])
+
     def test_bad_inputs_exit_2(self):
         good = training_set(30, 4)
         cases = {

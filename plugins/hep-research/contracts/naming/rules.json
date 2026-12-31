@@ -11,7 +11,7 @@
  "rules": [
   {
    "rule_id": "naming.common.forbidden",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "surfaces": [
     "N1",
     "N2",
@@ -53,7 +53,114 @@
    "owner": "hep-computing",
    "waivable": true,
    "lifecycle": "active",
+   "source_sha256": "b75a6b74b7495c2faca27db44aae3f1c7bedfe1683a8b50941be21f5a04d60ee"
+  },
+  {
+   "rule_id": "naming.common.forbidden",
+   "version": "1.0.0",
+   "surfaces": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6",
+    "N7",
+    "N8",
+    "N9",
+    "N10",
+    "N11",
+    "N12",
+    "N13",
+    "N14",
+    "N15",
+    "N16"
+   ],
+   "predicate": "forbidden",
+   "determinism": "deterministic",
+   "outcome_contract": {
+    "satisfied": [
+     "naming.not_generic",
+     "naming.fixed_name"
+    ],
+    "violated": [
+     "naming.forbidden_whole_name",
+     "naming.generic_tokens_only"
+    ],
+    "not_applicable": [
+     "naming.waived"
+    ],
+    "unverified": [],
+    "unsupported": [
+     "naming.no_inputs"
+    ]
+   },
+   "rationale": "A generic name (data, tmp, process_data) says nothing about what it holds; principle P1. A glossary never overrides the table (I6).",
+   "owner": "hep-computing",
+   "waivable": true,
+   "lifecycle": "retired",
    "source_sha256": "1138b7515b437f24a99962a9bfc6728c0ea230cad0899d8f9e1be83a7f258df6"
+  },
+  {
+   "rule_id": "naming.common.vocabulary",
+   "version": "1.0.1",
+   "surfaces": [
+    "N1",
+    "N5",
+    "N8",
+    "N9",
+    "N10",
+    "N16"
+   ],
+   "predicate": "vocabulary",
+   "params": {
+    "kinds": [
+     "module_public",
+     "plugin_core_api",
+     "project_config_key",
+     "project_cli_flag",
+     "plugin_cli_flag",
+     "env_var",
+     "contract_term",
+     "skill_name",
+     "script_name",
+     "schema_name",
+     "selection",
+     "region",
+     "variation",
+     "nuisance",
+     "process",
+     "channel",
+     "poi",
+     "rate_parameter"
+    ],
+    "sources": [
+     "project"
+    ]
+   },
+   "determinism": "deterministic",
+   "outcome_contract": {
+    "satisfied": [
+     "naming.tokens_resolve"
+    ],
+    "violated": [
+     "naming.token_unresolved"
+    ],
+    "not_applicable": [
+     "naming.waived",
+     "naming.kind_not_covered",
+     "naming.external_name"
+    ],
+    "unverified": [],
+    "unsupported": [
+     "naming.no_inputs"
+    ]
+   },
+   "rationale": "Names others read use words the vocabulary chain resolves: glossary, profile, standard HEP abbreviations, English (P2, P5). Local and private names may be short (P7).",
+   "owner": "hep-computing",
+   "waivable": true,
+   "lifecycle": "active",
+   "source_sha256": "b8b15948ba694553595598cb907017cd3b8ce38512d94a0c62bb97ceb2d9d9f3"
   },
   {
    "rule_id": "naming.common.vocabulary",
@@ -113,7 +220,7 @@
    "rationale": "Names others read use words the vocabulary chain resolves: glossary, profile, standard HEP abbreviations, English (P2, P5). Local and private names may be short (P7).",
    "owner": "hep-computing",
    "waivable": true,
-   "lifecycle": "active",
+   "lifecycle": "retired",
    "source_sha256": "ac486ad04872cf7cc106e47f8e6b0623df0d3cab42a23debbb1560d3e8e92c8e"
   },
   {
@@ -220,7 +327,7 @@
   },
   {
    "rule_id": "naming.common.status-honesty",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "surfaces": [
     "N2",
     "N7",
@@ -265,6 +372,55 @@
    "owner": "hep-computing",
    "waivable": false,
    "lifecycle": "active",
+   "source_sha256": "8da99eeecdef6162d44ff052139f5644d738d49168889504e373eb43a2553fd7"
+  },
+  {
+   "rule_id": "naming.common.status-honesty",
+   "version": "1.0.0",
+   "surfaces": [
+    "N2",
+    "N7",
+    "N8",
+    "N9",
+    "N10",
+    "N11",
+    "N12",
+    "N13"
+   ],
+   "predicate": "status-honesty",
+   "params": {
+    "claim_tokens": [
+     "final",
+     "observed",
+     "approved"
+    ],
+    "weak_labels": [
+     "synthetic",
+     "asimov",
+     "preliminary"
+    ]
+   },
+   "determinism": "deterministic",
+   "outcome_contract": {
+    "satisfied": [
+     "naming.no_status_claim",
+     "naming.status_compatible"
+    ],
+    "violated": [
+     "naming.name_hides_status"
+    ],
+    "not_applicable": [],
+    "unverified": [
+     "naming.status_label_missing"
+    ],
+    "unsupported": [
+     "naming.no_inputs"
+    ]
+   },
+   "rationale": "A product's name must not hide its status label: a synthetic, asimov or preliminary product is not named final, observed or approved (P4).",
+   "owner": "hep-computing",
+   "waivable": false,
+   "lifecycle": "retired",
    "source_sha256": "69b7696a9fa195a641d7166fd362ead35ffd65bdfb3eca77eeaf6fddb0bbdefa"
   },
   {
@@ -494,7 +650,7 @@
   },
   {
    "rule_id": "naming.n10.declared-correlation",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "surfaces": [
     "N10"
    ],
@@ -532,6 +688,48 @@
    "owner": "hep-statistics",
    "waivable": false,
    "lifecycle": "active",
+   "source_sha256": "49f295662e40ee1e6900510f73460b349b6e48dec785066206d505ca7a2f6c46"
+  },
+  {
+   "rule_id": "naming.n10.declared-correlation",
+   "version": "1.0.0",
+   "surfaces": [
+    "N10"
+   ],
+   "predicate": "declared-match",
+   "params": {
+    "declaration": "correlation-inventory",
+    "relation": "same-source-same-name",
+    "kinds": [
+     "nuisance"
+    ]
+   },
+   "determinism": "deterministic",
+   "outcome_contract": {
+    "satisfied": [
+     "naming.names_match_declaration"
+    ],
+    "violated": [
+     "naming.correlated_names_differ",
+     "naming.decorrelated_names_equal"
+    ],
+    "not_applicable": [
+     "naming.no_shared_sources",
+     "naming.kind_not_covered"
+    ],
+    "unverified": [
+     "naming.declaration_missing",
+     "naming.workspace_partial"
+    ],
+    "unsupported": [
+     "naming.declaration_format_unknown",
+     "naming.no_inputs"
+    ]
+   },
+   "rationale": "Same name means correlated; whether two should be correlated is declared in the correlation inventory, not inferred from spelling",
+   "owner": "hep-statistics",
+   "waivable": false,
+   "lifecycle": "retired",
    "source_sha256": "18c4baf844b2a766dd4d76c1d8267b28b58084cf7087bad78dec9687330afc92"
   },
   {
@@ -806,7 +1004,7 @@
   },
   {
    "rule_id": "naming.cross.glossary-identifier",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "surfaces": [
     "N1",
     "N2",
@@ -854,6 +1052,58 @@
    "owner": "hep-computing",
    "waivable": false,
    "lifecycle": "active",
+   "source_sha256": "49f295662e40ee1e6900510f73460b349b6e48dec785066206d505ca7a2f6c46"
+  },
+  {
+   "rule_id": "naming.cross.glossary-identifier",
+   "version": "1.0.0",
+   "surfaces": [
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6",
+    "N7",
+    "N8",
+    "N9",
+    "N10",
+    "N11",
+    "N12",
+    "N13",
+    "N14",
+    "N15",
+    "N16"
+   ],
+   "predicate": "declared-match",
+   "params": {
+    "declaration": "glossary",
+    "sources": [
+     "project"
+    ]
+   },
+   "determinism": "deterministic",
+   "outcome_contract": {
+    "satisfied": [
+     "naming.concept_identifier_used"
+    ],
+    "violated": [
+     "naming.concept_identifier_differs"
+    ],
+    "not_applicable": [
+     "naming.no_glossary_identifiers",
+     "naming.no_declared_concept",
+     "naming.external_name"
+    ],
+    "unverified": [],
+    "unsupported": [
+     "naming.no_inputs"
+    ]
+   },
+   "rationale": "When the project glossary declares the identifier for a concept (identifiers), every surface spells that concept with it: pt in the code, the columns, the nuisances and the labels, not pt here and transverse_momentum there (P2).",
+   "owner": "hep-computing",
+   "waivable": false,
+   "lifecycle": "retired",
    "source_sha256": "18c4baf844b2a766dd4d76c1d8267b28b58084cf7087bad78dec9687330afc92"
   }
  ]

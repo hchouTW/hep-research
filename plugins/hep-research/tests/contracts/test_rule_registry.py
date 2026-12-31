@@ -186,7 +186,7 @@ class ImpactClosure(unittest.TestCase):
 
     def test_a_changed_test_module_runs_itself(self):
         out = rr.impact(["tests/contracts/test_permits.py"], SHIPPED)
-        self.assertEqual((out["full"], out["modules"]), (False, ["tests.contracts.test_permits"]))
+        self.assertEqual((out["full"], out["modules"]), (False, ["tests.contracts.test_permits", "tests.tools.test_ci_time_budget"]))
 
     def test_no_paths_cannot_be_bounded(self):
         self.assertTrue(rr.impact([], SHIPPED)["full"])

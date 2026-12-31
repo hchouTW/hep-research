@@ -8,6 +8,9 @@ killed mid-write (a batch-system time limit, a preemption) never leaves a trunca
 in place of the last good one. The scale-side requirements (checkpoint on a wall-clock
 interval, stragglers) are in [training-at-scale.md](training-at-scale.md).
 
+`assets/train_classifier.py` does this at epoch boundaries: repeat the same command with `--resume <output-dir>/last.pt` to go on after a
+stop. `--patience N` ends a run after N epochs without a better validation value. The recipe below is for your own loop.
+
 ## Save and resume a training checkpoint
 
 Verified with torch 2.14.1 (CPU), 2026-10-13: training 2 epochs, saving, rebuilding the

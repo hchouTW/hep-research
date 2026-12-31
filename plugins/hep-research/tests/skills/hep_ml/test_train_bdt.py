@@ -368,11 +368,15 @@ class TrainingWeightScale:
                 self.assertAlmostEqual(out["metrics"]["test"]["auc_weighted"], roc_auc_score(y, direct), delta=0.01)
 
     def test_failed_names_the_files_of_an_earlier_run(self):
+        """All files of the patterns that the module declares; scores.csv and the models are always among the patterns."""
+        load_tool()  # makes the parts of the script importable
+        from bdt_records import RESULT_FILES
+        self.assertLessEqual({"scores.csv", "model_fold*"}, set(RESULT_FILES))
         events = shifted_gaussians(n=600)
         with tempfile.TemporaryDirectory() as d:
             code, out, folder = train(d, events, backend=self.backend)
             self.assertEqual(code, 0, out)
-            earlier = sorted(p.name for p in folder.iterdir() if p.name == "scores.csv" or p.name.startswith("model_fold"))
+            earlier = sorted(p.name for p in folder.iterdir() if any(p.match(pattern) for pattern in RESULT_FILES))
             self.assertIn("scores.csv", earlier)
             events.update({f"f{j}": 0 * events[f"f{j}"] for j in range(4)})
             for name, files in ((folder.name, earlier), ("fresh", [])):

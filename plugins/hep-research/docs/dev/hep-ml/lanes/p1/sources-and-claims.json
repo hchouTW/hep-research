@@ -1,0 +1,360 @@
+{
+ "read": "PDF of the version named, from arXiv; page numbers are those of the PDF",
+ "sources": [
+  {
+   "arxiv": "2205.05084",
+   "version": "v2",
+   "title": "Bias and Priors in Machine Learning Calibrations for High Energy Physics",
+   "authors": "R. Gambhir, B. Nachman, J. Thaler",
+   "year": 2022,
+   "status": "published",
+   "journal": "Phys. Rev. D 106, 036011 (2022)",
+   "read_level": "pages 1-6",
+   "read_date": "2026-12-28",
+   "claims": [
+    {
+     "claim": "Squared-error regression learns the posterior mean of the training sample",
+     "place": "eqs. 2, 3",
+     "pdf_page": 2,
+     "phrases": [
+      "f learns the mean value of zT for a given xD in the training set"
+     ]
+    },
+    {
+     "claim": "Such a calibration depends on the training spectrum and is biased",
+     "place": "eqs. 5-8",
+     "pdf_page": 3,
+     "phrases": [
+      "a prior-dependent calibration is necessarily biased"
+     ]
+    },
+    {
+     "claim": "The bias can remain when test and training spectra are the same",
+     "place": "after eq. 8",
+     "pdf_page": 3,
+     "phrases": [
+      "even if the training dataset is statistically identical to the testing dataset",
+      "it is not guaranteed that the calibration will be unbiased"
+     ]
+    },
+    {
+     "claim": "Resolutions are to be compared only after calibration",
+     "place": "sec. III.A",
+     "pdf_page": 6,
+     "phrases": [
+      "important to compare resolutions only after calibration"
+     ]
+    }
+   ]
+  },
+  {
+   "arxiv": "2510.11469",
+   "version": "v3",
+   "title": "Optimised neural networks for online processing of ATLAS calorimeter data on FPGAs",
+   "authors": "G. Aad et al.",
+   "year": 2026,
+   "status": "published",
+   "journal": "Eur. Phys. J. C 86, 111 (2026)",
+   "read_level": "pages 1-10",
+   "read_date": "2026-12-28",
+   "claims": [
+    {
+     "claim": "Single cell, simulation, 200 collisions per crossing",
+     "place": "sec. 2",
+     "pdf_page": 3,
+     "phrases": [
+      "response of a single cell is simulated with the AREUS",
+      "equal to 200"
+     ]
+    },
+    {
+     "claim": "Samples of the filter and of the networks",
+     "place": "sec. 2",
+     "pdf_page": 3,
+     "phrases": [
+      "uses five post-deposit samples and no pre-deposit samples",
+      "four post-deposit samples",
+      "up to 28 pre-deposit samples"
+     ]
+    },
+    {
+     "claim": "80 MeV against 90 MeV",
+     "place": "sec. 3.2, fig. 8",
+     "pdf_page": 7,
+     "phrases": [
+      "an energy resolution of around 80 MeV",
+      "The RNN and OF achieve around 90 MeV"
+     ]
+    },
+    {
+     "claim": "Earlier samples are essential",
+     "place": "sec. 5",
+     "pdf_page": 10,
+     "phrases": [
+      "The inclusion of pre-deposit samples was found to be essential"
+     ]
+    },
+    {
+     "claim": "Width 0.75 of a Gaussian fitted to the core of the pull; consistent on average",
+     "place": "sec. 4.2",
+     "pdf_page": 9,
+     "phrases": [
+      "A Gaussian fit to the core yields a mean close to zero and a standard deviation of 0.75",
+      "on average, consistent"
+     ]
+    },
+    {
+     "claim": "Weak correlation with the error, no direct rejection",
+     "place": "sec. 4.2",
+     "pdf_page": 10,
+     "phrases": [
+      "cannot be directly used to reject poorly reconstructed events",
+      "pred remains correlation between ET -ET pred weak"
+     ]
+    },
+    {
+     "claim": "Truth includes the pile-up of the same crossing; energies 0 to 130 GeV",
+     "place": "sec. 2",
+     "pdf_page": 3,
+     "phrases": [
+      "sum of energies deposited by both the hard-scatter and the in-time pile-up",
+      "uniformly distributed between 0 and 130 GeV"
+     ]
+    },
+    {
+     "claim": "The filter is not designed for that pile-up",
+     "place": "sec. 3.2",
+     "pdf_page": 7,
+     "phrases": [
+      "without the average in-time pile-up component",
+      "using the standard deviation of"
+     ]
+    }
+   ]
+  },
+  {
+   "arxiv": "2604.26090",
+   "version": "v1",
+   "title": "Machine Learning Enables Real-Time Waveform Decomposition for Dual-Readout Calorimetry",
+   "authors": "L. Wu et al.",
+   "year": 2026,
+   "status": "preprint",
+   "journal": "",
+   "read_level": "full text without references",
+   "read_date": "2026-12-28",
+   "claims": [
+    {
+     "claim": "Constant uncertainty in the fit",
+     "place": "sec. 3.1",
+     "pdf_page": 4,
+     "phrases": [
+      "used as a constant uncertainty across all bins"
+     ]
+    },
+    {
+     "claim": "Photon counts are drawn from Poisson distributions",
+     "place": "sec. 2",
+     "pdf_page": 2,
+     "phrases": [
+      "Poisson sampling"
+     ]
+    },
+    {
+     "claim": "Simulation only, test beam to follow",
+     "place": "sec. 5",
+     "pdf_page": 10,
+     "phrases": [
+      "test beam validation"
+     ]
+    },
+    {
+     "claim": "Values in table 2 for both sampling rates",
+     "place": "table 2",
+     "pdf_page": 9,
+     "phrases": [
+      "5.84%",
+      "3.08%",
+      "6.12%",
+      "8.14%",
+      "4.18%",
+      "6.85%",
+      "11.47%",
+      "7.40%",
+      "11.41%",
+      "template fitting results at 3.125 GHz are shown"
+     ]
+    },
+    {
+     "claim": "Definition: 68th percentile of the relative error",
+     "place": "eq. 5",
+     "pdf_page": 5,
+     "phrases": [
+      "68th percentile relative error",
+      "events with c = 0 or s = 0 ar"
+     ]
+    },
+    {
+     "claim": "The table is about the ratio C/S",
+     "place": "sec. 4.2",
+     "pdf_page": 9,
+     "phrases": [
+      "We focus on C/S ratio error as the primary performance metric"
+     ]
+    }
+   ]
+  },
+  {
+   "arxiv": "1406.7690",
+   "version": "v1",
+   "title": "A neural network clustering algorithm for the ATLAS silicon pixel detector",
+   "authors": "ATLAS Collaboration",
+   "year": 2014,
+   "status": "published",
+   "journal": "JINST 9 (2014) P09009",
+   "read_level": "pages 11-17",
+   "read_date": "2026-12-28",
+   "claims": [
+    {
+     "claim": "Three classes; reading as probability depends on the composition",
+     "place": "sec. 3.1",
+     "pdf_page": 11,
+     "phrases": [
+      "at most three particles",
+      "the composition of the training sample"
+     ]
+    },
+    {
+     "claim": "Ten networks",
+     "place": "sec. 3.2",
+     "pdf_page": 12,
+     "phrases": [
+      "Ten neural networks are needed"
+     ]
+    },
+    {
+     "claim": "71% and 7.5%",
+     "place": "sec. 4, fig. 6",
+     "pdf_page": 14,
+     "phrases": [
+      "splits about 71% of the clusters that arise from 2 particles correctly",
+      "7.5% of the clusters that arise only from one particle are incorrectly split"
+     ]
+    },
+    {
+     "claim": "Delta rays not in the labels, tails",
+     "place": "sec. 4",
+     "pdf_page": 15,
+     "phrases": [
+      "which are not included in the labelling of the number of particles per cluster"
+     ]
+    },
+    {
+     "claim": "Denominators of the two fractions; working point without track information",
+     "place": "fig. 6",
+     "pdf_page": 15,
+     "phrases": [
+      "Fraction of non-split 2-particle clusters",
+      "Fraction of split 1-particle clusters",
+      "for the setup without track information"
+     ]
+    }
+   ]
+  },
+  {
+   "arxiv": "1704.07983",
+   "version": "v2",
+   "title": "Performance of the ATLAS Track Reconstruction Algorithms in Dense Environments in LHC Run 2",
+   "authors": "ATLAS Collaboration",
+   "year": 2017,
+   "status": "published",
+   "journal": "Eur. Phys. J. C 77 (2017) 673",
+   "read_level": "pages 7, 18, 19, 22-24",
+   "read_date": "2026-12-28",
+   "claims": [
+    {
+     "claim": "Denominator: truth particles with pT > 10 GeV whose B-layer cluster was made by exactly two charged particles; numerator: those not reconstructed",
+     "place": "sec. 6",
+     "pdf_page": 18,
+     "phrases": [
+      "including a pT > 10 GeV requirement), which have a B-layer cluster created by exactly two charged particles; the numerator is the subset of these particles which failed to be reconstructed"
+     ]
+    },
+    {
+     "claim": "|eta| < 1.2; jet core 0.05; fit of templates",
+     "place": "secs. 6.1, 6.2",
+     "pdf_page": 19,
+     "phrases": [
+      "|η| < 1.2",
+      "< 0.05 which then defines the jet core",
+      "is fit using two dE/dx template distributions"
+     ]
+    },
+    {
+     "claim": "Jet core in the result; data at 13 TeV",
+     "place": "fig. 17",
+     "pdf_page": 23,
+     "phrases": [
+      "in the jet core (∆R(jet,trk)< 0.05)"
+     ]
+    },
+    {
+     "claim": "Numbers at 200 and 1600 GeV",
+     "place": "conclusion",
+     "pdf_page": 24,
+     "phrases": [
+      "0.061 ± 0.006(stat.) ± 0.014(syst.) to 0.093 ± 0.017(stat.) ± 0.021(syst.)",
+      "from 200 GeV to 1600 GeV",
+      "13 TeV"
+     ]
+    }
+   ]
+  },
+  {
+   "arxiv": "1412.6352",
+   "version": "v2",
+   "title": "LHCb Detector Performance",
+   "authors": "LHCb Collaboration",
+   "year": 2015,
+   "status": "published",
+   "journal": "Int. J. Mod. Phys. A 30, 1530022 (2015)",
+   "read_level": "pages 58-60",
+   "read_date": "2026-12-28",
+   "claims": [
+    {
+     "claim": "Added likelihoods, then a multivariate combination",
+     "place": "sec. 4.4",
+     "pdf_page": 58,
+     "phrases": [
+      "simply added linearly",
+      "taking into account correlations between the detector systems"
+     ]
+    },
+    {
+     "claim": "Fig. 43: data sidebands and simulation",
+     "place": "fig. 43",
+     "pdf_page": 59,
+     "phrases": [
+      "using data sidebands for backgrounds and Monte Carlo simulation for the signal"
+     ]
+    },
+    {
+     "claim": "Better for muons and protons",
+     "place": "sec. 4.4",
+     "pdf_page": 60,
+     "phrases": [
+      "The improvement is clearly visible for both muons and protons"
+     ]
+    },
+    {
+     "claim": "Range of the comparison",
+     "place": "fig. 43",
+     "pdf_page": 59,
+     "phrases": [
+      "muons and 5 − 50 GeV/c protons",
+      "as measured in the Σ+ → pµ+ µ− decay study"
+     ]
+    }
+   ]
+  }
+ ]
+}

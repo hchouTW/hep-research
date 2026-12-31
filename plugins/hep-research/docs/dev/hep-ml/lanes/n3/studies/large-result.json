@@ -1,0 +1,1 @@
+[{"events": 20000, "seconds": 3.3, "rc": 0, "peak_rss_mb": 173}, {"events": 200000, "seconds": 51.3, "rc": 0, "peak_rss_mb": 211}, {"events": 1000000, "seconds": 698.2, "rc": 0, "peak_rss_mb": 564}]

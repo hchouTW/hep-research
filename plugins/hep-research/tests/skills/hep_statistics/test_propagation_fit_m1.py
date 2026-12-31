@@ -48,20 +48,66 @@ CHOLIS_TRUTH = {"delta": 0.5, "phi0_gv": 0.35, "phi1_gv": 3.9, "R0_mod_gv": 0.5}
 CHOLIS_BOUNDS = {"phi0_gv": [0.0, 1.0], "phi1_gv": [0.0, 10.0], "R0_mod_gv": [0.1, 2.0]}
 
 
-def legacy_tool(self, ekn, table, z, a, phi):
-    """G1's tool call (base c60fce0e0): the force-field script's command line, one E_k/n node."""
+def legacy_arguments(ekn, table, z, a, phi):
+    """The arguments of G1's tool call (base c60fce0e0): the force-field script's command line, one E_k/n node."""
     from core.constants.physical import nuclear_mass_gev
-    argv = [self.python, "-I", str(FORCE_FIELD), "--modulate", "--energy", repr(float(ekn)),
+    return ["--modulate", "--energy", repr(float(ekn)),
             "--energy-kind", "Ek_per_nucleon", "--mass", repr(nuclear_mass_gev(z, a)), "--charge", str(abs(z)),
             "--mass-number", str(a), "--phi", repr(float(phi)), "--lis-table", str(table)]
-    proc = subprocess.run(argv, capture_output=True, text=True, timeout=120,
-                          env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+
+
+def legacy_tool(self, ekn, table, z, a, phi):
+    """G1's tool call: one process per E_k/n node."""
+    proc = subprocess.run([self.python, "-I", str(FORCE_FIELD), *legacy_arguments(ekn, table, z, a, phi)],
+                          capture_output=True, text=True, timeout=120, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
     return float(json.loads(proc.stdout)["flux_toa"])
 
 
 def legacy_nodes(self, nodes, table, z, a, phi):
     """G1's tool call node by node, in place of the batched force field of N2 (escalation 65)."""
     return [legacy_tool(self, e, table, z, a, phi) for e in nodes]
+
+
+# reads one JSON argument list per line and answers each with the JSON line of what main() of the script printed for it
+LEGACY_WORKER = """
+import contextlib, importlib.util, io, json, sys
+spec = importlib.util.spec_from_file_location("force_field_script", sys.argv[1])
+script = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(script)
+for line in sys.stdin:
+    sys.argv = [script.__file__, *json.loads(line)]
+    with contextlib.redirect_stdout(io.StringIO()) as printed:
+        script.main()
+    print(json.dumps(printed.getvalue()), flush=True)
+"""
+
+
+class LegacyWorker:
+    """G1's tool call node by node in one process: the script's own main() with the command line of legacy_tool, without
+    a new interpreter per node (a fit makes about 3,000 of these calls). A call that fails ends the worker, and with it
+    the test."""
+
+    def __init__(self):
+        self.proc = subprocess.Popen([sys.executable, "-I", "-c", LEGACY_WORKER, str(FORCE_FIELD)], stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+        self.calls = 0
+
+    def tool(self, ekn, table, z, a, phi):
+        self.calls += 1
+        self.proc.stdin.write(json.dumps(legacy_arguments(ekn, table, z, a, phi)) + "\n")
+        self.proc.stdin.flush()
+        return float(json.loads(json.loads(self.proc.stdout.readline()))["flux_toa"])
+
+    def nodes(self, nodes, table, z, a, phi):
+        return [self.tool(e, table, z, a, phi) for e in nodes]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        self.proc.stdin.close()
+        self.proc.wait(timeout=60)
+        self.proc.stdout.close()
 
 
 @unittest.skipUnless(HAVE, "needs numpy and scipy")
@@ -127,8 +173,12 @@ class ForceFieldUnchanged(M1Base):
         switched, _, fs_new = self.values_at(spec, TRUTH, kind="modulating")
         with mock.patch.object(pf.FitSideModulation, "_force_field_nodes", legacy_nodes):
             legacy, _, _ = self.values_at(spec, TRUTH, kind="modulating")
+        with LegacyWorker() as worker, mock.patch.object(
+                pf.FitSideModulation, "_force_field_nodes", lambda _, *call: worker.nodes(*call)):
+            one_process, _, _ = self.values_at(spec, TRUTH, kind="modulating")  # what the fit below uses
         for name in ("bc", "c"):
             self.assertTrue(np.array_equal(switched[name], legacy[name]), (name, switched[name], legacy[name]))
+            self.assertTrue(np.array_equal(one_process[name], legacy[name]), (name, one_process[name], legacy[name]))
         self.assertEqual(fs_new.record()["tool"], "skills/hep-measurement/scripts/solar_modulation_models.py")
 
     def test_fit_equals_the_g1_fit(self):
@@ -140,8 +190,10 @@ class ForceFieldUnchanged(M1Base):
                           provider="g1-isotopic-toy-modulating")
         with mock.patch.dict(os.environ, {"G1_TOY_DECLARATION": "modulating"}):
             switched = pf.run(copy.deepcopy(cfg), self.work, registry("modulating"), max_evaluations=200)
-            with mock.patch.object(pf.FitSideModulation, "_force_field_nodes", legacy_nodes):
+            with LegacyWorker() as worker, mock.patch.object(
+                    pf.FitSideModulation, "_force_field_nodes", lambda _, *call: worker.nodes(*call)):
                 legacy = pf.run(copy.deepcopy(cfg), self.work, registry("modulating"), max_evaluations=200)
+        self.assertGreater(worker.calls, 1000)  # the legacy fit did go through the tool, node by node
         self.assertEqual(switched["status"], "ok", switched.get("reason"))
         self.assertEqual(legacy["status"], "ok", legacy.get("reason"))
         fn, fo = switched["fits"][0], legacy["fits"][0]

@@ -1,0 +1,84 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-217",
+ "published": "2026-12-30T00:00:00Z",
+ "modified": "2026-12-30T00:00:00Z",
+ "severity": "S2",
+ "ledger": [
+  "SURROGATE-DOMAIN-UNITS"
+ ],
+ "summary": "The training-domain check could be blind to all features but the one with the largest spread, so queries far outside the training were called inside.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/check_surrogate_domain.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.6.17"
+      },
+      {
+       "fixed": "0.101.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "2f919b667890a9cd32d06372eb8b308eec27b2cd",
+    "fixed_commit": "fcbd38a3a69552ce7270ef129a7273d86e7c3cae",
+    "introduced_basis": "the script's first release with the whitened distance (in a skill folder that has another name now): directions were dropped by their variance in the units of the table from the start",
+    "fixed_basis": "released in 0.101.0 (PR #555)"
+   }
+  },
+  {
+   "paths": [
+    "skills/hep-ml/assets/train_classifier.py",
+    "skills/hep-ml/assets/inference.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.10.0"
+      },
+      {
+       "fixed": "0.101.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "7011baaf80af10d67ff4fd726a71829d7ad5150e",
+    "fixed_commit": "fcbd38a3a69552ce7270ef129a7273d86e7c3cae",
+    "introduced_basis": "the first release whose trainer stores this domain model; before, inference.py inverted the covariance with a limit of 1e-15, which had the same weakness from a ratio of the spreads of about 3e7",
+    "fixed_basis": "released in 0.101.0 (PR #555)"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "domain status, out-of-domain flag, false-positive estimate and extrapolation flags of networks and the script"
+  ],
+  "bias": "too few points are flagged: directions with less than 1e-10 of the largest variance count as exact relations with a wide tolerance, and a feature whose values differ by less than 1e-12 in its unit counts as constant with a tolerance of 1e-9. So a small constant with another value was not seen either; a constant that is stored in single precision on one side only was flagged when its size is above about 0.05. In a synthetic sample with an energy in MeV beside two shape variables no event with a broken correlation of the shapes was flagged, against more than 80% in larger units",
+  "trigger": "spreads of the features that differ by about 1e5 or more, such as an energy in MeV beside ratios, or a feature whose values differ by less than 1e-12 in its unit. The box check (range of each feature) was right. train_bdt.py has another domain model and train_emulator.py applies the check to coordinates of a unit cube, where all spreads are alike; both are not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/check_surrogate_domain.py",
+    "skills/hep-ml/assets/train_classifier.py",
+    "skills/hep-ml/assets/inference.py"
+   ],
+   "how_to_recognize": "a stored domain model (whitener) without the key spread and with dropped above 0 or a feature marked constant that varies in its unit; the current inference.py names the features that are hidden in a warning"
+  }
+ },
+ "remedy": "Train or fit again with the corrected version, or scale the features to similar spreads before a training with an earlier one. Evaluate the domain flags again; scores do not change.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/fcbd38a3a69552ce7270ef129a7273d86e7c3cae"
+ ]
+}

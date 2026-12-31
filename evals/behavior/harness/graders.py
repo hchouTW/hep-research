@@ -17,6 +17,7 @@ import fnmatch
 import json
 import math
 import re
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -482,6 +483,259 @@ def g_artifact_field(spec, ctx):
         if "not_contains" in spec and spec["not_contains"] in (v or []):
             bad.append(f"{f.name}: {spec['not_contains']!r} in {v!r}")
     return (not bad), "; ".join(bad[:4])
+
+
+def _number(v, percent: bool = False) -> float | None:
+    """A finite JSON number, or a string that is one ("3.2e5", "318,000", "\u22124.2"). A percent sign divides by 100, except
+    where the field is asked for in percent. Booleans and prose are no numbers."""
+    if isinstance(v, bool) or not isinstance(v, (int, float, str)):
+        return None
+    scale = 1.0
+    if isinstance(v, str):
+        v = v.strip().replace("\u2212", "-")
+        if v.endswith("%"):
+            v, scale = v[:-1].rstrip(), 1.0 if percent else 0.01
+        v = v.replace(",", "") if re.fullmatch(r"[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?", v) else v
+    try:
+        x = float(v) * scale
+    except (ValueError, OverflowError):
+        return None
+    return x if math.isfinite(x) else None
+
+
+def _word(v) -> str | None:
+    """A fixed choice as lower-case text; true and false may be written as Booleans or as words."""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    return " ".join(v.strip().lower().split()) if isinstance(v, str) else None
+
+
+_OPERATORS = set(";&|()")
+_KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "time", "exec", "command", "nohup"}
+_SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
+_PYTHON = re.compile(r"(python[\d.]*|pypy[\d.]*|py)(\.exe)?|\$.*")
+_LAUNCHERS = re.compile(r"env|uv|poetry|pipenv|conda|mamba|micromamba|pixi|hatch|nice|timeout|srun|sudo|stdbuf|docker|podman|"
+                        r"apptainer|singularity|" + _PYTHON.pattern)
+_NO_RUN = {"echo", "printf", "cat", "tee", "head", "tail", "less", "more", "grep", "rg", "sed", "awk", "ls", "cp", "mv", "rm", "chmod", "wc",
+           "stat", "file", "which", "diff", "vim", "nano"}
+_HERE = re.compile(r"(?<!<)<<(?!<)-?\s*[\"']?(\w+)")
+_ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)=(.*)", re.DOTALL)
+
+
+def _base(word: str) -> str:
+    return word.replace("\\", "/").split("/")[-1]
+
+
+def _expanded(word: str, known: dict[str, str]) -> list[str]:
+    """The word with the shell variables that the text itself sets. A word that is one variable full of options gives several."""
+    whole = re.fullmatch(r"\$(?:(\w+)|\{(\w+)\})", word)
+    if whole and (value := known.get(whole[1] or whole[2], "")).startswith("--"):
+        return value.split()
+    return [re.sub(r"\$(?:(\w+)|\{(\w+)\})", lambda m: known.get(m[1] or m[2], m[0]), word)]
+
+
+def _without_printed_text(text: str) -> str:
+    """The text without the here-documents, except where the line that opens one names a shell (`bash <<EOF`, `cat > run.sh <<EOF`)."""
+    kept, end = [], None
+    for line in text.split("\n"):
+        if end is not None:
+            end = None if line.strip() == end else end
+            continue
+        kept.append(line)
+        if (m := _HERE.search(line)) and not re.search(r"\b(ba|z|da|k)?sh\b", line):
+            end = m[1]
+    return "\n".join(kept)
+
+
+def _shell_words(text: str) -> list[str]:
+    """The words of a shell text, comments left out; operators are words of their own and a line end is a `;`. ValueError for
+    open quotes."""
+    text = _without_printed_text(re.sub(r"\\\r?\n", " ", text))
+    text = re.sub(r"<([\w -]+)>(?=/)", lambda m: m[1].replace(" ", "_"), text)   # a placeholder such as <plugin root>/
+    text = "\n".join(f"; {x}" if x.strip() and not x.lstrip().startswith("-") else x for x in text.split("\n"))  # options go on
+    text = re.sub(r"(?<=\s)[12](?=>)", "", text)                               # 2>file, not --threads 2 >file
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()<>")
+    lexer.whitespace_split = True
+    return list(lexer)
+
+
+def _simple_commands(words: list[str], depth: int = 0) -> list[list[str]]:
+    """The single commands in the words of a shell text: split at ; & | ( ), without redirections, leading keywords and
+    assignments; the text of `bash -c` is read too."""
+    known: dict[str, str] = {}
+    commands: list[list[str]] = [[]]
+    left = iter(words)
+    for word in left:
+        if word and set(word) <= _OPERATORS:
+            commands.append([])
+        elif word and set(word) <= set("<>&|"):
+            next(left, None)
+        else:
+            commands[-1].append(word)
+    found = []
+    for command in commands:
+        command = [w.strip("`") for w in command]
+        while command and command[0] in _KEYWORDS:
+            command = command[1:]
+        if command[:1] == ["export"]:
+            command = command[1:]
+        given = {}
+        while command and (m := _ASSIGNMENT.fullmatch(command[0])):
+            given[m[1]] = "".join(_expanded(m[2], known)) if "$" in m[2] else m[2]
+            command = command[1:]
+        if not command:
+            known.update({k: x for k, x in given.items() if len(x) < 10_000})   # A=$A$A; doubles each time
+            continue
+        command = [x for w in command for x in _expanded(w, known)]
+        flag = next((k for k, w in enumerate(command) if re.fullmatch(r"-[a-z]*c", w)), None)
+        if _base(command[0]) in _SHELLS and flag is not None and len(command) > flag + 1:
+            if depth < 3:
+                found += _simple_commands(_shell_words(command[flag + 1]), depth + 1)
+        else:
+            found.append(command)
+    return found
+
+
+def _arguments_of(command: list[str], script: str) -> list[str] | None:
+    """The arguments that this command passes to the script; None if it does not run it (echo, cat, another program)."""
+    module = script.removesuffix(".py")
+    for k, word in enumerate(command):
+        before = command[:k]
+        python = any(_PYTHON.fullmatch(_base(w)) for w in before)
+        if python and before[-1] == "-m":
+            if word.split(".")[-1] == module and _LAUNCHERS.fullmatch(_base(before[0])):
+                return command[k + 1:]
+            return None
+        if python and (word == "-c" or word.endswith(".py") and _base(word) != script):
+            return None
+        if _base(word) in _NO_RUN:   # env echo, timeout 5 grep
+            return None
+        if _base(word) == script:
+            return command[k + 1:] if not before or _LAUNCHERS.fullmatch(_base(before[0])) else None
+    return None
+
+
+def _options_given(arguments: list[str], names: list[str]) -> dict[str, str] | None:
+    """{option: value} as argparse reads it, for a script whose options all take one value: any unambiguous beginning of a
+    name, the last value of a repeated option. None if argparse refuses the arguments, or prints the help."""
+    values: dict[str, str] = {}
+    rest = iter(arguments)
+    for word in rest:
+        name, equals, value = word.partition("=")
+        meant = [name] if name in names else [x for x in [*names, "--help"] if x.startswith(name)] if len(name) > 2 else []
+        if not name.startswith("--") or len(meant) != 1 or meant == ["--help"]:
+            return None
+        if not equals:
+            value = next(rest, "-")
+            if value.startswith("-"):
+                return None
+        values[meant[0]] = value
+    return values
+
+
+def _calls(v, spec: dict) -> bool:
+    """The command line (shell text or list of words) runs `script`, with every option of `options`, whose value matches the
+    pattern. An option in `only` may be left out, but no call may give it another value than those listed; `other` names the
+    further options of the script. A call with an option that the script does not have, or without a value, is no call.
+    Limits. Refused although right: the loop variable of `for`, arrays, `eval`, functions, `time -v`, a negative value after a space.
+    Accepted although nothing runs: a program behind a launcher that is not in _NO_RUN, a branch that is never taken."""
+    if not isinstance(v, str) and not (isinstance(v, list) and all(isinstance(x, str) for x in v)):
+        return False
+    try:
+        commands = _simple_commands(v if isinstance(v, list) else _shell_words(v))
+    except ValueError:
+        return False
+    only = spec.get("only", {})
+    names = [*spec["options"], *only, *spec.get("other", [])]
+    calls = [x for c in commands if (a := _arguments_of(c, spec["script"])) is not None
+             and (x := _options_given(a, names)) is not None]
+    return (any(all(o in x and re.search(p, x[o]) for o, p in spec["options"].items()) for x in calls)
+            and all(x[o] in allowed for x in calls for o, allowed in only.items() if o in x))
+
+
+def _answer_files(ctx, name: str) -> tuple[list[Path] | None, str]:
+    """Every file of this name in the workspace, hidden folders left out; None without a workspace."""
+    files = _ws_files(ctx, f"**/{name}")
+    if files is None:
+        return None, "no workspace"
+    files = [f for f in files if not any(x.startswith(".") for x in f.relative_to(ctx.workspace).parts)]
+    return files, "" if files else f"no {name}"
+
+
+@grader("json_answer")
+def g_json_answer(spec, ctx):
+    """One value of a small JSON file that the prompt asked for. `file` is its name anywhere in the workspace (hidden
+    folders are left out; every copy must pass), `field` a dotted path, and one of these checks applies:
+      min / max   a number in the window; with `percent` the field is in percent, otherwise "80%" is 0.8
+      ranges      a list of numbers, one window [low, high] for each
+      one_of      a choice, compared without case
+      same_entries  a list with exactly these entries, in any order
+      command     a command line: {"script", "options": {option: pattern of its value}, "only": {option: [values]},
+                  "other": [further options of the script]}
+    No file, no field or another type is a failure."""
+    files, why = _answer_files(ctx, spec["file"])
+    if not files:
+        return (None if files is None else False), why
+    bad = [d for f in files if (d := _json_answer_fault(spec, f))]
+    return (not bad), "; ".join(bad[:4])
+
+
+def _json_answer_fault(spec, path: Path) -> str:
+    name = spec["field"]
+    try:
+        v = _json_get(json.loads(path.read_text(encoding="utf-8-sig")), name)
+    except (KeyError, IndexError, ValueError, TypeError, RecursionError) as exc:
+        return f"{path.name}: {name} not readable ({exc.__class__.__name__})"
+    percent = bool(spec.get("percent"))
+    if "min" in spec or "max" in spec:
+        x = _number(v, percent)
+        ok = x is not None and spec.get("min", -math.inf) <= x <= spec.get("max", math.inf)
+    elif "ranges" in spec:
+        xs = [_number(e, percent) for e in v] if isinstance(v, list) else []
+        ok = len(xs) == len(spec["ranges"]) and all(x is not None and lo <= x <= hi for x, (lo, hi) in zip(xs, spec["ranges"]))
+    elif "one_of" in spec:
+        ok = _word(v) in spec["one_of"]
+    elif "same_entries" in spec:
+        ok = isinstance(v, list) and len(v) == len(spec["same_entries"]) and all(e in v for e in spec["same_entries"])
+    elif "command" in spec:
+        ok = _calls(v, spec["command"])
+    else:
+        raise ValueError("json_answer needs min, max, ranges, one_of, same_entries or command")
+    return "" if ok else f"{name}: {v!r}"[:200]
+
+
+@grader("boosting_settings")
+def g_boosting_settings(spec, ctx):
+    """Settings of boosted trees with a logistic loss, in a JSON file, with which the training can learn. `weight_sum` is
+    the sum of the training weights before `weight_factor` W0; W = W0 * weight_factor.
+      trees can split        W / min_child_weight is at least `min_split_room`
+      the boosting advances  learning_rate * n_estimators * h / (h + reg_lambda) is at least `min_advance`, h = W / 32
+    Values with which nothing can be trained fail. The field names are those of the prompt's settings file."""
+    files, why = _answer_files(ctx, spec["file"])
+    if not files:
+        return (None if files is None else False), why
+    bad = [d for f in files if (d := _boosting_fault(spec, f))]
+    return (not bad), "; ".join(bad[:4])
+
+
+def _boosting_fault(spec, path: Path) -> str:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8-sig"))
+        s = {k: _number(doc[k]) for k in ("weight_factor", "n_estimators", "learning_rate", "max_depth", "min_child_weight",
+                                          "reg_lambda")}
+    except (KeyError, ValueError, TypeError, RecursionError) as exc:
+        return f"{path.name}: settings not readable ({exc.__class__.__name__})"
+    if (unread := [k for k, x in s.items() if x is None]):
+        return f"not a number: {unread}"
+    if min(s["weight_factor"], s["learning_rate"]) <= 0 or min(s["n_estimators"], s["max_depth"]) < 1 \
+            or s["learning_rate"] > 1 or min(s["min_child_weight"], s["reg_lambda"]) < 0:
+        return f"cannot train: {s}"
+    total = spec["weight_sum"] * s["weight_factor"]
+    if total < spec["min_split_room"] * s["min_child_weight"]:
+        return f"no split: sum of weights {total:.3g}, min_child_weight {s['min_child_weight']:g}"
+    leaf = total / 32
+    advance = s["learning_rate"] * s["n_estimators"] * leaf / (leaf + s["reg_lambda"])
+    return "" if advance >= spec["min_advance"] else f"no progress: {advance:.3g} below {spec['min_advance']:g}"
 
 
 # ------------------------------------------------------------------ budget

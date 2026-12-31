@@ -1,0 +1,118 @@
+{
+ "commit": "50fee86c391b85b64914793583de9ffa27624f09",
+ "reviewer": "reviewer-e-1",
+ "worker": "worker-e",
+ "critical": 0,
+ "major": 2,
+ "minor": 10,
+ "findings": [
+  {
+   "id": "M1",
+   "severity": "major",
+   "where": "skills/hep-ml/scripts/score_systematics.py:529, :452, :589, :745, :766",
+   "finding": "group_column values are matched by text across samples, while events are matched by sample and id because separate files use the same numbers. Two independent background productions that both number their collisions 0..n-1 are summed as one collision in the summed background: up_err, down_err and mc_stat of shape_limit_input.json (the numbers smooth and the fit use) are too large. The only message says the opposite: that staterror ignores a correlation. The workspace itself (per sample) is right.",
+   "reproduction": "review-1/groups.py: two independent samples, 1500 collisions each, 1-3 rows: mc_stat / bootstrap = 1.20, 1.25, 1.08; up_err / bootstrap = 1.18, 1.25, 1.08; exit 0. review-1/boot.py: up_err is 1.414 times the quadrature sum for two samples with the same collision numbers and equal scores.",
+   "fix": "Make the relation an input as for events: by default a collision is (sample, group); an explicit option says that groups span samples (then cross-sample sums and the staterror warning apply). Test both against a bootstrap of two streams; help and page say it.",
+   "status": "open"
+  },
+  {
+   "id": "M2",
+   "severity": "major",
+   "where": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md:143-144; skills/hep-ml/scripts/score_systematics.py:636-639, :774",
+   "finding": "The page says a bin that reaches zero within |theta| < 5 is reported, and sends the user to syst_templates.py positivity. (a) Not reported: zero_content_at extrapolates linearly per source and side; it misses the code4p polynomial inside |theta| < 1 (described in nuisance-modeling.md, 'Positivity') and the sum of several sources. (b) positivity reads only the shape-limit input, which is not written when a source moves signal and background - the usual case according to the task file (energy scales, efficiencies). The warning still names it. The same holds for the symmetrize/smooth sequence, whose result never returns to the workspace; the page does not say so.",
+   "reproduction": "review-1/zero.py: one-sided up = 18 x nominal: expected content <= 0 at theta = -0.18, no warning; six two-sided sources of 18%: <= 0 at common theta = -0.93, no warning; up 15 x / down 0.5 x: <= 0 at -0.22, warning says 2.00. review-1/edge.py 'shared source, zero at 2': warning names positivity, written: false.",
+   "fix": "State exactly what is checked (each source alone, linear extrapolation), or evaluate code4p on [-1, 1] and the worst sum over sources per bin and report that. Say on the page and in the warning that positivity, symmetrize and smooth work only on shape_limit_input.json and what to do with a shared source (e.g. evaluate the pyhf model, restrict bounds, merge bins).",
+   "status": "open"
+  },
+  {
+   "id": "m1",
+   "severity": "minor",
+   "where": "docs/dev/hep-ml/lanes/e/state.yaml (ACC: pass); evidence/acceptance.txt; tests/skills/hep_ml/test_score_systematics.py:289",
+   "finding": "C4 as fixed in the card is not met: its control uses the six-bin toys of C3 and gave 1.089 against > 1.10. The toy was changed after the result. The change is recorded openly in follow-ups.md, the limit was not moved and the new control is stricter in effect, but the ACC evidence and state.yaml say only 'pass'. The original control could not work reliably: expected RMS 1.098, below its own limit. C4 is an addition of the lane; the control that the task file demands (B1) is met.",
+   "reproduction": "review-1/control.py: six bins: analytic 1.098, 60 repeated studies 1.094 +- 0.017, 40% above 1.10; two bins: analytic 1.414, 1.402 +- 0.035, 100% above 1.10; right declaration 0.998 and 1.000.",
+   "fix": "Enter in the ACC evidence: 'C4 control as fixed: not met (1.089; expected 1.098); replaced by two bins, expected 1.41', and let the orchestrator accept the replacement.",
+   "status": "open"
+  },
+  {
+   "id": "m2",
+   "severity": "minor",
+   "where": "skills/hep-ml/scripts/score_systematics.py:624; skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md:140",
+   "finding": "'A bin with nothing expected is refused' holds only for the nominal. A variation that empties a bin in all samples is written, with a zero-crossing warning only. The likelihood at theta = +1 is then -inf.",
+   "reproduction": "review-1/norm.py: varied contents 51, 0: exit 0; pyhf logpdf(theta = 1, Asimov) = -inf. ",
+   "fix": "Refuse a varied total <= 0 as well, or correct page, help and card text.",
+   "status": "open"
+  },
+  {
+   "id": "m3",
+   "severity": "minor",
+   "where": "skills/hep-ml/scripts/score_systematics.py:261",
+   "finding": "sample_kind is compared with 'data' only. 'mixed', 'observed' or 'Data' pass without a warning, although I3 allows simulation, data or null; null with region 'unblinded' (a region is set only for data) passes with the ordinary warning.",
+   "reproduction": "review-1/edge.py, 'kind ... region unblinded': exit 0 each.",
+   "fix": "Accept only simulation and null, and refuse a region that is not null.",
+   "status": "open"
+  },
+  {
+   "id": "m4",
+   "severity": "minor",
+   "where": "skills/hep-ml/scripts/score_systematics.py:379-380",
+   "finding": "Two background processes in two files with the same label and the same numbers are refused with 'an id occurs twice within one sample'. Files cannot define samples, so the user must change the label column first; neither message nor help says so.",
+   "reproduction": "review-1/edge.py, 'two background files, one label, same ids': exit 2.",
+   "fix": "Name the remedy in the message (another label or an id prefix), or allow samples by file.",
+   "status": "open"
+  },
+  {
+   "id": "m5",
+   "severity": "minor",
+   "where": "skills/hep-ml/scripts/score_systematics.py:419",
+   "finding": "The refusal 'same id with another label' (card R1) works only when nominal and variation are one file each. With a list, a changed label becomes one lost and one new event without a word.",
+   "reproduction": "review-1/edge.py, 'label change, two files': exit 0, no message on labels.",
+   "fix": "Say it in the help, and warn when an only_nominal id of one sample appears as only_varied in another.",
+   "status": "open"
+  },
+  {
+   "id": "m6",
+   "severity": "minor",
+   "where": "skills/hep-ml/scripts/score_systematics.py:661, :589",
+   "finding": "'Moves' means any non-zero difference. A rounding-size weight change (4e-16) in the signal counts as moving it; the shape-limit input is then not written because the source 'moves signal and background'.",
+   "reproduction": "review-1/edge.py, 'rounding-size change'.",
+   "fix": "Apply the relative tolerance ROUNDING to the shift, as for the contents.",
+   "status": "open"
+  },
+  {
+   "id": "m7",
+   "severity": "minor",
+   "where": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md:118-137",
+   "finding": "The page does not say that the normalization part stays in the additive histosys (a yield change of +-30% gives 0.10 of the yield at theta = -3 and a negative one at -4; a log-normal normalization gives 0.34 and 0.24), nor that the workspace is read with code4p whatever 'interpolation' says. Two-sided variations that move a bin the same way get no diagnostic.",
+   "reproduction": "review-1/norm.py; review-1/edge.py 'same direction'.",
+   "fix": "Two sentences on the page; a diagnostic for same-direction bins.",
+   "status": "open"
+  },
+  {
+   "id": "m8",
+   "severity": "minor",
+   "where": "skills/hep-ml/references/ml-analysis-decorrelation-and-systematics.md:115",
+   "finding": "'A shift below its own error is MC noise' is too strong: such a shift is not distinguishable from noise, and may be real.",
+   "reproduction": "Quoted text.",
+   "fix": "'is compatible with MC noise'.",
+   "status": "open"
+  },
+  {
+   "id": "m9",
+   "severity": "minor",
+   "where": "tests/skills/hep_ml/interface_checks.py:263-264 (owner S1, not lane E)",
+   "finding": "template_set_problems calls a null and an absent fold_rule.fallback different; interfaces.md says 'null or absent' for the same statement, and scored_sample_problems accepts both. The tool is right; the check should change.",
+   "reproduction": "review-1/edge.py: ['fold_rule: differs between the samples'].",
+   "fix": "Compare fold_rule with .get('fallback') normalized. Orchestrator's file.",
+   "status": "open"
+  },
+  {
+   "id": "m10",
+   "severity": "minor",
+   "where": "skills/hep-ml/scripts/score_systematics.py:393-453",
+   "finding": "The fold column is not read: a same-events variation in which an event has another fold (so was scored by another model) is accepted without a word, and its score change passes as a systematic shift (D1: each event by the model of its own fold).",
+   "reproduction": "review-1/edge.py, 'event 1 in another fold': exit 0, no message on folds.",
+   "fix": "Compare fold of matched ids for same-events and refuse or warn.",
+   "status": "open"
+  }
+ ]
+}

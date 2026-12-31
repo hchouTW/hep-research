@@ -1,0 +1,509 @@
+[
+ {
+  "name": "parent of A1",
+  "commit": "23a1889b5f386eddaa8e10899e350390ae392fcb",
+  "replace": [],
+  "tests": [
+   "SklearnBackend.test_small_weights_reach_the_analytic_auc",
+   "SklearnBackend.test_small_weights_agree_with_scikit_learn_called_directly",
+   "SklearnBackend.test_a_constant_factor_on_the_weights_changes_nothing",
+   "SklearnBackend.test_constant_features_fail_and_leave_no_summary",
+   "SklearnBackend.test_a_fold_smaller_than_the_leaf_size_fails"
+  ]
+ },
+ {
+  "name": "parent of A1",
+  "commit": "23a1889b5f386eddaa8e10899e350390ae392fcb",
+  "replace": [],
+  "tests": [
+   "XgboostBackend.test_small_weights_reach_the_analytic_auc",
+   "XgboostBackend.test_small_weights_agree_with_scikit_learn_called_directly",
+   "XgboostBackend.test_a_constant_factor_on_the_weights_changes_nothing",
+   "XgboostBackend.test_constant_features_fail_and_leave_no_summary"
+  ]
+ },
+ {
+  "name": "fix A1",
+  "commit": "bbe5c23409cd5cee4edf184ad9b6beb5db4c5f60",
+  "replace": [],
+  "tests": [
+   "SklearnBackend.test_small_weights_reach_the_analytic_auc",
+   "SklearnBackend.test_small_weights_agree_with_scikit_learn_called_directly",
+   "SklearnBackend.test_a_constant_factor_on_the_weights_changes_nothing",
+   "SklearnBackend.test_constant_features_fail_and_leave_no_summary",
+   "SklearnBackend.test_a_fold_smaller_than_the_leaf_size_fails"
+  ]
+ },
+ {
+  "name": "fix A1",
+  "commit": "bbe5c23409cd5cee4edf184ad9b6beb5db4c5f60",
+  "replace": [],
+  "tests": [
+   "XgboostBackend.test_small_weights_reach_the_analytic_auc",
+   "XgboostBackend.test_small_weights_agree_with_scikit_learn_called_directly",
+   "XgboostBackend.test_a_constant_factor_on_the_weights_changes_nothing",
+   "XgboostBackend.test_constant_features_fail_and_leave_no_summary"
+  ]
+ },
+ {
+  "name": "parent of A2",
+  "commit": "bbe5c23409cd5cee4edf184ad9b6beb5db4c5f60",
+  "replace": [],
+  "tests": [
+   "AsimovCut.test_every_small_sample_equals_the_brute_force_maximum",
+   "AsimovCut.test_all_scores_tied_gives_the_closed_form",
+   "AsimovCut.test_permuted_rows_give_the_same_significance"
+  ]
+ },
+ {
+  "name": "parent of A2",
+  "commit": "bbe5c23409cd5cee4edf184ad9b6beb5db4c5f60",
+  "replace": [],
+  "tests": [
+   "AsimovSelection.test_the_row_order_does_not_change_the_selected_model"
+  ]
+ },
+ {
+  "name": "fix A2",
+  "commit": "fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f",
+  "replace": [],
+  "tests": [
+   "AsimovCut.test_every_small_sample_equals_the_brute_force_maximum",
+   "AsimovCut.test_all_scores_tied_gives_the_closed_form",
+   "AsimovCut.test_permuted_rows_give_the_same_significance"
+  ]
+ },
+ {
+  "name": "fix A2",
+  "commit": "fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f",
+  "replace": [],
+  "tests": [
+   "AsimovSelection.test_the_row_order_does_not_change_the_selected_model"
+  ]
+ },
+ {
+  "name": "parent of keys",
+  "commit": "fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f",
+  "replace": [],
+  "tests": [
+   "EventKeys.test_folds_around_two_to_the_53_are_exact"
+  ]
+ },
+ {
+  "name": "parent of keys",
+  "commit": "fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f",
+  "replace": [],
+  "tests": [
+   "SklearnBackend.test_the_stored_form_of_the_keys_does_not_matter",
+   "SklearnBackend.test_large_event_numbers_fill_every_fold"
+  ]
+ },
+ {
+  "name": "parent of keys",
+  "commit": "fb2adb5cfa049ff6f1facc57ca9c5b2fd9b1555f",
+  "replace": [],
+  "tests": [
+   "XgboostBackend.test_the_stored_form_of_the_keys_does_not_matter",
+   "XgboostBackend.test_large_event_numbers_fill_every_fold"
+  ]
+ },
+ {
+  "name": "fix keys",
+  "commit": "df4f87dd4008da26818074f9fd6de3bcf206eab0",
+  "replace": [],
+  "tests": [
+   "EventKeys.test_folds_around_two_to_the_53_are_exact"
+  ]
+ },
+ {
+  "name": "fix keys",
+  "commit": "df4f87dd4008da26818074f9fd6de3bcf206eab0",
+  "replace": [],
+  "tests": [
+   "SklearnBackend.test_the_stored_form_of_the_keys_does_not_matter",
+   "SklearnBackend.test_large_event_numbers_fill_every_fold"
+  ]
+ },
+ {
+  "name": "fix keys",
+  "commit": "df4f87dd4008da26818074f9fd6de3bcf206eab0",
+  "replace": [],
+  "tests": [
+   "XgboostBackend.test_the_stored_form_of_the_keys_does_not_matter",
+   "XgboostBackend.test_large_event_numbers_fill_every_fold"
+  ]
+ },
+ {
+  "name": "parent of balancing",
+  "commit": "33407bfa97bfaf957c055f04b5857083241bbb22",
+  "replace": [],
+  "tests": [
+   "SklearnBackend.test_equal_sum_trains_a_rare_class",
+   "SklearnBackend.test_equal_sum_refuses_a_class_without_weight_and_other_bad_input"
+  ]
+ },
+ {
+  "name": "parent of balancing",
+  "commit": "33407bfa97bfaf957c055f04b5857083241bbb22",
+  "replace": [],
+  "tests": [
+   "XgboostBackend.test_equal_sum_trains_a_rare_class",
+   "XgboostBackend.test_equal_sum_refuses_a_class_without_weight_and_other_bad_input"
+  ]
+ },
+ {
+  "name": "fix balancing",
+  "commit": "23a1889b5f386eddaa8e10899e350390ae392fcb",
+  "replace": [],
+  "tests": [
+   "SklearnBackend.test_equal_sum_trains_a_rare_class",
+   "SklearnBackend.test_equal_sum_refuses_a_class_without_weight_and_other_bad_input"
+  ]
+ },
+ {
+  "name": "fix balancing",
+  "commit": "23a1889b5f386eddaa8e10899e350390ae392fcb",
+  "replace": [],
+  "tests": [
+   "XgboostBackend.test_equal_sum_trains_a_rare_class",
+   "XgboostBackend.test_equal_sum_refuses_a_class_without_weight_and_other_bad_input"
+  ]
+ },
+ {
+  "name": "mutant A1 revert: no normalization",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "wk, scale_per_fold[k] = mean_one_weights(np, wk, tr)",
+    "pass"
+   ]
+  ],
+  "tests": [
+   "SklearnBackend.test_small_weights_reach_the_analytic_auc",
+   "SklearnBackend.test_small_weights_agree_with_scikit_learn_called_directly",
+   "SklearnBackend.test_a_constant_factor_on_the_weights_changes_nothing",
+   "SklearnBackend.test_constant_features_fail_and_leave_no_summary"
+  ]
+ },
+ {
+  "name": "mutant A1 revert: no normalization",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "wk, scale_per_fold[k] = mean_one_weights(np, wk, tr)",
+    "pass"
+   ]
+  ],
+  "tests": [
+   "XgboostBackend.test_small_weights_reach_the_analytic_auc",
+   "XgboostBackend.test_small_weights_agree_with_scikit_learn_called_directly",
+   "XgboostBackend.test_a_constant_factor_on_the_weights_changes_nothing",
+   "XgboostBackend.test_constant_features_fail_and_leave_no_summary"
+  ]
+ },
+ {
+  "name": "mutant A1: float64 mean without rounding",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "    return (w / mean).astype(np.float32).astype(float), mean\n",
+    "    return w / np.abs(w[rows]).mean(), mean\n"
+   ]
+  ],
+  "tests": [
+   "MeanOneWeights.test_equal_weights_become_exactly_one"
+  ]
+ },
+ {
+  "name": "mutant A1: early-stopping weights unscaled",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "fold_weights[k][va & train_ok], hp)",
+    "w_train[va & train_ok], hp)"
+   ]
+  ],
+  "tests": [
+   "SklearnBackend.test_equal_sum_makes_the_ratio_of_the_class_weights_irrelevant"
+  ]
+ },
+ {
+  "name": "mutant A1: early-stopping weights unscaled",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "fold_weights[k][va & train_ok], hp)",
+    "w_train[va & train_ok], hp)"
+   ]
+  ],
+  "tests": [
+   "XgboostBackend.test_equal_sum_makes_the_ratio_of_the_class_weights_irrelevant"
+  ]
+ },
+ {
+  "name": "mutant A1: no check for a split",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "    if blind:\n",
+    "    if False:\n"
+   ]
+  ],
+  "tests": [
+   "SklearnBackend.test_constant_features_fail_and_leave_no_summary"
+  ]
+ },
+ {
+  "name": "mutant A1: no check for a split",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "    if blind:\n",
+    "    if False:\n"
+   ]
+  ],
+  "tests": [
+   "XgboostBackend.test_constant_features_fail_and_leave_no_summary"
+  ]
+ },
+ {
+  "name": "mutant A1: stale summary kept",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "(out_dir / \"run_summary.json\").unlink(missing_ok=True)",
+    "pass"
+   ]
+  ],
+  "tests": [
+   "SklearnBackend.test_constant_features_fail_and_leave_no_summary"
+  ]
+ },
+ {
+  "name": "mutant A1: stale summary kept",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "(out_dir / \"run_summary.json\").unlink(missing_ok=True)",
+    "pass"
+   ]
+  ],
+  "tests": [
+   "XgboostBackend.test_constant_features_fail_and_leave_no_summary"
+  ]
+ },
+ {
+  "name": "mutant A2 revert: a cut after every event, file order",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "ends = np.flatnonzero(np.append(ss[1:] != ss[:-1], True)) if len(ss) else np.empty(0, dtype=int)",
+    "ends = np.arange(len(ss))"
+   ],
+   [
+    "order = np.lexsort((w, y, -s))",
+    "order = np.argsort(-s, kind=\"mergesort\")"
+   ]
+  ],
+  "tests": [
+   "AsimovCut.test_every_small_sample_equals_the_brute_force_maximum",
+   "AsimovCut.test_all_scores_tied_gives_the_closed_form",
+   "AsimovCut.test_permuted_rows_give_the_same_significance"
+  ]
+ },
+ {
+  "name": "mutant A2 revert: a cut after every event, file order",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "ends = np.flatnonzero(np.append(ss[1:] != ss[:-1], True)) if len(ss) else np.empty(0, dtype=int)",
+    "ends = np.arange(len(ss))"
+   ],
+   [
+    "order = np.lexsort((w, y, -s))",
+    "order = np.argsort(-s, kind=\"mergesort\")"
+   ]
+  ],
+  "tests": [
+   "AsimovSelection.test_the_row_order_does_not_change_the_selected_model"
+  ]
+ },
+ {
+  "name": "mutant A2: first event of each tie",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "ends = np.flatnonzero(np.append(ss[1:] != ss[:-1], True)) if len(ss) else np.empty(0, dtype=int)",
+    "ends = np.flatnonzero(np.append(True, ss[1:] != ss[:-1]))"
+   ]
+  ],
+  "tests": [
+   "AsimovCut.test_every_small_sample_equals_the_brute_force_maximum",
+   "AsimovCut.test_all_scores_tied_gives_the_closed_form",
+   "AsimovCut.test_permuted_rows_give_the_same_significance"
+  ]
+ },
+ {
+  "name": "mutant A2: first event of each tie",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "ends = np.flatnonzero(np.append(ss[1:] != ss[:-1], True)) if len(ss) else np.empty(0, dtype=int)",
+    "ends = np.flatnonzero(np.append(True, ss[1:] != ss[:-1]))"
+   ]
+  ],
+  "tests": [
+   "AsimovSelection.test_the_row_order_does_not_change_the_selected_model"
+  ]
+ },
+ {
+  "name": "mutant A2: ties in file order",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "order = np.lexsort((w, y, -s))",
+    "order = np.argsort(-s, kind=\"mergesort\")"
+   ]
+  ],
+  "tests": [
+   "AsimovCut.test_every_small_sample_equals_the_brute_force_maximum",
+   "AsimovCut.test_all_scores_tied_gives_the_closed_form",
+   "AsimovCut.test_permuted_rows_give_the_same_significance"
+  ]
+ },
+ {
+  "name": "mutant A2: ties in file order",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "order = np.lexsort((w, y, -s))",
+    "order = np.argsort(-s, kind=\"mergesort\")"
+   ]
+  ],
+  "tests": [
+   "AsimovSelection.test_the_row_order_does_not_change_the_selected_model"
+  ]
+ },
+ {
+  "name": "mutant keys revert: integers through float",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "        return int(text)\n",
+    "        return int(float(text))\n"
+   ]
+  ],
+  "tests": [
+   "EventKeys.test_folds_around_two_to_the_53_are_exact"
+  ]
+ },
+ {
+  "name": "mutant keys revert: integers through float",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "        return int(text)\n",
+    "        return int(float(text))\n"
+   ]
+  ],
+  "tests": [
+   "SklearnBackend.test_the_stored_form_of_the_keys_does_not_matter",
+   "SklearnBackend.test_large_event_numbers_fill_every_fold"
+  ]
+ },
+ {
+  "name": "mutant keys revert: integers through float",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "        return int(text)\n",
+    "        return int(float(text))\n"
+   ]
+  ],
+  "tests": [
+   "XgboostBackend.test_the_stored_form_of_the_keys_does_not_matter",
+   "XgboostBackend.test_large_event_numbers_fill_every_fold"
+  ]
+ },
+ {
+  "name": "mutant keys: form of the column ignored",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "canonical_key(v, case_sensitive=True) for v in values]",
+    "str(v).strip() for v in values]"
+   ]
+  ],
+  "tests": [
+   "EventKeys.test_folds_around_two_to_the_53_are_exact"
+  ]
+ },
+ {
+  "name": "mutant keys: form of the column ignored",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "canonical_key(v, case_sensitive=True) for v in values]",
+    "str(v).strip() for v in values]"
+   ]
+  ],
+  "tests": [
+   "SklearnBackend.test_the_stored_form_of_the_keys_does_not_matter",
+   "SklearnBackend.test_large_event_numbers_fill_every_fold"
+  ]
+ },
+ {
+  "name": "mutant keys: form of the column ignored",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "canonical_key(v, case_sensitive=True) for v in values]",
+    "str(v).strip() for v in values]"
+   ]
+  ],
+  "tests": [
+   "XgboostBackend.test_the_stored_form_of_the_keys_does_not_matter",
+   "XgboostBackend.test_large_event_numbers_fill_every_fold"
+  ]
+ },
+ {
+  "name": "mutant A2: the selection ignores asimov_min_background_neff",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "float(cfg[\"asimov_scale\"]), min_neff))",
+    "float(cfg[\"asimov_scale\"]), None))"
+   ]
+  ],
+  "tests": [
+   "AsimovSelection.test_the_minimum_background_n_eff_acts_in_the_selection"
+  ]
+ },
+ {
+  "name": "mutant A1: mean over rows that the policy drops",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "mean_one_weights(np, wk, tr)",
+    "mean_one_weights(np, wk, (fold != k) & ~is_val)"
+   ]
+  ],
+  "tests": [
+   "XgboostBackend.test_the_factors_follow_the_policy_for_negative_weights",
+   "SklearnBackend.test_the_factors_follow_the_policy_for_negative_weights"
+  ]
+ },
+ {
+  "name": "mutant A1: warning for the first grid point",
+  "commit": "566857776b1615174c0594e89e21b4085e572ff4",
+  "replace": [
+   [
+    "light_class_warnings(backend, grid[best]",
+    "light_class_warnings(backend, grid[0]"
+   ]
+  ],
+  "tests": [
+   "XgboostBackend.test_the_warning_uses_the_selected_point"
+  ]
+ }
+]

@@ -1,0 +1,6 @@
+random-sign --seed 30301 --runs 200
+random-sign --seed 30302 --runs 200
+random-sign --seed 30303 --runs 200
+random-sign --seed 30304 --runs 200
+random-sign --seed 30305 --runs 200
+linear --seed 30306 --runs 200

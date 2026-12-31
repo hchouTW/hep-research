@@ -1,0 +1,45 @@
+{
+ "commit": "7ce29dea9a1f9c392ec277df7a05dd74620b5752",
+ "reviewer": "reviewer-s1-2",
+ "worker": "worker-s1",
+ "critical": 0,
+ "major": 0,
+ "minor": 5,
+ "findings": [
+  {
+   "severity": "minor",
+   "title": "The row validation_salt does not name its producer",
+   "where": "plugins/hep-research/docs/dev/hep-ml/interfaces.md:142",
+   "reproduction": "Only the heading says 'lanes B2 and C2'; fold_record_problems, documented as 'the part of lane A', checks it (null for A's methods, so A passes)",
+   "fix": "Write 'written by lane B2, not by A' in the row"
+  },
+  {
+   "severity": "minor",
+   "title": "read_cells refuses nulls, so make_grouped_splits.py cannot apply --null-group-policy to Parquet",
+   "where": "plugins/hep-research/docs/dev/hep-ml/interfaces.md:126",
+   "reproduction": "The script has own-group and drop for null groups (JSON null, empty CSV cell); O2 must keep that and use this reader",
+   "fix": "Let read_cells return None; keep the refusal for as_stored arrays"
+  },
+  {
+   "severity": "minor",
+   "title": "One non-finite particle refuses the whole sample at inference",
+   "where": "plugins/hep-research/docs/dev/hep-ml/interfaces.md:316-317; training_data.py _particle_arrays",
+   "reproduction": "review-2/probe.py: summary_features and apply_particle_preprocessing raise for all rows; I3 gives such a row an empty score",
+   "fix": "Say in I7 that inference leaves such rows out first and writes an empty score (I3)"
+  },
+  {
+   "severity": "minor",
+   "title": "summary_features refuses the 0/1 integer mask that I7 allows",
+   "where": "plugins/hep-research/docs/dev/hep-ml/interfaces.md:312; training_data.py _particle_arrays",
+   "reproduction": "review-2/probe.py: InputError; it runs on the stored values, before first_particles converts the mask",
+   "fix": "Convert an integer 0/1 mask, refuse other values"
+  },
+  {
+   "severity": "minor",
+   "title": "Equal score_kind can refuse a legitimate pair of lane L",
+   "where": "plugins/hep-research/docs/dev/hep-ml/interfaces.md:187,207",
+   "reproduction": "I3 gives 'value' to the output of another tool; a probability model against its emulation from another tool with a sidecar then differs",
+   "fix": "Say that a class probability of another tool is 'probability', or report the difference instead"
+  }
+ ]
+}

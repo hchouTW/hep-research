@@ -1,0 +1,17 @@
+status: gates-passed        # waits for REVIEW
+branch: sci-fix/hep-ml-n3
+head: 63536b55c0b077c169026aee8198959d15856756
+fix_commit: d71c79411d5996f19b7cab813e32832c61dc3e0e
+follow_up_commit: a5896b12ed44acb354cf12f95ac06986a03b81e5
+card_sha256: 5cdc86ee8216eed62ecab3153227d37c2b7a513aa9b63275991678f52dcfce7c
+gates:                      # all entered for the head; evidence in the lane folder outside Git
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}
+studies:
+  toys: {commit: df95f88c3f97dce7bf3c9db70efe69d5188ae6c5, base_seed: 20261228, tasks: 16, toys: 5300, resamples: 1000, core_hours: 0.55}
+  appendix: {commit: 63536b55c0b077c169026aee8198959d15856756, seed: 0, trials: 60}
+  large: {commit: df95f88c3f97dce7bf3c9db70efe69d5188ae6c5, seed: 1, events: [20000, 200000, 1000000], seconds: [3.3, 51.3, 698.2], peak_rss_mb: [173, 211, 564]}
+  few_seeds: {commit: d955a35c119696fb288bb9448f4d4289ce8e4351, base_seed: 20261229, tasks: 16, toys: 30000, resamples: 500}
+reviews: {rounds: 1, round_1: {critical: 0, major: 2, minor: 4, fixed: 6}}
+joins: {JN-4: open}
+core_hours: 9.6
+next_action: "re-review (W6, round 2)"

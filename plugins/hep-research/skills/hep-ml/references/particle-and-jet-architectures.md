@@ -36,6 +36,10 @@ wide one.
 
 ## Families
 
+On your own events: `assets/train_classifier.py --model pfn` or `--model part-lite`, with `--particle-columns pt,eta` and, for padded
+arrays, `--mask-column` (without it padding counts as particles); `assets/set_classifier.py` holds the two networks and trains on
+its toy only. Start with the PFN.
+
 - **Deep Sets / Energy and Particle Flow Networks.** f({p_i}) = F(Σ_i Φ(p_i)): permutation invariant by
   construction, fast, a strong baseline (Zaheer et al., arXiv:1703.06114; Komiske, Metodiev, Thaler, JHEP 01 (2019)
   121, arXiv:1810.05165). EFNs weight the sum by the energy fraction z_i and use only angles inside Φ, which makes

@@ -3,10 +3,81 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
-## Unreleased
+## 0.101.0 (2026-12-31)
 
-A request for a summary report now reaches the report rules, and leftovers of the technical-reports work. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+Minor release (PR #555, #556): ten new hep-ml scripts, 14 signed science corrections (11 S1, 3 S2; advisories SFA-2026-213 to 225) and shorter CI jobs. All checks used synthetic
+samples. Contracts 3.41.0, `CORE_VERSION` 2.7.0, the profiles and the adapter versions unchanged.
 
+**GPU:** the network trainer and `inference.py` were tested on V100 (VALIDATION, HEP-ML-GPU-RUN), not on the RTX PRO 6000, whose last test used earlier code. No BDT was trained on a GPU:
+xgboost 3.4.1 from PyPI is not built for V100, and `train_bdt.py` with `device: cuda` stops there.
+
+**New in hep-ml:** scoring new data with the models of a BDT run, score templates for systematic variations, checks of a training table, hyperparameter search, correction of simulated
+inputs, reports on generated samples, posterior draws and quantized models, tests of weakly supervised searches, and the training of OmniFold; a page and a small network for detector
+pulses. The trainers do more too: BDT folds from a split manifest, regression, set models, calibration of several classes.
+
+**Reports and other skills:** a request for a summary report now reaches the report rules of hep-authoring, and leftovers of the technical-reports work are corrected (PR #556).
+
+**What to repeat** (the entries below give the exact conditions):
+- BDT trainings (`train_bdt.py`), train again: a missing-value marker such as -999.1 in a single-precision column, or `missing_values` not given as a map; a Parquet folder whose parts
+  store a column in different types; ROOT branches created after the first events, or `.npz` columns of unequal length; empty labels; a signal label written in several ways. With release
+  0.99.1 also: ROOT branches that hold more entries than their tree. Tables of the Parquet, late-branch, unequal-length and empty-label cases are refused now: correct them first.
+- BDT models trained with early stopping: export them again (`export_bdt.py`).
+- Networks trained with `--precision bf16` or `fp16`: score again with this release. External scores checked by `inference.py`: check again if ids are written in different ways.
+- Training-domain checks of networks and surrogates: train again if the features have very different spreads or one is nearly constant.
+- `compare_model_runs.py`: repeat runs with `--lower-is-better` if you used the best-of-N numbers, and intervals from two to five pairs of seeds at levels above 0.999.
+- Name inventories of `extract_names.py --surface N1` (hep-computing): make them again before you rename.
+
+**Before you update:** some inputs that were taken without a message are refused now, and a few defaults changed; see "Changes of behavior" at the end of this section.
+
+**CI:** the long jobs run in more parts, each planned below 30 minutes. A push to `main` runs the tests listed for each optional package; the full suites with these packages run weekly.
+
+- sci-fix NETWORK-SCORING-PRECISION (S1, advisory SFA-2026-213; affected since 0.6.17): a network trained with `--precision bf16` or `fp16` got its validation and test scores and its
+  working points in that precision, and `inference.py` applied it in fp32 without a message, so that fewer events passed the recorded cuts (in a toy the signal efficiency was
+  lower by 1.4% of its value at 0.05 and by 0.5% at 0.5). `train_classifier.py` now makes every score in fp32 and records `scoring_precision`. **Changed results**: runs with bf16 or fp16; runs in fp32
+  are byte-identical. `inference.py` uses the recorded precision (new option `--precision`) and warns when another one is used. **Changed scores**: a checkpoint that an
+  earlier version trained in bf16 or fp16 is scored in that precision, which fits its recorded cuts; `--precision fp32` gives the scores of before.
+- sci-fix EXTERNAL-SCORES-ID-SPELLING (S2, advisory SFA-2026-214; affected since 0.14.0): the leakage check of `inference.py --external-scores` compares ids and folds as the split
+  tools do (7, 7.0 and "7" are one id, and case does not count unless the record `assignment` of the manifest says so, or a manifest without it lists ids that differ in case only). **Changed verdicts**: a score on a training event with its id in another
+  spelling is refused; before, it was written with a warning about ids that the manifest does not list.
+- sci-fix BDT-EXPORT-ROUNDS-AFTER-BEST (S1, advisory SFA-2026-215; affected since 0.14.0): `export_bdt.py` leaves out the boosting rounds after
+  the best one of early stopping. The run and `apply_bdt.py` do not use them, but the exported file held them, and a program that knows nothing about
+  `best_iteration` used them all. **Changed results**: every export (JSON, UBJSON, ONNX, TMVA) of a model trained with `early_stopping_rounds`; in the synthetic
+  samples of the tests the scores differed by up to 0.16 for a run of `train_bdt.py` and 0.26 for a small model. Models without early stopping are exported as before. The output field `rounds` gives the numbers.
+  Export such models again. Not run: conversion by the real onnxmltools and ROOT packages, which were not installed; stand-ins check which model they are given.
+- sci-fix SURROGATE-DOMAIN-UNITS (S2, advisory SFA-2026-217; affected since 0.6.17, the network trainer and `inference.py` since 0.10.0): the training-domain check of
+  `check_surrogate_domain.py`, `train_classifier.py` and `inference.py` does not depend on the units of the features. Before, one feature with a large spread (an energy in MeV, more than about
+  1e5 times the spread of the others) hid the correlations of all the others, and a feature whose values differ by less than 1e-12 in its unit counted as constant, so points far outside the training were `inside`, without a message.
+  `train_emulator.py` uses the same check on coordinates of a unit cube, so units played no part there. **Changed verdicts**, new models only:
+  - features of very different spread. With similar spreads verdicts stay and distances agree within rounding.
+  - constant features: a query may differ by 2.5e-7 of the size of the constant (a few roundings in single precision); before, by 1e-9 of it, or by 1e-9 when the constant is below 1. So a constant such as 5.1 that is stored in single
+    precision on one side only is no longer `outside`; a small constant with another value (3.2e-19 for 1.6e-19) is now, and so is every value but 0 for a feature that is 0 in all training points.
+
+  New `warnings` name the features in an exact relation, and a feature in which one training point makes more than 99% of the variance: such a value hides what is unusual in the feature. A checkpoint of an earlier version keeps its
+  verdicts, because its thresholds belong to its axes. There, features of small spread can have only one limit on the distance from the training mean. A warning names them
+  with this limit: below it, values in a gap or against a relation of the features count as inside. It cannot tell whether that occurs, so train again then.
+- sci-fix BEST-OF-N-LOWER-IS-BETTER (S1, advisory SFA-2026-218; affected since 0.3.0): `best_of_n_difference` of `compare_model_runs.py` compares the smallest scores with `--lower-is-better`; it compared the
+  largest, so the worst ones. **Changed results**: this field and the remark on best-of-N; verdict, interval and p-value did not use it.
+- sci-fix BDT-MARKER-SINGLE-PRECISION and BDT-MARKER-LIST-IGNORED (S1, advisory SFA-2026-219; affected since 0.14.0): `train_bdt.py` takes a declared marker such as -999.1 as missing in a single-precision column
+  too, and refuses `missing_values` that is no map. Before, the marked values were trained and scored as numbers, with status `ok`. **Changed results**: every such run; in a synthetic sample scores moved by up to 0.29.
+- sci-fix BDT-PARQUET-PART-TYPES (S1, advisory SFA-2026-220; affected since 0.14.0): `train_bdt.py` refuses a Parquet folder whose parts store a needed column in different types when the type of the first part
+  cannot hold the values of the others. Before, they were rounded without a message: with a first part in half precision and values near 1000 the AUC of a synthetic sample fell from 0.997 to 0.560. Write the parts with one type.
+- sci-fix STUDENT-T-QUANTILE-RANGE (S1, advisory SFA-2026-221; affected since 0.10.0): the interval of `compare_model_runs.py` for few seeds does not stop at 1000 standard errors. **Changed results**: two pairs of seeds (one degree of freedom)
+  with a level above 0.99936, three pairs above 0.999999, and up to five at levels still closer to 1; for two pairs at 0.9999 the interval was 6.4 times too narrow. Elsewhere a level whose tail is below 1e-7 changes the last digits (at most 1.1e-5 of the
+  value), and every other level keeps every digit. A level whose tail is below 1e-12 is refused.
+- sci-fix BDT-LATE-ROOT-BRANCH (S1, advisory SFA-2026-222; affected since 0.14.0): `train_bdt.py` refuses a needed ROOT branch that was created after the first events beside needed ones that hold all of them. When label, weight, event number and mass (if used) were such
+  branches of the same length and a feature held more entries, the run had status `ok`, no warning, and joined the targets of the last events with the features of the first ones. **Changed results**: those runs are refused now. Up to 0.97.0 a late label and a late weight were enough. Every other such mixture ended with an error before.
+  When all needed branches are equally short, their rows belong together: they are used, as before, now with a warning.
+- sci-fix BDT-EMPTY-LABEL (S1, advisory SFA-2026-223; affected since 0.14.0): `train_bdt.py` refuses a classification in which an event has no label (empty, blank, nan or null). It counted as background, with status `ok` and no warning.
+  **Changed results**: those runs are refused now; with 30% of the signal labels empty, the AUC of an example was 0.770 instead of 0.863.
+- sci-fix BDT-LABEL-SPELLING (S1, advisory SFA-2026-224; affected since 0.14.0): `train_bdt.py` compares labels that are numbers by value. Signal written in another way than `signal_label` (01 beside 1, -0.0 beside 0 with `signal_label` 0, 1 with `signal_label` 1.0)
+  counted as background, with status `ok` and no warning. **Changed results**: those tables, with the same size of effect. 1 beside 1.0 with `signal_label` 1 was right.
+- sci-fix EXTRACT-NAMES-STALE-LOADS (S2, advisory SFA-2026-225; affected since 0.42.0): `extract_names.py --surface N1` (hep-computing) could leave out references of a
+  parameter or local name, or give lines of a function in another file, and still report the search as complete; which names are concerned changed from run to run.
+  **Changed results**: `references` of such names, about 0.5% of them on the plugin's own tree. **Changed verdicts**: `naming_check.py` accepted a change set that left out such a
+  line and refuses it now, with a new inventory. Module-level names, classes and attributes are as before. Make inventories again before you rename from them.
+- The naming check of the plugin (`tools/check_naming.py`) stops at a file that it cannot read, such as one with a syntax error, and names it. Before, every name became a finding.
+- Five naming rules (`naming.common.forbidden`, `naming.common.vocabulary`, `naming.common.status-honesty`, `naming.n10.declared-correlation`, `naming.cross.glossary-identifier`) have version 1.0.1:
+  the code that splits a name into words keeps its result for equal names. The verdicts are the same; reports give the new `rule_version`. Version 1.0.0 is retired.
 - hep-authoring: the skill description names technical reports and summary reports of the work done in a project. Before, a live test loaded no skill in 6 of 6
   requests for a summary report; now it does.
 - hep-authoring: `audit_claims.py --compare` reads numbers with thousands separators (`1,500`, `1{,}500`, `1\,500`, thin spaces) as one number. Before, an
@@ -19,6 +90,197 @@ A request for a summary report now reaches the report rules, and leftovers of th
 - root-uproot adapter: the two PyROOT example scripts end with exit 2 and a JSON status for an input that is missing or cannot be used, not with a traceback.
 - Tests: `test_g4sim_digi_fuzz` no longer draws jobs in which scipy's binomial quantile takes minutes although the yield width hides it (2 of 2,400
   random seeds ran into the time limit, 1599867225 and 3591816208); five routing cases for technical reports.
+- Evidence for a correction of 0.99.2: ledger entry BDT-ROOT-ENTRIES-BEYOND-TREE (S1) and advisory SFA-2026-216 for `train_bdt.py` of 0.99.1, which could train on entries that the branches
+  of a ROOT file hold beyond the tree. The correction itself is in 0.99.2 and 0.100.0; 0.100.0 came without this record, which was not signed then. A run of 0.99.1 is affected if `scores.csv` has more rows than the tree has entries.
+- hep-ml: `train_bdt.py` warns when a ROOT tree has more entries than its needed branches, all of one length, and gives both numbers. The rows that exist are used, as before. Entries beyond those of the tree are not read;
+  needed branches that then differ in length are refused (BDT-LATE-ROOT-BRANCH).
+- hep-ml: `scripts/domain_shift_report.py` names a column that looks like event weights when `--weight-column` is not given (`notes`), and the block for the `ml-artifact` holds
+  `classifier_critical_auc`. Verdicts and numbers do not change.
+- hep-ml: ten new scripts, a worked example on detector pulses, one new page on it, one on searches, one on the training of OmniFold, and more functions in the trainers. Every check ran on
+  synthetic samples; no result is a physics validation. What was checked, what was not met and what was not run stands in
+  [VALIDATION.md](VALIDATION.md), HEP-ML-STRENGTHENING. What a user of 0.100.0 gets differently is in the list "Changes of behavior" below.
+- hep-ml, new `scripts/apply_bdt.py` scores data, further backgrounds or variations with the fold models of a `train_bdt.py` run, each event by the
+  model of its own fold, with the fold rule, key forms and salt that the run recorded. The output is a CSV file and a record beside it, the input of `score_systematics.py`.
+  - A training event that would get another fold than in training, found by event key or id, is refused. Key, group and id names that are numbers are compared by
+    value: a value that agrees with a training value without being the same text is refused. Near misses, as time stamps have, are judged by their number: refused when chance gives as
+    many with a probability below 1e-4, otherwise a warning. **Limit**: training events with noise in their names among many new events are only warned about when events come in bursts or
+    have several rows each (1,000 such names among 100,000 new events of 3 rows: a warning, no refusal, in 40 of 40 toys). Read the warnings before you use the scores.
+  - When folds follow groups, a group that the training did not have gets its fold by the recorded hash rule or, when only the manifest knows the folds, by the hash of the event key;
+    `unknown_groups` and stderr state the events. A wrong group name that is itself a training group cannot be noticed; the output says so.
+  - `--fold-rule average` needs a `--reason` and is refused for samples that may hold training events. Data need a declared `--region` (control, sideband, unblinded).
+  - Models, manifest and domain models are checked by hash, and a refused run writes no score. `domain_check.models` gives checked and flagged events per pattern of missing features.
+  - It passes on every warning of a calibration file, on stderr and in the record beside the output, as `inference.py` does.
+  - It reads the tables that `train_bdt.py` reads, a `.parquet` folder, the short name of a split ROOT leaf and RNTuple fields with a dot in the name included, and takes the same numbers
+    as missing, also in single precision.
+- hep-ml, new `scripts/score_systematics.py` turns systematic variations into score templates: a pyhf workspace, the input of
+  `syst_templates.py` where that format can hold the set, and a summary. All samples must come from one frozen model. The error of a shift counts shared events once, and rows of one
+  collision together. Negative or empty expectations are refused, never clipped; the observations are the Asimov sum, not data. Contents that reach zero for |theta| up to 5 are
+  reported. It warns when files hold training or validation events of a network, or were not checked against the training domain,
+  and repeats the warnings about the calibration when the templates use a calibrated score. `working_point` cuts on the raw score, as `score_cut` of `train_bdt.py` does, unless `working_point_column` names another column.
+- hep-ml, new `scripts/check_training_inputs.py` checks a training table before any training: sentinel values, constant and class-only features, single
+  features that are implausibly strong, one event under several ids, groups in several splits, permuted labels, and whether the splits or the source files can be told apart by the
+  features. It changes nothing, says which check could not run or covers a part of the table only (exit 3), and lists values that stand out but may be ordinary (-1 of a charge) separately.
+  When the numbers of groups differ by 1.5 times or more, a split or source is compared with the rest by dealing the whole groups out again at random: with 10 runs beside 50 a move
+  of one standard deviation is found in 100 of 100 toys. Each test names the condition in `condition_for_few_groups`. **Limits**: a part with fewer than 8 effective groups is never judged. If
+  the groups of the two parts differ much in size and whole groups share a value, false findings exceed the level: 10% (runs of 120 rows beside 30) and 13% (200 beside 15) at a level of 5%.
+  From a ratio of 2 on the result has `group_size_ratio` and a note. Splits of `make_grouped_splits.py` keep the level.
+- hep-ml, new `scripts/search_hyperparameters.py` searches hyperparameters of `train_bdt.py`, `train_classifier.py` or a user command by grid, random
+  search or successive halving, with grouped folds and one record per trial, failed ones too: `plan`, `run`, `collect`, `confirm`. A stopped run is resumed, and the trials can run as a
+  campaign of the batch adapter. The value of the winner carries the label `optimization-biased`. `confirm` compares it with a reference on events that no trial used and says better, worse, no better or
+  inconclusive; every confirmation is registered, and later ones use a stricter level. Page `references/hyperparameter-search.md`.
+  **Limits**: 300 groups could not show a gain of 0.01 in AUC. With few seeds and a reference whose AUC is skewed from training to training the interval is too narrow
+  (91.9% covered for 95% stated in one of four cases). Copies of fewer than ten events in a confirmation table are reported, not refused. Models of particle sets cannot be searched.
+- hep-ml, new `scripts/correct_inputs.py` corrects simulated classifier inputs to data with chained quantile regression (extra `bdt`): conditional on declared
+  kinematics, with correlations, for continuous, zero-inflated and integer features and signed weights. It is fitted on half of a control sample and judged on the other half and on a
+  required validation sample, with the verdicts `closes`, `does-not-close` and `inconclusive` against declared tolerances. Replicas carry the statistical uncertainty; rows outside the
+  control sample are flagged. **Limits**: a named cut that few runs feed rarely closes (6% with 12 runs in the judged half), and the
+  correlation of two columns that rarely leave their common value (2% of 20,000 rows each) stays `inconclusive`. No normalizing flow is shipped. The setting
+  `same_group_kind` says for the split test whether the groups of both tables are the same kind of thing; the verdict does not depend on it.
+- hep-ml, new `scripts/generative_report.py` compares a generated sample with full simulation in bins of the conditions: chi-square, tails and
+  shares below a threshold per feature, and the split test of `domain_shift_report.py`, with one error rate for the whole report. If the spectra of the conditions differ, rows are dropped until they
+  agree; a bin where this fails is not compared. It is inconclusive when a bin was not compared, a test did not run, files share events, or a declared distortion would
+  be found in some bin with a power below 0.8. It reports the weakest distortion that is found, and Fréchet and kernel distances with errors.
+  **Limits**: event weights are not supported; the stated power is about 0.03 too high. When only one sample has groups the power cannot be computed, so such a report ends as `difference-found` or `inconclusive`, never as clean. With
+  groups in one sample, or 1.5 times as many in one as in the other, or `same_group_kind: false`, a difference counts only if groups missed by chance cannot explain it; otherwise a reason names the feature.
+  `same_group_kind` is null by default: two different names in `group_column` then mean groups of two kinds, such as files beside runs, as in `domain_shift_report.py` and `correct_inputs.py`. That
+  avoids false differences and costs power; `true` declares one kind. The report states the value used.
+- hep-ml, new `scripts/sbi_diagnostics.py` checks posterior draws (ranks of the true value, distance to random points, bins of a quantity computed
+  from the data, width against the prior) and ratio estimates p1/p0 (reliability, normalization, E0[r] = 1 and E1[1/r] = 1) from files of any framework, with one error rate for the report. It is
+  inconclusive when a declared fault would be missed at the given sample size, when draws that were called independent are not, or when rare large ratios dominate a mean. A data column that was
+  computed from the true value or from the draws is named and not used, as far as this can be recognized. An unused column with one value per draw is named in `notes`, since it may hold weights:
+  **weighted draws are not supported**. `references/sbi-training.md` no longer asks for coverage in bins of the true parameter: a correct posterior is not nominal there.
+- hep-ml, new `scripts/compare_quantized_scores.py` compares the scores of a model and of its quantized version for the same events: score differences, migration at declared cuts and at
+  targets for which each model gets its own cut, change of efficiency and rejection per class and bin, reachable efficiencies of tied scores, and scores beyond the range of a declared number format
+  (clipped, wrapped or other). The uncertainties are those of the events that migrate; heavy events and whole groups that did not migrate widen them, and a chosen cut widens them by
+  every pair of cuts that the events do not exclude. The verdict is `pass`, `fail` or `inconclusive` against declared tolerances; none has a default. **Limits**: a target needs many events: a
+  tolerance of 0.01 on the signal efficiency at 1% background needs roughly 30,000 to 60,000 background events, and coarse scores may never pass. Not run with the emulation of a real firmware project.
+- hep-ml, new `scripts/weak_supervision_tests.py` repeats a weakly supervised selection (CWoLa with `train_bdt.py`, or a user command) on samples without signal and with injected signal.
+  The local z of the signal region comes from the fit of `core/stats/background_families.py`. Random scores test the fit, permuted features test the folds and give the width of z, and then the runs of
+  the chain are judged with an error rate of 1%: uniform p-values, mean above zero, spread above that of the reference. Verdicts: passed, failed (exit 1), inconclusive (exit 3), each with a reason;
+  a run that finds nothing with a power below 0.8 is inconclusive. Copies of events in different folds are refused. It has no option for data of a signal region, and all significances are local.
+  **Limits**: a pass needs about 90 runs with the defaults, and a pass with 100 runs does not exclude a spread of z 1.4 times that of the reference. Write the column `fold`: without it even a good chain mostly ends as
+  `fold-offset` with up to 200 runs. Shuffled fold labels are not detected. No event weights. Tested on synthetic samples only, not on recorded sidebands.
+- hep-ml, new `scripts/omnifold_train.py` trains the reweighting steps of an unbinned unfolding (OmniFold) with XGBoost or the network trainer and writes a weight per event for every iteration, member,
+  bootstrap replica and alternative prior, with binned summaries and their replica covariance; page `references/omnifold-training.md`. Fakes, inefficiency, background and negative weights are required
+  declarations; one that is missing, or that the table contradicts, is refused. The verdict is `ok` or `inconclusive` (exit 3, the files are written). It holds for the last iteration only;
+  `checks` has `enough_events` per iteration, which counts events and is no verdict. Verdict, reasons and warnings stand also in `reweighting_validation`, so the `ml-artifact` carries them. The verdict is inconclusive when the simulation has fewer effective
+  events than the data and there are no replicas of the simulation, when measured events have no simulated counterpart, when tests without a classifier find that the unfolded simulation does not describe the data
+  at detector level (means, widths, pairs, cells), when it moves away from the data again, and when the last iteration still changed the result (unless stopping early is declared). **Limits**: Good results are often `inconclusive`: 218 of 371 (59%)
+  in a blind search where at most 35% was the condition, 157 of 297 (53%) with 4 or more iterations where it was 20%, and 13 of 20 `ok` in one of ten fixed cases where 70% was the condition. These conditions are not met.
+  `ok` speaks of means and yield after the last iteration, not of widths, tails and correlations; a wrong detector response, a bias that the smearing hides and a structure of three features that no pair shows are not seen. It prefers no number of iterations and claims no
+  coverage; both belong to hep-statistics. Tested on synthetic samples only.
+- hep-ml, new page `references/detector-signal-ml.md` (waveforms, cluster and hit splitting, learned particle identification, digitization, deployment), linked from seven pages of hep-detector, with the
+  asset `assets/waveform_regressor.py`: a small network with a predicted uncertainty on synthetic pulses, against the optimal filter, a template fit and the posterior mean. The page says where the
+  filter is as good. **Limit**: outside the training domain and on channels that were not in training the predicted uncertainty is too small (coverage 59% to 62% for one sigma); the tool warns.
+- hep-ml: `references/fast-simulation-validation.md` no longer says that an AUC of 0.5 means indistinguishable. The decorrelation page compares event weights, scale factors and corrected inputs. The
+  pages on negative weights say when cell resampling costs separation: with many negative weights and many features the cells become wide.
+- hep-ml: `references/data-strategy.md` leads from a table of events to a trained model with commands that run as printed, says which labels to train on, and has a new section "Training labels from data":
+  contaminated control samples (ranking kept, efficiencies corrected with the purities), sWeights as training weights (test of the independence, seven ways to train compared), tag and probe. All numbers are from synthetic samples.
+- hep-ml: `scripts/train_bdt.py` gives every working point an uncertainty for the cut as it is and one for a cut that is chosen again on each sample, the
+  rejection, raw and effective entries, and a mark where fewer than 10 effective entries carry a number; `working_point_bins` gives a cut per bin of any column. **Limit**: with
+  many tied scores (steps of 0.1) the uncertainty of a chosen cut covers less than 68%.
+- hep-ml: `scripts/train_bdt.py --negative-weights resample` trains on cell-resampled weights, class by class and separately in the training and the
+  validation part of each fold; evaluation keeps the signed weights. `resample_scale` is required, `resample_missing` declares missing values; a negative weight that is left gives `incomplete`.
+- hep-ml: `scripts/train_bdt.py` takes folds from a manifest of `make_grouped_splits.py --folds K` (`fold_manifest`, `fold_group_columns`); validation parts hold whole groups. Leaky, incomplete or
+  foreign manifests, and parts with fewer than two groups or without a class, are refused. Without a manifest, event numbers in a type that has lost digits, or one number written in two ways, give a warning.
+- hep-ml: `scripts/train_bdt.py` writes what a later scoring needs: `domain_models`, `id_column`, `rounds_per_fold`, `training_sample_kind`, `missing_rates`, the salts and the assignment of the folds.
+  A domain model describes the whole training sample, from at most `domain_events` rows (default 10,000; 0 for none), without event weights; a pattern of missing features with fewer than 400 rows has none.
+  Write new events with at least 9 digits, or as float32 or float64: with 6 digits 42% to 75% of good events were flagged when features have an exact relation. After a small training sample
+  (below about 1,000 rows) fewer changed events are flagged. `write_ml_artifact.py` lists these files as outputs and refuses a missing or changed one.
+- hep-ml: `scripts/train_bdt.py` is faster and needs less memory above 20,000 events; there is no gain below. Without the new domain models and at tree depth 4 it took 1/2.5 of the time of the code before the
+  work on speed at 200,000 events, half the memory at 5,000,000. Nearly all of the time gained comes from the subsample for TreeSHAP (list below): with all events explained the time is 0.92 of the former, with
+  the scikit-learn backend 0.95. New option `device` ("cuda"): **no BDT was trained on a GPU yet**; on V100 the run stops, because xgboost 3.4.1 from PyPI is not built for it.
+- hep-ml: `hep_metrics.cell_resample` searches the neighbours in blocks when there are more than 8 features and that is faster: about 4 s instead of 31 s for 100,000 events with 20 features and 15%
+  negative weights on 2 cores. Weights and report are byte-identical.
+- hep-ml: `assets/train_classifier.py` trains three models (`--model mlp|pfn|part-lite`; the set models read `--particle-columns` and `--mask-column`) for two tasks (`--task regression` with `mse`, `l1`,
+  `huber` and `quantile`, and a closure on `--closure-data`). New: the DisCo penalty (`--disco-lambda`, `--protected-column`) with the sculpting and the loss of rejection against the same model
+  without it, `--parameter-columns`, `--missing-values`, `--patience`, `--stop-after-epoch` and `--resume` (exact on a CPU), CSV, `.npz`, Parquet and ROOT tables. Its last line on stdout is
+  JSON with `status`. Its parts `training_data.py`, `training_models.py` and `training_loop.py` serve other code that trains its own model class.
+- hep-ml: `assets/inference.py` scores every model that `train_classifier.py` writes. `--scored-sample FILE` with `--keep-columns` writes scores, domain flag and kept columns
+  with a sidecar for `score_systematics.py`; `--calibration` takes maps of more than two classes; `--sample-kind` and `--region` declare data. It counts the rows that the model was trained on, and passes on
+  every warning of a calibration file, also when the map is biased or undecided. Declared missing values are filled as in the training. A row with a parameter outside the training range of a parameterized model is scored and
+  flagged `outside:parameter:<name>`. A set model that was trained on lists of particles without a mask refuses padded arrays, because padding would count as particles.
+- hep-ml: `assets/calibration.py` calibrates more than two classes (`--method temperature` or `vector`, `--class-prior-change`, `--working-point`) and judges rare signals on the log-odds, with the verdict
+  `biased`, `compatible` or `inconclusive` and the largest error that could have been missed. `--group-col` names correlated events. **Limits**: a rare signal with good separation often lacks the events for a
+  verdict; a Platt map of scores that were already right can bring a bias in, and is then called `biased`. When the
+  log-odds are biased after the map, a warning with the size stands in the output, in the calibration block and on stderr, also when the verdict is `no-op-within-floor`, which only says that the map changed nothing.
+- hep-ml: status labels are carried from the training to the end of the chain. `calibration.py`, `apply_bdt.py`, `inference.py`, `export_bdt.py`, `score_systematics.py` and `compare_quantized_scores.py` list the labels of
+  their inputs as `input_status_labels` (`status_labels` in the last one), and a `--status` that differs from them gives a warning. `write_ml_artifact.py` adds the label of the calibration. The label `observed`
+  of a run or a calibration goes into its `notes`, because the contract takes that status only from an input artifact; such a run summary was refused before.
+- hep-ml: `scripts/make_grouped_splits.py --mode hash --salt TEXT` makes the split of a group depend on the group and the salt only, so groups that come later move no other group; `--extend OLD_MANIFEST`
+  keeps the splits of any manifest. Every manifest holds the record `assignment`, which `check_split_integrity.py` verifies for the mode `hash`; a group in another split than the rule gives fails the check, and
+  `ids_without_group` counts the ids that cannot be verified. `.npz`, `.parquet` and `.root` (`--tree`) tables are read too.
+- hep-ml: the help of `compare_model_runs.py` and the page on ablations say how far the interval is too narrow when scores are skewed from seed to seed.
+- hep-ml: the shared readers and rules are `assets/table_reader.py` (CSV, `.npz`, Parquet, ROOT with TTree and RNTuple; ids keep their last digit) and `assets/fold_rules.py`; `train_bdt.py` rests on
+  `bdt_inputs.py`, `bdt_folds.py`, `bdt_weights.py`, `bdt_backends.py`, `bdt_evaluation.py` and `bdt_records.py`.
+- hep-ml, security: the readers take each branch of a TTree by its name, so no formula (alias) that a ROOT file holds is evaluated, in `train_bdt.py`, `apply_bdt.py` and the other tools with the shared reader; a colon in a
+  path names no object in the file. `train_bdt.py` does so since 0.99.1; releases 0.14.0 to 0.99.0 read a TTree there with `arrays()` of uproot, which can evaluate aliases as Python: do not train with them on ROOT files from others.
+- `examples/analysis-to-paper/run.py --with-bdt` applies the BDT to simulated events that it was not trained on and writes templates of its score with a moved background scale to `bdt_templates/`. The default run is unchanged.
+- Behaviour evaluation: 24 cases on decisions in machine learning (12, each in English and Traditional Chinese). The user proposes a wrong step; the graders `json_answer` and `boosting_settings` check
+  the answer. Graded offline only: **no model has answered them yet**.
+- CI: the required PyTorch and BDT jobs also install pyarrow, uproot and awkward, so their tests on Parquet and ROOT files run there; the BDT job has pyhf too. The time limits are 60 and 90 minutes.
+- CI: the long jobs run in parts, and `tests/tools/test_ci_time_budget.py` fails when a part is expected to need more than 30 minutes on a slow runner, computed from `tools/module_timings.json`.
+- CI: a push to `main` runs, for each optional extra, the test modules listed in `tools/optional_modules.json`, as pull requests do; the full suite with each extra runs weekly and by hand.
+  A module that skips a test because a package of an extra is missing must be listed for it; pushes and weekly runs check this, pull requests do not.
+- hep-ml, **Changes of behavior for users of 0.100.0**, whose hep-ml scripts are those of 0.99.2. In addition, the scientific fixes above, NETWORK-SCORING-PRECISION to BDT-LABEL-SPELLING, change
+  results. For users of a release before 0.98.0 the fixes of `train_bdt.py`, `domain_shift_report.py` and `compare_model_runs.py` listed under 0.98.0 do so too.
+  - `scripts/train_bdt.py`, other numbers:
+    - with more than 20,000 events `importance.tree_shap_mean_abs` comes from a random subsample of 20,000 events, with its error; `"importance_events": "all"` gives the former values.
+    - a number in `missing_values` is also recognized as stored in single precision (-999.1 in a float32 column); before, these values were trained as numbers. The run warns (BDT-MARKER-SINGLE-PRECISION).
+    - a regression with negative weights: the numbers stay, but the output says now that they are made with |w|, not with the signed weights, and a warning gives both values of the mean bias when they differ by more than 3 standard
+      deviations. The new metric `mean_bias_signed_weights` stands beside `mean_bias` in every regression; with about 10 or fewer negative events the warning can miss any difference.
+    - `working_point_bins` is new, so its rules change nothing for old configurations. Models, scores and metrics of other runs stay.
+  - `scripts/train_bdt.py`, **refused now** (exit 2), taken before:
+    - `missing_values` that is a list with entries or a text: it was ignored, so the sentinels were used as numbers (BDT-MARKER-LIST-IGNORED).
+    - a CSV row with more or fewer cells than the header (empty cells after the last column are taken when every row has the same number), and a quote that is not closed in its line.
+    - a needed column whose name the table has twice; a needed `.npz` column longer than the label column (when label, weight and event number were all short, 0.100.0 and earlier joined them with the features of other events without a message: BDT-LATE-ROOT-BRANCH); a null in the label, the id, a key or the mass.
+    - the name of a ROOT leaf that several split branches have: write `vec/pt`. A Parquet folder in which a part lacks the label, the id or a key.
+    - a Parquet folder whose parts store a needed column in different types, when the conversion to the type of the first part can change values (the text 04 to 4, double to single precision, integers of 16 bits or
+      more to half precision); wider types stay allowed (BDT-PARQUET-PART-TYPES). A folder with a link to a file that does not exist: its events were missing without a message.
+    - a ROOT branch that was created after the first events, beside needed ones that hold all events, with a message that names it. 0.99.1 ended with a traceback or an unclear message, or joined the wrong events (BDT-LATE-ROOT-BRANCH).
+    - an empty or NaN label in a classification, with its row. Before, such an event counted as background without a message, so runs on such a table change (BDT-EMPTY-LABEL).
+    - an `--out-dir` in which the run would write over `--data`, `--config` or the manifest, or that lies inside a folder of Parquet parts.
+  - `scripts/train_bdt.py --status LABEL` is written into the run summary too; only `--label` was. The artifact then carries it, and with both options it has both labels. `observed` together with `synthetic` or `asimov`, which no artifact can carry, is refused before the training.
+  - `scripts/train_bdt.py`, exit 2 and a message instead of a traceback: a class whose physical weights sum to 0, NaN or infinity in the configuration, infinite features with xgboost, damaged files. Taken now:
+    a null in a feature, a byte-order mark, a repeated column that is not needed. A run without a result removes the files that it added.
+  - `scripts/train_bdt.py`, new warnings: ids, labels or keys that are stored as bytes; a feature that has values in one class only, when chance does not explain it; a field that was added to an RNTuple after its first rows.
+  - `assets/train_classifier.py`, other numbers: `--num-workers` is 0 by default (it was 2), and the order of the batches no longer depends on the workers. A run with the old default gets another order
+    from the second epoch on and so other numbers for the same seed; the mean AUC over five seeds differed by 0.00006, the spread between seeds was 0.0043. A run with `--num-workers 0` keeps its numbers.
+  - `scripts/train_bdt.py` takes a text as `signal_label`, as `search_hyperparameters.py` does, and both use one rule: numbers are compared by value, so 1, 1.0, "1.0" and "01" are one class. The trainer compared texts before: in a table that
+    writes the signal in several ways, or with -0.0 for `signal_label` 0, events change their class (BDT-LABEL-SPELLING). Both tools warn when the signal is written in
+    more than one way and name the texts. Labels that differ from `signal_label` only by upper
+    and lower case (Sig beside sig) stay background, and both tools name them in a warning. The search refuses an empty label too.
+  - `scripts/write_ml_artifact.py` prints a warning (`writer.run_verdict`) for a verdict or status of the run that is no pass, such as `inconclusive`; exit code, labels and artifact stay.
+  - `assets/train_classifier.py`, **refused now**: a `--config` file that holds a list or a single value instead of a map (a traceback before), a class label that is no whole number (1.7 was read as 1), a CSV file with blank lines inside or repeated column names, a feature named twice, the id or label
+    column among the features, sizes of 0, a dropout outside 0 to 1, an unknown `--device`, `--status observed` beside `synthetic` (the built-in sample has this label) or `asimov`. In a `--config` file a single text or number for `status` or `working_points` is one value now; `status: observed` was split into letters. When a training starts, summary, scores and log of an earlier run in the same folder are removed.
+    The run summary of a sample with unit weights says `loss` in `weights.used_in`; it was empty, and `write_ml_artifact.py` refused such a run.
+  - `assets/inference.py`: scores of present checkpoints trained in fp32 do not change (up to 4,096 rows exactly, beyond that and with a calibration within 1e-6). **Refused now** (exit 2, nothing written):
+
+    | Refused | Remedy |
+    | --- | --- |
+    | CSV rows with more or fewer cells than the header, also a comma at the end of the rows only | write the table again with one cell per column |
+    | A blank line between rows | remove it |
+    | A repeated column name, also of a column that is not used | rename or drop the column |
+    | Text behind a quoted cell (`"a" b`) | quote the whole cell |
+    | `--id-col ""` (the index column of pandas as id) | give the column a name |
+    | A calibration parameter that is text, not finite or not of the right number; a temperature that is not positive; `prior_ratio_change` that is not finite and positive | write the calibration again with `calibration.py` |
+    | A two-class calibration that lists classes | drop `classes` |
+    | An output that names an input or another output | another path |
+    | A checkpoint, calibration or manifest with content of the wrong type (some gave a traceback, some gave scores) | write it again with the trainer |
+
+  - `assets/inference.py`: a sample whose `--status` is not `synthetic` or `asimov` counts as data and gives a warning when no `--region` is given.
+  - `assets/calibration.py`, other results: with a class fraction below 1% (weighted, evaluation sample) `calibration.outcome` rests on a test of the log-loss and no longer on the ECE, which vanishes with the
+    prior; `biased` and `inconclusive` are new outcomes. With 1,000 signal events a common error of the odds by 1.25 is called `improved` in about half of the cases, one by 1.5 nearly always.
+    `--outcome-basis ece` gives the former outcome. Two-class calls without a new option keep their exit codes.
+  - `assets/calibration.py`, **refused now**: an empty or blank id, in a CSV file (such cells counted as one repeated id before) and as a string in a JSON sample (it was taken as an ordinary id).
+    In a JSON sample also an id list with a null or of another length than the scores.
+  - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls hold the record `assignment` now (mode, seed, fractions, group columns, case rule); the rest is byte-identical.
+  - `assets/training_data.py`: particle masks of the integers 0 and 1 are taken, other values are refused; `--negative-weights resample` of the network trainer warns when events keep a negative weight.
+- hep-authoring and root-uproot adapter, **Changes of behavior for users of 0.100.0** (entries above):
+  - `audit_claims.py --compare` and `check_manuscript.py` can give other findings for unchanged files: numbers with thousands separators are read as one number, and leftover `[WARRANT NEEDED]` markers
+    and markers that end on a later line are reported.
+  - The Chinese thesis skeleton gives a PDF in another font where `bsmi00lp.ttf` is installed, with headings in Traditional characters.
+  - The PyROOT example scripts end with exit 2 and a JSON status, not with a traceback, when an input is missing or cannot be used.
 
 ## 0.100.0 (2026-12-31)
 

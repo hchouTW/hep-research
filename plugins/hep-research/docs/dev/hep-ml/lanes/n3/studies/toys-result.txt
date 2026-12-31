@@ -1,0 +1,15 @@
+S1 3 seeds, ratio 3, plain                   25/400  0.0625 <= 0.12   pass  true var 2.463e-04  mean Vt 2.241e-04 Vs 2.481e-05 dof 377.4
+S1 3 seeds, ratio 1, plain                   22/400  0.0550 <= 0.12   pass  true var 4.415e-04  mean Vt 2.227e-04 Vs 2.155e-04 dof 60.7
+S1 3 seeds, ratio 0.3, plain                 30/400  0.0750 <= 0.12   pass  true var 2.827e-03  mean Vt 2.200e-04 Vs 2.300e-03 dof 20.1
+S1 5 seeds, ratio 3, plain                   25/400  0.0625 <= 0.09   pass  true var 2.898e-04  mean Vt 2.225e-04 Vs 2.420e-05 dof 437.3
+S1 5 seeds, ratio 1, plain                   24/400  0.0600 <= 0.09   pass  true var 4.376e-04  mean Vt 2.221e-04 Vs 2.132e-04 dof 45.0
+S1 5 seeds, ratio 0.3, plain                 19/400  0.0475 <= 0.09   pass  true var 2.597e-03  mean Vt 2.145e-04 Vs 2.410e-03 dof 5.7
+S1 10 seeds, ratio 3, plain                  18/400  0.0450 <= 0.09   pass  true var 2.353e-04  mean Vt 2.235e-04 Vs 2.466e-05 dof 570.1
+S1 10 seeds, ratio 1, plain                  27/400  0.0675 <= 0.09   pass  true var 4.781e-04  mean Vt 2.218e-04 Vs 2.199e-04 dof 52.8
+S1 10 seeds, ratio 0.3, plain                20/400  0.0500 <= 0.09   pass  true var 2.381e-03  mean Vt 2.048e-04 Vs 2.399e-03 dof 11.1
+S2 5 seeds, ratio 3, group                   19/400  0.0475 <= 0.09   pass  true var 1.021e-03  mean Vt 1.079e-03 Vs 2.380e-05 dof 40.5
+S2 5 seeds, ratio 3, group-signed            22/400  0.0550 <= 0.09   pass  true var 1.207e-03  mean Vt 1.188e-03 Vs 2.241e-05 dof 40.3
+S3 5 seeds, ratio 3, ungrouped-control      127/400  0.3175 > 0.09    pass  true var 9.785e-04  mean Vt 2.314e-04 Vs 2.312e-05 dof 478.9
+S6 5 seeds, ratio 3, rare                    17/400  0.0425 reported  pass  true var 5.529e-03  mean Vt 5.837e-03 Vs 2.366e-05 dof 19.2
+S4 power                                    100/100  1.0000 >= 0.95   pass  true var 2.681e-05  mean Vt 2.111e-05 Vs 3.165e-06 dof 785.6
+all gates: pass  CPU seconds: 941

@@ -55,6 +55,34 @@ class GateTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(out["stale_count"], 1)
 
+    def test_shared_reads_change_no_inventory(self):
+        """The gate reads each file once for all surfaces; each surface alone gives the same entities, with the references
+        through a name import, an alias and a module import."""
+        (self.root / "core" / "helpers.py").write_text(
+            "import argparse\nfrom core.selection import apply_selection_cuts as cuts\nimport core.selection as sel\nfrom core import selection\n"
+            "def run_all(x):\n    '''See apply_selection_cuts.'''\n    return cuts(x), sel.apply_selection_cuts(x), selection.apply_selection_cuts(x)\n"
+            "parser = argparse.ArgumentParser()\nparser.add_argument('--cut-value')\n")
+        (self.root / "skills" / "hep-demo" / "SKILL.md").write_text("# demo\nUse `run_all` with `--cut-value`.\n")
+        x = G.extractor()
+        alone = [x.EXTRACT[s](self.root, ["."])["entities"] for s in G.GATE_SURFACES]
+        with G.shared_reads():
+            shared = [x.EXTRACT[s](self.root, ["."])["entities"] for s in G.GATE_SURFACES]
+        self.assertEqual(shared, alone)
+        cuts = next(e for e in alone[0] if e["name"] == "apply_selection_cuts")
+        self.assertIn("core/helpers.py:2", [r["from"] for r in cuts["references"]])
+        (self.root / "core" / "helpers.py").write_text("def apply_trigger_cuts():\n    pass\n")
+        with G.shared_reads():  # a new block reads the files again
+            self.assertIn("apply_trigger_cuts", [e["name"] for e in x.EXTRACT["N1"](self.root, ["."])["entities"]])
+
+    def test_a_syntax_error_stops_the_gate(self):
+        before = self.gaps.read_text() if self.gaps.is_file() else None
+        (self.root / "core" / "helpers.py").write_text("def do_something(:\n")
+        for extra in ((), ("--write-known-gaps",)):
+            code, out = self.gate(*extra)
+            self.assertEqual((code, out["status"]), (1, "fail"), out)
+            self.assertEqual(out["skipped_inputs"], [{"path": "core/helpers.py", "reason": "syntax error line 1"}])
+        self.assertEqual(self.gaps.read_text() if self.gaps.is_file() else None, before)
+
     def test_zero_inputs_fail(self):
         (self.root / "skills" / "hep-demo" / "SKILL.md").unlink()
         code, out = self.gate()

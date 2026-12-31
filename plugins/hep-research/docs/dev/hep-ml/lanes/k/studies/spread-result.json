@@ -1,0 +1,133 @@
+{
+ "not_met": [
+  "E2"
+ ],
+ "rows": [
+  {
+   "row": "Q1",
+   "met": true,
+   "numbers": [
+    [
+     "sculpting",
+     "random-sign-sculpting",
+     -0.364,
+     1.479,
+     1.0787483331311791e-07
+    ],
+    [
+     "random-sign-sculpting",
+     "random-sign-sculpting",
+     -0.308,
+     1.391,
+     7.298876927909286e-05
+    ],
+    [
+     "sculpting",
+     "random-sign-sculpting",
+     -0.292,
+     1.23,
+     0.0014998500149985001
+    ],
+    [
+     "sculpting",
+     "random-sign-sculpting",
+     -0.446,
+     1.443,
+     4.83466575522892e-07
+    ],
+    [
+     "sculpting",
+     "random-sign-sculpting",
+     -0.313,
+     1.244,
+     0.0012998700129987
+    ]
+   ]
+  },
+  {
+   "row": "Q2",
+   "met": true,
+   "numbers": {
+    "passed, no-bump-found": 185,
+    "failed, random-sign-sculpting": 629,
+    "failed, sculpting": 175,
+    "inconclusive, fold-offset": 6,
+    "inconclusive, background-model": 5
+   }
+  },
+  {
+   "row": "Q3",
+   "met": true,
+   "numbers": {
+    "reason": "no-bump-found",
+    "tests": {
+     "width": 1.0785425014386634,
+     "mean_calibrated_z": -0.050630688343450816,
+     "p_uniform": 0.7977802798579103,
+     "p_mean_above_zero": 0.7625926852413721,
+     "share_of_p_below_0.05": 0.05,
+     "spread_ratio": 1.0171901236177503,
+     "p_spread_above_reference": 0.39946005399460055
+    }
+   }
+  },
+  {
+   "row": "E1",
+   "met": true,
+   "numbers": {
+    "passed, no-bump-found": 394,
+    "failed, no-k-folding": 1,
+    "failed, random-sign-sculpting": 3,
+    "failed, sculpting": 2
+   }
+  },
+  {
+   "row": "E2",
+   "met": false,
+   "numbers": {
+    "100": {
+     "passed, no-bump-found": 1960,
+     "failed, sculpting": 19,
+     "inconclusive, fold-offset": 7,
+     "inconclusive, background-model": 3,
+     "failed, random-sign-sculpting": 10,
+     "failed, no-k-folding": 1
+    },
+    "200": {
+     "passed, no-bump-found": 1955,
+     "failed, sculpting": 17,
+     "failed, random-sign-sculpting": 13,
+     "inconclusive, fold-offset": 11,
+     "inconclusive, background-model": 4
+    },
+    "500": {
+     "passed, no-bump-found": 1950,
+     "inconclusive, background-model": 6,
+     "failed, random-sign-sculpting": 15,
+     "failed, sculpting": 26,
+     "inconclusive, fold-offset": 2,
+     "failed, no-k-folding": 1
+    }
+   }
+  },
+  {
+   "row": "R2",
+   "met": true,
+   "numbers": {
+    "V4 failed": 1,
+    "changed": []
+   }
+  },
+  {
+   "row": "E3",
+   "met": true,
+   "numbers": {
+    "passed, no-bump-found": 250,
+    "largest_difference_from_the_fit_of_the_tool": 8.828940966060743e-10
+   }
+  }
+ ],
+ "rulings": {
+  "E2": "condition wrong, ruling of the reviewer in round 3: of 150 perfectly good pools 15% give 42 or more; replaced by E3"
+ }
+}

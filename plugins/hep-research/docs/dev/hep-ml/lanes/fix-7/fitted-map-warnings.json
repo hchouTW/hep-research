@@ -1,0 +1,42 @@
+{
+ "what": "Good fitted maps (the map can correct the scores) that get a text saying biased or worse, and maps called undecided. SYNTHETIC scores.",
+ "measured_by": "statistics reviewer of FIX-7 (reviewer-t8-3), 2026-12-30, on commit 2b49a34be; scripts and output: <work root>/lanes/fix-7/review-1-stat (jn3.py, good.py, common.py, a.txt, b.txt, review.json)",
+ "jn3_generator": {
+  "conditions": "generator of lanes/jn-3/studies/map_warnings.py, seeds 5000 to 5099, three settings of 100 maps each, fit and evaluation sample of equal size (20,000 or 4,000 events)",
+  "maps": 300,
+  "named_biased_or_worse": {
+   "temperature_3_classes": 2,
+   "temperature": 7,
+   "platt": 20,
+   "vector_3_classes": 26,
+   "isotonic": 70
+  },
+  "undecided": {
+   "temperature_3_classes": 42,
+   "temperature": 1,
+   "platt": 2,
+   "vector_3_classes": 27,
+   "isotonic": 1
+  },
+  "sentence": "2 (temperature, three classes), 7 (temperature), 20 (Platt), 26 (vector) and 70 (isotonic) of 300 good maps; undecided up to 42 of 300"
+ },
+ "calibrated_input": {
+  "conditions": "scores that are right before the fit, 6,000 events for the fit and 6,000 for the evaluation unless stated",
+  "bias_warning": {
+   "temperature": "3/300",
+   "temperature, positive weights": "14/300",
+   "temperature, weights of both signs": "6/300",
+   "temperature, rare signal (weights 1e-3)": "25/300",
+   "platt": "10/300",
+   "platt, rare signal (weights 1e-3)": "47/200",
+   "platt, 60,000 events for the fit": "1/100",
+   "isotonic": "25/200",
+   "temperature, three classes": "2/200",
+   "vector, three classes": "18/200"
+  },
+  "test_on_the_scores_before_the_map": {
+   "two classes": "9/1200",
+   "three classes": "2/200"
+  }
+ }
+}

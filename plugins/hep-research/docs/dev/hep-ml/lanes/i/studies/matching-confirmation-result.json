@@ -1,0 +1,135 @@
+{
+ "job": 814,
+ "commit": "7668681d3",
+ "seed": 20270303,
+ "rows": [
+  {
+   "case": "W1, 2 conditions, 1000 rows",
+   "alarms": 8,
+   "toys": 1000,
+   "not_compared": 19,
+   "limit": 70,
+   "met": true
+  },
+  {
+   "case": "W1, 2 conditions, 2000 rows",
+   "alarms": 16,
+   "toys": 1000,
+   "not_compared": 16,
+   "limit": 70,
+   "met": true
+  },
+  {
+   "case": "W1, 2 conditions, 4000 rows",
+   "alarms": 13,
+   "toys": 1000,
+   "not_compared": 26,
+   "limit": 70,
+   "met": true
+  },
+  {
+   "case": "W1, 2 conditions, 16000 rows",
+   "alarms": 13,
+   "toys": 500,
+   "not_compared": 34,
+   "limit": 39,
+   "met": true
+  },
+  {
+   "case": "W2, 3 conditions, 1000 rows",
+   "alarms": 8,
+   "toys": 1000,
+   "not_compared": 16,
+   "limit": 70,
+   "met": true
+  },
+  {
+   "case": "W2, 3 conditions, 2000 rows",
+   "alarms": 14,
+   "toys": 1000,
+   "not_compared": 20,
+   "limit": 70,
+   "met": true
+  },
+  {
+   "case": "W2, 3 conditions, 4000 rows",
+   "alarms": 12,
+   "toys": 1000,
+   "not_compared": 34,
+   "limit": 70,
+   "met": true
+  },
+  {
+   "case": "W2, 3 conditions, 16000 rows",
+   "alarms": 5,
+   "toys": 500,
+   "not_compared": 43,
+   "limit": 39,
+   "met": true
+  },
+  {
+   "case": "W3, equal spectra, 2 conditions",
+   "alarms": 15,
+   "toys": 1000,
+   "not_compared": 10,
+   "limit": 70,
+   "met": true
+  },
+  {
+   "case": "W3, equal spectra, 3 conditions",
+   "alarms": 9,
+   "toys": 1000,
+   "not_compared": 12,
+   "limit": 70,
+   "met": true
+  },
+  {
+   "case": "W4, step in the spectrum",
+   "alarms": 11,
+   "toys": 1000,
+   "not_compared": 23,
+   "limit": 70,
+   "met": true
+  },
+  {
+   "case": "W5, one wide bin, 60 rows",
+   "alarms": 2,
+   "toys": 1000,
+   "not_compared": 31,
+   "limit": 70,
+   "met": true
+  },
+  {
+   "case": "W5, one wide bin, 1000 rows",
+   "alarms": 20,
+   "toys": 1000,
+   "not_compared": 33,
+   "limit": 70,
+   "met": true
+  },
+  {
+   "case": "W5, one wide bin, 16000 rows",
+   "alarms": 10,
+   "toys": 500,
+   "not_compared": 9,
+   "limit": 39,
+   "met": true
+  },
+  {
+   "case": "two conditions of a group, both tilted",
+   "alarms": 1,
+   "toys": 1000,
+   "not_compared": 20,
+   "limit": 70,
+   "met": true
+  },
+  {
+   "case": "W7, the same lists of energies",
+   "alarms": 12,
+   "toys": 1000,
+   "not_compared": 0,
+   "limit": 70,
+   "met": true
+  }
+ ]
+}

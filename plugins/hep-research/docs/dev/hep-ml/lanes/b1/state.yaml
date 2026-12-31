@@ -1,0 +1,30 @@
+unit: B1
+status: gates passed, fixes of review round 1 done
+base: aa35b6169958f4fed5d1dc75ab796b0709e07e7c  # integration branch with train 14, taken in
+head: 1a103513556c4fb0cb53cb06540f54f2fc955226  # later commits change only this folder
+card_sha256: b93f3fdeebcc66f11e9df64f6f284cd12b492e7ed1ac9a21faf7c28f15aa03ca  # changed after its first commit; the card says what and when, the limits stayed
+gates:  # evidence in <work root>/lanes/b1/evidence/
+  {G1: pass, G2: pass, G3: pass, G4: pass, G5: pass, G6: pass, G7: pass, G8: pass, G9: na, ACC: pass}  # G9: no statement from a publication
+run_folders: {static: 600, modules: 601, backends: 602, readers: 596, comparison_and_variants: 613, coverage: 503, trained_models: 487, timing: 513}
+study_commits: {coverage: 5ff7aee92, trained_models: c37e4c85d, timing: 07a828593}  # formulas and limits of the uncertainties unchanged since 5ff7aee92
+acc:  # acc.md
+  rows_of_WP_B: {per_bin: met, uncertainty_500_toys: met, defaults: met}
+  not_met: card, coverage study; 6 of 31 chosen-cut and 2 of 63 signal-efficiency values with tied scores; ruled a wrong condition in review round 1
+  replacement_after_the_results: met
+earlier_runs:
+  443: coverage study, 21 values outside the limits; the chosen-cut uncertainty was too large at 25 entries, corrected
+  488: repeated study with new seeds, 8 values outside; 503 has the same toys and one more column
+  445: 2 of 41 broken variants found by no test, tests added
+  489: 4 of 47 broken variants found by no test, test of the written formula added
+  "510, 511": stale inventories, a script name without its path, a skip reason; corrected
+  "537 to 540": gates before the review
+studies:
+  broken_variants: 59 of 59 found
+  comparison_with_parent: 205 runs and 841 combinations of faults, only the added fields differ
+  large_sample: 1000000 rows, 20 bins, 3 targets in about 2 s and 0.27 GB
+review: {rounds: 1, critical: 0, major: 0, minor: 10, fixed: 9, open_findings: 1}  # files-after-exit-2 goes to F2 and JN-7
+joins_passed: []
+core_hours: 20.9  # 19.2 charged and about 1.7 estimated for run 602
+open_points:
+  - texts-for-other-files.md for F2, lane A and the README
+next_action: re-review of the changes, then the merge train

@@ -1,0 +1,112 @@
+{
+ "not_met": [],
+ "rows": [
+  {
+   "row": "V2b",
+   "met": true,
+   "numbers": [
+    [
+     "fold-offset",
+     -0.286,
+     0.08,
+     -0.283,
+     0.08
+    ],
+    [
+     "fold-offset",
+     -0.462,
+     0.08,
+     -0.339,
+     0.085
+    ],
+    [
+     "fold-offset",
+     -0.345,
+     0.079,
+     -0.303,
+     0.08
+    ],
+    [
+     "fold-offset",
+     -0.395,
+     0.081,
+     -0.264,
+     0.077
+    ],
+    [
+     "fold-offset",
+     -0.271,
+     0.077,
+     -0.182,
+     0.086
+    ],
+    [
+     "fold-offset",
+     -0.207,
+     0.089,
+     -0.329,
+     0.086
+    ]
+   ]
+  },
+  {
+   "row": "V2c",
+   "met": true,
+   "numbers": {
+    "100": {
+     "inconclusive, fold-offset": 994,
+     "inconclusive, background-model": 6
+    },
+    "200": {
+     "inconclusive, fold-offset": 996,
+     "inconclusive, background-model": 4
+    },
+    "500": {
+     "inconclusive, fold-offset": 995,
+     "inconclusive, background-model": 5
+    }
+   }
+  },
+  {
+   "row": "S2",
+   "met": true,
+   "numbers": {
+    "detail": "without signal the selection makes a bump: mean calibrated z +0.59, 17% of the p-values below 0.05",
+    "reference": {
+     "runs": 200,
+     "without_result": 0,
+     "mean_z": -0.22816056249772557,
+     "spread": 1.1435188090727757,
+     "standard_error": 0.08085899043097246
+    },
+    "null": {
+     "runs": 200,
+     "without_result": 0,
+     "mean_z": 0.6696967115301565,
+     "spread": 1.1221007539632268,
+     "standard_error": 0.07934450523019354
+    },
+    "power": {
+     "sculpting": 0.5,
+     "offset": -0.19952497561691176,
+     "power": 0.9492881307724105,
+     "min_power": 0.8,
+     "smallest_shift_found": 0.44320977409053497
+    },
+    "tests of 50 runs": {
+     "failed, sculpting": 947,
+     "inconclusive, fold-offset": 50,
+     "inconclusive, background-model": 3
+    }
+   }
+  },
+  {
+   "row": "R",
+   "met": true,
+   "numbers": {
+    "reports": 48,
+    "changed": []
+   }
+  }
+ ]
+}

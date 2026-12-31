@@ -1,0 +1,200 @@
+{
+ "id": "MODEL-COMPARISON-TEST-SAMPLE",
+ "title": "compare_model_runs.py took its interval from the spread over seeds only and said \"Supported ... better\" or \"worse\", although all seeds are scored on one finite test sample that favours one model by chance. Seed scores alone now give \"seed-difference-only ... on this test sample\"; per-event scores give an interval with the test-sample part (paired bootstrap over test groups) and the seed part",
+ "changelog": {
+  "kind": "unreleased",
+  "detail": "model comparison, finite test sample (hep-ml strengthening, WP-N fix N3)"
+ },
+ "severity": "S2",
+ "evidence_tests": [
+  "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_equal_models_on_every_test_sample_of_a_finite_population",
+  "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_no_claim_where_the_scipy_bootstrap_over_events_contains_zero",
+  "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresText::test_the_text_names_the_seeds_and_this_test_sample",
+  "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresText::test_not_supported_and_the_numbers_stay"
+ ],
+ "oracle_kinds": [
+  "exhaustive",
+  "independent-implementation",
+  "behavioral"
+ ],
+ "correctness": "C2",
+ "discrimination": "D3",
+ "negative_control_emulates_pre_fix": false,
+ "gaps": [
+  "synthetic events only",
+  "the two independent oracles judge the text for seed scores, because only that exists on the parent; the per-event path is new and rests on tests without a parent record (all resamples of five groups enumerated, scipy.stats.t, scipy.stats.mannwhitneyu) and on the toy study of VALIDATION MODEL-COMPARISON-TEST-SAMPLE",
+  "with 2 or 3 seeds whose spread dominates the variance the Welch-Satterthwaite interval is too narrow: 12.9% (2 seeds) and 7.8% (3 seeds) of equal models called different at 5% nominal (2,000 toys each); the help, the page and, for 2 seeds, the output say so. With 5 and 10 seeds 4.5% to 6.8% (400 toys each). Chance variation of single scores between seeds enters both parts of the variance and widens the interval",
+  "scatter of the training sample is outside the interval: all seeds use one training set"
+ ],
+ "note": "In Appendix C of the task (two models of equal true AUC, 5 seeds, 2,000 test events) the old text claimed a difference in 57 of 60 trials; with per-event scores 3 of 60. The numeric fields for seed scores keep names and values. The follow-up commit states the limit with 2 and 3 seeds, refuses the text nan as an id or group and rejects an encrypted .npz file. First release with the script: 0.3.0. VALIDATION MODEL-COMPARISON-TEST-SAMPLE. Advisory <next free number>.",
+ "independence": [
+  {
+   "kind": "exhaustive",
+   "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_equal_models_on_every_test_sample_of_a_finite_population",
+   "basis": "exhaustive",
+   "detail": "all C(6,3)^2 = 400 test samples of a finite population on which two models have equal AUC; a tool with a nominal error of 5% may claim a better model in at most 5% of them (parent: 366 of 400)",
+   "requires": {
+    "core": [
+     "numpy"
+    ],
+    "backend": []
+   },
+   "expected_from": "exhaustive"
+  },
+  {
+   "kind": "independent-implementation",
+   "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_no_claim_where_the_scipy_bootstrap_over_events_contains_zero",
+   "basis": "third-party",
+   "detail": "scipy.stats.bootstrap over the test events in pairs, AUC from scipy.stats.mannwhitneyu: no claim where its 95% interval contains zero (parent: claims in all 8 samples)",
+   "requires": {
+    "core": [
+     "numpy",
+     "scipy"
+    ],
+    "backend": []
+   },
+   "expected_from": "third-party-definition"
+  }
+ ],
+ "commits": {
+  "parent": "33407bfa97bfaf957c055f04b5857083241bbb22",
+  "fix": "d71c79411d5996f19b7cab813e32832c61dc3e0e",
+  "follow_up": [
+   "a5896b12ed44acb354cf12f95ac06986a03b81e5"
+  ]
+ },
+ "parent_records": [
+  {
+   "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_equal_models_on_every_test_sample_of_a_finite_population",
+   "parent": "fail",
+   "fix": "pass",
+   "failure": "assertion",
+   "env": "E6",
+   "adapted_parent": false,
+   "validation": "MODEL-COMPARISON-TEST-SAMPLE",
+   "requires": {
+    "core": [
+     "numpy"
+    ],
+    "backend": []
+   }
+  },
+  {
+   "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_no_claim_where_the_scipy_bootstrap_over_events_contains_zero",
+   "parent": "fail",
+   "fix": "pass",
+   "failure": "assertion",
+   "env": "E6",
+   "adapted_parent": false,
+   "validation": "MODEL-COMPARISON-TEST-SAMPLE",
+   "requires": {
+    "core": [
+     "numpy",
+     "scipy"
+    ],
+    "backend": []
+   }
+  },
+  {
+   "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresText::test_the_text_names_the_seeds_and_this_test_sample",
+   "parent": "fail",
+   "fix": "pass",
+   "failure": "assertion",
+   "env": "E6",
+   "adapted_parent": false,
+   "validation": "MODEL-COMPARISON-TEST-SAMPLE",
+   "requires": {
+    "core": [
+     "numpy"
+    ],
+    "backend": []
+   }
+  },
+  {
+   "test": "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresText::test_not_supported_and_the_numbers_stay",
+   "parent": "pass",
+   "fix": "pass",
+   "failure": null,
+   "env": "E6",
+   "adapted_parent": false,
+   "validation": "MODEL-COMPARISON-TEST-SAMPLE",
+   "requires": {
+    "core": [
+     "numpy",
+     "scipy"
+    ],
+    "backend": []
+   }
+  }
+ ],
+ "mutants": [
+  {
+   "function": "skills/hep-ml/scripts/compare_model_runs.py::verdict",
+   "mutation": "revert",
+   "detail": "the seed-score verdict says Supported again",
+   "killed_by": [
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_equal_models_on_every_test_sample_of_a_finite_population",
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresOracle::test_no_claim_where_the_scipy_bootstrap_over_events_contains_zero",
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::SeedScoresText::test_the_text_names_the_seeds_and_this_test_sample"
+   ]
+  },
+  {
+   "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+   "mutation": "other",
+   "detail": "seed part of the variance dropped",
+   "killed_by": [
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_interval_is_welch_satterthwaite_student_t"
+   ]
+  },
+  {
+   "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+   "mutation": "other",
+   "detail": "test-sample part of the variance dropped",
+   "killed_by": [
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_size_with_equal_models_and_with_grouped_events",
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_test_sample_variance_against_all_resamples_of_five_groups"
+   ]
+  },
+  {
+   "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+   "mutation": "other",
+   "detail": "groups ignored",
+   "killed_by": [
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_test_sample_variance_against_all_resamples_of_five_groups",
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_size_with_equal_models_and_with_grouped_events"
+   ]
+  },
+  {
+   "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+   "mutation": "other",
+   "detail": "bootstrap not paired between the models",
+   "killed_by": [
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_test_sample_variance_against_all_resamples_of_five_groups"
+   ]
+  },
+  {
+   "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+   "mutation": "other",
+   "detail": "sign of rmse",
+   "killed_by": [
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_direction_follows_the_metric"
+   ]
+  },
+  {
+   "function": "skills/hep-ml/scripts/compare_model_runs.py::compare_events",
+   "mutation": "other",
+   "detail": "degrees of freedom from all groups instead of the rarer class",
+   "killed_by": [
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_a_rare_class_sets_the_degrees_of_freedom"
+   ]
+  },
+  {
+   "function": "skills/hep-ml/scripts/compare_model_runs.py::_t_quantile",
+   "mutation": "other",
+   "detail": "normal quantile instead of Student-t",
+   "killed_by": [
+    "tests/skills/hep_ml/test_compare_model_runs_test_sample.py::Uncertainty::test_interval_is_welch_satterthwaite_student_t"
+   ]
+  }
+ ]
+}

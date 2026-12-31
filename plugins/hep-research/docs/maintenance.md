@@ -16,8 +16,8 @@ Tests come in two tiers. The fast tier is the default. `HEP_SLOW_TESTS=1` adds t
 Feldman-Cousins tables, the 10,000-mutation contract fuzz and the full theory-comparison example). `run_all_checks.py`
 runs each test module in its own process with a time limit (`--module-timeout`, default 600 s, or the
 `HEP_MODULE_TIMEOUT` environment variable) and records every module's duration. The slow tier needs more:
-`tests.examples.test_stats_benchmarks` alone takes about 525-545 s there and timed out under parallel load, so the
-weekly `latest` CI job, which runs the slow tier, sets `HEP_MODULE_TIMEOUT=5400` (beside other modules on 4 cores some need more than 1800 s) and runs in ten parallel jobs; the AMS-optional rerun has its own limit, 1200 s or `HEP_AMS_OPTIONAL_TIMEOUT` (2400 s in the checks legs and in the hostile-paths relocated run, 5400 s in `latest`); do the same for a local slow-tier
+the four modules `tests/examples/test_discrete_profile_study_*.py` take about 12 minutes each on two cores, so the
+weekly `latest` CI job, which runs the slow tier, sets `HEP_MODULE_TIMEOUT=5400` (beside other modules on 4 cores some need more than 1800 s) and runs in twenty parallel jobs; the AMS-optional rerun has its own limit, 1200 s or `HEP_AMS_OPTIONAL_TIMEOUT` (2400 s in the checks legs and in the hostile-paths relocated run, 5400 s in `latest`); do the same for a local slow-tier
 run (`HEP_SLOW_TESTS=1 HEP_MODULE_TIMEOUT=5400 python3 tools/run_all_checks.py`) rather than reducing toys, seeds or
 tolerances. A fast-tier module listed under `slow_modules` (over 60 s) belongs in the slow tier. Modules start
 slowest first, using the durations recorded in `tools/module_timings.json`. CI splits the run into parallel jobs:
@@ -27,20 +27,46 @@ runs the profile suites and the static and host checks, and `--part ams-optional
 `--part ams-optional --shard K/N` passes the shard to `check_ams_optional.py --shard K/N`, which splits its test modules
 with the units' planner (`shard_modules`: slowest first by the same durations, deterministic) and runs its few-second
 fixed steps (AMS-02 profile absent, registry, Paths B and C, the two profile suites) in every shard, so each shard
-reports the same checks; CI runs it as two shards, in the checks matrix and in the relocated hostile-paths legs.
-Without `--shard` it runs whole, as locally. `--part checks` is `static` plus `ams-optional`. Refresh the durations from the CI check-runs (the median per module
-over the units shards of one run on main) when the balance drifts; a module with no record gets the median and still
-runs. Every check records its seconds; failed test ids with their traceback tails are printed and, with
+reports the same checks; CI runs it as three shards, in the checks matrix and in the relocated hostile-paths legs.
+Without `--shard` it runs whole, as locally. `--part checks` is `static` plus `ams-optional`. Refresh the durations from the CI
+check-runs when the balance drifts: the median per module over several runs, after each job's seconds are divided by the
+speed of its runner (the median ratio of its modules to their medians), because one run alone puts the speed of one
+runner into every module of a shard. `slow_seconds` holds the durations with the slow tier, `backend_seconds` those with
+the optional packages installed, and `ledger_seconds` those of the ledger's oracle nodes; modules listed under
+`not_from_ci` were measured on another machine and scaled, so replace them first, from the first full run on main. A
+module with no record gets the median and still runs. Every check records its seconds; failed test ids with their traceback tails are printed and, with
 `--summary FILE` (CI: `$GITHUB_STEP_SUMMARY`), written as Markdown. Each units run records its plan (the full module
 list, its SHA-256 and the shard's modules), and the `checks-complete` job runs `tools/reconcile_check_runs.py` over
 every checks record of the run: each expected run present once, of the tested commit, passing, with only the host CLI
 checks skipped, every planned check reported, and the shards partitioning the module list of this tree. With
-`--ams-optional-shards 2` (CI) it expects one AMS-optionality record per shard instead of one record: each carries its
+`--ams-optional-shards 3` (CI) it expects one AMS-optionality record per shard instead of one record: each carries its
 shard plan (its modules, the pool split and its digest, the timings digest) and ran exactly those modules, and the
 shards must partition the AMS-optionality module list (the plan's, or this tree's): none missing, none in two shards,
 no shard record missing. The default (1) expects the unsharded record. A missing
 record fails the gate; equal test counts are never taken as evidence. Every subprocess call in the tests and tools
 has a timeout (`tests/tools/test_subprocess_timeouts.py`).
+
+**How many shards.** No job of the workflows should need more than 30 minutes, set-up and upload included, even on a slow
+runner; the time limits of the jobs are wider. The speed of the runners varies: a units shard took from about 0.7 to
+1.6 times its expected time (152 of them in 19 runs, 2026-12-29 and 30), so judge a split by the slowest runs and not by
+the median. `tests/tools/test_ci_time_budget.py` computes the expected worst time of every part of every job from
+`tools/module_timings.json` and fails when one passes 30 minutes; `python3 -m tests.tools.test_ci_time_budget` prints
+the table. Then add a shard; do not raise a limit. Aim at 25 minutes, so that new tests have room.
+- What that test cannot see: the static jobs, `stats-backends`, `old-python`, `published`, `combine`, `macos-g4sim-digi`
+  and `guard` stand in it as measured minutes, so new or slower tests there do not count; read their times on GitHub now
+  and then, and correct the minutes. A new module without a recorded time counts as the median, however slow it is, until
+  the timings are refreshed.
+- The number of shards stands in the matrix, in the command, in the job that reconciles the shards and in the comments
+  of the workflow; `tests/tools/test_ci_plan.py` checks that they agree.
+- `run_all_checks.py --shard` splits the test modules and `reconcile_check_runs.py` checks the records.
+  `optional_selection.py` accepts the shards of the required jobs and of an optional run only when together they are the
+  full run, and wants a run of every extra (on a push the short runs: see below). `run_required_backends.py --shard` splits the modules of a gate, the ledger's
+  nodes or a folder, and its `--reconcile` accepts only the complete, passing parts of one gate (`backends-complete`,
+  `evidence-complete`, `windows-complete`).
+- More shards do not make one module faster. The units jobs stop a module after 600 s, and the same test warns when one is
+  expected above 70% of that on a slow runner; split such a module or make it faster.
+- At most 20 jobs of the repository ran at once in those runs, so more shards help only while the jobs of one run about
+  fill that number; `max-parallel` keeps the optional shards from taking the places of the required jobs.
 
 **Selective CI on pull requests.** A `plan` job runs `tools/ci_plan.py` first.
 - **How the plan is made.** The pull request's changed files (its merge commit against `HEAD^1`) go through the impact
@@ -55,7 +81,8 @@ has a timeout (`tests/tools/test_subprocess_timeouts.py`).
   - a path no impact group covers, or a group marked `full`;
   - an unreadable diff.
 
-  Pushes to main, the weekly and manual runs are always full, so a gap in the map is caught on main within the day.
+  Pushes to main, the weekly and manual runs are always full, so a gap in the map is caught on main within the day. The
+  optional jobs are the exception, below.
 - **What each job does with it.** Each checks job runs `run_all_checks.py --plan`:
   - the units shards split only the selected modules;
   - the AMS-optionality job runs only the selected modules that are in its suites (`ams_optional_modules` in the
@@ -66,14 +93,24 @@ has a timeout (`tests/tools/test_subprocess_timeouts.py`).
 - **What the gate checks.** `checks-complete` recomputes the plan itself and passes it to
   `reconcile_check_runs.py --plan`. Every record must name that plan's digest, the shards must cover exactly the
   selected modules, the AMS-optionality runs must together have run exactly its planned modules (each once, across
-  its two shards), and every part, selected or not, must have its record (an unselected AMS-optionality part: one
+  its three shards), and every part, selected or not, must have its record (an unselected AMS-optionality part: one
   empty record per shard).
+- **The optional jobs.** On pull requests and on pushes to main each extra runs every module listed for it in
+  `tools/optional_modules.json`; the full suite with each extra runs weekly and by hand (since 2026-12-31: six more full
+  suites were half of the runner minutes of a push).
+  - The price: a break of a module that is not listed, by an extra that is merely installed, shows up to a week later.
+  - `optional-selection` checks the form. A push wants one run of every extra with exactly its listed modules; a weekly
+    run wants the full suites and refuses the short form.
+  - A module that skips a test in the required runs and names a package of an extra in the reason (`PACKAGES` in
+    `tools/optional_selection.py`) must be listed for that extra, also when the extra alone does not unlock the test. So
+    write the missing package into every skip reason: a new module is then found on the push that brings it. A reason
+    that names no package is found only by the weekly run.
 - **Making selection work for more changes.** Extend the impact groups. A path they do not cover keeps the full run,
   which is the safe default.
 
 `check_ams_optional.py` has its own limit (`AMS_OPTIONAL_TIMEOUT`, 1200 s). It took about 190 s locally and 7–10 min
 on CI runners when it got its limit, about 15–20 min on the full plan of PR #411 and main; CI sets 2400 s for each of
-its two shards, relocated or not (17-19 min on main, over 30 min on PR #542, 2026-12-29).
+its shards, relocated or not (16-35 min as two shards in 19 runs up to 0.99.1; three since 2026-12-30).
 
 Software checks show contract consistency only, not physical validity. Report pass, fail, skip and unverified
 separately; a skipped test (missing tool) is unverified, never passing.
@@ -205,11 +242,12 @@ Oracle rules:
   (`source_id`, `locator_id`: a string, or a list when it rests on several) in `docs/evidence/scifix-sources.json` and
   `scifix-claims.json`, the core/evidence format (index `scifix-index.md`); the source must be read at `page` or
   `full-text`. Every record states what its oracle test imports, `requires: {"core": [...], "backend": [...]}` (core:
-  `requirements-core.txt` and sympy's mpmath; backend: pyhf, arviz, pdg, torch, xgboost, sklearn), and each backend
+  `requirements-core.txt` and sympy's mpmath; backend: pyhf, arviz, pdg, torch, xgboost, sklearn,
+  uproot, awkward), and each backend
   must be locked by a required CI gate. `python3 tools/run_required_backends.py --from-ledger --no-skips` runs every
   oracle node and classifies each one that does not pass: a missing core dependency is an environment error, a
   missing backend leaves the evidence unverified, any other failure means the evidence does not hold. The weekly
-  `ledger-evidence` job of `statistics-validation` runs it with every backend installed (pyhf, ArviZ, pdg).
+  `ledger-evidence` jobs of `statistics-validation` run it in parts with every backend installed.
 - Kinds: **analytic**, an expected value derived in closed form; **independent implementation**, a different algorithm
   computing the same quantity; **symbolic**, a computer-algebra derivation; **published**, a value printed in a source;
   **exhaustive**, every case of a stated finite domain. Invariants, closures and behavioral checks are evidence, not
@@ -224,13 +262,14 @@ Oracle rules:
 - Evidence that skips (an optional backend, the slow tier) is unverified, not passed: list such modules in the gate
   that requires the backend (`tools/run_required_backends.py`), or run them in the release gate.
   The required CI gates: `stats-backends` (pyhf, ArviZ, NumPy, hypothesis), `pdg-cross-check` (pdg),
-  `torch-backend` (the hep-ml modules with PyTorch tests, torch pinned; `tests/tools/test_pyproject.py` checks that
+  `torch-backend` (the hep-ml modules with PyTorch tests and those that only need the table packages; torch, pyarrow
+  27.0.0, uproot 5.7.9, awkward 2.16.0 and PyYAML 6.0.5 pinned; `tests/tools/test_pyproject.py` checks that
   every such module is listed) and `bdt-backend` (the modules with xgboost or scikit-learn tests: `train_bdt.py`,
   `export_bdt.py` and the analysis-to-paper BDT path, with the `bdt` extra pinned, xgboost 3.4.1 and scikit-learn
-  1.9.1 plus scikit-learn's joblib, narwhals and threadpoolctl; `tests/tools/test_pyproject.py` checks that every such
-  module is listed and that the pins lie in the extra's ranges; a scikit-learn skip reason names `sklearn`, the import
-  name the gate matches). The unpinned `optional (torch-cpu)` job is an early warning for new PyTorch releases: when
-  it passes on a newer one, bump the `torch-backend` pins.
+  1.9.1 plus scikit-learn's joblib, narwhals and threadpoolctl, and with the same table packages and pyhf 0.7.6;
+  `tests/tools/test_pyproject.py` checks that every such module is listed and that the pins lie in the extra's ranges;
+  a scikit-learn skip reason names `sklearn`, the import name the gate matches). The unpinned `optional (torch-cpu)`
+  job is an early warning for new PyTorch releases: when it passes on a newer one, bump the `torch-backend` pins.
 
 Record each correction in `docs/evidence/sci-fixes.json` and in `VALIDATION.md` with one row per evidence test.
 The ledger entry carries the D axis as data: `commits` (`parent`, `fix`, `follow_up`: full 40-character hashes),

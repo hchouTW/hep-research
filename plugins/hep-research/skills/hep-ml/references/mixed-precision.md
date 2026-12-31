@@ -72,5 +72,9 @@ Memory: mixed precision does not halve training memory ([parallelism-strategy.md
 
 - Compare the validation metric and the score distribution with an fp32 run on the same seed; a shift larger than
   the seed-to-seed spread is a precision problem, not noise.
+- Fix cuts and calibrations on scores in the precision that will be used later. Scores in bf16 have so few distinct values
+  that many events lie exactly on a cut; in fp32 a part of them falls below it. `assets/train_classifier.py` uses bf16 or fp16
+  for the training steps only and scores in fp32; `assets/inference.py` uses the recorded precision (`--precision` changes it)
+  and warns when the two differ.
 - For a model deployed in fp32 (or in another precision on a trigger), compare scores event by event across the
   precisions, as [ml-analysis.md](ml-analysis.md) asks for deployment environments.
