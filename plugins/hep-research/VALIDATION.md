@@ -13257,3 +13257,74 @@ checks. A BDT was not trained on a GPU: xgboost 3.4.1 from PyPI is not built for
 TORCH-GPU-RUN, made with the earlier code. The other gaps are listed in HEP-ML-STRENGTHENING, "Not run".
 
 Passing checks show software consistency, not physical validity.
+
+## SURROGATE-DOMAIN-ROUNDING (2026-12-31, E6): sci-fix, domain check, rounding of the queries
+
+Parent `30cef29df`, fix `1213e4b41`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_broken_sum_against_exact_arithmetic` | independent-implementation | fail (AssertionError: True != False : (30, 'single', 5.7220458984375e-06, 1.0439171633848335e-05)) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_every_combination_of_few_values_alone_and_together` | exhaustive | fail (AssertionError: Lists differ: ['sparse', 'sparse', 'sparse', 'sparse'] != ['inside', 'inside', 'inside', 'inside']) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_single_precision_changes_no_verdict_of_an_exact_relation` | check | fail (AssertionError: 'near-zero-variance' unexpectedly found in "[['off a near-zero-variance direction of the training data (a constraint it obeys)'], [], ) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_a_threshold_from_another_processor` | check | fail (AssertionError: Items in the first set but not the second:) | pass | no | E6 |
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::RoundingOfTheQueries::test_models_of_earlier_versions` | check | fail (AssertionError: np.float64(0.908) not less than 0.03) | pass | no | E6 |
+| `tests/skills/hep_ml/test_train_classifier_tasks.py::DomainUnitsTests::test_single_precision_events_of_a_model_trained_in_double` | check | fail (AssertionError: 246 not less than 20) | pass | no | E6 |
+
+- mutant (revert), revert: no allowance for rounding: killed by 6 test(s)
+- mutant (other), no allowance for single precision: killed by 5 test(s)
+- mutant (other), no allowance for the sums in double precision: killed by 2 test(s)
+- mutant (other), every number counts as single precision: killed by 2 test(s)
+- mutant (other), half of the rounding: killed by 2 test(s)
+- mutant (other), twice the rounding: killed by 1 test(s)
+- mutant (other), the text of a single-precision number is not recognized: killed by 2 test(s)
+- mutant (other), the rounding of a whitened distance is not limited: killed by 1 test(s)
+- mutant (other), the limits of train_bdt.py are raised twice: killed by 1 test(s)
+- mutant (other), the squares of the axes overflow: killed by 1 test(s)
+
+Study `docs/dev/hep-ml/lanes/fix-10/studies/rounding_study.py`, features a, b, a + b, a - b, model fitted in double precision, 20 seeds, 2,000 usual events each; flagged fraction (nominal 1% at most):
+
+| Distance of the mean from zero, in spreads | double, before and after | float32, before | float32, after | text of float32, before | text of float32, after |
+|---|---|---|---|---|---|
+| 10 | 0.52% | 0.52% | 0.52% | 0.52% | 0.52% |
+| 100 | 0.51% | 61.4% | 0.51% | 77.9% | 0.51% |
+| 1,000 | 0.63% | 93.7% | 0.63% | 97.5% | 0.63% |
+| 10,000 | 0.63% | 99.6% | 0.63% | 99.7% | 0.63% |
+
+Found events with a broken sum (6,000 per cell). In double precision nothing changed: every break from 1e-5 spreads on is found, at every distance from zero. In single precision, after the fix (before, the usual events were flagged as well):
+
+| Distance from zero | smallest break found in all events | one step (a factor of 3.2) below | double precision |
+|---|---|---|---|
+| 10 | 1e-5 spreads | 0.5%, as usual events | 1e-5 |
+| 100 | 1e-4 | 32% | 1e-5 |
+| 1,000 | 1e-3 | 84% | 1e-5 |
+| 10,000 | 1e-2 | 86% | 1e-5 |
+
+Features with few values, 20 models of 2,000 events, 300 usual events each; mean flagged fraction (largest of the 20):
+
+| Features | one call | one by one, before | one by one, after | verdicts that differ, before and after |
+|---|---|---|---|---|
+| 2 flags | 0% | 100% | 0% | 100%, 0% |
+| 3 integers from 0 to 2 | 0% | 57.5% (90%) | 0% | 57.5%, 0% |
+| 2 features in steps of 0.1 | 0.15% | 66.3% (79%) | 0.15% | 66.2%, 0% |
+| jets, charge, flag | 0.38% before, 0.35% after | 5.5% (78%) | 0.35% (1%) | 5.1%, 0% |
+
+Of 120,000 verdicts on continuous features in double precision (usual, displaced and far events; normal, correlated at 1e5, heavy tails, time since 1970) none changed. Twelve models made by the code of 0.101.0 have the same record as now, number by number, and the same 12,000 verdicts after loading.
+
+Passing checks show software consistency, not physical validity.
+
+## SURROGATE-DOMAIN-FEW-GROUPS (2026-12-31, E6): robust-fix, domain check, too few groups
+
+Parent `30cef29df`, fix `1213e4b41`. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_check_surrogate_domain.py::FewGroups::test_the_message_says_what_is_needed` | check | fail (AssertionError: Regex didn't match: '^ValueError: too few groups to calibrate: .* took 1 of 1 group\\(s\\) .* at least 2 must be held out' not found i) | pass | no | E6 |
+
+- mutant (revert), revert: one held-out group is taken: killed by 2 test(s)
+- mutant (other), no group left for the fit: killed by 1 test(s)
+- mutant (other), the checkpoint names rows only: killed by 1 test(s)
+
+1, 2, 3 and 5 equal groups are refused with a message, 6 and 10 work with the default fraction of 0.2, 3 with 0.4.
+
+Passing checks show software consistency, not physical validity.
