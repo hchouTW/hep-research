@@ -1,4 +1,7 @@
-"""Flagged fractions of the domain check before and after FIX-10. SYNTHETIC events. Usage: rounding_study.py PLUGIN_ROOT RECORD.json [compare OTHER.json]"""
+"""Flagged fractions of the domain check before and after FIX-10. SYNTHETIC events.
+rounding_study.py PLUGIN_ROOT RECORD.json           runs the study with the code of this plugin
+rounding_study.py compare BEFORE.json ... NOW.json  the records beside each other, in this order"""
+import inspect
 import json
 import math
 import sys
@@ -16,13 +19,21 @@ def forms(x):
     return {"double": x, "single": x.astype(np.float32).astype(float), "text of single": x.astype(np.float32).astype(str).astype(float)}
 
 
-def main(root, record, *more):
+def runs(rng, n, step, lengths=None):
+    """Start, stop and length in seconds since 1970, starting on a multiple of step; lengths of 3000 +- 300 whole seconds, or whole multiples of `lengths`."""
+    start = np.round((1.7e9 + 3e7 * rng.random(n)) / step) * step
+    length = np.round(rng.normal(3000, 300, n)) if lengths is None else lengths * rng.integers(1, 12, n).astype(float)
+    return np.column_stack([start, start + length, length])
+
+
+def main(root, record):
     sys.path.insert(0, str(Path(root, "skills/hep-ml/scripts")))
     from check_surrogate_domain import DomainModel
 
-    def flagged(model, x):
-        return np.array([status != "inside" for status in model.classify(x)[0]])
-    out = {"usual": {}, "broken": {}, "nearly exact": {}, "few values": {}, "continuous": {}}
+    def flagged(model, x, types=None):
+        more = [types] if types and "stored" in inspect.signature(model.classify).parameters else []
+        return np.array([status != "inside" for status in model.classify(x, *more)[0]])
+    out = {"rounded doubles": {}, "both precisions": {}, "two close times": {}, "usual": {}, "broken": {}, "nearly exact": {}, "few values": {}, "continuous": {}}
     for offset in (0, 1, 10, 100, 1000, 10000):
         rates, power = {}, {}
         for seed in range(20):
@@ -70,37 +81,79 @@ def main(root, record, *more):
             events[2000:] += spread * rng.normal(0, 6, (1000, train.shape[1]))
             text += "".join(status[0] for status in DomainModel.fit(train, seed=seed).classify(events)[0])
         out["continuous"][name] = text
+    for name, step, lengths in (("whole hours", 3600, None), ("10 minutes", 600, None), ("100 s", 100, None), ("minutes", 60, None), ("seconds", 1, None),
+                                ("10 minutes, also the lengths", 600, 600)):
+        cells = {}
+        for seed in range(20):
+            rng = np.random.default_rng([seed, step, 4])
+            model, events = DomainModel.fit(runs(rng, 2000, step, lengths), seed=seed), runs(rng, 500, step, lengths)
+            for late in (0, 30, 60, 100, 150, 200, 300):
+                for kind, types in (("numbers", None), ("types", ["float64"] * 3)):
+                    cells.setdefault(f"{late} s, {kind}", []).append(flagged(model, events + [0, 0, late], types).mean())
+        out["rounded doubles"][name] = {key: float(np.mean(v)) for key, v in cells.items()}
+    for offset in (100, 1000, 10000):
+        cells = {}
+        for seed in range(20):
+            rng = np.random.default_rng([seed, offset, 5])
+            model, events = DomainModel.fit(related(rng, 2000, offset)[:, :3], seed=seed), related(rng, 500, offset)[:, :3]
+            events[:, :2] = events[:, :2].astype(np.float32)
+            for size in (0, 1e-3, 1e-2):
+                for kind, types in (("numbers", None), ("types", ["float32", "float32", "float64"])):
+                    cells.setdefault(f"break {size:g}, {kind}", []).append(flagged(model, events + [0, 0, size], types).mean())
+        out["both precisions"][offset] = {key: float(np.mean(v)) for key, v in cells.items()}
+    for width in (3e-5, 1e-4, 1e-3):
+        cells = {}
+        for seed in range(20):
+            rng = np.random.default_rng([seed, 6])
+            time, x = 1.7e9 + rng.normal(size=2500), rng.normal(size=2500)
+            table = np.column_stack([time, time + width * rng.normal(size=2500), x])
+            model, events = DomainModel.fit(table[:2000], seed=seed), table[2000:]
+            cells.setdefault("usual", []).append(flagged(model, events).mean())
+            for far in (4, 5, 6):
+                events[:, 2] = far
+                cells.setdefault(f"third feature at {far}", []).append(flagged(model, events).mean())
+        out["two close times"][f"{width:g} s"] = {key: float(np.mean(v)) for key, v in cells.items()}
     Path(record).write_text(json.dumps(out))
-    if more:
-        compare(json.loads(Path(more[1]).read_text()), json.loads(json.dumps(out)))
 
 
-def compare(old, now):
-    print("usual events, mean (largest) flagged %; before -> after")
-    for offset, forms_now in now["usual"].items():
-        print(f"  offset {offset:>6}: " + "; ".join(f"{form} {100 * old['usual'][offset][form][0]:.2f} ({100 * old['usual'][offset][form][1]:.1f}) -> {100 * v[0]:.2f} ({100 * v[1]:.1f})"
-                                                  for form, v in forms_now.items()))
+def compare(*records):
+    old, now = records[0], records[-1]
+
+    def beside(*keys, scale=100, digits=2):
+        cells = []
+        for record in records:
+            for key in keys:
+                record = record[key]
+            cells.append(f"{scale * record:.{digits}f}")
+        return " -> ".join(cells)
+    print("usual events, mean flagged %")
+    for offset, found in now["usual"].items():
+        print(f"  offset {offset:>6}: " + "; ".join(f"{form} {beside('usual', offset, form, 0)}" for form in found))
     p1 = max(abs(v[form][0] - v["double"][0]) for v in now["usual"].values() for form in ("single", "text of single"))
     p2 = max(abs(v - old["broken"][o]["double"][s]) for o, f in now["broken"].items() for s, v in f["double"].items())
     print(f"P1 largest difference to double {100 * p1:.2f} points; P2 largest change in double {100 * p2:.2f} points")
-    print("broken sum, found %, break in spreads; double before -> after, single before -> after")
+    print("broken sum, found %, break in spreads")
     missed = []
     for offset, f in now["broken"].items():
         for size, v in f["single"].items():
-            print(f"  offset {offset:>6} break {size}: " + "; ".join(f"{form} {100 * old['broken'][offset][form][size]:.1f} -> {100 * f[form][size]:.1f}" for form in ("double", "single")))
+            print(f"  offset {offset:>6} break {size}: " + "; ".join(f"{form} {beside('broken', offset, form, size, digits=1)}" for form in ("double", "single")))
             limit = 2 ** -23 * 4 * (float(offset) + 4) + 2e-6 * math.sqrt(3) * 2
             if float(size) > limit and min(v, f["text of single"][size]) < 1:
                 missed.append((offset, size, v))
     print("P3 breaks beyond the bound that were missed:", missed)
-    print("nearly exact sum, flagged % of usual events; before -> after")
-    for name, v in now["nearly exact"].items():
-        print(f"  {name}: " + "; ".join(f"{form} {100 * old['nearly exact'][name][form]:.1f} -> {100 * v[form]:.1f}" for form in v))
-    print("few values, mean (largest) %; before -> after")
-    for name, v in now["few values"].items():
-        print(f"  {name}: " + "; ".join(f"{key} {100 * old['few values'][name][key][0]:.2f} ({100 * old['few values'][name][key][1]:.0f}) -> {100 * w[0]:.2f} ({100 * w[1]:.0f})" for key, w in v.items()))
+    for title in ("nearly exact", "rounded doubles", "both precisions", "two close times"):
+        print(f"{title}, flagged %")
+        for name, cells in now[title].items():
+            print(f"  {name}: " + "; ".join(f"{key} {beside(title, name, key, digits=1)}" for key in cells))
+    print("few values, mean %")
+    for name, cells in now["few values"].items():
+        print(f"  {name}: " + "; ".join(f"{key} {beside('few values', name, key, 0)}" for key in cells))
     for name, text in now["continuous"].items():
         print(f"Q2 {name}: {sum(a != b for a, b in zip(text, old['continuous'][name], strict=True))} of {len(text)} verdicts changed, inside {text.count('i')}")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    if sys.argv[1] == "compare":
+        compare(*(json.loads(Path(path).read_text()) for path in sys.argv[2:]))
+    else:
+        main(*sys.argv[1:])

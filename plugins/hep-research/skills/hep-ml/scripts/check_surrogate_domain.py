@@ -20,9 +20,12 @@ Thresholds are empirical quantiles of these statistics on the held-out training 
 at 1 - (1 - q)/2 so that the combined in-distribution false-positive rate is about 1 - q; the report gives a
 two-fold cross-fitted estimate of that rate on the held-out part. A statistic is above its threshold only when it exceeds it by
 more than the rounding of the numbers of this query can cause, so a query gets the same verdict alone and among others, and
-features with few values, whose distances lie exactly on a threshold, are not flagged by chance. A number that single precision holds,
-exactly or as its shortest text (0.1), may be off by 2^-24 of its size; every other number counts as double precision. So
-c = a + b may be broken by the rounding of a float32 file, and in double precision only by 1e-6 of a spread. Status per query:
+features with few values, whose distances lie exactly on a threshold, are not flagged by chance. A number in single precision may be off
+by 2^-24 of its size, so c = a + b may be broken by the rounding of a float32 file. A caller that knows the types of the columns gives them
+(DomainModel.classify, inference.py). Otherwise, as here, a number counts as single precision in a relation only when all numbers of this
+query that take part in the relation look like it: single precision holds them, exactly or as their shortest text (0.1). In double precision a
+relation may be broken by 1e-6 of the common spread plus 1e-14 of the sizes of the numbers. (a) and (b) move by at most 0.01
+through rounding. Status per query:
   outside  Mahalanobis or subspace residual above threshold, or a constant training feature has another value;
   sparse   within the Mahalanobis envelope but the k-NN distance is above threshold (a hole or thin region);
   inside   otherwise.
@@ -46,7 +49,9 @@ no size, so every other value is outside.
 One extreme training value (an undeclared marker, a failed fit) widens the standard deviation of its feature and hides what is unusual
 in it: a query 50 usual spreads away can be inside. "warnings" names a feature in which one training point makes more than 99% of the
 variance; it does not see several such points. Remove or mark them before the fit.
-Limits of the rounding rule: half precision, longer numbers rounded to a few digits in a text, and features calculated from single
+Limits of the rounding rule: without the types of the columns, a relation between columns in single and in double precision is flagged in
+usual queries; and where all numbers of a relation in double precision have few digits (start, stop and length of runs on whole 10 minutes, in
+seconds since 1970), a break below 2^-24 of their sizes (200 s there) can pass. Half precision, longer numbers rounded to a few digits in a text, and features calculated from single
 precision are not recognized, so their usual queries can still be flagged when the features obey a relation or have few values. The same
 holds for few values that are no short decimals (1/3) when the training is in single and the query in double precision, and for a relation
 that is not exact but holds within less than the rounding: with a spread of 1e-4 around it at 10,000 spreads from zero, half of the usual
@@ -96,11 +101,12 @@ CONSTANT_TOLERANCE = 2.5e-7  # a query may differ from a constant by this fracti
 LISTED = 20  # names of features in a warning
 SMALL_CONSTANT = 1e-6  # earlier versions allowed a difference of 1e-9 whatever the size; below this size that is not small
 IN_A_RELATION = 1e-4  # a feature belongs to the dropped directions when its unit vector has this component along them
+LINKED = 1e-6  # two features share a relation when the projection on the dropped directions has this entry between them
 DESCRIBED = 1.5  # the kept axes describe a feature when they see its change within this multiple of the usual limit, threshold times spread
 NOTICEABLE = 0.25  # an earlier record is reported when it misses changes of a feature up to this fraction of its spread along the kept axes
 SINGLE = 2.0 ** -24  # largest relative error of a number stored in single precision
 DOUBLE = 1e-14  # the same for the sums behind a distance in double precision: about 90 roundings
-LARGEST_SHIFT = 0.01  # rounding to single precision raises the limit of a whitened distance by at most this
+LARGEST_SHIFT = 0.01  # rounding raises the limit of a whitened distance by at most this
 ONE_POINT = 0.01  # a training point stands alone when the variance of its feature without it is below this fraction
 
 
@@ -148,14 +154,19 @@ def _rank_threshold(values, level):
     return float(ordered[min(rank, n) - 1]), rank > n
 
 
-def _in_single(x):
-    """True where a number is one that single precision holds, or the double nearest to its shortest text (0.1 from a CSV file)."""
+def _is_single(kind):
+    """Whether a NumPy type is a float type of single or half precision."""
+    return kind.kind == "f" and kind.itemsize <= 4
+
+
+def _in_single(x, texts=True):
+    """True where a number is one that single precision holds, or in the columns `texts` the double nearest to its shortest text (0.1 from a CSV file)."""
     import numpy as np
 
     with np.errstate(over="ignore"):
         single = x.astype(np.float32)
     held = single == x
-    rest = ~held & np.isfinite(single)
+    rest = ~held & np.isfinite(single) & texts
     held[rest] = single[rest].astype("U32").astype(float) == x[rest]
     return held
 
@@ -171,6 +182,7 @@ class _Whitener:
     def __init__(self, x=None):
         import numpy as np
 
+        self._members = None
         if x is None:  # filled by from_dict
             return
         self.mean = x.mean(axis=0)
@@ -220,13 +232,32 @@ class _Whitener:
         return z, resid, mismatch
 
     def rounding(self, x, axes, single):
-        """Per row, the largest shift of a distance along these axes by rounding: (of the numbers marked in `single` to single precision, of
-        the sums in double precision). A bound by the triangle inequality, so it does not depend on the choice of the axes."""
+        """(per row and feature the largest shift of a distance along these axes when the numbers marked in `single` are rounded to single precision, per row
+        that of the sums in double precision). Bounds by the triangle inequality, so they do not depend on the choice of the axes."""
         import numpy as np
 
         size, largest = np.abs(x[:, self.active]), np.abs(axes).max(axis=1, keepdims=True)
         length = largest[:, 0] * np.linalg.norm(axes / np.where(largest > 0, largest, 1.0), axis=1)  # the squares can overflow for a feature in large units
-        return SINGLE * (size * single[:, self.active]) @ length, DOUBLE * (size + np.abs(self.mean[self.active])) @ length
+        return SINGLE * size * single[:, self.active] * length, DOUBLE * (size + np.abs(self.mean[self.active])) @ length
+
+    def beyond_single(self, x, known, seems):
+        """The residual per row that is left when each relation is given the rounding of its own numbers to single precision. A relation is a set of features
+        that the projection on the dropped directions links. known: the columns in single precision. seems (per row and feature): a number that looks like
+        single precision; it counts only where all other numbers of its relation in this row are in or look like single precision, too."""
+        import numpy as np
+
+        parts = self.null if self.spread is None else self.null * self.spread[:, None]
+        if self._members is None:
+            from scipy.sparse.csgraph import connected_components
+            relation = connected_components(np.abs(parts @ parts.T) > LINKED)[1]
+            self._members = np.eye(relation.max() + 1)[relation]  # feature x relation
+        doubles = (~(known | seems)[:, self.active]).astype(float) @ self._members  # their number per row and relation
+        single = known[self.active] | (doubles @ self._members.T == 0)
+        marked = np.zeros(x.shape, dtype=bool)
+        marked[:, self.active] = single
+        shift = self.rounding(x, self.null, marked)[0] @ self._members
+        along = (x[:, self.active] - self.mean[self.active]) @ self.null @ parts.T
+        return np.linalg.norm(np.maximum(np.sqrt(along ** 2 @ self._members) - shift, 0), axis=1)
 
     def in_dropped_directions(self):
         """Indices of the features that have a part in the dropped directions, among all features of this whitener."""
@@ -289,7 +320,9 @@ class DomainModel:
     replicas of one design point, or events of one run, never sit on both sides), whitens the continuous features on
     the fit part and calibrates the Mahalanobis, k-NN and subspace-residual thresholds on the held-out part.
     Categorical features (column indices) are set aside: a query value never seen in training is outside.
-    classify() returns a status (inside, sparse, outside) and reasons per query; a non-finite query is outside.
+    classify() returns a status (inside, sparse, outside) and reasons per query; a non-finite query is outside. stored: the NumPy type of
+    each column in its file, None for a column of a text; without it the type of the queries counts if that is single precision, else the numbers
+    themselves are looked at (see the module docstring).
     to_dict()/from_dict() store the fitted model as plain lists (a checkpoint's metadata)."""
 
     METHOD = "whitened Mahalanobis + k-NN (cKDTree) + subspace residual, thresholds calibrated on held-out training points"
@@ -338,7 +371,7 @@ class DomainModel:
             if n_groups < 2 or n_groups == len(unique):
                 raise ValueError(f"too few groups to calibrate: holding out {holdout_fraction:g} of the points took {n_groups} of {len(unique)} group(s) (the "
                                  f"largest has {sizes.max()} of {n} points), but at least 2 must be held out, one for each half of the false-positive "
-                                 "estimate, and 1 left for the fit. Give more groups, for equal sizes more than 1 / holdout_fraction, or another holdout_fraction")
+                                 f"estimate, and 1 left for the fit. Give more groups: {max(math.floor(1 / holdout_fraction) + 1, math.ceil(1 / (1 - holdout_fraction) - 1e-9))} are enough when their sizes are equal")
             self.holdout = f"grouped ({n_groups} of {len(unique)} groups held out)"
         self.n_training, self.n_fit, self.n_held = n, len(fit_idx), n_held
         if n_held < MIN_HELD_OUT or len(fit_idx) < k + 1:
@@ -367,7 +400,7 @@ class DomainModel:
             half = int(in_first.sum())
         fp, tested = 0, 0
         for cal, test in ((order[:half], order[half:]), (order[half:], order[:half])):
-            t_cal, _ = self._thresholds({key: v[cal] for key, v in stats_held.items()})
+            t_cal, _ = self._thresholds({key: stats_held[key][cal] for key in ("mahalanobis", "knn", "residual")})
             o, sp = self._flagged(stats_held, t_cal, test)
             fp += int((o | sp).sum())
             tested += len(test)
@@ -386,7 +419,7 @@ class DomainModel:
         dist, _ = self._tree.query(z, k=[self.k])
         return dist[:, 0]
 
-    def _stats(self, xc):
+    def _stats(self, xc, stored=None):
         import numpy as np
 
         z, resid, mismatch = self.white.transform(xc)
@@ -394,7 +427,7 @@ class DomainModel:
         for name, values in stats.items():
             if not np.all(np.isfinite(values)):
                 raise NumericalFailure(f"non-finite {name} distance")
-        stats["mismatch"], stats["rows"] = mismatch, xc
+        stats["mismatch"], stats["rows"], stats["stored"] = mismatch, xc, stored or [None] * xc.shape[1]
         return stats
 
     def _thresholds(self, sample):
@@ -414,29 +447,37 @@ class DomainModel:
         above = np.zeros(len(values), dtype=bool) if t[name] is None else values > t[name]
         if above.any() and self.white.active.any():  # the rounding is looked at only where it can matter
             x = stats["rows"][idx][above]
-            axes = self.white.null if name == "residual" else self.white.basis
-            single, double = self.white.rounding(x, axes, _in_single(x))
-            if name != "residual":
-                single = np.minimum(single, LARGEST_SHIFT)
+            columns = stats["stored"]
+            known = np.array([kind is not None and _is_single(kind) for kind in columns])
+            single, double = self.white.rounding(x, self.white.null if name == "residual" else self.white.basis, known | _in_single(x))
             if not self.residual_floor:  # train_bdt.py raised its thresholds by the rounding to single precision
-                single = 0.0
-            above[above] = values[above] > t[name] + single + double
+                above[above] = values[above] > t[name] + (double if name == "residual" else np.minimum(double, LARGEST_SHIFT))
+            elif name == "residual":  # a number of single precision in a column of doubles was copied there: it is held exactly
+                left = self.white.beyond_single(x, known, _in_single(x, np.array([kind is None for kind in columns])))
+                above[above] = left > t[name] + double
+            else:
+                above[above] = values[above] > t[name] + np.minimum(single.sum(axis=1) + double, LARGEST_SHIFT)
         return above
 
     def _flagged(self, stats, t, idx=slice(None)):
         out = self._above(stats, t, "mahalanobis", idx) | self._above(stats, t, "residual", idx)
         return out, ~out & self._above(stats, t, "knn", idx)
 
-    def details(self, queries):
-        """Per-query (status, reasons, stats); non-finite rows are outside with reason 'non-finite'."""
+    def details(self, queries, stored=None):
+        """Per-query (status, reasons, stats); non-finite rows are outside with reason 'non-finite'. stored: see the class."""
         import numpy as np
 
+        given = np.asarray(queries).dtype
         q = np.asarray(queries, dtype=float)
         if q.ndim != 2 or q.shape[1] != self.d:
             raise ValueError(f"queries must have {self.d} columns")
         finite = np.all(np.isfinite(q), axis=1)
         safe = np.where(np.isfinite(q), q, 0.0)
-        stats = self._stats(safe[:, self.continuous])
+        if stored is None:
+            stored = [given if _is_single(given) else None] * self.d
+        elif len(stored) != self.d:
+            raise ValueError(f"stored must have {self.d} types, one per column")
+        stats = self._stats(safe[:, self.continuous], [None if stored[j] is None else np.dtype(stored[j]) for j in self.continuous])
         far, off = (self._above(stats, self.thresholds, name) for name in ("mahalanobis", "residual"))
         outside, sparse = self._flagged(stats, self.thresholds)
         rows = []
@@ -497,9 +538,9 @@ class DomainModel:
                 "training spreads by much less than the limit; the record does not tell whether there is such a case. The verdicts are those of that "
                 "version; train or fit again to repair them"] if len(places) else []
 
-    def classify(self, queries):
-        """(statuses, reasons) per query."""
-        rows = self.details(queries)
+    def classify(self, queries, stored=None):
+        """(statuses, reasons) per query. stored: see the class."""
+        rows = self.details(queries, stored)
         return [r[0] for r in rows], [r[1] for r in rows]
 
     def to_dict(self) -> dict:

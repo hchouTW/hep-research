@@ -101,6 +101,13 @@ class ParquetTests(Folder):
                 path = self.parquet({"run": pa.array(RUNS).cast(kind)}, "text.parquet")
                 self.assertEqual(reader.read_table(path, as_stored="run")["run"].tolist(), RUNS)
 
+    def test_types_of_the_columns_in_the_file(self):
+        import pyarrow as pa
+        path = self.parquet({"pt": pa.array([0.5, None], pa.float32()), "x": [0.5, 1.5], "n": pa.array([1, 2], pa.int16()), "jets": pa.array([[0.5], []], pa.list_(pa.float32()))})
+        types = {}
+        next(reader.iter_table(path, types=types))
+        self.assertEqual({name: kind.name for name, kind in types.items()}, {"pt": "float32", "x": "float64", "n": "int16", "jets": "float32"})
+
     def test_nulls_that_are_allowed(self):
         """A null in a column of nulls_allowed is an empty cell: "" beside text and integers, NaN beside floats. Other columns refuse it."""
         import pyarrow as pa
@@ -314,6 +321,14 @@ class RootTests(Folder):
                 self.assertEqual(set(reader.table_columns(path)) - {"njets"}, set(columns))  # njets: the counter of a TTree
                 self.check_values(path)
                 self.check_values(path, tree="events")
+
+    def test_types_of_the_columns_in_the_file(self):
+        columns = {"pt": np.array([0.5, 1.5], dtype="float32"), "x": np.array([0.5, 1.5]), "n": np.array([1, 2], dtype="int32")}
+        for kind in ("mktree", "mkrntuple"):
+            with self.subTest(kind=kind):
+                types = {}
+                next(reader.iter_table(self.root(columns, f"types-{kind}.root", kind), types=types))
+                self.assertEqual({name: (t.kind, t.itemsize) for name, t in types.items()}, {"pt": ("f", 4), "x": ("f", 8), "n": ("i", 4)})
 
     def test_agrees_with_the_arrays_of_uproot(self):
         import uproot
