@@ -66,6 +66,7 @@ from core.naming.extract import (GIT_TIMEOUT_S, PathIndex, TextIndex, changed_fi
                                  old_source, read_text, walk)
 from core.naming.extract import Builder  # noqa: E402
 from core.naming.extract import now as _now  # noqa: E402
+from core.naming.extract import parse_python, text_index  # noqa: E402
 from core.naming.model import new_entity, new_inventory, sha256_text  # noqa: E402
 from core.naming.vocab import hook_methods  # noqa: E402
 from core.status import add_status_argument  # noqa: E402
@@ -121,7 +122,7 @@ def python_declarations(source: str) -> list[_Decl]:
     """Every declaration of a Python module, in source order. Variables: the first binding per container; def and
     class statements: each one (a second one in the same container is a duplicate), except property accessors,
     overloads and registered implementations."""
-    tree = ast.parse(source)
+    tree = parse_python(source)
     lines = source.splitlines()
     out: list[_Decl] = []
     seen_vars: set[tuple[str, str]] = set()
@@ -220,6 +221,7 @@ class PyIndex:
         self.imports: dict[str, list[tuple[str, str, str, int]]] = {}  # file -> (local name, target file, name or "", line)
         self.modules: dict[str, set[str]] = {}
         self.importers: dict[str, set[str]] = {}
+        self.imported: dict[str, dict[str, list[tuple[str, str, int]]]] = {}  # file -> importing file -> (local, name, line)
 
     def register(self, rel: str):
         parts = list(PurePosixPath(rel).with_suffix("").parts)
@@ -267,9 +269,10 @@ class PyIndex:
 
     def finish(self):
         for g, imps in self.imports.items():
-            for _local, f, _name, _line in imps:
+            for local, f, name, line in imps:
                 if f != g:
                     self.importers.setdefault(f, set()).add(g)
+                    self.imported.setdefault(f, {}).setdefault(g, []).append((local, name, line))
 
 
 def _kind_and_source(d: _Decl, rel: str, plugin: bool) -> tuple[str, str]:
@@ -324,12 +327,8 @@ def _wide_refs(d: _Decl, rel: str, py: PyIndex) -> list[dict]:
     if d.scope == "module":
         for line in py.names.get(rel, {}).get(d.name, []):
             add(rel, line, "uses")
-        for g, imps in py.imports.items():
-            if g == rel:
-                continue
-            for local, f, name, line in imps:
-                if f != rel:
-                    continue
+        for g, imps in py.imported.get(rel, {}).items():
+            for local, name, line in imps:
                 if name == d.name:
                     add(g, line, "imports")
                     for ln in py.names.get(g, {}).get(local, []):
@@ -366,7 +365,7 @@ def extract_n1(root: Path, scopes, changed: str | None = None, args=None) -> dic
     for rel in files:
         text = read_text(root, rel)
         try:
-            tree = ast.parse(text) if text is not None else None
+            tree = parse_python(text) if text is not None else None
         except SyntaxError as exc:
             tree = None
             skipped.append({"path": rel, "reason": f"syntax error line {exc.lineno}"})
@@ -566,7 +565,7 @@ def extract_n5(root: Path, scopes, changed: str | None = None, args=None) -> dic
     root = Path(root).resolve()
     paths = [p for p in walk(root, scopes) if (root / p).is_file()]
     plugin = is_plugin(root)
-    words, flags = TextIndex(root, paths), TextIndex(root, paths, FLAG)
+    words, flags = text_index(root, paths), text_index(root, paths, FLAG)
     try:
         import yaml  # noqa: F401
         have_yaml = True
@@ -580,7 +579,7 @@ def extract_n5(root: Path, scopes, changed: str | None = None, args=None) -> dic
         if rel.endswith(".py"):
             text = read_text(root, rel)
             try:
-                tree = ast.parse(text) if text is not None else None
+                tree = parse_python(text) if text is not None else None
             except SyntaxError:
                 tree = None
             if tree is None:
@@ -636,7 +635,7 @@ def extract_n16(root: Path, scopes, changed: str | None = None, args=None) -> di
     if not is_plugin(root):
         return new_inventory("N16", scopes, 0, [], _now(), changed_since=changed)
     paths = [p for p in walk(root, scopes) if (root / p).is_file()]
-    index = TextIndex(root, paths)
+    index = text_index(root, paths)
     decls: list[tuple] = []  # (kind, name, file, container, line)
     scanned = 0
 

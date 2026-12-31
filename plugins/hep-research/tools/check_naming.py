@@ -45,6 +45,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from contracts.naming_check import registries, run_check  # noqa: E402
+from core.naming.extract import shared_reads  # noqa: E402
 from core.naming.model import stable_key  # noqa: E402
 
 KNOWN_GAPS = ROOT / "tools" / "naming_known_gaps.json"
@@ -65,7 +66,8 @@ def gap_key(f: dict) -> str:
 
 def run(root: Path, known: dict) -> dict:
     x = extractor()
-    inventories = [x.EXTRACT[s](root, ["."]) for s in GATE_SURFACES]
+    with shared_reads():
+        inventories = [x.EXTRACT[s](root, ["."]) for s in GATE_SURFACES]
     rules, surfaces = registries()
     rep = run_check(inventories, rules=rules, surfaces=surfaces, waivers=known.get("waivers", []), report_all=True,
                     mode="gate", expect=GATE_SURFACES, scope={"gate": list(GATE_SURFACES)})

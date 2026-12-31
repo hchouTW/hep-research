@@ -27,8 +27,13 @@ def entity_tokens(e, ctx, include_glossary: bool = True) -> list[str]:
     cache = ctx.__dict__.setdefault("_tokens", {})
     key = (e["entity_id"], include_glossary)
     if key not in cache:
-        protected = ctx.vocab.protected(_fixed(e, ctx), include_glossary=include_glossary)
-        cache[key] = tokenize(e["name"], protected, strip_extension=e["surface"] in FILE_SURFACES)
+        # the tokens depend on the name, the surface and the kind only; many entities share all three
+        same = ctx.__dict__.setdefault("_tokens_by_name", {})
+        by_name = (e["name"], e["surface"], e["entity_kind"], include_glossary)
+        if by_name not in same:
+            protected = ctx.vocab.protected(_fixed(e, ctx), include_glossary=include_glossary)
+            same[by_name] = tokenize(e["name"], protected, strip_extension=e["surface"] in FILE_SURFACES)
+        cache[key] = list(same[by_name])
     return cache[key]
 
 
