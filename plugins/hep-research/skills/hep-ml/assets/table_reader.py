@@ -10,6 +10,7 @@
   sentinel_forms(declared), is_sentinel(values, sentinels)    which numbers stand for a declared "no value"; one rule for all tools
   signal_mask(labels, signal_label)            which events are signal; one rule for the trainer and the search
   signal_spellings(labels, mask)               a warning when the signal is written in several ways, else None
+  signal_look_alikes(labels, mask, signal_label)  a warning when a background label differs from signal_label only by capitals, else None
 
 Columns named in as_stored (ids, event numbers, groups, class names) come back as stored and never pass through float:
 a CSV cell stays the text of the file ("007", "9007199254740993"), a text array stays text, an integer array keeps its
@@ -179,6 +180,18 @@ def signal_spellings(labels, mask) -> str | None:
         return None
     return (f"{len(texts)} ways to write the label count as signal, because they are one number: {', '.join(map(repr, texts[:10]))}"
             f"{', ...' if len(texts) > 10 else ''}. If they are codes of different classes, give the classes names that are no numbers")
+
+
+def signal_look_alikes(labels, mask, signal_label) -> str | None:
+    """A warning when labels that count as background are signal_label in other upper or lower case ("Sig" beside "sig"). mask is that of signal_mask."""
+    wanted = str(signal_label).strip()
+    labels = labels.tolist() if hasattr(labels, "tolist") else labels
+    near = [text for label, signal in zip(labels, mask) if not signal and (text := str(label).strip()).casefold() == wanted.casefold()]
+    if not near:
+        return None
+    texts = sorted(set(near))
+    return (f"{len(near)} event(s) count as background, although their label differs from signal_label {wanted!r} only by upper and lower case: "
+            f"{', '.join(map(repr, texts[:10]))}{', ...' if len(texts) > 10 else ''}. If they are signal, write one label for all")
 
 
 def _csv_chunks(path, columns, chunk_rows):

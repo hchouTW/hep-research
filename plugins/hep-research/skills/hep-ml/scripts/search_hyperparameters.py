@@ -535,8 +535,9 @@ def read_events(cfg: dict, path: Path, warnings: list | None = None) -> dict:
             y = np.array(table_reader.signal_mask(table[cfg["label"]], cfg["signal_label"]), dtype=float)
         except table_reader.TableError as exc:
             raise InputError(f"{path}, column {cfg['label']!r}: {exc}") from exc
-        if warnings is not None and (several := table_reader.signal_spellings(table[cfg["label"]], y)):
-            warnings.append(f"{path}: {several}")
+        if warnings is not None:
+            found = (table_reader.signal_spellings(table[cfg["label"]], y), table_reader.signal_look_alikes(table[cfg["label"]], y, cfg["signal_label"]))
+            warnings.extend(f"{path}: {text}" for text in found if text)
         if y.min() == y.max():
             raise InputError(f"{path}: {'every' if y[0] else 'no'} event has the signal_label {cfg['signal_label']!r} in the column "
                              f"{cfg['label']!r}; two classes are needed")

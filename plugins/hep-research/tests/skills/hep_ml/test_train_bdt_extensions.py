@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from decimal import Decimal
 from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parents[3]
@@ -413,7 +414,7 @@ class ExportedRounds(unittest.TestCase):
 @unittest.skipUnless(HAS_NUMPY, "numpy is not installed")
 @unittest.skipUnless(HAS_XGB, "xgboost is not installed (optional extra bdt)")
 class FaultsOfReleasedTrainers(unittest.TestCase):
-    """Four faults of train_bdt.py up to release 0.99.1 that gave status ok and other scores without a message. Every test goes through
+    """Faults of train_bdt.py up to release 0.99.2 that gave status ok and other scores without a message. Every test goes through
     the command line and holds: a run is refused, or its scores are those of the values that the files and the configuration name."""
 
     def setUp(self):
@@ -569,6 +570,116 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
                 found.append(score.tolist() if code == 0 else code)
             with self.subTest(form=form(0)):
                 self.assertEqual(found[0], found[1])
+
+    # events without a class, and a signal class that is written in several ways
+
+    def labelled(self, name, labels, x):
+        """A CSV table with these label texts."""
+        with open(self.folder / name, "w", newline="") as handle:
+            rows = csv.writer(handle)
+            rows.writerow(["f0", "label", "w", "event"])
+            rows.writerows((repr(value), text, 1.0, i) for i, (value, text) in enumerate(zip(x.tolist(), labels)))
+        return self.folder / name
+
+    def classes(self, out):
+        """The class of each event, as the run stored it."""
+        with open(out / "scores.csv", newline="") as handle:
+            return self.np.array([float(row["label"]) for row in csv.DictReader(handle)])
+
+    def sample(self, seed):
+        """(truth, feature, events of which a fault takes the signal)"""
+        rng = self.np.random.default_rng(seed)
+        truth = rng.integers(0, 2, 600)
+        return truth, 1.5 * truth + rng.normal(size=600), (truth == 1) & (rng.random(600) < 0.3)
+
+    def test_an_empty_label_of_every_form_is_refused(self):
+        """Exhaustive over the forms that an event without a class has in a table, for both classes as signal: such an event belongs to neither."""
+        np = self.np
+        truth, x, lost = self.sample(20)
+        tables = [self.labelled(f"form{k}.csv", np.where(lost, text, truth.astype("U4")).tolist(), x) for k, text in enumerate(("", "  ", "nan", "NaN", "NAN", "+nan", "-nan"))]
+        tables.append(self.table("form.npz", np.where(lost, np.nan, truth), {"f0": x}))
+        for sample, wanted in itertools.product(tables, (0, 1)):
+            with self.subTest(sample=sample.name, signal_label=wanted):
+                code, said, *_, out = self.train(sample, ["f0"], signal_label=wanted)
+                self.assertEqual(code, 2, said)
+                self.assertRegex(said["error"], f"^{lost.sum()} event.s. have an empty label, first in row {np.flatnonzero(lost)[0] + 1} ")
+                self.assertFalse((out / "scores.csv").exists())
+
+    @unittest.skipUnless(HAS_SKL, "optional package scikit-learn (sklearn) not installed (extra `bdt`)")
+    def test_every_scored_event_has_the_class_that_numpy_reads(self):
+        """Third party: numpy.genfromtxt reads the labels (nothing where there is none), and scikit-learn computes the AUC of the scores for them."""
+        from sklearn.metrics import roc_auc_score
+        np = self.np
+        truth, x, lost = self.sample(21)
+        texts, scores = truth.astype("U4"), {}
+        for name, rows, gone in (("holes", slice(None), ""), ("clean", ~lost, ""), ("background", slice(None), "0")):
+            sample = self.labelled(f"{name}.csv", np.where(lost, gone, texts)[rows].tolist(), x[rows])
+            code, said, score, _, out = self.train(sample, ["f0"])
+            if code == 0:
+                read = np.genfromtxt(sample, delimiter=",", names=True)["label"]
+                np.testing.assert_array_equal(self.classes(out), read, err_msg=name)
+                self.assertAlmostEqual(said["metrics"]["test"]["auc_weighted"], roc_auc_score(read, score), delta=1e-9)
+            scores[name] = score
+        # negative control: the empty labels written as background, as before the fix, are seen
+        self.assertGreater(np.abs(scores["background"][~lost] - scores["clean"]).max(), 0.01)
+
+    def test_the_two_classes_share_the_events(self):
+        """Invariant: an event is signal for signal_label 1 or for signal_label 0, never for none of them, unless the table is refused."""
+        np = self.np
+        truth, x, lost = self.sample(22)
+        for name, gone in (("holes", ""), ("full", "1")):
+            sample = self.labelled(f"{name}.csv", np.where(lost, gone, truth.astype("U4")).tolist(), x)
+            runs = [self.train(sample, ["f0"], signal_label=wanted) for wanted in (0, 1)]
+            self.assertEqual(runs[0][0], runs[1][0])
+            if name == "full" or runs[0][0] == 0:
+                self.assertEqual(runs[0][0], 0, runs[0][1])
+                np.testing.assert_array_equal(self.classes(runs[0][4]) + self.classes(runs[1][4]), np.ones(600), err_msg=name)
+
+    def test_every_spelling_of_a_number_is_one_class(self):
+        """Exhaustive over seven ways to write 0 and 1, each beside all others in the table and each as signal_label: the class of an event is that of
+        its value, which Python's Decimal reads."""
+        np = self.np
+        ways = {0: ["0", "0.0", "00", "-0", "-0.0", "+0", "0e0"], 1: ["1", "1.0", "01", "+1", "1.", "1e0", "10e-1"]}
+        x = self.sample(23)[1]
+        labels = [(ways[0] + ways[1] + ["2"])[i % 15] for i in range(600)]
+        sample = self.labelled("ways.csv", labels, x)
+        for wanted in (0, 0.0, -0.0, *ways[0], 1, 1.0, *ways[1]):
+            with self.subTest(signal_label=wanted):
+                code, said, *_, out = self.train(sample, ["f0"], signal_label=wanted)
+                self.assertEqual(code, 0, said)
+                self.assertEqual(self.classes(out).tolist(), [float(Decimal(text) == Decimal(str(wanted))) for text in labels])
+
+    @unittest.skipUnless(HAS_SKL, "optional package scikit-learn (sklearn) not installed (extra `bdt`)")
+    def test_the_auc_is_that_of_the_values(self):
+        """Third party: NumPy turns the texts into numbers, and scikit-learn computes the AUC of the scores for the class with the value of signal_label."""
+        from sklearn.metrics import roc_auc_score
+        np = self.np
+        truth, x, other = self.sample(24)
+        for signal, second, background, wanted in (("1", "01", "0", 1), ("0", "-0.0", "1", 0), ("1.0", "1", "0", 1.0), ("1", "1.0", "0", 1)):
+            with self.subTest(signal=signal, second=second, signal_label=wanted):
+                texts = np.where(other, second, np.where(truth == 1, signal, background))
+                code, said, score, _, out = self.train(self.labelled("two.csv", texts.tolist(), x), ["f0"], signal_label=wanted)
+                self.assertEqual(code, 0, said)
+                right = texts.astype(float) == float(wanted)
+                self.assertAlmostEqual(said["metrics"]["test"]["auc_weighted"], roc_auc_score(right, score), delta=1e-9)
+                self.assertEqual(self.classes(out).tolist(), right.tolist())
+                # negative control: the class by two texts, as before the fix, is seen unless both texts are known
+                before = np.isin(texts, [str(wanted), str(float(wanted))])
+                (self.assertLess if second == "1.0" else self.assertGreater)(abs(roc_auc_score(before, score) - roc_auc_score(right, score)), 0.01)
+
+    def test_the_way_to_write_the_signal_changes_no_score(self):
+        """Invariant: the same events with a part of the signal written in another way get the same scores and metrics."""
+        np = self.np
+        truth, x, other = self.sample(25)
+        for signal, background in (("1", "0"), ("0", "1")):
+            found = []
+            for second in (signal, f"0{signal}", f"+{signal}", *(["-0.0"] if signal == "0" else [])):
+                texts = np.where(other, second, np.where(truth == 1, signal, background)).tolist()
+                code, said, score, *_ = self.train(self.labelled("same.csv", texts, x), ["f0"], signal_label=int(signal))
+                self.assertEqual(code, 0, said)
+                found.append((second, score.tolist(), said["metrics"]))
+            for second, score, metrics in found[1:]:
+                self.assertEqual((score, metrics), found[0][1:], second)
 
     # a Parquet folder whose parts store a column in different types
 
