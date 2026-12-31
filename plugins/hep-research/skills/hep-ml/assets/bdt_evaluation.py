@@ -280,9 +280,11 @@ def validation_objective(state: dict, k: int, predictions) -> float:
 def noisy_choice_warning(state: dict) -> str | None:
     """Rule: a regression with negative weights in the validation parts, whose effective events, added over the folds, are fewer than
     CHOICE_NEFF. The mean square is then a difference of two sums of almost the same size."""
+    if not state["regression"]:
+        return None
     np, parts = state["np"], [state["w"][fold_parts(state, k)["validation"]] for k in range(state["n_folds"])]
     effective = sum(n_eff(np, _scaled(np, w)) for w in parts)
-    if not state["regression"] or not any((w < 0).any() for w in parts) or effective >= CHOICE_NEFF:
+    if not any((w < 0).any() for w in parts) or effective >= CHOICE_NEFF:
         return None
     return (f"the choice of the hyperparameter point by the signed validation RMSE is noisy: with the negative weights the {sum(map(len, parts))} "
             f"validation events count as {effective:.3g} effective ones, (sum w)^2 / sum w^2 (limit {CHOICE_NEFF}). Use more events or a larger "
