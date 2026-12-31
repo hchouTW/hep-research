@@ -59,3 +59,5 @@ Fixed by the lead before any result, because the answer names neither: cap USD 2
 Sign-in and cap, quoted: "yes, use my normal Claude login, up to USD 23". This replaces the credential mode `token-file` of the charter for this run; the sessions run on the login node.
 
 This answer allows no push, pull request or merge.
+
+While the run was going on, quoted: "make high parallel in this task" and "allow more Cost usage". Effect: the remaining passes run side by side; the ceiling for the six planned passes is USD 30 (figure set by the lead, none was named). No run was added.
