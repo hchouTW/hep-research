@@ -1,0 +1,9 @@
+unit: FIX-11
+branch: task/hep-ml-fix-11
+base: 30cef29df
+commits: {repair_and_tests: a45ce902c, exhaustive_tests: d87106f5f}
+parent_runs: "every evidence test was seen to fail by assertion on the base and to pass on the fix; rows in VALIDATION.md"
+broken_variants: {total: 18, caught: 18, unchanged_copy: passes}
+ledger: "two entries and the texts of two advisories in ledger-entries.json; not in the ledger, not signed, no number"
+result_changes: "regressions with negative weights; cell resampling with several events at one point. All other numbers equal to the last bit"
+not_done: "effect on a trained classifier or on the choice of a hyperparameter point in an analysis; overtraining distance and mass sculpting keep |w|, as their texts say"

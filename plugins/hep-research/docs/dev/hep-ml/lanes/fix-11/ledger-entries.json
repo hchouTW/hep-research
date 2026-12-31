@@ -1,0 +1,406 @@
+{
+ "status": "prepared; not in docs/evidence/sci-fixes.json, not signed, no advisory number",
+ "entries": [
+  {
+   "id": "BDT-REGRESSION-SIGNED-WEIGHTS",
+   "title": "train_bdt.py selected and evaluated a regression with |w|: with negative weights the RMSE, mean bias, response, resolution and outlier fraction described another mixture of events than the physical one. They use the signed weights now, and a number that these do not define is null",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "train_bdt.py, regression with negative weights"
+   },
+   "severity": "S1",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_a_density_known_in_closed_form",
+    "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_the_validation_rmse_for_every_sign_pattern",
+    "tests/skills/hep_ml/test_bdt_evaluation.py::RegressionWithNegativeWeights::test_the_run_says_which_weights_it_used",
+    "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_an_event_and_its_copy_of_opposite_weight_change_nothing"
+   ],
+   "oracle_kinds": [
+    "analytic",
+    "exhaustive",
+    "independent-implementation",
+    "invariant"
+   ],
+   "correctness": "C3",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "the rule for a quantile that the cumulative weight crosses more than once (the middle between the first and the last crossing) is a choice, the one of train_classifier.py; so is the limit n_eff min(q, 1 - q) >= 1, which applies only to events among which one has a negative weight",
+    "synthetic events only",
+    "the overtraining distance of the residuals still uses |w|, as for a classifier; the output says so"
+   ],
+   "note": "Present since 3398e5c32 (0.14.0), up to 0.101.0. Release 0.101.0 said that |w| was used and gave the mean bias with signed weights beside it; earlier releases stated signed weights in the name of the option abs-train-signed-eval. A toy with 20% weights of -1: mean bias 0.0% of the mean target before, 5.9% with signed weights; an exact prediction had a median response of 0.93 instead of 1.00. The models change only where the choice between hyperparameter points changes. Without negative weights the numbers are equal to the last bit (test_no_change_without_negative_weights, passes on the parent). The follow-up adds the exhaustive test. VALIDATION BDT-REGRESSION-SIGNED-WEIGHTS.",
+   "independence": [
+    {
+     "kind": "analytic",
+     "test": "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_a_density_known_in_closed_form",
+     "basis": "third-party",
+     "detail": "the signed density of 0.6 N(0, 1) + 0.2 N(1.5, 0.5) - 0.2 N(1.5, 0.5) is N(0, 1); median and half the 16-84% width from scipy.stats.norm.ppf",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    },
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_the_validation_rmse_for_every_sign_pattern",
+     "basis": "exhaustive",
+     "detail": "all 256 signs of eight weights: the root of sum(w r^2) / sum(w) in rational arithmetic (fractions), or no finite value where the sum of the weights is not positive or the mean square is negative",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    },
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_bdt_evaluation.py::RegressionWithNegativeWeights::test_the_run_says_which_weights_it_used",
+     "basis": "third-party",
+     "detail": "numpy.average of the residuals and of their squares with the signed weights, from the predictions in scores.csv",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "30cef29dfbf7783a7685ce1211d41e012fb3bcd4",
+    "fix": "a45ce902c5b98b8a454fa37ee724fe127e71c746",
+    "follow_up": [
+     "d87106f5f181106706bbd9d1ada424df497e81e0"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_a_density_known_in_closed_form",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-REGRESSION-SIGNED-WEIGHTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_the_validation_rmse_for_every_sign_pattern",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-REGRESSION-SIGNED-WEIGHTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_bdt_evaluation.py::RegressionWithNegativeWeights::test_the_run_says_which_weights_it_used",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-REGRESSION-SIGNED-WEIGHTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": [
+       "xgboost"
+      ]
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_an_event_and_its_copy_of_opposite_weight_change_nothing",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-REGRESSION-SIGNED-WEIGHTS",
+     "requires": {
+      "core": [
+       "numpy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/assets/bdt_evaluation.py",
+     "mutation": "revert",
+     "detail": "rmse with |w|",
+     "killed_by": [
+      "tests/skills/hep_ml/test_bdt_evaluation.py::RegressionWithNegativeWeights::test_the_run_says_which_weights_it_used"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/bdt_evaluation.py",
+     "mutation": "revert",
+     "detail": "mean bias with |w|",
+     "killed_by": [
+      "tests/skills/hep_ml/test_bdt_evaluation.py::RegressionWithNegativeWeights::test_the_run_says_which_weights_it_used"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/bdt_evaluation.py",
+     "mutation": "revert",
+     "detail": "selection with |w|",
+     "killed_by": [
+      "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_the_validation_rmse_for_every_sign_pattern"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/bdt_evaluation.py",
+     "mutation": "revert",
+     "detail": "response with |w|",
+     "killed_by": [
+      "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_a_density_known_in_closed_form",
+      "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_an_event_and_its_copy_of_opposite_weight_change_nothing"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/bdt_evaluation.py",
+     "mutation": "other",
+     "detail": "outliers with |w|",
+     "killed_by": [
+      "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_an_event_and_its_copy_of_opposite_weight_change_nothing"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/bdt_evaluation.py",
+     "mutation": "other",
+     "detail": "no check of the net weight",
+     "killed_by": [
+      "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_the_validation_rmse_for_every_sign_pattern"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/bdt_evaluation.py",
+     "mutation": "other",
+     "detail": "a negative mean square is 0",
+     "killed_by": [
+      "tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_the_validation_rmse_for_every_sign_pattern"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "CELL-RESAMPLE-EQUAL-EVENTS",
+   "title": "hep_metrics.cell_resample could close a cell without its own event when another event lay at the same point. The negative weight stayed, and cells_still_negative was 0. A cell starts with its own event now",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "cell resampling, several events at one point"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_every_small_sample_at_two_points",
+    "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_equal_events_by_hand",
+    "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_points_with_a_positive_sum_keep_it",
+    "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_no_negative_weight_is_left_among_equal_events"
+   ],
+   "oracle_kinds": [
+    "exhaustive",
+    "behavioral",
+    "invariant"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": false,
+   "gaps": [
+    "among other events at equal distance the order is that of SciPy's k-d tree: with equal events the single weights depend on it, their sums at a point do not",
+    "a cell whose sum is 0 can leave weights of about -1e-17 by rounding, which n_negative_after counts, as before",
+    "synthetic events only; the effect on a trained classifier was not measured"
+   ],
+   "note": "Present since ef5d068f (0.10.0), up to 0.101.0. Users: train_classifier.py --negative-weights resample (up to 0.100.0 the number of negative weights stood only in the record, 0.101.0 warns) and train_bdt.py --negative-weights resample (0.101.0, which then ended as incomplete). With 4 integer features and 20,000 events 3,071 of 3,102 negative weights stayed, now none. Without equal events the weights are equal to the last bit (test_same_weights_as_the_tree_for_many_shapes). The follow-up adds the exhaustive test. VALIDATION CELL-RESAMPLE-EQUAL-EVENTS.",
+   "independence": [
+    {
+     "kind": "exhaustive",
+     "test": "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_every_small_sample_at_two_points",
+     "basis": "exhaustive",
+     "detail": "all 4,096 samples of six events of weight 1 or -1 at two points, on both search routes: the total is kept, nothing negative is left when it is not negative, and a point keeps its sum when both sums are not negative",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "exhaustive"
+    }
+   ],
+   "commits": {
+    "parent": "30cef29dfbf7783a7685ce1211d41e012fb3bcd4",
+    "fix": "a45ce902c5b98b8a454fa37ee724fe127e71c746",
+    "follow_up": [
+     "d87106f5f181106706bbd9d1ada424df497e81e0"
+    ]
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_every_small_sample_at_two_points",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CELL-RESAMPLE-EQUAL-EVENTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_equal_events_by_hand",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CELL-RESAMPLE-EQUAL-EVENTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_points_with_a_positive_sum_keep_it",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CELL-RESAMPLE-EQUAL-EVENTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    },
+    {
+     "test": "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_no_negative_weight_is_left_among_equal_events",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "CELL-RESAMPLE-EQUAL-EVENTS",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/assets/hep_metrics.py",
+     "mutation": "revert",
+     "detail": "the seed has no fixed place",
+     "killed_by": [
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_every_small_sample_at_two_points",
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_equal_events_by_hand",
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_points_with_a_positive_sum_keep_it",
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_no_negative_weight_is_left_among_equal_events"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/hep_metrics.py",
+     "mutation": "other",
+     "detail": "the seed comes last",
+     "killed_by": [
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_every_small_sample_at_two_points",
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_equal_events_by_hand",
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_points_with_a_positive_sum_keep_it",
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_no_negative_weight_is_left_among_equal_events"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/hep_metrics.py",
+     "mutation": "other",
+     "detail": "the seed stands twice",
+     "killed_by": [
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_every_small_sample_at_two_points",
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_equal_events_by_hand",
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_points_with_a_positive_sum_keep_it",
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_no_negative_weight_is_left_among_equal_events"
+     ]
+    },
+    {
+     "function": "skills/hep-ml/assets/hep_metrics.py",
+     "mutation": "other",
+     "detail": "equal distances count as proven",
+     "killed_by": [
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_every_small_sample_at_two_points",
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_equal_events_by_hand",
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_points_with_a_positive_sum_keep_it",
+      "tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_no_negative_weight_is_left_among_equal_events"
+     ]
+    }
+   ]
+  }
+ ],
+ "advisory_texts": [
+  {
+   "ledger": [
+    "BDT-REGRESSION-SIGNED-WEIGHTS"
+   ],
+   "severity": "S1",
+   "introduced": "0.14.0",
+   "last_affected": "0.101.0",
+   "summary": "The BDT trainer evaluated a regression with |w| instead of the signed weights.",
+   "observables": [
+    "rmse, rmse_per_fold, mean_bias, mean_objective, response, resolution and outlier_fraction of a regression; the chosen hyperparameter point"
+   ],
+   "trigger": "train_bdt.py with task regression and at least one negative weight. Classifications and regressions without negative weights are not affected",
+   "bias": "either sign; the size follows from how far the events with negative weights differ from the others",
+   "remedy": "Run again with the repaired version, or compute the numbers from scores.csv with the signed weights. In 0.101.0 mean_bias_signed_weights is right."
+  },
+  {
+   "ledger": [
+    "CELL-RESAMPLE-EQUAL-EVENTS"
+   ],
+   "severity": "S2",
+   "introduced": "0.10.0",
+   "last_affected": "0.101.0",
+   "summary": "Cell resampling left negative weights in place when several events lay at one point, and counted none.",
+   "observables": [
+    "training weights after --negative-weights resample, and so the trained model"
+   ],
+   "trigger": "a negative weight whose event shares all (scaled) features with another event: integer features, flags, repeated events",
+   "bias": "the negative weights stay and the events around them are not averaged; the sum of the weights is right",
+   "remedy": "n_negative_after in the record (n_negative in the summary of the network trainer) above 0 shows an affected training; train again with the repaired version."
+  }
+ ]
+}

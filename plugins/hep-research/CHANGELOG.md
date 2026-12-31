@@ -3,6 +3,14 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+**hep-ml:**
+- **sci-fix** `train_bdt.py`, regression with negative weights: the selection, RMSE, mean bias, response, resolution and outliers used |w|; they use the signed weights now, and a number that these do
+  not define is null, with a warning. Read earlier numbers as those of another mixture of events, and run again. A choice among hyperparameter points can change; with several points and no defined validation RMSE the run is refused.
+- **sci-fix** `hep_metrics.cell_resample` (`--negative-weights resample` of `train_bdt.py` and `train_classifier.py`): with several events at one point, negative weights stayed and `cells_still_negative` was 0. A cell starts
+  with its own event now. Train again when the features have few values. Samples without equal events do not change.
+
 ## 0.101.0 (2026-12-31)
 
 Minor release (PR #555, #556): ten new hep-ml scripts, 14 signed science corrections (11 S1, 3 S2; advisories SFA-2026-213 to 225) and shorter CI jobs. All checks used synthetic

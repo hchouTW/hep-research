@@ -13257,3 +13257,56 @@ checks. A BDT was not trained on a GPU: xgboost 3.4.1 from PyPI is not built for
 TORCH-GPU-RUN, made with the earlier code. The other gaps are listed in HEP-ML-STRENGTHENING, "Not run".
 
 Passing checks show software consistency, not physical validity.
+
+## BDT-REGRESSION-SIGNED-WEIGHTS (2026-12-31, E6): sci-fix, train_bdt.py, regression with negative weights
+
+Parent `30cef29df`, fix `a45ce902c`, follow-up `d87106f5f` (tests). SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_a_density_known_in_closed_form` | analytic | fail (AssertionError: 1.0787 != 1.0 within 0.01) | pass | no | E6 |
+| `tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_the_validation_rmse_for_every_sign_pattern` | exhaustive | fail (AssertionError: -2.1435 != -2.8284 for the weights 1, 2, 3, 4, 5, 6, 7, -9) | pass | no | E6 |
+| `tests/skills/hep_ml/test_bdt_evaluation.py::RegressionWithNegativeWeights::test_the_run_says_which_weights_it_used` | independent-implementation | fail (AssertionError: 0 != 1: no warning says that the evaluation uses the signed weights) | pass | no | E6 |
+| `tests/skills/hep_ml/test_bdt_evaluation.py::SignedRegressionMetrics::test_an_event_and_its_copy_of_opposite_weight_change_nothing` | invariant | fail (AssertionError: the numbers differ) | pass | no | E6 |
+
+- mutant (revert), rmse with |w|: killed by 1 test(s)
+- mutant (revert), mean bias with |w|: killed by 1 test(s)
+- mutant (revert), selection with |w|: killed by 1 test(s)
+- mutant (revert), response with |w|: killed by 2 test(s)
+- mutant (other), outliers with |w|: killed by 1 test(s)
+- mutant (other), no check of the net weight: killed by 1 test(s)
+- mutant (other), a negative mean square is 0: killed by 1 test(s)
+
+Present since the regression exists (3398e5c32, 0.14.0), up to 0.101.0. Toy with 20% weights of -1, before and after:
+
+| Number | Before | After | Known |
+|---|---|---|---|
+| Median response of an exact prediction, first and last bin | 0.928, 0.930 | 1.000, 1.000 | 1 |
+| Mean bias of a trained model, share of the mean target | 0.0% | 5.9% | 5.9% from `scores.csv` |
+| RMSE of this model | 4.64 | 4.89 | - |
+
+The model is the same, because the run had one hyperparameter point. Without negative weights the numbers are equal to the last bit; the texts `evaluated_on`, `weights.evaluation.weights`, `definition` and the note on the overtraining
+distance differ. With negative weights a run can end in another way: a grid of several points without a defined validation RMSE is refused, where |w| gave a choice. Not shown: how often the choice of a point changes in an analysis.
+
+Passing checks show software consistency, not physical validity.
+
+## CELL-RESAMPLE-EQUAL-EVENTS (2026-12-31, E6): sci-fix, hep_metrics.cell_resample, several events at one point
+
+Parent `30cef29df`, fix `a45ce902c`, follow-up `d87106f5f` (tests). SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_every_small_sample_at_two_points` | exhaustive | fail (AssertionError: -1.0 not greater than -1e-12 for five weights of 1 and one of -1 at one point) | pass | no | E6 |
+| `tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_equal_events_by_hand` | behavioral | fail (AssertionError: the weights differ) | pass | no | E6 |
+| `tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_points_with_a_positive_sum_keep_it` | invariant | fail (AssertionError: -1.0993 not greater than -1e-12) | pass | no | E6 |
+| `tests/skills/hep_ml/test_hep_metrics_cell_resample.py::HepMetricsCellResampleTests::test_no_negative_weight_is_left_among_equal_events` | behavioral | fail (AssertionError: -1.0 not greater than -1e-12) | pass | no | E6 |
+
+- mutant (revert), the seed has no fixed place: killed by 4 test(s)
+- mutant (other), the seed comes last: killed by 4 test(s)
+- mutant (other), the seed stands twice: killed by 4 test(s)
+- mutant (other), equal distances count as proven: killed by 4 test(s)
+
+Present since the function exists (ef5d068f, 0.10.0), up to 0.101.0. 20,000 events with 4 integer features, 3,102 weights of -1: 3,071 negative weights left before, 0 after, with `cells_still_negative` 0 in both; with 3 continuous features
+0 and 0. The k-d tree and the blocks give the same bytes, also with equal events. Without equal events the weights are those of the released function to the last bit. Not shown: the effect on a trained classifier.
+
+Passing checks show software consistency, not physical validity.
