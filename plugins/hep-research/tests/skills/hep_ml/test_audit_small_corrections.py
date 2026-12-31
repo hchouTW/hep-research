@@ -217,7 +217,8 @@ class SmallSeedComparisonTests(unittest.TestCase):
 
     def test_detectable_effect_against_the_integral_of_sympy(self):
         """sci-fix SEED-DETECTABLE-EFFECT-LEVEL, symbolic: SymPy integrates the densities of its own StudentT, ChiSquared and Normal in closed form.
-        Three seeds: the mean Z + effect is seen when its square exceeds critical^2 V / 2, V of ChiSquared(2). That happens in 80% of the cases."""
+        Three seeds: the mean Z + effect is seen when its square exceeds critical^2 V / 2, V of ChiSquared(2). That happens in 80% of the cases.
+        Negative control: with the effect of 95%, the rule before the fix, it happens in 99.7% (level 0.8) or 28% (0.99) of them."""
         import sympy as sp
         from sympy.stats import ChiSquared, Normal, StudentT, cdf, density
         z, u, v = sp.symbols("z u v", real=True)
@@ -228,8 +229,9 @@ class SmallSeedComparisonTests(unittest.TestCase):
         for level in ("0.5", "0.8", "0.99", "0.999"):
             with self.subTest(level=level):
                 limit = sp.nsolve(tail_of_t - (1 - sp.Rational(level)) / 2, critical, float(cmr.student_t_quantile((1 + float(level)) / 2, 2)))
-                chance = seen.subs({critical: limit, effect: sp.Float(self.effect(3, float(level)))})
-                self.assertAlmostEqual(float(sp.re(sp.N(chance))), 0.8, delta=1e-3)  # the table at 95% has three digits
+                chance, before = (float(sp.re(sp.N(seen.subs({critical: limit, effect: sp.Float(self.effect(3, at))})))) for at in (float(level), 0.95))
+                self.assertAlmostEqual(chance, 0.8, delta=1e-3)  # the table at 95% has three digits
+                self.assertGreater(abs(before - 0.8), 0.15)
 
     def test_false_improvement_rate_is_the_t_test_size_and_the_bootstrap_rate_is_not(self):
         """Analytic oracle, two-sided: with fewer than 10 seeds the decision is the one-sample t test on the paired

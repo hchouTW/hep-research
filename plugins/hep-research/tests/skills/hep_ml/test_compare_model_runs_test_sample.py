@@ -237,11 +237,13 @@ class Uncertainty(unittest.TestCase):
 
     def test_detectable_effect_against_scipy(self):
         """sci-fix EVENT-DETECTABLE-EFFECT-LEVEL, independent implementation: scipy.stats.t. The estimate, true effect plus noise, leaves zero outside in
-        80% of the cases."""
+        80% of the cases. Negative control: not so with the effect of 95%, the rule before the fix, at another level."""
         from scipy import stats
         for level, dof, effect, _ in self.effect_in_standard_errors():
             with self.subTest(level=level):
-                self.assertAlmostEqual(float(stats.t(dof, loc=effect).sf(stats.t.isf((1 - level) / 2, dof))), 0.8, delta=1e-6)
+                chance, before = (float(stats.t(dof, loc=e).sf(stats.t.isf((1 - level) / 2, dof))) for e in (effect, stats.t.isf(0.025, dof) + stats.t.isf(0.2, dof)))
+                self.assertAlmostEqual(chance, 0.8, delta=1e-6)
+                self.assertEqual(abs(before - 0.8) > 0.1, level != 0.95)
 
     def test_detectable_effect_against_the_integral_of_sympy(self):
         """sci-fix EVENT-DETECTABLE-EFFECT-LEVEL, symbolic: SymPy integrates the density of its own StudentT, from the half width up it is the tail of
