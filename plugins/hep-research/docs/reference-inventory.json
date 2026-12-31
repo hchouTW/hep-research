@@ -92,7 +92,7 @@
    "cited_by_other_skills": [
     "hep-citations"
    ],
-   "last_commit": "aeae259da 2026-12-08"
+   "last_commit": "50708ea3b 2026-12-31"
   },
   {
    "path": "skills/hep-authoring/references/artifact-packaging-for-release.md",
@@ -978,7 +978,7 @@
     "skills/hep-authoring/SKILL.md"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "untracked"
+   "last_commit": "52a5832e2 2026-12-31"
   },
   {
    "path": "skills/hep-authoring/references/thesis-by-publication-assembly.md",
@@ -1333,7 +1333,7 @@
     "tools/skill_scripts.json"
    ],
    "cited_by_other_skills": [],
-   "last_commit": "7eda91a27 2026-11-13"
+   "last_commit": "50708ea3b 2026-12-31"
   },
   {
    "path": "skills/hep-computing/references/bash-balanced-design-guidelines.md",
@@ -2016,7 +2016,7 @@
    "cited_by_other_skills": [
     "hep-authoring"
    ],
-   "last_commit": "untracked"
+   "last_commit": "56d57b194 2026-12-31"
   },
   {
    "path": "skills/hep-detector/references/beam-test-measurements.md",

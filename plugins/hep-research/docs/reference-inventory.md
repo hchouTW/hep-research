@@ -114,7 +114,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | Reference | Owner | KB | In SKILL.md | Cited by (files) | Other skills citing | Last commit |
 |---|---|---|---|---|---|---|
 | `academic-diagrams-guide.md` | hep-authoring | 10.8 | yes | 4 | - | ebb581365 2026-10-19 |
-| `academic-papers-guide.md` | hep-authoring | 13.6 | yes | 16 | hep-citations | aeae259da 2026-12-08 |
+| `academic-papers-guide.md` | hep-authoring | 13.6 | yes | 16 | hep-citations | 50708ea3b 2026-12-31 |
 | `artifact-packaging-for-release.md` | hep-authoring | 2.9 | no | 3 | - | ebb581365 2026-10-19 |
 | `astroparticle-and-cosmic-ray-papers.md` | hep-authoring | 15.3 | yes | 15 | hep-citations, hep-measurement | f3bd1f95d 2026-12-08 |
 | `citations-and-bibliography.md` | hep-authoring | 15.4 | yes | 17 | hep-citations, hep-computing | f3bd1f95d 2026-12-08 |
@@ -162,7 +162,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `statistics-and-ml-papers.md` | hep-authoring | 15.3 | yes | 11 | hep-citations | f3fc151cf 2026-12-08 |
 | `submission-and-peer-review.md` | hep-authoring | 16.9 | no | 12 | - | 5b94e1bfc 2026-10-29 |
 | `supplementary-material-planning.md` | hep-authoring | 2.2 | no | 2 | - | 0ae364d55 2026-12-08 |
-| `technical-reports.md` | hep-authoring | 14.3 | yes | 2 | - | untracked |
+| `technical-reports.md` | hep-authoring | 14.3 | yes | 2 | - | 52a5832e2 2026-12-31 |
 | `thesis-by-publication-assembly.md` | hep-authoring | 4.0 | no | 3 | - | ff442a1b7 2026-12-08 |
 | `tikz-patterns.md` | hep-authoring | 5.9 | no | 8 | - | ebb581365 2026-10-19 |
 | `citation-databases.md` | hep-citations | 7.5 | yes | 6 | hep-authoring | ebb581365 2026-10-19 |
@@ -179,7 +179,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `acceptance-criteria.md` | hep-computing | 3.7 | no | 3 | - | 351029c0b 2026-10-07 |
 | `agile-development-guide.md` | hep-computing | 10.9 | yes | 8 | hep-ml | 2295bf8b4 2026-12-05 |
 | `analysis-data-pipelines.md` | hep-computing | 12.6 | yes | 11 | hep-measurement | 5dbb8c4de 2026-10-26 |
-| `analysis-workflows.md` | hep-computing | 9.3 | yes | 8 | - | 7eda91a27 2026-11-13 |
+| `analysis-workflows.md` | hep-computing | 9.3 | yes | 8 | - | 50708ea3b 2026-12-31 |
 | `bash-balanced-design-guidelines.md` | hep-computing | 7.6 | yes | 3 | - | 8eefac0ff 2026-10-13 |
 | `batch-scheduling.md` | hep-computing | 33.0 | yes | 17 | - | 8f04914b2 2026-12-03 |
 | `batch-site-cern-htcondor.md` | hep-computing | 11.2 | no | 2 | - | 6815df4ba 2026-10-10 |
@@ -217,7 +217,7 @@ Listed when Jaccard >= 0.08 or containment (shared / smaller file) >= 0.15.
 | `task-authoring-guide.md` | hep-computing | 11.9 | yes | 9 | - | 2295bf8b4 2026-12-05 |
 | `task-quality-checklist.md` | hep-computing | 3.0 | no | 4 | - | 351029c0b 2026-10-07 |
 | `validation-and-done.md` | hep-computing | 3.7 | yes | 7 | - | 9257d7b5d 2026-10-15 |
-| `work-notes.md` | hep-computing | 4.5 | no | 2 | hep-authoring | untracked |
+| `work-notes.md` | hep-computing | 4.5 | no | 2 | hep-authoring | 56d57b194 2026-12-31 |
 | `beam-test-measurements.md` | hep-detector | 24.6 | no | 5 | hep-authoring | eadcd460d 2026-12-26 |
 | `calibration-and-alignment.md` | hep-detector | 23.5 | yes | 45 | hep-computing, hep-measurement, hep-statistics | 474cfd5c3 2026-12-24 |
 | `calibration-residual-propagation.md` | hep-detector | 2.7 | no | 5 | - | 676356852 2026-11-19 |
