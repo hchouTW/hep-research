@@ -54,14 +54,50 @@ CACHE = re.compile(r"(^|/)(__pycache__|\.pytest_cache|\.hypothesis)(/|$)|\.pyc$|
 TRANSCRIPT = re.compile(r"\.jsonl$|transcript", re.I)
 ARCHIVE = re.compile(r"\.(tar|tgz|tar\.gz|tar\.bz2|tar\.xz|zip|7z|rar)$", re.I)  # build or tool outputs, never shipped
 RUBRIC = re.compile(r"rubric|answer[-_]?key|grading|prompts_eval|routing_eval", re.I)
-PRIVATE = re.compile(r"/home/[a-z_][a-z0-9_-]*/|/Users/[A-Za-z0-9_.-]+/|C:\\\\Users\\\\|/mnt/project-files|/tmp/claude|\.claude/projects/")
-SECRET = re.compile(r"BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|sk-ant-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|(api[_-]?key|token|password)\s*[:=]\s*['\"][^'\"\s]{8,}", re.I)
+
+
+class TextRule:
+    """One rule of the text scan: a pattern in alternatives, each with literals of which a text must hold at least one for
+    that alternative to match. Only the alternatives whose literals a text holds are searched in it: the search itself is
+    most of the time of the scan. The match is the one of the joined pattern: the leftmost, of the first alternative
+    there."""
+
+    # the characters outside ASCII that re.IGNORECASE takes for an ASCII letter: dotted and dotless i, long s, Kelvin sign
+    FOLDED = re.compile("[\u0130\u0131\u017f\u212a]")
+
+    def __init__(self, *alternatives: tuple[tuple[str, ...], str], ignore_case: bool = False):
+        self.ignore_case = ignore_case
+        self.pattern = "|".join(pattern for _, pattern in alternatives)
+        self.alternatives = [(tuple(x.lower() if ignore_case else x for x in literals),
+                              re.compile(pattern, re.I if ignore_case else 0)) for literals, pattern in alternatives]
+
+    def search(self, text: str) -> re.Match | None:
+        every = self.ignore_case and not text.isascii() and self.FOLDED.search(text) is not None
+        held = text.lower() if self.ignore_case else text
+        found = [m for literals, regex in self.alternatives if every or any(x in held for x in literals)
+                 if (m := regex.search(text))]
+        return min(found, key=re.Match.start, default=None)  # the first of those that start at the same place
+
+
+PRIVATE = TextRule((("/home/",), r"/home/[a-z_][a-z0-9_-]*/"), (("/Users/",), r"/Users/[A-Za-z0-9_.-]+/"),
+                   (("Users",), r"C:\\\\Users\\\\"), (("/mnt/project-files",), r"/mnt/project-files"),
+                   (("/tmp/claude",), r"/tmp/claude"), ((".claude/projects/",), r"\.claude/projects/"))
+SECRET = TextRule((("PRIVATE KEY",), r"BEGIN [A-Z ]*PRIVATE KEY"), (("ghp_",), r"ghp_[A-Za-z0-9]{20,}"),
+                  (("sk-ant-",), r"sk-ant-[A-Za-z0-9-]{10,}"), (("AKIA",), r"AKIA[0-9A-Z]{16}"),
+                  (("api_key", "api-key", "apikey", "token", "password"), r"(api[_-]?key|token|password)\s*[:=]\s*['\"][^'\"\s]{8,}"), ignore_case=True)
 # A local hostname (mymac.local); a name followed by .md or .json is a file, such as the Claude Code files CLAUDE.local.md
 # and settings.local.json that the independent review host notes must name (maintainer decision, 2026-10-21).
-RESTRICTED = re.compile(r"/eos/|/afs/|/cvmfs/ams|lxplus\d+|/Users/|-Users-|/tmp/[a-z]{3,}[a-z0-9]*/|hitronhub|[A-Za-z0-9-]+\.local\b(?!\.(?:md|json))"
-                        r"|AMSChain|AMSEventR|AMSDataDir|\bvdev\b|ISS\.B\d+")
-LEGACY = re.compile(r"agentic[-_]ai[-_]skills|3e995a4|\.legacy/|legacy_id|\bported from|migrated (from|routing)"
-                    r"|legacy [`a-z-]+ (skill|ledger|spec|tests?|sample|scripts?|repo|checkout)|migration[- ]map|ams-analysis|fetch_legacy", re.I)
+RESTRICTED = TextRule((("/eos/",), r"/eos/"), (("/afs/",), r"/afs/"), (("/cvmfs/ams",), r"/cvmfs/ams"), (("lxplus",), r"lxplus\d+"),
+                      (("/Users/",), r"/Users/"), (("-Users-",), r"-Users-"), (("/tmp/",), r"/tmp/[a-z]{3,}[a-z0-9]*/"),
+                      (("hitronhub",), r"hitronhub"), ((".local",), r"[A-Za-z0-9-]+\.local\b(?!\.(?:md|json))"),
+                      (("AMSChain",), r"AMSChain"), (("AMSEventR",), r"AMSEventR"), (("AMSDataDir",), r"AMSDataDir"),
+                      (("vdev",), r"\bvdev\b"), (("ISS.B",), r"ISS\.B\d+"))
+LEGACY = TextRule((("agentic",), r"agentic[-_]ai[-_]skills"), (("3e995a4",), r"3e995a4"), ((".legacy/",), r"\.legacy/"),
+                  (("legacy_id",), r"legacy_id"), (("ported from",), r"\bported from"),
+                  (("migrated from", "migrated routing"), r"migrated (from|routing)"),
+                  (("legacy ",), r"legacy [`a-z-]+ (skill|ledger|spec|tests?|sample|scripts?|repo|checkout)"),
+                  (("migration-map", "migration map"), r"migration[- ]map"), (("ams-analysis",), r"ams-analysis"),
+                  (("fetch_legacy",), r"fetch_legacy"), ignore_case=True)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 EMAIL_OK = {"noreply@anthropic.com", "license@geant4.org"}  # the second is in the Geant4 Software License, reproduced verbatim in adapters/geant4/assets/GEANT4-LICENSE.txt
 # Placeholder addresses are exempt only at a reserved domain (RFC 2606 / RFC 6761): example.com/.org/.net and their
@@ -442,7 +478,7 @@ def main(argv=None) -> int:
                     bad = []
                 if bad:
                     add(rel, "batch-site-fact", ", ".join(bad)[:120])
-            for m in EMAIL.finditer(text):
+            for m in EMAIL.finditer(text) if "@" in text else ():
                 domain = m.group(0).rsplit("@", 1)[1]
                 if m.group(0) not in EMAIL_OK and not RESERVED_DOMAIN.search(domain):
                     add(rel, "email", m.group(0))
