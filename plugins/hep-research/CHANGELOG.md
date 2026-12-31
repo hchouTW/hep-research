@@ -84,6 +84,28 @@ Software checks establish contract consistency only, not physical validity.
   `best_iteration` used them all. **Changed results**: every export (JSON, UBJSON, ONNX, TMVA) of a model trained with `early_stopping_rounds`; in the synthetic
   samples of the tests the scores differed by up to 0.16 for a run of `train_bdt.py` and 0.26 for a small model. Models without early stopping are exported as before. The output field `rounds` gives the numbers.
   Export such models again. Not run: conversion by the real onnxmltools and ROOT packages, which were not installed; stand-ins check which model they are given.
+- sci-fix SURROGATE-DOMAIN-UNITS (S2, advisory SFA-2026-217; affected since 0.6.17, the network trainer and `inference.py` since 0.10.0): the training-domain check of
+  `check_surrogate_domain.py`, `train_classifier.py` and `inference.py` does not depend on the units of the features. Before, one feature with a large spread (an energy in MeV, more than about
+  1e5 times the spread of the others) hid the correlations of all the others, and a feature whose values differ by less than 1e-12 in its unit counted as constant, so points far outside the training were `inside`, without a message.
+  `train_emulator.py` uses the same check on coordinates of a unit cube, so units played no part there. **Changed verdicts**, new models only:
+  - features of very different spread. With similar spreads verdicts stay and distances agree within rounding.
+  - constant features: a query may differ by 2.5e-7 of the size of the constant (a few roundings in single precision); before, by 1e-9 of it, or by 1e-9 when the constant is below 1. So a constant such as 5.1 that is stored in single
+    precision on one side only is no longer `outside`; a small constant with another value (3.2e-19 for 1.6e-19) is now, and so is every value but 0 for a feature that is 0 in all training points.
+
+  New `warnings` name the features in an exact relation, and a feature in which one training point makes more than 99% of the variance: such a value hides what is unusual in the feature. A checkpoint of an earlier version keeps its
+  verdicts, because its thresholds belong to its axes. There, features of small spread can have only one limit on the distance from the training mean. A warning names them
+  with this limit: below it, values in a gap or against a relation of the features count as inside. It cannot tell whether that occurs, so train again then.
+- sci-fix BEST-OF-N-LOWER-IS-BETTER (S1, advisory SFA-2026-218; affected since 0.3.0): `best_of_n_difference` of `compare_model_runs.py` compares the smallest scores with `--lower-is-better`; it compared the
+  largest, so the worst ones. **Changed results**: this field and the remark on best-of-N; verdict, interval and p-value did not use it.
+- sci-fix BDT-MARKER-SINGLE-PRECISION and BDT-MARKER-LIST-IGNORED (S1, advisory SFA-2026-219; affected since 0.14.0): `train_bdt.py` takes a declared marker such as -999.1 as missing in a single-precision column
+  too, and refuses `missing_values` that is no map. Before, the marked values were trained and scored as numbers, with status `ok`. **Changed results**: every such run; in a synthetic sample scores moved by up to 0.29.
+- sci-fix BDT-PARQUET-PART-TYPES (S1, advisory SFA-2026-220; affected since 0.14.0): `train_bdt.py` refuses a Parquet folder whose parts store a needed column in different types when the type of the first part
+  cannot hold the values of the others. Before, they were rounded without a message: with a first part in half precision and values near 1000 the AUC of a synthetic sample fell from 0.997 to 0.560. Write the parts with one type.
+- sci-fix STUDENT-T-QUANTILE-RANGE (S1, advisory SFA-2026-221; affected since 0.10.0): the interval of `compare_model_runs.py` for few seeds does not stop at 1000 standard errors. **Changed results**: two pairs of seeds (one degree of freedom)
+  with a level above 0.99936, three pairs above 0.999999, and up to five at levels still closer to 1; for two pairs at 0.9999 the interval was 6.4 times too narrow. Elsewhere a level whose tail is below 1e-7 changes the last digits (at most 1.1e-5 of the
+  value), and every other level keeps every digit. A level whose tail is below 1e-12 is refused.
+- sci-fix BDT-LATE-ROOT-BRANCH (S1, advisory SFA-2026-222; affected since 0.14.0): `train_bdt.py` refuses a ROOT branch that was created after the first events. When label, weight and event number were such branches and
+  the features were not, the run had status `ok`, no warning, and joined the targets of the last events with the features of the first ones. **Changed results**: those runs are refused now. Up to 0.97.0 a late label and a late weight were enough. Every other use of a late branch ended with an error before.
 <!-- HEP-ML-STRENGTHENING begin -->
 - hep-ml: `scripts/domain_shift_report.py` names a column that looks like event weights when `--weight-column` is not given (`notes`), and the block for the `ml-artifact` holds
   `classifier_critical_auc`. Verdicts and numbers do not change.
@@ -153,10 +175,12 @@ Software checks establish contract consistency only, not physical validity.
   `fold-offset` with up to 200 runs. Shuffled fold labels are not detected. No event weights. Tested on synthetic samples only, not on recorded sidebands.
 - hep-ml, new `scripts/omnifold_train.py` trains the reweighting steps of an unbinned unfolding (OmniFold) with XGBoost or the network trainer and writes a weight per event for every iteration, member,
   bootstrap replica and alternative prior, with binned summaries and their replica covariance; page `references/omnifold-training.md`. Fakes, inefficiency, background and negative weights are required
-  declarations; one that is missing, or that the table contradicts, is refused. The verdict is `ok` or `inconclusive` (exit 3, the files are written). It is inconclusive when the simulation has fewer effective
+  declarations; one that is missing, or that the table contradicts, is refused. The verdict is `ok` or `inconclusive` (exit 3, the files are written). It holds for the last iteration only;
+  `checks` has `enough_events` per iteration, which counts events and is no verdict. Verdict, reasons and warnings stand also in `reweighting_validation`, so the `ml-artifact` carries them. The verdict is inconclusive when the simulation has fewer effective
   events than the data and there are no replicas of the simulation, when measured events have no simulated counterpart, when tests without a classifier find that the unfolded simulation does not describe the data
-  at detector level (means, widths, pairs, cells), when it moves away from the data again, and when the last iteration still changed the result (unless stopping early is declared). **Limits**: `ok` speaks of means and
-  yield, not of widths, tails and correlations; a wrong detector response, a bias that the smearing hides and a structure of three features that no pair shows are not seen. It prefers no number of iterations and claims no
+  at detector level (means, widths, pairs, cells), when it moves away from the data again, and when the last iteration still changed the result (unless stopping early is declared). **Limits**: Good results are often `inconclusive`: 218 of 371 (59%)
+  in a blind search where at most 35% was the condition, 157 of 297 (53%) with 4 or more iterations where it was 20%, and 13 of 20 `ok` in one of ten fixed cases where 70% was the condition. These conditions are not met.
+  `ok` speaks of means and yield after the last iteration, not of widths, tails and correlations; a wrong detector response, a bias that the smearing hides and a structure of three features that no pair shows are not seen. It prefers no number of iterations and claims no
   coverage; both belong to hep-statistics. Tested on synthetic samples only.
 - hep-ml, new page `references/detector-signal-ml.md` (waveforms, cluster and hit splitting, learned particle identification, digitization, deployment), linked from seven pages of hep-detector, with the
   asset `assets/waveform_regressor.py`: a small network with a predicted uncertainty on synthetic pulses, against the optimal filter, a template fit and the posterior mean. The page says where the
@@ -211,23 +235,30 @@ Software checks establish contract consistency only, not physical validity.
   and MODEL-COMPARISON-TEST-SAMPLE of `compare_model_runs.py` change results; each has an entry of its own in this file.
   - `scripts/train_bdt.py`, other numbers:
     - with more than 20,000 events `importance.tree_shap_mean_abs` comes from a random subsample of 20,000 events, with its error; `"importance_events": "all"` gives the former values.
-    - a number in `missing_values` is also recognized as stored in single precision (-999.1 in a float32 column); before, these values were trained as numbers. The run warns.
+    - a number in `missing_values` is also recognized as stored in single precision (-999.1 in a float32 column); before, these values were trained as numbers. The run warns (BDT-MARKER-SINGLE-PRECISION).
+    - a regression with negative weights: the numbers stay, but the output says now that they are made with |w|, not with the signed weights, and a warning gives both values of the mean bias when they differ by more than 3 standard
+      deviations. The new metric `mean_bias_signed_weights` stands beside `mean_bias` in every regression; with about 10 or fewer negative events the warning can miss any difference.
     - `working_point_bins` is new, so its rules change nothing for old configurations. Models, scores and metrics of other runs stay.
   - `scripts/train_bdt.py`, **refused now** (exit 2), taken before:
-    - `missing_values` that is a list with entries or a text: it was ignored, so the sentinels were used as numbers.
+    - `missing_values` that is a list with entries or a text: it was ignored, so the sentinels were used as numbers (BDT-MARKER-LIST-IGNORED).
     - a CSV row with more or fewer cells than the header (empty cells after the last column are taken when every row has the same number), and a quote that is not closed in its line.
-    - a needed column whose name the table has twice; a needed `.npz` column longer than the label column; a null in the label, the id, a key or the mass.
+    - a needed column whose name the table has twice; a needed `.npz` column longer than the label column (when label, weight and event number were all short, 0.99.2 and earlier joined them with the features of other events without a message: BDT-LATE-ROOT-BRANCH); a null in the label, the id, a key or the mass.
     - the name of a ROOT leaf that several split branches have: write `vec/pt`. A Parquet folder in which a part lacks the label, the id or a key.
     - a Parquet folder whose parts store a needed column in different types, when the conversion to the type of the first part can change values (the text 04 to 4, double to single precision, integers of 16 bits or
-      more to half precision); wider types stay allowed. A folder with a link to a file that does not exist: its events were missing without a message.
-    - a ROOT branch that was created after the first events: its values stood at the wrong rows.
+      more to half precision); wider types stay allowed (BDT-PARQUET-PART-TYPES). A folder with a link to a file that does not exist: its events were missing without a message.
+    - a ROOT branch that was created after the first events, with a message that names it. 0.99.1 ended with a traceback or an unclear message, or joined the wrong events (BDT-LATE-ROOT-BRANCH).
+    - an empty or NaN label in a classification, with its row. Before, such an event counted as background without a message, so runs on such a table change.
     - an `--out-dir` in which the run would write over `--data`, `--config` or the manifest, or that lies inside a folder of Parquet parts.
   - `scripts/train_bdt.py --status LABEL` is written into the run summary too; only `--label` was. The artifact then carries it, and with both options it has both labels. `observed` together with `synthetic` or `asimov`, which no artifact can carry, is refused before the training.
   - `scripts/train_bdt.py`, exit 2 and a message instead of a traceback: a class whose physical weights sum to 0, NaN or infinity in the configuration, infinite features with xgboost, damaged files. Taken now:
     a null in a feature, a byte-order mark, a repeated column that is not needed. A run without a result removes the files that it added.
   - `assets/train_classifier.py`, other numbers: `--num-workers` is 0 by default (it was 2), and the order of the batches no longer depends on the workers. A run with the old default gets another order
     from the second epoch on and so other numbers for the same seed; the mean AUC over five seeds differed by 0.00006, the spread between seeds was 0.0043. A run with `--num-workers 0` keeps its numbers.
-  - `assets/train_classifier.py`, **refused now**: a class label that is no whole number (1.7 was read as 1), a CSV file with blank lines inside or repeated column names, a feature named twice, the id or label
+  - `scripts/train_bdt.py` takes a text as `signal_label`, as `search_hyperparameters.py` does, and both use one rule: numbers are compared by value, so 1, 1.0, "1.0" and "01" are one class. The trainer compared texts before: in a table that
+    writes the signal in several ways, or with -0.0 for `signal_label` 0, events change their class. Both tools warn when the signal is written in
+    more than one way and name the texts. The search refuses an empty label too.
+  - `scripts/write_ml_artifact.py` prints a warning (`writer.run_verdict`) for a verdict or status of the run that is no pass, such as `inconclusive`; exit code, labels and artifact stay.
+  - `assets/train_classifier.py`, **refused now**: a `--config` file that holds a list or a single value instead of a map (a traceback before), a class label that is no whole number (1.7 was read as 1), a CSV file with blank lines inside or repeated column names, a feature named twice, the id or label
     column among the features, sizes of 0, a dropout outside 0 to 1, an unknown `--device`, `--status observed` beside `synthetic` (the built-in sample has this label) or `asimov`. In a `--config` file a single text or number for `status` or `working_points` is one value now; `status: observed` was split into letters. When a training starts, summary, scores and log of an earlier run in the same folder are removed.
   - `assets/inference.py`: scores of present checkpoints trained in fp32 do not change (up to 4,096 rows exactly, beyond that and with a calibration within 1e-6). **Refused now** (exit 2, nothing written):
 

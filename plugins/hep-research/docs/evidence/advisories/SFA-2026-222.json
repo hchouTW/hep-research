@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-222",
+ "published": "2026-12-31T00:00:00Z",
+ "modified": "2026-12-31T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "BDT-LATE-ROOT-BRANCH"
+ ],
+ "summary": "The BDT trainer joined the targets of the last events of a ROOT file with the features of the first ones when label, weight and (from 0.98.0 on) event number were branches created after the first events. Columns of unequal length in a .npz file were joined in the same way.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f3e0ff6d4ce0f3c9b81d96a9dbc0be1463a67a40",
+    "fixed_commit": "b1670f20e637a4809d7b66847085fbed1f848b99",
+    "introduced_basis": "the script's first release: the number of events was that of the label column from the start"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "model, scores, metrics and working points of a training on such a ROOT or .npz file"
+  ],
+  "bias": "the features belong to other events than the targets, so the model learns a wrong relation, usually a loss of separation; in the test file a prediction moved by up to 11.9 for targets from 40 to 59",
+  "trigger": "a ROOT file in which the branches of label, weight and event number were created after the first events and hold fewer entries than the tree, while a feature has all entries (some of the features may be late too). Up to 0.97.0 label and weight were enough. Every other use of a late branch ended with an error. A .npz file is affected when its label, weight and event number are shorter than a feature. Files whose branches or columns all have the same number of entries are not affected"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "how_to_recognize": "the run has fewer events than the tree: scores.csv has fewer rows than the tree has entries, or than a feature column of the .npz file has values"
+  }
+ },
+ "remedy": "Write the branches or columns for all events and train again.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/b1670f20e637a4809d7b66847085fbed1f848b99"
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "format": "hep-research-scifix-advisory/2",
+ "id": "SFA-2026-220",
+ "published": "2026-12-30T00:00:00Z",
+ "modified": "2026-12-30T00:00:00Z",
+ "severity": "S1",
+ "ledger": [
+  "BDT-PARQUET-PART-TYPES"
+ ],
+ "summary": "The BDT trainer rounded the values of a Parquet folder to the column types of its first part without a message.",
+ "affected": [
+  {
+   "paths": [
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "ranges": [
+    {
+     "type": "SEMVER",
+     "events": [
+      {
+       "introduced": "0.14.0"
+      }
+     ]
+    }
+   ],
+   "database_specific": {
+    "introduced_commit": "f3e0ff6d4ce0f3c9b81d96a9dbc0be1463a67a40",
+    "fixed_commit": "dd6595a06fcf76bd055acf9331ec586cb1d410b2",
+    "introduced_basis": "the script's first release: folders were read with the types of the first part from the start"
+   }
+  }
+ ],
+ "impact": {
+  "observables": [
+   "model, scores, metrics and working points of a training on a Parquet folder"
+  ],
+  "bias": "usually a loss of separation: with a first part in half precision, a feature near 1000 and a separation of 0.2, the AUC went from 0.997 to 0.560",
+  "trigger": "a folder whose first part (by name) stores a feature, weight, target or mass in a narrower floating-point type than a later part, or in half precision while a later part has integers of 16 bits or more (3001 became 3000, and 70000 infinite). A conversion that Arrow itself refuses, such as 0.5 to an integer, gave an error. Text and number keys were mixed too: the texts 04 and 4 became one event"
+ },
+ "applies_to": {
+  "artifact_types": [],
+  "outputs": {
+   "producer": [
+    "skills/hep-ml/scripts/train_bdt.py"
+   ],
+   "how_to_recognize": "compare the column types of the parts, for example with pyarrow.parquet.read_schema"
+  }
+ },
+ "remedy": "Write all parts with one type and train again.",
+ "references": [
+  "https://github.com/hchouTW/hep-research/commit/dd6595a06fcf76bd055acf9331ec586cb1d410b2"
+ ]
+}

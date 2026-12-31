@@ -174,9 +174,32 @@ def _student_t_cdf(t, df):
     return 1.0 - 0.5 * ib if t > 0 else 0.5 * ib
 
 
+SMALLEST_TAIL = 1e-12  # 1 - p has fewer than four digits left below this
+
+
+def _student_t_tail(t, df):
+    """P(T > t) for t > 0, for the far tail: not one minus a number near one."""
+    x = df / (df + t * t)
+    lbeta = math.lgamma(df / 2) + math.lgamma(0.5) - math.lgamma(df / 2 + 0.5)
+    if x < (df / 2 + 1) / (df / 2 + 2.5):
+        return 0.5 * math.exp(math.log(x) * df / 2 + math.log1p(-x) * 0.5 - lbeta) * _betacf(df / 2, 0.5, x) / (df / 2)
+    return 1.0 - _student_t_cdf(t, df)
+
+
 def student_t_quantile(p, df):
-    """Quantile of Student's t (bisection on the CDF); standard library only."""
+    """Quantile of Student's t (bisection on the CDF, in the far tail on the tail probability); standard library only."""
+    tail = min(p, 1.0 - p)
+    if not tail >= SMALLEST_TAIL:
+        raise ValueError(f"the level is too close to one: a tail of {tail:.3g} is below {SMALLEST_TAIL:g}")
     lo, hi = -1e3, 1e3
+    if tail < 1e-7 or not _student_t_cdf(lo, df) <= p <= _student_t_cdf(hi, df):
+        lo, hi = 0.0, 1.0
+        while _student_t_tail(hi, df) > tail:
+            lo, hi = hi, 2.0 * hi
+        for _ in range(200):
+            mid = 0.5 * (lo + hi)
+            lo, hi = (mid, hi) if _student_t_tail(mid, df) > tail else (lo, mid)
+        return math.copysign(0.5 * (lo + hi), p - 0.5)
     for _ in range(200):
         mid = 0.5 * (lo + hi)
         if _student_t_cdf(mid, df) < p:
@@ -247,6 +270,7 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
         detectable = minimum_detectable_effect(
             difference_stdev, min(len(baseline), len(variant)))
 
+    best = "min" if lower_is_better else "max"
     noise_floor = max(baseline_summary["spread"], variant_summary["spread"])
     method = "bootstrap"
     p_value = None
@@ -285,7 +309,7 @@ def compare(baseline, variant, level=0.95, lower_is_better=False,
         "seed_noise_floor": noise_floor,
         "exceeds_noise_floor": abs(mean_difference) > noise_floor,
         "minimum_detectable_effect": detectable,
-        "best_of_n_difference": (sign * (variant_summary["max"] - baseline_summary["max"])),
+        "best_of_n_difference": sign * (variant_summary[best] - baseline_summary[best]),
         "uncertainty": {
             "test_sample_variance": None,  # unknown: seed scores do not carry it
             "seed_variance": (difference_stdev ** 2 / len(differences) if paired else
@@ -439,7 +463,7 @@ def weighted_metric(metric, label, score, weights):
 
 def _t_quantile(p, dof):
     value = student_t_quantile(p, dof)
-    if abs(value) > 999.0:  # the search range of student_t_quantile ends at 1000
+    if abs(value) > 999.0:  # an interval of a thousand standard errors says nothing
         raise ValueError(f"level is too close to one for {dof:.3g} degrees of freedom")
     return value
 

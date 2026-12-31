@@ -121,8 +121,8 @@ def fit_domain_model(np, x, limits, seed: int, groups=None):
 
     The statistics are those of DomainModel and its own code computes them; the fit differs from DomainModel.fit in three points:
       units       Every feature is measured in its own rounding to single precision (2^-24 of its largest value), and the axes are
-                  those of the covariance in these units. DomainModel drops directions with little variance compared with the
-                  largest one in the units of the table, so it hardly looks at a feature in small units.
+                  those of the covariance in these units. DomainModel divides by the standard deviations; up to 0.99.1 it used
+                  the units of the table, so it hardly looked at a feature in small units.
       precision   Rounding to single precision moves an event by a known amount along each direction. A direction whose spread
                   is less than RESOLVED times that amount, such as a + b - c for a feature c = a + b, is not whitened. It enters the
                   residual, in units of its spread or of the rounding, whichever is larger.

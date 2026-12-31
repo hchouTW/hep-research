@@ -50,7 +50,8 @@ Input of plan, --config JSON (paths are relative to its folder):
    "asimov_min_background_neff", "command" and "direction" ("minimize"|"maximize"),
    "confirm": {"replicas": 5, "vary": "split", "level": 0.95, "smallest_effect": x (0.01 in AUC, 2% of the RMSE)}}
   Names in ranges, fixed and reference are those of the trainer: max_depth, learning_rate, ... of train_bdt.py; the options of
-  train_classifier.py without dashes (lr, hidden_dim, ...). Two classes, or one numeric target.
+  train_classifier.py without dashes (lr, hidden_dim, ...). Two classes, or one numeric target. signal_label is compared as in
+  train_bdt.py; an empty label is refused.
   command runs without a shell, in the folder of the configuration, with {scores} (CSV id, fold, label, weight, score),
   {run_dir}, {params} (JSON file), {seed} and {budget} filled in. With trainer "none" it trains by itself: no table, no
   folds, no confirm, and only {params}, {seed} and {budget}.
@@ -483,9 +484,9 @@ def regression(cfg: dict) -> bool:
     return cfg["task"] == "regression"
 
 
-def read_events(cfg: dict, path: Path) -> dict:
+def read_events(cfg: dict, path: Path, warnings: list | None = None) -> dict:
     """The columns of the search: id, group (text), x, y (0 or 1, or the target), w. With an id column the rows are
-    sorted by it, so their order in the file has no influence."""
+    sorted by it, so their order in the file has no influence. A warning about the labels is added to the list warnings."""
     np = numpy()
     stored = [c for c in (*cfg["group"], cfg["id"], None if regression(cfg) else cfg["label"]) if c]
     columns = [*cfg["features"], cfg["label"], *([cfg["weight"]] if cfg["weight"] else []), *stored]
@@ -530,14 +531,12 @@ def read_events(cfg: dict, path: Path) -> dict:
     if regression(cfg):
         y = table[cfg["label"]].astype(float)
     else:
-        def number(value):
-            try:
-                return float(value)
-            except ValueError:
-                return None
-        wanted = str(cfg["signal_label"]).strip()
-        y = np.array([str(v).strip() == wanted or (number(wanted) is not None and number(v) == number(wanted))
-                      for v in table[cfg["label"]].tolist()], dtype=float)
+        try:
+            y = np.array(table_reader.signal_mask(table[cfg["label"]], cfg["signal_label"]), dtype=float)
+        except table_reader.TableError as exc:
+            raise InputError(f"{path}, column {cfg['label']!r}: {exc}") from exc
+        if warnings is not None and (several := table_reader.signal_spellings(table[cfg["label"]], y)):
+            warnings.append(f"{path}: {several}")
         if y.min() == y.max():
             raise InputError(f"{path}: {'every' if y[0] else 'no'} event has the signal_label {cfg['signal_label']!r} in the column "
                              f"{cfg['label']!r}; two classes are needed")
@@ -982,10 +981,10 @@ def plan(args) -> tuple[str, dict]:
 
 
 def new_plan(cfg: dict, base: Path, out: Path, events_path, identity: dict) -> dict:
-    points = candidates_of(cfg)
+    points, warnings = candidates_of(cfg), []
     searches = {"all": {"rows": None, "groups": None, "unused_rows": None, "input": None}}
     if cfg["trainer"] != "none":
-        events = read_events(cfg, events_path)
+        events = read_events(cfg, events_path, warnings)
         prepared = {}
         for name, (rows, unused) in held_out_parts(cfg, base, events).items():
             if unused.any() and not regression(cfg) and len(set(events["y"][unused].tolist())) < 2:
@@ -1005,11 +1004,11 @@ def new_plan(cfg: dict, base: Path, out: Path, events_path, identity: dict) -> d
                                   *(sample[c][fold == k] for c in ("group", "y", "w")), not regression(cfg)) for k in range(cfg["folds"]))}
     texts = [json.dumps(p, sort_keys=True) for p in points]
     return {"format": PLAN_FORMAT, "plan": object_hash(identity), **identity, "config_folder": str(base), "points": points,
-            "duplicate_points": len(texts) - len(set(texts)), "schedule": round_schedule(cfg, len(points)), "searches": searches}
+            "duplicate_points": len(texts) - len(set(texts)), "schedule": round_schedule(cfg, len(points)), "searches": searches, "warnings": warnings}
 
 
 def plan_warnings(document: dict) -> list[str]:
-    out = []
+    out = list(document.get("warnings", []))
     if document["duplicate_points"]:
         out.append(f"{document['duplicate_points']} of {len(document['points'])} points repeat an earlier one: the ranges hold few "
                    "different values")
@@ -1613,7 +1612,7 @@ def place_in_the_sequence(cfg: dict, record: dict, others: list[dict], lost: int
             f"{min(bound, 1.0):.3g}"}
 
 
-def unused_samples(document: dict, args, winners: dict) -> tuple[str, dict, dict]:
+def unused_samples(document: dict, args, winners: dict, warnings: list) -> tuple[str, dict, dict]:
     """What was kept unused, {name: (events searched, events unused, parameters of the winner)}, and the checks of a new table."""
     cfg, base = document["config"], Path(document["config_folder"])
     if cfg["trainer"] == "none":
@@ -1624,7 +1623,7 @@ def unused_samples(document: dict, args, winners: dict) -> tuple[str, dict, dict
     events = read_events(cfg, path)
     parts = held_out_parts(cfg, base, events)
     if args.confirm_data:
-        other = read_events(cfg, Path(args.confirm_data))
+        other = read_events(cfg, Path(args.confirm_data), warnings)
         checks = check_new_events(cfg, args.confirm_data, events, other)
         return "confirm-data", {"all": (subset(events, parts["all"][0]), other, winners["all"])}, checks
     kept = {name: (subset(events, rows), subset(events, unused), winners[name]) for name, (rows, unused) in parts.items() if unused.any()}
@@ -1790,7 +1789,8 @@ def confirm(args) -> tuple[str, dict]:
         raise InputError("trainer none reads no table; --confirm-data does not apply")
     if args.confirm_data and cfg["split_manifest"] and not cfg["nested"]:
         raise InputError("the split manifest already keeps events unused; leave out --confirm-data")
-    source, samples, new_events = unused_samples(document, args, winners)
+    warnings: list[str] = []
+    source, samples, new_events = unused_samples(document, args, winners, warnings)
     selected = {**found["searches"]["all"]["winner"], "status_labels": list(dict.fromkeys([args.status, BIASED]))}
     head = {"selected": selected, "counts": found["counts"], "failures": found["failures"], "unused_events": {"source": source, **new_events}}
     if not samples:
@@ -1808,7 +1808,7 @@ def confirm(args) -> tuple[str, dict]:
     lost = without_record(document, folder)
     repeated = [REPEATED] if others or lost else []
     head["confirmation"] = place = place_in_the_sequence(cfg, record, others, len(lost))
-    head["warnings"] = lost_records_warning(lost)
+    head["warnings"] = [*lost_records_warning(lost), *warnings]
     fits = {(name, object_hash(p), r): (p, r) for name, (_, _, won) in samples.items() for p in (reference, won)
             for r in range(cfg["confirm"]["replicas"])}
     results, problems = {}, []
