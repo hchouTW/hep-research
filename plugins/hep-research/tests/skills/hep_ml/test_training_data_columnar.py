@@ -158,6 +158,11 @@ class PreprocessingTests(unittest.TestCase):
         warn = training_data.preprocessing_warnings
         (sure,) = warn([step], {"a": (91.2, 91.2), "b": (1.8e9, 1.8e9 + 1), "c": (2.9e9, 3.1e9)})
         self.assertRegex(sure, "^'a': constant in the training.*train again")
+        self.assertIn("a rounding error or a floor (before 0.10.0)", sure)
+        self.assertEqual(warn([{**step, "std": [1.0, 0.3, 1.0]}], {f: (m, m) for f, m in zip("abc", step["mean"])})[0][:4], "'b':")
+        for std in (1.0, 20.0):  # a constant, but the std comes from another tool and is no rounding error
+            self.assertEqual(warn([{**step, "features": ["a"], "mean": [91.2], "std": [std]}], {"a": (91.2, 91.2)}), [])
+        self.assertEqual(len(warn([{**step, "features": ["a"], "mean": [0.0], "std": [1e-12]}], {"a": (0.0, 0.0)})), 1)  # the floor
         (maybe,) = warn([{**step, "step": "standardize-particles"}], {"a": (0.0, 1.0)})  # the ranges are those of event features
         self.assertRegex(maybe, "^'a', 'b': .*train again.*If it varied, subtract an offset")
         self.assertEqual(warn([{"step": "missing-values"}, {**step, "std": [1.0, 1.0, 1.0]}]), [])

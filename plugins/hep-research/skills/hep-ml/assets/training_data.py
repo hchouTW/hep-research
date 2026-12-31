@@ -441,20 +441,21 @@ def fit_standardization(x_train: np.ndarray, features: list[str]) -> dict:
 
 
 def preprocessing_warnings(steps: list[dict], ranges: dict | None = None) -> list[str]:
-    """Features that were constant in the training of a stored model, although releases up to 0.101.0 took a rounding error for their standard
-    deviation: with about 100,000 rows or more. A new event with another value is then 1e9 or more standard deviations away. ranges: the smallest and
+    """Features that were constant in the training of a stored model and have a rounding error for their standard deviation (up to 0.101.0,
+    with about 100,000 rows or more) or a floor of 1e-12 (before 0.10.0). A new event with another value is then 1e9 or more standard deviations away. ranges: the smallest and
     the largest training value of the features where they are known; for the others a std below 1e-9 of the mean, other than exactly 1, gives the warning."""
     out = []
     for step in steps:
         if step["step"] not in ("standardize", "standardize-particles"):
             continue
         known = (ranges or {}) if step["step"] == "standardize" else {}
-        repair = ("a rounding error of an earlier release, and a new event with another value gets a meaningless score. Remove the feature and train again; "
+        repair = ("a rounding error or a floor (before 0.10.0) of an earlier release, and a new event with another value gets a meaningless score. Remove the feature and train again; "
                   "another standard deviation alone does not repair the model")
         sure, maybe = [], []
         for f, m, s in zip(step["features"], step["mean"], step["std"]):
             if f in known:
-                sure += [repr(f)] if not varying(np.array(known[f], dtype=float)) else []
+                small = s <= 1e-9 * max(abs(m), 1.0) and s != 1  # another tool may have stored a usable std
+                sure += [repr(f)] if small and not varying(np.array(known[f], dtype=float)) else []
             elif s <= 1e-9 * abs(m) and s != 1:
                 maybe.append(repr(f))
         if sure:

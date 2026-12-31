@@ -540,6 +540,19 @@ class NothingBehindItTests(ToolCase):
                 found, _ = self.level_tests(self.level_sample(np.column_stack([first, X]), weight), self.level_sample(np.column_stack([second, Y])))
                 self.assertIn(f"the mean of {self.names('r', 2)[1]}", [entry["test"] for entry in found["results"]])
 
+    def test_two_different_constants_always_fail(self):
+        """Before, the mean was tested only if rounding gave it an error above 0, and the cells miss a simulated constant above the measured one."""
+        rng = np.random.default_rng(2)
+        first, second, spread = rng.normal(size=4096), rng.normal(size=1024), rng.uniform(0.5, 1.5, 4096)
+        for weight in (np.ones(4096), spread):
+            for simulated, measured in ((0.5, 0.25), (0.25, 0.5), (1.0, 0.0), (0.0, 1.0), (91.2, 0.1), (0.5, 0.5), (0.0, 0.0), (0.1, 0.1)):
+                X, Y = np.column_stack([first, np.full(4096, simulated)]), np.column_stack([second, np.full(1024, measured)])
+                found, reasons = self.level_tests(self.level_sample(X, weight), self.level_sample(Y), detector_error_rate=1e-3)
+                with self.subTest(simulated=simulated, measured=measured):
+                    self.assertEqual(found["failed"] > 0, simulated != measured, found["results"])
+                    self.assertEqual("one value in each sample" in " ".join(reasons), simulated != measured)
+                    json.dumps(found, allow_nan=False)
+
     def test_a_constant_feature_never_moves(self):
         """The mean of a constant is the same in every iteration. Before, its change in units of its width was a ratio of two rounding errors, up to 3."""
         rng, judged = np.random.default_rng(1), 0
