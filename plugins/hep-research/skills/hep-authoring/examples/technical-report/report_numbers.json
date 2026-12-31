@@ -1,0 +1,53 @@
+{
+ "hbar_c_eV_m": "1.973270\\times10^{-7}",
+ "k": "1.26693",
+ "sin2_2theta": "0.9965",
+ "e_first_maximum": "2.63",
+ "e_first_maximum_p3": "2.58",
+ "l_osc_km": "3947",
+ "p2_dm2_1sigma": "0.008",
+ "p2_with_dm32": "0.709",
+ "mass_correction": "3\\times10^{-20}",
+ "phase_choices": "3\\times10^{-20}",
+ "separation_m": "1.0\\times10^{-16}",
+ "packet_exponent": "1\\times10^{-3}",
+ "packet_dp": "3\\times10^{-4}",
+ "region_phase": "1.6\\times10^{-3}",
+ "region_dp": "7\\times10^{-4}",
+ "average_ref": "0.740",
+ "average_1GeV": "0.649",
+ "cos4_theta13": "0.9562",
+ "p3_dm21_zero": "0.704",
+ "p3_delta_min": "0.680",
+ "p3_delta_max": "0.692",
+ "p3_delta_min_1GeV": "0.570",
+ "p3_delta_max_1GeV": "0.612",
+ "p3_minus_p2_percent": "7.3",
+ "p2_two_digits": "0.74",
+ "p2_three_digits": "0.737",
+ "p3_two_digits": "0.68",
+ "E=1": {
+  "half_phase": "4.1389",
+  "p2": "0.703179",
+  "p3": "0.580",
+  "p2_minus_p3": "0.123"
+ },
+ "E=2.6": {
+  "half_phase": "1.5919",
+  "p2": "0.996039",
+  "p3": "0.945",
+  "p2_minus_p3": "0.051"
+ },
+ "E=4": {
+  "half_phase": "1.0347",
+  "p2": "0.736531",
+  "p3": "0.683",
+  "p2_minus_p3": "0.054"
+ },
+ "E=10": {
+  "half_phase": "0.4139",
+  "p2": "0.161178",
+  "p3": "0.148",
+  "p2_minus_p3": "0.013"
+ }
+}
