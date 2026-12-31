@@ -9,9 +9,10 @@ in the assembled C (H2-3, read from the component tags), the derived time-indepe
 time class, a missing length or an asymmetric '(+)'/'(-)' pair entered as two sources, and the committed set
 (H2-1, H2-2): scale factors 0.5, 1, 2, third-party members that pass the validator and a Cholesky factorization,
 fingerprints of every member, and a rebuild of the small members that matches them. HEP_SLOW_TESTS=1 rebuilds and
-checks every member (about 30 minutes)."""
+checks every member (about an hour in all), in test_build_covariance_members_*.py."""
 import json
 import math
+import re
 import subprocess
 import sys
 import tempfile
@@ -165,7 +166,6 @@ class Kernels(unittest.TestCase):
 
 ASSETS = PLUGIN / "skills" / "hep-statistics" / "assets" / "crflux-covariance"
 RECORDS = PLUGIN / "profiles" / "experiments" / "ams-02" / "datasets"
-SLOW = __import__("os").environ.get("HEP_SLOW_TESTS") == "1"
 # the AMS-02 profile is optional (tools/check_ams_optional.py removes it): tests that read its records skip without it
 HAVE_PROFILE = RECORDS.is_dir()
 NO_PROFILE = "the AMS-02 profile is not installed (its dataset records are needed)"
@@ -565,16 +565,13 @@ class CommittedSet(unittest.TestCase):
                     self.assertEqual(row["superseded"]["part"], "member")
         self.assertEqual(len(summary["superseded_and_failing"]), 4)
 
-    @unittest.skipUnless(SLOW, "slow (about 30 minutes): set HEP_SLOW_TESTS=1")
-    def test_every_member_rebuilds_passes_and_keeps_time_independent_parts_out(self):
-        code, out, summary = self._rebuild("*")
-        self.assertEqual(code, 0, out)
-        for k, row in summary["members"].items():
-            with self.subTest(member=k):
-                self.assertTrue(row["passed"] or row.get("excluded"))
-                if row["kind"] in ("series", "series-nuisances"):
-                    self.assertNotIn("time_independent", row["in_matrix"])
-                    self.assertIn("time_independent", row["not_in_matrix"])
+    def test_the_slow_tier_rebuilds_every_member(self):
+        # in parts, one module each (test_build_covariance_members_*.py), so that CI can run them at the same time
+        from tests.skills.hep_statistics import covariance_set_members as parts
+        found = [int(k) for path in Path(__file__).parent.glob("test_build_covariance_members_*.py")
+                 for k in re.findall(r"check_part\(self, (\d+)\)", path.read_text(encoding="utf-8"))]
+        self.assertEqual(sorted(found), list(range(1, parts.PARTS + 1)))
+        self.assertEqual(sorted(m for k in found for m in parts.members(k)), sorted(m["id"] for m in _members()))
 
 
 if __name__ == "__main__":
