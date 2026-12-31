@@ -1311,7 +1311,8 @@
    "path": "skills/hep-ml/scripts/omnifold_train.py",
    "depth": 3,
    "skills": [
-    "hep-ml"
+    "hep-ml",
+    "hep-statistics"
    ]
   },
   {

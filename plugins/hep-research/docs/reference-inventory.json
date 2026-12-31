@@ -30,7 +30,7 @@
   },
   "hep-ml": {
    "references": 46,
-   "bytes": 411698,
+   "bytes": 414127,
    "uncited": 0
   },
   "hep-review": {
@@ -40,7 +40,7 @@
   },
   "hep-statistics": {
    "references": 29,
-   "bytes": 644383,
+   "bytes": 644830,
    "uncited": 0
   },
   "hep-theory": {
@@ -4664,8 +4664,8 @@
   {
    "path": "skills/hep-ml/references/data-strategy.md",
    "owner": "hep-ml",
-   "bytes": 22864,
-   "lines": 281,
+   "bytes": 23205,
+   "lines": 283,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/references/deep-learning-guide.md",
@@ -5076,8 +5076,8 @@
   {
    "path": "skills/hep-ml/references/multivariate-analysis-bdt-nn.md",
    "owner": "hep-ml",
-   "bytes": 38039,
-   "lines": 430,
+   "bytes": 38539,
+   "lines": 432,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-detector/references/calibration-and-alignment.md",
@@ -5104,16 +5104,19 @@
   {
    "path": "skills/hep-ml/references/omnifold-training.md",
    "owner": "hep-ml",
-   "bytes": 20675,
-   "lines": 178,
+   "bytes": 22263,
+   "lines": 187,
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-ml/README.md",
     "skills/hep-ml/references/ml-analysis-training-and-data.md",
     "skills/hep-ml/references/ml-analysis.md",
-    "skills/hep-ml/scripts/omnifold_train.py"
+    "skills/hep-ml/scripts/omnifold_train.py",
+    "skills/hep-statistics/references/unfolding.md"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-statistics"
+   ],
    "last_commit": "e1ab65cae 2026-12-30"
   },
   {
@@ -6559,8 +6562,8 @@
   {
    "path": "skills/hep-statistics/references/unfolding.md",
    "owner": "hep-statistics",
-   "bytes": 11283,
-   "lines": 141,
+   "bytes": 11730,
+   "lines": 144,
    "linked_from_skill_md": true,
    "cited_by": [
     "core/stats/unfolding_diagnostics.py",

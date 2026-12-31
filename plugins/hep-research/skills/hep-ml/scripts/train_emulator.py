@@ -284,6 +284,10 @@ class GaussianProcessEmulator:
             from check_surrogate_domain import DomainModel
             self.domain = DomainModel.from_dict(model["domain_model"])
 
+    def warnings(self) -> list[str]:
+        """What the domain statuses do not see (DomainModel.warnings)."""
+        return self.domain.warnings([f["name"] for f in self.features]) if self.domain is not None else []
+
     def predict_unit(self, u):
         """(transformed mean, transformed sigma) per point and output, for unit-cube rows u."""
         import numpy as np
@@ -494,8 +498,10 @@ def main(argv=None) -> int:
             points = json.loads(args.points.read_text(encoding="utf-8"))
             if not isinstance(points, list):
                 raise ValueError("--points must hold a JSON list of points")
+            emulator = GaussianProcessEmulator(model)
+            texts = emulator.warnings()
             print(json.dumps({"status": "ok", **head, "model_sha256": model_sha256(args.model),
-                              "predictions": GaussianProcessEmulator(model).predict(points)}, indent=1))
+                              **({"warnings": texts} if texts else {}), "predictions": emulator.predict(points)}, indent=1))
             return 0
         if args.restarts < 0 or not 0 < args.pca_tolerance:
             raise ValueError("--restarts >= 0 and --pca-tolerance > 0")
@@ -513,7 +519,8 @@ def main(argv=None) -> int:
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(json.dumps({"status": "rejected", **head, "error": f"{type(exc).__name__}: {exc}"}))
         return 2
-    print(json.dumps({"status": "written", **head, "model": str(model_path), "model_hash": summary["model_hash"],
+    texts = GaussianProcessEmulator(model).warnings()
+    print(json.dumps({"status": "written", **head, **({"warnings": texts} if texts else {}), "model": str(model_path), "model_hash": summary["model_hash"],
                       "components": model["pca"]["components"], "training_points": model["n_training"],
                       "domain": "DomainModel" if model["domain_model"] else "box-only",
                       "hyperparameters_at_bound": {c: comp["hyperparameters_at_bound"]

@@ -162,14 +162,15 @@ class Reading(InFolder):
         self.assertEqual(state["columns"]["event"].tolist(), list(range(50)))  # the key keeps the sentinel
         self.assertEqual((state["w"].tolist(), state["mass"].tolist()), (table["w"].tolist(), table["f1"].tolist()))
 
-    def test_the_text_of_a_label_decides(self):
-        labels = [1, 1.0, True, "1", " 1.0 ", "1.00", "True", 0.0, -0.0, float("nan"), 2]
-        for signal in (1, 0, 1.0, True, "1"):
-            wanted = {str(signal), str(float(signal))}
-            expected = [float(str(v).strip() in wanted) for v in labels]
-            self.assertEqual(bdt_inputs.class_labels(np, labels, signal).tolist(), expected)
-        for signal, values in ((0, [0.0, -0.0, 1.0]), (1, [1.0, np.nan, 2.0])):
-            self.assertEqual(bdt_inputs.class_labels(np, np.array(values), signal).tolist(), [1.0, 0.0, 0.0])
+    def test_the_value_or_the_text_of_a_label_decides(self):
+        labels = [1, 1.0, True, "1", " 1.0 ", "1.00", "01", 0.0, -0.0, "0", 2, 1.5, "sig", 2 ** 53 + 1]
+        one = [1.0] * 7 + [0.0] * 7
+        for signal in (1, 1.0, True, "1", "1.0", "01"):
+            self.assertEqual(bdt_inputs.class_labels(np, labels, signal).tolist(), one, signal)
+        self.assertEqual(bdt_inputs.class_labels(np, labels, 0).tolist(), [0.0] * 7 + [1.0] * 3 + [0.0] * 4)
+        self.assertEqual(bdt_inputs.class_labels(np, labels, 2 ** 53).tolist(), [0.0] * 14)
+        self.assertEqual(bdt_inputs.class_labels(np, ["10", 10, "1_0"], "1_0").tolist(), [0.0, 0.0, 1.0])  # not 10, as Python reads it
+        self.assertEqual(bdt_inputs.class_labels(np, np.array([0.0, -0.0, 1.0]), 0).tolist(), [1.0, 1.0, 0.0])
 
     def test_columns_that_are_no_single_numbers_are_refused(self):
         table = events(50)

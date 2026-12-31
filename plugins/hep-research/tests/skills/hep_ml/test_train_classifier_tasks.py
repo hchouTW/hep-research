@@ -103,6 +103,60 @@ class TrainerCase(unittest.TestCase):
         return json.loads(done.stdout)["findings"], json.loads(path.read_text())["extension"]
 
 
+class DomainUnitsTests(TrainerCase):
+    """sci-fix SURROGATE-DOMAIN-UNITS, from the table to the flags of inference.py."""
+
+    def flags(self, out, table):
+        done = subprocess.run([sys.executable, "-B", str(checks.ML / "assets" / "inference.py"), str(self.dir / out / "best.pt"), "--input", str(table),
+                               "--device", "cpu", "--output", str(self.dir / f"{out}.csv")], capture_output=True, text=True, timeout=300)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        with open(self.dir / f"{out}.csv", newline="") as handle:
+            return json.loads(done.stdout), [row["out_of_domain"] for row in csv.DictReader(handle)]
+
+    def test_an_energy_in_small_units_hides_no_other_feature(self):
+        """Two shapes in a relation, which the second half of the scored events breaks; the energy in MeV and in units of 2^20 MeV."""
+        rng = np.random.default_rng(3)
+        n, unit = 1200, 2.0 ** -20
+        label, energy, first = rng.integers(0, 2, n), rng.exponential(2e5, n) + 1e4, rng.normal(0.3, 0.1, n)
+        second = first + rng.normal(0, 0.01, n)
+        broken = np.where(np.arange(n) < n // 2, second, 0.65 - second)
+        found = {}
+        for name, factor in (("mev", 1.0), ("large", unit)):
+            arguments = write_sample(self.dir, name, energy=energy * factor, first=first, second=second, label=label)
+            summary = self.train(*arguments, "--features", "energy,first,second", "--epochs", 1, "--ood-quantile", 0.99, out=name)
+            self.assertNotIn("domain_warnings", summary)
+            np.savez(self.dir / f"{name}-new.npz", id=np.arange(n) + 10 ** 6, energy=energy * factor, first=first, second=broken)
+            report, found[name] = self.flags(name, self.dir / f"{name}-new.npz")
+            self.assertFalse([w for w in report["warnings"] if "relation" in w or "earlier version" in w])
+        self.assertEqual(found["mev"], found["large"])
+        self.assertLess(found["mev"][:n // 2].count("1"), 0.05 * n / 2)
+        self.assertGreater(found["mev"][n // 2:].count("1"), 0.8 * n / 2)
+
+    def test_a_relation_between_features_is_named_by_every_tool(self):
+        rng = np.random.default_rng(4)
+        first, second, label = *rng.normal(size=(2, 600)), rng.integers(0, 2, 600)
+        arguments = write_sample(self.dir, first=first, second=second, total=first + second, label=label)
+        (text,) = self.train(*arguments, "--features", "first,second,total", "--epochs", 1)["domain_warnings"]
+        self.assertIn("'first', 'second', 'total'", text)
+        report, _ = self.flags("out", self.dir / "events.npz")
+        self.assertIn(text, report["warnings"])
+
+    def test_a_checkpoint_of_an_earlier_version_says_what_it_does_not_see(self):
+        """The record of release 0.99.1 in a checkpoint: same flags as there, and a warning."""
+        rng = np.random.default_rng(5)
+        case = json.loads((Path(__file__).parent / "fixtures" / "domain_records_0_99_1.json").read_text())["cases"]["energy-in-small-units"]
+        columns = {name: rng.normal(size=600) for name in case["features"]}
+        self.train(*write_sample(self.dir, **columns, label=rng.integers(0, 2, 600)), "--features", ",".join(columns), "--epochs", 1)
+        checkpoint = torch.load(self.dir / "out" / "best.pt", weights_only=True)
+        checkpoint["metadata"]["training_domain"]["model"] = case["record"]
+        torch.save(checkpoint, self.dir / "out" / "best.pt")
+        queries = np.array(case["queries"])
+        np.savez(self.dir / "queries.npz", id=np.arange(len(queries)), **dict(zip(case["features"], queries.T)))
+        report, flags = self.flags("out", self.dir / "queries.npz")
+        self.assertEqual(flags, ["0" if status == "inside" else "1" for status in case["statuses"]])
+        self.assertEqual(len([w for w in report["warnings"] if "earlier version" in w and "'a' " in w and "'b' " in w]), 1)
+
+
 class SetModelTests(TrainerCase):
     def test_scores_do_not_depend_on_order_or_padding(self):
         """A3: other particle order, more padding, other padding values, for both networks, with and without event features."""
@@ -841,6 +895,19 @@ class RefusalTests(TrainerCase):
             train_classifier.parse_args(["--config", str(path)])
         self.assertEqual(caught.exception.code, 2)
         self.assertIn("not one of", err.getvalue())
+
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "PyYAML not installed")
+    def test_a_configuration_file_that_holds_no_map_is_bad_input(self):
+        path = self.dir / "c.yaml"
+        for text, message in (("- epochs\n- 3\n", "not a list"), ("[]", "not a list"), ("epochs", "not a str"), ("3", "not a int"), ("0", "not a int"),
+                              ("false", "not a bool"), ("epochs: [1", "is not a YAML file"), ("5: 1", "unknown config key 5")):
+            path.write_text(text)
+            with self.subTest(text=text), self.assertRaises(SystemExit) as caught, contextlib.redirect_stderr(io.StringIO()) as err:
+                train_classifier.parse_args(["--config", str(path)])
+            self.assertEqual(caught.exception.code, 2)
+            self.assertIn(message, err.getvalue())
+        path.write_text("# nothing yet\n")
+        self.assertEqual(train_classifier.parse_args(["--config", str(path)]).epochs, train_classifier.parse_args([]).epochs)
 
     @unittest.skipUnless(importlib.util.find_spec("yaml"), "PyYAML not installed")
     def test_options_with_several_values_in_the_configuration_file(self):

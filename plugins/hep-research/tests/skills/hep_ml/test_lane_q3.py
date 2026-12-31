@@ -363,7 +363,8 @@ class SWeightTests(unittest.TestCase):
             self.assertRegex(page, r"the fitted mass(, the tag)? and (everything|anything) computed from (the tag|them) are no features")
         self.assertIn("Take whole groups out of the training part only", flat(section(DATA_PAGE, "## How much simulation")))
         chain = flat(section(DATA_PAGE, "## From a table to a trained model"))
-        for words in ("can leave negative weights where events repeat in feature space", "a feature with a much smaller spread than the others",
+        for words in ("can leave negative weights where events repeat in feature space", "checkpoint of 0.99.1 or earlier can be nearly blind to features whose spread",
+                      "One extreme training value", "but not one with several such values",
                       "only a part of a large sample with the full model", "never a pass"):
             self.assertIn(words, chain)
 

@@ -22,6 +22,8 @@ files beside the summary; one that is missing or has another sha256 is refused) 
 fills the envelope (contract and plugin versions, plugin_release identity, status labels). It then validates the
 artifact with contracts/validate.py (validate_artifact) and writes it only when there is no error. Warnings and
 unresolved findings are reported and kept: an unresolved artifact is valid but not yet usable as a final result.
+A run whose verdict or run status is not a good one (inconclusive, failed, difference-found, ...) is written all the same,
+with a warning for each such field of the run summary and of its validation blocks (code writer.run_verdict).
 
 Input:
   --run-summary  JSON written by train_classifier.py: {"task", "features", "units", "labels", "grouping_key",
@@ -205,6 +207,36 @@ def domain_model_outputs(summary: dict, folder: Path) -> list[dict]:
     return outputs
 
 
+GOOD_VERDICTS = ("ok", "pass", "passed", "no-problem-found", "no-difference-found")  # of the hep-ml tools; any other one is named
+
+
+def verdict_findings(summary: dict, ext: dict) -> list[dict]:
+    """A warning for each verdict or run status, of the run summary or anywhere in a block "*_validation", that is not a good one. They
+    change neither the exit code nor the labels: the artifact records what the run found, and the reader must not take it for a pass."""
+    found = []
+
+    def look(value, path):
+        if isinstance(value, list):
+            for k, entry in enumerate(value):
+                look(entry, f"{path}[{k}]")
+        elif isinstance(value, dict):
+            for key, entry in value.items():
+                if key in ("verdict", "run_status") and isinstance(entry, str):
+                    if entry.strip().casefold() not in GOOD_VERDICTS:
+                        found.append((f"{path}.{key}", entry, value.get("reasons") or value.get("reason")))
+                else:
+                    look(entry, f"{path}.{key}")
+
+    look({key: summary[key] for key in ("run_status", "verdict", "reasons", "reason") if key in summary}, "run_summary")
+    for key, block in ext.items():
+        if key.endswith("_validation"):
+            look(block, f"extension.{key}")
+    return [{"severity": "warning", "code": "writer.run_verdict", "path": path, "message":
+             f"the {'run ended with the status' if path.endswith('run_status') else 'verdict of the run is'} {word!r}: this artifact is no evidence that "
+             "the check passed" + (f". Given reason: {why if isinstance(why, str) else '; '.join(map(str, why))}" if isinstance(why, (str, list)) else "")}
+            for path, word, why in found]
+
+
 def build(a: argparse.Namespace) -> dict:
     summary, digest = _load(a.run_summary)
     if not isinstance(summary, dict):
@@ -314,11 +346,12 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     try:
         doc = build(a)
+        verdicts = verdict_findings(_load(a.run_summary)[0], doc["extension"])
     except (OSError, ValueError, TypeError, KeyError) as exc:
         print(json.dumps({"status": "rejected", "error": str(exc)}))
         return 2
     rep = validate_artifact(doc)
-    findings = rep.as_dict()["findings"]
+    findings = [*rep.as_dict()["findings"], *verdicts]
     if not rep.ok:
         print(json.dumps({"status": "invalid", "out": None, "findings": findings}, indent=1))
         return 1

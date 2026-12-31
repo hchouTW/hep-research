@@ -106,15 +106,17 @@ def mean_one_weights(np, w, rows) -> tuple:
     return (w / mean).astype(np.float32).astype(float), mean
 
 
-def negative_weight_warning(policy: str, n_negative: int) -> str | None:
+def negative_weight_warning(policy: str, n_negative: int, regression: bool = False) -> str | None:
     """The run-output warning for a policy that trains on another density than the signed one, or None."""
     if policy not in TRAINING_DENSITY or not n_negative:
         return None
     return (f"{n_negative} negative-weight event(s) under --negative-weights {policy}: the training density is "
-            f"distorted, the classifier learns {TRAINING_DENSITY[policy]}, not the signed (positive minus negative) "
+            f"distorted, the {'regression' if regression else 'classifier'} learns {TRAINING_DENSITY[policy]}, not the signed (positive minus negative) "
             "one; show the effect against a signed-weight or resampled training (compare weighted output "
             "distributions or the downstream sensitivity) before using the result (references/ml-analysis-weights.md, "
-            '"Negative weights", options 3 and 4); evaluation uses the signed weights')
+            '"Negative weights", options 3 and 4); '
+            + ("evaluation uses the absolute values of the weights, for the selection and every metric" if regression
+               else "evaluation uses the signed weights"))
 
 
 def light_class_warnings(backend, hp, class_sums: list[dict], balancing: str) -> list[str]:
@@ -233,7 +235,7 @@ def weights_record(args, state: dict) -> dict:
                          "n_negative": int(neg.sum()) if policy["keeps"] else 0, "description": out["training_weights"],
                          "scale": out["training_weight_scale"], "class_factors_per_fold": out["class_factors_per_fold"],
                          **({"resampling": out["resampling"]} if "resampling" in out else {})},
-            "evaluation": {"weights": "signed physical weights", "n_negative": int(neg.sum()),
+            "evaluation": {"weights": "absolute values of the physical weights" if state["regression"] else "signed physical weights", "n_negative": int(neg.sum()),
                            "negative_sum": out["negative_sum"]}}
 
 
@@ -253,7 +255,7 @@ def apply_policy(args, state: dict) -> None:
     if args.negative_weights == "resample":
         check_resampling(state)
     weights_out["training_weights"] = policy["description"]
-    if warning := negative_weight_warning(args.negative_weights, int(neg.sum())):
+    if warning := negative_weight_warning(args.negative_weights, int(neg.sum()), state["regression"]):
         state["warnings"].append(warning)
     state.update(negative=neg, weights=weights_out, training_weight=np.abs(w) if policy["absolute"] else w.copy(),
                  used_in_training=np.ones(state["n"], dtype=bool) if policy["keeps"] else ~neg)
