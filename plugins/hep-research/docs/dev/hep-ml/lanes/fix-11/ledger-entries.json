@@ -236,6 +236,7 @@
     "different points at equal distance have the order of SciPy's k-d tree, on which the single weights depend",
     "a cell whose sum is 0 can leave weights of about -1e-17 by rounding, which n_negative_after counts, as before",
     "with max_cell negative weights can stay where the sum of a region is negative or small, also without equal events; they are counted",
+    "a class with a negative sum and no max_cell takes a time that grows as the square of the events, with and without equal events (two flags, 60% weights of -1: 20,000 events 29 s; with max_cell 200 1.5 s)",
     "synthetic events only; the effect on a trained classifier was not measured"
    ],
    "note": "Present since ef5d068f (0.10.0), up to 0.101.0. S1, because train_classifier.py --negative-weights resample trained with these weights and up to 0.100.0 only the record held the number of negative weights left; 0.101.0 warns. train_bdt.py --negative-weights resample (0.101.0) ended as incomplete. With two flags and 20,000 events the default of train_classifier.py left 3,029 of 3,029 negative weights, now none. The commit 04b802be5 put the own event first; with max_cell many negative weights still stayed (1,657 of 3,029), because events of weight 0 filled the cells, until the fix. Without equal events the weights and the report are equal to the last bit (test_same_weights_as_the_tree_for_many_shapes, test_same_weights_with_equal_distances). VALIDATION CELL-RESAMPLE-EQUAL-EVENTS.",
@@ -429,7 +430,7 @@
    "negative_control_emulates_pre_fix": false,
    "gaps": [
     "synthetic events only",
-    "when the row weights of an event differ by more than the rounding, a target at this step stays null: a repeated choice then really jumps between both sides of the step (background efficiency 0.16 or 0.50 in a toy); the reason names the step now",
+    "when the row weights of an event differ by more than the rounding, a target at this step gives null in part of the samples (75% of 1,000 toys at relative differences of 1e-10, 52% from 6e-8 to 1e-2, none at 0.1) and otherwise about 0.2: a repeated choice then really jumps between both sides of the step (background efficiency 0.16 or 0.50 in a toy); the reason names the step now",
     "the limit, 1e-12 of the error without cancellation, is a choice; one of 300 events with another share gives 0.04"
    ],
    "note": "Present since f2eb19ddc, released in 0.101.0 only. The field was null where a number is defined; no wrong number was given. Two rows per event gave a number, 3 or 7 none. fix is the commit of this repair. VALIDATION BDT-CHOSEN-CUT-EQUAL-SHARES.",
@@ -507,7 +508,7 @@
    "severity": "S1",
    "introduced": "0.10.0",
    "last_affected": "0.101.0",
-   "summary": "Cell resampling left negative weights in place when several events lay at one point, and counted none.",
+   "summary": "Cell resampling left negative weights in place when several events lay at one point, and reported no cell as still negative (cells_still_negative 0); n_negative_after held the right number.",
    "observables": [
     "training weights after --negative-weights resample, and so the trained model"
    ],

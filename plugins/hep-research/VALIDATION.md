@@ -13319,7 +13319,8 @@ Present since the function exists (ef5d068f, 0.10.0), up to 0.101.0. 20,000 even
 
 `cells_still_negative` was 0 before. Two flags took 0.5 s for 80,000 events and 0.7 s for 200,000 (three normal features: 1.1 s and 2.8 s; one core). The order of the cells among equal events is that of the test reference `largest_first`, a full sort
 per cell. The k-d tree and the blocks give the same bytes. Without equal events, also with points at equal distance, weights and report are those of the released function to the last bit. With 45% negative weights in 3 continuous
-features and the limit of 200 a few stay (42 of 9,082), as before. Not shown: the effect on a trained classifier.
+features and the limit of 200 a few stay (42 of 9,082), as before. A class with a negative sum and no limit takes a time that grows as the square of the events, with and without equal events
+(two flags, 60% weights of -1: 20,000 events 29 s; with the limit of 200 1.5 s). Not shown: the effect on a trained classifier.
 
 Passing checks show software consistency, not physical validity.
 
@@ -13334,7 +13335,8 @@ Parent `d099a6b97`, fix `5ca3135a0`, tests in the same commit. SYNTHETIC data on
 - mutant (revert), a signal error of 1e-18 is an error: killed by 1 test(s)
 
 Finding of FIX-12. Released in 0.101.0 only. One of k signal rows of each of 300 events passes, 400 background rows: for k from 2 to 13 with equal and with spread weights 20 of 24 cases gave null before, all give the binomial error now.
-When one event has another share, the signal efficiency keeps its error (`test_one_event_with_another_share_counts`, passes before and after). When the row weights of an event differ by 1e-10 or more, the error stays null, and rightly: in 200 toys the chosen cut lay on both sides of the step, with a spread of the
+When one event has another share, the signal efficiency keeps its error (`test_one_event_with_another_share_counts`, passes before and after). When the row weights of an event differ, the error is null in part of the toys (75% of 1,000 at relative differences of 1e-10,
+52% from 6e-8 to 1e-2, none at 0.1) and otherwise about 0.2. Neither is wrong: in 200 toys the chosen cut lay on both sides of the step, with a spread of the
 background efficiency of 0.15 to 0.17, against 0.02 for a given cut. The reason names this case now (`test_a_target_at_a_step_has_no_single_error`).
 
 Passing checks show software consistency, not physical validity.
