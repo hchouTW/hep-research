@@ -939,18 +939,21 @@ def coupled_reference(job: dict, rows: list):
 
 def within_quantile_cap(case: Case) -> bool:
     """False when a bin's photon number may fall where scipy's binomial quantile function is impractically slow
-    (N_b from about 1e16 below int64, split over channels): a bound mean + 10 sigma from the job's own numbers. A job
-    whose numbers cannot form the bound is kept (it is refused or raises before the quantile step)."""
+    (N_b from about 1e16 below int64, split over channels): a bound mean + 10 sigma from the job's own numbers, with the
+    yield between 1 - 20 and 1 + 20 relative widths. A job is above the range only when its smallest yield is. A job whose
+    numbers cannot form the bound is kept (it is refused or raises before the quantile step)."""
     try:
         stage = case.job["stage"]
         ly, rs = float(stage["light_yield_per_MeV"]), float(stage["resolution_scale"])
         width = float(stage.get("yield_relative_width", 0.0) or 0.0)
         factor = 1.0 + 20.0 * abs(width) if math.isfinite(width) else 1.0
+        lowest = max(0.0, 2.0 - factor)
         for row in case.rows:
             large, small, n = float(row[3]), float(row[4]), float(row[5])
-            mean = ly * (large + small) * factor
+            photons = ly * (large + small)
+            mean = photons * factor
             top = mean + 10.0 * math.sqrt(abs(rs * rs * ly * large + ly * small + n / 12.0) * factor)
-            if math.isfinite(top) and QUANTILE_SPLIT_CAP[0] < top and mean < QUANTILE_SPLIT_CAP[1]:
+            if math.isfinite(top) and QUANTILE_SPLIT_CAP[0] < top and photons * lowest < QUANTILE_SPLIT_CAP[1]:
                 return False
     except Exception:  # noqa: BLE001
         return True

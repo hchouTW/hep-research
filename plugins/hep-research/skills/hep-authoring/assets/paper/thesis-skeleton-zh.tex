@@ -7,6 +7,15 @@
 % scripts/render_results.py); [VALUE NEEDED] marks a value that has not been filled from one.
 \documentclass[a4paper, zihao = -4, openany]{ctexbook}
 
+% The Fandol fonts of TeX Live lack common Traditional characters and drop them with only a warning in the log. This font of
+% TeX Live has them; delete the block for Simplified characters or to use the fonts of your system.
+\IfFontExistsTF{bsmi00lp.ttf}{%
+  \setCJKmainfont[AutoFakeBold=2.5, AutoFakeSlant]{bsmi00lp.ttf}%
+  \setCJKsansfont[AutoFakeBold=2.5]{bsmi00lp.ttf}%
+  \setCJKmonofont{bsmi00lp.ttf}}{}
+\ctexset{contentsname=目錄, listfigurename=插圖, listtablename=表格, figurename=圖, tablename=表, bibname=參考文獻,
+  appendixname=附錄, indexname=索引}
+
 \usepackage{amsmath, amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}

@@ -428,7 +428,9 @@ def audit_claims(record: dict, context: dict, policy: dict) -> dict:
 
 # ---------------------------------------------------------------- two versions of one text (Com7, audit_claims.py --compare)
 
-_NUM = re.compile(r"(?<![A-Za-z_\d.])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
+# thousands separators as in structure.py (a comma, LaTeX {,} or \\, or a thin space), only before groups of three digits
+_SEPARATOR = r"(?:,|\{,\}|\\,|[\u2009\u202f\u200a])"
+_NUM = re.compile(r"(?<![A-Za-z_\d.])[-+]?(?:[1-9]\d{0,2}(?:" + _SEPARATOR + r"\d{3})+(?!\d)|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?")
 _STATUS_WORDS = {
     "synthetic": r"\bsynthetic\b|合成|模[拟擬][数數][据據]",
     "asimov": r"\basimov\b",
@@ -443,7 +445,7 @@ _STRENGTH = ((3, r"\bobservation of\b|\bdiscover(?:y|ed)\b|[观觀][测測]到.{
 
 
 def _features(text: str) -> dict:
-    nums = sorted(str(Decimal(m.group(0))) for m in _NUM.finditer(text))
+    nums = sorted(str(Decimal(re.sub(_SEPARATOR, "", m.group(0)))) for m in _NUM.finditer(text))
     status = sorted(k for k, rx in _STATUS_WORDS.items() if re.search(rx, text, re.I))
     level = max((lvl for lvl, rx in _STRENGTH if re.search(rx, text, re.I)), default=0)
     return {"numbers": nums, "status_words": status, "claim_strength": level}
