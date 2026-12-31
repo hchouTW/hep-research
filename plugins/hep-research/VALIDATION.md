@@ -13310,3 +13310,18 @@ Present since the function exists (ef5d068f, 0.10.0), up to 0.101.0. 20,000 even
 0 and 0. The k-d tree and the blocks give the same bytes, also with equal events. Without equal events the weights are those of the released function to the last bit. Not shown: the effect on a trained classifier.
 
 Passing checks show software consistency, not physical validity.
+
+## BDT-CHOSEN-CUT-EQUAL-SHARES (2026-12-31, E6): sci-fix, working points when every signal event passes with the same share
+
+Parent `3a4d3fb63`, fix `4e813a215`, tests in the same commit. SYNTHETIC data only.
+
+| Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
+|---|---|---|---|---|---|
+| `tests/skills/hep_ml/test_bdt_evaluation.py::Events::test_the_same_share_for_any_number_of_rows` | independent-implementation | fail (AssertionError: 20 of 24 cases: the limitations name a choice that jumps between a few cuts, != []) | pass | no | E6 |
+
+- mutant (revert), a signal error of 1e-18 is an error: killed by 1 test(s)
+
+Finding of FIX-12. Released in 0.101.0 only. One of k signal rows of each of 300 events passes, 400 background rows: for k from 2 to 13 with equal and with spread weights 20 of 24 cases gave null before, all give the binomial error now.
+When one event has another share, the signal efficiency keeps its error (`test_one_event_with_another_share_counts`, passes before and after).
+
+Passing checks show software consistency, not physical validity.

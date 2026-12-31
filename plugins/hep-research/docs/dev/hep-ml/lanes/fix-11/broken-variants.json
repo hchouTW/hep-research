@@ -184,5 +184,19 @@
    "test_samples_without_work_and_small_samples",
    "test_small_samples_with_every_cap"
   ]
+ },
+ {
+  "variant": "a signal error of 1e-18 is an error",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_the_same_share_for_any_number_of_rows"
+  ]
+ },
+ {
+  "variant": "a small signal error is rounding",
+  "file": "skills/hep-ml/assets/bdt_evaluation.py",
+  "failed": [
+   "test_one_event_with_another_share_counts"
+  ]
  }
 ]

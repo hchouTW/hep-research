@@ -369,6 +369,78 @@
      ]
     }
    ]
+  },
+  {
+   "id": "BDT-CHOSEN-CUT-EQUAL-SHARES",
+   "title": "train_bdt.py gave no uncertainty of the background efficiency for a chosen cut, with the reason that the choice jumps between a few cuts, when the same share of the rows of every signal event passes: the signal efficiency then has no error, but the sum gave 1e-18 instead of 0. An error of the size of the rounding is 0 now",
+   "changelog": {
+    "kind": "unreleased",
+    "detail": "working points when every signal event passes with the same share"
+   },
+   "severity": "S2",
+   "evidence_tests": [
+    "tests/skills/hep_ml/test_bdt_evaluation.py::Events::test_the_same_share_for_any_number_of_rows"
+   ],
+   "oracle_kinds": [
+    "independent-implementation"
+   ],
+   "correctness": "C2",
+   "discrimination": "D3",
+   "negative_control_emulates_pre_fix": true,
+   "gaps": [
+    "synthetic events only",
+    "the limit, 1e-12 of the error without cancellation, is a choice; one of 300 events with another share gives 0.04"
+   ],
+   "note": "Present since f2eb19ddc, released in 0.101.0 only. The field was null where a number is defined; no wrong number was given. Two rows per event gave a number, 3 or 7 none. fix is the commit of this repair. VALIDATION BDT-CHOSEN-CUT-EQUAL-SHARES.",
+   "independence": [
+    {
+     "kind": "independent-implementation",
+     "test": "tests/skills/hep_ml/test_bdt_evaluation.py::Events::test_the_same_share_for_any_number_of_rows",
+     "basis": "third-party",
+     "detail": "the signal efficiency 1/k is the same in every sample, so the uncertainty is that of a given cut: scipy.stats.binom.std for equal background weights; k from 2 to 13",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     },
+     "expected_from": "third-party-definition"
+    }
+   ],
+   "commits": {
+    "parent": "3a4d3fb630884354c3f7688043ad84d4b226a663",
+    "fix": "4e813a2152167a10b0ae4b70fdd190f07cac62eb",
+    "follow_up": []
+   },
+   "parent_records": [
+    {
+     "test": "tests/skills/hep_ml/test_bdt_evaluation.py::Events::test_the_same_share_for_any_number_of_rows",
+     "parent": "fail",
+     "fix": "pass",
+     "failure": "assertion",
+     "env": "E6",
+     "adapted_parent": false,
+     "validation": "BDT-CHOSEN-CUT-EQUAL-SHARES",
+     "requires": {
+      "core": [
+       "numpy",
+       "scipy"
+      ],
+      "backend": []
+     }
+    }
+   ],
+   "mutants": [
+    {
+     "function": "skills/hep-ml/assets/bdt_evaluation.py",
+     "mutation": "revert",
+     "detail": "a signal error of 1e-18 is an error",
+     "killed_by": [
+      "tests/skills/hep_ml/test_bdt_evaluation.py::Events::test_the_same_share_for_any_number_of_rows"
+     ]
+    }
+   ]
   }
  ],
  "advisory_texts": [
@@ -401,6 +473,21 @@
    "trigger": "a negative weight whose event shares all (scaled) features with another event: integer features, flags, repeated events",
    "bias": "the negative weights stay and the events around them are not averaged; the sum of the weights is right",
    "remedy": "n_negative_after in the record (n_negative in the summary of the network trainer) above 0 shows an affected training; train again with the repaired version."
+  },
+  {
+   "ledger": [
+    "BDT-CHOSEN-CUT-EQUAL-SHARES"
+   ],
+   "severity": "S2",
+   "introduced": "0.101.0",
+   "last_affected": "0.101.0",
+   "summary": "The BDT trainer withheld a defined uncertainty of the background efficiency for a chosen cut.",
+   "observables": [
+    "background_efficiency_uncertainty_chosen_cut and limitations of a working point"
+   ],
+   "trigger": "several signal rows per event, and the same share of the weight of every signal event above the cut",
+   "bias": "no number is wrong; the field is null and the reason given does not apply",
+   "remedy": "In this case background_efficiency_uncertainty_fixed_cut of the same working point is the value; or run again with the repaired version."
   }
  ]
 }
