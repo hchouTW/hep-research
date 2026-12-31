@@ -47,3 +47,13 @@ Answer, quoted: "accept the texts" (before it: "auto continue")
 State when given: the evidence of stage 2 and the first look had been sent; the integrated text (50708ea3b) had passed the tool checks; its full test suite and its review were still running. Findings of these are fixed and reported before G4. No package was named: Phase B is the fix of the thousands separator alone; all packages are "not measured".
 
 This answer allows no push, pull request, merge or paid run.
+
+## G4, 2026-12-31
+
+Asked before the answer: 45 hep-authoring cases, three repeats, old and new version, about 270 sessions with Claude Sonnet 5.5, expected total about USD 23; approve with a cap, or waive.
+
+Answer, quoted: "approve the paid routing run"
+
+Fixed by the lead before any result, because the answer names neither: cap USD 23 (the amount quoted; reached means stop and ask), model `claude-sonnet-5-5`, margin 5 percentage points (largest accepted drop of the share of strictly correct cases, new against base `a0ab6105d`, three passes each). Every pass is reported; none is repeated for a poor result. The run starts only after all checks of cacf1a96c have passed. The decision about merging stays with the maintainer (G5).
+
+This answer allows no push, pull request or merge.
