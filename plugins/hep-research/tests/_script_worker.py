@@ -1,10 +1,16 @@
-"""One process for many runs of a script: for tests that run the same command line over hundreds of toys, where most of the
-time is the start of the interpreter. A run is the script's own main() with the arguments of the command line; exit code,
-stdout and stderr are those of the command. The caller compares some runs with the real command, because the runs of one
-worker share its module state."""
+"""Runs of scripts without a new interpreter each, for tests with hundreds of short runs, where most of the time is the
+start. Exit code, stdout and stderr are those of the command; the caller compares some runs with the real command.
+
+- ScriptWorker: one process that calls the main() of one script again and again (its runs share the module state).
+- ForkedRuns: one process with NumPy and SciPy loaded, that forks for each run and executes the file as __main__ there, so
+  no run sees another. A script that uses a submodule of NumPy or SciPy without importing it is not noticed."""
+import atexit
 import json
+import os
+import signal
 import subprocess
 import sys
+import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -68,3 +74,58 @@ def map_with_workers(call, items, script, workers=4, cwd=None) -> list:
     finally:
         for worker in made:
             worker.close()
+
+
+FORKS = """
+import json, os, runpy, sys
+for name in json.loads(sys.argv[1]):
+    __import__(name)
+for line in iter(sys.stdin.readline, ""):
+    args, cwd, out, err = json.loads(line)
+    child = os.fork()
+    if not child:
+        for path, mode, fd in ((os.devnull, os.O_RDONLY, 0), (out, os.O_WRONLY, 1), (err, os.O_WRONLY, 2)):
+            os.dup2(os.open(path, mode), fd)
+        os.chdir(cwd)
+        sys.argv, sys.path[0] = args, os.path.dirname(os.path.realpath(args[0]))
+        runpy.run_path(args[0], run_name="__main__")
+        sys.exit(0)
+    print(os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]), flush=True)
+"""
+
+
+class ForkedRuns:
+    """run(args, timeout, cwd) for `python args...`; the process starts with the first run and ends with the tests."""
+
+    def __init__(self, preload=("numpy", "scipy.special", "scipy.optimize", "scipy.stats")):
+        self.preload, self.proc = preload, None
+
+    def run(self, args, timeout, cwd) -> subprocess.CompletedProcess:
+        if self.proc is None:
+            self.proc = subprocess.Popen([sys.executable, "-c", FORKS, json.dumps(self.preload)], stdin=subprocess.PIPE,
+                                         stdout=subprocess.PIPE, text=True, start_new_session=True)
+            atexit.register(self.close)
+        args = [str(a) for a in args]
+        with tempfile.NamedTemporaryFile() as out, tempfile.NamedTemporaryFile() as err:
+            late = threading.Event()
+            stop = threading.Timer(timeout, lambda: (late.set(), os.killpg(self.proc.pid, signal.SIGKILL)))
+            stop.start()
+            try:
+                self.proc.stdin.write(json.dumps([args, str(cwd), out.name, err.name]) + "\n")
+                self.proc.stdin.flush()
+                code = self.proc.stdout.readline()
+            finally:
+                stop.cancel()
+            if not code:
+                self.close()
+                if late.is_set():
+                    raise subprocess.TimeoutExpired(args, timeout)
+                raise RuntimeError(f"the process that forks ended in {args}")
+            return subprocess.CompletedProcess(args, int(code), out.read().decode(), err.read().decode())
+
+    def close(self):
+        proc, self.proc = self.proc, None
+        if proc is not None:
+            proc.stdin.close()
+            proc.wait(timeout=60)
+            proc.stdout.close()

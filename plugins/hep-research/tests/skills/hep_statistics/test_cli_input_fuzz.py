@@ -10,7 +10,9 @@ hep-computing plan). The simulator-calibration scripts (`simcal_*.py`) are fuzze
 hep-statistics scripts in `test_cli_input_fuzz_scripts_a.py` and `_b.py` (each half of them); this module fuzzes
 core/stats. Each module so stays within the 600 s module limit on CI runners (this module, with the scripts, passed
 600 s in the hostile-paths job of PR #481). All inputs SYNTHETIC."""
+import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -18,7 +20,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests._script_worker import ForkedRuns
+
 PLUGIN = Path(__file__).resolve().parents[3]
+HAVE_NUMPY = all(importlib.util.find_spec(name) for name in ("numpy", "scipy"))
 CORE = sorted(p for p in (PLUGIN / "core" / "stats").glob("*.py") if not p.name.startswith("_") and p.name != "__init__.py")
 SCRIPTS = sorted((PLUGIN / "skills" / "hep-statistics" / "scripts").glob("*.py"))
 CALIB = [p for p in SCRIPTS if p.name.startswith("simcal_")]  # fuzzed in test_cli_input_fuzz_simcal_a.py and _b.py
@@ -77,9 +82,24 @@ FILL_BY_SCRIPT = {"two_sample.py": {"--statistic": "ks"},  # TST-1: ks is valid 
 VALID_EDGE = {("--y", "0")}  # pcl_efficiency_ratio.py ratio: the Fieller set exists for y = 0 (no point estimate)
 
 
+FORKED, STARTED = ForkedRuns(), set()
+
+
 def run(args, timeout=300, hide=False):
+    """The command in a process of its own for the first run of a script and with hide; every other run is forked from one
+    process, because it is mostly the import of NumPy and SciPy otherwise. The first run is repeated that way and must
+    give the same."""
+    forked = None
+    if not hide and hasattr(os, "fork") and HAVE_NUMPY:
+        forked = FORKED.run(args, timeout, PLUGIN)
+        if args[0] in STARTED:
+            return forked
+        STARTED.add(args[0])
     cmd = [sys.executable, "-c", HIDE] + [str(a) for a in args] if hide else [sys.executable] + [str(a) for a in args]
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=str(PLUGIN))
+    alone = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=str(PLUGIN))
+    if forked and (forked.returncode, forked.stdout, forked.stderr) != (alone.returncode, alone.stdout, alone.stderr):
+        raise AssertionError(f"{args}: another result in a forked process: {forked} and {alone}")
+    return alone
 
 
 def help_text(script, sub=None):
