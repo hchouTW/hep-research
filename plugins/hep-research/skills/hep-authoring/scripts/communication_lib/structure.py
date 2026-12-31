@@ -199,8 +199,9 @@ _SEPARATOR = r"(?:,|\{,\}|\\,|[\u2009\u202f\u200a])"
 _INTEGER = r"(?:\d{1,3}(?:" + _SEPARATOR + r"\d{3})+(?!\d)|\d+)"
 _NUMBER = re.compile(r"(?<![A-Za-z0-9_^.\\])(?:(" + _INTEGER + r"(?:\.\d+)?)\s*(?:\\times|\u00d7|\\cdot)\s*10\s*\^\s*\{?\s*([-\u2212+]?\d+)\s*\}?"
                      r"|(" + _INTEGER + r"(?:\.\d+)?)(?:[eE]([-+]?\d+))?)(?![0-9])")
-# a command directly before a number (\sim20) would hide its first digits; the sign of a power of ten stays
-_COMMAND = re.compile(r"\\(?!(?:times|cdot)\s*10\s*\^)[A-Za-z]+(?=\d)")
+# a command directly before a number (\sim20) would hide its first digits; the sign of a power of ten stays,
+# and so do \frac12 (one half) and \sqrt13, whose arguments are single digits
+_COMMAND = re.compile(r"\\(?!(?:times|cdot)\s*10\s*\^|[cdt]?frac\d|sqrt\d)[A-Za-z]+(?=\d)")
 _PM_VALUE = re.compile(_PM + r"\s*\{?\s*(" + _INTEGER + r"(?:\.\d+)?)")
 
 

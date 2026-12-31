@@ -44,7 +44,7 @@ class ReadingNumbers(unittest.TestCase):
 
     def test_a_number_directly_after_a_command(self):
         for text, expected in ((r"$\sim20,062$", [20062]), (r"$\approx20{,}062$", [20062]), (r"$5\pm1,200$", [5, 1200]),
-                               (r"$2\times10^{3}$", [2000]), (r"$3\times20,062$", [3, 20062])):
+                               (r"$2\times10^{3}$", [2000]), (r"$3\times20,062$", [3, 20062]), (r"$\tfrac12$", []), (r"$\sqrt13$", [])):
             with self.subTest(text=text):
                 self.assertEqual(values(text), [Decimal(v) for v in expected])
         self.assertEqual([n["pos"] for n in S._numbers(r"$\sim20,062$")], [5])
