@@ -1,0 +1,185 @@
+% Skeleton of a technical report. The rules are in ../../references/technical-reports.md.
+%
+% Replace all text, write the summary last, and leave no bracketed marker in the delivered report.
+% Sections may be merged or renamed. Lines starting with %W are for a report on a whole piece of
+% work: remove the prefix "%W " there, delete these lines otherwise.
+
+\documentclass[11pt]{article}
+% Chinese: use the next line instead of the one above, compile with XeLaTeX and write Chinese directly.
+% Fonts: ../../references/latex-venue-setup.md, "Chinese typesetting". The default font may lack Traditional characters;
+% each one it lacks is only a "Missing character" line in the log.
+% \documentclass[11pt]{ctexart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\setlength{\belowcaptionskip}{6pt}
+
+\title{Title Names the Subject and the Outcome}
+\author{Author}
+\date{[VALUE NEEDED: date of the report]}
+
+\begin{document}
+
+\maketitle
+
+\section{Summary}
+\label{sec:summary}
+
+The answer the reader can act on: [VALUE NEEDED: main result with uncertainty and unit]. The limit that could
+overturn it, and the decision needed, from whom.
+
+%W How far each answer can be trusted and under which assumption, and the checks that failed.
+
+\section{Question and scope}
+\label{sec:scope}
+
+What was asked, what is covered and what is not, and the sources used [CITATION NEEDED: source of the data or theory].
+
+%W The report covers the work up to [VALUE NEEDED: date or commit]. How the topics depend on each other.
+
+% Only if several results use them.
+\section{Shared inputs and method}
+\label{sec:shared}
+
+Symbols, units, common assumptions and common steps. Input values are in Table~\ref{tab:inputs}.
+
+% One section per main result, most important first; in a whole-work report one per topic, starting with its conclusion.
+% The seven items are a checklist, not headings: merge or reorder them, and keep each label with its content.
+% The next result uses item:r2:question and so on.
+\section{First main result}
+\label{sec:r1}
+
+\label{item:r1:question}
+The question this result answers.
+\label{item:r1:inputs}
+Its inputs and assumptions, with values: $a$ is [VALUE NEEDED: input with unit].
+
+\label{item:r1:method}
+The steps, equations and settings, so that the reader can repeat them:
+\begin{equation}
+  y = f(a) .
+  \label{eq:r1}
+\end{equation}
+
+\label{item:r1:reasoning}
+Why each step follows, and why the method holds here [WARRANT NEEDED: reason the assumptions are fulfilled].
+
+\label{item:r1:intermediate}
+The values between input and result: [VALUE NEEDED: intermediate value].
+\label{item:r1:checks}
+Table~\ref{tab:r1-checks} lists what was checked and what was not.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Checks of the first main result.}
+  \label{tab:r1-checks}
+  \begin{tabular}{lll}
+    \toprule
+    Check & Needed to repeat it & Outcome \\
+    \midrule
+    Second method & inputs, settings & {[VALUE NEEDED: outcome]} \\
+    Check that was not made & what is missing & not done \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\label{item:r1:result}
+The result, [VALUE NEEDED: result with uncertainty and unit], its range of validity, and what follows from it.
+
+\section{The results together, open points and next steps}
+\label{sec:together}
+
+What the results mean together, and which assumptions, limits and uncertainties pass from one to another.
+
+%W \subsection{What was corrected}
+%W \label{sec:corrected}
+%W
+%W Earlier results or statements that no longer hold, what replaced them, why, and what was overlooked
+%W (Table~\ref{tab:replaced}).
+%W
+%W \subsection{What is not done}
+%W \label{sec:open}
+%W
+What is unverified or not done, what is needed for it, and the most useful next step.
+
+\appendix
+
+\section{Input values}
+\label{app:inputs}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Input values, per bin, unit or option.}
+  \label{tab:inputs}
+  \begin{tabular}{lll}
+    \toprule
+    Quantity & Value & Source \\
+    \midrule
+    $a$ & {[VALUE NEEDED: input with unit]} & {[CITATION NEEDED: source of the input]} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%W \section{Checks and variants}
+%W \label{app:variants}
+%W
+%W \begin{table}[htbp]
+%W   \centering
+%W   \caption{All computed variants of the main results.}
+%W   \label{tab:variants}
+%W   \begin{tabular}{lll}
+%W     \toprule
+%W     Variant or check & What was changed & Outcome \\
+%W     \midrule
+%W     Variant 1 & setting & {[VALUE NEEDED: outcome]} \\
+%W     \bottomrule
+%W   \end{tabular}
+%W \end{table}
+%W
+%W \section{Long derivations}
+%W \label{app:derivations}
+%W
+%W Steps that the main text only quotes.
+%W
+%W \section{Requests and replaced values}
+%W \label{app:requests}
+%W
+%W \begin{table}[htbp]
+%W   \centering
+%W   \caption{Requests.}
+%W   \label{tab:requests}
+%W   \begin{tabular}{lll}
+%W     \toprule
+%W     Request & Status (done, partly, not done) & Where answered \\
+%W     \midrule
+%W     Request 1 & done & Section~\ref{sec:r1} \\
+%W     \bottomrule
+%W   \end{tabular}
+%W \end{table}
+%W
+%W \begin{table}[htbp]
+%W   \centering
+%W   \caption{Replaced values.}
+%W   \label{tab:replaced}
+%W   \begin{tabular}{llll}
+%W     \toprule
+%W     Quantity & Earlier value & Value now & Reason \\
+%W     \midrule
+%W     $y$ & {[VALUE NEEDED: earlier value]} & {[VALUE NEEDED: value now]} & reason \\
+%W     \bottomrule
+%W   \end{tabular}
+%W \end{table}
+%W
+%W \section{Files}
+%W \label{app:files}
+%W
+%W The delivered files, how to run them, and which are obsolete.
+
+% With citations, put the entries in references.bib and use:
+% \bibliographystyle{unsrturl}
+% \bibliography{references}
+
+\end{document}
