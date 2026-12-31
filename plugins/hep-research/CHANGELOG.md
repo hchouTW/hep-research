@@ -46,7 +46,7 @@ Software checks establish contract consistency only, not physical validity.
 - sci-fix BDT-LABEL-SPELLING (S1, advisory SFA-2026-224; affected since 0.14.0): `train_bdt.py` compares labels that are numbers by value. Signal written in another way than `signal_label` (01 beside 1, -0.0 beside 0 with `signal_label` 0, 1 with `signal_label` 1.0)
   counted as background, with status `ok` and no warning. **Changed results**: those tables, with the same size of effect. 1 beside 1.0 with `signal_label` 1 was right.
 - Evidence for a correction of 0.99.2: ledger entry BDT-ROOT-ENTRIES-BEYOND-TREE (S1) and advisory SFA-2026-216 for `train_bdt.py` of 0.99.1, which could train on entries that the branches
-  of a ROOT file hold beyond the tree. The correction itself is in 0.99.2. A run of 0.99.1 is affected if `scores.csv` has more rows than the tree has entries.
+  of a ROOT file hold beyond the tree. The correction itself is in 0.99.2 and 0.100.0; 0.100.0 came without this record, which was not signed then. A run of 0.99.1 is affected if `scores.csv` has more rows than the tree has entries.
 - hep-ml: `train_bdt.py` warns when a ROOT tree has more entries than its needed branches, all of one length, and gives both numbers. The rows that exist are used, as before. Entries beyond those of the tree are not read;
   needed branches that then differ in length are refused (BDT-LATE-ROOT-BRANCH).
 <!-- HEP-ML-STRENGTHENING begin -->
@@ -54,7 +54,7 @@ Software checks establish contract consistency only, not physical validity.
   `classifier_critical_auc`. Verdicts and numbers do not change.
 - hep-ml: ten new scripts, a worked example on detector pulses, one new page on it, one on searches, one on the training of OmniFold, and more functions in the trainers. Every check ran on
   synthetic samples; no result is a physics validation. What was checked, what was not met and what was not run stands in
-  [VALIDATION.md](VALIDATION.md), HEP-ML-STRENGTHENING. What a user of 0.99.2 gets differently is in the list "Changes of behavior" below.
+  [VALIDATION.md](VALIDATION.md), HEP-ML-STRENGTHENING. What a user of 0.100.0 gets differently is in the list "Changes of behavior" below.
 - hep-ml, new `scripts/apply_bdt.py` scores data, further backgrounds or variations with the fold models of a `train_bdt.py` run, each event by the
   model of its own fold, with the fold rule, key forms and salt that the run recorded. The output is a CSV file and a record beside it, the input of `score_systematics.py`.
   - A training event that would get another fold than in training, found by event key or id, is refused. Key, group and id names that are numbers are compared by
@@ -176,7 +176,7 @@ Software checks establish contract consistency only, not physical validity.
   the answer. Graded offline only: **no model has answered them yet**.
 - CI: the required PyTorch and BDT jobs also install pyarrow, uproot and awkward, so their tests on Parquet and ROOT files run there; the BDT job has pyhf too. The time limits are 60 and 90 minutes.
 - CI: the long jobs run in parts, and `tests/tools/test_ci_time_budget.py` fails when a part is expected to need more than 30 minutes on a slow runner, computed from `tools/module_timings.json`.
-- hep-ml, **Changes of behavior for users of 0.99.2**. In addition, the scientific fixes above, NETWORK-SCORING-PRECISION to BDT-LABEL-SPELLING, change
+- hep-ml, **Changes of behavior for users of 0.100.0**, whose hep-ml scripts are those of 0.99.2. In addition, the scientific fixes above, NETWORK-SCORING-PRECISION to BDT-LABEL-SPELLING, change
   results. For users of a release before 0.98.0 the fixes of `train_bdt.py`, `domain_shift_report.py` and `compare_model_runs.py` listed under 0.98.0 do so too.
   - `scripts/train_bdt.py`, other numbers:
     - with more than 20,000 events `importance.tree_shap_mean_abs` comes from a random subsample of 20,000 events, with its error; `"importance_events": "all"` gives the former values.
@@ -187,7 +187,7 @@ Software checks establish contract consistency only, not physical validity.
   - `scripts/train_bdt.py`, **refused now** (exit 2), taken before:
     - `missing_values` that is a list with entries or a text: it was ignored, so the sentinels were used as numbers (BDT-MARKER-LIST-IGNORED).
     - a CSV row with more or fewer cells than the header (empty cells after the last column are taken when every row has the same number), and a quote that is not closed in its line.
-    - a needed column whose name the table has twice; a needed `.npz` column longer than the label column (when label, weight and event number were all short, 0.99.2 and earlier joined them with the features of other events without a message: BDT-LATE-ROOT-BRANCH); a null in the label, the id, a key or the mass.
+    - a needed column whose name the table has twice; a needed `.npz` column longer than the label column (when label, weight and event number were all short, 0.100.0 and earlier joined them with the features of other events without a message: BDT-LATE-ROOT-BRANCH); a null in the label, the id, a key or the mass.
     - the name of a ROOT leaf that several split branches have: write `vec/pt`. A Parquet folder in which a part lacks the label, the id or a key.
     - a Parquet folder whose parts store a needed column in different types, when the conversion to the type of the first part can change values (the text 04 to 4, double to single precision, integers of 16 bits or
       more to half precision); wider types stay allowed (BDT-PARQUET-PART-TYPES). A folder with a link to a file that does not exist: its events were missing without a message.
@@ -231,6 +231,24 @@ Software checks establish contract consistency only, not physical validity.
   - `scripts/make_grouped_splits.py`: a CSV file that the shared reader refuses (such as blank lines) gives a warning, and is refused with a new option. Manifests of old calls hold the record `assignment` now (mode, seed, fractions, group columns, case rule); the rest is byte-identical.
   - `assets/training_data.py`: particle masks of the integers 0 and 1 are taken, other values are refused; `--negative-weights resample` of the network trainer warns when events keep a negative weight.
 <!-- HEP-ML-STRENGTHENING end -->
+
+## 0.100.0 (2026-12-31)
+
+Minor release: technical reports. The new pages are guidance and were not evaluated: no comparison shows that reports written with them are better than reports written without
+them. Contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+- hep-authoring: new page `references/technical-reports.md`, rules for technical reports on single results and on a whole piece of work: what every main
+  result needs, questions by type of result, structure, questions for a new reader.
+- hep-authoring: `assets/paper/technical-report-skeleton.tex`, a LaTeX skeleton for technical reports, with commented parts for a report on a whole piece of
+  work and for Chinese (`ctex`, XeLaTeX; for Traditional Chinese the font `bsmi00lp.ttf`).
+- hep-authoring: worked example of a technical report in `examples/technical-report/`, with the script `report_numbers.py` that computes its numbers.
+- hep-authoring: shorter labels in the Resources table of `SKILL.md`; no link or rule was dropped. The papers guide lost two introductory
+  sentences.
+- hep-computing: new page `references/work-notes.md`, an append-only JSON Lines format for notes on long work (requests, methods, results, decisions,
+  failures, changes, checks), from which a report can be written later.
+- hep-authoring: `check_manuscript.py --structure` reads numbers with thousands separators (`20,062`, `20{,}062`, `20\,062`, thin spaces) as one number.
+  Before, 20,062 was read as 20 and 62: a number of the abstract or conclusions could be reported as missing in the body, or a missing one overlooked.
+  Numbers directly after a LaTeX command (`\pm0.31`, `\sim142`) are now checked too, so an unchanged manuscript can get new findings.
 
 ## 0.99.2 (2026-12-30)
 

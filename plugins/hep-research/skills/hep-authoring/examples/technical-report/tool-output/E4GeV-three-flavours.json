@@ -1,0 +1,52 @@
+{
+ "status": "ok",
+ "status_label": "unvalidated",
+ "inputs": {
+  "theta12": 33.68,
+  "theta13": 8.56,
+  "theta23": 43.3,
+  "delta_cp": 212.0,
+  "dm21": 7.49e-05,
+  "dm31": 0.002513,
+  "baseline_km": 1300.0,
+  "energy_gev": 4.0,
+  "vacuum": true,
+  "density_g_cm3": null,
+  "ye": null,
+  "antineutrino": false,
+  "angle_unit": "deg"
+ },
+ "defaults_used": [
+  "angle_unit",
+  "status"
+ ],
+ "label": "[General method]",
+ "conventions": {
+  "pmns": "PDG parametrization, Review of Particle Physics 2026, Eq. (14.34): U = R23 U13(delta_CP) R12, U_e3 = s13 exp(-i delta_CP); Majorana phases do not enter",
+  "units": "angles in degrees; dm^2 in eV^2; L in km; E in GeV",
+  "L_over_E": 325.0,
+  "phase_factor": 1.266932679039099,
+  "neutrino": "neutrino",
+  "density": "vacuum",
+  "mass_ordering": "normal (dm31 > 0)",
+  "constants": "G_F, N_A and hbar c from core/constants (CODATA 2022)"
+ },
+ "probabilities": {
+  "e": {
+   "e": 0.9359088458152588,
+   "mu": 0.02384240446708298,
+   "tau": 0.04024874971765964
+  },
+  "mu": {
+   "e": 0.030198854119980304,
+   "mu": 0.2871113341962941,
+   "tau": 0.6826898116837258
+  },
+  "tau": {
+   "e": 0.033892300064762314,
+   "mu": 0.6890462613366233,
+   "tau": 0.27706143859861504
+  }
+ },
+ "unitarity": 1.5543122344752192e-15
+}

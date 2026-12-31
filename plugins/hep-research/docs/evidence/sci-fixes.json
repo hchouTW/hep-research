@@ -42178,7 +42178,7 @@
     "the finite domain is one small tree with six flat branches of 40 entries; branches of arrays or split objects were not trained on",
     "only XGBoost was run; the reader is the same for the scikit-learn backend"
    ],
-   "note": "Introduced with 0.99.1 (87588e5ae), which read each branch by itself so that stored formulas are not evaluated; releases before it read as many entries as the tree has. The fix shipped in 0.99.2, this entry was written after that release. train_bdt.py has another reader since then (assets/table_reader.py, assets/bdt_inputs.py); the tests go through main() of the script and hold for it, too. A run in which only some of label, weight, event number and mass held further entries stopped and gave no number. VALIDATION BDT-ROOT-ENTRIES-BEYOND-TREE. Advisory SFA-2026-216.",
+   "note": "Introduced with 0.99.1 (87588e5ae), which read each branch by itself so that stored formulas are not evaluated; releases before it read as many entries as the tree has. The fix shipped in 0.99.2, this entry was written after that release. 0.100.0 has the fix, too, but was released without this entry and its advisory, which were not signed then, by a recorded decision of the maintainer (docs/dev/technical-reports/approvals.md). train_bdt.py has another reader since then (assets/table_reader.py, assets/bdt_inputs.py); the tests go through main() of the script and hold for it, too. A run in which only some of label, weight, event number and mass held further entries stopped and gave no number. VALIDATION BDT-ROOT-ENTRIES-BEYOND-TREE. Advisory SFA-2026-216.",
    "independence": [
     {
      "kind": "independent-implementation",
@@ -42369,7 +42369,7 @@
     "device and PyTorch build of the training are not compared at inference; in fp32 they change scores in the last digits, which moves only events that lie on a cut to that accuracy",
     "a checkpoint of an earlier version is scored in its training precision, so that its recorded cuts fit; cuts that a user fixed on the fp32 scores of an earlier inference.py need --precision fp32, which the warning says"
    ],
-   "note": "Present since the option bf16 exists (700402fa3, 0.6.17). Toy of 48,000 events with three Gaussian features, bf16: 1,385 distinct scores among 12,000 test events; at the recorded cuts the signal efficiency was 0.2970, 0.5003 and 0.6982 in the summary and 0.2948, 0.4978 and 0.6970 with inference.py. A run in fp32 writes byte-identical score files, weights and training log before and after the fix. Runs in bf16 or fp16 can select another epoch, because the validation is in fp32 too. The two tests with the new option or the new record are not listed as evidence: on the parent they end in an error. VALIDATION NETWORK-SCORING-PRECISION. Advisory SFA-2026-213. test_every_cut_passes_the_same_events compares the two files with each other and counts as an invariant only.",
+   "note": "Present since the option bf16 exists (700402fa3, 0.6.17). Toy of 48,000 events with three Gaussian features, bf16: 1,385 distinct scores among 12,000 test events; at the recorded cuts the signal efficiency was 0.2970, 0.5003 and 0.6982 in the summary and 0.2948, 0.4978 and 0.6970 with inference.py. A run in fp32 writes byte-identical score files, weights and training log before and after the fix. Runs in bf16 or fp16 can select another epoch, because the validation is in fp32 too. The two tests with the new option or the new record are not listed as evidence: on the parent they end in an error. VALIDATION NETWORK-SCORING-PRECISION. Advisory SFA-2026-213. test_every_cut_passes_the_same_events compares the two files with each other and counts as an invariant only. Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
    "independence": [
     {
      "kind": "independent-implementation",
@@ -42547,7 +42547,7 @@
     "spellings outside the rule of the split tools (01, +1, 1e6 for 1) still count as other ids; the warning about ids that the manifest does not list says so",
     "without the record assignment, ids that differ only in case are one id unless the manifest itself lists such a pair; a manifest of an earlier version made with case and without such a pair then takes another spelling of an id for the same event"
    ],
-   "note": "Present since the option exists (3398e5c32, 0.14.0). Before the fix there was a warning about ids that the manifest does not list, which spoke of an incomplete manifest. The other callers of canonical_key are unchanged; the function itself is not changed. VALIDATION EXTERNAL-SCORES-ID-SPELLING. Advisory SFA-2026-214. The follow-up keeps ids apart that differ in case only: the first form of the fix merged them for manifests without a case rule, which refused honest scores. make_grouped_splits.py writes the case rule in every mode since then (test_ids_that_differ_in_case_only, a regression test without a parent record).",
+   "note": "Present since the option exists (3398e5c32, 0.14.0). Before the fix there was a warning about ids that the manifest does not list, which spoke of an incomplete manifest. The other callers of canonical_key are unchanged; the function itself is not changed. VALIDATION EXTERNAL-SCORES-ID-SPELLING. Advisory SFA-2026-214. The follow-up keeps ids apart that differ in case only: the first form of the fix merged them for manifests without a case rule, which refused honest scores. make_grouped_splits.py writes the case rule in every mode since then (test_ids_that_differ_in_case_only, a regression test without a parent record). Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
    "independence": [
     {
      "kind": "exhaustive",
@@ -42666,7 +42666,7 @@
     "the ONNX and TMVA files were not evaluated: the packages were not installed; stand-ins show that the converters are given the shortened model",
     "the finite domain is one small model with 12 rounds and 30 inputs"
    ],
-   "note": "Present since the script exists (3398e5c32, 0.14.0). Only models with early_stopping_rounds are affected; the model files of the run, scores.csv, metrics and apply_bdt.py were right. A model without the attribute best_iteration is exported whole, as before. The invariant (an export exported again is byte-identical) reads the new output field and is an error on the parent. VALIDATION BDT-EXPORT-ROUNDS-AFTER-BEST. Advisory SFA-2026-215.",
+   "note": "Present since the script exists (3398e5c32, 0.14.0). Only models with early_stopping_rounds are affected; the model files of the run, scores.csv, metrics and apply_bdt.py were right. A model without the attribute best_iteration is exported whole, as before. The invariant (an export exported again is byte-identical) reads the new output field and is an error on the parent. VALIDATION BDT-EXPORT-ROUNDS-AFTER-BEST. Advisory SFA-2026-215. Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
    "independence": [
     {
      "kind": "exhaustive",
@@ -42891,7 +42891,7 @@
     "a constant is recognized by values that differ by less than 1e-12 of its size; one stored in mixed precision differs by more and counts as a feature that varies",
     "one extreme training value hides a feature, as before; a warning names it when it makes more than 99% of the variance, several such values are not named"
    ],
-   "note": "Present in the script since 2f919b667 (0.6.17), in the trainer and inference.py since 7011baaf8 (0.10.0), which took the method over from the script with ML-DOMAIN. For features of similar spread the verdicts are those of 0.99.1 and the distances agree within 1e-9 (test_features_of_similar_spread_keep_their_distances, passes on the parent). The tests of old records and of the new warnings call a new method and are errors on the parent; they are no evidence here. bdt_records.fit_domain_model (domain models of train_bdt.py) has axes of its own and was right. VALIDATION SURROGATE-DOMAIN-UNITS. Advisory SFA-2026-217.",
+   "note": "Present in the script since 2f919b667 (0.6.17), in the trainer and inference.py since 7011baaf8 (0.10.0), which took the method over from the script with ML-DOMAIN. For features of similar spread the verdicts are those of 0.99.1 and the distances agree within 1e-9 (test_features_of_similar_spread_keep_their_distances, passes on the parent). The tests of old records and of the new warnings call a new method and are errors on the parent; they are no evidence here. bdt_records.fit_domain_model (domain models of train_bdt.py) has axes of its own and was right. VALIDATION SURROGATE-DOMAIN-UNITS. Advisory SFA-2026-217. Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
    "independence": [
     {
      "kind": "independent-implementation",
@@ -43120,7 +43120,7 @@
    "discrimination": "D3",
    "negative_control_emulates_pre_fix": true,
    "gaps": [],
-   "note": "Present since the script exists (351029c0b, 0.3.0). Verdict, interval, p-value and the other fields did not use this number. The direction higher is better is the negative control: its values are unchanged. VALIDATION BEST-OF-N-LOWER-IS-BETTER. Advisory SFA-2026-218.",
+   "note": "Present since the script exists (351029c0b, 0.3.0). Verdict, interval, p-value and the other fields did not use this number. The direction higher is better is the negative control: its values are unchanged. VALIDATION BEST-OF-N-LOWER-IS-BETTER. Advisory SFA-2026-218. Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
    "independence": [
     {
      "kind": "exhaustive",
@@ -43258,7 +43258,7 @@
    "discrimination": "D3",
    "negative_control_emulates_pre_fix": true,
    "gaps": [],
-   "note": "Present since fd637dcc8 (0.10.0), the fix ML-SMALL-C10, which brought this quantile. Reached with one degree of freedom (two pairs) and a level above 0.99936, with two (three pairs) above 0.999999, with three above 0.9999999978 and with four above 0.999999999994, and with fractional degrees of freedom between them in an unpaired comparison. Inside the old range a tail below 1e-7 changes the last digits: by at most 1.1e-5 of the value on a grid of 1 to 60 degrees of freedom and tails down to 1.05e-12. On a grid of 11,182 quantiles inside the old range and with tails above 1e-7 the values are the same bit by bit (15 degrees of freedom from 1 to 10,000). VALIDATION STUDENT-T-QUANTILE-RANGE. Advisory SFA-2026-221.",
+   "note": "Present since fd637dcc8 (0.10.0), the fix ML-SMALL-C10, which brought this quantile. Reached with one degree of freedom (two pairs) and a level above 0.99936, with two (three pairs) above 0.999999, with three above 0.9999999978 and with four above 0.999999999994, and with fractional degrees of freedom between them in an unpaired comparison. Inside the old range a tail below 1e-7 changes the last digits: by at most 1.1e-5 of the value on a grid of 1 to 60 degrees of freedom and tails down to 1.05e-12. On a grid of 11,182 quantiles inside the old range and with tails above 1e-7 the values are the same bit by bit (15 degrees of freedom from 1 to 10,000). VALIDATION STUDENT-T-QUANTILE-RANGE. Advisory SFA-2026-221. Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
    "independence": [
     {
      "kind": "independent-implementation",
@@ -43446,7 +43446,7 @@
    "gaps": [
     "the xgboost backend only; the reading is the same for scikit-learn"
    ],
-   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1. Markers that single precision holds exactly (-999, -1) and double columns were right. The follow-up moved the rule into the shared reader. VALIDATION and this entry were added after the fix. VALIDATION BDT-MARKER-SINGLE-PRECISION. Advisory SFA-2026-219.",
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1. Markers that single precision holds exactly (-999, -1) and double columns were right. The follow-up moved the rule into the shared reader. VALIDATION and this entry were added after the fix. VALIDATION BDT-MARKER-SINGLE-PRECISION. Advisory SFA-2026-219. Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
    "independence": [
     {
      "kind": "exhaustive",
@@ -43584,7 +43584,7 @@
    "gaps": [
     "an empty list and an empty text are still taken: they declare no marker"
    ],
-   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1 for a list and a text. A number, true or false ended with a traceback there. VALIDATION BDT-MARKER-LIST-IGNORED. Advisory SFA-2026-219.",
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1 for a list and a text. A number, true or false ended with a traceback there. VALIDATION BDT-MARKER-LIST-IGNORED. Advisory SFA-2026-219. Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
    "independence": [
     {
      "kind": "exhaustive",
@@ -43713,7 +43713,7 @@
     "the oracles need pyarrow too, which the vocabulary of requires does not know; the required bdt-backend job installs it",
     "double to single precision is refused although it changes no score with xgboost, which uses single precision itself"
    ],
-   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1: with a first part in half precision, a feature near 1000 and a separation of 0.2, the AUC went from 0.997 to 0.560 with status ok. The follow-up covers integers beside half precision. VALIDATION BDT-PARQUET-PART-TYPES. Advisory SFA-2026-220.",
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1: with a first part in half precision, a feature near 1000 and a separation of 0.2, the AUC went from 0.997 to 0.560 with status ok. The follow-up covers integers beside half precision. VALIDATION BDT-PARQUET-PART-TYPES. Advisory SFA-2026-220. Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
    "independence": [
     {
      "kind": "exhaustive",
@@ -43863,7 +43863,7 @@
     "the fix commit ended with a traceback for these files; the message that names the branch came with the follow-up",
     "a branch that was created late and then filled alone up to the length of the others cannot be recognized: the file holds nothing that tells it from one filled afterwards for all events, and ROOT gives the same values"
    ],
-   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.98.0, 0.99.0, 0.99.1 and on the code of 0.99.2 (a0ab6105d), which does not have the repair. The scores were those of a table with the features of events 0 to 19 and the targets of events 40 to 59. Up to 0.97.0 a late label and a late weight were enough: the event numbers of the first events were taken then; from 0.98.0 on a key column of another length is refused. A .npz file whose label, weight and event number are shorter than a feature was joined in the same way, without a message (0.14.0, 0.97.0, 0.98.0, 0.99.1, 0.99.2; event number of full length too up to 0.97.0), and the same check refuses it. The shared table reader of the fix refuses the lengths. VALIDATION and this entry were added after the fix. VALIDATION BDT-LATE-ROOT-BRANCH. Advisory SFA-2026-222. When all needed branches are equally short their rows belong together: such a run is right and stays allowed; the trainer warns now that the tree has more entries.",
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.98.0, 0.99.0, 0.99.1 and on the code of 0.99.2 (a0ab6105d), which does not have the repair. The scores were those of a table with the features of events 0 to 19 and the targets of events 40 to 59. Up to 0.97.0 a late label and a late weight were enough: the event numbers of the first events were taken then; from 0.98.0 on a key column of another length is refused. A .npz file whose label, weight and event number are shorter than a feature was joined in the same way, without a message (0.14.0, 0.97.0, 0.98.0, 0.99.1, 0.99.2; event number of full length too up to 0.97.0), and the same check refuses it. The shared table reader of the fix refuses the lengths. VALIDATION and this entry were added after the fix. VALIDATION BDT-LATE-ROOT-BRANCH. Advisory SFA-2026-222. When all needed branches are equally short their rows belong together: such a run is right and stays allowed; the trainer warns now that the tree has more entries. Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
    "independence": [
     {
      "kind": "exhaustive",
@@ -44005,7 +44005,7 @@
     "whether an event without a class is a valid input is a matter of definition; the maintainer decided on 2026-12-31 that the silent use as background gets an entry",
     "a null in a Parquet file was background in the releases too, but an earlier commit of the same work (b1670f20e, follow-up 78cf68646) refuses it, so the evidence tests hold no such file; it was seen on exports of the releases"
    ],
-   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.50.0, 0.97.0, 0.98.0, 0.99.0, 0.99.1 and 0.99.2. With 30% of the signal labels empty (4,000 events, one useful feature) the AUC was 0.770 instead of 0.863. A NaN in a .npz, Parquet or ROOT file and a null in a Parquet file did the same (ROOT: seen on 0.14.0 and 0.99.2). The search tool had the same fault, but no release has it. A regression was not affected. VALIDATION and this entry were added after the fix. VALIDATION BDT-EMPTY-LABEL. Advisory SFA-2026-223.",
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.50.0, 0.97.0, 0.98.0, 0.99.0, 0.99.1 and 0.99.2. With 30% of the signal labels empty (4,000 events, one useful feature) the AUC was 0.770 instead of 0.863. A NaN in a .npz, Parquet or ROOT file and a null in a Parquet file did the same (ROOT: seen on 0.14.0 and 0.99.2). The search tool had the same fault, but no release has it. A regression was not affected. VALIDATION and this entry were added after the fix. VALIDATION BDT-EMPTY-LABEL. Advisory SFA-2026-223. Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
    "independence": [
     {
      "kind": "exhaustive",
@@ -44136,7 +44136,7 @@
     "texts that are no numbers are compared as they are written; Sig beside sig stays background, with a warning",
     "codes that are meant as different classes but are one number, such as 01 and 1, are joined now; only the warning tells"
    ],
-   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.50.0, 0.97.0, 0.98.0, 0.99.0, 0.99.1 and 0.99.2. 1 beside 1.0 was right for signal_label 1 or \"1\", but not for signal_label 1.0, where every 1 counted as background. With 30% of the signal written as 01 (4,000 events, one useful feature) the AUC was 0.770 instead of 0.863. A column of floating-point numbers with -0.0 and signal_label 0 did the same. When no label had one of the two texts, the run was refused. The search tool compared by value already and is in no release. VALIDATION and this entry were added after the fix. VALIDATION BDT-LABEL-SPELLING. Advisory SFA-2026-224.",
+   "note": "Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.50.0, 0.97.0, 0.98.0, 0.99.0, 0.99.1 and 0.99.2. 1 beside 1.0 was right for signal_label 1 or \"1\", but not for signal_label 1.0, where every 1 counted as background. With 30% of the signal written as 01 (4,000 events, one useful feature) the AUC was 0.770 instead of 0.863. A column of floating-point numbers with -0.0 and signal_label 0 did the same. When no label had one of the two texts, the run was refused. The search tool compared by value already and is in no release. VALIDATION and this entry were added after the fix. VALIDATION BDT-LABEL-SPELLING. Advisory SFA-2026-224. Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.",
    "independence": [
     {
      "kind": "exhaustive",

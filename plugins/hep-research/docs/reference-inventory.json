@@ -4,8 +4,8 @@
  "threshold": 0.08,
  "by_skill": {
   "hep-authoring": {
-   "references": 51,
-   "bytes": 415200,
+   "references": 52,
+   "bytes": 429328,
    "uncited": 0
   },
   "hep-citations": {
@@ -14,8 +14,8 @@
    "uncited": 0
   },
   "hep-computing": {
-   "references": 41,
-   "bytes": 406320,
+   "references": 42,
+   "bytes": 410975,
    "uncited": 0
   },
   "hep-detector": {
@@ -68,8 +68,8 @@
   {
    "path": "skills/hep-authoring/references/academic-papers-guide.md",
    "owner": "hep-authoring",
-   "bytes": 13820,
-   "lines": 177,
+   "bytes": 13630,
+   "lines": 176,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-authoring/README.md",
@@ -438,6 +438,7 @@
     "skills/hep-authoring/README.md",
     "skills/hep-authoring/SKILL.md",
     "skills/hep-authoring/references/reviewer-style-assessment.md",
+    "skills/hep-authoring/references/technical-reports.md",
     "skills/hep-detector/references/system-design-workflow.md",
     "skills/hep-review/references/support-matrix.md",
     "tests/skills/hep_authoring/test_manuscript_review_route.py",
@@ -492,6 +493,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-authoring/references/scientific-style.md",
     "skills/hep-authoring/references/submission-and-peer-review.md",
+    "skills/hep-authoring/references/technical-reports.md",
     "tests/skills/hep_authoring/test_paper_blueprints.py",
     "tests/skills/hep_authoring/test_venues_and_sources_com4.py"
    ],
@@ -657,6 +659,7 @@
     "skills/hep-authoring/references/paper-structure.md",
     "skills/hep-authoring/references/reviewer-style-assessment.md",
     "skills/hep-authoring/references/supplementary-material-planning.md",
+    "skills/hep-authoring/references/technical-reports.md",
     "skills/hep-authoring/scripts/check_paper_plan.py",
     "tests/skills/hep_authoring/test_manuscript_review_route.py",
     "tests/skills/hep_authoring/test_paper_plan.py"
@@ -889,6 +892,7 @@
     "skills/hep-authoring/references/papers-review-modes-and-reference-index.md",
     "skills/hep-authoring/references/reviewer-style-assessment.md",
     "skills/hep-authoring/references/statistics-and-ml-papers.md",
+    "skills/hep-authoring/references/technical-reports.md",
     "skills/hep-citations/references/reading-papers.md",
     "skills/hep-review/references/domains/manuscript.md",
     "skills/hep-statistics/references/statistical-inference-for-physics.md",
@@ -962,6 +966,19 @@
    ],
    "cited_by_other_skills": [],
    "last_commit": "0ae364d55 2026-12-08"
+  },
+  {
+   "path": "skills/hep-authoring/references/technical-reports.md",
+   "owner": "hep-authoring",
+   "bytes": 14318,
+   "lines": 191,
+   "linked_from_skill_md": true,
+   "cited_by": [
+    "skills/hep-authoring/README.md",
+    "skills/hep-authoring/SKILL.md"
+   ],
+   "cited_by_other_skills": [],
+   "last_commit": "untracked"
   },
   {
    "path": "skills/hep-authoring/references/thesis-by-publication-assembly.md",
@@ -1302,13 +1319,14 @@
   {
    "path": "skills/hep-computing/references/analysis-workflows.md",
    "owner": "hep-computing",
-   "bytes": 9133,
-   "lines": 104,
+   "bytes": 9291,
+   "lines": 106,
    "linked_from_skill_md": true,
    "cited_by": [
     "skills/hep-computing/SKILL.md",
     "skills/hep-computing/references/preservation-checklist.md",
     "skills/hep-computing/references/sensor-and-gas-simulation-operations.md",
+    "skills/hep-computing/references/work-notes.md",
     "skills/hep-computing/scripts/run_workflow.py",
     "tests/contracts/test_reconstruction_records.py",
     "tests/skills/hep_computing/test_workflow_c6.py",
@@ -1710,6 +1728,7 @@
    "linked_from_skill_md": false,
    "cited_by": [
     "skills/hep-computing/references/analysis-workflows.md",
+    "skills/hep-computing/references/work-notes.md",
     "skills/hep-computing/scripts/control_layer_support/__init__.py",
     "skills/hep-detector/references/reconstruction-method-contract.md",
     "skills/hep-detector/references/reconstruction-performance-and-truth-matching.md",
@@ -1985,18 +2004,36 @@
    "last_commit": "9257d7b5d 2026-10-15"
   },
   {
+   "path": "skills/hep-computing/references/work-notes.md",
+   "owner": "hep-computing",
+   "bytes": 4497,
+   "lines": 62,
+   "linked_from_skill_md": false,
+   "cited_by": [
+    "skills/hep-authoring/references/technical-reports.md",
+    "skills/hep-computing/references/analysis-workflows.md"
+   ],
+   "cited_by_other_skills": [
+    "hep-authoring"
+   ],
+   "last_commit": "untracked"
+  },
+  {
    "path": "skills/hep-detector/references/beam-test-measurements.md",
    "owner": "hep-detector",
    "bytes": 24571,
    "lines": 318,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-authoring/references/technical-reports.md",
     "skills/hep-detector/references/calibration-and-alignment.md",
     "skills/hep-detector/references/detector-simulation.md",
     "skills/hep-detector/references/hardware-qualification-and-stress-screening.md",
     "skills/hep-detector/scripts/beam_test_checks.py"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-authoring"
+   ],
    "last_commit": "eadcd460d 2026-12-26"
   },
   {
@@ -2952,10 +2989,13 @@
    "lines": 229,
    "linked_from_skill_md": false,
    "cited_by": [
+    "skills/hep-authoring/references/technical-reports.md",
     "skills/hep-detector/references/front-end-calibration.md",
     "skills/hep-detector/references/front-end-electronics-and-signal-processing.md"
    ],
-   "cited_by_other_skills": [],
+   "cited_by_other_skills": [
+    "hep-authoring"
+   ],
    "last_commit": "85a15ab58 2026-12-23"
   },
   {
@@ -7426,6 +7466,10 @@
    "skills/hep-detector/references/neutrino-astronomy.md",
    "skills/hep-detector/references/noble-liquid-neutrino-and-rare-event-detectors.md"
   ],
+  "note": [
+   "skills/hep-computing/references/host-notes.md",
+   "skills/hep-computing/references/work-notes.md"
+  ],
   "nuclear": [
    "skills/hep-theory/references/nuclear-cross-sections.md",
    "skills/hep-theory/references/nuclear-parton-effects.md",
@@ -7477,7 +7521,8 @@
   ],
   "report": [
    "skills/hep-authoring/references/code-review-report.md",
-   "skills/hep-authoring/references/preregistration-and-registered-reports.md"
+   "skills/hep-authoring/references/preregistration-and-registered-reports.md",
+   "skills/hep-authoring/references/technical-reports.md"
   ],
   "residual": [
    "skills/hep-detector/references/calibration-residual-propagation.md",

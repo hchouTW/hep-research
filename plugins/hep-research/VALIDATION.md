@@ -12663,9 +12663,61 @@ No committed output is regenerated.
 
 Passing checks show software consistency, not physical validity.
 
+## TECHNICAL-REPORTS (2026-12-31, Slurm cluster and login node)
+
+New guidance for technical reports (hep-authoring `references/technical-reports.md`, its LaTeX skeleton and worked example), the work-notes format
+(hep-computing `references/work-notes.md`), and one correction of `check_manuscript.py --structure`. Base: main `a0ab6105` (0.99.2).
+
+**The guidance was not evaluated.** The maintainer chose to finish without the comparison of reports written with and without it. What was seen:
+
+| Observation | Result |
+|---|---|
+| three reports written with 0.99.2 (full, summary, and after long work over two sessions; synthetic material), each judged by a reader who had only the report; 18 main results | method can be followed: 11 yes, 7 partly, 0 no; reasoning given: 7, 11, 0; number can be recomputed: 5, 13, 0. The serious fault that led to this work (reports without method or argument) did not show |
+| one report written with the new rules and skeleton (a derivation), read by an agent who had only the report | both requested numbers right; the reader obtained the right result for a second case that the report does not contain. One case, no comparison |
+
+| Check of the parts | Result |
+|---|---|
+| skeleton: pdfLaTeX, and XeLaTeX with `ctex` in Simplified and Traditional Chinese (`bsmi00lp.ttf`), single-topic and whole-work (`test_technical_report_skeleton`) | pass, no missing character |
+| worked example: its script reproduces the printed numbers (`test_technical_report_example`); five recorded outputs of hep-theory's `neutrino_oscillation.py` agree within 1e-12 | pass |
+| thousands separators in `check_manuscript.py --structure` (`test_structure_thousands_separators`; its cases failed before the correction) | pass |
+
+**Live routing run** (Claude Sonnet 5.5, CLI 2.1.358, the 45 hep-authoring cases, three passes per version, USD 21.10; margin fixed before the run: at most 5 points
+lower): strictly correct 127 of 135 (94.1 %) on 0.99.2 and 121 of 135 (89.6 %) on the branch, 4.4 points lower, so the margin is kept, narrowly. In every failed
+case a turn loaded no skill. First turns: 132 and 128 of 135; the names and descriptions of all nine skills, all that a session sees of a skill before it loads one,
+are identical in both versions, so this part is not an effect of the change. Later turns: 4 and 2 of 9; here an effect cannot be excluded. A sign-flip test
+over the cases gives p = 0.16. Scored summaries: `evals/routing/results/technical-reports-20261231-*` (source repository only).
+
+Not checked: whether a request for a technical report reaches hep-authoring (no such case in `tests/routing`). `audit_claims.py --compare` still reads
+`1,500` as two numbers.
+
+Passing checks show software consistency, not physical validity.
+
+## 0.100.0 release check (2026-12-31, cluster and CI)
+
+Release commit `efb688e5` on the branch `feat/technical-reports`, which starts at main `a0ab6105` (0.99.2). Minor release, approved by the maintainer on 2026-12-31:
+- rules, LaTeX skeleton and worked example for technical reports (hep-authoring), a format for work notes (hep-computing); guidance, not evaluated;
+- `check_manuscript.py --structure` reads numbers with thousands separators as one number, so its findings can change for an unchanged manuscript. As for
+  earlier changes of this script's checks, there is a CHANGELOG entry and no ledger entry;
+- contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+Still open: the ledger entry and advisory for `train_bdt.py` (0.99.1 only) that the 0.99.2 release check announced for the next minor release are not in this
+release. They follow with the next hep-ml release.
+
+What the release adds: version 0.100.0 in 15 files; a CHANGELOG `0.100.0` section; the manifest window of the plugin's `.gitattributes` moves by one release.
+No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| full suite in ten parts, slow module alone, static checks, state tool tests and six single tools on `cacf1a96`, compute node | pass |
+| live routing run, 45 hep-authoring cases (entry TECHNICAL-REPORTS) | 121 of 135 against 127 of 135 on 0.99.2, margin of 5 points kept |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+| CI on main after that merge | required to pass before the tag |
+
+Passing checks show software consistency, not physical validity.
+
 ## BDT-ROOT-ENTRIES-BEYOND-TREE (2026-12-30, E6): sci-fix, train_bdt.py 0.99.1, entries that branches hold beyond the tree
 
-Parent `1037b7776` (its `train_bdt.py` is that of 0.99.1), fix `547f31e74`, released in 0.99.2. This record closes what the 0.99.2 release check left open. SYNTHETIC data only.
+Parent `1037b7776` (its `train_bdt.py` is that of 0.99.1), fix `547f31e74`, released in 0.99.2. This record closes what the release checks of 0.99.2 and 0.100.0 left open: 0.100.0 has the fix, but was released without the record, which was not signed then, by a recorded decision of the maintainer. SYNTHETIC data only.
 
 | Evidence test (file::Class::method) | Oracle kind | Parent commit result | Fix commit result | Skipped? | Environment |
 |---|---|---|---|---|---|
@@ -12714,6 +12766,8 @@ Cuts fixed on bf16 scores and applied to fp32 scores of the same 400,000 new eve
 `docs/dev/hep-ml/lanes/fix-8/`): signal efficiency lower by 1.37%, 0.88%, 0.77%, 0.50%, 0.14% and 0.01% of its value at 0.05, 0.2, 0.3, 0.5, 0.7 and 0.9;
 background 4,010 instead of 4,039 events at 0.01, 393 instead of 405 at 0.001, 40 and 40 at 0.0001. One training, so no spread is given.
 
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
 ## EXTERNAL-SCORES-ID-SPELLING (2026-12-30, E6): sci-fix, inference.py --external-scores, leakage check
 
 Parent `673c8c2e2`, fix `57de9b0dd`; the test file of the fix was copied into the parent tree. SYNTHETIC data only.
@@ -12730,6 +12784,8 @@ Parent `673c8c2e2`, fix `57de9b0dd`; the test file of the fix was copied into th
 
 Follow-up `fba4cae7d`: the first form of the fix merged ids that differ in case only when the manifest had no case rule, and refused honest scores
 (`test_ids_that_differ_in_case_only`).
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
 
 ## BDT-EXPORT-ROUNDS-AFTER-BEST (2026-12-30, E6): sci-fix, export_bdt.py, rounds after the best one
 
@@ -12752,6 +12808,8 @@ Parent `0f7232bf6`, fix `e4c1a01b5`. SYNTHETIC data only.
 
 Not run: the exported ONNX and TMVA files against the scores of the run. onnxmltools, onnxruntime and ROOT were not installed; the two tests are skipped without them.
 The run and `apply_bdt.py` always used the rounds up to the best one; their outputs did not change.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
 
 Passing checks show software consistency, not physical validity.
 
@@ -12778,6 +12836,8 @@ Parent `8f7be1e66`, fix `fcbd38a3a`. SYNTHETIC data only.
 
 Present in the script since 2f919b667 (0.6.17), in the trainer and inference.py since 7011baaf8 (0.10.0), which took the method over from the script with ML-DOMAIN. For features of similar spread the verdicts are those of 0.99.1 and the distances agree within 1e-9 (test_features_of_similar_spread_keep_their_distances, passes on the parent). The tests of old records and of the new warnings call a new method and are errors on the parent; they are no evidence here. bdt_records.fit_domain_model (domain models of train_bdt.py) has axes of its own and was right. Advisory SFA-2026-217.
 
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
 Passing checks show software consistency, not physical validity.
 
 ## BEST-OF-N-LOWER-IS-BETTER (2026-12-30, E6): sci-fix, compare_model_runs.py, best of n
@@ -12795,6 +12855,8 @@ Parent `fcbd38a3a`, fix `fbe07aaa1`. SYNTHETIC data only.
 - mutant (other), best of n from the smallest scores always: killed by 4 test(s)
 
 Present since the script exists (351029c0b, 0.3.0). Verdict, interval, p-value and the other fields did not use this number. The direction higher is better is the negative control: its values are unchanged. Advisory SFA-2026-218.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
 
 Passing checks show software consistency, not physical validity.
 
@@ -12817,6 +12879,8 @@ Parent `fbe07aaa1`, fix `ffdda4f5e`. SYNTHETIC data only.
 
 Present since fd637dcc8 (0.10.0), the fix ML-SMALL-C10, which brought this quantile. Reached with one degree of freedom (two pairs) and a level above 0.99936, with two (three pairs) above 0.999999, with three above 0.9999999978 and with four above 0.999999999994, and with fractional degrees of freedom between them in an unpaired comparison. Inside the old range a tail below 1e-7 changes the last digits: by at most 1.1e-5 of the value on a grid of 1 to 60 degrees of freedom and tails down to 1.05e-12. On a grid of 11,182 quantiles inside the old range and with tails above 1e-7 the values are the same bit by bit (15 degrees of freedom from 1 to 10,000). Advisory SFA-2026-221.
 
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
 Passing checks show software consistency, not physical validity.
 
 ## BDT-MARKER-SINGLE-PRECISION (2026-12-30, E6): sci-fix, train_bdt.py, markers in single precision
@@ -12834,6 +12898,8 @@ Parent `a5cc302a1`, fix `3c52b34bb`. SYNTHETIC data only.
 
 Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1. Markers that single precision holds exactly (-999, -1) and double columns were right. The follow-up moved the rule into the shared reader. VALIDATION and this entry were added after the fix. Advisory SFA-2026-219.
 
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
 Passing checks show software consistency, not physical validity.
 
 ## BDT-MARKER-LIST-IGNORED (2026-12-30, E6): sci-fix, train_bdt.py, missing_values that is no map
@@ -12849,6 +12915,8 @@ Parent `e645a5782`, fix `b1670f20e`. SYNTHETIC data only.
 - mutant (revert), missing_values that is no map is ignored: killed by 3 test(s)
 
 Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1 for a list and a text. A number, true or false ended with a traceback there. Advisory SFA-2026-219.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
 
 Passing checks show software consistency, not physical validity.
 
@@ -12867,6 +12935,8 @@ Parent `ef6355e9c`, fix `dd6595a06`. SYNTHETIC data only.
 - mutant (other), an integer part is cast to half precision: killed by 1 test(s)
 
 Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.99.1: with a first part in half precision, a feature near 1000 and a separation of 0.2, the AUC went from 0.997 to 0.560 with status ok. The follow-up covers integers beside half precision. Advisory SFA-2026-220.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
 
 Passing checks show software consistency, not physical validity.
 
@@ -12888,6 +12958,8 @@ Together with BDT-ROOT-ENTRIES-BEYOND-TREE, checked on trees that ROOT wrote (`t
 length are refused, also when one is shorter and the others are longer than the tree; when all are equally short the rows that exist are used, with a warning. A branch that was created late and then
 filled alone up to the length of the others is not recognized; ROOT gives the same values for it.
 
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
 Passing checks show software consistency, not physical validity.
 
 ## BDT-EMPTY-LABEL (2026-12-31, E6): sci-fix, train_bdt.py, events without a class
@@ -12904,6 +12976,8 @@ Parent `dc6c2fbc2`, fix `60035b2ca`. SYNTHETIC data only.
 
 Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.50.0, 0.97.0, 0.98.0, 0.99.0, 0.99.1 and 0.99.2. With 30% of the signal labels empty (4,000 events, one useful feature) the AUC was 0.770 instead of 0.863. A NaN in a .npz, Parquet or ROOT file and a null in a Parquet file did the same (ROOT: seen on 0.14.0 and 0.99.2). The search tool had the same fault, but no release has it. A regression was not affected. VALIDATION and this entry were added after the fix. Advisory SFA-2026-223.
 
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
+
 Passing checks show software consistency, not physical validity.
 
 ## BDT-LABEL-SPELLING (2026-12-31, E6): sci-fix, train_bdt.py, a signal class written in several ways
@@ -12919,6 +12993,8 @@ Parent `dc6c2fbc2`, fix `60035b2ca`. SYNTHETIC data only.
 - mutant (revert), a number is compared with two texts only: killed by 3 test(s)
 
 Present since the script exists (f3e0ff6d4, 0.14.0); reproduced on 0.14.0, 0.50.0, 0.97.0, 0.98.0, 0.99.0, 0.99.1 and 0.99.2. 1 beside 1.0 was right for signal_label 1 or "1", but not for signal_label 1.0, where every 1 counted as background. With 30% of the signal written as 01 (4,000 events, one useful feature) the AUC was 0.770 instead of 0.863. A column of floating-point numbers with -0.0 and signal_label 0 did the same. When no label had one of the two texts, the run was refused. The search tool compared by value already and is in no release. VALIDATION and this entry were added after the fix. Advisory SFA-2026-224.
+
+Releases up to 0.100.0 are affected: the hep-ml scripts of 0.100.0 are those of 0.99.2, without this repair.
 
 Passing checks show software consistency, not physical validity.
 
