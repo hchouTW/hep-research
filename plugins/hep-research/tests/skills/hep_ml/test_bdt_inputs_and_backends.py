@@ -199,9 +199,7 @@ class Reading(InFolder):
         """The names b'...' decide the folds, as before; the other tools read text."""
         table = events(50)
         texts = [b"%d" % i for i in range(50)]
-        for suffix in suffixes()[:3]:
-            if suffix == ".csv":
-                continue
+        for suffix in [".npz", *([".parquet"] if HAS_PARQUET else [])]:  # uproot writes no column of bytes
             state = self.read({**table, "event": np.array(texts) if suffix == ".npz" else texts}, suffix, id="event")
             with self.subTest(suffix):
                 self.assertEqual((state["columns"]["event"], state["ids"][3]), (texts, "b'3'"))
