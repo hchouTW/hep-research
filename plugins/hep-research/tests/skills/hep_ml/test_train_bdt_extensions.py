@@ -510,7 +510,7 @@ class FaultsOfReleasedTrainers(unittest.TestCase):
 
     # columns of a .npz file that hold the last events only
 
-    def test_short_npz_columns_are_refused(self):
+    def test_columns_that_lack_events_are_refused(self):
         """Label, weight and event number of the last 300 of 600 events: before, they stood beside the features of the first 300."""
         np = self.np
         label, x = self.events(1, seed=6)

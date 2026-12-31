@@ -11,7 +11,7 @@ parent_runs: "every evidence test was seen to fail by assertion on the parent co
 marker_and_type_faults: "repaired earlier on this branch (3c52b34bb, b1670f20e, dd6595a06); this unit adds tests, entries and advisories"
 broken_variants: {total: 56, caught: 56, unchanged_copy: passes}   # all run on 4b62f3200
 stored_outputs: "examples/ml-classifier-to-inference: results.json and report.md are the same with the repaired domain check"
-core_hours: before the final gates about 4.3 of 12   # 2.56 first gate round on 9e47549a7, 1.28 repairs of review 1, the rest review 2 (a study of 2,400 random tables, module tests, broken variants)
+core_hours: before the final gates about 4.5 of 12   # 2.56 first gate round on 9e47549a7, 1.28 repairs of review 1, the rest review 2 (a study of 2,400 random tables, module tests, broken variants)
 gates: "first round on 9e47549a7: G2 failed (test_lane_q3 and test_skill_scripts, both repaired), the other jobs passed; G3 was not run. The final round runs on the head of the branch; its results are in the records of the driver"
 review_1: "part A 0 critical, 0 major, 4 minor; part B 0, 1, 6. All repaired: late ROOT branches have an entry (BDT-LATE-ROOT-BRANCH, SFA-2026-222), the texts of SFA-2026-217, 220 and 221 were corrected"
 review_2: "part A 0 critical, 0 major, 2 minor; part B 0, 0, 1. The warning for records of earlier versions follows from what one common limit can miss; a signal with several spellings is named"
