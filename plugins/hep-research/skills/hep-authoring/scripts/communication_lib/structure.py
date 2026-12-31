@@ -193,9 +193,15 @@ _DEFN = re.compile(r"\\(?:re|provide)?newcommand\*?\s*(?:\{\s*(\\[A-Za-z@]+)\s*\
                    r"|\\def\s*(\\[A-Za-z@]+)\s*(#\d)?[^{]*\{")
 _SIUNITX = re.compile(r"\\(SI|qty|num|SIrange|qtyrange|numrange|SIlist|numlist)\s*(?:\[[^\]]*\])?\s*\{")
 _PM = r"(?:\\pm|\u00b1|\+/-|\+-)"
-_NUMBER = re.compile(r"(?<![A-Za-z0-9_^.\\])(?:(\d+(?:\.\d+)?)\s*(?:\\times|\u00d7|\\cdot)\s*10\s*\^\s*\{?\s*([-\u2212+]?\d+)\s*\}?"
-                     r"|(\d+\.\d+|\d+)(?:[eE]([-+]?\d+))?)(?![0-9])")
-_PM_VALUE = re.compile(_PM + r"\s*\{?\s*(\d+(?:\.\d+)?)")
+# thousands separators of numbers.py (a comma, LaTeX {,} or \, or a thin space), here only before groups of three
+# digits; a list without spaces such as 100,200,300 is ambiguous and is read as one number, as there
+_SEPARATOR = r"(?:,|\{,\}|\\,|[\u2009\u202f\u200a])"
+_INTEGER = r"(?:\d{1,3}(?:" + _SEPARATOR + r"\d{3})+(?!\d)|\d+)"
+_NUMBER = re.compile(r"(?<![A-Za-z0-9_^.\\])(?:(" + _INTEGER + r"(?:\.\d+)?)\s*(?:\\times|\u00d7|\\cdot)\s*10\s*\^\s*\{?\s*([-\u2212+]?\d+)\s*\}?"
+                     r"|(" + _INTEGER + r"(?:\.\d+)?)(?:[eE]([-+]?\d+))?)(?![0-9])")
+# a command directly before a number (\sim20) would hide its first digits; the sign of a power of ten stays
+_COMMAND = re.compile(r"\\(?!(?:times|cdot)\s*10\s*\^)[A-Za-z]+(?=\d)")
+_PM_VALUE = re.compile(_PM + r"\s*\{?\s*(" + _INTEGER + r"(?:\.\d+)?)")
 
 
 def _macro_table(text: str):
@@ -282,13 +288,18 @@ def _siunitx(text: str) -> str:
     return "".join(out)
 
 
+def _plain(number: str) -> str:
+    return re.sub(_SEPARATOR, "", number)
+
+
 def _numbers(text: str) -> list:
     out = []
+    text = _COMMAND.sub(lambda m: " " * len(m.group()), text)
     for m in _NUMBER.finditer(text):
         if m.group(1):
-            mant, exp = m.group(1), int(m.group(2).replace("\u2212", "-"))
+            mant, exp = _plain(m.group(1)), int(m.group(2).replace("\u2212", "-"))
         else:
-            mant, exp = m.group(3), int(m.group(4) or 0)
+            mant, exp = _plain(m.group(3)), int(m.group(4) or 0)
         try:
             val = Decimal(mant).scaleb(exp)
         except InvalidOperation:
@@ -306,7 +317,7 @@ def _uncertainty_groups(text: str) -> list:
         if cur and (len(gap) > 40 or re.search(r"\d", gap)):
             groups.append(cur)
             cur = []
-        cur.append(Decimal(m.group(1)))
+        cur.append(Decimal(_plain(m.group(1))))
         last_end = m.end()
     if cur:
         groups.append(cur)
