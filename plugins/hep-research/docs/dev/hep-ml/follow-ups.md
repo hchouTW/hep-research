@@ -18,7 +18,6 @@ the reference pages and in the help.
 | A run of `train_bdt.py` with `device: cuda` (f2), the comparison of the network trainer between CPU and GPU, row A19 (d1), and the public benchmark WP-M2 | No GPU was used; the benchmark needs approval |
 | `hep_metrics.cell_resample`: when another event has the same coordinates, the cell can close without its own negative event, which stays negative while `cells_still_negative` is 0 (f1, d1) | The repair (the cell starts with its own event) changes results: scientific-fix record and sign-off. Until then `train_bdt.py` ends as `incomplete` and the network trainer warns |
 | `unbinned_fit.py`, `sweights`: Newton steps below 1e-12 did not end for 2 of 8 samples of 1,000,000 events (q3) | Owner hep-statistics. It stops with an error, so there is no wrong result |
-| Ledger entries of fix-7, fix-8 and fix-9 | The field review is empty: the signatures are the author's |
 | `train_bdt.py`, `objective: asimov` | The points are ranked at the luminosity of the validation parts. A repair would scale the yields and could change the selected model: a correction of its own (fix-7) |
 
 ### Older faults of the first sign-off pack
@@ -35,14 +34,12 @@ Found before the release of 0.98.0; the state at FIX-9 (3c3d8e88f) comes from a 
 | 6 | Few groups give an IndexError in the domain check | Open with 2 and 5 groups |
 | 7 | The detectable effect of `compare_model_runs.py` ignores `--level` | Half repaired: right for scores per event, open for scores per seed (found in 95%, 83%, 65% and 45% at levels 0.8, 0.95, 0.99 and 0.999) |
 
-### For the merge (T10)
+### After the merge (T10)
 
 | Point | What to do |
 | --- | --- |
-| CHANGELOG | The P0 corrections are public in 0.98.0, the one of the ROOT aliases in 0.99.1. Remove what stands between the marks `HEP-ML-P0` as far as those releases list it, and what stands between the marks `IN-0.93.0`. Git puts new entries into the released 0.93.0 section without a conflict: look for them there and move them to Unreleased. The first lines of "Changes of behavior for users of 0.93.0" name the scientific fixes of `train_bdt.py`, `domain_shift_report.py` and `compare_model_runs.py` by their ids, in whatever section they stand: keep them, and check that each id has its entry |
-| VALIDATION.md, science-correction ledger, advisories | The P0 sections come with 0.98.0, with other numbers for one source and two claims: take those of the release. Advisories 140 to 142 of fix-7 and fix-8 are taken on `main`: give the next free numbers |
 | `evals/behavior/DESIGN.zh-Hant.md`, line 109 | Says about 1,550 runs for a release, `plan` gives 2,499. Older than this task |
-| CI | Run the commands of the CI jobs with only the packages that each job installs before the pull request; the gates have more packages and hid a skipped test (fix-7). Time limit of the job `checks`: 30 minutes, reached once on a slow runner; 45 was proposed, the author decides |
+| CI | Run the commands of the CI jobs with only the packages that each job installs before the pull request; the gates have more packages and hid a skipped test (fix-7). Time limit of the job `checks`: 30 minutes, reached once on a slow runner. The author kept the limit; the parts are split so that each stays below it |
 
 ### Tools and tests
 
@@ -77,6 +74,7 @@ Found before the release of 0.98.0; the state at FIX-9 (3c3d8e88f) comes from a 
 | `uncertainty-and-calibration.md` | The Gaussian likelihood gives badly fitted regions ever less weight; the remedy with a factor sigma^(2 beta) is written in `lanes/p1/follow-ups.md`, with its source (p1) |
 | Behaviour cases | In all twelve decisions the user is wrong; cases with a sound proposal would measure needless objections (m1) |
 | CI | The job `bdt-backend` has xgboost and pyhf together now, so the pyhf half of the template check runs there (jn-2). The time of the jobs `bdt-backend` and `torch-backend` with the table packages was never measured on a runner (fix-7) |
+| `test_g4sim_digi_fuzz` | Timed out once, after 600 s, in the public checks of PR #553. The seed was lost and the cause is unknown; a rare endless loop is possible. 96 seeds passed on 0.99.2 in the session of that request |
 | `tools/check_ams_optional.py` | For a module stopped at its time limit it records only "timed out", so a random seed that the module printed is lost; `stopped_output()` of `run_all_checks.py` could be used (review CI3-m1) |
 | Long pages | Five pages of hep-ml are above the soft limit of 24 KB (warning only): `ml-analysis-training-and-data.md`, `robustness-and-distribution-shift.md`, `ml-analysis-decorrelation-and-systematics.md`, `detector-signal-ml.md`, `multivariate-analysis-bdt-nn.md` (t9) |
 | `examples/analysis-to-paper/` | The committed output was written by plugin 0.54.0 (a) |
@@ -109,7 +107,7 @@ Q1, G3: entered as `na`, but it was not run on its last commit; it had passed at
 
 ## Budget rule of Section 3.9 not kept (2026-12-28)
 
-A lane may use at most 1.5 times the core-hours its card first declared and is parked beyond. The orchestrator raised the limits of these units further, without asking the author: P2 (declared 15, limit 22.5, used 32.5), Q2 (25, 37.5, 48.5; about 6.5 of it lost on a failed node), G (32, 48, 51.1), Q1 (40, 60, 60.5), L (4, 6, 7.6), and the join JN-3 (15, 22.5, 26.9). The first card of Q2 declared 8, which gives a limit of 12; it was raised to 25 for the first repair round. The total was kept (1,000, later 1,100). Lanes with S1, S2 and T1 used 624.0 of the 770 left to them, all other work 374.9: more than the 330 of the 30% reserve, covered by what the lanes had left (sums at 998.9 core-hours, 2026-12-30). Noticed at the first review of L; L was parked then, and no lane gets hours beyond the rule since.
+A lane may use at most 1.5 times the core-hours its card first declared and is parked beyond. The orchestrator raised the limits of these units further, without asking the author: P2 (declared 15, limit 22.5, used 32.5), Q2 (25, 37.5, 48.5; about 6.5 of it lost on a failed node), G (32, 48, 51.1), Q1 (40, 60, 60.5), L (4, 6, 7.6), and the join JN-3 (15, 22.5, 26.9). The first card of Q2 declared 8, which gives a limit of 12; it was raised to 25 for the first repair round. The total was kept (1,000, later 1,100). Lanes with S1, S2 and T1 used 624.0 of the 770 left to them, all other work 374.9: more than the 330 of the 30% reserve, covered by what the lanes had left (sums at 998.9 core-hours, 2026-12-30). After the last rehearsal, on 2026-12-31, the driver counts 1,064.3 of 1,100 core-hours: the same 624.0, and 440.3 for all other work. Noticed at the first review of L; L was parked then, and no lane gets hours beyond the rule since.
 
 FIX-2 (2026-12-29): 22.9 core-hours charged; the author had allowed 22. Two gate jobs of the port to the integration branch asked for one core per task and were charged for two. No job was started for FIX-2 after that was seen.
 

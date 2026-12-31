@@ -13048,10 +13048,20 @@ repository. A condition was not edited after its result; where the card changed 
   branch had already corrected. Fix-9 passed its gates (167 modules, 3,593 tests, 36 skipped; 56 of 56 broken variants caught) and its third review has no finding; after the merge 146 modules with 2,976 tests passed, 19 skipped.
   With a reservation for G8: 12 of 48 calls with a bad input or a missing package do not give the agreed output or exit code, the same 12 as before fix-9. They are in the follow-ups.
 
-Results that were not there when this was written:
+### Final gates after the merge with `main`
 
-- TO FILL: complete gates on the final integration commit, with the relocated run (step T8).
-- TO FILL: gates after the merge with `main` (step T10).
+The gates of the complete branch (step T8) and those after the merge (step T10) were run once, on the merged branch: a rehearsal of the public checks on cluster nodes, 2026-12-31. Each leg makes the merge commit with `main` at 562294a29
+(0.100.0), installs only the packages of its job and runs the steps of `tests.yml`.
+
+| Round | Commit | Legs | Result |
+| --- | --- | --- | --- |
+| 1 | 6eb73b199 | 37: units 14, AMS 6, static, packaging and optional extras 7, backends and the rest 10 | 35 pass. Two of the relocated unit legs failed: `test_weak_supervision_chain` and `test_make_grouped_splits_hash` did not work in a temporary folder with spaces and Chinese characters. The faults were in the tests; repaired in c38d90843 |
+| 2 | c38d90843 | 27: units 14, AMS 6, static, packaging and optional extras 7 | 27 pass. `checks-complete` passes: 11 of 11 expected check records, all 1,139 modules planned |
+
+- The relocated run of T8 is the job `hostile-paths` (12 legs in round 2): the whole plugin at a path with a space, Chinese characters and links.
+- The ten backend legs ran in round 1 only: PyTorch, BDT and statistics backends, lint, `simreco`, the oldest Python and the release manifests; `backends-complete` passed. Between the two commits only tests and records changed.
+- After c38d90843 only the review fields of the ledger and texts changed; the rehearsal was not repeated for them.
+- **Not covered by the rehearsal:** the extra `hepdata`, `optional-root`, `pdg-cross-check`, macOS, Windows, `hostile-units`, the `optional-selection` of a push, coffea, ArviZ and shellcheck. GPU, fp16, ONNX and TMVA were never run, see "Not run".
 
 ### What was checked
 

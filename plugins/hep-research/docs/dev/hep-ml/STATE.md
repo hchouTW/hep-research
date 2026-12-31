@@ -50,3 +50,4 @@ interfaces: {version: 10, changes: ["10: spread and alone in the domain model, d
 - 2026-12-30 18:11 UTC train 35 landed: FIX-8 (network chain repairs of T8)
 - 2026-12-30 22:50 UTC train 36 landed: FIX-7 and JN-5
 - 2026-12-31 03:28 UTC train 37 landed: FIX-9
+- 2026-12-31 06:40 UTC merged with `main` 0.100.0; the author signed the 14 ledger entries; rehearsal of the public checks passed at c38d90843 (T8, T10)
