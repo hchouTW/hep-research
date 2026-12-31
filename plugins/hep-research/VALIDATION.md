@@ -12691,3 +12691,26 @@ Not checked: whether a request for a technical report reaches hep-authoring (no 
 `1,500` as two numbers.
 
 Passing checks show software consistency, not physical validity.
+
+## 0.100.0 release check (2026-12-31, cluster and CI)
+
+Release commit `efb688e5` on the branch `feat/technical-reports`, which starts at main `a0ab6105` (0.99.2). Minor release, approved by the maintainer on 2026-12-31:
+- rules, LaTeX skeleton and worked example for technical reports (hep-authoring), a format for work notes (hep-computing); guidance, not evaluated;
+- `check_manuscript.py --structure` reads numbers with thousands separators as one number, so its findings can change for an unchanged manuscript. As for
+  earlier changes of this script's checks, there is a CHANGELOG entry and no ledger entry;
+- contracts, `CORE_VERSION`, the profiles and the adapter versions unchanged.
+
+Still open: the ledger entry and advisory for `train_bdt.py` (0.99.1 only) that the 0.99.2 release check announced for the next minor release are not in this
+release. They follow with the next hep-ml release.
+
+What the release adds: version 0.100.0 in 15 files; a CHANGELOG `0.100.0` section; the manifest window of the plugin's `.gitattributes` moves by one release.
+No committed output is regenerated.
+
+| Check | Result |
+|---|---|
+| full suite in ten parts, slow module alone, static checks, state tool tests and six single tools on `cacf1a96`, compute node | pass |
+| live routing run, 45 hep-authoring cases (entry TECHNICAL-REPORTS) | 121 of 135 against 127 of 135 on 0.99.2, margin of 5 points kept |
+| CI on the release PR at its final head (this section and the release manifest included) | required to pass before the merge |
+| CI on main after that merge | required to pass before the tag |
+
+Passing checks show software consistency, not physical validity.
