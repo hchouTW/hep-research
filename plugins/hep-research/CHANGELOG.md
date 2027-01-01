@@ -12,6 +12,8 @@ Software checks establish contract consistency only, not physical validity.
 - Records only: two further corrections, one for each of these two cases, were tested against 0.101.0 and failed (time lag: 9 of 16 right with it, 13 of 16 without; kinematics:
   12 of 16 with it, 13 of 16 without). Neither is merged. Details in VALIDATION.md, section BOUNDARY-ANSWERS-FIXES.
 - The two `plugin.json` files, `docs/architecture.md` and `docs/protected-data-architecture.md` give the number of core skills as nine (before: seven or eight).
+- Tests only: the negative control of the signal-yield error (`tests/core/test_background_yield_error.py`) no longer depends on rounding at a single fit point; with NumPy 2.6.0 it
+  failed by chance. No result of the plugin changes.
 
 ## 0.102.0 (2026-12-31)
 

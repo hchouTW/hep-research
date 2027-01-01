@@ -133,7 +133,11 @@ class YieldError(unittest.TestCase):
 @unittest.skipIf(np is None, "NumPy and SciPy are needed")
 class Controls(unittest.TestCase):
     def test_negative_control_difference_quotients_in_the_yield(self):
-        """The previous Hessian (difference quotients with steps relative to max(1, |yield|)) gives a wrong error."""
+        """The previous Hessian (difference quotients with steps relative to max(1, |yield|)) gives a wrong error.
+
+        Its value is rounding noise: it changes with the NumPy build, the processor and the last digits of the fit point, and
+        at a single point it can be right by chance. So each case is judged by the median over points moved by 1e-7 of their
+        coordinates, which changes the true error by far less than the bound."""
         def quotients(m, z, counts_, mu="free"):
             z, k = np.asarray(z, float), m.k
 
@@ -149,11 +153,13 @@ class Controls(unittest.TestCase):
             with self.subTest(case):
                 r = bf.fit(model(), counts(*case), "free")
                 x = np.append(np.linalg.solve(model().T, r["theta"]), r["mu"])
-                wrong = math.sqrt(max(float(np.linalg.inv(quotients(model(), x, np.array(counts(*case))))[-1, -1]), 0.0))
+                n, rng = np.array(counts(*case)), random.Random(case[1])
+                points = [x * [1.0 + 1e-7 * rng.uniform(-1.0, 1.0) for _ in x] for _ in range(25)]
+                wrong = [math.sqrt(max(float(np.linalg.inv(quotients(model(), y, n))[-1, -1]), 0.0)) for y in points]
                 # the expected information, with the analytic derivatives: the error to about 1e-3
                 jac = np.vstack([model().background_jacobian(r["theta"]).T, model().signal])
                 error = math.sqrt(float(np.linalg.inv((jac / r["means"]) @ jac.T)[-1, -1]))
-                self.assertGreater(abs(wrong / error - 1.0), 0.05)
+                self.assertGreater(float(np.median([abs(w / error - 1.0) for w in wrong])), 0.05)
 
     def test_jacobian_rows(self):
         """Analytic rows equal the difference quotient where that is accurate (background of about 100 events)."""
