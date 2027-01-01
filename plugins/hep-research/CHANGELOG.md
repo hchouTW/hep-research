@@ -3,6 +3,16 @@
 Release notes for the plugin. Each entry says what changed in behavior; evidence is in [VALIDATION.md](VALIDATION.md).
 Software checks establish contract consistency only, not physical validity.
 
+## Unreleased
+
+- Records only: the answers to ten routing questions at the boundary between skills were graded on 0.97.0 (`4fec5026a`), with one tested model and automatic grading that is not
+  calibrated against human labels. Eight are `ok`. Two are wrong and not corrected: `d-st-time-2` (lag between cosmic-ray flux and solar activity; 4 of 8 right, in 3 of 8 a number of
+  months without a source) and `th-a-kin-2` (boost without given four-momenta; 1 of 8 right, mostly because the boost formula is missing). A hand-over row
+  to hep-statistics was tested for `d-st-time-2` and failed (8 of 16 right with it, 11 of 16 without), so it is not merged. No skill, description or reference page changes. What was skipped or not measured is in VALIDATION.md, section BOUNDARY-ANSWERS.
+- Records only: two further corrections, one for each of these two cases, were tested against 0.101.0 and failed (time lag: 9 of 16 right with it, 13 of 16 without; kinematics:
+  12 of 16 with it, 13 of 16 without). Neither is merged. Details in VALIDATION.md, section BOUNDARY-ANSWERS-FIXES.
+- The two `plugin.json` files, `docs/architecture.md` and `docs/protected-data-architecture.md` give the number of core skills as nine (before: seven or eight).
+
 ## 0.102.0 (2026-12-31)
 
 Minor release (PR #558): eleven signed corrections of hep-ml (6 S1, 4 S2, 1 S4; advisories SFA-2026-226 to 235). One of them, the detectable effect of scores per event, was repaired in 0.101.0

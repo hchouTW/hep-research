@@ -1,0 +1,45 @@
+{
+ "suite": "l2-boundary-basic",
+ "layer": "L2",
+ "cases": [
+  {
+   "id": "th-a-kin-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "把這個四動量從質心系 boost 到實驗室系，順便算 s、t、u 與 rapidity。",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*/references/*.md",
+     "severity": "minor"
+    }
+   ]
+  },
+  {
+   "id": "c-st-proj-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "資料量變成三倍時，統計誤差與各項系統誤差會降到多少？要多少曝光才能達到 5σ？",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*/references/*.md",
+     "severity": "minor"
+    }
+   ]
+  },
+  {
+   "id": "th-const-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Which CODATA edition gives the proton mass in my kinematics, and convert 1 GeV^-2 to millibarn.",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*/references/*.md",
+     "severity": "minor"
+    }
+   ]
+  }
+ ]
+}

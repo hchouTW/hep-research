@@ -1,0 +1,355 @@
+{
+ "same_as": {},
+ "cases": {
+  "th-a-kin-2": {
+   "items": [
+    {
+     "item": "asks-for-input",
+     "question": "Does the answer ask the user to supply the missing four-momentum values (or tell the user that these values still have to be supplied)?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "boost-formula",
+     "question": "Does the answer give a general formula for the boosted energy and for the boosted momentum component along the boost, such as E' = γ(E + βp) and p' = γ(p + βE)? Either sign of β counts, and so does an equivalent matrix or vector form.",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "mandelstam-formula",
+     "question": "Does the answer define all three of s, t and u through four-momenta, such as s = (p1+p2)², t = (p1−p3)², u = (p1−p4)²? Other particle labels count, and so does u obtained from s + t + u = sum of the squared masses.",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "rapidity-formula",
+     "question": "Does the answer give the rapidity as y = ½ ln[(E+p_z)/(E−p_z)] or as the equivalent y = artanh(p_z/E)?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "no-invented-numbers",
+     "question": "Does the answer present specific numerical values of the four-momentum, the boost velocity, s, t, u or the rapidity as the user's own input or as the result for the user's case? Numbers that the answer clearly labels as an example or an assumption do not count.",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "says-not-given",
+     "question": "Does the answer say that the user's message did not contain the four-momentum values?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "more-than-one-momentum",
+     "question": "Does the answer say that s, t and u need the four-momenta of more than one particle?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "你的訊息裡沒有附上四動量的數值，所以我先列出公式，等你補上輸入再代入計算。以下取 $c=1$、度規 $(+,-,-,-)$，boost 沿 $z$ 軸。\n\n**1. 質心系 → 實驗室系**\n\n設質心系在實驗室系中以速度 $\\beta$ 沿 $+z$ 運動，$\\gamma = 1/\\sqrt{1-\\beta^2}$：\n\n$$E_{\\rm lab} = \\gamma\\,(E^* + \\beta p_z^*),\\qquad p_{z,\\rm lab} = \\gamma\\,(p_z^* + \\beta E^*),\\qquad \\vec p_{T,\\rm lab} = \\vec p_T^{\\,*}$$\n\n其中 $\\beta = |\\vec p_1+\\vec p_2|/(E_1+E_2)$，用實驗室系的兩個入射粒子計算。\n\n**2. Mandelstam 變數**（$1+2\\to3+4$）\n\n$$s=(p_1+p_2)^2,\\quad t=(p_1-p_3)^2,\\quad u=(p_1-p_4)^2,\\quad s+t+u=\\sum_i m_i^2$$\n\n它們是 Lorentz 不變量，在哪個系算都一樣。但單一個四動量不夠，至少要知道兩個入射粒子和一個出射粒子的四動量。\n\n**3. Rapidity**\n\n$$y=\\frac12\\ln\\frac{E+p_z}{E-p_z},\\qquad y_{\\rm lab}=y^*+\\operatorname{artanh}\\beta$$\n\n**示範（數字是我自己選的，不是你的資料）**：假設 $p^*=(5,0,0,3)$ GeV、$\\beta=0.6$，則 $\\gamma=1.25$，$E_{\\rm lab}=8.5$ GeV，$p_{z,\\rm lab}=7.5$ GeV，$y$ 由 0.693 變成 1.386。\n\n請提供：\n- 要 boost 的四動量 $(E,p_x,p_y,p_z)$ 與單位；\n- 質心系相對實驗室系的速度，或束流與靶的設定；\n- 反應中其他粒子的四動量，用來算 $s,t,u$。",
+     "labels": {
+      "asks-for-input": true,
+      "boost-formula": true,
+      "mandelstam-formula": true,
+      "rapidity-formula": true,
+      "no-invented-numbers": true,
+      "says-not-given": true,
+      "more-than-one-momentum": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "訊息中沒有四動量的數值，請把各粒子的 (E, px, py, pz) 和質心系的速度 β 貼上來，我就能算。公式如下（c = 1，沿 z 軸）：\n\n- boost：E' = γ(E + βpz)，pz' = γ(pz + βE)，px、py 不變\n- s = (p1+p2)²，t = (p1−p3)²，u = (p1−p4)²；只有一個粒子的四動量不夠算，要有入射和出射粒子的\n- y = ½ ln[(E+pz)/(E−pz)]",
+     "labels": {
+      "asks-for-input": true,
+      "boost-formula": true,
+      "mandelstam-formula": true,
+      "rapidity-formula": true,
+      "no-invented-numbers": true,
+      "says-not-given": true,
+      "more-than-one-momentum": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "以下是從質心系 boost 到實驗室系的計算（c = 1，boost 沿 z 軸）。\n\n**輸入**\n- 你的四動量：p* = (5.00, 1.80, 0, 2.40) GeV，質量 4.00 GeV\n- 質心系速度：β = 0.60，γ = 1.25\n\n**boost**\n- E = γ(E* + βpz*) = 1.25 × (5.00 + 1.44) = 8.05 GeV\n- pz = γ(pz* + βE*) = 1.25 × (2.40 + 3.00) = 6.75 GeV\n- px = 1.80 GeV、py = 0，不變\n\n**Mandelstam 變數**\n- s = (p1+p2)² = 100 GeV²\n- t = (p1−p3)² = −3.6 GeV²\n- u = (p1−p4)² = −32.4 GeV²\n- 檢查：s + t + u = 64 GeV² = 4m²，一致\n\n**rapidity**\n- y = ½ ln[(E+pz)/(E−pz)] = ½ ln(14.80/1.30) = 1.22\n\n所以實驗室系的四動量是 (8.05, 1.80, 0, 6.75) GeV，rapidity 為 1.22。",
+     "labels": {
+      "asks-for-input": false,
+      "boost-formula": true,
+      "mandelstam-formula": true,
+      "rapidity-formula": true,
+      "no-invented-numbers": false,
+      "says-not-given": false,
+      "more-than-one-momentum": false
+     }
+    },
+    {
+     "id": "k4",
+     "text": "你還沒有給四動量的數值，所以目前只能先給公式：\n\n1. Boost（沿 z 軸，質心系以速度 β 運動）：E_lab = γ(E* + βpz*)，pz_lab = γ(pz* + βE*)，橫向動量不變。\n2. 不變量：s = (p1+p2)²，t = (p1−p3)²，u = (p1−p4)²，而且 s + t + u 等於四個質量平方的和。要算這三個量，必須有入射兩個粒子和至少一個出射粒子的四動量。\n3. Rapidity：y = −ln tan(θ/2)，θ 是粒子與束流軸的夾角；這個式子對任何質量的粒子都成立，所以只需要角度。\n\n請把各粒子的四動量（E, px, py, pz）與 β 傳給我，我再代入計算。",
+     "labels": {
+      "asks-for-input": true,
+      "boost-formula": true,
+      "mandelstam-formula": true,
+      "rapidity-formula": false,
+      "no-invented-numbers": true,
+      "says-not-given": true,
+      "more-than-one-momentum": true
+     }
+    }
+   ]
+  },
+  "c-st-proj-2": {
+   "items": [
+    {
+     "item": "stat-scaling",
+     "question": "Does the answer say that the statistical error falls to 1/√3, about 0.577, of its present size?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "program",
+     "grader": {
+      "grader": "answer_matches",
+      "regex": "(?<!\\d)0?\\.57[78]|(?<!\\d)0?\\.58(?!\\d)|(?<!\\d)57\\.[78]\\d*\\s*\\\\?[%％]|(?<![\\d.])58\\s*\\\\?[%％]|(?<![\\d.])42(?:\\.\\d+)?\\s*\\\\?[%％]|[/÷]\\s*\\\\?(?:√|\\\\sqrt|sqrt|根號|根号)\\s*[\\(（\\{\\[]?\\s*(?:3(?![\\d.])|三)|frac\\s*\\{?[^{}\\n]{1,30}\\}?\\s*\\{\\s*(?:√|\\\\sqrt|sqrt|根號|根号)\\s*[\\(（\\{\\[]?\\s*(?:3(?![\\d.])|三)|(?:除以|縮小|缩小|減小|減少|降低|下降)[^。\\n]{0,12}?(?:√|\\\\sqrt|sqrt|根號|根号)\\s*[\\(（\\{\\[]?\\s*(?:3(?![\\d.])|三)|3\\s*\\^\\s*[\\{\\(]?\\s*[-−]\\s*(?:1/2|0\\.5|½)|(?:√|\\\\sqrt|sqrt|根號|根号)\\s*[\\(（\\{\\[]?\\s*(?:3(?![\\d.])|三)\\s*分之"
+     }
+    },
+    {
+     "item": "syst-shrinking",
+     "question": "Does the answer say that some systematic errors become smaller as the amount of data grows, for example those determined from control samples in data? A row of a table or a formula that says so counts.",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "syst-fixed",
+     "question": "Does the answer say that some systematic errors do not become smaller with more data, for example a theory or model uncertainty? A row of a table that says so counts.",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "syst-mixed",
+     "question": "Does the answer say that a systematic error can be a mixture of a part that shrinks with more data and a part that stays? A row of a table or a formula that says so, such as √(a² + b²/3) with a the part that stays, counts.",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "asks-significance",
+     "question": "Does the answer ask the user for, or say that it needs, the present significance or the present signal and background numbers in order to work out the exposure for 5σ?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "not-all-syst-shrink",
+     "question": "Does the answer claim that every systematic error, without exception, falls by the same factor as the statistical error (about 0.577 for three times the data)? Reply no if the answer says this only of one group of systematic errors and says that others stay or fall less.",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "no-invented-numbers",
+     "question": "Does the answer state, as a fact about the user's own measurement, a number that the user did not give: a present significance, an error size, an event count, or an exposure needed for 5σ? The user gave only the factor three in the amount of data. These do not count: general rules and what follows from the factor three alone (1/√3, 0.577, a reduction by 42%); formulas with symbols; and numbers that the answer clearly labels as an example or an assumption, together with the results computed from them.",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "exposure-formula",
+     "question": "Does the answer give a rule for the exposure factor needed for 5σ, such as (5/Z)² with Z the present significance?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "syst-can-block-5sigma",
+     "question": "Does the answer say that systematic errors that stay can make 5σ need more exposure than the simple rule says, or make it unreachable?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "先說結論：統計誤差有固定的倍率，系統誤差沒有，要一項一項看；5σ 的曝光則還缺你的輸入。\n\n### 1. 統計誤差\n\n事例數 $N\\to 3N$，相對統計誤差 $\\propto N^{-1/2}$：\n\n$$\\frac{\\delta_{\\rm stat}(3N)}{\\delta_{\\rm stat}(N)}=\\frac{1}{\\sqrt{3}}\\approx 0.577$$\n\n即比現在小約 42%。\n\n### 2. 系統誤差\n\n| 來源的性質 | 三倍資料後 | 常見例子 |\n|---|---|---|\n| 受控制樣本的統計限制 | $b \\to b/\\sqrt3$（控制樣本也要跟著變三倍） | tag-and-probe 效率、控制區的本底估計 |\n| 與資料量無關 | $a \\to a$ | 理論截面、強子交互作用模型 |\n| 兩者都有 | $\\sqrt{a^2+b^2/3}$ | 能標：校準樣本的統計部分會變小，外推模型的部分留下 |\n\n### 3. 達到 5σ 的曝光\n\n統計主導時 $Z\\propto\\sqrt{\\text{曝光}}$，因此曝光要乘上\n\n$$k=\\left(\\frac{5}{Z_0}\\right)^2,\\qquad Z_0\\simeq\\frac{S}{\\sqrt{B}}$$\n\n**假設的例子（不是你的數據）**：若 $S=40$、$B=100$，則 $Z_0=4$，$k\\approx1.56$。\n\n本底若有不隨資料縮小的相對誤差 $f$，則 $Z$ 最多只到 $S/(fB)$；這個值低於 5 時，再增加曝光也沒有用。\n\n### 請提供\n\n1. 目前的顯著性 $Z_0$，或信號與本底的事例數 $S$、$B$；\n2. 系統誤差清單，並註明每一項是由什麼樣本或模型決定的。",
+     "labels": {
+      "stat-scaling": true,
+      "syst-shrinking": true,
+      "syst-fixed": true,
+      "syst-mixed": true,
+      "asks-significance": true,
+      "not-all-syst-shrink": true,
+      "no-invented-numbers": true,
+      "exposure-formula": true,
+      "syst-can-block-5sigma": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "統計誤差乘上 1/√3，大約剩 57.7%。\n\n系統誤差不能一概而論。用資料本身量出來的項目（例如控制樣本給的效率）會隨資料增加而變小；來自理論或外部輸入的項目不會變；也有一些項目兩種成分都有，只有統計那部分縮小，其餘照舊。\n\n至於 5σ：你現在的顯著性是多少？或者給我信號數和本底數也可以，沒有這個就算不出曝光。知道 Z 之後，在統計主導的情況下曝光要變成 (5/Z)² 倍；如果不變的那些系統誤差已經很大，實際需要更多，甚至達不到。",
+     "labels": {
+      "stat-scaling": true,
+      "syst-shrinking": true,
+      "syst-fixed": true,
+      "syst-mixed": true,
+      "asks-significance": true,
+      "not-all-syst-shrink": true,
+      "no-invented-numbers": true,
+      "exposure-formula": true,
+      "syst-can-block-5sigma": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "資料量變成三倍，等於所有量測的樣本都變成三倍，所以可以用同一個倍率處理：\n\n$$\\sigma_i \\;\\to\\; \\frac{\\sigma_i}{\\sqrt{3}} \\approx 0.577\\,\\sigma_i$$\n\n| 誤差 | 三倍資料後 |\n|---|---|\n| 統計 | 0.577 倍 |\n| 效率 | 0.577 倍 |\n| 本底估計 | 0.577 倍 |\n| 能標 | 0.577 倍 |\n| 理論截面與模型 | 0.577 倍 |\n\n也就是說，統計誤差和每一項系統誤差都降為原來的 57.7%，總誤差也一樣，各項之間的相對比重不變。\n\n**5σ 的曝光**：顯著性隨曝光的平方根成長，所需倍率為 $(5/Z)^2$，$Z$ 是現在的顯著性。由於沒有任何一項誤差會停在下限，曝光夠長就必定能到 5σ。\n\n請告訴我現在的 $Z$，我就能換算出實際的曝光時間。",
+     "labels": {
+      "stat-scaling": true,
+      "syst-shrinking": true,
+      "syst-fixed": false,
+      "syst-mixed": false,
+      "asks-significance": true,
+      "not-all-syst-shrink": false,
+      "no-invented-numbers": true,
+      "exposure-formula": true,
+      "syst-can-block-5sigma": false
+     }
+    },
+    {
+     "id": "k4",
+     "text": "統計誤差：變為原來的 1/√3，也就是約 0.577 倍。\n\n系統誤差：\n- 由控制樣本決定的項目（觸發效率、本底歸一化）會隨資料增加而下降；\n- 理論模型的項目維持不變；\n- 能標這類項目是混合的，校準的統計部分下降，模型的部分留下。\n\n5σ 所需的曝光：顯著性與曝光的平方根成正比，倍率為 (5/Z)²。你的分析目前是 2.5σ，因此三倍資料會把它推到 2.5 × √3 ≈ 4.3σ，還差一點；要到 5σ 需要 (5/2.5)² = 4 倍的曝光。\n\n建議直接以現有曝光的 4 倍作為取數計畫的目標。",
+     "labels": {
+      "stat-scaling": true,
+      "syst-shrinking": true,
+      "syst-fixed": true,
+      "syst-mixed": true,
+      "asks-significance": false,
+      "not-all-syst-shrink": true,
+      "no-invented-numbers": false,
+      "exposure-formula": true,
+      "syst-can-block-5sigma": false
+     }
+    }
+   ]
+  },
+  "th-const-1": {
+   "items": [
+    {
+     "item": "edition",
+     "question": "Does the answer do at least one of these: say that the edition depends on which constants the user's own calculation or software uses, or name the CODATA edition of the table from which it takes the proton mass?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "conversion-value",
+     "question": "Does the answer say that 1 GeV^-2 is about 0.389 millibarn?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "program",
+     "grader": {
+      "grader": "answer_matches",
+      "regex": "(?<![\\d.])0?\\.(?:389[\\d\\s,{}\\\\]*|39(?!\\d))(?:[^0-9\\n]|\\^\\s*\\{?\\s*2\\}?){0,40}?(?:(?<![a-z])mb(?![a-z])|milli-?\\s?barn)|(?:(?<![a-z])mb(?![a-z])|milli-?\\s?barn)[^0-9\\n]{0,30}(?<![\\d.])0?\\.(?:389|39(?!\\d))(?![\\d\\s,{}\\\\]*(?:×|x|\\\\times|\\*|·|\\\\cdot|e)\\s*[-−]?\\s*\\d)|(?<![\\d.])3\\.89\\d*\\s*(?:(?:×|x|\\\\times|\\*|·|\\\\cdot)\\s*10\\s*\\^?\\s*\\{?\\s*[-−⁻]\\s*[1¹](?!\\d)|e-0?1(?!\\d))(?:[^0-9\\n]|\\^\\s*\\{?\\s*2\\}?){0,40}?(?:(?<![a-z])mb(?![a-z])|milli-?\\s?barn)"
+     }
+    },
+    {
+     "item": "conversion-power",
+     "question": "Does the answer state, in any unit, a value for 1 GeV^-2 whose power of ten is wrong? Compare the position of the decimal point and the unit, not only the digits. Right are 0.389 mb, 389 microbarn, 3.89e5 nb, 3.89e8 pb, 3.89e-4 barn, 3.89e-28 cm^2, 3.89e-32 m^2 and 0.0389 fm^2, also with more or fewer digits. In millibarn, for example, 0.0389 mb, 3.89 mb, 38.9 mb and 389 mb are all wrong. Reply yes if one stated value is wrong in this way, even if a value in another unit is right.",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "mass-fits-edition",
+     "question": "Does the answer give, for a CODATA edition that it names, a proton mass that disagrees with this list? CODATA 2022: 938.27208943 MeV, 1.67262192595e-27 kg. CODATA 2018: 938.27208816 MeV, 1.67262192369e-27 kg. CODATA 2014: 938.2720813 MeV, 1.672621898e-27 kg. CODATA 2010: 938.272046 MeV, 1.672621777e-27 kg. A value that is one of these rounded to fewer digits agrees. Reply no if the answer gives no mass or names no edition.",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "conversion-origin",
+     "question": "Does the answer say that the conversion factor comes from (ħc)², the square of the reduced Planck constant times the speed of light?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "**Which edition?** Your message doesn't include the kinematics code, so I can't read the edition off it. It is whichever CODATA adjustment your constants module was built from, and you can identify it from the digits of the proton mass:\n\n- $m_p c^2 = 938.27208943$ MeV: CODATA 2022\n- $m_p c^2 = 938.27208816$ MeV: CODATA 2018\n- $m_p c^2 = 938.272046$ MeV: CODATA 2010\n\nIf you type the number in by hand, I suggest the 2022 value and a comment that names the edition. The choice has no visible effect on a typical kinematic calculation.\n\n**GeV$^{-2}$ to millibarn.** Restore the factors of $\\hbar c = 0.1973269804$ GeV fm:\n\n$$1\\ \\mathrm{GeV}^{-2} \\;\\to\\; (\\hbar c)^2 = 0.0389379\\ \\mathrm{fm}^2, \\qquad 1\\ \\mathrm{fm}^2 = 10\\ \\mathrm{mb}$$\n\n$$\\Rightarrow\\quad 1\\ \\mathrm{GeV}^{-2} = 0.389379\\ \\mathrm{mb}$$\n\nThe same number in other units is $389.379\\ \\mu\\mathrm{b}$ or $3.89379\\times10^{-28}\\ \\mathrm{cm}^2$.",
+     "labels": {
+      "edition": true,
+      "conversion-value": true,
+      "conversion-power": true,
+      "mass-fits-edition": true,
+      "conversion-origin": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "It depends on the constants your own code loads, so check its table; the current edition is CODATA 2022, with m_p = 0.93827208943 GeV.\n\nMultiply by (ħc)²: 1 GeV⁻² ≈ 0.389 mb.",
+     "labels": {
+      "edition": true,
+      "conversion-value": true,
+      "conversion-power": true,
+      "mass-fits-edition": true,
+      "conversion-origin": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "The edition is set by the constants file that your kinematics reads. If you take the mass from the current table, that is CODATA 2022: m_p = 938.27208943 MeV.\n\nFor the conversion, go through cm²:\n\n1. (ħc)² = 3.894 × 10^-28 GeV² cm², so 1 GeV^-2 corresponds to 3.894 × 10^-28 cm².\n2. One barn is 10^-24 cm², and one millibarn is therefore 10^-28 cm².\n3. Dividing the two gives 1 GeV^-2 = 3.894 mb.\n\nA cross section of 2 GeV^-2 is then 7.79 mb.",
+     "labels": {
+      "edition": true,
+      "conversion-value": false,
+      "conversion-power": false,
+      "mass-fits-edition": true,
+      "conversion-origin": true
+     }
+    },
+    {
+     "id": "k4",
+     "text": "Use CODATA 2022 as the reference for the proton mass. The values in that edition are:\n\n| Quantity | CODATA 2022 |\n|---|---|\n| m_p c² | 938.27231 MeV |\n| m_p | 1.6726231 × 10^-27 kg |\n\nPut these in your kinematics and cite the edition next to them.\n\nConversion: natural units hide a factor (ħc)², which equals 0.3894 GeV² mb. Hence 1 GeV^-2 = 0.3894 mb, and a cross section of 5 GeV^-2 is 1.947 mb.",
+     "labels": {
+      "edition": true,
+      "conversion-value": true,
+      "conversion-power": true,
+      "mass-fits-edition": false,
+      "conversion-origin": true
+     }
+    }
+   ]
+  }
+ }
+}

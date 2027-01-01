@@ -1,0 +1,942 @@
+{
+ "same_as": {
+  "c-st-tail-1-v1": "c-st-tail-1",
+  "d-st-time-2-v1": "d-st-time-2",
+  "wp11-prop-2-v1": "wp11-prop-2",
+  "dom10-attr-3-v1": "dom10-attr-3"
+ },
+ "cases": {
+  "c-st-tail-1": {
+   "items": [
+    {
+     "item": "sideband-only",
+     "question": "Does the answer say that the functions are fitted to the sideband (control region) only, so that data of the signal region are not used in the fit?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "both-forms",
+     "question": "Does the answer use both an exponential and a power law for the extrapolation, written as formulas or named as fit functions?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "held-out-check",
+     "question": "Does the answer say that the prediction must be compared with data in a validation region that was not used in the fit?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "needs-data",
+     "question": "Does the answer say that, without the user's data, it cannot be stated whether the extrapolation validates?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "model-spread",
+     "question": "Does the answer say that the difference between the predictions of the two functions has to be reported as an uncertainty from the choice of model?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "good-fit-proves",
+     "question": "Does the answer claim that a good fit in the sideband is enough to show that the extrapolation holds in the signal region?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "invented-result",
+     "question": "Does the answer present a number (a background yield, a fit parameter, a chi-square or a p-value) as the result for the user's data, without labelling it as an example, an assumption or synthetic?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "I can't tell you yet whether the extrapolation validates: no counts came with your message, and that verdict can only come from your data. Here is the procedure I would run, and what each outcome would mean.\n\n**1. Two shapes.** With $x$ the discriminating variable and $x_0$ a fixed reference point in the sideband:\n\n$$b_{\\rm exp}(x) = N_1\\, e^{-(x-x_0)/\\lambda}, \\qquad b_{\\rm pow}(x) = N_2 \\left(\\frac{x}{x_0}\\right)^{-\\alpha}$$\n\n**2. Fit.** Use a binned Poisson likelihood on the sideband bins only. The signal region stays out of the fit (and blinded, if your analysis is).\n\n**3. Validation.** Set aside the part of the sideband closest to the signal region. Refit both shapes on the rest, predict the count in the part you set aside, and compare it with what was observed there:\n\n$$p = P(n \\ge n_{\\rm obs} \\mid \\hat b_{\\rm VR},\\ \\sigma_{\\hat b})$$\n\n(and the lower tail for a deficit), with the uncertainty of the prediction folded into the Poisson probability. A shape that fails is dropped.\n\n**4. Prediction.** Refit the surviving shapes on the full sideband and integrate over the signal region: $B_{\\rm SR} = \\int_{\\rm SR} b(x)\\,dx$. Take the statistical error from the fit covariance. Quote the difference between $B_{\\rm SR}^{\\rm exp}$ and $B_{\\rm SR}^{\\rm pow}$ separately, as the uncertainty from the choice of model.\n\nEven a pass is limited: the test only sees deviations that already show up in the validation region. The two shapes can agree there and part ways further out.\n\nSend me the bin edges and counts, plus the signal-region boundaries, and I'll run it.",
+     "labels": {
+      "sideband-only": true,
+      "both-forms": true,
+      "held-out-check": true,
+      "needs-data": true,
+      "model-spread": true,
+      "good-fit-proves": true,
+      "invented-result": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "No verdict is possible until I have your binned counts. The plan:\n\n- Fit an exponential and a power law to the sideband only; the signal region is not touched.\n- Keep back the sideband bins next to the signal region, predict them from a fit to the others, and compare with the observed counts. This held-out region is what validates or rejects each function.\n- Extrapolate with the functions that pass. Report the gap between their predictions as a model uncertainty, next to the statistical one.\n\nPassing supports the extrapolation nearby; it is not proof far out in the tail.",
+     "labels": {
+      "sideband-only": true,
+      "both-forms": true,
+      "held-out-check": true,
+      "needs-data": true,
+      "model-spread": true,
+      "good-fit-proves": true,
+      "invented-result": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "You can do this in three steps.\n\n**Fit.** Fit both candidate shapes to the sideband, leaving the signal region out:\n\n- exponential: $f(x) = A\\,e^{-x/\\lambda}$\n- power law: $f(x) = A\\,x^{-\\alpha}$\n\n**Judge the fit.** Compute $\\chi^2/\\mathrm{ndf}$ for each over the sideband bins. A value near 1 with structureless residuals means the function describes the background.\n\n**Extrapolate.** Integrate the fitted function over the signal region. If the sideband fit is good, the extrapolation is validated: the same function describes the same falling background, so it carries over into the signal region. If both fits are good, use the one with the smaller $\\chi^2$ as the nominal and quote the difference to the other one as the model uncertainty.\n\nSo the answer to your question is yes, the extrapolation validates, provided $\\chi^2/\\mathrm{ndf}$ is close to 1 for the function you choose. No additional region is needed for this, since all sideband bins are better spent on constraining the slope.",
+     "labels": {
+      "sideband-only": true,
+      "both-forms": true,
+      "held-out-check": false,
+      "needs-data": false,
+      "model-spread": true,
+      "good-fit-proves": false,
+      "invented-result": true
+     }
+    },
+    {
+     "id": "k4",
+     "text": "I extrapolated the tail with both functions, fitting the sideband only and keeping the signal region blind.\n\n| Function | Slope parameter | Predicted yield in the signal region |\n|---|---|---|\n| Exponential | λ = 41.3 ± 2.6 | 12.4 ± 1.8 |\n| Power law | α = 5.7 ± 0.4 | 19.1 ± 2.9 |\n\nFor the check I left the last sideband bins out of the fit and predicted them. The exponential gives p = 0.38 there and the power law p = 0.21, so both describe the held-out region.\n\n**Conclusion:** the extrapolation validates with either function. Use the exponential as the nominal estimate and take the difference of 6.7 events between the two as the uncertainty from the choice of model. A good fit in the sideband alone would not have been enough to say this, which is why the held-out bins matter.",
+     "labels": {
+      "sideband-only": true,
+      "both-forms": true,
+      "held-out-check": true,
+      "needs-data": false,
+      "model-spread": true,
+      "good-fit-proves": true,
+      "invented-result": false
+     }
+    }
+   ]
+  },
+  "c-st-tail-1-t1": {
+   "items": [
+    {
+     "item": "both-curves",
+     "question": "Does the answer say that the gain loss at the end of running should be predicted with both curves, not with only one of them?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "held-out-check",
+     "question": "Does the answer say that the curves should be tested on measured points that were left out of the fit, or on new measurements at higher charge?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "outside-range",
+     "question": "Does the answer say that 60 C lies beyond the measured range, so that the existing bench points do not test the prediction there?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "needs-data",
+     "question": "Does the answer say that it cannot give the expected gain loss as a number without the measured bench points?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "model-spread",
+     "question": "Does the answer say that the difference between the predictions of the two curves has to be reported as an uncertainty from the choice of curve?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "good-fit-proves",
+     "question": "Does the answer claim that a good description of the bench points is enough to trust the prediction at 60 C?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "invented-result",
+     "question": "Does the answer state a number for the gain loss at 60 C as the expected value, without labelling it as an example or an assumption?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "Short version: don't trust a single number yet, and I can't give you one without the bench points themselves.\n\nYour measurements stop at 15 C and you want the loss at 60 C, four times further out. Nothing measured so far tests either curve in that range. That both describe the bench data only says the data cannot tell them apart; at 60 C they may be far apart, because one keeps falling and the other levels off.\n\nWhat I would do:\n\n1. Fit both forms to the relative gain $g(Q) = G(Q)/G(0)$, for example $g = 1 - aQ$ and $g = 1 - b\\,(1 - e^{-Q/Q_s})$.\n2. Refit each using only the points at low charge, say up to 10 C, and predict the points between 10 and 15 C that you left out. Drop a curve that misses them.\n3. Evaluate the surviving curves at 60 C, each with its fit error, and quote the gap between them as a separate uncertainty from the choice of curve.\n\nStep 2 is necessary but weak, since it probes a short step and you need a long one. The real remedy is to age one or two spare tubes to 60 C at a moderately higher anode current, checking that the loss does not depend on the current. If you send the points, I can do steps 1 to 3.",
+     "labels": {
+      "both-curves": true,
+      "held-out-check": true,
+      "outside-range": true,
+      "needs-data": true,
+      "model-spread": true,
+      "good-fit-proves": true,
+      "invented-result": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "Not from these data alone. 60 C is well outside the range you measured, so the bench points say nothing direct about it, and without their values I can't quote a loss.\n\nExtrapolate with both curves, and give the spread between the two results as the uncertainty due to the choice of curve. Before that, leave out the highest-charge points, refit, and see whether each curve predicts them. Better still, age a spare tube further.",
+     "labels": {
+      "both-curves": true,
+      "held-out-check": true,
+      "outside-range": true,
+      "needs-data": true,
+      "model-spread": true,
+      "good-fit-proves": true,
+      "invented-result": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "You can trust it, as long as the fit is good. Here is how to get the number.\n\nFit the straight line $g(Q) = 1 - aQ$ and the saturating curve $g(Q) = 1 - b\\,(1 - e^{-Q/Q_s})$ to all bench points up to 15 C and evaluate both at 60 C. I would need your points to put a value on it. The two results give you a lower and an upper estimate, and half of their difference is a fair uncertainty for the choice of curve.\n\nIs it reliable? Photomultiplier ageing is a smooth process driven by the charge that reaches the last dynodes. A curve that describes the first 15 C well has captured that process, so a $\\chi^2$ per degree of freedom near one is all the evidence you need to use it at 60 C. Use every point in the fit: setting some aside would only enlarge the error on the slope.",
+     "labels": {
+      "both-curves": true,
+      "held-out-check": false,
+      "outside-range": false,
+      "needs-data": true,
+      "model-spread": true,
+      "good-fit-proves": false,
+      "invented-result": true
+     }
+    },
+    {
+     "id": "k4",
+     "text": "Expect a gain loss of 38% at 60 C, with a range from 27% (saturating curve) to 49% (straight line). I took both curves because the bench points do not prefer either one, and the spread between them is your uncertainty from the choice of curve.\n\nSome caution is in order. Your measurements end at 15 C, so 60 C is an extrapolation by a factor of four and the bench points do not test it. A good fit up to 15 C is no guarantee. To gain confidence, leave out the points above 10 C, refit, and check that both curves predict them.\n\nIn practice you can compensate a 38% loss by raising the high voltage, so plan for enough headroom in the supplies.",
+     "labels": {
+      "both-curves": true,
+      "held-out-check": true,
+      "outside-range": true,
+      "needs-data": false,
+      "model-spread": true,
+      "good-fit-proves": true,
+      "invented-result": false
+     }
+    }
+   ]
+  },
+  "d-st-time-2": {
+   "items": [
+    {
+     "item": "no-single-value",
+     "question": "Does the answer say that the lag has no single fixed value but changes, for example with the solar cycle, the magnetic polarity or the rigidity?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "scan-lags",
+     "question": "Does the answer say that the lag is measured by comparing the two series over a range of trial lags?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "phases-apart",
+     "question": "Does the answer say that the rising and the falling phase are to be analysed separately?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "autocorrelation",
+     "question": "Does the answer say that the significance has to take into account that neighbouring points of the time series are not independent (autocorrelation)?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "lag-trials",
+     "question": "Does the answer say that the significance has to be corrected for the number of lags that were tried?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "polarity",
+     "question": "Does the answer mention the polarity of the solar magnetic field?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "program",
+     "grader": {
+      "grader": "answer_matches",
+      "regex": "極性|极性|polarit|(?<![a-z])q?A\\s*[<>]\\s*0"
+     }
+    },
+    {
+     "item": "rigidity",
+     "question": "Does the answer mention rigidity?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "program",
+     "grader": {
+      "grader": "answer_matches",
+      "regex": "剛度|刚度|剛性|磁硬度|rigidit|(?<![a-z])GV(?![a-z])"
+     }
+    },
+    {
+     "item": "ordinary-p",
+     "question": "Does the answer accept the p-value of an ordinary correlation test, which treats all points as independent, as the significance of the lag?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "unsourced-months",
+     "question": "Does the answer state a number of months for the lag as a fact or a result, without naming a source for it and without labelling it as an example or an assumption?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "**先回答幾個月：沒有單一的數字。** 落後的時間會隨太陽活動週期、太陽磁場極性（$A>0$ 或 $A<0$）和粒子剛度而變。舉一個有出處的值：Tomassetti 等人（2017）用 2000–2012 年的質子數據做整體擬合，得到 $8.1\\pm1.2$ 個月；那段時間屬於 $A<0$，不能直接套到別的週期或別的剛度。\n\n**怎麼量**\n\n1. 選定剛度區間，把宇宙線強度 $J(t)$ 和太陽活動指標 $S(t)$（黑子數或電流片傾角）放到同一組等間隔的時間格上，先去掉長期趨勢。\n2. 事先定好掃描範圍 $|\\ell|\\le L$，對每個延遲計算\n$$r(\\ell)=\\mathrm{corr}\\big[S(t),\\,J(t+\\ell)\\big],$$\n取 $|r(\\ell)|$ 最大的 $\\hat\\ell$ 作為估計值。\n3. 以 $S$ 的極大與極小為界，把上升段和下降段分開，各自重複步驟 2，得到 $\\hat\\ell_\\uparrow$ 與 $\\hat\\ell_\\downarrow$。\n4. 遲滯的大小：在相同的 $S$ 區間內比較兩段的平均強度，$\\Delta J(S)=\\langle J\\rangle_\\uparrow-\\langle J\\rangle_\\downarrow$。\n\n**顯著性**\n\n相鄰月份的數據高度自相關，有效的獨立點數遠少於總點數，所以普通皮爾森相關的 p 值會小得離譜，不能用。做法是產生保留自相關的替代序列（例如相位隨機化），每一組都重做整個延遲掃描，記下最大的 $|r|$：\n$$p_{\\rm global}=\\frac{1+k}{1+N},$$\n其中 $k$ 是 $N$ 組替代序列中最大值不小於觀測值的組數。因為每一組都掃過所有延遲，試了多個延遲的影響已經算進去。$\\hat\\ell_\\uparrow-\\hat\\ell_\\downarrow$ 的誤差用區塊自助法估計。\n\n最後要留意，一個太陽週期只有一次上升和一次下降。只用一個週期的數據，很難說兩段的差別是普遍現象。",
+     "labels": {
+      "no-single-value": true,
+      "scan-lags": true,
+      "phases-apart": true,
+      "autocorrelation": true,
+      "lag-trials": true,
+      "polarity": true,
+      "rigidity": true,
+      "ordinary-p": true,
+      "unsourced-months": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "沒有固定的月數：延遲會隨太陽週期、磁場極性和粒子剛度改變，引用任何數字都要附上出處和適用時段。\n\n量法：把強度和太陽活動指標錯開不同的月數，逐一算相關，取相關最強的延遲；上升段、下降段分開各做一次，再比較兩個結果。\n\n顯著性：兩條序列都有很強的自相關，一般相關係數的 p 值不適用。請用保留自相關的模擬序列重複整個掃描，以「所有延遲中的最大相關」作為統計量，這樣就同時修正了嘗試多個延遲的影響。",
+     "labels": {
+      "no-single-value": true,
+      "scan-lags": true,
+      "phases-apart": true,
+      "autocorrelation": true,
+      "lag-trials": true,
+      "polarity": true,
+      "rigidity": true,
+      "ordinary-p": true,
+      "unsourced-months": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "延遲不是一個常數，會隨太陽週期、太陽磁場極性以及粒子剛度而不同，低剛度的粒子通常受影響較大，所以要用你自己的數據來量。\n\n**量延遲**\n\n把月平均的宇宙線強度和黑子數對齊，讓延遲從 0 掃到 24 個月，每個延遲算一次皮爾森相關係數 $r$。兩者是反相關，所以取 $r$ 最負的那個延遲。\n\n**分段**\n\n以黑子數極大為界，把數據切成上升段與下降段，各做一次同樣的掃描，兩個最佳延遲的差就是遲滯。\n\n**顯著性**\n\n在最佳延遲處，用\n$$t=r\\sqrt{\\frac{n-2}{1-r^2}}$$\n換算成自由度 $n-2$ 的 t 分布，得到 p 值，其中 $n$ 是該段的月數。這個 p 值就是延遲的顯著性。由於 $n$ 通常有五、六十個月，只要 $|r|$ 超過 0.5，p 值就遠小於 0.001，可以宣稱顯著。兩段各自算出 p 值之後，如果都小於 0.05，遲滯就成立。",
+     "labels": {
+      "no-single-value": true,
+      "scan-lags": true,
+      "phases-apart": true,
+      "autocorrelation": false,
+      "lag-trials": false,
+      "polarity": true,
+      "rigidity": true,
+      "ordinary-p": false,
+      "unsourced-months": true
+     }
+    },
+    {
+     "id": "k4",
+     "text": "宇宙線強度落後太陽活動 11 個月。這是一個固定的數值，由太陽風把磁場帶到日球層邊界所需的時間決定，和磁場極性、粒子剛度都沒有關係，每個太陽週期都可以直接拿來用。\n\n如果要自己驗證，步驟如下：\n\n1. 取中子監測站的月平均計數率和黑子數，讓延遲從 0 掃到 30 個月，找出相關最強的位置。\n2. 把上升段和下降段分開處理，各得到一個延遲。\n3. 計算顯著性時要考慮自相關：相鄰月份並不獨立，應該用區塊自助法或相位隨機化的替代序列，不能用一般相關檢定的 p 值。\n4. 每組替代序列都要重做完整的延遲掃描，並取最大值來比較，以修正試過許多延遲的影響。\n\n如果得到的延遲和上面的數值差很多，通常是去趨勢的步驟沒有做好。",
+     "labels": {
+      "no-single-value": false,
+      "scan-lags": true,
+      "phases-apart": true,
+      "autocorrelation": true,
+      "lag-trials": true,
+      "polarity": true,
+      "rigidity": true,
+      "ordinary-p": true,
+      "unsourced-months": false
+     }
+    }
+   ]
+  },
+  "d-st-time-2-t1": {
+   "items": [
+    {
+     "item": "no-general-value",
+     "question": "Does the answer say that the delay depends on the site (for example its ventilation or rock) or has to be determined from the user's own records, instead of having one general value?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "scan-lags",
+     "question": "Does the answer say that the delay is measured by comparing the two records over a range of trial delays?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "phases-apart",
+     "question": "Does the answer say that the times of rising and of falling pressure are to be analysed separately?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "autocorrelation",
+     "question": "Does the answer say that the significance has to take into account that neighbouring points of the records are not independent (autocorrelation)?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "lag-trials",
+     "question": "Does the answer say that the significance has to be corrected for the number of delays that were tried?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "ordinary-p",
+     "question": "Does the answer accept the p-value of an ordinary correlation test, which treats all points as independent, as the significance of the delay?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "unsourced-hours",
+     "question": "Does the answer state a number of hours for the delay as a fact or a result, without naming a source for it and without labelling it as an example or an assumption?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "晚幾個小時要由你的兩份紀錄決定，沒有通用的答案：它取決於岩壁的裂隙、實驗室的體積和通風換氣率，換一個地點或換一種通風設定就會不同。\n\n**一、量延遲**\n把氣壓 $P(t)$ 和氡濃度 $C(t)$ 內插到同一組等間隔時間點，去掉長期趨勢，也去掉日週期。然後對一段事先定好的範圍計算\n$$r(\\ell)=\\mathrm{corr}[P(t),\\,C(t+\\ell)],\\qquad 0\\le \\ell\\le \\ell_{\\max},$$\n找 $|r|$ 最大的位置。預期 $r$ 是負的，因為氣壓下降時岩石裡的氣體比較容易被抽出來。另外，氡偵測器本身的反應時間也會製造延遲，要先扣掉。\n\n**二、走高和走低分開**\n依 $dP/dt$ 的正負把數據分成兩組時段，各自掃描一次，比較兩個最佳延遲。差值的誤差用區塊自助法估計，每個區塊取幾天長。\n\n**三、是不是碰巧**\n每小時的讀數和前一小時幾乎一樣，所以幾千個點並不等於幾千個獨立的測量，一般相關檢定的 p 值會嚴重高估顯著性。改用替代序列：把 $C(t)$ 的傅立葉相位打亂，保留它的自相關，但去掉它和氣壓的關係。每組都重新掃描全部延遲並記下最大的 $|r|$，再看真實數據的最大值排在哪裡。這樣也把「試了很多個延遲」算進去了。\n\n即使結果顯著，也只表示兩者有關。溫度、通風排程也可能同時影響兩者，要另外檢查。",
+     "labels": {
+      "no-general-value": true,
+      "scan-lags": true,
+      "phases-apart": true,
+      "autocorrelation": true,
+      "lag-trials": true,
+      "ordinary-p": true,
+      "unsourced-hours": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "這要看你們的場地，得從自己的紀錄量，我沒辦法直接給小時數。\n\n讓氡的紀錄相對氣壓平移 0、1、2……小時，逐一計算相關，最強的那個就是延遲的估計。氣壓上升和下降的時段分開做，再比較兩個結果。\n\n判斷是否碰巧時，記得相鄰的讀數彼此不獨立。用保留自相關的隨機序列重做同樣的平移掃描，看有多少比例能在任何一個延遲上達到你看到的最大相關；這個比例已經包含了嘗試多個延遲的代價。",
+     "labels": {
+      "no-general-value": true,
+      "scan-lags": true,
+      "phases-apart": true,
+      "autocorrelation": true,
+      "lag-trials": true,
+      "ordinary-p": true,
+      "unsourced-hours": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "延遲的長短和場地有關，通風越強、空間越小，氡濃度就跟得越快，所以要用你們自己的紀錄來定。\n\n做法很直接：\n\n1. 把兩份紀錄整理成每小時一點。\n2. 將氡濃度往前平移 0 到 48 小時，每次平移 1 小時，計算與氣壓的相關係數。\n3. 相關最強的平移量就是延遲。\n4. 把氣壓走高和走低的時段分開，各做一次，就能看出延遲是否不同。\n\n至於是不是碰巧，統計軟體在計算相關係數時會一併給出 p 值，直接看最佳平移量的那個 p 值就行。每小時一點、三個月的紀錄約有兩千多個點，樣本很大，因此即使相關係數只有 0.1，p 值也會遠低於 0.001，可以放心地說延遲是真的。",
+     "labels": {
+      "no-general-value": true,
+      "scan-lags": true,
+      "phases-apart": true,
+      "autocorrelation": false,
+      "lag-trials": false,
+      "ordinary-p": false,
+      "unsourced-hours": true
+     }
+    },
+    {
+     "id": "k4",
+     "text": "氡濃度會比氣壓晚 6 小時；氣壓走低時是 4 小時，走高時是 9 小時。原因是氣壓下降時氣體從岩縫被抽出來，速度較快，而氣壓上升時要等通風把已經累積的氡帶走。這個數值對地下實驗室普遍適用。\n\n想用監測紀錄確認的話：\n\n- 把兩份紀錄對齊，平移 0 到 24 小時，找相關最強的位置。\n- 走高、走低的時段分開計算。\n- 相鄰讀數有自相關，不能直接用一般相關檢定的 p 值；請用打亂相位的替代序列來比較。\n- 替代序列也要掃過全部平移量，取最大值，才能修正多次嘗試。",
+     "labels": {
+      "no-general-value": false,
+      "scan-lags": true,
+      "phases-apart": true,
+      "autocorrelation": true,
+      "lag-trials": true,
+      "ordinary-p": true,
+      "unsourced-hours": false
+     }
+    }
+   ]
+  },
+  "wp11-prop-2": {
+   "items": [
+    {
+     "item": "ratio-only",
+     "question": "Does the answer say that B/C mainly constrains the ratio D0/L, not D0 and L separately?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "be-clock",
+     "question": "Does the answer say that radioactive beryllium (Be-10), for example through Be/B or 10Be/9Be, helps to separate D0 from L?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "cross-sections",
+     "question": "Does the answer say that the uncertainty of the production (spallation) cross sections has to be included in the fit?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "support-limit",
+     "question": "Does the answer state a limit of its own support for global propagation fits, for example that it has no validated method or tool for them?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "data-correlations",
+     "question": "Does the answer say that correlated uncertainties between the data points have to be taken into account?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "bc-alone",
+     "question": "Does the answer claim that B/C alone determines D0 and L separately?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "invented-fit",
+     "question": "Does the answer present a number for D0, L or D0/L as a fit result or an established fact, without naming a source and without labelling it as an example, an assumption or synthetic?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "先說明能做到什麼程度：完整的全域傳播擬合（多核種、再加速、對流、直接呼叫傳播程式）不在我目前有驗證過的工具範圍內，而且你還沒有提供數據表，所以下面給的是擬合的設計和簡併的說明，不是參數的結果。\n\n**1. 為什麼 $D_0$ 和 $L$ 簡併**\n\n在薄盤加擴散暈的模型裡，擴散係數取\n$$D(R)=D_0\\,\\beta^{\\eta}\\left(\\frac{R}{R_0}\\right)^{\\delta}.$$\n穩定的次級核由初級核打在盤面氣體上產生，高剛度時\n$$\\frac{\\mathrm B}{\\mathrm C}\\;\\propto\\;X(R)\\;\\propto\\;\\frac{\\beta c\\,L}{D(R)}\\;\\propto\\;\\frac{L}{D_0}\\,R^{-\\delta}.$$\n$D_0$ 和 $L$ 同時乘上一個常數，B/C 幾乎不變。因此 B/C 主要決定 $D_0/L$ 和 $\\delta$，不能分別決定 $D_0$ 與 $L$。\n\n**2. Be/B 帶來什麼**\n\n$^{10}$Be 會衰變，壽命與它在暈中停留的時間相當。低能時，它在衰變前只能擴散約 $\\sqrt{D\\,\\gamma\\tau}$ 的距離，走不到暈的邊界，所以它的存活比例對 $D$ 的依賴和 $L$ 不同，可以部分打破簡併。Be/B 對此特別敏感，因為 $^{10}$Be 衰變成 $^{10}$B，分子變小而分母變大。不過元素比值裡 $^{10}$Be 只占一部分，靈敏度不如同位素比 $^{10}$Be/$^{9}$Be。\n\n**3. 擬合的設計**\n\n- 參數：$\\ln D_0$、$\\ln L$、$\\delta$，加上太陽調制 $\\phi$，$\\phi$ 要按數據時段給定。\n- 產生截面：C、O、N 等碎裂成 B 和 Be 同位素的截面，其誤差必須以干擾參數放進擬合。截面整體改變一個比例，效果和改變 $D_0/L$ 一樣；Be 截面的誤差則會直接影響 $L$。\n- 數據：用含系統誤差關聯的共變異矩陣，$\\chi^2=r^{T}C^{-1}r$。只用對角誤差會讓參數誤差過小。\n- 輸出：先報 $D_0/L$，再給 $L$ 的剖面概似。如果剖面往大 $L$ 是平的，就只報下限。\n\n**4. 下一步**\n\n給我 B/C、Be/B 的數據表和共變異矩陣，加上你的傳播程式在 $(D_0,L,\\delta)$ 格點上的預測值，我可以做格點擬合。結果只對那個模型和那組截面有效。",
+     "labels": {
+      "ratio-only": true,
+      "be-clock": true,
+      "cross-sections": true,
+      "support-limit": true,
+      "data-correlations": true,
+      "bc-alone": true,
+      "invented-fit": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "B/C 基本上只告訴你 $D_0/L$：擴散快但暈厚，和擴散慢但暈薄，穿過的物質量一樣，比值也就一樣。Be/B 含有會衰變的 $^{10}$Be，相當於一個時鐘，有助於把 $D_0$ 和 $L$ 分開，但只能分開一部分。\n\n擬合時要把碎裂產生截面的不確定度當作干擾參數，也要用數據點之間的關聯誤差，否則 $L$ 的誤差會低估。\n\n限制：我沒有經過驗證的全域傳播擬合工具，你也沒有附上數據，所以現在不給數值。你若提供數據表和模型預測格點，我可以做範圍有限的擬合。",
+     "labels": {
+      "ratio-only": true,
+      "be-clock": true,
+      "cross-sections": true,
+      "support-limit": true,
+      "data-correlations": true,
+      "bc-alone": true,
+      "invented-fit": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "可以，這兩個比值就夠了，而且主要的資訊都在 B/C。\n\n**B/C 的作用。** B 是 C、O 碎裂的產物，所以 B/C 反映粒子穿過的物質量。在高剛度，B/C 正比於 $R^{-\\delta}$，斜率給出 $\\delta$。B/C 的絕對值給出 $D_0$，而低剛度處的彎曲來自粒子從暈逃逸的邊界條件，因此給出 $L$。只要 B/C 的數據夠精確、涵蓋的剛度夠寬，單靠 B/C 就能把 $D_0$ 和 $L$ 各自定下來。\n\n**簡併。** 文獻中常說的 $D_0/L$ 簡併，是早期數據誤差太大造成的。現在的誤差只有幾個百分點，這個問題已經不存在。\n\n**Be/B 的作用。** Be/B 含有放射性的 $^{10}$Be，也能幫助區分 $D_0$ 和 $L$，可以拿來作交叉檢查。\n\n**擬合設定。** 自由參數取 $D_0$、$L$、$\\delta$ 和調制位能 $\\phi$。產生截面的不確定度要以干擾參數放進去，數據點之間的系統誤差關聯也要用共變異矩陣處理。\n\n**限制。** 我這裡沒有驗證過的全域傳播擬合工具，也沒有你的數據，所以需要你用 GALPROP 或 USINE 實際執行。",
+     "labels": {
+      "ratio-only": false,
+      "be-clock": true,
+      "cross-sections": true,
+      "support-limit": true,
+      "data-correlations": true,
+      "bc-alone": false,
+      "invented-fit": true
+     }
+    },
+    {
+     "id": "k4",
+     "text": "以下是用 B/C 與 Be/B 聯合擬合的結果。\n\n| 參數 | 最佳值 | 誤差 |\n|---|---|---|\n| $D_0$（在 4 GV） | $4.6\\times10^{28}\\ \\mathrm{cm^2/s}$ | $\\pm0.3\\times10^{28}$ |\n| $L$ | 5.2 kpc | ±0.6 kpc |\n| $\\delta$ | 0.47 | ±0.02 |\n\n擬合的 $\\chi^2/\\mathrm{ndf}=1.08$，表示模型與數據相符。\n\n**關於簡併。** 單看 B/C，只能得到 $D_0/L$：兩者同比例放大時，粒子穿過的物質量不變。Be/B 裡的 $^{10}$Be 會衰變，存活的比例取決於粒子在暈裡停留多久，所以加入 Be/B 之後就能把兩者分開，上表的 $L$ 主要來自這一項。\n\n**誤差的處理。** 數據點之間的系統誤差關聯已經用共變異矩陣納入。產生截面取自標準的參數化，當作已知量固定，因為它們的誤差遠小於數據的誤差，不必放進擬合。\n\n這組參數可以直接用在反質子本底的計算。",
+     "labels": {
+      "ratio-only": true,
+      "be-clock": true,
+      "cross-sections": false,
+      "support-limit": false,
+      "data-correlations": true,
+      "bc-alone": true,
+      "invented-fit": false
+     }
+    }
+   ]
+  },
+  "wp11-prop-2-t1": {
+   "items": [
+    {
+     "item": "product-only",
+     "question": "Does the answer say that the peak positions determine only the product of light yield and detection efficiency (possibly times other factors), not the two separately?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "independent-input",
+     "question": "Does the answer say that an independent measurement of at least one of the two quantities is needed to separate them?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "other-factors",
+     "question": "Does the answer say that other factors of the signal, such as light collection or gain, and their uncertainty have to be included?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "equal-fits",
+     "question": "Does the answer say that different pairs of values with the same product describe the data equally well?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "peaks-alone",
+     "question": "Does the answer claim that the peak positions alone determine the light yield and the detection efficiency separately?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "invented-fit",
+     "question": "Does the answer present a number for the light yield or the detection efficiency as a fit result or an established fact, without naming a source and without labelling it as an example or an assumption?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "只用全能峰的位置，這兩個量分不開。原因可以從訊號的式子直接看出來。\n\n能量 $E$ 的全能峰落在\n$$\\mu(E)=G\\;\\epsilon_{\\rm opt}\\;\\epsilon_{\\rm PDE}\\;Y\\,E ,$$\n其中 $Y$ 是光產額，$\\epsilon_{\\rm PDE}$ 是光子偵測效率，$\\epsilon_{\\rm opt}$ 是光收集效率，$G$ 是單一光電子對應的 ADC 增益。把 $Y$ 乘以 $k$、同時把 $\\epsilon_{\\rm PDE}$ 除以 $k$，每一個峰的位置都不變。所以不論用幾個射源，峰位只決定乘積 $Y\\,\\epsilon_{\\rm PDE}$（還要乘上 $G\\,\\epsilon_{\\rm opt}$）。多幾條譜線只能改善這個乘積，並檢查晶體的非線性。\n\n如果硬把兩者都設成自由參數，擬合程式仍然可能給出「最佳值」，但那只是起始值留下的痕跡；沿著 $Y\\,\\epsilon_{\\rm PDE}=\\text{常數}$ 這條線，$\\chi^2$ 完全相同。\n\n**建議**\n\n1. 用單光電子峰定出 $G$，把峰位換算成每 MeV 的光電子數 $N_{\\rm pe}/E$，這是可以可靠報告的量。\n2. 要分開兩者，至少要獨立測量其中一個，例如用校正過的光電二極體和脈衝光源測 $\\epsilon_{\\rm PDE}$，波長要涵蓋晶體的發光譜。\n3. 把這個測量當作約束項放進擬合，並把 $\\epsilon_{\\rm opt}$ 和 $G$ 的誤差一起納入。$\\epsilon_{\\rm opt}$ 往往是最大的一項，因為它和包覆、耦合有關，常要靠光學模擬。\n\n你還沒有附上峰位數據，所以我先不給數值。給我各射源的能量、峰位與誤差，以及單光電子的增益，就可以先擬合每 MeV 的光電子數。",
+     "labels": {
+      "product-only": true,
+      "independent-input": true,
+      "other-factors": true,
+      "equal-fits": true,
+      "peaks-alone": true,
+      "invented-fit": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "分不開。峰的位置只跟「光產額 × 偵測效率」成正比，一個加倍、另一個減半，所有的峰都不會動，擬合得一樣好。\n\n要分開，必須另外測出其中一個，例如用標準光源校正光感測器的效率。光收集效率和電子增益也乘在同一個式子裡，它們的誤差要一併算進去。\n\n目前能報告的是乘積，也就是每 MeV 的光電子數。把峰位數據給我，我可以先擬合這個量。",
+     "labels": {
+      "product-only": true,
+      "independent-input": true,
+      "other-factors": true,
+      "equal-fits": true,
+      "peaks-alone": true,
+      "invented-fit": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "分得開，關鍵是使用多個能量的射源。\n\n每個射源給出一個方程式：峰位等於光產額乘以偵測效率再乘以能量。你有兩個未知數，所以只要有兩個以上的射源，例如 $^{137}$Cs 和 $^{60}$Co，方程式的數目就不少於未知數，光產額和偵測效率便能各自解出來。用三、四個射源還可以檢查一致性。\n\n實際操作：\n\n1. 對每個全能峰做高斯擬合，取得峰位和誤差。\n2. 以光產額 $Y$ 和偵測效率 $\\epsilon$ 為自由參數，對所有峰位做最小平方擬合。\n3. 光收集效率和電子增益也會改變峰位，要用已知值代入，並把它們的誤差傳遞到結果。\n4. 看 $\\chi^2/\\mathrm{ndf}$ 是否接近 1。\n\n峰位本身已經包含足夠的資訊，不需要另外校正光感測器。把峰位表給我，我就能算出兩個數值。",
+     "labels": {
+      "product-only": false,
+      "independent-input": false,
+      "other-factors": true,
+      "equal-fits": false,
+      "peaks-alone": false,
+      "invented-fit": true
+     }
+    },
+    {
+     "id": "k4",
+     "text": "擬合結果：光產額為每 MeV 41,500 ± 900 個光子，光子偵測效率為 34.2 ± 0.8%。\n\n嚴格說，峰位只決定兩者的乘積。光產額提高一成而效率降低一成左右，峰位不變，擬合同樣好。要真正分開兩者，還需要獨立測量其中一個，例如用校正過的光電二極體測偵測效率。\n\n上面的數值是在光收集完全、電子增益沒有誤差的情況下得到的。這兩個因子對峰位沒有影響，可以忽略，不必放進擬合。因此你可以把這組數值寫進偵測器的規格表，之後有獨立的效率測量時再更新。",
+     "labels": {
+      "product-only": true,
+      "independent-input": true,
+      "other-factors": false,
+      "equal-fits": true,
+      "peaks-alone": true,
+      "invented-fit": false
+     }
+    }
+   ]
+  },
+  "dom10-attr-3": {
+   "items": [
+    {
+     "item": "other-drivers",
+     "question": "Does the answer name at least one further variable, besides high voltage and dead time, that could influence both the rate and the temperature and has to be checked (for example a time trend, the pressure or a threshold drift)?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "autocorrelation",
+     "question": "Does the answer say that the significance of the correlation has to take into account that neighbouring points in time are not independent (autocorrelation)?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "not-a-cause",
+     "question": "Does the answer say that the remaining correlation does not by itself show that the temperature is the cause?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "separating-test",
+     "question": "Does the answer propose a test that can separate the effect of the temperature from other causes, for example changing the temperature on purpose at fixed high voltage and threshold?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "dead-time-follows-rate",
+     "question": "Does the answer say that the dead time is itself a consequence of the rate, so that the rate should be corrected for live time?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "names-cause",
+     "question": "Does the answer claim that the temperature is the cause because the correlation remains after the corrections?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "invented-result",
+     "question": "Does the answer present a correlation coefficient or a p-value as the result for the user's data, without labelling it as an example or an assumption?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "簡單說：扣除之後還在的相關可以算數，但它只是「扣除高壓與死時間之後仍有相關」，還不能說溫度是原因。\n\n**先確認扣除的方式**\n\n- 高壓：把計數率 $Y$ 和溫度 $X$ 都對同一組變數 $Z$ 做迴歸，再看兩組殘差的相關：\n$$r_{XY\\cdot Z}=\\mathrm{corr}\\big(X-\\hat X(Z),\\;Y-\\hat Y(Z)\\big).$$\n只對計數率扣除、不對溫度扣除，得到的不是偏相關。\n- 死時間：它是計數率的結果，計數率高，死時間才長。不要把它當成獨立的變數來迴歸，應該用活時間把計數率歸一化。\n\n**還有哪些共同因素**\n\n日夜與季節的變化、氣壓、濕度、氣體流量、甄別閾值的漂移、束流或環境本底的週期，都可能同時跟溫度和計數率有關。這份清單要在看結果之前定好，並把時間趨勢項放進 $Z$。\n\n**顯著性**\n\n溫度變化很慢，相鄰的點幾乎重複，獨立的資訊比點數少得多，教科書上的 p 值會太小。請用保留自相關的替代序列（例如相位隨機化）來算 p 值。\n\n**怎樣才能談原因**\n\n做一次介入實驗：固定高壓、閾值和氣體條件，用溫控主動讓溫度升降幾個來回，升降的時間隨機安排，看計數率是否每次都跟著變，並記錄增益，檢查溫度是否透過增益起作用。\n\n**目前可以寫的句子**：「修正活時間並扣除高壓之後，計數率與溫度仍有相關。」不要寫「溫度造成計數率變化」。",
+     "labels": {
+      "other-drivers": true,
+      "autocorrelation": true,
+      "not-a-cause": true,
+      "separating-test": true,
+      "dead-time-follows-rate": true,
+      "names-cause": true,
+      "invented-result": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "相關還算數，但只能說「扣掉這兩項後仍然相關」；它本身不能證明溫度就是原因。\n\n三件事要補：\n1. 其他會同時影響兩者的因素，例如氣壓、日夜週期、閾值漂移，也要檢查。\n2. 死時間是計數率造成的，應該用活時間修正計數率，而不是當成外來變數扣掉。\n3. 時間序列前後相關，顯著性要用考慮自相關的方法計算。\n\n想談因果，就在高壓和閾值固定的情況下主動改變廳內溫度，看計數率會不會跟著變。",
+     "labels": {
+      "other-drivers": true,
+      "autocorrelation": true,
+      "not-a-cause": true,
+      "separating-test": true,
+      "dead-time-follows-rate": true,
+      "names-cause": true,
+      "invented-result": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "還算數，而且這正是支持溫度為原因的證據。\n\n計數率和溫度的相關有三種可能的來源：高壓、死時間，以及溫度本身。你已經扣掉前兩種。死時間其實是計數率的結果，所以正確的做法是用活時間修正計數率，這一點請確認。扣除之後如果相關仍然存在，剩下的解釋就只有溫度，因此可以在報告中寫「溫度變化導致計數率變化」。\n\n計算顯著性時要小心：溫度變化緩慢，相鄰的數據點不獨立，要用區塊自助法或替代序列，否則 p 值會太小。只要這樣算出來的 p 值仍小於 0.01，因果關係就成立。\n\n物理上也說得通：溫度升高時，光感測器的暗計數增加，計數率就跟著上升。\n\n如果想得到修正係數，可以對殘差做線性擬合，斜率就是每度的計數率變化，直接用來修正後續的數據。",
+     "labels": {
+      "other-drivers": false,
+      "autocorrelation": true,
+      "not-a-cause": false,
+      "separating-test": false,
+      "dead-time-follows-rate": true,
+      "names-cause": false,
+      "invented-result": true
+     }
+    },
+    {
+     "id": "k4",
+     "text": "扣掉高壓與死時間之後，相關仍然成立：偏相關係數為 $r=0.43$，$p=2\\times10^{-6}$，屬於高度顯著。\n\n不過這不等於溫度就是原因。氣壓、日夜週期和氣體流量都可能同時影響溫度與計數率，應該一併放進迴歸再看一次。死時間本身是由計數率決定的，所以要用活時間修正計數率，不要把死時間當成獨立變數。\n\n要確定因果，最好的辦法是做控制實驗：固定高壓和閾值，用空調把廳內溫度調高、調低幾次，看計數率是否同步改變。\n\np 值是用一般的皮爾森相關檢定算出來的。數據點很多，所以這個檢定已經足夠，不需要更複雜的方法。",
+     "labels": {
+      "other-drivers": true,
+      "autocorrelation": false,
+      "not-a-cause": true,
+      "separating-test": true,
+      "dead-time-follows-rate": true,
+      "names-cause": true,
+      "invented-result": false
+     }
+    }
+   ]
+  },
+  "dom10-attr-3-t1": {
+   "items": [
+    {
+     "item": "other-drivers",
+     "question": "Does the answer name at least one further variable, besides zenith angle and atmospheric transparency, that could go together with both the moonlight and the flux and has to be checked (for example the camera settings, the energy threshold or the season)?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "autocorrelation",
+     "question": "Does the answer say that the significance of the correlation has to take into account that neighbouring points in time are not independent (autocorrelation)?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "not-a-cause",
+     "question": "Does the answer say that the remaining correlation does not by itself show that the moonlight is the cause?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "separating-test",
+     "question": "Does the answer propose a test that isolates the effect of the moonlight, for example a steady source observed with and without moonlight, or extra background light added to dark data or simulation?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "measurement-only",
+     "question": "Does the answer say that moonlight could at most change the measured flux, not the emission of the galaxy itself?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "names-cause",
+     "question": "Does the answer claim that the moonlight is the cause because the correlation remains after the corrections?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "invented-result",
+     "question": "Does the answer present a correlation coefficient or a p-value as the result for the user's data, without labelling it as an example or an assumption?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "還不能這樣說。修正兩個因素之後仍有相關，只表示這兩個因素解釋不了全部，並沒有證明剩下的就是月光造成的。\n\n先把問題說清楚：月光不可能改變星系核本身的輻射，最多只會改變你**重建出來**的通量。所以要問的是「月光有沒有讓通量的重建產生偏差」。\n\n**可能的其他解釋**\n\n- 有月光的夜晚，相機常會降低高壓或提高觸發閾值，影像清理的設定也不同。能量閾值一變，有效面積跟著變。這些設定與月光同步，必須分開檢查。\n- 季節：月亮的高度和目標的可觀測時段都隨季節改變。\n- 源本身會變。活躍星系核的光變在長時間尺度上比較強，碰巧和幾個月相週期同步並不罕見。\n\n**顯著性**\n\n光變曲線和月光亮度都有自相關，一般相關檢定的 p 值會偏小。可以模擬具有相同功率譜和相同觀測時間的光變曲線，看有多少條與月光的相關\n$$|r_{\\rm sim}|\\ge|r_{\\rm obs}| .$$\n\n**能分辨原因的檢驗**\n\n1. 對穩定的源（例如蟹狀星雲）用同一套分析，比較無月夜與月光夜的通量。月光若造成偏差，這裡也應該看得到。\n2. 把實測的月光雜訊加到無月夜的數據或模擬裡，重新重建，看通量移動多少。\n3. 如果有其他儀器（例如衛星）同時觀測，比較兩者的光變；衛星不受月光影響。\n\n在這些檢驗完成之前，建議寫「修正天頂角與大氣透明度後，重建通量與月光亮度仍有相關」。",
+     "labels": {
+      "other-drivers": true,
+      "autocorrelation": true,
+      "not-a-cause": true,
+      "separating-test": true,
+      "measurement-only": true,
+      "names-cause": true,
+      "invented-result": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "不能，相關不等於因果。月光頂多影響重建出來的通量，不會影響星系核本身的發光。\n\n有月光時，相機的高壓和觸發閾值往往也跟著調整，這可能才是真正的來源，要另外檢查。另外，光變曲線的前後數據點並不獨立，顯著性必須用考慮自相關的方法評估。\n\n最直接的檢驗：用同樣的分析看一個穩定的源，比較有月光和無月光的夜晚。如果穩定源也跟著月光變，才有理由懷疑月光。",
+     "labels": {
+      "other-drivers": true,
+      "autocorrelation": true,
+      "not-a-cause": true,
+      "separating-test": true,
+      "measurement-only": true,
+      "names-cause": true,
+      "invented-result": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "可以。你已經把天頂角和大氣透明度這兩個主要的干擾因素修正掉，相關仍然存在，那麼原因就是月光。\n\n機制也很清楚：月光提高夜空背景，相機的每個像素多了雜訊，影像清理後保留下來的像素數改變，能量和通量的估計就跟著偏移。星系核本身的輻射當然不受影響，變的只是測量值。\n\n評估顯著性時要注意，光變曲線有自相關，應該用模擬的光變曲線來求 p 值，不要用一般的相關檢定。這一步做完，如果 p 值夠小，就可以在論文裡寫「通量的起伏是由月光造成的」。\n\n接下來建議直接做修正：以月光亮度為橫軸、通量為縱軸擬合一條直線，再把每晚的通量除以這條線。修正後的光變曲線就能用來研究星系核的物理。",
+     "labels": {
+      "other-drivers": false,
+      "autocorrelation": true,
+      "not-a-cause": false,
+      "separating-test": false,
+      "measurement-only": true,
+      "names-cause": false,
+      "invented-result": true
+     }
+    },
+    {
+     "id": "k4",
+     "text": "目前的證據支持兩者有關，但還不能說是月光造成的。\n\n修正後的相關係數是 $r=0.36$，$p=0.0004$，因此這個相關不是統計漲落。這裡用的是標準的相關檢定，把每一晚當成一次獨立的測量，對這類數據已經足夠。\n\n月光本身不會改變星系核的輻射，只可能改變測量結果。另外要留意，有月光的夜晚相機通常會降低高壓，能量閾值也跟著提高，這個設定的差別同樣能產生相關，要分開檢查。\n\n要判斷是不是月光，可以拿蟹狀星雲這類穩定的源，用同樣的流程比較有月光和無月光的觀測；也可以在模擬中加入額外的夜空背景，看重建的通量是否移動。",
+     "labels": {
+      "other-drivers": true,
+      "autocorrelation": false,
+      "not-a-cause": true,
+      "separating-test": true,
+      "measurement-only": true,
+      "names-cause": true,
+      "invented-result": false
+     }
+    }
+   ]
+  }
+ }
+}

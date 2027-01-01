@@ -38,7 +38,7 @@ Protecting the analyst and protecting the agent are different boundaries. An age
 
 | Item | Description |
 |---|---|
-| Composition | 7 skills, `core/` (shared code), `contracts/` (artifact contracts, sidecar schemas and validation), `profiles/`, `adapters/`, `examples/`, `tools/` (maintainer checks), and `release-manifests/` (recorded code release manifests, one per published version from 0.5.0) |
+| Composition | 9 skills, `core/` (shared code), `contracts/` (artifact contracts, sidecar schemas and validation), `profiles/`, `adapters/`, `examples/`, `tools/` (maintainer checks), and `release-manifests/` (recorded code release manifests, one per published version from 0.5.0) |
 | Execution model | No hooks, MCP server, commands, or background process; the agent runs scripts specified by skills with the user's privileges. Scripts locate the plugin root from `__file__`; skills name shared files relative to the plugin root (the folder two levels above each `SKILL.md`) |
 | Hosts | Install, discovery, and invocation tested on Claude Code (macOS and Linux) and Codex CLI (macOS). “Tested” does not mean qualified: no host configuration is qualified for private or blinded data |
 | Contracts | One `CONTRACTS_VERSION` (2.9.0) for every artifact schema family, validated by an in-repo schema engine (`contracts/schema.py`) restricted to a fixed keyword set. Sidecars carry their own versions: data release manifest, attestation, operator semantics, recipe, tool contract, revocation log and head, exposure and decision records, qualification record, analysis-level bundle, permit, scan submission and verdict |

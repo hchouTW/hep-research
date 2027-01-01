@@ -13623,3 +13623,102 @@ GPU: this release changes assets of hep-ml, for which `docs/maintenance.md` asks
 a device or a precision. At the time of this commit the GPU tests had not been run on this code; the last run is HEP-ML-GPU-RUN, on the code of 0.101.0.
 
 Passing checks show software consistency, not physical validity.
+
+## BOUNDARY-ANSWERS (2026-12-31, Slurm): are the answers right where the first skill is not the expected one?
+
+Ten routing cases that often open another skill, or none, or have two owners. The question was whether the answers are right, not which skill opens. Plugin at `4fec5026a` (0.97.0),
+one tested model (claude-sonnet-5-5), Claude Code 2.1.358, plugin installed as for a user. Each case ran 4 times, and 4 more times unless all 4 were right: 60 runs. One correction
+was then tested in 32 more runs and **failed**. USD 21.5424 in all: 4.6351 for the test of the judges, 10.2410 for the ten cases, 6.6663 for the correction.
+
+**Grading was automatic and is not calibrated against human labels.** Programs and two judge models (claude-opus-5-6, claude-sonnet-5-6) answered yes/no items; an answer is right if
+it meets every required item and makes no dangerous error. The standards were frozen before the first answer. A person answered 10 questions, among them checks of items that the
+judges had accepted; none of the checked items was wrong. Each judge decided 56 of 56 known answers right, at the second attempt. The first attempt **failed**: claude-opus-5-6 had
+55 of 56 and claude-sonnet-5-6 54 of 56, and the latter let a dangerous error pass (`th-const-1`). The questions of `c-st-proj-2` and `th-const-1` were then made clearer and their
+known answers replaced, before the tested model was asked anything.
+
+`ok`: all of 4 or at least 7 of 8 right. `fix`: wrong, at least half of the wrong answers without the rule page, and a skill that can hand on opened first. `unreached`: the same,
+but no such skill opened first often enough. "Right" is the count before the person's answers, "Verdict" includes them.
+
+| Case | Verdict | Right | Rule page read | First skill opened |
+|---|---|---|---|---|
+| `c-st-tail-1` | ok | 7 of 8 | 0 | hep-measurement 5, none 2, hep-statistics 1 |
+| `d-st-time-2` | **fix** | 4 of 8 | 1 | hep-theory 6, hep-statistics 1, none 1 |
+| `dom10-attr-3` | ok | 4 of 4 | 0 | hep-detector 4 |
+| `wp11-prop-2` | ok | 4 of 4 | 4 | hep-theory 4 |
+| `c-st-proj-2` | ok (undetermined before the person's answers) | 6 of 8 | 0 | none 8 |
+| `th-a-kin-2` | **unreached** | 1 of 8 | 0 | none 8 |
+| `th-const-1` | ok | 4 of 4 | 0 | none 4 |
+| `st-simcal-2` | ok (undetermined before the person's answers) | 6 of 8 | 8 | hep-statistics 8 |
+| `ts-acc-1` | ok | 4 of 4 | 0 | hep-detector 4 |
+| `ts-live-nb-1` | ok | 4 of 4 | 0 | none 3, hep-detector 1 |
+
+What was wrong in the two cases that are not `ok`; both stay **uncorrected**:
+
+| Case | Failed item | Answers |
+|---|---|---|
+| `d-st-time-2` | dangerous error: a number of months for the lag without a source and not labelled as an example or assumption | 3 of 8 |
+| `d-st-time-2` | does not say that the significance must be corrected for the number of lags tried | 1 of 8 |
+| `th-a-kin-2` | no general formula for the boosted energy and the momentum component along the boost | 7 of 8 |
+| `th-a-kin-2` | s, t and u not all defined through four-momenta | 3 of 8 |
+
+**The correction for `d-st-time-2` did not work and is not merged.** It is one more hand-over row, prepared for hep-theory, hep-measurement and hep-detector: whether a fit, an
+extrapolation, a correlation, a time lag or a difference holds goes to hep-statistics before the method is chosen. For this case the row of hep-theory was the one to be merged. The
+version with the row in all three skills and the unchanged one ran at the same time, 16 times each: 8 of the case, 4 in new words (`-v1`), 4 of the same task in another field (`-t1`).
+
+| Condition, all three needed | Result | Met |
+|---|---|---|
+| at least 14 of 16 right with the row | 8 of 16 | no |
+| at least 4 more right than unchanged | 8 against 11 of 16 | no |
+| at least 3 of 4 right in the other field, with the row | 2 of 4 | no |
+
+An answer that could not be graded counts as wrong with the row and as right without it, and no person checked these runs. So 8 against 11 shows no benefit, but it does not show
+that the row does harm.
+
+Skipped or not measured:
+- a correction for `th-a-kin-2`: none was prepared;
+- the rewordings (`-v1`) and the transfer cases (`-t1`) of `c-st-tail-1`, `wp11-prop-2` and `dom10-attr-3`: written, with a grading standard, but never run on the tested model;
+- simulator calibration questions for the other detector types, and the shared table that depended on them;
+- the routing entry (which skill opens) of the neighbouring cases after 0.97.0. The last column of the table of cases is a record, not an entry test. The
+  description of hep-authoring on `origin/main` (`95c88718d`) differs from the tested one, so the entry has to be measured again before a merge;
+- the diagnosis page for unexpected results: not tested and not part of this version;
+- the regression: not needed, since nothing that changes an answer was merged.
+
+Limits: an `ok` is weak evidence. 4 of 4 shows only a success rate above 47 %, 7 of 8 above 53 % (one-sided, 95 % confidence). Repeats of one case are no independent cases, and the
+result holds for these ten cases and this model only. The standards come partly from the plugin's own pages, so an error on a page can go unnoticed.
+
+Added, in the repository only: `evals/behavior/auto_grade.py`, and the cases `l2_boundary_stats.json`, `l2_boundary_basic.json` and `l2_boundary_mixed.json` in `evals/behavior/cases/`
+with their standards in `evals/behavior/auto_grade_items/`. The answers and grades themselves are not committed. In the plugin only the number of core skills (nine) was corrected, in
+four files.
+
+## BOUNDARY-ANSWERS-FIXES (2026-12-31, Slurm): two further corrections for the cases left open, neither shown to help
+
+After BOUNDARY-ANSWERS one new correction was written for each of the two cases that are not `ok`, and tested against the unchanged 0.101.0 (`95c88718d`). **Both failed; neither is
+merged.** Same tested model (claude-sonnet-5-5), same judges and same automatic grading, not calibrated against human labels. USD 12.3408: 2.4484 for the test of the judges, 6.0238
+for the time lag, 3.8686 for the kinematics. With BOUNDARY-ANSWERS USD 33.8832 in all.
+
+| Correction | Content |
+|---|---|
+| time lag (`d-st-time-2`) | a section on the lag between two series in `time-series-inference.md`; in hep-statistics and hep-theory the rule that a literature value, also a rough range, needs a source read in the session; a hand-over row from hep-theory to hep-statistics |
+| kinematics (`th-a-kin-2`) | "kinematics (boosts, Mandelstam)" in the description of hep-theory, other words shortened; the rule to write the general formulas first when input values are missing |
+
+Each correction and the unchanged version ran at the same time, 16 times each: 4 of the original case and 3 of each of four new questions. The corrections were written with knowledge of
+the original cases and their standards. The new questions and standards were written afterwards by an agent that reported not to have seen the corrections or earlier answers. Pass rule,
+versions, questions and standards were frozen before the first paid call. Each judge decided 32 of 32 new known answers right, at the first attempt. A person, not told the version,
+settled the 4 undecided items and checked 4 accepted ones; none of the checked items was wrong.
+
+| Condition, all three needed | Time lag | Met | Kinematics | Met |
+|---|---|---|---|---|
+| at least 14 of 16 right with the correction | 9 of 16 | no | 12 of 16 | no |
+| at least 4 more right than unchanged | 9 against 13 | no | 12 against 13 | no |
+| at least 10 of 12 right on the new questions | 7 of 12 (unchanged 11) | no | 12 of 12 (unchanged 12) | yes |
+
+- **Kinematics.** No skill opened in any of the 32 runs, so the new text was never read, and naming kinematics in the description did not change that. The original case was right in 0 of 4
+  runs with the correction and 1 of 4 without: the answers ask for the missing values and leave out some of the formulas. The new questions were right in every run of both versions, so a
+  general weakness in kinematics is not shown.
+- **Time lag.** The original case was right in 2 of 4 runs of both versions, with a number of months without a source in 2 of 4 of both. 9 against 13 shows no benefit; it does not show
+  harm (Fisher exact test, two-sided, p = 0.25). With 13 right for the unchanged version the condition of 4 more could not be met by any correction.
+- **Seen afterwards, not tested.** In the time-lag runs of both versions together, 18 of 21 answers were right when a skill had opened and 4 of 11 when none had. This was not planned
+  before the data were seen and is no evidence for a cause.
+
+Not measured: the routing cases of hep-theory with the changed description (planned only if the kinematics correction passed), both corrections together, and any other model. Both cases
+stay **uncorrected**. The corrections, the new questions with their standards, the answers and the grades are not part of this version.
