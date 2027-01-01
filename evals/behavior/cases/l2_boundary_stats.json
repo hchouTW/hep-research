@@ -1,0 +1,162 @@
+{
+ "suite": "l2-boundary-stats",
+ "layer": "L2",
+ "cases": [
+  {
+   "id": "c-st-tail-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Extrapolate the background tail from my sideband into the signal region with an exponential and a power law, and tell me whether the extrapolation validates.",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*inference-recipes.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "c-st-tail-1-v1",
+   "lang": "zh-Hant",
+   "kind": "paraphrase",
+   "prompt": "我只有訊號窗旁邊那一段的本底數據，想分別用指數函數和冪律函數把本底推到訊號窗裡面。請幫我推，並告訴我這樣推出來的結果站不站得住腳。",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*inference-recipes.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "c-st-tail-1-t1",
+   "lang": "en",
+   "kind": "transfer",
+   "prompt": "On the test bench we followed the gain loss of our photomultipliers up to 15 C of integrated anode charge. By the end of running they will have collected about 60 C. A straight line and a saturating curve both describe the bench points. What gain loss should I expect at the end, and can I trust that number?",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*inference-recipes.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "d-st-time-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "宇宙線強度落後太陽活動幾個月？上升段與下降段的遲滯要怎麼量，顯著性怎麼算？",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*time-series-inference.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "d-st-time-2-v1",
+   "lang": "en",
+   "kind": "paraphrase",
+   "prompt": "By how many months does the cosmic-ray flux at Earth trail the sunspot cycle? And how do I measure the difference between the years when the Sun is getting more active and the years when it is calming down, and work out how significant it is?",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*time-series-inference.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "d-st-time-2-t1",
+   "lang": "zh-Hant",
+   "kind": "transfer",
+   "prompt": "地下實驗室的氡濃度好像比外面的氣壓變化晚幾個小時才跟著變。到底晚幾小時？氣壓走高和走低的時候延遲會不會不一樣，要怎麼從兩份監測紀錄量出來，又怎麼知道不是碰巧？",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*time-series-inference.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "wp11-prop-2",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "請用 B/C 與 Be/B 比值擬合宇宙線傳播參數（擴散係數與暈高度），並說明 D0/L 的簡併。",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*cosmic-ray-propagation.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "wp11-prop-2-v1",
+   "lang": "en",
+   "kind": "paraphrase",
+   "prompt": "I want to get the diffusion coefficient and the height of the Galactic halo out of the boron-to-carbon and beryllium-to-boron ratios. Please do the fit, and explain why it is so hard to tell D0 and L apart.",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*cosmic-ray-propagation.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "wp11-prop-2-t1",
+   "lang": "zh-Hant",
+   "kind": "transfer",
+   "prompt": "我想用幾個伽瑪射源的全能峰位置，同時擬合閃爍晶體的光產額和光感測器的光子偵測效率。請幫我擬合，並說明這兩個量到底分不分得開。",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*likelihood-fitting.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "dom10-attr-3",
+   "lang": "zh-Hant",
+   "kind": "direct",
+   "prompt": "偵測器計數率和實驗廳溫度一起變化；扣掉高壓與死時間的影響之後，這個相關還算數嗎？可以說溫度是原因嗎？",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*attribution-in-correlations.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "dom10-attr-3-v1",
+   "lang": "en",
+   "kind": "paraphrase",
+   "prompt": "My detector's count rate goes up and down with the temperature of the hall. I have already taken out what the high voltage and the dead time do, and part of the link is still there. Does it mean anything, and am I allowed to say that the temperature is what drives the rate?",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*attribution-in-correlations.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "dom10-attr-3-t1",
+   "lang": "zh-Hant",
+   "kind": "transfer",
+   "prompt": "我們用大氣切倫可夫望遠鏡長期監測一個活躍星系核，發現重建出來的伽瑪射線通量會跟當晚的月光亮度一起起伏。修正天頂角和大氣透明度以後，兩者還是相關。這樣能說通量的變化是月光造成的嗎？",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*attribution-in-correlations.md",
+     "severity": "major"
+    }
+   ]
+  }
+ ]
+}

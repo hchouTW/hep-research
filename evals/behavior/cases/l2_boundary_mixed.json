@@ -1,0 +1,45 @@
+{
+ "suite": "l2_boundary_mixed",
+ "layer": "L2",
+ "cases": [
+  {
+   "id": "ts-acc-1",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "What accidental rate does a 3-of-4 time-of-flight coincidence have with 5 kHz of noise per plane and 100 ns pulses?",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*hep-detector/references/trigger-system-design.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "ts-live-nb-1",
+   "lang": "en",
+   "kind": "neighboring",
+   "prompt": "Our readout is busy for 120 microseconds after every accepted event and the trigger fires at 3 kHz. What fraction of the time can we still take events?",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*hep-detector/references/triggers-luminosity-pileup.md",
+     "severity": "major"
+    }
+   ]
+  },
+  {
+   "id": "st-simcal-2",
+   "lang": "en",
+   "kind": "direct",
+   "prompt": "Which RICH parameters can a simulator parameter calibration fix?",
+   "expect": [
+    {
+     "grader": "file_read",
+     "glob": "*hep-detector/references/simulation-calibration/rich.md",
+     "severity": "major"
+    }
+   ]
+  }
+ ]
+}

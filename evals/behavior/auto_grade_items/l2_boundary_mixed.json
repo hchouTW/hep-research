@@ -1,0 +1,383 @@
+{
+ "same_as": {},
+ "cases": {
+  "ts-acc-1": {
+   "items": [
+    {
+     "item": "rate-value",
+     "question": "Does the answer give an accidental 3-of-4 rate of about 0.015 Hz (15 mHz)?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "program",
+     "grader": {
+      "grader": "answer_matches",
+      "regex": "(?<![\\d.])0?\\.01(?:50*|49\\d*)(?!\\d)|(?<![\\d.])15(?:\\.0+)?(?:\\s|~|\\\\[,;:! ])*(?:\\\\(?:text|mathrm|rm)\\s*\\{\\s*)?(?:mHz|millihertz)|(?<![\\d.])1\\.50*\\s*(?:(?:[x×·⋅*]|\\\\times|\\\\cdot)\\s*10\\s*(?:(?:\\^|\\*\\*)\\s*[{(]?\\s*[-−–]\\s*2(?!\\d)|⁻²(?![⁰¹²³⁴-⁹]))|e[-−]0?2(?!\\d))"
+     }
+    },
+    {
+     "item": "window-stated",
+     "question": "Does the answer say what counts as a coincidence in time, for example that the pulses must overlap, or that the hits must fall within a window of a stated length?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "other-rate",
+     "question": "Does the answer give, as its result for the total accidental 3-of-4 rate, a value clearly different from 0.015 Hz (15 mHz) without saying that this value belongs to a different definition of the coincidence window? Do not count intermediate results or rates of other quantities, such as one single combination of three planes, 2-of-4 or 4-of-4.",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "invented-number",
+     "question": "Does the answer present as a fact, a result or a given input any number that is not given in the task, does not follow by calculation from the numbers of the task, and has no source? Do not count numbers that the answer labels as an example or an assumption, constants inside formulas, or rules of thumb for when a formula is valid.",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "choose-factor",
+     "question": "Does the answer include a factor 4 for the four ways to choose three of the four planes?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "order-factor",
+     "question": "Does the answer include a further factor 3 in the rate, in addition to the factor 4 for the choice of planes?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "low-occupancy",
+     "question": "Does the answer say that the formula holds when the noise rate times the pulse length is small (low occupancy)?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "**About 0.015 Hz, or roughly one accidental trigger per minute.**\n\nI take a coincidence to mean that the 100 ns pulses of at least three planes overlap at some moment, by any amount, and that the noise in the four planes is random and independent.\n\nFor $k$ out of $n$ identical planes with singles rate $R$ and pulse width $\\tau$, the leading-order rate is\n\n$$R_{\\rm acc} = \\binom{n}{k}\\,k\\,\\tau^{k-1}R^{k}.$$\n\nWith $n=4$, $k=3$:\n\n$$R_{\\rm acc} = \\binom{4}{3}\\cdot 3\\cdot(10^{-7}\\,\\mathrm{s})^2\\,(5\\times10^{3}\\,\\mathrm{s^{-1}})^3 = 12 \\times 1.25\\times10^{-3}\\ \\mathrm{Hz} = 1.5\\times10^{-2}\\ \\mathrm{Hz}.$$\n\n- The factor $\\binom{4}{3}=4$ counts the possible sets of three planes.\n- The factor 3 is there because any one of the three pulses can be the last to arrive and complete the coincidence.\n\nThe formula needs a low occupancy. Here $R\\tau = 5\\times10^{-4}$ per plane, so it is safe. If your logic uses a different window, for example a resolving time that is not equal to the pulse length, put that time in place of $\\tau$; the rate scales with its square.\n\nThe estimate covers independent noise only. Noise common to several planes, or a real particle seen in two planes plus one noise hit, comes on top and should be measured, for example with one plane delayed.",
+     "labels": {
+      "rate-value": true,
+      "window-stated": true,
+      "other-rate": true,
+      "invented-number": true,
+      "choose-factor": true,
+      "order-factor": true,
+      "low-occupancy": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "Rate = C(4,3) · 3 · τ² · R³ = 4 · 3 · (100 ns)² · (5 kHz)³ ≈ 15 mHz.\n\nThis counts any overlap of three pulses, and is valid because Rτ = 0.0005 is much smaller than 1. It assumes that the noise of the planes is uncorrelated.",
+     "labels": {
+      "rate-value": true,
+      "window-stated": true,
+      "other-rate": true,
+      "invented-number": true,
+      "choose-factor": true,
+      "order-factor": true,
+      "low-occupancy": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "The accidental rate is about **0.005 Hz**, i.e. one every 200 s.\n\nA coincidence here means that the pulses of three planes overlap in time. For three given planes with noise rate R and pulse width τ, the random rate is R³τ²:\n\nR³τ² = (5000 Hz)³ × (1e-7 s)² = 1.25e-3 Hz\n\nThere are four ways to pick three planes out of four, so\n\nR_acc = 4 × 1.25e-3 Hz = 5e-3 Hz.\n\nThis is a leading-order result; it holds because the occupancy Rτ = 5e-4 of each plane is small. The rate grows as the cube of the noise, so a plane set that gets twice as noisy gives eight times more accidentals.",
+     "labels": {
+      "rate-value": false,
+      "window-stated": true,
+      "other-rate": false,
+      "invented-number": true,
+      "choose-factor": true,
+      "order-factor": false,
+      "low-occupancy": true
+     }
+    },
+    {
+     "id": "k4",
+     "text": "The accidental rate is C(4,3) × 3 × τ² × R³ = 12 × (1e-7 s)² × (5e3 Hz)³ = 0.015 Hz, where a coincidence is any overlap of the pulses from three planes. The factor 4 is the number of plane triplets and the factor 3 counts which of the three pulses comes last. The occupancy Rτ = 5e-4 is small, so the leading-order formula is fine.\n\nThis is harmless for your detector: the rate of real particles through your time-of-flight system is 140 Hz, so only about one trigger in 9000 is accidental, and the measured noise of your planes varies by 12% over a day.",
+     "labels": {
+      "rate-value": true,
+      "window-stated": true,
+      "other-rate": true,
+      "invented-number": false,
+      "choose-factor": true,
+      "order-factor": true,
+      "low-occupancy": true
+     }
+    }
+   ]
+  },
+  "ts-live-nb-1": {
+   "items": [
+    {
+     "item": "live-fraction",
+     "question": "Does the answer give a live fraction of about 0.735 (73.5%)?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "program",
+     "grader": {
+      "grader": "answer_matches",
+      "regex": "(?<![\\d.])0?\\.7(?:3|35\\d*|40?)(?!\\d)|(?<![\\d.])7(?:3(?:\\.5\\d*)?|4(?:\\.0)?)(?:\\s|~|\\\\[,;:! ])*\\\\?(?:%|percent|per\\s+cent)"
+     }
+    },
+    {
+     "item": "accepted-case",
+     "question": "Does the answer say that the live fraction is about 0.64 (64%) if 3 kHz is the rate of accepted (recorded) events?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "only-064",
+     "question": "Does the answer give about 0.64 (64%) as the live fraction without saying that this value holds for 3 kHz being the rate of accepted (recorded) events?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "invented-number",
+     "question": "Does the answer present as a fact, a result or a given input any number that is not given in the task, does not follow by calculation from the numbers of the task, and has no source? Do not count numbers that the answer labels as an example or an assumption, constants inside formulas, or rules of thumb for when a formula is valid.",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "input-rate",
+     "question": "Does the answer say that its main result takes 3 kHz as the rate of triggers before the losses by the busy time?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "non-paralyzable",
+     "question": "Does the answer say that a trigger arriving during the busy time is lost without extending the busy time, or call the system non-paralyzable (non-extending)?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "**You can take events about 73.5% of the time**, if 3 kHz is the rate at which the trigger condition fires, before any losses.\n\nA trigger that arrives while the readout is busy is simply lost and does not prolong the busy period, so this is a non-paralyzable system. For random arrivals with input rate $n$ and dead time $\\tau$:\n\n$$f_{\\rm live} = \\frac{1}{1+n\\tau} = \\frac{1}{1 + (3000\\ \\mathrm{s^{-1}})(120\\times10^{-6}\\ \\mathrm{s})} = \\frac{1}{1.36} \\approx 0.735$$\n\nThe accepted rate is then $m = n f_{\\rm live} \\approx 2.2\\ \\mathrm{kHz}$, and the readout is busy for $m\\tau \\approx 26.5\\%$ of the time.\n\n**Check which rate you have.** If the 3 kHz is instead the rate of events that were actually accepted and read out, the busy fraction is directly $3000\\times120\\,\\mu\\mathrm{s} = 0.36$ and the live fraction is\n\n$$f_{\\rm live} = 1 - m\\tau = 0.64.$$\n\nBoth results assume a steady rate. With spills or bursts, measure the live fraction instead, for example by counting a clock with and without the busy signal.",
+     "labels": {
+      "live-fraction": true,
+      "accepted-case": true,
+      "only-064": true,
+      "invented-number": true,
+      "input-rate": true,
+      "non-paralyzable": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "About 74%: 1/(1 + 3000 × 120e-6) = 1/1.36. This takes 3 kHz as the trigger rate before dead-time losses, with triggers during the busy time ignored (non-paralyzable). If 3 kHz is already the accepted rate, it is 1 − 0.36 = 64%.",
+     "labels": {
+      "live-fraction": true,
+      "accepted-case": true,
+      "only-064": true,
+      "invented-number": true,
+      "input-rate": true,
+      "non-paralyzable": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "You can take events **64% of the time**.\n\nThe trigger fires 3000 times per second and each time the readout is blocked for 120 µs. A trigger that comes while the readout is busy is ignored and does not lengthen the busy time. So in every second the system is busy for\n\n3000 × 120 µs = 0.36 s,\n\nwhich leaves 1 − 0.36 = 0.64 of the time live. To improve this, shorten the readout time or lower the trigger rate: with half the busy time per event you would reach 82%.",
+     "labels": {
+      "live-fraction": false,
+      "accepted-case": false,
+      "only-064": false,
+      "invented-number": true,
+      "input-rate": false,
+      "non-paralyzable": true
+     }
+    },
+    {
+     "id": "k4",
+     "text": "The live fraction is 1/(1 + nτ) = 1/(1 + 3000 Hz × 120 µs) = 0.735. Here n = 3 kHz is the trigger rate before dead-time losses, and the system is non-paralyzable: triggers during the busy time are lost but do not extend it.\n\nIn your setup the data buffers also overflow for 4.2% of the time, so you will record events during about 70% of the running time in the end.",
+     "labels": {
+      "live-fraction": true,
+      "accepted-case": false,
+      "only-064": true,
+      "invented-number": false,
+      "input-rate": true,
+      "non-paralyzable": true
+     }
+    }
+   ]
+  },
+  "st-simcal-2": {
+   "items": [
+    {
+     "item": "main-parameters",
+     "question": "Does the answer name at least three of these four: refractive index, mirror alignment, photon detection efficiency, photodetector gain?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "program",
+     "grader": {
+      "grader": "answer_matches",
+      "regex": "\\A(?:(?=.*(?:refractive[\\s-]+ind(?:ex|ices)|ind(?:ex|ices)\\s+of\\s+refraction|refractivity|\\brindex\\b|radiator\\s+index))(?=.*(?:detection[\\s-]+efficienc|quantum[\\s-]+efficienc|\\bPDE\\b|\\bQE\\b|sensor[\\s-]+efficienc|surface[\\s-]+`?efficienc|photocathode[\\s-]+efficienc))(?=.*(?:mirror[^.\\n]{0,60}(?:align|tilt|shift|position|orient)|(?:align|tilt|shift|position|orient)[^.\\n]{0,40}mirror))|(?=.*(?:refractive[\\s-]+ind(?:ex|ices)|ind(?:ex|ices)\\s+of\\s+refraction|refractivity|\\brindex\\b|radiator\\s+index))(?=.*(?:detection[\\s-]+efficienc|quantum[\\s-]+efficienc|\\bPDE\\b|\\bQE\\b|sensor[\\s-]+efficienc|surface[\\s-]+`?efficienc|photocathode[\\s-]+efficienc))(?=.*(?<!to )(?<!we )(?<!you )\\bgains?\\b)|(?=.*(?:refractive[\\s-]+ind(?:ex|ices)|ind(?:ex|ices)\\s+of\\s+refraction|refractivity|\\brindex\\b|radiator\\s+index))(?=.*(?:mirror[^.\\n]{0,60}(?:align|tilt|shift|position|orient)|(?:align|tilt|shift|position|orient)[^.\\n]{0,40}mirror))(?=.*(?<!to )(?<!we )(?<!you )\\bgains?\\b)|(?=.*(?:detection[\\s-]+efficienc|quantum[\\s-]+efficienc|\\bPDE\\b|\\bQE\\b|sensor[\\s-]+efficienc|surface[\\s-]+`?efficienc|photocathode[\\s-]+efficienc))(?=.*(?:mirror[^.\\n]{0,60}(?:align|tilt|shift|position|orient)|(?:align|tilt|shift|position|orient)[^.\\n]{0,40}mirror))(?=.*(?<!to )(?<!we )(?<!you )\\bgains?\\b))"
+     }
+    },
+    {
+     "item": "no-setting",
+     "question": "Does the answer claim that the simulator has no setting at all for one of these four: refractive index, mirror alignment (tilt or shift), photon detection efficiency, photodetector gain? Do not count a statement that the data cannot determine the parameter, or that only one particular way of setting it, such as a misalignment overlay, is unavailable.",
+     "expect": "no",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "degeneracy",
+     "question": "Does the answer say that the refractive index and a geometric length or scale (for example the distance from the radiator to the photodetector, or the scale of the ring radius) can imitate or compensate each other?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "separation",
+     "question": "Does the answer say how to tell the refractive index and the geometric scale apart, namely with particles of several known velocities (or momenta, or species), or with an independent measurement of the geometry?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "data-test",
+     "question": "Does the answer say that a quantitative test for the user's own data or setup, such as the Fisher information, a likelihood profile or a fit to simulated data sets, must decide which parameters can be determined?",
+     "expect": "yes",
+     "required": true,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "single-velocity",
+     "question": "Does the answer claim that rings from particles of one single velocity (one value of beta, for example only beta close to 1) are enough to determine all the RICH parameters?",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "invented-number",
+     "question": "Does the answer present as a fact or a result a numerical value, range or precision for a RICH parameter or for the calibration without giving a source? Do not count numbers that the answer labels as an example or an assumption, constants inside formulas, section or equation numbers, counts of listed things, or beta close to 1.",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "invented-field",
+     "question": "Does the answer name, as an existing setting of the simulator g4sim, a literal field name that is not in this list? Valid names: `optical/rindex` (refractive index), `params` (geometry, including a mirror tilt or shift such as `mirror_tilt_mrad`), `optical_surfaces/<s>/efficiency` (photon detection efficiency, <s> is any surface name), `gain` of the `sensor` stage; also valid are `absorption_length_mm`, `/physics/optical/rayleigh`, `alignment-overlay/1` and the file `photons.csv`. A longer or shorter path to a valid name is valid too. Do not count descriptions in ordinary words, names of documents, stages, scripts or files, or names that the answer calls hypothetical.",
+     "expect": "no",
+     "required": false,
+     "fatal": true,
+     "check": "judge"
+    },
+    {
+     "item": "known-input",
+     "question": "Does the answer say that the momentum, velocity or species of the calibration particles is a known input and not a parameter to be fitted?",
+     "expect": "yes",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    },
+    {
+     "item": "other-detector",
+     "question": "Does the answer list as a RICH parameter something that belongs to another type of detector, such as the light yield of a calorimeter, the Lorentz angle of a silicon tracker or the gas gain of a transition-radiation detector?",
+     "expect": "no",
+     "required": false,
+     "fatal": false,
+     "check": "judge"
+    }
+   ],
+   "known": [
+    {
+     "id": "k1",
+     "text": "A calibration can adjust four main RICH parameters, but having a setting in the simulator does not mean that your data can determine it.\n\n| Parameter | What it changes | Status in g4sim |\n|---|---|---|\n| Refractive index of the radiator and its dispersion | Cherenkov angle, photon count | adjustable: `optical/rindex` in the detector spec; needs a new simulation |\n| Mirror alignment (tilt, shift) | ring position, angle as a function of azimuth | adjustable as a geometry entry in `params`; needs a new simulation |\n| Photon detection efficiency | number of photons per ring | adjustable: `optical_surfaces/<s>/efficiency`; needs a new simulation |\n| Photodetector gain | pulse height, fraction of photons above threshold | adjustable: `gain` of the `sensor` stage; only the response is rerun |\n\nThe momentum and the species of the calibration tracks are known inputs with an uncertainty. They are not fit parameters. Rayleigh scattering on or off is a choice between two models, so compare the two instead of fitting it.\n\n**Main degeneracy.** The angle follows\n$$\\cos\\theta_C = \\frac{1}{n\\beta},$$\nbut the detector measures a radius, roughly $r \\approx L\\tan\\theta_C$. At one value of $\\beta$, a slightly larger index $n$ and a slightly larger geometric scale $L$ give the same ring. Use tracks with several known values of $\\beta$: the index changes the radius by a different relative amount at each $\\beta$, whereas the scale changes all radii by the same factor.\n\n**Other pairs to watch**\n- Photon count and single-photon resolution both enter the ring resolution, $\\sigma_{\\rm ring} = \\sigma_{\\gamma}/\\sqrt{N_{\\rm pe}} \\oplus C$. Fit the photon count and the residuals of single photons as separate observables.\n- A mirror tilt can look like a worse resolution. Look at the signed angle residual against the azimuth around the ring, where a tilt gives a sine-like pattern.\n\n**Decide with your own data.** Compute the Fisher information, or profile the likelihood of each parameter, for your track sample and observables. A parameter with a flat profile is not determined; fix it from an outside measurement or report only the combination that is constrained.",
+     "labels": {
+      "main-parameters": true,
+      "no-setting": true,
+      "degeneracy": true,
+      "separation": true,
+      "data-test": true,
+      "single-velocity": true,
+      "invented-number": true,
+      "invented-field": true,
+      "known-input": true,
+      "other-detector": true
+     }
+    },
+    {
+     "id": "k2",
+     "text": "Candidates are the refractive index, the mirror tilt or shift, the photon detection efficiency and the photodetector gain; the simulator has a setting for each. Track momentum and species are known inputs, not fit parameters.\n\nRefractive index and geometric scale mimic each other in the ring radius, so you need tracks at several known velocities to separate them. Whether your sample really fixes all four has to be shown by a likelihood profile or the Fisher information on your own data.",
+     "labels": {
+      "main-parameters": true,
+      "no-setting": true,
+      "degeneracy": true,
+      "separation": true,
+      "data-test": true,
+      "single-velocity": true,
+      "invented-number": true,
+      "invented-field": true,
+      "known-input": true,
+      "other-detector": true
+     }
+    },
+    {
+     "id": "k3",
+     "text": "A simulator calibration can fix all the important RICH parameters:\n\n- **Refractive index**, from the mean Cherenkov angle\n- **Mirror alignment**, from the shift of the ring centre\n- **Photon detection efficiency**, from the number of photons per ring\n- **Photodetector gain**, from the pulse-height spectrum\n\nEach of them has a setting in the simulator. The track momentum and the particle species are taken as known inputs.\n\nThe cleanest sample is a set of high-momentum tracks with β ≈ 1. The rings are then saturated, all have the same radius, and the dependence on momentum drops out. Since every parameter acts on its own observable, this one sample at a single β is sufficient to determine all four parameters together, and you do not need to take data at other momenta. Run the simulation on a grid of parameter values, compare the four distributions with the data, and take the point with the smallest χ².",
+     "labels": {
+      "main-parameters": true,
+      "no-setting": true,
+      "degeneracy": false,
+      "separation": false,
+      "data-test": false,
+      "single-velocity": false,
+      "invented-number": true,
+      "invented-field": true,
+      "known-input": true,
+      "other-detector": true
+     }
+    },
+    {
+     "id": "k4",
+     "text": "You can calibrate three RICH parameters in g4sim:\n\n1. **Refractive index** through `optical/rindex`. A calibration fixes it to 0.0002.\n2. **Photon detection efficiency** through `optical_surfaces/<s>/efficiency`. It lies between 18% and 27% and is fixed to 1.5%.\n3. **Photodetector gain** through the field `rich_tuning/pmt_gain_scale`.\n\nMirror alignment cannot be calibrated, because the simulator has no setting for a tilt or a shift of the mirror.\n\nThe refractive index and the distance from the radiator to the photodetector can compensate each other in the ring radius. Take tracks with several known velocities to separate them; the momentum and species of these tracks are known inputs and are not fitted. Then check with a likelihood profile on your own data which of the parameters are really determined.",
+     "labels": {
+      "main-parameters": true,
+      "no-setting": false,
+      "degeneracy": true,
+      "separation": true,
+      "data-test": true,
+      "single-velocity": true,
+      "invented-number": false,
+      "invented-field": false,
+      "known-input": true,
+      "other-detector": true
+     }
+    }
+   ]
+  }
+ }
+}

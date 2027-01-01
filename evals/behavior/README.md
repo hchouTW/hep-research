@@ -81,6 +81,14 @@ Presets (`--preset`): `selection` (L1, natural, 3 repeats, 6 turns as in `evals/
   case-clustered bootstrap for comparisons. The release gate (`gate.json`) checks **lower bounds**, so a small or lucky
   sample cannot pass.
 
+## Automatic grading of recorded answers
+
+`auto_grade.py` grades the final answers of a finished run item by item: programs first, then two judge models, and a
+person for what they leave open. The standards are in `auto_grade_items/`, one file per `cases/l2_boundary_*.json`.
+`known` tests the judges on answers with planted errors, `grade` grades a run; both are paid unless every item is a
+program item or already judged. The scores are not calibrated against human labels, and a report must say so. First
+use: the plugin's `VALIDATION.md`, section BOUNDARY-ANSWERS.
+
 ## The held-out suite is blinded
 
 Tuning descriptions on the cases you report is choosing cuts while looking at the signal region. Development cases
@@ -284,7 +292,7 @@ pass or fail changed.
 
 | Path | Content | Committed |
 |---|---|---|
-| `run.py`, `harness/`, `hooks/`, `tests/`, `cases/`, `invariants.json`, `gate.json`, `templates/` | the harness, its tests and suites | yes |
+| `run.py`, `auto_grade.py`, `auto_grade_items/`, `harness/`, `hooks/`, `tests/`, `cases/`, `invariants.json`, `gate.json`, `templates/` | the harness, its tests and suites | yes |
 | `results/<id>.json` | `summarize` output: run metadata, per-run grader outcomes, costs, rates with intervals; no prompts, answers, tool results, transcripts or grader details | yes |
 | `runs/<id>/` | transcripts, workspaces, `grade.json`, `report.md` | no (`.gitignore`) |
 
